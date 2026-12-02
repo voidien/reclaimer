@@ -56,7 +56,6 @@ public final class ArtifactUse {
         DustCost refund = Salvage.refundFor(level.getRecipeManager(), stack.getItem(), Config.SALVAGE_REFUND.get().floatValue());
         if (!refund.isFree()) {
             player.setData(ModAttachments.DUST, refund.giveTo(player.getData(ModAttachments.DUST), DustData.capacity(player)));
-            player.syncData(ModAttachments.DUST);
         }
         int alloy = ALLOY[artifact.tier() - 1];
         if (alloy > 0) {

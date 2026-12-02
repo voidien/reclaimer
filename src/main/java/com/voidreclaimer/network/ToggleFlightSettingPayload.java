@@ -122,6 +122,5 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
             }
         }
         player.setData(ModAttachments.FLIGHT_SETTINGS, settings);
-        player.syncData(ModAttachments.FLIGHT_SETTINGS);
     }
 }

@@ -190,10 +190,8 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
 
     /** Puts {@code body} on this host: its size, health limit and reach follow. */
     public void wear(BodyData body) {
+        // Setting it sends it to whoever tracks the shell (nobody before it is added): a sync after it sent it again (2026-12-01).
         setData(ModAttachments.BODY, body);
-        if (isAddedToLevel()) {
-            syncData(ModAttachments.BODY);
-        }
         Bodies.apply(this);
         refreshDimensions();
     }

@@ -80,7 +80,6 @@ final class BodyDust implements DustSource {
             return;
         }
         player.setData(ModAttachments.DUST, DustTransfer.plus(player.getData(ModAttachments.DUST), amounts, Float.MAX_VALUE));
-        player.syncData(ModAttachments.DUST);
     }
 
     @Override
@@ -96,7 +95,6 @@ final class BodyDust implements DustSource {
         }
         if (!simulate) {
             player.setData(ModAttachments.DUST, DustTransfer.minus(held, amounts));
-            player.syncData(ModAttachments.DUST);
         }
         return true;
     }
@@ -110,7 +108,6 @@ final class BodyDust implements DustSource {
         }
         if (!simulate) {
             player.setData(ModAttachments.DUST, DustTransfer.plus(held, amounts, capacity));
-            player.syncData(ModAttachments.DUST);
         }
         return true;
     }

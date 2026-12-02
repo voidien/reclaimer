@@ -4,11 +4,13 @@ import com.mojang.serialization.Codec;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.dust.DustKind;
+import java.lang.ref.WeakReference;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -37,14 +39,45 @@ public final class DustKinds {
     public static final Comparator<Entry> ORDER =
             Comparator.comparingInt((Entry e) -> e.kind().order()).thenComparing(Entry::id);
 
-    /** All registered kinds in {@link #ORDER}. */
+    /**
+     * A registry {@link #all} sorted, held weakly, with its size then. A dust kind registry is filled once, as a world loads or a client
+     * logs in, and never changes after: a new one is a new object, and the size guards one still being filled.
+     */
+    private record Sorted(WeakReference<Registry<DustKind>> registry, int size, List<Entry> entries) {
+        boolean of(Registry<DustKind> other) {
+            return registry.get() == other && size == other.size();
+        }
+    }
+
+    /** The last two registries sorted: in a game of one's own the server's and the client's, so neither sorts again on every ask. */
+    private static volatile Sorted last, before;
+
+    /** All registered kinds in {@link #ORDER}: the same list for a registry each time, as a ship's dust drag asks every physics step. */
     public static List<Entry> all(RegistryAccess access) {
-        return access.registry(VoidReclaimerRegistries.DUST_KIND)
-                .map(registry -> registry.entrySet().stream()
-                        .map(e -> new Entry(e.getKey().location(), e.getValue()))
-                        .sorted(ORDER)
-                        .toList())
-                .orElse(List.of());
+        Registry<DustKind> registry = access.registry(VoidReclaimerRegistries.DUST_KIND).orElse(null);
+        if (registry == null) {
+            return List.of();
+        }
+        Sorted now = last;
+        if (now != null && now.of(registry)) {
+            return now.entries();
+        }
+        Sorted other = before;
+        if (other != null && other.of(registry)) {
+            return other.entries();
+        }
+        List<Entry> entries = sorted(registry);
+        before = now;
+        last = new Sorted(new WeakReference<>(registry), registry.size(), entries);
+        return entries;
+    }
+
+    /** {@code registry}'s kinds in {@link #ORDER}, sorted now. */
+    static List<Entry> sorted(Registry<DustKind> registry) {
+        return registry.entrySet().stream()
+                .map(e -> new Entry(e.getKey().location(), e.getValue()))
+                .sorted(ORDER)
+                .toList();
     }
 
     /** {@code ids} in display order: registered kinds in {@link #ORDER}, then unknown ids by name. */

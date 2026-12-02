@@ -57,6 +57,8 @@ public final class Holds {
     private static long costCount;
     /** Times a parked big body's boxes were built on the server ({@link #bigBody}) since {@link #resetCost}: for the bench (known issue L45). */
     private static long bigBodyBuilds;
+    /** Times a parked big body's sweep was answered at rest on the server ({@link RestSweep}) since {@link #resetCost}: for the bench. */
+    private static long restAnswers;
 
     private Holds() {}
 
@@ -980,8 +982,9 @@ public final class Holds {
             hold.risen = Double.NEGATIVE_INFINITY;
         }
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
-        List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         boolean may = on && eligible(entity);
+        // Only what the rule may take reads the fields below: a frame, a seat or a stray arrow is not asked for them, every tick.
+        List<com.voidreclaimer.space.GravityFields.Field> fields = may ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         // A body with hit boxes of its own is only ever parked (plan step 6.1b): by a plane field, never by boots or a spin.
         boolean big = may && hasBoxes(entity);
         boolean booted = on && !big && bootsOn(entity);
@@ -2285,7 +2288,16 @@ public final class Holds {
             // Any one of its boxes resting is the body resting, along its face's axis.
             Vec3 along = hold.upVector();
             AABB near = bounds(big).inflate(GROUND_PROBE + 0.1);
-            TurnedSweep.Swept probe = TurnedSweep.sweep(along, big, parts(entity.level(), near), worldNear(entity, hold, near), along.scale(-GROUND_PROBE));
+            Vec3 down = along.scale(-GROUND_PROBE);
+            Pose3dc pose = restPose(entity, hold);
+            TurnedSweep.Swept probe;
+            if (pose != null && hold.restProbe != null && hold.restProbe.holds(entity.level(), big, down, false, pose)) {
+                probe = hold.restProbe.swept;
+            } else {
+                probe = TurnedSweep.sweep(along, big, parts(entity.level(), near), worldNear(entity, hold, near), down);
+                // Kept only while its move rests too (bigSweep): for a body on the move it would be gathered again for nothing.
+                hold.restProbe = pose != null && hold.rest != null ? RestSweep.of(entity.level(), big, down, false, pose, near, near, probe) : null;
+            }
             hold.ground = probe.ground();
             return probe.grounded();
         }
@@ -2313,11 +2325,44 @@ public final class Holds {
      * counts once.
      */
     private static void pushFromWorld(Entity entity, Hold hold, Vec3 up) {
-        AABB reach = bounds(boxes(entity, hold, up)).inflate(BodyBoxes.MOST_PUSH + 0.1);
+        List<BodyBoxes.Box> body = boxes(entity, hold, up);
+        AABB reach = bounds(body).inflate(BodyBoxes.MOST_PUSH + 0.1);
+        // A parked big body at rest was pushed nowhere last time, by the same blocks: nowhere again (RestSweep).
+        Pose3dc pose = hold.big() ? restPose(entity, hold) : null;
+        if (pose != null && hold.restPush != null && hold.restPush.holds(entity.level(), body, Vec3.ZERO, false, pose)) {
+            return;
+        }
+        Vec3 before = hold.feet;
         List<BodyBoxes.Box> world = worldNear(entity, hold, reach);
         if (!world.isEmpty()) {
             pushFromWorld(entity, hold, up, world);
         }
+        // A push its ship's blocks refused read them too (BodyBoxes.deepest): they are in what it keeps.
+        hold.restPush = pose != null && hold.feet.equals(before) ? RestSweep.of(entity.level(), body, Vec3.ZERO, false, pose, reach, reach, null) : null;
+    }
+
+    /**
+     * The frame's pose where a held body's sweeps may be answered at rest ({@link RestSweep}): a big body's, held in a ship's frame. Null
+     * for the world's own frame, whose other blocks are ships that move on their own, for a test's twin that never rests
+     * ({@link Hold#neverRests}), and where the ship isn't here.
+     */
+    @Nullable
+    private static Pose3dc restPose(Entity entity, Hold hold) {
+        return hold.neverRests || isWorld(hold.ship) ? null : pose(entity.level(), hold.ship);
+    }
+
+    /**
+     * How many sweeps in a row a parked big body's rest has answered ({@link RestSweep}): 0 where its last sweep was made anew, -1 where it
+     * is not held or has no rest. For tests and the bench.
+     */
+    public static int restAnswers(Entity entity) {
+        Hold hold = of(entity);
+        return hold == null || hold.rest == null ? -1 : hold.rest.answers();
+    }
+
+    /** How many of a parked big body's sweeps were answered at rest on the server since {@link #resetCost}: for the bench. Server thread only. */
+    public static long restAnswers() {
+        return restAnswers;
     }
 
     private static void pushFromWorld(Entity entity, Hold hold, Vec3 up, List<BodyBoxes.Box> world) {
@@ -2546,14 +2591,7 @@ public final class Holds {
      * ship's turn. A ship's own blocks are in its plot, far from where it flies, so none of them is here.
      */
     static List<BodyBoxes.Box> worldParts(Level level, Pose3dc pose, AABB reach) {
-        AABB around = null;
-        for (int corner = 0; corner < 8; corner++) {
-            Vec3 at = pose.transformPosition(new Vec3((corner & 1) == 0 ? reach.minX : reach.maxX, (corner & 2) == 0 ? reach.minY : reach.maxY,
-                    (corner & 4) == 0 ? reach.minZ : reach.maxZ));
-            AABB point = new AABB(at, at);
-            around = around == null ? point : around.minmax(point);
-        }
-        List<AABB> parts = parts(level, around);
+        List<AABB> parts = parts(level, worldAround(pose, reach));
         if (parts.isEmpty()) {
             return List.of();
         }
@@ -2566,6 +2604,18 @@ public final class Holds {
                     part.getYsize() / scale.y() / 2.0, part.getZsize() / scale.z() / 2.0), back));
         }
         return out;
+    }
+
+    /** The box in the world's coordinates around {@code reach}, a box in a ship's coordinates, placed by its {@code pose}: where {@link #worldParts} reads. */
+    static AABB worldAround(Pose3dc pose, AABB reach) {
+        AABB around = null;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 at = pose.transformPosition(new Vec3((corner & 1) == 0 ? reach.minX : reach.maxX, (corner & 2) == 0 ? reach.minY : reach.maxY,
+                    (corner & 4) == 0 ? reach.minZ : reach.maxZ));
+            AABB point = new AABB(at, at);
+            around = around == null ? point : around.minmax(point);
+        }
+        return around;
     }
 
     /** Tells a held player where the server has it in its frame; its client goes on from there. */
@@ -2747,18 +2797,38 @@ public final class Holds {
      * {@link #sweep} for a parked big body (plan step 6.1b): its hit boxes, {@code body}, flat on its face's axis, move as one among its
      * ship's blocks and the world's ({@link TurnedSweep}), pushed out of the world's first as any held body is. It never steps: the
      * step is none here whatever the caller gave, on a client's own move and on the server's measure of it alike, so the two agree.
+     * At rest, a sweep that moved it nowhere is answered again while nothing it read changes ({@link RestSweep}): the same answer, without
+     * the blocks gathered.
      */
     private static Vec3 bigSweep(Entity entity, Hold hold, List<BodyBoxes.Box> body, Vec3 velocity, boolean ownMove, boolean claim) {
         Vec3 up = hold.upVector();
         hold.sweptUp = up;
-        List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(bounds(body), velocity, 0.0).inflate(BodyBoxes.MOST_PUSH));
-        if (!world.isEmpty() && !claim) {
-            // A claim was pushed before it was measured, as in worldSweep.
-            Vec3 before = hold.feet;
-            pushFromWorld(entity, hold, up, world);
-            body = TurnedSweep.shifted(body, hold.feet.subtract(before));
+        AABB reach = TurnedSweep.reach(bounds(body), velocity, 0.0);
+        AABB worldReach = reach.inflate(BodyBoxes.MOST_PUSH);
+        Pose3dc pose = restPose(entity, hold);
+        TurnedSweep.Swept swept;
+        if (pose != null && hold.rest != null && hold.rest.holds(entity.level(), body, velocity, claim, pose)) {
+            swept = hold.rest.swept;
+            if (!entity.level().isClientSide()) {
+                restAnswers++;
+            }
+        } else {
+            Vec3 feetBefore = hold.feet;
+            List<BodyBoxes.Box> moving = body;
+            List<BodyBoxes.Box> world = worldNear(entity, hold, worldReach);
+            if (!world.isEmpty() && !claim) {
+                // A claim was pushed before it was measured, as in worldSweep.
+                Vec3 before = hold.feet;
+                pushFromWorld(entity, hold, up, world);
+                moving = TurnedSweep.shifted(body, hold.feet.subtract(before));
+            }
+            swept = TurnedSweep.sweep(up, moving, parts(entity.level(), TurnedSweep.reach(bounds(moving), velocity, 0.0)), world, velocity);
+            // Moved nowhere, neither pushed nor swept: it rests, and the same sweep gives this answer until something it read changes. Its
+            // ship's blocks as far as the world's: a push the world's blocks gave and its ship's refused read those out to that reach
+            // (pushFromWorld), past the sweep's own.
+            hold.rest = pose != null && hold.feet.equals(feetBefore) && swept.move().lengthSqr() == 0.0
+                    ? RestSweep.of(entity.level(), body, velocity, claim, pose, worldReach, worldReach, swept) : null;
         }
-        TurnedSweep.Swept swept = TurnedSweep.sweep(up, body, parts(entity.level(), TurnedSweep.reach(bounds(body), velocity, 0.0)), world, velocity);
         hold.feet = hold.feet.add(swept.move());
         if (swept.grounded() || ownMove) {
             hold.grounded = swept.grounded();
@@ -2923,6 +2993,7 @@ public final class Holds {
         costNext = 0;
         costCount = 0;
         bigBodyBuilds = 0;
+        restAnswers = 0;
     }
 
     /** How many times a parked big body's boxes were built on the server since {@link #resetCost}. Server thread only. */

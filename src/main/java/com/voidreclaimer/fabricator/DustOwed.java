@@ -70,7 +70,6 @@ public record DustOwed(Map<UUID, DustCost> owed) {
 
     private static void give(ServerPlayer player, DustCost dust) {
         player.setData(ModAttachments.DUST, dust.giveTo(player.getData(ModAttachments.DUST), Float.MAX_VALUE));
-        player.syncData(ModAttachments.DUST);
         player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.dust_back").withStyle(ChatFormatting.GRAY), false);
     }
 

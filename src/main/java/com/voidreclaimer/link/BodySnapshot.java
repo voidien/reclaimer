@@ -155,7 +155,6 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         }
         Energy.update(player, energy, true);
         player.setData(ModAttachments.TETHER, tether);
-        player.syncData(ModAttachments.TETHER);
         Inventory inventory = player.getInventory();
         // Inventory.load reads leniently: an item it can't read whole goes among the body's kept items instead, as saved.
         ListTag readable = new ListTag();
