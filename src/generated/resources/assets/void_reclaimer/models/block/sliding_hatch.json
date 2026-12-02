@@ -1,12 +1,15 @@
 {
   "parent": "minecraft:block/block",
+  "ambientocclusion": false,
   "elements": [
     {
       "faces": {
         "down": {
+          "cullface": "down",
           "texture": "#edge"
         },
         "east": {
+          "cullface": "east",
           "texture": "#edge",
           "uv": [
             6.0,
@@ -22,9 +25,11 @@
           "texture": "#panel"
         },
         "up": {
+          "cullface": "up",
           "texture": "#edge"
         },
         "west": {
+          "cullface": "west",
           "texture": "#edge",
           "uv": [
             6.0,
@@ -39,6 +44,7 @@
         0,
         6
       ],
+      "shade": false,
       "to": [
         16,
         16,
@@ -46,6 +52,7 @@
       ]
     }
   ],
+  "render_type": "minecraft:cutout",
   "textures": {
     "edge": "void_reclaimer:block/hull_plating",
     "panel": "void_reclaimer:block/sliding_hatch",

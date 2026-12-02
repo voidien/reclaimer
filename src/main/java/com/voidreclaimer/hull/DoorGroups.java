@@ -88,6 +88,15 @@ public final class DoorGroups {
     }
 
     /**
+     * Whether a door is shut and its panels at rest, {@code elapsed} ticks after it set off from {@code from} toward {@code to}: then
+     * nothing of it moves until it is told to, so the chunk mesh can draw it like any block (the owner's answer of 2026-12-01, row
+     * n1201d-perf-hatch-mesh). A door on its way shut, or shut only partway, is not.
+     */
+    public static boolean shutAndStill(float from, float to, float elapsed, float fullDuration) {
+        return to <= 0f && between(from, to, elapsed, fullDuration) <= 0f;
+    }
+
+    /**
      * Whether a door's block lets things through with the door {@code openness} open: the panels slide toward the wall, so the blocks
      * farthest from it clear first, a whole block at a time. {@code fromWall} counts from the block nearest the wall, 0, to the far
      * edge, {@code width} - 1.
