@@ -158,4 +158,21 @@ class FrameCostTest {
         assertEquals(FrameCost.OFF, seen.get());
         assertTrue(FrameCost.start() != FrameCost.OFF, "the thread that asked is timed");
     }
+
+    @Test
+    void theFlywheelLineNamesTheBackendAndSaysWhetherItsRotorsAreTimed() {
+        String drawing = FrameCost.flywheelLine("flywheel:indirect", true);
+        assertTrue(drawing.startsWith("Flywheel backend: flywheel:indirect ("), drawing);
+        assertTrue(drawing.contains("not timed here"), drawing);
+        assertTrue(drawing.contains("/flywheel backend flywheel:off"), "says how to time the renderers: " + drawing);
+        assertTrue(FrameCost.flywheelLine("flywheel:instancing", true).startsWith("Flywheel backend: flywheel:instancing ("));
+
+        String off = FrameCost.flywheelLine("flywheel:off", false);
+        assertTrue(off.startsWith("Flywheel backend: flywheel:off (off:"), off);
+        assertTrue(off.contains("timed here") && !off.contains("not timed"), off);
+
+        String absent = FrameCost.flywheelLine(null, false);
+        assertTrue(absent.startsWith("Flywheel backend: not loaded"), absent);
+        assertFalse(absent.contains("not timed"), absent);
+    }
 }

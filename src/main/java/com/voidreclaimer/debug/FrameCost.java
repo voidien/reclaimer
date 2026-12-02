@@ -468,4 +468,22 @@ public final class FrameCost {
     public static long timed() {
         return timed;
     }
+
+    /**
+     * The report file's line naming Flywheel's backend, read when the report is written: with one that draws, the machine rotors, the
+     * propeller and Create's kinetics are drawn by Flywheel's visuals on its own threads, which are not timed, and with it off their
+     * renderers draw them on the client's thread and are timed. {@code backend} is the backend's id as Flywheel names it
+     * ({@code flywheel:indirect}, {@code flywheel:instancing}, {@code flywheel:off}), {@code null} when Flywheel is not loaded, and
+     * {@code on} whether Flywheel says a backend that draws is in use.
+     */
+    public static String flywheelLine(String backend, boolean on) {
+        if (backend == null) {
+            return "Flywheel backend: not loaded (machine rotors and the propeller are drawn by their renderers, timed here)";
+        }
+        return on
+                ? "Flywheel backend: " + backend + " (machine rotors, the propeller and Create's kinetics are drawn by Flywheel's visuals"
+                        + " on its own threads, not timed here; /flywheel backend flywheel:off to time their renderers)"
+                : "Flywheel backend: " + backend + " (off: machine rotors, the propeller and Create's kinetics are drawn by their"
+                        + " renderers, timed here)";
+    }
 }

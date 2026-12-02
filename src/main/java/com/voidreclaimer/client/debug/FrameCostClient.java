@@ -123,7 +123,24 @@ public final class FrameCostClient {
                 options.graphicsMode().get()));
         List<String> loaded = PERFORMANCE_MODS.stream().filter(ModList.get()::isLoaded).toList();
         out.add("Performance mods loaded: " + (loaded.isEmpty() ? "none" : String.join(", ", loaded)));
+        out.add(flywheelLine());
         return out;
+    }
+
+    /**
+     * Flywheel's backend as its own API gives it ({@code BackendManager}, {@code Backend.REGISTRY}). "Not loaded" is told by its API's
+     * classes being absent rather than by the mod list, whose answer for Sodium in the line above is wrong in dev runs for a
+     * reason not yet found (idea n1201f-framecost-sodium-line).
+     */
+    private static String flywheelLine() {
+        try {
+            dev.engine_room.flywheel.api.backend.Backend backend = dev.engine_room.flywheel.api.backend.BackendManager.currentBackend();
+            ResourceLocation id = backend == null ? null : dev.engine_room.flywheel.api.backend.Backend.REGISTRY.getId(backend);
+            String name = id != null ? id.toString() : "an unnamed backend";
+            return FrameCost.flywheelLine(name, dev.engine_room.flywheel.api.backend.BackendManager.isBackendOn());
+        } catch (LinkageError absent) {
+            return FrameCost.flywheelLine(null, false);
+        }
     }
 
     /** A HUD layer timed as {@code layer <id>}: what it draws is unchanged, and with no measurement running it costs one field's read. */
