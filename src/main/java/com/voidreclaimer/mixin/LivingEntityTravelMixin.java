@@ -37,9 +37,12 @@ abstract class LivingEntityTravelMixin {
                 return;
             }
             if (self.isControlledByLocalInstance()) {
-                // Timed for `debug tickcost` on the server thread only; with no measurement running this reads one field.
+                // Timed for `debug tickcost` on the server's thread (held mobs and shells) and for `/vrclient framecost` on the client's
+                // (the held local player); each probe times only its own thread, and with no measurement running each reads one field.
                 long started = com.voidreclaimer.debug.TickCost.start();
+                long framed = com.voidreclaimer.debug.FrameCost.start();
                 com.voidreclaimer.space.hold.Holds.travel(self);
+                com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.HELD_TRAVEL_ON_CLIENT, framed);
                 com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.HELD_TRAVEL, started);
                 ci.cancel();
                 return;
