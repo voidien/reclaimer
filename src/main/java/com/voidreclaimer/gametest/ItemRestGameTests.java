@@ -79,17 +79,21 @@ public final class ItemRestGameTests {
         });
     }
 
-    /** An item drifting faster than the floor moves every tick, its place and its speed, as before. */
+    /**
+     * An item drifting faster than the floor moves every tick, its place and its speed, as before. It drifts straight up: zero-G has no
+     * down, and only the floor stops an item going up or down from resting, since Sable already moves every item going across faster than
+     * the floor ({@code ItemRest.STILL_SPEED}).
+     */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aMovingItemInDeepSpaceMovesEveryTick(GameTestHelper helper) {
         BlockPos pos = new BlockPos(695_000, 230, 5_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 6, () -> {
-            ItemEntity item = item(space, Vec3.atCenterOf(pos).add(-3.0, 0.0, 0.0), new Vec3(0.01, 0.0, 0.0));
+            ItemEntity item = item(space, Vec3.atCenterOf(pos).add(0.0, -3.0, 0.0), new Vec3(0.0, 0.01, 0.0));
             helper.runAfterDelay(2, () -> countMoves(helper, item, (Integer moved, Integer went) -> {
                 item.discard();
-                helper.assertTrue(moved == WATCH, "an item drifting at 0.01 blocks a tick moved on " + moved + " ticks of " + WATCH);
-                helper.assertTrue(went == WATCH, "an item drifting at 0.01 blocks a tick changed place on " + went + " ticks of " + WATCH);
+                helper.assertTrue(moved == WATCH, "an item drifting up at 0.01 blocks a tick moved on " + moved + " ticks of " + WATCH);
+                helper.assertTrue(went == WATCH, "an item drifting up at 0.01 blocks a tick changed place on " + went + " ticks of " + WATCH);
                 helper.succeed();
             }));
         });
