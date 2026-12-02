@@ -438,6 +438,11 @@ public final class ShipPortalTravel {
             Vec3 relTurned = turnLocal(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
             Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
             FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(setDown);
+            // Told first, on its own connection, as the crossing's first turn: a flyer's client turns its roll with it (CrewTurnPayload). Not the pilot, seated again
+            // just below: its view has no roll, and its new client player is not a passenger till the seat reaches it.
+            if (helmPlot == null) {
+                com.voidreclaimer.network.CrewTurnPayload.tell(player, setDown, true);
+            }
             player.teleportTo(to, spot.x, spot.y, spot.z, look.yaw(), look.pitch());
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (arrived != null && helmPlot != null && now2 != null) {
@@ -501,14 +506,16 @@ public final class ShipPortalTravel {
      * held-crew-tilted-ship-turned-after). Each keeps its spot in the ship's frame and its speed, and its view turns with the hull, its
      * pitch and roll too, so it still looks at what it looked at aboard (the owner's answer n1201d-tilted-crew-look, 2026-12-01; it kept
      * its look in the world before). By a teleport relative to where it is, as a jump moves its riders, sent on its own connection (a LAN
-     * guest's too): its client adds the turn to its own look, so any look it moved since is kept. One seated at the Helm has its view
-     * turned alone, its seat taking it along. One held again by then in {@code ship}'s frame (out in deep space, when this task was held
+     * guest's too): its client adds the turn to its own look, so any look it moved since is kept, and one free to fly is told the turn
+     * just before ({@link com.voidreclaimer.network.CrewTurnPayload}, not the crossing's first), so a flyer on thrusters turns its roll with
+     * it (idea n1201f-flyer-roll-crossing) if it took the set-down's turn too. One seated at the Helm has its view turned alone, its seat taking it along,
+     * and is told nothing: its view has no roll, and after a set-down its client's new player may not sit yet. One held again by then in {@code ship}'s frame (out in deep space, when this task was held
      * up) is not moved: its hold keeps its feet in the ship's frame already (a world teleport of a held body would break {@code space/hold}'s
      * rule), and its own client is told {@code before}'s orientation, by which its hold, if its mouse has not turned a look into it, takes
-     * the view it has as its look, so the hold carries its view through the turn ({@code Holds.lookAlong}, idea n1201f-reheld-crew-look). Left alone: one no longer the
-     * same living player in {@code level} (died, respawned or gone), which a turn about the hull's middle could throw far; and any other
-     * the jump's own rule leaves alone ({@link Jumps#movable}: a spectator, one riding anything but a Helm's seat). Public for its
-     * GameTest.
+     * the view it has as its look, so the hold carries its view through the turn ({@code Holds.lookAlong}, idea n1201f-reheld-crew-look).
+     * Left alone: one no longer the same living player in {@code level} (died, respawned or gone), which a turn about the
+     * hull's middle could throw far; and any other the jump's own rule leaves alone ({@link Jumps#movable}: a spectator, one riding
+     * anything but a Helm's seat). Public for its GameTest.
      */
     public static void turnCrew(MinecraftServer server, ServerLevel level, List<ServerPlayer> crew, java.util.UUID ship, Pose3dc before,
             Quaterniondc exact) {
@@ -528,6 +535,10 @@ public final class ShipPortalTravel {
             }
             Vec3 at = moves ? after.transformPosition(before.transformPositionInverse(player.position())) : player.position();
             FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(turning);
+            if (moves) {
+                // Only one free to fly: a pilot's view has no roll, and its client may not know yet it sits (CrewTurnPayload).
+                com.voidreclaimer.network.CrewTurnPayload.tell(player, turning, false);
+            }
             player.connection.teleport(at.x, at.y, at.z, look.yaw(), look.pitch(), EnumSet.allOf(RelativeMovement.class));
         }
     }
