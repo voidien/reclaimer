@@ -1,0 +1,3 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+
+An open Sliding Hatch door cannot be shut by hand: `SlidingHatchBlock.getShape` is empty while a block lets things through, and the crosshair is picked by the outline shape, so it passes through an open door (`getInteractionShape` only refines a face the outline already hit). Seen in the test client on 2026-12-01 (`hatch-shut-in-mesh`): a right-click 2 blocks from a fully open 5 x 5 door left its target at 1.0, and on the `perf_hatches` hangar no click reaches an open door. Redstone, a computer and `debug use` still shut it. The class comment says the frame can be hit while open. Found on the way, not caused by this change. (`hatch-shut-in-mesh`, 2026-12-01)

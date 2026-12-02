@@ -677,7 +677,7 @@ public final class PerfScenes {
         String frames = "Frames: /vrclient framecost (then look away, or build it again with fewer, and compare)";
         String ticks = "Ticks: /void_reclaimer debug tickcost";
         return switch (scene) {
-            case PERF_HATCHES -> List.of(String.format(Locale.ROOT, "Built a hangar ship with %d shut %d x %d Sliding Hatch doors (%d hatch blocks) and %d shut %d x %d Iris Hatch airlocks (%d segments): every hatch block draws its panel each frame.",
+            case PERF_HATCHES -> List.of(String.format(Locale.ROOT, "Built a hangar ship with %d shut %d x %d Sliding Hatch doors (%d hatch blocks) and %d shut %d x %d Iris Hatch airlocks (%d segments): each iris segment draws its panel each frame; a shut, still Sliding Hatch door is in the chunk mesh, and draws each frame only while it moves or stands open (open one by hand to compare).",
                     DOORS, DOOR, DOOR, DOORS * DOOR * DOOR, AIRLOCKS, AIRLOCK, AIRLOCK, AIRLOCKS * AIRLOCK * AIRLOCK), frames + ".");
             case PERF_HOLO -> List.of(String.format(Locale.ROOT, "Built a lattice ship of %d blocks and %d Holo Projectors in front of you: %d show the ship, %d your body (a bigger body costs more: /void_reclaimer body preset @s titan).",
                     latticeBlocks(), SHIP_PROJECTORS + BODY_PROJECTORS, SHIP_PROJECTORS, BODY_PROJECTORS), frames + "; stand within 48 blocks of the projectors.");
