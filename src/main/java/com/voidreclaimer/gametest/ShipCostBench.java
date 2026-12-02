@@ -7,6 +7,7 @@ import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.asteroid.DriftingRocks;
 import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.debug.HeavyShips;
+import com.voidreclaimer.debug.PerfScenes;
 import com.voidreclaimer.debug.ShipCost;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.link.LinkState;
@@ -34,7 +35,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -133,8 +133,8 @@ public final class ShipCostBench {
     }
 
     /** Loose things for {@link #manyLooseThingsBench}: items, and debris rocks kept at this many while it runs. */
-    private static final int LOOSE_ITEMS = 300;
-    private static final int LOOSE_ROCKS = 50;
+    private static final int LOOSE_ITEMS = PerfScenes.LOOSE_ITEMS;
+    private static final int LOOSE_ROCKS = PerfScenes.LOOSE_ROCKS;
     /** Lit Relays round a linked body for {@link #twoHundredRelaysBench}. */
     private static final int RELAYS = 200;
     /** Ships with ghosts for {@link #twentyGhostedShipsBench}, and the ghosts each deck is left with: half its top layer. */
@@ -156,12 +156,8 @@ public final class ShipCostBench {
         helper.runAfterDelay(10, () -> {
             HeavyShips.removeAll(space);
             clear(space, at, 30, 12, 30);
-            List<ItemStack> kinds = List.of(new ItemStack(Items.COBBLESTONE), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.GLASS));
-            for (int i = 0; i < LOOSE_ITEMS; i++) {
-                // Two blocks apart, so no two merge into one stack.
-                Vec3 where = Vec3.atCenterOf(at.offset((i % 20) * 2 - 20, (i / 20 % 3) * 2, (i / 60) * 2 - 5));
-                space.addFreshEntity(new ItemEntity(space, where.x, where.y, where.z, kinds.get(i % kinds.size()).copy(), 0.0, 0.0, 0.0));
-            }
+            // Laid out as the perf scene `perf_items` lays them, so the scene's tick is this case's.
+            PerfScenes.looseItems(space, at, LOOSE_ITEMS);
             boolean[] done = {false};
             keepRocks(helper, space, at, area, done);
             measure(helper, space, "loose " + LOOSE_ITEMS + " items " + LOOSE_ROCKS + " rocks", held, () -> {
@@ -177,10 +173,7 @@ public final class ShipCostBench {
         if (done[0]) {
             return;
         }
-        int have = space.getEntitiesOfClass(DebrisRock.class, area).size();
-        for (int i = have; i < LOOSE_ROCKS; i++) {
-            DebrisRock.launch(space, Vec3.atCenterOf(at.offset((i % 10) * 4 - 20, 8, (i / 10) * 4 - 10)), Vec3.ZERO);
-        }
+        PerfScenes.topUpRocks(space, at, area, LOOSE_ROCKS, null);
         helper.runAfterDelay(20, () -> keepRocks(helper, space, at, area, done));
     }
 
