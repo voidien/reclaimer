@@ -46,12 +46,23 @@ public final class NeighbourEnergy {
     /** The energy handle of the neighbour on {@code side}, asked on the face that touches the owner, or null if it has none. */
     @Nullable
     public IEnergyStorage get(Direction side) {
+        return get(side, false);
+    }
+
+    /**
+     * The same, but looked up straight from the level when {@code bare}: the owner has just seen no block entity on that side. A plain
+     * block's lookup is cheap (no block entity to find), and on a sheet of Wired Plates, whose free sides are air, the cache cost
+     * more than it saved (2026-12-01, {@code EnergyScanBench}: 0.34 ms against 0.19 for the 2,000 plates), so the cache is kept for the
+     * sides where a block entity stands, whose lookup is the dear one.
+     */
+    @Nullable
+    public IEnergyStorage get(Direction side, boolean bare) {
         Level level = owner.getLevel();
         if (level == null) {
             return null;
         }
         BlockPos at = owner.getBlockPos().relative(side);
-        if (!(level instanceof ServerLevel server) || owner.isRemoved()) {
+        if (bare || !(level instanceof ServerLevel server) || owner.isRemoved()) {
             return level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side.getOpposite());
         }
         long now = server.getGameTime();

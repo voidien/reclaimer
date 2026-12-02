@@ -18,9 +18,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * A Solar Panel and a Wired Plate keep each neighbour's energy handle between ticks ({@link NeighbourEnergy}, row
- * {@code n1201d-perf-energy-capcache}). Each test, inside one refresh window: a Charging Pad put down beside the block after it has looked
- * at that side is fed, a broken pad is fed no more, a pad put back is fed; then a pad swapped in with nothing told (as a mod that forgets to
- * invalidate would leave it) is not fed at once, which shows the cache is in use, and is fed once the caches are built afresh.
+ * {@code n1201d-perf-energy-capcache}). Each test, inside one refresh window: a Charging Pad put down in place of a barrel the block has
+ * looked at is fed, a pad swapped back for a barrel is fed no more, a pad put back is fed (a side with no block entity at all is looked up
+ * straight, so a barrel, a block entity with no energy, keeps the side on the cache); then a pad swapped in with nothing told (as a mod that
+ * forgets to invalidate would leave it) is not fed at once, which shows the cache is in use, and is fed once the caches are built afresh.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -39,6 +40,7 @@ public final class NeighbourEnergyGameTests {
         NaniteGameTests.inLoadedArea(helper, PANEL, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             SolarPanelBlockEntity panel = place(level, PANEL, ModBlocks.SOLAR_PANEL.get(), SolarPanelBlockEntity.class);
+            level.setBlock(PANEL.east(), Blocks.BARREL.defaultBlockState(), 3);
             new Run(helper, level, PANEL, PANEL.east(), panel::neighbourEnergy, () -> { }).tick();
         });
     }
@@ -48,6 +50,7 @@ public final class NeighbourEnergyGameTests {
         NaniteGameTests.inLoadedArea(helper, PLATE, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             WiredPlateBlockEntity plate = place(level, PLATE, ModBlocks.WIRED_HULL_PLATE.get(), WiredPlateBlockEntity.class);
+            level.setBlock(PLATE.east(), Blocks.BARREL.defaultBlockState(), 3);
             // Kept full, so it always has power to hand on.
             Runnable feed = () -> plate.changeStored(plate.energyCapacity() - plate.storedEnergy());
             feed.run();
@@ -71,6 +74,7 @@ public final class NeighbourEnergyGameTests {
         private final Runnable feed;
         private int phase;
         private long since;
+        private long started = -1;
         private long rebuildAt;
         private ChargingPadBlockEntity first;
         private ChargingPadBlockEntity second;
@@ -92,8 +96,14 @@ public final class NeighbourEnergyGameTests {
             boolean stepDone = now - since >= STEP;
             switch (phase) {
                 case 0 -> {
-                    // Wait until it has looked at its sides (the east one empty) and its next rebuild is far enough off.
+                    // Wait until it has looked at its sides (a barrel to the east, a block entity with no energy) and its next rebuild is far
+                    // enough off.
                     NeighbourEnergy neighbours = cache.get();
+                    if (started < 0) {
+                        started = now;
+                    }
+                    helper.assertTrue(neighbours.built() || now - started < 2 * STEP,
+                            "it has not asked its cache for a side in " + (now - started) + " ticks: no cache is in use");
                     if (neighbours.built() && neighbours.rebuildAt() - now >= WINDOW) {
                         rebuildAt = neighbours.rebuildAt();
                         first = place(level, at, ModBlocks.CHARGING_PAD.get(), ChargingPadBlockEntity.class);
@@ -103,15 +113,16 @@ public final class NeighbourEnergyGameTests {
                 case 1 -> {
                     if (stepDone) {
                         helper.assertTrue(first.storedEnergy() > 0,
-                                "a pad put down beside it after it had looked at that side got nothing: the cache kept the empty side");
+                                "a pad put down beside it in a barrel's place got nothing: the cache kept the barrel's answer");
                         firstWhenBroken = first.storedEnergy();
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(at, Blocks.BARREL.defaultBlockState(), 3);
                         next(now);
                     }
                 }
                 case 2 -> {
                     if (stepDone) {
-                        helper.assertTrue(first.storedEnergy() == firstWhenBroken, "a broken pad was still fed: it held " + firstWhenBroken
+                        helper.assertTrue(first.storedEnergy() == firstWhenBroken, "a pad broken for a barrel was still fed: it held " + firstWhenBroken
                                 + " FE when broken and " + first.storedEnergy() + " now");
                         second = place(level, at, ModBlocks.CHARGING_PAD.get(), ChargingPadBlockEntity.class);
                         next(now);
@@ -119,7 +130,7 @@ public final class NeighbourEnergyGameTests {
                 }
                 case 3 -> {
                     if (stepDone) {
-                        helper.assertTrue(second.storedEnergy() > 0, "a pad put back where the broken one stood got nothing");
+                        helper.assertTrue(second.storedEnergy() > 0, "a pad put back in the barrel's place got nothing");
                         helper.assertTrue(first.storedEnergy() == firstWhenBroken, "the broken pad was fed again: " + first.storedEnergy());
                         helper.assertTrue(cache.get().rebuildAt() == rebuildAt,
                                 "the caches were built afresh during the steps, so they prove nothing: due " + rebuildAt + ", now " + cache.get().rebuildAt());

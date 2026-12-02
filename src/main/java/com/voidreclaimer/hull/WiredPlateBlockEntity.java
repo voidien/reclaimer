@@ -96,7 +96,8 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
      * Hands power on: evens out with each touching plate, gives each neighbour that takes power what it will take, and then evens out with
      * each touching Hull Battery by how full each is. The batteries come last, whatever side they are on, so an empty one on a run takes
      * only what the run's plates and lamps leave and never starves the plates past it. A side's energy handle comes from {@link #neighbours},
-     * kept between steps and built afresh every few seconds ({@link com.voidreclaimer.energy.NeighbourEnergy}).
+     * kept between steps and built afresh every few seconds ({@link com.voidreclaimer.energy.NeighbourEnergy}), but for a side with no
+     * block entity, which is looked up straight: cheap, and the cache cost more than it saved there (2026-12-01, {@code energy-capcache}).
      */
     private void share(Level level, BlockPos pos) {
         int rate = energyPerStep();
@@ -129,7 +130,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
                 batteries[direction.ordinal()] = other;
                 continue;
             }
-            IEnergyStorage target = neighbours.get(direction);
+            IEnergyStorage target = neighbours.get(direction, there == null);
             if (target != null && target.canReceive()) {
                 int taken = target.receiveEnergy(WirePower.offer(stored, rate), false);
                 if (taken > 0) {
@@ -165,7 +166,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
             if (there instanceof WiredPlateBlockEntity || there instanceof SharedCharge) {
                 continue;
             }
-            IEnergyStorage source = neighbours.get(direction);
+            IEnergyStorage source = neighbours.get(direction, there == null);
             if (source == null || !source.canExtract() || source.canReceive()) {
                 continue;
             }
