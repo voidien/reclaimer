@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "FallingBlockMixin",
+    "ItemRestMixin",
     "TeleportCommandLockMixin",
     "PointedDripstoneMixin",
     "RecordedAtUseStartMixin",
