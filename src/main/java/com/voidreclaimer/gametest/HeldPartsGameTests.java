@@ -40,6 +40,11 @@ public final class HeldPartsGameTests {
     /** The section from y 128 to 143 is left all air; the others are a tenth full. */
     private static final int AIR_FROM = 128;
     private static final int AIR_TO = 143;
+    /**
+     * And the spot's own chunk's section from y 144 to 159 is a pocket of air, with blocks in the next section along z: a read that passes
+     * over the pocket must pick up again at the very next block.
+     */
+    private static final int POCKET_FROM = 144;
 
     private HeldPartsGameTests() {}
 
@@ -81,6 +86,9 @@ public final class HeldPartsGameTests {
                 }
                 helper.assertTrue(byEveryBlock(space, reaches.get(0)).size() > 1_000, "the scene at " + spot + " has its blocks");
                 helper.assertTrue(byEveryBlock(space, reaches.get(2)).isEmpty(), "the air section at " + spot + " holds nothing");
+                helper.assertTrue(space.getChunkAt(spot).getSection(space.getSectionIndex(POCKET_FROM)).hasOnlyAir(), "the pocket at " + spot + " is air");
+                helper.assertFalse(space.getChunkAt(spot.offset(0, 0, 16)).getSection(space.getSectionIndex(POCKET_FROM)).hasOnlyAir(),
+                        "the section past the pocket at " + spot + " has blocks");
             }
             VoidReclaimer.LOGGER.info("HeldPartsGameTests: {} parts read alike", checked);
             helper.succeed();
@@ -112,7 +120,7 @@ public final class HeldPartsGameTests {
         return out;
     }
 
-    /** Clears the scene round {@code spot} and lays a tenth of it with blocks of many shapes, leaving the air section empty. */
+    /** Clears the scene round {@code spot} and lays a tenth of it with blocks of many shapes, leaving the air section and the pocket empty. */
     private static void lay(ServerLevel level, BlockPos spot, Random random) {
         BlockState[] kinds = {
                 Blocks.STONE.defaultBlockState(),
@@ -138,6 +146,19 @@ public final class HeldPartsGameTests {
                     BlockState state = air ? Blocks.AIR.defaultBlockState() : kinds[random.nextInt(kinds.length)];
                     if (level.getBlockState(pos) != state) {
                         level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            }
+        }
+        // The pocket: the whole section of the spot's chunk, out to its edges past the scene.
+        int x0 = spot.getX() & ~15;
+        int z0 = spot.getZ() & ~15;
+        for (int x = x0; x < x0 + 16; x++) {
+            for (int y = POCKET_FROM; y < POCKET_FROM + 16; y++) {
+                for (int z = z0; z < z0 + 16; z++) {
+                    pos.set(x, y, z);
+                    if (!level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                     }
                 }
             }
