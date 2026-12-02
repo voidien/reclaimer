@@ -160,7 +160,8 @@ public final class EmptySectionGameTests {
         ChunkPos pos = null;
         ProtoChunk fresh = null;
         for (ChunkPos candidate : asteroidMiddles(space)) {
-            if (nearAWreck(space, candidate) || space.getChunkSource().getChunkNow(candidate.x, candidate.z) != null) {
+            // Held in memory at any status (another test's generation ring, say), it would grow from there and not from the save.
+            if (nearAWreck(space, candidate) || space.getChunkSource().getChunk(candidate.x, candidate.z, ChunkStatus.EMPTY, false) != null) {
                 continue;
             }
             ProtoChunk made = madeFromNothing(space, generator, candidate);
@@ -234,7 +235,9 @@ public final class EmptySectionGameTests {
 
     /**
      * The rest is written as before: a full deep space chunk writes an empty section that holds a biome other than deep space's, and
-     * a chunk before its biomes in a level whose saves leave nothing out (the overworld here) writes every section.
+     * a chunk before its biomes in a level whose saves leave nothing out (the overworld here) writes every section. And the status
+     * boundary: a deep space chunk at {@code structure_references} (the last status before the biomes) writes no empty section, one at
+     * {@code biomes} itself writes its empty section of plains.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aFullChunkAndAnotherLevelsEarlyChunkWriteTheirSectionsAsBefore(GameTestHelper helper) {
@@ -273,6 +276,35 @@ public final class EmptySectionGameTests {
             int all = written(ChunkSerializer.write(overworld, early), "block_states");
             helper.assertTrue(all == early.getSectionsCount(), "an overworld chunk before its biomes wrote " + all + " sections, not all "
                     + early.getSectionsCount());
+
+            // The boundary: structure_references is still before the biomes and writes nothing; at biomes itself an empty section
+            // that holds a biome other than deep space's is written, as the biomes are set by then.
+            ChunkGenerator generator = space.getChunkSource().getGenerator();
+            ChunkPos near = new ChunkPos(229_800 >> 4, 41);
+            ProtoChunk references = beforeBiomes(space, generator, near);
+            references.setPersistedStatus(ChunkStatus.STRUCTURE_REFERENCES);
+            int referencesWritten = written(ChunkSerializer.write(space, references), "block_states");
+            helper.assertTrue(referencesWritten == 0, "a deep space chunk at structure_references wrote " + referencesWritten
+                    + " sections, not 0");
+            ProtoChunk atBiomes = beforeBiomes(space, generator, near);
+            generator.createBiomes(space.getChunkSource().randomState(), Blender.empty(), space.structureManager(), atBiomes).join();
+            atBiomes.setPersistedStatus(ChunkStatus.BIOMES);
+            int plainsAt = atBiomes.getSectionsCount() - 1;
+            ((LevelChunkSectionAccessor) atBiomes.getSections()[plainsAt]).void_reclaimer$setBiomes(new PalettedContainer<>(
+                    registry.asHolderIdMap(), registry.getHolderOrThrow(Biomes.PLAINS), PalettedContainer.Strategy.SECTION_BIOMES));
+            ListTag atBiomesList = ChunkSerializer.write(space, atBiomes).getList("sections", Tag.TAG_COMPOUND);
+            int plainsY = atBiomes.getSectionYFromSectionIndex(plainsAt);
+            int atBiomesWritten = 0;
+            boolean plainsWritten = false;
+            for (int i = 0; i < atBiomesList.size(); i++) {
+                CompoundTag one = atBiomesList.getCompound(i);
+                if (one.contains("block_states", Tag.TAG_COMPOUND)) {
+                    atBiomesWritten++;
+                    plainsWritten |= one.getByte("Y") == plainsY && one.contains("biomes", Tag.TAG_COMPOUND);
+                }
+            }
+            helper.assertTrue(plainsWritten && atBiomesWritten == 1, "a deep space chunk at biomes wrote " + atBiomesWritten
+                    + " sections and " + (plainsWritten ? "" : "not ") + "its empty one of plains; it should write only that one");
             helper.succeed();
         });
     }
