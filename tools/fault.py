@@ -50,6 +50,10 @@ which has to be up: the fault is swapped into the running server, the test runs 
 afterwards. It is for iterating on a test only: the server keeps what earlier runs left, so the fault check before a ship is run
 cold, without --warm. A warm fault can only change what a method does, in a file under src/main/java that is no mixin; anything else
 (a new method, a data file, generated JSON) is refused or proves nothing. "unit" and "restart" faults run as they always do.
+
+Each failure line it prints is cut to its first 200 characters. `--full` as a first argument prints each one whole, so two faults whose
+messages differ only near their end can be told apart (n1201d-fault-full-line); `--warm`, `--no-baseline` and `--full` may come in any
+order. It changes only what is printed, not a verdict.
 """
 import filecmp
 import json
@@ -72,7 +76,14 @@ DATAGEN_CACHE = ".cache"
 TIMEOUT_SECONDS = 500
 # Where a chain keeps the whole output of a fault's first run when that fault is run again (known issue L211).
 CHAIN_LOGS = ROOT / "build"
+# How much of each failure line is shown; `--full` shows them whole (n1201d-fault-full-line).
 LINE = 200
+FULL = False
+
+
+def cut(line):
+    """A failure line as it is printed: its first LINE characters, or the whole of it under `--full`."""
+    return line if FULL else line[:LINE]
 
 
 def fail(message, code):
@@ -93,13 +104,16 @@ def split(args):
     return faults
 
 
+FLAGS = ("--warm", "--no-baseline", "--full")
+
+
 def options(args):
-    """(warm, no_baseline, the rest): the flags a command line may begin with, in any order."""
-    warm = no_baseline = False
-    while args[:1] in (["--warm"], ["--no-baseline"]):
-        warm, no_baseline = warm or args[0] == "--warm", no_baseline or args[0] == "--no-baseline"
+    """(warm, no_baseline, full, the rest): the flags a command line may begin with, in any order."""
+    found = set()
+    while args[:1] and args[0] in FLAGS:
+        found.add(args[0])
         args = args[1:]
-    return warm, no_baseline, args
+    return "--warm" in found, "--no-baseline" in found, "--full" in found, args
 
 
 def distinct(faults):
@@ -309,8 +323,8 @@ def baseline(target, warm=False, run_it=run_plain):
             return 0
         if not failures and not ran:
             return say(f"The baseline run of {name} ran no test, so no fault was run. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
-        shown = [(line.split("] ", 2)[-1] if "] " in line else line).split(": ", 1)[-1][:LINE] for line in failures] or [
-            line[:LINE] for line in output.splitlines()[-3:] if line.strip()]
+        shown = [cut((line.split("] ", 2)[-1] if "] " in line else line).split(": ", 1)[-1]) for line in failures] or [
+            cut(line) for line in output.splitlines()[-3:] if line.strip()]
     for line in shown[:6]:
         print(line, file=sys.stderr)
     return say(f"The test fails before any fault ({name}): a fault would be 'caught' by a test that was already red, so none was run. "
@@ -374,8 +388,8 @@ def tool_verdict(output, code):
         return "nothing", ["the command could not be run"]
     if code == 0:
         return "passed", []
-    found = [line.strip()[:LINE] for line in TOOL_FAILURE.findall(output)]
-    return "caught", found or [line.strip()[:LINE] for line in output.splitlines()[-3:] if line.strip()]
+    found = [cut(line.strip()) for line in TOOL_FAILURE.findall(output)]
+    return "caught", found or [cut(line.strip()) for line in output.splitlines()[-3:] if line.strip()]
 
 
 def read(output):
@@ -399,7 +413,8 @@ def main():
         else:
             print("Put the code back.")
         return
-    warm, no_baseline, args = options(sys.argv[1:])
+    global FULL
+    warm, no_baseline, FULL, args = options(sys.argv[1:])
     # Its GameTest runs are scratch ones: tools/gametest.sh keeps the log from before them as build/gametest-SUITE.log.prev, so a bench
     # run's numbers outlive the whole chain (n1201d-gametest-log-prev).
     os.environ.setdefault("VR_GAMETEST_SCRATCH", "1")
@@ -476,7 +491,7 @@ def datagen_verdict(output, code, changed):
     if code is None:
         return "nothing", ["it ran out of time"]
     if code != 0:
-        return "nothing", ["runData failed with this fault"] + [line.strip()[:LINE] for line in output.splitlines()[-3:] if line.strip()]
+        return "nothing", ["runData failed with this fault"] + [cut(line.strip()) for line in output.splitlines()[-3:] if line.strip()]
     return ("caught", [f"src/generated/{name}" for name in changed]) if changed else ("passed", [])
 
 
@@ -547,13 +562,13 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
     shown = []
     for line in failures:
         message = line.split("] ", 2)[-1] if "] " in line else line
-        shown.append(message.split(": ", 1)[-1][:LINE])
+        shown.append(cut(message.split(": ", 1)[-1]))
     if target[0] == "unit" and compiled:
         count, found = unit_results(started)
         ran = ran or count > 0
         passed = passed or (count > 0 and not found and code == 0)
         failures = failures or found
-        shown = shown if shown else [line[:LINE] for line in found]
+        shown = shown if shown else [cut(line) for line in found]
     for line in shown:
         print(line)
     if not compiled:
