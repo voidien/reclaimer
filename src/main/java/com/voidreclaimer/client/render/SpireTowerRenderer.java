@@ -2,6 +2,7 @@ package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import com.voidreclaimer.terraform.SpireTower;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,6 +32,13 @@ public class SpireTowerRenderer extends GeoBlockRenderer<SpireBlockEntity> {
     @Override
     public void render(SpireBlockEntity spire, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight, int packedOverlay) {
+        long started = FrameCost.start();
+        renderTimed(spire, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
+        FrameCost.end(FrameCost.SPIRE_TOWER, started);
+    }
+
+    private void renderTimed(SpireBlockEntity spire, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
+                             int packedLight, int packedOverlay) {
         if (spire.assembled()) {
             super.render(spire, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
         }

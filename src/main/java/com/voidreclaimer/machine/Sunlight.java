@@ -22,6 +22,18 @@ public final class Sunlight {
     /** The game's sky light at its brightest, under an open sky. */
     public static final int OPEN_SKY = 15;
 
+    /** Ticks between a Solar Panel's or a Solar Tracker's looks at its light: a second. */
+    public static final int LOOK_TICKS = 20;
+
+    /**
+     * Whether a Solar Panel or a Solar Tracker at {@code pos} looks at its light at game time {@code gameTime}: once in each
+     * {@link #LOOK_TICKS}, at a tick of its own by where it stands, as Wired Plates step ({@code WirePower.stepsNow}), so the looks of a
+     * field of them are spread over the second and not all made on one tick (2026-12-01, {@code sunlight-ray-to-build-top}).
+     */
+    public static boolean looksNow(long gameTime, BlockPos pos) {
+        return Math.floorMod(gameTime + pos.getX() + pos.getY() + pos.getZ(), LOOK_TICKS) == 0;
+    }
+
     /**
      * The sky light above {@code pos} as sunlight counts it, 0 to 15, before the time of day darkens it: the game's own, but one step
      * of shade is let off when nothing stands in the {@code sunShadeReach} blocks straight above (the owner's answer of 2026-11-26, row

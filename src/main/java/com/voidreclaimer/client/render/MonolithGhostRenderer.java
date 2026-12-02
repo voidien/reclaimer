@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.api.monolith.MonolithShape;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Raised;
 import java.util.HashMap;
@@ -46,6 +47,12 @@ public class MonolithGhostRenderer<T extends BlockEntity & Raised> implements Bl
 
     @Override
     public void render(T monolith, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        long started = FrameCost.start();
+        renderTimed(monolith, partialTick, pose, buffers, light, overlay);
+        FrameCost.end(FrameCost.MONOLITH_GHOST, started);
+    }
+
+    private void renderTimed(T monolith, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (monolith.getLevel() == null || monolith.raised()) {
             return;
         }

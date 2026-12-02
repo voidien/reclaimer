@@ -3,6 +3,7 @@ package com.voidreclaimer.client.input;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -63,6 +64,12 @@ public final class KeyMoves {
     /** Runs the moves once, on the first client tick, when the game's options have long been read. */
     @SubscribeEvent
     static void firstTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        firstTickWork(event);
+        FrameCost.end(FrameCost.KEY_MOVES_TICK, started);
+    }
+
+    private static void firstTickWork(ClientTickEvent.Post event) {
         if (checked) {
             return;
         }

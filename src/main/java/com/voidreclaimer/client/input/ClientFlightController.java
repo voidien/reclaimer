@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.input;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.network.ThrustInputPayload;
@@ -53,6 +54,12 @@ public final class ClientFlightController {
 
     @SubscribeEvent
     static void onMovementInput(MovementInputUpdateEvent event) {
+        long started = FrameCost.start();
+        movementInput(event);
+        FrameCost.end(FrameCost.FLIGHT_CONTROLLER_INPUT, started);
+    }
+
+    private static void movementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) {
             return;
         }
@@ -159,6 +166,12 @@ public final class ClientFlightController {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.FLIGHT_CONTROLLER_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             return;

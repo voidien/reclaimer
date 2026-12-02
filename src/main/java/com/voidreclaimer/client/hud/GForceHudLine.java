@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.GForceStatePayload;
 import com.voidreclaimer.registry.ModSounds;
 import java.util.List;
@@ -54,6 +55,12 @@ public final class GForceHudLine {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.G_FORCE_HUD_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.isPaused()) {
             return;

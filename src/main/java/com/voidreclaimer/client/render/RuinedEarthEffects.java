@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.earth.SkyEra;
 import com.voidreclaimer.earth.SkyLook;
 import net.minecraft.client.Camera;
@@ -70,6 +71,14 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
     @Override
     public boolean renderSky(ClientLevel level, int ticks, float partialTick, Matrix4f modelViewMatrix, Camera camera,
                              Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
+        long started = FrameCost.start();
+        boolean result = renderSkyTimed(level, ticks, partialTick, modelViewMatrix, camera, projectionMatrix, isFoggy, setupFog);
+        FrameCost.end(FrameCost.RUINED_EARTH_SKY, started);
+        return result;
+    }
+
+    private boolean renderSkyTimed(ClientLevel level, int ticks, float partialTick, Matrix4f modelViewMatrix, Camera camera,
+                                   Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
         FogType fluid = camera.getFluidInCamera();
         if (fluid == FogType.LAVA || fluid == FogType.POWDER_SNOW || fluid == FogType.WATER) {
             return false;

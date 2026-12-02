@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +33,12 @@ public final class HiddenLayers {
 
     @SubscribeEvent
     static void onLayer(RenderGuiLayerEvent.Pre event) {
+        long started = FrameCost.start();
+        layer(event);
+        FrameCost.end(FrameCost.HIDDEN_LAYERS_BEFORE_LAYER, started);
+    }
+
+    private static void layer(RenderGuiLayerEvent.Pre event) {
         if (hiddenOnTheDeathScreen(event.getName(), Minecraft.getInstance().screen instanceof DeathScreen)) {
             event.setCanceled(true);
             return;

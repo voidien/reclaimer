@@ -2,6 +2,7 @@ package com.voidreclaimer.client.debug;
 
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +30,12 @@ public final class CommandFile {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick(event);
+        FrameCost.end(FrameCost.COMMAND_FILE_TICK, started);
+    }
+
+    private static void clientTick(ClientTickEvent.Post event) {
         Minecraft game = Minecraft.getInstance();
         if (FMLEnvironment.production || game.player == null || ++ticks % EVERY_TICKS != 0) {
             return;

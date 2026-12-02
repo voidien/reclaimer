@@ -99,7 +99,12 @@ public final class StationGoggles {
         if (ship == null) {
             return 0;
         }
-        return COUNTS.get(ship, server.getGameTime(), s -> StationAssembly.blocksOf(server, s).size());
+        return COUNTS.get(ship, server.getGameTime(), s -> count(server, s));
+    }
+
+    /** The station's block count as the goggles take it, every {@code COUNT_TICKS} at most: its blocks that are not air. */
+    public static int count(ServerLevel server, ServerSubLevel ship) {
+        return StationAssembly.countOf(server, ship);
     }
 
     State state(StationHeart heart) {

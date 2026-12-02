@@ -1,8 +1,11 @@
 package com.voidreclaimer.client;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.debug.FrameCostClient;
 import com.voidreclaimer.client.render.BlackHoleFar;
+import com.voidreclaimer.client.render.CloudScannerRenderer;
 import java.util.List;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -14,7 +17,8 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 /**
  * Empties {@link ClientResets} when the player leaves a world, and answers {@code /vrclient statics}, whose count (and result) leaves out
  * the lists the server sends, so a count straight after joining a world is a leak from the last one, and {@code /vrclient blackholes},
- * the black holes in sight as the last frame drew them ({@link BlackHoleFar#readout}).
+ * the black holes in sight as the last frame drew them ({@link BlackHoleFar#readout}), and {@code /vrclient clouds}, the Dust Sensor's cloud
+ * outlines the last frame drew and what a frame of them costs ({@link CloudScannerRenderer#readout}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientResetEvents {
@@ -30,6 +34,8 @@ public final class ClientResetEvents {
 
     @SubscribeEvent
     static void onRegisterCommands(RegisterClientCommandsEvent event) {
+        // /vrclient framecost: our client code's cost a frame (FrameCostClient).
+        event.getDispatcher().register(Commands.literal("vrclient").then(FrameCostClient.command()));
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("statics").executes(c -> {
             List<String> lines = ClientResets.lines();
             c.getSource().sendSuccess(() -> Component.literal(ClientResets.heading(lines.size())), false);
@@ -39,11 +45,20 @@ public final class ClientResetEvents {
             return ClientResets.held();
         })).then(Commands.literal("blackholes").executes(c -> {
             List<String> lines = BlackHoleFar.readout();
-            for (int i = 0; i < lines.size(); i++) {
-                String line = (i == 0 ? "" : "  ") + lines.get(i);
-                c.getSource().sendSuccess(() -> Component.literal(line), false);
-            }
+            send(c.getSource(), lines);
             return lines.size() - 1;
+        })).then(Commands.literal("clouds").executes(c -> {
+            List<String> lines = CloudScannerRenderer.readout();
+            send(c.getSource(), lines);
+            return lines.size();
         })));
+    }
+
+    /** The first line as it is, the rest indented under it. */
+    private static void send(CommandSourceStack source, List<String> lines) {
+        for (int i = 0; i < lines.size(); i++) {
+            String line = (i == 0 ? "" : "  ") + lines.get(i);
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.launch.LaunchControllerBlockEntity;
 import com.voidreclaimer.launch.LaunchPad;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -27,6 +28,13 @@ public class LaunchComplexRenderer extends GeoBlockRenderer<LaunchControllerBloc
     @Override
     public void render(LaunchControllerBlockEntity controller, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight, int packedOverlay) {
+        long started = FrameCost.start();
+        renderTimed(controller, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
+        FrameCost.end(FrameCost.LAUNCH_COMPLEX, started);
+    }
+
+    private void renderTimed(LaunchControllerBlockEntity controller, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
+                             int packedLight, int packedOverlay) {
         if (!controller.assembled()) {
             return;
         }
