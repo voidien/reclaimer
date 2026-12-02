@@ -3,7 +3,7 @@ name: client-test
 description: Run and drive Void Reclaimer's headless test client to see a change in the game (tools/client-test/quick.sh, photo mode, xt.py, JEI recipe screenshots). Use for anything a player sees: visuals, HUD, screens, input, models.
 ---
 
-Read `docs/debug-commands.md` first: the tool you want may already exist. Tests see the server; some faults only show in a client.
+Find your tool first with `python3 tools/debug_lookup.py <what you want to do>` (it searches `docs/debug-commands.md` and prints the rows to read): the tool you want may already exist. Tests see the server; some faults only show in a client.
 
 ## In-game client checks (headless)
 **Use `tools/client-test/quick.sh`: start the client once and swap code into it.** Measured: 40 to 50 s from nothing to a settled world, 3 s from a saved edit to seeing it in the running game.
