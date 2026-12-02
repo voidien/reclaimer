@@ -98,6 +98,19 @@ public record Blueprint(String coreSocket, Map<String, ResourceLocation> section
         return Optional.ofNullable(sections.get(coreSocket)).flatMap(Blueprint::item);
     }
 
+    /**
+     * The core section's id when no loaded mod registers it (its mod has gone), or none: a design with a gone core can't be built until that
+     * mod is back, so Queue missing spends nothing on it ({@code Blueprints.queueMissing}).
+     */
+    public Optional<ResourceLocation> goneCore() {
+        return goneCore(id -> BuiltInRegistries.ITEM.getOptional(id).isPresent());
+    }
+
+    /** The same, with {@code registered} saying whether a mod registers an id: a stand-in in the unit tests, which run without the game's registries. */
+    Optional<ResourceLocation> goneCore(java.util.function.Predicate<ResourceLocation> registered) {
+        return Optional.ofNullable(sections.get(coreSocket)).filter(id -> !registered.test(id));
+    }
+
     /** The sections whose items can be looked up, in the design's order; the core's socket among them. */
     public Map<String, Item> sectionItems() {
         Map<String, Item> items = new LinkedHashMap<>();

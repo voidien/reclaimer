@@ -2736,6 +2736,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.queued", "Queued %s Replicator jobs for missing parts.");
         add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
+        add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");
         add("screen.void_reclaimer.module_wheel", "Tool modules");

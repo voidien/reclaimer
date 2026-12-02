@@ -1,0 +1,16 @@
+## Body Blueprint: Queue missing skips a design whose core is from a gone mod, and says why (2026-12-01)
+- Answers n1201c-blueprint-gone-core-queue ("Skip it and say why").
+- **Before:** a Body Blueprint whose core section came from a removed mod could never be applied (no core fits), but its "Queue missing" still queued Replicator jobs for the other parts it named, so dust went on a design that can't be finished until the mod returns.
+- **Now:** `Blueprints.queueMissing` asks `Blueprint.goneCore()` (the core section's id when no loaded mod registers it) first, and for such a design queues nothing, spends nothing, and sends one gold chat line naming the core by its id, worded like Apply's gone-parts line (kept, n1201c-da-blueprint-gone-words): "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): gone_mod:core" (`message.void_reclaimer.blueprint.queue_gone_core`). The "Queued N Replicator jobs" line is not sent then. A design whose core is readable and some other part is gone keeps today's behaviour: the gone parts are passed over and the rest is queued. Apply is unchanged.
+- `docs/design/body.md`'s Body Blueprint line says so.
+- **Tests:** unit `BlueprintKeptIdsTest.aCoreIsGoneOnlyWhenNoModRegistersIt` (a stand-in for the registry: a gone core is its id; a gone side part, or nothing in the core socket, is no gone core). GameTests `SectionCareGameTests.queueMissingSkipsADesignWhoseCoreIsGone` (pressed through the Body tab's own payload on a Body Blueprint in the pack, with an arm and its thruster to make and the dust and milestone for them: no job queued, no dust spent, exactly one chat line, the new one, saying "Nothing queued" and naming `gone_mod:core`, the blueprint keeps the core; and the same design with its core readable queues the two parts) and `queueMissingStillQueuesAroundAGoneSidePart` (a readable core with a gone section and a gone module: both readable missing parts queued, the chat says 2, no gone-core line).
+- FAULTS_LINE
+- CLIENT_LINE
+- RESULTS_LINE
+
+## Ideas for the owner
+- (n1201f-blueprint-queue-chip-dim) **The Body tab could dim "Queue missing" for a design whose core is from a gone mod, with a hover saying why**, so the player learns it before pressing rather than from the chat. Client-only, one small PR.
+- (n1201f-blueprint-apply-gone-core) **Apply on a design whose core is gone still fits the design's other sections and modules onto the body's current core**, sockets of the same name. That may be wanted (rebuild what can be), but on a body of another layout it fits a half-matching design. Worth a look: Apply could stop there the same way, or say it built onto the current core.
+
+## Decisions pending (for the owner)
+- Decided alone (wording), under the trial's rule for wording: the line Queue missing sends for a design whose core is from a gone mod, "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s", the core named by its id, gold, in chat like Apply's gone-parts line rather than in the action bar where "Queued N Replicator jobs" shows, and sent instead of the "Queued 0" line, so the player reads one line. Running page row n1201f-da-blueprint-gone-core-words.
