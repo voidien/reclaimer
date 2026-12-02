@@ -53,6 +53,11 @@ public final class AeronauticsGameTests {
     /** A pushed ship travels at least this far in {@link #SAMPLE_TICKS}. */
     private static final double PUSHED = 3.0;
 
+    static {
+        // The Helm speed cap the helm_cap batch put aside, which its @AfterBatch hook puts back pass or fail: a warm run starts with none
+        // put aside, as a cold server does.
+        WarmRuns.onBegin(() -> capBefore = Double.NaN);
+    }
 
     private AeronauticsGameTests() {}
 

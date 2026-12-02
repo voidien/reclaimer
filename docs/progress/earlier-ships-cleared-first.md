@@ -5,6 +5,7 @@
 - **What it may leave:** an earlier run's ship in a chunk not loaded at the server's start is no longer cleared when a later test loads near it. A CI run starts from a clean checkout with no worlds, so only local runs over an old world could see one; a test that meets one says so in its own failure.
 - **Tests:** `ShipShadeLookGameTests.aClearedAreaLeavesAnotherTestsShipStanding`: a ship is made, an area two thousand blocks off is cleared with `clearArea`, and the ship must still stand. The two failing tests with the culprit, and the whole batch of 50, pass on this branch in the fixed order with chunk saves.
 - **Fault (`tools/fault.py --full`, 1 of 1 caught):** `clearArea` clearing every loaded ship again (`remove(server, space, pos, "@e")` put back): "clearing an area two thousand blocks off took another test's ship".
+- **Warm runs:** `AeronauticsGameTests` kept a `WarmRuns.onBegin` only for the flag that went, which also covered its one other non-final static for `GameTestStaticsTest`; `capBefore` (the Helm cap the `helm_cap` batch puts aside and its `@AfterBatch` hook puts back) is now reset there itself.
 - Not seen in a client: test code only.
 
 ## Decisions pending (for the owner)
