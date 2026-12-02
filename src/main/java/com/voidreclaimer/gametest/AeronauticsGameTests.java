@@ -4,7 +4,6 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.commands.CommandSource;
@@ -53,11 +52,11 @@ public final class AeronauticsGameTests {
     private static final int SAMPLE_TICKS = 40;
     /** A pushed ship travels at least this far in {@link #SAMPLE_TICKS}. */
     private static final double PUSHED = 3.0;
-    private static final AtomicBoolean EARLIER_RUNS_CLEARED = new AtomicBoolean();
 
     static {
-        // "Once per run" means each warm run too.
-        WarmRuns.onBegin(() -> EARLIER_RUNS_CLEARED.set(false));
+        // The Helm speed cap the helm_cap batch put aside, which its @AfterBatch hook puts back pass or fail: a warm run starts with none
+        // put aside, as a cold server does.
+        WarmRuns.onBegin(() -> capBefore = Double.NaN);
     }
 
     private AeronauticsGameTests() {}
@@ -6363,7 +6362,6 @@ public final class AeronauticsGameTests {
     /** Deep space has asteroids now, and a fresh world may put one where a test wants its sub-level. */
     static void clearArea(MinecraftServer server, ServerLevel space, BlockPos pos) {
         space.getChunk(pos);
-        removeShipsFromEarlierRuns(server, space, pos);
         command(server, space, pos, "fill " + (pos.getX() - 10) + " " + (pos.getY() - 10) + " " + (pos.getZ() - 10) + " "
                 + (pos.getX() + 10) + " " + (pos.getY() + 10) + " " + (pos.getZ() + 10) + " minecraft:air");
     }
@@ -6458,12 +6456,24 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * Once per run, before any test has a ship: clears every loaded ship in the dimension. A thruster ship saved by an
-     * earlier run keeps firing and flying when the world loads, far beyond its own test's area, into the other tests' ships.
+     * Once per run, before any test has a ship (the GameTest server's start, {@code TestEventListeners.onServerStarted}, and each warm
+     * run's, {@link WarmRuns#begin}): clears every loaded ship in deep space and over Ruined Earth. A thruster ship saved by an earlier run
+     * keeps firing and flying when the world loads, far beyond its own test's area, into the other tests' ships. It ran at the first
+     * {@link #clearArea} of a run until 2026-12-02, which in the main suite came while other tests' ships stood: ShipShadeLookGameTests
+     * called it five ticks in and took the decks of the jump drive and block wear tests in its batch (the full CI on b6c6f2bc2).
      */
-    private static void removeShipsFromEarlierRuns(MinecraftServer server, ServerLevel space, BlockPos pos) {
-        if (EARLIER_RUNS_CLEARED.compareAndSet(false, true)) {
-            remove(server, space, pos, "@e");
+    static void clearEarlierRuns(MinecraftServer server) {
+        for (net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key
+                : List.of(ModDimensions.DEEP_SPACE, com.voidreclaimer.earth.RuinedEarth.DIMENSION)) {
+            ServerLevel level = server.getLevel(key);
+            if (level != null) {
+                try {
+                    remove(server, level, BlockPos.ZERO, "@e");
+                } catch (IllegalStateException e) {
+                    // At a server's start a throw would end the run before its first test: say it, and let the tests show what is left.
+                    com.voidreclaimer.VoidReclaimer.LOGGER.warn("VR_TEST an earlier run's ships were not cleared in {}", key.location(), e);
+                }
+            }
         }
     }
 

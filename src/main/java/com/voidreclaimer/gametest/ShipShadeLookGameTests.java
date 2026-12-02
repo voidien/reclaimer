@@ -73,4 +73,38 @@ public final class ShipShadeLookGameTests {
             });
         });
     }
+
+    /**
+     * A test's own clear of its area takes no other test's ship (the full CI on b6c6f2bc2, 2026-12-02): {@code AeronauticsGameTests.clearArea}
+     * once cleared every loaded ship in the level at a run's first call, and in the main suite that first call came from the test above,
+     * five ticks in, while the jump drive and block wear tests of its batch already stood on their decks. Here a ship is made, an area two
+     * thousand blocks off is cleared, and the ship must still be there. Ships an earlier run left go at the server's start instead.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aClearedAreaLeavesAnotherTestsShipStanding(GameTestHelper helper) {
+        BlockPos at = new BlockPos(657_000, 200, 3_000);
+        BlockPos far = new BlockPos(659_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        for (int x = 0; x <= 2; x++) {
+            space.setBlock(at.east(x), Blocks.STONE.defaultBlockState(), 3);
+        }
+        var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+        dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, at,
+                gathered.blocks(), gathered.boundingBox());
+        AeronauticsGameTests.clearArea(server, space, far);
+        boolean standing = ship != null && !ship.isRemoved();
+        if (ship != null && !ship.isRemoved()) {
+            dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(ship,
+                    dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+        }
+        for (int x = 0; x <= 2; x++) {
+            space.setBlock(at.east(x), Blocks.AIR.defaultBlockState(), 3);
+        }
+        space.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+        helper.assertTrue(ship != null, "the ship was not made");
+        helper.assertTrue(standing, "clearing an area two thousand blocks off took another test's ship");
+        helper.succeed();
+    }
 }

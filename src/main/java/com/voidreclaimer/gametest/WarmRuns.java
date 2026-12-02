@@ -183,6 +183,8 @@ public final class WarmRuns {
         run++;
         VoidReclaimer.LOGGER.info("VR_WARM reset: {} resets of tests' own statics ran", resetTests());
         VoidReclaimer.LOGGER.info("VR_WARM reset: {} listeners of the server's stop ran", reset(server));
+        // As a cold server does at its start: an earlier run's ships go before this run's tests make theirs.
+        AeronauticsGameTests.clearEarlierRuns(server);
     }
 
     /**
