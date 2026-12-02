@@ -146,8 +146,9 @@ public final class Hold {
     @javax.annotation.Nullable
     public Vec3 forward;
     /**
-     * Where a held player looks in the frame, about up (plan step 2.2), once its own client has turned it; null until then, and always
-     * for a body no client turns. Its world yaw and pitch are set from this through the ship's pose ({@link Holds#face}).
+     * Where a held player looks in the frame, about up (plan step 2.2), once its own client has turned it, or a crossing's exact turn found
+     * it held with none ({@link Holds#lookAlong}, told to its client); null until then, and always for a body no client turns. Its world
+     * yaw and pitch are set from this through the ship's pose ({@link Holds#face}).
      */
     @javax.annotation.Nullable
     public FrameLook.Angles look;

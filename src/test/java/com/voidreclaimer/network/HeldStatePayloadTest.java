@@ -67,4 +67,25 @@ class HeldStatePayloadTest {
         assertEquals(HeldStatePayload.letGo(7, true), roundTrip(HeldStatePayload.letGo(7, true)));
         assertEquals(HeldStatePayload.letGo(7, false), roundTrip(HeldStatePayload.letGo(7, false)));
     }
+
+    @Test
+    void aCrossingsLookComesBackWholeAndOnlyWhereItWasPut() {
+        UUID ship = UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22");
+        HeldStatePayload word = HeldStatePayload.held(11, ship, Direction.NORTH, 0.08, new Vec3(1.5, 2.0, -3.25), new Vec3(0.0, -0.1, 0.02), true,
+                new Vec3(0.0, 0.0, -1.0), true, false, Float.NaN);
+        org.junit.jupiter.api.Assertions.assertNull(roundTrip(word).look(), "a word nobody gave a look read with one");
+        Vec3 look = new Vec3(0.6, -0.48, 0.64);
+        HeldStatePayload told = word.onlyMark().withLook(look);
+        assertEquals(told, roundTrip(told));
+        assertEquals(look, roundTrip(told).look(), "the look, to the bit");
+        org.junit.jupiter.api.Assertions.assertTrue(roundTrip(told).markOnly(), "the look's word changes nothing else");
+        // With every other mark and a big body's yaw beside it.
+        HeldStatePayload big = HeldStatePayload.held(3, ship, Direction.UP, 0.04, Vec3.ZERO, Vec3.ZERO, false, new Vec3(0, 1, 0), false, true, 42.5f)
+                .placedByServer().withLook(new Vec3(0.0, 1.0, 0.0));
+        assertEquals(big, roundTrip(big));
+        assertEquals(42.5f, roundTrip(big).yaw());
+        assertEquals(look, word.withLook(look).onlyMark().look(), "a mark-only copy keeps the look");
+        assertEquals(look, word.withLook(look).placedByServer().look(), "a placed copy keeps the look");
+        org.junit.jupiter.api.Assertions.assertNull(roundTrip(HeldStatePayload.letGo(7, true)).look());
+    }
 }

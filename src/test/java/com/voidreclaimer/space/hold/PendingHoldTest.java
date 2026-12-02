@@ -1,8 +1,10 @@
 package com.voidreclaimer.space.hold;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.network.HeldStatePayload;
 import java.util.UUID;
@@ -69,5 +71,25 @@ class PendingHoldTest {
         }
         assertNull(pending.ship());
         assertNull(pending.tick(ship -> true));
+    }
+
+    @Test
+    void aLookForTheWaitingShipRidesWithItsWord() {
+        PendingHold pending = new PendingHold();
+        pending.offer(word(SHIP));
+        Vec3 look = new Vec3(0.0, -0.6, 0.8);
+        assertTrue(pending.addLook(SHIP, look));
+        HeldStatePayload given = pending.tick(ship -> ship.equals(SHIP));
+        assertEquals(look, given.look());
+        assertEquals(word(SHIP).withLook(look), given);
+    }
+
+    @Test
+    void aLookForAnotherShipOrNoWordIsRefused() {
+        PendingHold pending = new PendingHold();
+        assertFalse(pending.addLook(SHIP, new Vec3(1.0, 0.0, 0.0)), "no word waits");
+        pending.offer(word(SHIP));
+        assertFalse(pending.addLook(new UUID(9L, 9L), new Vec3(1.0, 0.0, 0.0)));
+        assertNull(pending.tick(ship -> true).look());
     }
 }

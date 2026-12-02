@@ -4,6 +4,7 @@ import com.voidreclaimer.network.HeldStatePayload;
 import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The server's word that the local player is held, heard before the vessel it is held on has reached this client (a login, a dimension
@@ -29,6 +30,18 @@ final class PendingHold {
     void clear() {
         word = null;
         waited = 0;
+    }
+
+    /**
+     * Puts {@code look} (a held player's look in the ship's coordinates, {@code HeldStatePayload.look}) into the kept word if it is for
+     * {@code ship}, so the hold takes it up with the word; true if it did. The wait goes on as it was.
+     */
+    boolean addLook(UUID ship, Vec3 look) {
+        if (word == null || !word.ship().equals(ship)) {
+            return false;
+        }
+        word = word.withLook(look);
+        return true;
     }
 
     /** The ship the kept word is for, or null. */

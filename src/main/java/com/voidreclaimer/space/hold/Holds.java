@@ -415,6 +415,12 @@ public final class Holds {
                 hold.pull = payload.pull();
                 // Which boxes it moves by is the server's to say, in any word: one side on other boxes has every move sent back.
                 hold.yaw = payload.yaw();
+                if (own) {
+                    takeLook((net.minecraft.world.entity.player.Player) entity, hold, payload.look());
+                }
+            } else if (own && payload.look() != null) {
+                // A crossing's look for a hold whose word waits for its ship: it is taken up with that word.
+                PENDING.addLook(payload.ship(), payload.look());
             }
             return;
         }
@@ -438,6 +444,7 @@ public final class Holds {
                 hold.feet = pose.transformPositionInverse(entity.position());
                 hold.velocity = relativeSpeed(entity, hold.ship, pose);
                 hold.grounded = payload.grounded();
+                takeLook((net.minecraft.world.entity.player.Player) entity, hold, payload.look());
                 return;
             }
         }
@@ -449,6 +456,9 @@ public final class Holds {
         hold.velocity = payload.velocity();
         hold.grounded = payload.grounded();
         hold.yaw = payload.yaw();
+        if (own) {
+            takeLook((net.minecraft.world.entity.player.Player) entity, hold, payload.look());
+        }
     }
 
     /**
@@ -2103,6 +2113,48 @@ public final class Holds {
                 : FrameLook.fromLook(lookBasis(hold), pose.transformNormalInverse(player.getViewVector(1.0f)), player.getYRot());
         hold.look = FrameLook.turn(look, yaw, pitch);
         face(player, pose, hold, true);
+        return true;
+    }
+
+    /**
+     * A crossing's exact turn finds {@code player} held in {@code ship}'s frame (the hold took it back before the turn, out in deep space):
+     * its hold is given the look it has now in the world, measured by {@code before}, the ship's pose it was set down by and the turn
+     * starts from, unless its hold carries one already ({@link Hold#look}: its mouse has turned it), and its own client is told the same
+     * look in the ship's coordinates ({@code HeldStatePayload.look}), its only word with one. The hold then carries its view through the
+     * turn as it carries one its mouse turned ({@link #face}), so it ends looking where it looked in the ship's frame, not off by the hull's
+     * turn (idea n1201f-reheld-crew-look, known issue tilted-crew-view). A big body parked by its boxes, and one riding, are left alone, as
+     * the mouse leaves them ({@link #turnLook}). True if it gave the look. Server only.
+     */
+    public static boolean lookAlong(net.minecraft.server.level.ServerPlayer player, UUID ship, Pose3dc before) {
+        Hold hold = of(player);
+        if (hold == null || !hold.ship.equals(ship)) {
+            return false;
+        }
+        Vec3 inFrame = before.transformNormalInverse(player.getViewVector(1.0f));
+        if (!giveLook(player, hold, inFrame)) {
+            return false;
+        }
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload(player, hold).onlyMark().withLook(inFrame));
+        return true;
+    }
+
+    /**
+     * On a client: the server's word gave its own player's hold a look ({@code HeldStatePayload.look}, {@link #lookAlong}). Taken where
+     * the mouse would turn it ({@link #turnLook}: it walks in its frame and rides nothing) and the hold has none of its own yet; one its mouse
+     * turned already carries its view. False, doing nothing, otherwise.
+     */
+    static boolean takeLook(net.minecraft.world.entity.player.Player player, Hold hold, @Nullable Vec3 inFrame) {
+        return inFrame != null && walksInFrame(player) && giveLook(player, hold, inFrame);
+    }
+
+    /** Gives {@code hold} the look along {@code inFrame} (ship coordinates) unless it has one, or rides, or is a big body parked by its boxes. */
+    private static boolean giveLook(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 inFrame) {
+        // A NaN or zero look (never sent, but a word is a word) is no way to look.
+        if (hold.look != null || hold.big() || player.isPassenger() || !(inFrame.lengthSqr() > 1.0E-6)) {
+            return false;
+        }
+        carryLook(hold);
+        hold.look = FrameLook.fromLook(lookBasis(hold), inFrame, player.getYRot());
         return true;
     }
 

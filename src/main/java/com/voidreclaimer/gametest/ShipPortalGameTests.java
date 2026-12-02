@@ -980,7 +980,7 @@ public final class ShipPortalGameTests {
         Vec3 pilotLook = before.transformNormalInverse(Vec3.directionFromRotation(pilot.getXRot(), pilot.getYRot()));
         var middle = before.position();
         RigidBodyHandle.of(body).teleport(new Vector3d(middle.x(), middle.y(), middle.z()), exact);
-        com.voidreclaimer.earth.ShipPortalTravel.turnCrew(server, level, List.of(free, pilot), before, exact);
+        com.voidreclaimer.earth.ShipPortalTravel.turnCrew(server, level, List.of(free, pilot), body.getUniqueId(), before, exact);
         var after = body.logicalPose();
         double hull = Math.toDegrees(2.0 * Math.acos(Math.min(1.0, Math.abs(new org.joml.Quaterniond(after.orientation()).mul(new org.joml.Quaterniond(exact).conjugate()).w()))));
         double freeOff = angle(freeLook, after.transformNormalInverse(Vec3.directionFromRotation(free.getXRot(), free.getYRot())));
