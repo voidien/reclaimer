@@ -50,8 +50,14 @@ class SetDataSendsOnceTest {
             String holder = set.group(1) == null ? "" : set.group(1);
             String type = set.group(2);
             int end = i;
-            while (end < lines.size() - 1 && !lines.get(end).stripTrailing().endsWith(";")) {
+            while (end < lines.size() - 1 && !lines.get(end).contains(";")) {
                 end++;
+            }
+            // The rest of the line the set ends on counts too: a sync after it on the same line.
+            String after = lines.get(end).substring(lines.get(end).indexOf(';') + 1);
+            Matcher same = SYNC.matcher(after);
+            if (same.find() && same.group(2).equals(type) && holder.equals(same.group(1) == null ? "" : same.group(1))) {
+                found.add(file + ":" + (i + 1) + ":" + (end + 1));
             }
             for (int k = end + 1; k < Math.min(lines.size(), end + 1 + WITHIN); k++) {
                 Matcher again = SET.matcher(lines.get(k));
@@ -101,7 +107,8 @@ class SetDataSendsOnceTest {
                 "other.syncData(ModAttachments.BODY);",
                 "shell.syncData(ModAttachments.ENERGY);",
                 "setData(ModAttachments.BODY, body);",
-                "syncData(ModAttachments.BODY);");
-        assertEquals(List.of("A.java:1:4", "A.java:10:11"), syncsAfterSets("A.java", lines));
+                "syncData(ModAttachments.BODY);",
+                "player.setData(ModAttachments.HINTS, data); player.syncData(ModAttachments.HINTS);");
+        assertEquals(List.of("A.java:1:4", "A.java:10:11", "A.java:12:12"), syncsAfterSets("A.java", lines));
     }
 }
