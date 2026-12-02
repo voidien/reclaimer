@@ -61,11 +61,20 @@ public final class TickCost {
     public static final String PULL_LOOSE = "blackhole/BlackHoleGravity.pullLoose (inside space/ZeroGravity)";
     /** Every Helm's own tick, together: its flight on a hull of thousands of block entities was the 2026-12-01 perf sweep's find. */
     public static final String HELM = "ship/HelmBlockEntity";
+    /**
+     * A held body's own move in its frame ({@code space.hold.Holds.travel}, run from {@code LivingEntityTravelMixin}): a mob's or a shell's
+     * on the server, every tick it is held. A held player's is its client's, so it is not here. The largest cost the 2026-12-01 benches
+     * found, which no row showed (row n1201d-tickcost-held-and-jump).
+     */
+    public static final String HELD_TRAVEL = "space/hold/Holds.travel";
+    /** The jump spools' server tick ({@code ship/jump/Jumps}): each spool's look every few ticks, and a near nothing when none spools. */
+    public static final String JUMPS = "ship/jump/Jumps";
 
     /** Every handler that is timed, as the report names it. */
     public static final List<String> COVERED = List.of(ENERGY, ZERO_GRAVITY, RELAYS, RELAY_MODEMS, GHOSTS, GHOST_SYNC, JUMP_VISITS,
             BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
-            CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM);
+            CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM,
+            HELD_TRAVEL, JUMPS);
 
     /** One handler's line: milliseconds a tick, the mean over every tick measured and the worst single tick, and its calls a tick. */
     public record Row(String name, double meanMs, double worstMs, double callsPerTick) {}
