@@ -260,6 +260,8 @@ public final class OrbitScene {
                         .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, take))
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to put it in the chat box")))))
                 .append(" (any reach, as the picker links)"));
+        said.add(Component.literal("Taken over on this moving deck, you may slide off it: a link sets the body down at rest in the world, and the field then takes it "
+                + "in at the deck's speed backwards (known issue orbit-scene-aboard)").withStyle(ChatFormatting.GOLD));
         said.addAll(checks(deck));
         return said;
     }

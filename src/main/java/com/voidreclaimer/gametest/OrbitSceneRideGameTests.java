@@ -133,8 +133,9 @@ public final class OrbitSceneRideGameTests {
     }
 
     /**
-     * {@code scene orbit shell}: a Mech shell of the player's stands on the 30 deck, held by its field, on the player's list with a copy
-     * in the outbox, while the player stays at the view above; it is still held on the deck after {@link #RIDE_TICKS} ticks of orbit.
+     * {@code scene orbit shell}: a Mech shell of the player's stands on the 30 deck, held by its field and at rest in its frame, on the
+     * player's list with a copy in the outbox, while the player stays at the view above; it is still held on the deck after
+     * {@link #RIDE_TICKS} ticks of orbit.
      * Building again ends it (the list marks it gone) and stands one new shell, not a second.
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "attractor_scene_shell")
@@ -163,6 +164,13 @@ public final class OrbitSceneRideGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(shells(space, player).size() == 1, "no shell of the player's stands in the scene yet"))
                     .thenExecute(() -> {
                         first[0] = shells(space, player).get(0);
+                        // At rest in the deck's frame from the start (a tick of the field's pull straight down aside), or it slides along the deck.
+                        Hold set = Holds.of(first[0]);
+                        double sliding = set == null ? Double.NaN : new Vec3(set.velocity.x, 0.0, set.velocity.z).length();
+                        if (!(sliding < 0.01)) {
+                            tidy.run();
+                            helper.fail("the shell was set down " + (set == null ? "not held" : "sliding at " + sliding + " blocks a tick along the deck") + ", not at rest on it");
+                        }
                         // Built again: the old shell ends with its deck, and one new shell stands on the new deck.
                         OrbitScene.build(space, centre, ride, player);
                     })
