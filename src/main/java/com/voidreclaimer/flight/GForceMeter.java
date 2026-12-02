@@ -79,6 +79,12 @@ public final class GForceMeter {
     /** After everything else has moved the entity this tick. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void afterEntityTick(EntityTickEvent.Post event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        afterEntityTickTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.G_FORCE_METER_ON_CLIENT, framed);
+    }
+
+    private static void afterEntityTickTimed(EntityTickEvent.Post event) {
         tick(event.getEntity());
     }
 

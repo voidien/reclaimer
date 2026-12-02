@@ -4,6 +4,7 @@ import com.voidreclaimer.body.BodyInventoryMenu;
 import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.client.hud.DustMeterLayer;
+import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
@@ -127,6 +128,12 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.BODY_INVENTORY_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         // A new design waits in the Replicator: its tab carries the dot (docs/design/ui.md, "New designs").
         if (minecraft.player != null && !minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.NEW_DESIGNS).recipes().isEmpty()) {

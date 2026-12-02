@@ -37,6 +37,12 @@ public final class ShipFrame {
 
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Pre event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onPlayerTickTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.SHIP_FRAME_ON_CLIENT, framed);
+    }
+
+    private static void onPlayerTickTimed(PlayerTickEvent.Pre event) {
         Player player = event.getEntity();
         if (!player.level().isClientSide || player.isLocalPlayer()) {
             tick(player);

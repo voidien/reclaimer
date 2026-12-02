@@ -67,6 +67,12 @@ public final class BodyHarm {
     /** A body keeps its air while drowning can't hurt it: on both sides, so the client's bubbles never count down between two syncs. */
     @SubscribeEvent
     public static void onBreathe(LivingBreatheEvent event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onBreatheTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.BODY_HARM_BREATHE_ON_CLIENT, framed);
+    }
+
+    private static void onBreatheTimed(LivingBreatheEvent event) {
         if (event.getEntity() instanceof Player player && player.level().damageSources().drown().is(ModTags.HARMLESS_TO_BODIES)) {
             event.setCanBreathe(true);
         }

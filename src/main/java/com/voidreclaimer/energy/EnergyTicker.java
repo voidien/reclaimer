@@ -29,7 +29,9 @@ public final class EnergyTicker {
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         long started = com.voidreclaimer.debug.TickCost.start();
+        long framed = com.voidreclaimer.debug.FrameCost.start();
         playerTick(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.ENERGY_TICKER_ON_CLIENT, framed);
         com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.ENERGY, started);
     }
 

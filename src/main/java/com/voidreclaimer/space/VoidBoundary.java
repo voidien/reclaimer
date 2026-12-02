@@ -22,6 +22,12 @@ public final class VoidBoundary {
 
     @SubscribeEvent
     static void onEntityTick(EntityTickEvent.Pre event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onEntityTickTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.VOID_BOUNDARY_ON_CLIENT, framed);
+    }
+
+    private static void onEntityTickTimed(EntityTickEvent.Pre event) {
         Entity entity = event.getEntity();
         Level level = entity.level();
         if (!ModDimensions.isDeepSpace(level) || entity.isPassenger()) {
