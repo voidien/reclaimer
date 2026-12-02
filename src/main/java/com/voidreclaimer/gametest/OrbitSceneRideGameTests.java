@@ -207,6 +207,44 @@ public final class OrbitSceneRideGameTests {
         });
     }
 
+    /**
+     * Known issue {@code orbit-scene-aboard}: {@code scene orbit shell}'s shell, held on the 30 deck as it curves round the black hole at
+     * about 15 blocks a second, taken over by its player stands where it stood, held at once and at rest in the frame, as on a deck that
+     * drifts straight ({@code ShellTakeoverOnDeckGameTests.watchTakeover}): the speed it is given is the deck's as a hold reads it on a curve.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "attractor_scene_takeover")
+    public static void theOrbitSceneShellTakenOverStaysOnItsDeck(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos centre = TestScenes.origin(TestScenes.Scene.ORBIT);
+        List<long[]> forced = force(space, centre);
+        double drag = Config.SHIP_CLOUD_DRAG.get();
+        Vec3 above = Vec3.atCenterOf(centre).add(0, 90, -40);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, above.x, above.y, above.z);
+        Runnable tidy = () -> {
+            Holds.release(player);
+            player.setData(com.voidreclaimer.registry.ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
+            TestPlayers.remove(player);
+            OrbitScene.removeAll(space);
+            DebugAttractor.set(space, null);
+            Config.SHIP_CLOUD_DRAG.set(drag);
+            for (long[] chunk : forced) {
+                space.setChunkForced((int) chunk[0], (int) chunk[1], false);
+            }
+        };
+        BodyHost[] shell = new BodyHost[1];
+        helper.runAfterDelay(40, () -> {
+            Config.SHIP_CLOUD_DRAG.set(0.0);
+            OrbitScene.build(space, centre, new OrbitScene.Ride(true, RADIUS), player);
+            var sequence = helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(shells(space, player).size() == 1, "no shell of the player's stands in the scene yet"))
+                    .thenExecute(() -> shell[0] = shells(space, player).get(0))
+                    // A second's ride on the curving deck first, so its speed as a hold reads it is the curve's.
+                    .thenIdle(20);
+            ShellTakeoverOnDeckGameTests.watchTakeover(helper, player, () -> named(space, OrbitScene.deckName(RADIUS)), () -> shell[0], true, sequence,
+                    taken -> Links.link(player, taken), () -> {}, tidy);
+        });
+    }
+
     /** The scene's shells owned by {@code player} standing in the level. */
     private static List<BodyHost> shells(ServerLevel space, ServerPlayer player) {
         List<BodyHost> found = new ArrayList<>();
