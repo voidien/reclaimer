@@ -7,7 +7,6 @@ import com.voidreclaimer.registry.ModAttachments;
 import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -18,8 +17,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DustTicker {
-    private static final int PERIODIC_SYNC_TICKS = 20;
-
     private DustTicker() {}
 
     @SubscribeEvent
@@ -53,10 +50,8 @@ public final class DustTicker {
         if (updated.equals(old)) {
             return;
         }
+        // Setting it sends it to the client, each change as it comes: a sync after it sent it a second time (2026-12-01).
         player.setData(ModAttachments.DUST, updated);
-        if (Mth.floor(updated.get(kind)) != Mth.floor(old.get(kind)) || player.tickCount % PERIODIC_SYNC_TICKS == 0) {
-            player.syncData(ModAttachments.DUST);
-        }
     }
 
     /**

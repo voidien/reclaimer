@@ -70,7 +70,6 @@ public final class SwarmMend {
         }
         // Paid once it is mended: an addon that refused it, or took the block over, costs the player nothing.
         player.setData(ModAttachments.DUST, cost.takeFrom(dust));
-        player.syncData(ModAttachments.DUST);
         com.voidreclaimer.body.Modules.spend(player, energy);
         level.playSound(null, pos, ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.5f);
         return Result.MENDED;

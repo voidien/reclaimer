@@ -92,7 +92,6 @@ public record DeathMarker(Optional<GlobalPos> pos, Optional<UUID> wreck, Optiona
 
     private static void store(ServerPlayer player, DeathMarker marker) {
         player.setData(ModAttachments.DEATH_MARKER, marker);
-        player.syncData(ModAttachments.DEATH_MARKER);
     }
 
     /**
