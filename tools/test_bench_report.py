@@ -121,6 +121,12 @@ class Parked(unittest.TestCase):
         out = bench_report.lines(bench_report.parse(SAMPLE), self.WITH)
         self.assertEqual(out[-1], "bench parked    not run")
 
+    def test_the_bench_runs_the_parked_case(self):
+        with open(os.path.join(bench_report.HERE, "bench.sh")) as handle:
+            cases = next(line for line in handle if line.startswith("cases=")).strip()[len("cases="):].split(",")
+        self.assertIn("parkedBigBodiesBench", cases)
+        self.assertEqual(len(cases), 7)
+
     def test_the_history_shows_the_held_ticks(self):
         rows = bench_report.records(bench_report.parse(PARKED), "fast", "abc", "main", False, "2026-12-02T18:00:00+0100")
         self.assertEqual(rows[0]["held_mean"], 0.1537)
