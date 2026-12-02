@@ -79,6 +79,9 @@ CHAIN_LOGS = ROOT / "build"
 # How much of each failure line is shown; `--full` shows them whole (n1201d-fault-full-line).
 LINE = 200
 FULL = False
+# tools/gametest.sh and gametest-warm.sh cut each line they print at 300 characters, the log's prefix counted (their width
+# argument), so a GameTest failure line reached fault.py about 200 long even under `--full`; `--full` asks them for this width.
+WIDE = "100000"
 
 
 def cut(line):
@@ -137,7 +140,8 @@ def worst(codes):
 def command(target, warm=False):
     kind = target[0]
     if kind in ("main", "aero") and len(target) == 2:
-        return ["tools/gametest-warm.sh", "run", kind, target[1]] if warm else ["tools/gametest.sh", kind, target[1]]
+        run = ["tools/gametest-warm.sh", "run", kind, target[1]] if warm else ["tools/gametest.sh", kind, target[1]]
+        return run + [WIDE] if FULL else run
     if kind == "restart" and len(target) == 3:
         return ["tools/restart-test.sh", target[1], target[2]]
     if kind == "unit" and len(target) == 2:
