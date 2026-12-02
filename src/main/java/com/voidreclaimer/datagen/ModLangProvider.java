@@ -1353,6 +1353,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.link.spawned", "Spawned a %s shell");
         add("message.void_reclaimer.link.lost", "Shell lost. Its contents stay in the wreck, where I can go back for them.");
         add("message.void_reclaimer.link.gone", "Shell gone for good, and all it carried. Nothing is left to salvage, not even a signal to follow.");
+        add("message.void_reclaimer.link.seat_lost", "My Uplink Seat was lost while I was away. The main body stopped charging when it went.");
         add("death.attack.void_reclaimer.black_hole", "%1$s crossed a black hole's edge");
         add("death.attack.void_reclaimer.black_hole.player", "%1$s crossed a black hole's edge while trying to escape %2$s");
         add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is, waiting for a voice it can hear.");
