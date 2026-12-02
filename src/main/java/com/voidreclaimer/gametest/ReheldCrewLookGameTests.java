@@ -72,6 +72,12 @@ public final class ReheldCrewLookGameTests {
                 String report;
                 boolean wrong;
                 try {
+                    // Thrusters off, so each walks in its frame, as the mouse's turn of a look asks (Holds.walksInFrame): a test's player
+                    // has a body that flies, and a flyer's look stays its own (CrewLook.take).
+                    for (ServerPlayer player : List.of(crew, turned, other, away)) {
+                        com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, new com.voidreclaimer.network.ToggleFlightSettingPayload(
+                                com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+                    }
                     HeldDecks.heldAt(space, deck, crew, deck.local(-1.5, 0.0, -1.5));
                     HeldDecks.heldAt(space, deck, turned, deck.local(1.5, 0.0, -1.5));
                     HeldDecks.heldAt(space, deck, other, deck.local(1.5, 0.0, 1.5));
@@ -84,6 +90,7 @@ public final class ReheldCrewLookGameTests {
                     away.setYRot(75f);
                     away.setXRot(-25f);
                     Hold turnedHold = Holds.of(turned);
+                    helper.assertTrue(Holds.walksInFrame(crew), "the crew member should walk in its frame with its thrusters off");
                     helper.assertTrue(Holds.of(crew) != null && turnedHold != null && Holds.of(other) != null && Holds.of(away) != null
                             && Holds.of(crew).look == null && Holds.of(other).look == null && Holds.of(away).look == null,
                             "all four should be held, three with no look of their own yet");
