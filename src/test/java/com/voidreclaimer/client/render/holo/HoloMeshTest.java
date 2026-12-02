@@ -119,6 +119,18 @@ class HoloMeshTest {
             assertEquals(LightTexture.FULL_BRIGHT, vertex.light());
             assertArrayEquals(new float[] {normal.x, normal.y, normal.z}, new float[] {vertex.nx(), vertex.ny(), vertex.nz()}, 1e-6f);
         }
+        // The next frame: the miniature has turned. Its replay works the new pose's normal out afresh, never the first frame's kept over.
+        PoseStack turned = new PoseStack();
+        turned.mulPose(new Quaternionf().rotationZ((float) Math.PI / 2));
+        Recorder next = new Recorder();
+        mesh.replay(turned.last(), next, 0xB3B0F0FF);
+        Vector3f turnedNormal = turned.last().transformNormal(0, 1, 0, new Vector3f());
+        assertEquals(-1f, turnedNormal.x, 1e-6f, "the second pose tips up toward -x, away from the first pose's +z");
+        assertEquals(4, next.whole.size());
+        for (Vertex vertex : next.whole) {
+            assertArrayEquals(new float[] {turnedNormal.x, turnedNormal.y, turnedNormal.z}, new float[] {vertex.nx(), vertex.ny(), vertex.nz()}, 1e-6f,
+                    "a second replay with a turned pose carries that pose's normal");
+        }
     }
 
     @Test
