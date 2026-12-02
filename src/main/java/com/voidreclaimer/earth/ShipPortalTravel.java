@@ -437,7 +437,7 @@ public final class ShipPortalTravel {
             BlockPos helmPlot = crewHelm.get(i);
             Vec3 relTurned = turnLocal(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
             Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
-            FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).turnedBy(setDown);
+            FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(setDown);
             player.teleportTo(to, spot.x, spot.y, spot.z, look.yaw(), look.pitch());
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (arrived != null && helmPlot != null && now2 != null) {
@@ -521,7 +521,7 @@ public final class ShipPortalTravel {
                 continue;
             }
             Vec3 at = moves ? after.transformPosition(before.transformPositionInverse(player.position())) : player.position();
-            FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).turnedBy(turning);
+            FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(turning);
             player.connection.teleport(at.x, at.y, at.z, look.yaw(), look.pitch(), EnumSet.allOf(RelativeMovement.class));
         }
     }
