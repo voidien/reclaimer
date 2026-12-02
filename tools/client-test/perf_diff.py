@@ -77,7 +77,7 @@ def grew(then, now, min_percent=20.0, min_micros=50.0):
     for name, (mean, _worst, _calls) in now.paths.items():
         before = then.paths.get(name)
         old = before[0] if before else 0.0
-        if mean - old >= min_micros and (old == 0.0 or mean > old * (1.0 + min_percent / 100.0)):
+        if mean - old >= min_micros and mean > old * (1.0 + min_percent / 100.0):
             out.append((name, before[0] if before else None, mean))
     out.sort(key=lambda row: (-(row[2] - (row[1] or 0.0)), row[0]))
     return out

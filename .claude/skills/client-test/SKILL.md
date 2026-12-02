@@ -18,6 +18,7 @@ tools/client-test/quick.sh crop NAME 400x200+880+520   # just the part you check
 tools/client-test/quick.sh cmd "/gamemode survival"
 tools/client-test/quick.sh photo NAME   # four views joined into build/client-shots/NAME.png, with the facts
 tools/client-test/quick.sh compare A B  # what changed between two shots: pixels, where, and a marked picture
+tools/client-test/perf-sweep.sh         # every perf scene: a shot and `/vrclient framecost 120` each, kept in build/perf-sweep/last, and the paths that grew since prev (`--scenes a,b`, `--diff-only`)
 tools/client-test/quick.sh gui          # with a screen open: its buttons, click regions and overlaps as text; F6 outlines them on screen; says "no screen open" (exit 1) when none is
 tools/client-test/quick.sh test NAME    # run a GameTest in the live client, to watch it; only when a log is not enough, it is the slow way
 tools/client-test/quick.sh gclick 160 12   # GUI coordinates as `quick.sh gui` prints them (window 1280x720; counted by the run directory's GUI scale, 3 when options.txt has none); also ghover, gdrag, key, scroll
