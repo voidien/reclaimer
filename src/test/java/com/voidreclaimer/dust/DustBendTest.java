@@ -1,6 +1,7 @@
 package com.voidreclaimer.dust;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
@@ -14,6 +15,13 @@ class DustBendTest {
     private static final Vec3 CENTRE = new Vec3(5000, 40, -3000);
     private static final double REACH = 480;
     private static final DustBend.Hole HOLE = new DustBend.Hole(CENTRE, REACH);
+
+    @Test
+    void aSourcesStateIsKeptOnlyWhereItSaysSo() {
+        DustBend.Source source = at -> at.distanceTo(CENTRE) < REACH ? HOLE : null;
+        assertNotEquals(source.state(), source.state(), "by default each call's state is its own, so nothing is kept");
+        assertEquals(DustBend.Source.NONE, DustBend.Source.NONE.state(), "no black holes answer alike always");
+    }
 
     @Test
     void beyondTheReachNothingBends() {
