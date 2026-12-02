@@ -251,8 +251,10 @@ public final class BodyUplink {
      * when any of its boxes, standing as the world is, would be in the hull ({@link Holds#inShip}): a deck that has rolled or pitched since
      * it was left, by a few degrees for a long body's bow or wingtip, and all of it on a ship turned over, whose deck is then over the
      * body's head. It is held in the ship's frame as the hold rule would hold it there, or set down clear of the hull where nothing would
-     * ({@link Holds#standOn}), moving with the ship: it takes the ship's speed at its spot first, and its client is told. A deck it stands
-     * on clear of, level or not, leaves the wake as it was. Only where it woke on its spot, as the ride keeps it ({@link #ON_SPOT}), and
+     * ({@link Holds#standOn}), moving with the ship: it takes the ship's speed at its spot first, and its client is told. On a deck it
+     * stands on clear of, level or not, it only takes the ship's speed at its spot, and the hold rule takes it a tick later, at rest in the
+     * frame (known issue {@code held-server-moved-wake}: left at rest in the world, a moving deck's rule took it in at the deck's speed
+     * backwards and it slid off). Only where it woke on its spot, as the ride keeps it ({@link #ON_SPOT}), and
      * carried the last step's travel of a ship that moves; a ship that isn't here, or a spot within a black hole's pull (the link waits
      * outside it), leaves the body as it woke. Called last in the wake, after the player is saved and the link's end is told: an addon's
      * hold listener can stop only this.
@@ -281,19 +283,47 @@ public final class BodyUplink {
             // The ride carries the link ahead of the link's own tick, but a wake from elsewhere in the tick comes after the ship moved.
             player.teleportTo(at.x, at.y, at.z);
         }
+        // At the ship's speed there first, on any deck: one it stands on clear of, level and moving, takes it into its frame a tick later
+        // by the hold rule, at rest only if it moves as the deck does (at rest in the world, it was taken in at the deck's speed backwards
+        // and slid off: known issue held-server-moved-wake).
+        moveWith(player, ship, at);
         if (!Holds.inShip(player, ship)) {
             return;
         }
+        holdOrSetDown(player, ship, net.minecraft.core.Direction.UP, at);
+    }
+
+    /**
+     * Gives {@code player}, at {@code at} on {@code ship}, the ship's speed there as a hold reads it ({@code ShipMotion.speedAt}), and tells
+     * its client: so a hold, now or the rule's a tick later, takes it at rest in the ship's frame.
+     */
+    private static void moveWith(ServerPlayer player, SubLevel ship, Vec3 at) {
         // The speed a hold takes as the ship's there (Holds.relativeSpeed): so the body stands at rest in the frame. The client is told it
         // before the hold, whose word it reads its speed in the frame by: told after, it would take the body at the ship's speed less, and
         // the motion packet would come as a knock that brings it back but for the gap between the two sides' reads of the ship's speed.
-        player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(level, ship, at));
+        player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(player.serverLevel(), ship, at));
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
-        if (!Holds.standOn(player, ship, net.minecraft.core.Direction.UP)) {
-            // Set down, not held: it goes on at the ship's own speed there.
-            player.setDeltaMovement(real);
+    }
+
+    /** Holds {@code player}, moving with {@code ship} already ({@link #moveWith}), on its face {@code up}, or sets it down going on at the ship's own speed. */
+    private static void holdOrSetDown(ServerPlayer player, SubLevel ship, net.minecraft.core.Direction up, Vec3 at) {
+        if (!Holds.standOn(player, ship, up)) {
+            // Set down, not held: it goes on at the ship's own speed there (Sable's, a tick's travel).
+            player.setDeltaMovement(ShipHistory.pointVelocity(player.serverLevel(), ship.getUniqueId(), at).scale(1.0 / 20.0));
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         }
+    }
+
+    /**
+     * Stands {@code player}, put at its feet on {@code ship} at {@code at}, on the ship's face {@code up} at rest in the ship's frame
+     * ({@link Holds#standOn}), or, where nothing holds it there, sets it down moving at the ship's own speed at {@code at}: a wake onto a
+     * deck that has turned since ({@link #standAboard}), and a link or hop into a body the ship held ({@code Links.standOnItsShip}, known
+     * issue {@code orbit-scene-aboard}: put down at rest in the world, the hold rule took it into the frame of a moving deck at the deck's
+     * speed backwards, and it slid off). Its client is told its speed. Server only; an addon's hold listener may throw from in here.
+     */
+    static void standOn(ServerPlayer player, SubLevel ship, net.minecraft.core.Direction up, Vec3 at) {
+        moveWith(player, ship, at);
+        holdOrSetDown(player, ship, up, at);
     }
 
     /** Every tick, ahead of the link's own ({@code Links.onServerTick}), which may wake a body this tick. */
