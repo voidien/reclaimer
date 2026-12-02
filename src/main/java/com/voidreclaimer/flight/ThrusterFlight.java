@@ -206,8 +206,27 @@ public final class ThrusterFlight {
         return asked != null && player.tickCount - asked.tick() <= 1 ? asked.speed() : null;
     }
 
+    /** The tick of each player's on which the server last moved it (a teleport), till its next flight tick. Client only. */
+    private static final java.util.Map<Player, Integer> MOVED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The server moved the local player {@code player} (a teleport): kept for {@link #movedByServer} till it flies again. */
+    public static void serverMoved(Player player) {
+        MOVED.put(player, player.tickCount);
+    }
+
+    /**
+     * Whether the server moved {@code entity} this tick or the last, and it has not flown since: its place is the server's, as the server
+     * had the world then, so a hold whose word comes with it is the server's to place ({@code Holds.applySync}). Its own place read through
+     * this client's copy of a moving ship, which lags the server's, would put it ticks of the ship's travel off where the server stood it.
+     */
+    public static boolean movedByServer(net.minecraft.world.entity.Entity entity) {
+        Integer tick = entity instanceof Player player ? MOVED.get(player) : null;
+        return tick != null && entity.tickCount - tick <= 1;
+    }
+
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
+        MOVED.remove(player);
         OutsidePush.entering(player, player.getDeltaMovement());
         takeShipSpeed(player);
         // A big body turns first, so thrust goes where it now points. A push off a wall is a move, not a speed: it stays out of the momentum.
