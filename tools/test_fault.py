@@ -236,6 +236,18 @@ assert fault.baseline(['restart', 'main', 'aTest'], run_it=returns('All 2 requir
 # n1130l-filter-term-matches-nothing: a term naming the other suite's test ran nothing while the others passed; tools/gametest.sh says so.
 assert fault.baseline(['main', 'aTest,anAeroTest'], run_it=returns('[x] All 1 required tests passed :)\nthe filter term(s) anAeroTest: matched no test '
                                                                    'of the main suite (another suite\'s, or misspelled)\n', 3)) == 3, 'a term that picked nothing'
+# n1201d-gametest-restart-filter: a term naming a restart pair; the stop says to run it as a restart target.
+said = io.StringIO()
+real_err, sys.stderr = sys.stderr, said
+try:
+    code = fault.baseline(['main', 'aTest,aPair'], run_it=returns('[x] All 1 required tests passed :)\nthe filter term(s) aPair: matched no test of '
+                                                                  'the main suite (another suite\'s, or misspelled)\nthe term aPair names restart '
+                                                                  'test(s), which a plain run leaves out\n  tools/restart-test.sh main aPair\n'
+                                                                  '  tools/restart-test.sh aero aPairToo\n', 3))
+finally:
+    sys.stderr = real_err
+assert code == 3, 'a term naming a restart pair stops the baseline'
+assert 'run each as "restart main aPair" (and aero aPairToo)' in said.getvalue(), said.getvalue()
 
 with tempfile.TemporaryDirectory() as root:
     root = pathlib.Path(root)
@@ -255,6 +267,15 @@ with tempfile.TemporaryDirectory() as root:
     assert stopped.returncode == 3, (stopped.returncode, stopped.stdout, stopped.stderr)
     assert 'fails before any fault' in stopped.stderr, stopped.stderr
     assert mod.read_text() == 'def add(a, b):\n    return a + b\n', 'a red baseline left a fault in'
+    # Its runs are scratch ones, so tools/gametest.sh keeps the log from before them as .prev (n1201d-gametest-log-prev): a test that
+    # is green only with VR_GAMETEST_SCRATCH=1 passes its baseline, and the fault, which it does not read, is not caught (1, not 3).
+    scratch = root / 'scratch.py'
+    scratch.write_text('import os\nassert os.environ.get("VR_GAMETEST_SCRATCH") == "1", "not a scratch run"\nprint("OK")\n')
+    plain = {k: v for k, v in os.environ.items() if k != 'VR_GAMETEST_SCRATCH'}
+    marked = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), f'tool {sys.executable} {scratch}', str(mod), 'a + b', 'a - b'],
+                            capture_output=True, text=True, env=plain)
+    assert marked.returncode == 1, ('fault.py runs its tests as scratch runs', marked.returncode, marked.stdout, marked.stderr)
+    assert mod.read_text() == 'def add(a, b):\n    return a + b\n', 'a fault left in'
 
 # The datagen kind (idea t1122b-fault-datagen): runData under the fault, caught when src/generated comes out different, and the tree is
 # put back whatever happened. A stand-in "runData" writes out.json from mod.py.

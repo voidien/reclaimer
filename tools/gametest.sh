@@ -29,7 +29,11 @@
 #
 # The server also ends itself, after a thread dump (a VR_WATCHDOG line, status 124), 300 s past this script's own bound: a wrapper that
 # is stopped or killed leaves no JVM running outside the lock (-PgametestMaxSeconds, GameTestWatchdog).
-# Exit status is 0 when every test passed. The full log is kept in build/gametest-<suite>.log.
+# Exit status is 0 when every test passed, 3 when a filter term picked no test (each restart test such a term names is listed, with the
+# tools/restart-test.sh line that runs it). The full log is kept in build/gametest-<suite>.log, and the run before's in
+# build/gametest-<suite>.log.prev, so a bench run's numbers outlive the next run in the same heavy ticket. A run with VR_GAMETEST_SCRATCH=1
+# (every tools/fault.py run) still writes build/gametest-<suite>.log, but is not kept as .prev by the run after it: that run replaces
+# its log and leaves .prev as it was, so .prev keeps the log from before a whole fault chain (n1201d-gametest-log-prev).
 set -u
 cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
@@ -59,14 +63,15 @@ log=build/gametest-$suite.log
 mkdir -p build
 
 # One server per world, and no more servers across every checkout than this machine runs at once (tools/test-slots.sh). Waits its
-# turn. Gradle gets these locks closed below: a daemon it starts would hold them for hours.
+# turn. Gradle gets these locks closed below: a daemon it starts would hold them for hours. VR_SLOT_LOCK_DIR puts the slot locks in
+# another folder than /tmp, for tools/test_gametest.sh, whose stand-in runs must not take a real run's slot.
 exec 8>"build/gametest-$suite.lock"
 flock 8
 slots=$(tools/test-slots.sh)
 slot() {
   while :; do
     for n in $(seq 1 "$slots"); do
-      exec 9>"/tmp/void-reclaimer-gametest-$n.lock"
+      exec 9>"${VR_SLOT_LOCK_DIR:-/tmp}/void-reclaimer-gametest-$n.lock"
       if flock -n 9; then return; fi
     done
     sleep 1
@@ -77,6 +82,21 @@ slot
 # The JVM and nothing else: a pattern like `grep gameTest` also matches the shell running this script.
 # Only this checkout's and this suite's: another worktree or the other suite may be running at the same time.
 killjvm() { ps -eo pid,args | awk -v root="$PWD/build/moddev/$run" '$2 ~ /\/bin\/java$/ && index($0, root) {print $1}' | xargs -r kill; }
+
+# The restart tests a filter term names, as "suite name" lines, the name without BeforeRestart or AfterRestart: the term in the test's class
+# or method name, as GameTestFilter.matches reads it (case aside). The suite is the class's: AeronauticsGameTests.NAMESPACE is aero's.
+restart_pairs() { # term
+  local files
+  files=$(grep -rlE --include='*.java' "(Before|After)Restart\(" src/main/java 2>/dev/null)
+  [ -n "$files" ] || return 0
+  tr '\n' '\0' <<< "$files" | xargs -0 awk -v term="$(tr '[:upper:]' '[:lower:]' <<< "$1")" '
+    FNR == 1 { suite = "main"; cls = FILENAME; sub(/.*\//, "", cls); sub(/\.java$/, "", cls) }
+    /@GameTestHolder\(AeronauticsGameTests\.NAMESPACE\)/ { suite = "aero" }
+    match($0, /void [A-Za-z0-9_]+(Before|After)Restart\(/) {
+      method = substr($0, RSTART + 5, RLENGTH - 6); name = method; sub(/(Before|After)Restart$/, "", name)
+      if (index(tolower(cls), term) || index(tolower(method), term)) print suite " " name
+    }' | sort -u
+}
 
 killjvm
 # A run with real chunk saves starts on a fresh world, as every CI run does, and leaves none (below): the blocks it saved would sit in
@@ -102,6 +122,11 @@ fi
 # became 10), and a test that failed between setting a value and putting it back left it for the next run. CI's checkout has no config,
 # so every value there is the default: the same here. A restart test's second half keeps what its first half set.
 [ -n "${VR_KEEP_WORLD:-}" ] || rm -f "$dir/config/void_reclaimer-common.toml"
+# The run before's log stays as .prev (a bench's numbers were lost to a fault run in the same ticket once), unless that run was a scratch
+# one (VR_GAMETEST_SCRATCH, tools/fault.py's runs): then .prev still holds the log from before the scratch runs began.
+if [ -s "$log" ] && [ ! -e "$log.scratch" ]; then mv -f "$log" "$log.prev"; fi
+rm -f "$log.scratch"
+[ -n "${VR_GAMETEST_SCRATCH:-}" ] && : > "$log.scratch"
 : > "$log"
 args=()
 [ -n "$filter" ] && args+=(-PgametestFilter="$filter")
@@ -168,5 +193,18 @@ if [ -n "$unpicked" ]; then
   echo "the filter term(s) ${unpicked% }: matched no test of the $suite suite (another suite's, or misspelled)"
   status=3
 fi
+# A restart test's halves register only when a term is a half's whole name (GameTestFilter.registers), so a term naming the pair, or its
+# class, picks nothing here: say which restart tests it names and how to run them (n1201d-gametest-restart-filter). A filter whose every
+# term picked nothing leaves the server no test at all ("No test functions were given!"), so then every term is looked at.
+terms=$unpicked
+if [ -n "$filter" ] && grep -aqE "No test (functions|batches) were given" "$log"; then terms=$(tr ',' ' ' <<< "$filter"); fi
+for term in $terms; do
+  pairs=$(restart_pairs "$term")
+  [ -n "$pairs" ] || continue
+  echo "the term $term names restart test(s), which a plain run leaves out: each runs as a pair of servers with tools/restart-test.sh"
+  head -8 <<< "$pairs" | while read -r pair_suite pair; do echo "  tools/restart-test.sh $pair_suite $pair"; done
+  more=$(( $(grep -c . <<< "$pairs") - 8 ))
+  [ "$more" -gt 0 ] && echo "  and $more more (grep -rn \"Restart(GameTestHelper\" src/main/java)"
+done
 if [ -n "$saves" ] && [ -z "${VR_KEEP_WORLD:-}" ]; then rm -rf "$dir/world"; fi
 exit $status
