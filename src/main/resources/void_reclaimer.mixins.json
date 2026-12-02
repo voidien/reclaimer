@@ -22,6 +22,7 @@
     "DistanceManagerAccessor",
     "EntitySectionManagerAccessor",
     "ServerLevelEntitiesAccessor",
+    "ServerLevelSaveMixin",
     "LevelChunkInvoker",
     "StructureTemplateAccessor",
     "LevelChunkSectionAccessor",
