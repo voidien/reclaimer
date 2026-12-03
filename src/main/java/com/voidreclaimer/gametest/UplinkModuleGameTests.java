@@ -251,6 +251,13 @@ public final class UplinkModuleGameTests {
                             helper.assertTrue(line.startsWith("Rides vessel " + id) && said.find()
                                             && new Vec3(Double.parseDouble(said.group(1)), Double.parseDouble(said.group(2)), Double.parseDouble(said.group(3))).distanceTo(now) < 0.1,
                                     "link status says \"" + line + "\", not vessel " + id + " now at " + now);
+                            // and the facing kept on it, which after the deck's quarter turn looks the way the link now faces (n1128o-link-status-facing).
+                            String facing = linkStatus(player).stream().filter(each -> each.startsWith("Facing kept on the vessel")).findFirst()
+                                    .orElse(String.join(" / ", linkStatus(player)));
+                            float linkYaw = Links.state(player).link().orElseThrow().from().yaw();
+                            var looks = java.util.regex.Pattern.compile("as it lies now yaw (\\S+), pitch").matcher(facing);
+                            helper.assertTrue(looks.find() && Math.abs(net.minecraft.util.Mth.wrapDegrees(Float.parseFloat(looks.group(1)) - linkYaw)) < 1f,
+                                    "link status says \"" + facing + "\", not a facing kept on the vessel that looks along yaw " + linkYaw);
                         })
                         .thenExecute(() -> {
                             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
