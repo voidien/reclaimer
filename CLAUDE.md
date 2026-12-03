@@ -75,7 +75,7 @@ Versions, the generated `neoforge.mods.toml` and the Gradle commands (`build`, `
 - In-game client checks still happen for visuals, input, and HUD (the `client-test` skill).
 
 ## Debug tools
-**Every debug command, key and script is listed in `docs/debug-commands.md` (the owner's rule, 2026-11-01). Read it before you click through a screen, write a throwaway test or suggest a new tool: what you want may already exist.** A new one goes there in the same PR, and `DebugCommandsListedTest` fails otherwise. Whoever spawns an agent passes this on. Use these before guessing from pixels. If one is missing, say so (workflow rule 10).
+**Every debug command, key and script is listed in `docs/debug-commands.md` (the owner's rule, 2026-11-01). Before you click through a screen, write a throwaway test or suggest a new tool, find it with `python3 tools/debug_lookup.py <what you want to do>` and read the rows it names (owner, 2026-12-02): what you want may already exist.** A new one goes in the list in the same PR, and `DebugCommandsListedTest` fails otherwise. Whoever spawns an agent passes this on. Use these before guessing from pixels. If one is missing, say so (workflow rule 10).
 
 ## Design docs
 **Read the file for the area you touch before you change it**, and keep it current in the same PR. A name in quotes in another doc, such as "Remote control", is a block in one of these files: grep `docs/design/` for it.
@@ -94,7 +94,7 @@ In `docs/design/` unless the path says otherwise, each with what to read it befo
 - `art.md`: art, textures, models, the Retro Diffusion tools
 - `hit-boxes.md`: big-body collision, heading, anything that moves a big body
 - `ui.md`: client/hud/, client/screen/, client/input/, key bindings, client config, any text the player reads, the first hour
-- `docs/debug-commands.md`: any check in the game, any throwaway test, any new debug tool
+- `docs/debug-commands.md` (search it with `tools/debug_lookup.py`): any check in the game, any throwaway test, any new debug tool
 - `docs/ponder-catalog.md`: any Ponder scene, any Create rig for a test
 - `docs/progression.md`: any recipe, milestone or gate; `docs/recipes.md` and `docs/reachability.md` are generated beside it
 - `original-phases.md`: history only

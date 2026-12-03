@@ -40,6 +40,12 @@ public final class PhotoModeScreen extends Screen {
 
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.PHOTO_MODE_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
         if (minecraft.player == null) {
             onClose();
             return;

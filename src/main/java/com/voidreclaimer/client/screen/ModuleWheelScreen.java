@@ -41,6 +41,12 @@ public final class ModuleWheelScreen extends Screen {
 
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.MODULE_WHEEL_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || slots(player) == 0) {
             onClose();

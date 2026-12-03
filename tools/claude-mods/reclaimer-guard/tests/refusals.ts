@@ -606,5 +606,104 @@ export const refusals: Refusal[] = [
    "command": "curl -u \"$u:$pw\" -X DELETE https://forge.van-buri.ts.net/api/v1/repos/voidien/reclaimer/branch_protections/main"
   },
   "deny": "writes to the forge .* Those are the owner's to change"
+ },
+ {
+  "id": "debug-list-cat",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cat docs/debug-commands.md"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-head-wide",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "head -n 400 /home/void/Projects/reclaimer-main/docs/debug-commands.md"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-through-a-pager",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cd /home/void/Projects/reclaimer-w3/docs && cat debug-commands.md | less"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-tail-to-the-end",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "tail -n +40 docs/debug-commands.md"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-sed-wide-range",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "sed -n '1,$p' docs/debug-commands.md"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-git-show",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "git show origin/main:docs/debug-commands.md"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-numbered",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "nl docs/debug-commands.md"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-through-tee",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cat docs/debug-commands.md | tee /tmp/claude-1000/list.md"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "debug-list-piped-group",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12"
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "{ cat docs/debug-commands.md; } | less"
+  },
+  "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
  }
 ]

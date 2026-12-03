@@ -72,6 +72,10 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(long_lines|test_long_lines)'; then
     run long-lines python3 tools/test_long_lines.py
 fi
+# The lookup reads the list's task index as tags, so a renamed command in the list can leave an index row naming nothing.
+if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
+    run debug-lookup python3 tools/test_debug_lookup.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
@@ -159,6 +163,15 @@ if [ "${1:-}" = "all" ] || touches '^tools/(client-test/pseudo_locale|test_pseud
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
     run quick-gui python3 tools/test_quick_gui.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/jfr|test_jfr_top)'; then
+    run jfr-top python3 tools/test_jfr_top.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|client-test/hud_setup|test_quick_hud)'; then
+    run quick-hud python3 tools/test_quick_hud.py
+fi
+if [ "${1:-}" = "all" ] || touches '^(tools/(client-test/perf|test_perf_diff)|src/main/java/com/voidreclaimer/debug/TestScenes\.java)'; then
+    run perf-sweep python3 tools/test_perf_diff.py
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(run_log|test_run_log)'; then
     run run-log python3 tools/test_run_log.py
