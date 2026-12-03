@@ -1,0 +1,185 @@
+package com.voidreclaimer.client.debug;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/** The vanilla twins of {@code /vrphoto screen} ({@link VanillaScreens}), and which twin shows each kit 3 mixin's screen. */
+class VanillaScreensTest {
+    /**
+     * Each kit mixin of the client list ({@code void_reclaimer.mixins.json}, a name ending in {@code KitMixin}) and the twins that show
+     * the screen it draws, so a restyle can be looked at with {@code /vrphoto screen}. A PR that adds a kit mixin adds its row here, or one
+     * in {@link #EXEMPT}.
+     */
+    private static final Map<String, List<String>> COVERS = Map.of();
+
+    /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
+    private static final Map<String, String> EXEMPT = Map.of();
+
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
+    }
+
+    /** The kit mixins in the client list of {@code void_reclaimer.mixins.json}. */
+    static Set<String> kitMixins(String json) {
+        Set<String> names = new TreeSet<>();
+        for (JsonElement name : JsonParser.parseString(json).getAsJsonObject().getAsJsonArray("client")) {
+            if (name.getAsString().endsWith("KitMixin")) {
+                names.add(name.getAsString());
+            }
+        }
+        return names;
+    }
+
+    /** What is wrong with the two maps against the kit mixins listed and the twins' names: empty when nothing is. */
+    static Set<String> mappingProblems(Set<String> listed, Set<String> twins, Map<String, List<String>> covers, Map<String, String> exempt) {
+        Set<String> problems = new TreeSet<>();
+        for (String mixin : listed) {
+            if (!covers.containsKey(mixin) && !exempt.containsKey(mixin)) {
+                problems.add(mixin + " is a kit mixin with no twin in COVERS and no reason in EXEMPT");
+            }
+            if (covers.containsKey(mixin) && exempt.containsKey(mixin)) {
+                problems.add(mixin + " is in both COVERS and EXEMPT");
+            }
+        }
+        for (Map.Entry<String, List<String>> row : covers.entrySet()) {
+            if (!listed.contains(row.getKey())) {
+                problems.add(row.getKey() + " is in COVERS but no longer in the client list: drop its row");
+            }
+            if (row.getValue().isEmpty()) {
+                problems.add(row.getKey() + " names no twin in COVERS");
+            }
+            for (String twin : row.getValue()) {
+                if (!twins.contains(twin)) {
+                    problems.add(row.getKey() + " is shown by " + twin + ", which is not a /vrphoto screen name");
+                }
+            }
+        }
+        for (Map.Entry<String, String> row : exempt.entrySet()) {
+            if (!listed.contains(row.getKey())) {
+                problems.add(row.getKey() + " is in EXEMPT but no longer in the client list: drop its row");
+            }
+            if (row.getValue().isBlank()) {
+                problems.add(row.getKey() + " has no reason in EXEMPT");
+            }
+        }
+        return problems;
+    }
+
+    @Test
+    void everyTwinIsNamedVanillaAndClashesWithNoneOfOurs() {
+        Set<String> own = DebugScreens.OWN.stream().map(DebugScreens.Entry::name).collect(Collectors.toSet());
+        assertFalse(VanillaScreens.ENTRIES.isEmpty(), "no vanilla twins");
+        for (DebugScreens.Entry entry : VanillaScreens.ENTRIES) {
+            assertTrue(entry.name().startsWith("vanilla_"), entry.name() + " is a vanilla twin whose name does not start with vanilla_");
+            assertFalse(own.contains(entry.name()), entry.name() + " is the name of one of our own screens too");
+            assertTrue(DebugScreens.ENTRIES.contains(entry), entry.name() + " is a twin the command does not open");
+        }
+        for (DebugScreens.Entry entry : DebugScreens.OWN) {
+            assertFalse(entry.name().startsWith("vanilla_"), entry.name() + " is one of our own screens named as a vanilla twin");
+        }
+    }
+
+    /** The same scan as {@code DebugScreensTest}'s over {@code VanillaScreens.java}: a maker no entry uses would be a twin the list hides. */
+    @Test
+    void everyMethodThatMakesAScreenIsUsedByAnEntry() throws IOException {
+        String source = Files.readString(root().resolve("src/main/java/com/voidreclaimer/client/debug/VanillaScreens.java"));
+        Matcher list = Pattern.compile("ENTRIES = List\\.of\\((.*?)\\);\\s*\\n", Pattern.DOTALL).matcher(source);
+        assertTrue(list.find(), "the scan could not find ENTRIES = List.of(...)");
+        String entries = list.group(1);
+        Matcher method = Pattern.compile("static [A-Za-z.]*Screen\\s+(\\w+)\\(").matcher(source);
+        Set<String> makers = new TreeSet<>();
+        Set<String> unused = new TreeSet<>();
+        while (method.find()) {
+            String name = method.group(1);
+            makers.add(name);
+            if (!Pattern.compile("::" + name + "\\b|\\b" + name + "\\s*\\(").matcher(entries).find()) {
+                unused.add(name);
+            }
+        }
+        assertTrue(makers.size() >= 5, "the scan found only " + makers + ", so it has stopped working");
+        assertEquals(Set.of(), unused, "methods that make a screen no entry in VanillaScreens.ENTRIES uses");
+    }
+
+    @Test
+    void theCraftersLayoutLeavesItsDisabledSlotsEmptyAndPowerIsItsOwnDataSlot() {
+        for (int disabled : VanillaScreens.CRAFTER_DISABLED) {
+            for (int filled : VanillaScreens.CRAFTER_FILLED) {
+                assertFalse(disabled == filled, "slot " + disabled + " is disabled and filled: a disabled crafter slot holds nothing");
+            }
+            assertTrue(disabled >= 0 && disabled < 9, "slot " + disabled + " is not one of the crafter's nine");
+        }
+        assertEquals(9, VanillaScreens.CRAFTER_POWERED_DATA, "the crafter's powered flag follows its nine slot flags");
+    }
+
+    @Test
+    void aMadeUpContainerShowsFullAndEmptyWellsSideBySide() {
+        boolean full = false;
+        boolean empty = false;
+        for (int slot = 0; slot < 5; slot++) {
+            full |= VanillaScreens.stocked(slot);
+            empty |= !VanillaScreens.stocked(slot);
+        }
+        assertTrue(full && empty, "the hopper's five slots, the smallest made-up container, should show both a full and an empty well");
+    }
+
+    /** Every kit mixin in the client list has a twin that shows it, or a reason it has none; and no row outlives its mixin or its twin. */
+    @Test
+    void everyKitMixinHasATwinOrAReason() throws IOException {
+        Set<String> listed = kitMixins(Files.readString(root().resolve("src/main/resources/void_reclaimer.mixins.json")));
+        Set<String> twins = new TreeSet<>(DebugScreens.names());
+        assertEquals(Set.of(), mappingProblems(listed, twins, COVERS, EXEMPT));
+    }
+
+    /** The mapping check itself, on made-up lists, so it is seen to catch each kind of slip while the real maps are still empty. */
+    @Test
+    void theMappingCheckCatchesAMissingRowAMissingTwinAndStaleRows() {
+        Set<String> twins = Set.of("vanilla_chest");
+        assertEquals(Set.of(), mappingProblems(Set.of("ChestKitMixin", "SlotKitMixin"), twins,
+                Map.of("ChestKitMixin", List.of("vanilla_chest")), Map.of("SlotKitMixin", "a widget")));
+        assertEquals(1, mappingProblems(Set.of("ChestKitMixin"), twins, Map.of(), Map.of()).size(), "a kit mixin in neither map");
+        assertEquals(1, mappingProblems(Set.of("ChestKitMixin"), twins, Map.of("ChestKitMixin", List.of("vanilla_barrel")), Map.of()).size(),
+                "a twin that is not a name");
+        assertEquals(1, mappingProblems(Set.of(), twins, Map.of("ChestKitMixin", List.of("vanilla_chest")), Map.of()).size(), "a stale COVERS row");
+        assertEquals(1, mappingProblems(Set.of(), twins, Map.of(), Map.of("SlotKitMixin", "a widget")).size(), "a stale EXEMPT row");
+        assertEquals(Set.of("FooKitMixin"), kitMixins("{\"client\": [\"CameraPhotoMixin\", \"FooKitMixin\"], \"mixins\": [\"BarKitMixin\"]}"));
+    }
+
+    /**
+     * A kit mixin never extends a Screen class: it uses the wrapped call's own arguments or casts to {@code AbstractContainerScreen}
+     * ({@code docs/design/ui.md}), and {@code FrameCostCoveredTest} would read one that extends a screen as an untimed screen of ours.
+     */
+    @Test
+    void noKitMixinExtendsAScreen() throws IOException {
+        Pattern extendsScreen = Pattern.compile("class\\s+\\w+KitMixin\\b[^{]*\\bextends\\s+[\\w.]*Screen\\b");
+        Set<String> offenders = new TreeSet<>();
+        try (Stream<Path> files = Files.list(root().resolve("src/main/java/com/voidreclaimer/mixin"))) {
+            for (Path file : files.filter(path -> path.getFileName().toString().endsWith("KitMixin.java")).toList()) {
+                if (extendsScreen.matcher(Files.readString(file)).find()) {
+                    offenders.add(file.getFileName().toString());
+                }
+            }
+        }
+        assertEquals(Set.of(), offenders, "kit mixins that extend a Screen class");
+        assertTrue(extendsScreen.matcher("abstract class ChestKitMixin extends AbstractContainerScreen<ChestMenu> {").find(), "the scan has stopped working");
+    }
+}
