@@ -1,30 +1,123 @@
 #!/usr/bin/env bash
-# Runs a light job: one at a time on this machine, but beside a heavy one (tools/heavy.sh). A compile or the fast unit tests then
-# need not wait ten minutes behind a verify or a full CI run (the owner's answer of 2026-11-11).
+# Runs a light job: one at a time on this machine, but beside a heavy one (tools/heavy.sh). A compile, the fast unit tests, a unit-only
+# fault or a tool's own test then need not wait ten minutes behind a verify or a full CI run (the owner's answer of 2026-11-11; the
+# faults and tool tests: n1201c-heavy-light-lane, built 2026-12-02).
 #
 #   tools/light.sh ./gradlew compileJava -q
 #   tools/light.sh ./gradlew compileTestJava fastTest -q
+#   tools/light.sh tools/fault.py "unit *FooTest" src/.../Foo.java 'old' 'new'
+#   tools/light.sh python3 tools/test_fault.py
 #
-# Light means ./gradlew with only these tasks: compileJava, compileTestJava, classes, testClasses, fastTest. Anything else is
-# refused: it starts a game or a full build, which is what ran this machine out of memory (docs/machine.md), and belongs in
-# tools/heavy.sh. Beside a heavy job in the same checkout Gradle makes the two take turns on the build directory, so the gain is
-# in another worktree.
+# Light means one of three things, and anything else is refused: it starts a game or a full build, which is what ran this machine out
+# of memory (docs/machine.md), and belongs in tools/heavy.sh.
+#   1. ./gradlew with only these tasks: compileJava, compileTestJava, classes, testClasses, fastTest (and --rerun only when fastTest is
+#      the one task).
+#   2. tools/fault.py (or python3 tools/fault.py) when every fault is a "unit" or "tool" one and no unit filter may match a class
+#      fastTest leaves out: `fault.py --lane` reads the command line
+#      as a run would and says so, and each tool target's command must be a tool test of the list below. The run gets
+#      VR_LIGHT_LANE=1, so its unit faults run on fastTest, which boots no game.
+#   3. One tool test from the list below: python3 tools/test_NAME.py, tools/test_NAME.py, tools/test_NAME.sh or bash tools/test_NAME.sh.
+# Beside a heavy job in the same checkout Gradle makes the two take turns on the build directory, so the gain is in another worktree.
 #
 # The lock is /tmp/void-reclaimer-light.lock; flock -o keeps it out of the command, as in tools/heavy.sh.
 set -u
 lock=${VR_LIGHT_LOCK:-/tmp/void-reclaimer-light.lock}
-if [ $# -eq 0 ]; then
+
+# The tool tests that start no real Gradle, game or client (each read on 2026-12-02; the six that name gradlew run a stand-in for it or
+# only read a script's text). A new tool test is heavy until it is read and added here.
+LIGHT_TOOL_TESTS="test_bench_report.py test_ci_due.py test_ci_lanes.sh test_ci_reset.py test_client_probe.sh test_config_stale_check.py
+test_datagen_cache.py test_fault.py test_fresh_world.py test_gametest.sh test_heavy.sh test_ideas_built.py test_install_mods.sh
+test_known_issues.py test_land.sh test_light.sh test_long_lines.py test_mods_refusals.py test_progress_fold.py test_progression.py
+test_pseudo_locale.py test_quick_gui.py test_quick_idle.py test_reachability.py test_restart_batch.sh test_run_log.py test_ship.sh
+test_stretch_status.py test_verified.sh test_verify_order.py test_warm_weight.sh"
+
+usage() {
     echo "usage: tools/light.sh ./gradlew [compileJava|compileTestJava|classes|testClasses|fastTest]... [-flags]" >&2
+    echo "       tools/light.sh [python3] tools/fault.py FAULTS   (unit and tool faults only)" >&2
+    echo "       tools/light.sh [python3|bash] tools/test_NAME.py|.sh [ARGS]   (a tool test on light.sh's list)" >&2
+}
+
+# Whether "$@" runs one listed tool test: an interpreter that fits its kind, if any, then its path under tools/, then any arguments.
+light_tool_test() {
+    local runner="" path=$1
+    case "$1" in
+        python3|python|bash|sh) runner=$1; path=${2:-} ;;
+    esac
+    case "$path" in
+        tools/test_*|./tools/test_*|*/tools/test_*) ;;
+        *) return 1 ;;
+    esac
+    local name=${path##*/}
+    case "$runner:$name" in
+        python3:*.py|python:*.py|bash:*.sh|sh:*.sh|:*.py|:*.sh) ;;
+        *) return 1 ;;
+    esac
+    case " $(echo $LIGHT_TOOL_TESTS) " in
+        *" $name "*) return 0 ;;
+    esac
+    return 1
+}
+
+run_light() {
+    flock -n "$lock" true 2>/dev/null || echo "light.sh: waiting for another light job to finish" >&2
+    exec flock -o "$lock" "$@"
+}
+
+if [ $# -eq 0 ]; then
+    usage
     exit 2
 fi
+
+# 2. A fault run: fault.py decides its lane, light.sh checks each tool target's command.
+fault=()
+case "$1" in
+    fault.py|*/fault.py) fault=("$1") ;;
+    python3|python) case "${2:-}" in fault.py|*/fault.py) fault=("$1" "$2") ;; esac ;;
+esac
+if [ ${#fault[@]} -gt 0 ]; then
+    rest=("${@:$((${#fault[@]} + 1))}")
+    if ! said=$("${fault[@]}" --lane "${rest[@]}"); then
+        echo "light.sh: fault.py --lane refused this command line (above); nothing ran" >&2
+        exit 2
+    fi
+    if [ "$(head -n 1 <<< "$said")" != light ]; then
+        echo "light.sh: a fault here starts a game (main, aero, restart or datagen), or its unit filter may match a class fastTest leaves out; use tools/heavy.sh for: $*" >&2
+        exit 2
+    fi
+    while IFS= read -r line; do
+        case "$line" in
+            "tool "*)
+                read -r -a words <<< "${line#tool }"
+                if ! light_tool_test "${words[@]}"; then
+                    echo "light.sh: the tool fault's command '${line#tool }' is not a light tool test (light.sh's list); use tools/heavy.sh" >&2
+                    exit 2
+                fi ;;
+        esac
+    done < <(tail -n +2 <<< "$said")
+    export VR_LIGHT_LANE=1
+    run_light "$@"
+fi
+
+# 3. A tool test on the list.
 case "$1" in
     ./gradlew|gradlew|*/gradlew) ;;
-    *) echo "light.sh: only ./gradlew compile and fastTest tasks are light; use tools/heavy.sh for: $*" >&2; exit 2 ;;
+    *)
+        if light_tool_test "$@"; then
+            run_light "$@"
+        fi
+        echo "light.sh: only ./gradlew compile and fastTest tasks, unit or tool faults and listed tool tests are light; use tools/heavy.sh for: $*" >&2
+        exit 2 ;;
 esac
+
+# 1. ./gradlew with light tasks only.
 tasks=0
+fast=0
+rerun=0
 for arg in "${@:2}"; do
     case "$arg" in
-        compileJava|compileTestJava|classes|testClasses|fastTest) tasks=$((tasks + 1)) ;;
+        compileJava|compileTestJava|classes|testClasses) tasks=$((tasks + 1)) ;;
+        fastTest) tasks=$((tasks + 1)); fast=$((fast + 1)) ;;
+        --rerun) rerun=1 ;;
         -q|--quiet|--offline|--console=*|--tests|-i|--info) ;;
         -P*|-D*|--*) echo "light.sh: '$arg' can change what the build does; use tools/heavy.sh" >&2; exit 2 ;;
         -*) ;;
@@ -40,5 +133,9 @@ if [ "$tasks" -eq 0 ]; then
     echo "light.sh: no task named (a bare ./gradlew runs the default tasks); use tools/heavy.sh" >&2
     exit 2
 fi
-flock -n "$lock" true 2>/dev/null || echo "light.sh: waiting for another light job to finish" >&2
-exec flock -o "$lock" "$@"
+if [ "$rerun" -eq 1 ] && [ "$tasks" -ne "$fast" ]; then
+    # --rerun reruns the task it follows; on a compile it would throw away the incremental build for nothing.
+    echo "light.sh: --rerun is light only with fastTest as the one task; use tools/heavy.sh" >&2
+    exit 2
+fi
+run_light "$@"

@@ -2129,7 +2129,7 @@ public final class AeronauticsGameTests {
                     player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f));
                     if (player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat && space.getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
                         // Read while it turns: a ship that has stopped has nothing in its last two seconds.
-                        lastReadout[0] = String.join(" | ", helm.trace().lines());
+                        lastReadout[0] = String.join(" | ", helm.trace().lines(space.getGameTime()));
                     }
                 },
                 player -> {},
@@ -5937,6 +5937,66 @@ public final class AeronauticsGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /**
+     * {@code debug helm}'s cap line (n1201d-debug-helm-cap, n1201d-debug-helm-turn-held): {@link #holdShip}'s ship drifts east at the cap with
+     * yaw held and the dampener off. A yaw opens a side jet pushing east at one end, along the drift; with the jets pushing west fed, those
+     * could brake, so the cap holds the turn and the line says "turn held". With them dry nothing pushes against the drift, the turn is let
+     * through, and the line says so. The line is read each tick for the first few: once the ship has turned a few degrees an engine points
+     * against the drift and becomes a brake.
+     */
+    private static void capLineWhileYawing(GameTestHelper helper, BlockPos pos, boolean westJetsFed, String expected) {
+        lowCap();
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        List<String> seen = new ArrayList<>();
+        holdShip(helper, pos, false, 0, 12, (player, ship) -> {
+            com.voidreclaimer.ship.HelmBlockEntity helm = null;
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(p) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
+                    helm = found;
+                }
+            }
+            for (com.voidreclaimer.ship.ThrusterLike thruster : com.voidreclaimer.ship.Ships.thrustersOf(space, ship)) {
+                if ((westJetsFed || thruster.pushDirection() != net.minecraft.core.Direction.WEST) && thruster instanceof com.voidreclaimer.ship.ElectricThrusterBlockEntity electric) {
+                    electric.energy().receiveEnergy(8000, false);
+                }
+            }
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(1.0, 0, 0), new org.joml.Vector3d());
+            player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.of(false, false, false, false, false, false, false, false, false, false, false, true));
+            if (helm == null) {
+                seen.add("no Helm aboard");
+            } else {
+                readCapLine(helper, helm, seen, 10);
+            }
+        }, log -> {
+            // Read while the ship flies, the line's sample is this tick's or the last one's, never stale.
+            if (seen.stream().anyMatch(line -> line.contains(expected) && !line.contains("stale"))) {
+                helper.succeed();
+            } else {
+                helper.fail("debug helm never said \"" + expected + "\" from a fresh sample: " + seen + "; " + log);
+            }
+        });
+    }
+
+    /** Reads the Helm's cap line, as {@code debug helm} prints it, once a tick for {@code ticks} ticks: a new task each tick. */
+    private static void readCapLine(GameTestHelper helper, com.voidreclaimer.ship.HelmBlockEntity helm, List<String> seen, int ticks) {
+        if (ticks > 0) {
+            helper.runAfterDelay(1, () -> {
+                helm.trace().lines(helm.getLevel().getGameTime()).stream().filter(line -> line.startsWith("Cap")).forEach(seen::add);
+                readCapLine(helper, helm, seen, ticks - 1);
+            });
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
+    public static void debugHelmSaysTheCapHoldsTheTurn(GameTestHelper helper) {
+        capLineWhileYawing(helper, new BlockPos(91_300, 200, 3_000), true, "turn held");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
+    public static void debugHelmSaysTheTurnIsLetThroughWithNoBrake(GameTestHelper helper) {
+        capLineWhileYawing(helper, new BlockPos(91_700, 200, 3_000), false, "turn let through: no brake");
     }
 
     /** A ship over the Helm's cap comes back down to it with the dampener off. Its own batch: the cap is a config value for every ship in the run. */

@@ -7,6 +7,8 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (expected $2, got $3)"; fails=$((fails + 1)); fi; }
 export VR_LIGHT_LOCK=$tmp/light.lock
+# Run inside a light-lane fault check, this test inherits VR_LIGHT_LANE=1: its own checks must see only what light.sh sets.
+unset VR_LIGHT_LANE
 # A stand-in for the wrapper: it notes its arguments and how long it ran.
 cat > "$tmp/gradlew" <<'G'
 #!/usr/bin/env bash
@@ -26,7 +28,55 @@ light=$PWD/tools/light.sh
 "$light" "$tmp/gradlew" compileJava -PgametestWarm 2>/dev/null; check "a property is refused" 2 $?
 "$light" tools/verify.sh 2>/dev/null; check "a script is refused" 2 $?
 "$light" 2>/dev/null; check "no command is refused" 2 $?
-check "a refused command never ran" 3 "$(grep -c '^start' "$tmp/calls")"
+"$light" "$tmp/gradlew" fastTest -q --rerun --tests '*WarmRunsTest'; check "--rerun with fastTest alone runs" 0 $?
+"$light" "$tmp/gradlew" compileJava fastTest --rerun 2>/dev/null; check "--rerun beside a compile is refused" 2 $?
+check "a refused command never ran" 4 "$(grep -c '^start' "$tmp/calls")"
+
+# Faults and tool tests (n1201c-heavy-light-lane), in a made-up checkout: a stand-in fault.py whose --lane says heavy for a main, aero,
+# restart or datagen target and "bad" for a command line it cannot read, and stand-in tool tests; each notes how it was run.
+work=$tmp/work
+mkdir -p "$work/tools"
+export CALLS=$work/calls
+cat > "$work/tools/fault.py" <<'F'
+#!/usr/bin/env python3
+import os, sys
+args = sys.argv[1:]
+if args[:1] == ["--lane"]:
+    if "bad" in args:
+        sys.exit("fault.py: cannot read this")
+    print("heavy" if any(a.split(" ")[0] in ("main", "aero", "restart", "datagen") for a in args) else "light")
+    for a in args:
+        if a.startswith("tool "):
+            print(a)
+    sys.exit(0)
+with open(os.environ["CALLS"], "a") as f:
+    f.write("fault light=%s %s\n" % (os.environ.get("VR_LIGHT_LANE", "-"), " ".join(args)))
+F
+for name in test_fault.py test_brand_new.py; do
+    printf '#!/usr/bin/env python3\nimport os, sys\nopen(os.environ["CALLS"], "a").write("%s light=" + os.environ.get("VR_LIGHT_LANE", "-") + " " + " ".join(sys.argv[1:]) + "\\n")\n' "$name" > "$work/tools/$name"
+done
+printf '#!/bin/sh\necho "test_ship.sh light=${VR_LIGHT_LANE:--} $*" >> "$CALLS"\n' > "$work/tools/test_ship.sh"
+chmod +x "$work/tools/"*
+cd "$work"
+: > "$CALLS"
+"$light" tools/fault.py "unit *FooTest" A.java old new; check "a unit fault runs" 0 $?
+"$light" python3 tools/fault.py --no-baseline "unit *A" A.java o n -- "tool python3 tools/test_fault.py" B.py o n; check "unit and listed tool faults run" 0 $?
+"$light" tools/fault.py "unit *A" A.java o n -- "main aTest" B.java o n 2>/dev/null; check "a chain with a GameTest fault is refused" 2 $?
+"$light" tools/fault.py "datagen" A.java o n 2>/dev/null; check "a datagen fault is refused" 2 $?
+"$light" tools/fault.py "restart main aTest" A.java o n 2>/dev/null; check "a restart fault is refused" 2 $?
+"$light" tools/fault.py "tool tools/verify.sh" A.java o n 2>/dev/null; check "a tool fault running a script off the list is refused" 2 $?
+"$light" tools/fault.py "tool python3 tools/test_brand_new.py" A.java o n 2>/dev/null; check "a tool fault running an unlisted test is refused" 2 $?
+"$light" tools/fault.py "unit *A" bad 2>/dev/null; check "a fault line fault.py cannot read is refused" 2 $?
+"$light" python3 tools/test_fault.py; check "a listed Python tool test runs" 0 $?
+"$light" tools/test_ship.sh -v; check "a listed shell tool test runs, with its arguments" 0 $?
+said=$("$light" bash tools/test_fault.py 2>&1); check "a Python test under bash is refused" 2 $?
+check "light.sh refused it, not bash" 1 "$(grep -c '^light.sh: only' <<< "$said")"
+"$light" python3 tools/test_brand_new.py 2>/dev/null; check "an unlisted tool test is refused" 2 $?
+"$light" python3 -c 'print(1)' 2>/dev/null; check "other Python is refused" 2 $?
+"$light" python3 tools/progress_fold.py 2>/dev/null; check "a tool that is no test is refused" 2 $?
+# A fault is run with VR_LIGHT_LANE=1; a tool test is not (fault.py would read it, and a test of fault.py must not see it).
+check "what ran, and how" "fault light=1 unit *FooTest A.java old new,fault light=1 --no-baseline unit *A A.java o n -- tool python3 tools/test_fault.py B.py o n,test_fault.py light=- ,test_ship.sh light=- -v" "$(paste -sd, "$CALLS")"
+cd - >/dev/null
 
 # Two light jobs take turns: the second starts after the first ends.
 : > "$tmp/calls"

@@ -510,6 +510,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.REPLICATOR_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             onClose();
@@ -611,7 +617,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Vanilla's background call, inside the screen's render row: its blur and backdrop (each timed apart below), then every mod's
+        // ScreenEvent.BackgroundRendered listener (JEI draws its ingredient list there). The frame and boxes below are ours.
+        long started = FrameCost.start();
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.REPLICATOR_BACKGROUND, started);
         Kit.frame(graphics, left, top, WIDTH, HEIGHT, margin);
         if (tab == bodyTab) {
             // The tree column gets a box too: where the screen is tight, the frame's circuit band reaches in under it.
@@ -626,6 +636,22 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         Kit.inset(graphics, left + 6, top + 38, left + LIST_WIDTH + 6, top + 38 + VISIBLE_ROWS * ROW);
         Kit.inset(graphics, left + 6, top + DETAIL_TOP, left + LIST_WIDTH + 6, top + HEIGHT - 28);
         Kit.inset(graphics, left + LIST_WIDTH + 14, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
+    }
+
+    @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // Vanilla's blur of the world alone, inside the background row (CPU time: a hardware GPU blurs later, in the frame's whole time).
+        long started = FrameCost.start();
+        super.renderBlurredBackground(partialTick);
+        FrameCost.end(FrameCost.REPLICATOR_BLUR, started);
+    }
+
+    @Override
+    protected void renderMenuBackground(GuiGraphics graphics) {
+        // Vanilla's dark menu backdrop alone, inside the background row.
+        long started = FrameCost.start();
+        super.renderMenuBackground(graphics);
+        FrameCost.end(FrameCost.REPLICATOR_BACKDROP, started);
     }
 
     private void renderRecipes(GuiGraphics graphics, LocalPlayer player, ReplicatorData data, int mouseX, int mouseY) {
