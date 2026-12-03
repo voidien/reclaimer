@@ -45,6 +45,7 @@ jobs:
           python3 tools/test_progress_fold.py
           python3 tools/test_bench_report.py
           python3 tools/test_fresh_world.py
+          python3 tools/test_jfr_top.py
           python3 tools/test_quick_idle.py
           python3 tools/test_quick_hud.py
           python3 tools/test_ideas_built.py
