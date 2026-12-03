@@ -18,6 +18,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.SpawnHandler;
+import com.voidreclaimer.station.AnchorHold;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -32,6 +33,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -41,8 +43,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * A wake never puts the main body where a black hole takes it (`wake-clear-of-holes`, after the review of L123): the link's start (which
  * a seat aboard a ship keeps current, so it can lie where the edge took that ship), a listed Backup Core and the spawn are passed over
  * inside any black hole's edge, and the start inside its reach too once what held the body there is gone: no seat, or a seat lost (broken,
- * or aboard a vessel the edge took). A seat that still stands in the reach (a station worked beside a black hole) keeps the body where it
- * was parked. The black hole is the one nearest spawn, as the edge's tests use; the pull's batch, so the mass test never changes its edge.
+ * or aboard a vessel the edge took), or once a vessel no Station Anchor holds is under it. A seat that still stands in the reach, on blocks
+ * of the world or on a station its Anchor holds (a station worked beside a black hole), keeps the body where it was parked. The edge is read
+ * at the body's middle as well as its feet. The loss of a seat to the edge is on disk as it is made (a restart pair). The black hole is the
+ * one nearest spawn, as the edge's tests use; the pull's batch, so the mass test never changes its edge.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -185,6 +189,71 @@ public final class WakeClearOfBlackHolesGameTests {
     }
 
     /**
+     * A start just outside the edge, straight under the black hole, from a seat that still stands (on blocks of the world, as a black hole
+     * that grows can come over one): the main body's feet are outside the edge, but its middle, which the edge reads, is inside. It wakes
+     * at the spawn, not where the edge takes it at its first tick.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aWakeWhoseMiddleWouldBeInsideTheEdgeWakesClear(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        linked(helper, new BlockPos(754_000, 80, 0), (player, level, shell) -> {
+            Vec3 under = hole.centre().add(0.0, -(hole.edge() + 0.5), 0.0);
+            startAt(player, new LinkState.Place(level.dimension(), under, 0f, 0f), UUID.randomUUID(), 0L);
+            wakesAt(helper, player, shell, SpawnHandler.spawnPosition(), "the spawn", hole, () -> {});
+        });
+    }
+
+    /**
+     * A real Uplink Seat aboard a vessel in the reach that no Station Anchor holds, the player linked from it: the seat still stands, but
+     * the vessel falls through the pull and can cross the edge a tick after the wake with the body standing on it. The wake goes clear.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aWakeFromAStandingSeatAboardAVesselNoAnchorHoldsWakesClear(GameTestHelper helper) {
+        aboardVessel(helper, new BlockPos(755_000, 80, 0), 11.0, false, false, 0.0);
+    }
+
+    /**
+     * A body left through its own Uplink aboard a vessel in the reach that no Anchor holds, the vessel since moved off the spot where the
+     * body was left (its start no longer follows it inside the pull): nothing at the start says so, the vessel it was left aboard does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aWakeFromABodyLeftAboardAVesselNoAnchorHoldsWakesClear(GameTestHelper helper) {
+        aboardVessel(helper, new BlockPos(756_000, 80, 0), 13.0, true, false, 12.0);
+    }
+
+    /**
+     * A start on a station in the reach that its charged Station Anchor holds, every stop paid in full, from a seat that still stands:
+     * the player parked the body there and the Anchor holds it, so it wakes where it was left, as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = BATCH)
+    public static void aWakeFromAStandingSeatOnAHeldStationInTheReachWakesAtTheSeat(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = BlockPos.containing(hole.centre().add(new Vec3(-1.0, 0.0, 1.0).normalize().scale(15.0 * hole.edge())).add(0.0, 48.0, 0.0));
+        AnchorHoldGameTests.withAnchoredDeck(helper, at, (deck, anchor) -> {
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(25, () -> linked(helper, new BlockPos(757_000, 80, 0), (player, level, shell) -> {
+                boolean held = AnchorHold.holdsNow(space, deck.ship()) && AnchorHold.paidInFull(space, deck.ship());
+                if (!held) {
+                    deck.remove(space);
+                    Entity left = level.getEntity(shell);
+                    if (left != null) {
+                        left.discard();
+                    }
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.fail("the charged Anchor does not hold its station in the reach: holds " + AnchorHold.holdsNow(space, deck.ship())
+                            + ", paid in full " + AnchorHold.paidInFull(space, deck.ship()) + ", stored " + anchor.storedEnergy());
+                    return;
+                }
+                Vec3 onDeck = deck.world(deck.local(1.0, 0.0, 0.0));
+                startAt(player, new LinkState.Place(space.dimension(), onDeck, 0f, 0f), UUID.randomUUID(), 0L);
+                wakesAt(helper, player, shell, onDeck, "the seat's place on the held station", hole, () -> deck.remove(space));
+            }));
+        });
+    }
+
+    /**
      * The whole path: an Uplink Seat aboard a vessel in a black hole's reach, the player linked from it to a shell far off. The edge takes
      * the vessel (as a live crossing does, by {@code takeNow}, in the tick it is made, so the pull plays no part), and the seat is lost with
      * it, which Sable's removal alone never says: the wake goes clear of the reach, not to the seat's last place beside the edge.
@@ -206,12 +275,20 @@ public final class WakeClearOfBlackHolesGameTests {
      * Uplink; the edge takes the vessel, then the player wakes.
      */
     private static void vesselTaken(GameTestHelper helper, BlockPos origin, double edges, boolean ownUplink) {
+        aboardVessel(helper, origin, edges, ownUplink, true, 0.0);
+    }
+
+    /**
+     * {@link #vesselTaken}, or with {@code taken} false the vessel left standing, unheld, and the wake made while it stands (then removed);
+     * the link's start {@code off} blocks along z from the spot where the body was left aboard (the vessel moved off it).
+     */
+    private static void aboardVessel(GameTestHelper helper, BlockPos origin, double edges, boolean ownUplink, boolean taken, double off) {
         BlackHoles.Hole hole = hole(helper);
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos at = BlockPos.containing(hole.centre().add(new Vec3(-1.0, 0.0, 1.0).normalize().scale(edges * hole.edge())).add(0.0, 48.0, 0.0));
         NaniteGameTests.inEntityTickingArea(helper, space, at, 2, () -> linked(helper, origin, (player, level, shell) -> {
             try {
-                takenThenWoken(helper, hole, space, at, origin, ownUplink, player, shell);
+                takenThenWoken(helper, hole, space, at, origin, ownUplink, taken, off, player, shell);
             } catch (RuntimeException e) {
                 // A check before the wake failed: the player and the shell go, so the next batch does not meet them.
                 Entity left = level.getEntity(shell);
@@ -226,7 +303,42 @@ public final class WakeClearOfBlackHolesGameTests {
     }
 
     private static void takenThenWoken(GameTestHelper helper, BlackHoles.Hole hole, ServerLevel space, BlockPos at, BlockPos origin, boolean ownUplink,
-            ServerPlayer player, UUID shell) {
+            boolean taken, double off, ServerPlayer player, UUID shell) {
+        ServerSubLevel ship = seatVessel(helper, space, at, origin, ownUplink, off, player);
+        Vec3 left = Vec3.atBottomCenterOf(at.above());
+        if (!taken) {
+            try {
+                helper.assertTrue(Links.state(player).link().orElseThrow().seatEnd() == 0L, "the seat aboard the standing vessel was lost");
+            } catch (RuntimeException e) {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                throw e;
+            }
+            wakesAt(helper, player, shell, SpawnHandler.spawnPosition(), "the spawn", hole, () -> {
+                if (!ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+            });
+            return;
+        }
+        helper.assertTrue(left.distanceTo(hole.centre()) < hole.reach() && left.distanceTo(hole.centre()) > hole.edge(),
+                "the vessel is not between the edge and the end of the reach");
+        try {
+            helper.assertTrue(BlackHoleShips.takeNow(ship, hole), "takeNow did not take the vessel");
+        } finally {
+            if (!ship.isRemoved()) {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+            }
+        }
+        helper.assertTrue(Links.state(player).link().orElseThrow().seatEnd() != 0L, "the link still says what held the body aboard the vessel the edge took stands");
+        wakesAt(helper, player, shell, SpawnHandler.spawnPosition(), "the spawn", hole, () -> {});
+    }
+
+    /**
+     * A 3 x 3 iron deck at {@code at} made a vessel, with an Uplink Seat the player is then linked from, or ({@code ownUplink}) the player's
+     * body left on it through its own Uplink; the link's start {@code off} blocks along z from the spot left.
+     */
+    private static ServerSubLevel seatVessel(GameTestHelper helper, ServerLevel space, BlockPos at, BlockPos origin, boolean ownUplink, double off,
+            ServerPlayer player) {
         for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 0, 1))) {
             space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 2);
         }
@@ -238,7 +350,7 @@ public final class WakeClearOfBlackHolesGameTests {
         helper.assertTrue(ship != null, "the vessel was not made");
         ship.setName("vr_test_wake_clear_" + origin.getX());
         Vec3 left = Vec3.atBottomCenterOf(at.above());
-        LinkState.Place from = new LinkState.Place(space.dimension(), left, 0f, 0f);
+        LinkState.Place from = new LinkState.Place(space.dimension(), left.add(0.0, 0.0, off), 0f, 0f);
         if (ownUplink) {
             Vec3 local = ship.logicalPose().transformPositionInverse(left);
             startAt(player, from, player.getUUID(), 0L, Optional.of(new LinkState.Aboard(ship.getUniqueId(), local, Optional.empty())));
@@ -253,16 +365,53 @@ public final class WakeClearOfBlackHolesGameTests {
             startAt(player, from, seat.id(), 0L);
             helper.assertTrue(seat.occupant().filter(player::equals).isPresent(), "the seat does not know the player linked from it");
         }
-        helper.assertTrue(left.distanceTo(hole.centre()) < hole.reach() && left.distanceTo(hole.centre()) > hole.edge(),
-                "the vessel is not between the edge and the end of the reach");
-        try {
-            helper.assertTrue(BlackHoleShips.takeNow(ship, hole), "takeNow did not take the vessel");
-        } finally {
-            if (!ship.isRemoved()) {
-                SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+        return ship;
+    }
+
+    private static final UUID LOST_SEAT_PLAYER = UUID.nameUUIDFromBytes("vr_wake_clear_seat_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final BlockPos LOST_SEAT_SPOT = new BlockPos(758_000, 80, 0);
+
+    /**
+     * The edge takes a vessel with an Uplink Seat the player is linked from, and the server dies at once, before any autosave: Sable may
+     * have written the removal, and nothing could mark the seat lost again once the vessel is gone, so the mark is on disk as it is made.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSeatLostToTheEdgeOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = BlockPos.containing(hole.centre().add(new Vec3(-1.0, 0.0, 1.0).normalize().scale(8.0 * hole.edge())).add(0.0, 48.0, 0.0));
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, LOST_SEAT_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, LOST_SEAT_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, LOST_SEAT_SPOT.getX() + 0.5, LOST_SEAT_SPOT.getY(), LOST_SEAT_SPOT.getZ() + 0.5, 0f, 0f);
+            player.hasChangedDimension();
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+            ServerSubLevel ship = seatVessel(helper, space, at, LOST_SEAT_SPOT, false, 0.0, player);
+            // On disk: the link from the seat, which stands.
+            player.server.getPlayerList().saveAll();
+            try {
+                helper.assertTrue(BlackHoleShips.takeNow(ship, hole), "takeNow did not take the vessel");
+            } finally {
+                if (!ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
             }
-        }
-        helper.assertTrue(Links.state(player).link().orElseThrow().seatEnd() != 0L, "the link still says what held the body aboard the vessel the edge took stands");
-        wakesAt(helper, player, shell, SpawnHandler.spawnPosition(), "the spawn", hole, () -> {});
+            helper.assertTrue(Links.state(player).link().orElseThrow().seatEnd() != 0L, "the link still says the seat aboard the vessel the edge took stands");
+            RestartTests.crash();
+        }));
+    }
+
+    /** After the crash the link read from disk says the seat is lost, so a wake goes clear of the reach. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSeatLostToTheEdgeOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.joinAs(helper, LOST_SEAT_PLAYER);
+        Optional<LinkState.Link> link = Links.state(player).link();
+        player.setData(ModAttachments.LINK, LinkState.NONE);
+        TestPlayers.remove(player);
+        helper.assertTrue(link.flatMap(LinkState.Link::seat).isPresent(), "the link from the seat did not come back: " + link);
+        helper.assertTrue(link.get().seatEnd() != 0L, "the link came back saying the seat aboard the vessel the edge took stands");
+        helper.succeed();
     }
 }

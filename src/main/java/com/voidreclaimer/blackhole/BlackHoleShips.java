@@ -6,6 +6,7 @@ import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.earth.ShipPortalTravel;
 import com.voidreclaimer.link.BodyUplink;
+import com.voidreclaimer.link.Links;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.mixin.EntitySectionManagerAccessor;
 import com.voidreclaimer.mixin.ServerLevelEntitiesAccessor;
@@ -159,15 +160,21 @@ public final class BlackHoleShips {
             return;
         }
         VoidReclaimer.LOGGER.info("A black hole's edge took the vessel {} ({}) by the {} at {}", ship.getName(), ship.getUniqueId(), hole.kindId(), hole.centre());
+        boolean seatsLost = false;
         for (BlockPos pos : Ships.blocksOf(level, ship)) {
             if (level.getBlockEntity(pos) instanceof BackupCoreBlockEntity core) {
                 BackupCores.onCoreRemoved(level, pos.immutable(), core.owner());
             } else if (level.getBlockEntity(pos) instanceof UplinkSeatBlockEntity seat) {
                 // Nor does Sable tell a seat aboard it is gone: whoever is linked from it has lost it, so their wake goes clear of the reach.
-                seat.lost();
+                seatsLost |= seat.lost();
             }
         }
-        BodyUplink.vesselGone(level, ship.getUniqueId());
+        seatsLost |= BodyUplink.vesselGone(level, ship.getUniqueId());
+        if (seatsLost) {
+            // Sable writes the removal on its own schedule: a crash that kept it and lost the mark would leave the start a seat that
+            // stands, which nothing could mark lost again once the vessel is gone. The player files go to disk now (rare: one vessel).
+            Links.saveNow(level.getServer());
+        }
         List<ServerPlayer> crew = crewOf(level, ship);
         // Those back from a logout aboard it and not aboard again yet (a body waiting for it to load, a pilot whose seat went with the
         // unload) go with it as if aboard (CrewAway).

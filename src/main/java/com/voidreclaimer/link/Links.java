@@ -1015,7 +1015,7 @@ public final class Links {
         boolean again = starter && lastStarter != null && player.server.getTickCount() - lastStarter < STARTER_AGAIN_TICKS;
         // A starter shell stands beside its wreck unless that spot lies in a black hole's reach, where it could not climb out.
         LinkState.Place lostAt = starter ? inWorld(player.serverLevel(), place(player)) : null;
-        LinkState.Place point = !starter ? wakePoint(player, asked)
+        LinkState.Place point = !starter ? wakePoint(player, asked, home.get())
                 : again ? reachableSpawn(player)
                 : gone || !clearOfBlackHoles(player.server, lostAt) ? clearOfBlackHoles(player, asked)
                 : lostAt;
@@ -1144,42 +1144,104 @@ public final class Links {
      * charge spent, because this is not a death; else the spawn. A dimension that is gone or locked gets past the first, and so does a
      * place a black hole would take the body from ({@link #mayWakeAtStart}); a core inside a black hole's edge is passed over too
      * ({@link #insideAnEdge}). The spawn lies clear of every black hole (none is placed within its clearance), so it stays the last resort,
-     * as a respawn's is: nothing the player owns is lost to a wake, and a wake never leaves the player with nowhere to go.
+     * as a respawn's is: nothing the player owns is lost to a wake, and a wake never leaves the player with nowhere to go. The edge is
+     * read at the main body's middle as well as its feet ({@code home}'s size), as {@code BlackHoleEdge} reads it.
      */
     @Nullable
-    private static LinkState.Place wakePoint(ServerPlayer player, LinkState.Link link) {
-        if (reachable(player, link.from()) && mayWakeAtStart(player.server, link)) {
+    private static LinkState.Place wakePoint(ServerPlayer player, LinkState.Link link, BodySnapshot home) {
+        double middle = Bodies.preview(home.body(), player.registryAccess()).stats().scale() * MIDDLE_PER_SCALE;
+        if (reachable(player, link.from()) && mayWakeAtStart(player.server, link, middle)) {
             return link.from();
         }
         for (LinkState.Place core : BackupCores.wakePlaces(player)) {
-            if (reachable(player, core) && !insideAnEdge(player.server, core)) {
+            if (reachable(player, core) && !insideAnEdge(player.server, core, middle)) {
                 return core;
             }
         }
         return reachableSpawn(player);
     }
 
+    /** How far a body's middle is above its feet for each unit of its scale ({@code generic.scale}): half a player's height. */
+    private static final double MIDDLE_PER_SCALE = 0.9;
+
+    /**
+     * How far round the main body's start a vessel is looked for ({@link #heldStill}): a seat's start is the free spot beside the seat
+     * ({@code Tether.freeSpotNear}), which can lie just past its vessel's box.
+     */
+    private static final double VESSEL_NEAR = 3.0;
+
     /**
      * Whether the main body may wake where it was left ({@code link.from()}): never inside a black hole's edge, which takes it at its first
-     * tick, gone for good ({@code BlackHoleEdge}); and inside a black hole's reach only while the seat it was left at still stands (a
-     * station worked beside a black hole: the player parked it there, and what holds it is there). With no seat, or one lost (broken, torn
-     * off by the inner band, or aboard a vessel the edge took, which {@code BlackHoleShips} tells it), nothing holds it there: a seat aboard
-     * a ship the edge took leaves its last place at the edge, where the pull would drag a body woken at rest in at once. The wake goes on
-     * to a Backup Core or the spawn instead (the owner's answer for a new starter shell on L123 leaned on; row n1203s-wake-reach).
+     * tick, gone for good ({@code BlackHoleEdge}; feet or middle, {@code middle} blocks over them); and inside a black hole's reach only while
+     * the seat it was left at still stands and nothing there moves under it ({@link #heldStill}): a station worked beside a black hole, which
+     * the player parked there and its Anchor holds. With no seat, or one lost (broken, torn off by the inner band, or aboard a vessel the
+     * edge took, which {@code BlackHoleShips} tells it), nothing holds it there: a seat aboard a ship the edge took leaves its last place at
+     * the edge, where the pull would drag a body woken at rest in at once. A seat aboard a vessel no Anchor holds, falling through the
+     * pull, still stands, but the vessel can cross the edge a tick after the wake with the body standing on it. The wake goes on to a
+     * Backup Core or the spawn instead (the owner's answer for a new starter shell on L123 leaned on; row n1203s-wake-reach).
      */
-    static boolean mayWakeAtStart(MinecraftServer server, LinkState.Link link) {
+    static boolean mayWakeAtStart(MinecraftServer server, LinkState.Link link, double middle) {
         com.voidreclaimer.blackhole.BlackHoles.Hole hole = nearestHole(server, link.from());
         if (hole == null) {
             return true;
         }
-        double out = hole.centre().distanceTo(link.from().position());
-        return out > hole.reach() || out > hole.edge() && link.seat().isPresent() && link.seatEnd() == 0L;
+        if (insideEdge(hole, link.from().position(), middle)) {
+            return false;
+        }
+        return hole.centre().distanceTo(link.from().position()) > hole.reach()
+                || link.seat().isPresent() && link.seatEnd() == 0L && heldStill(server.getLevel(link.from().dimension()), link);
     }
 
-    /** Whether {@code place} lies inside the edge of the black hole nearest it, where a body is taken at its first tick. */
-    static boolean insideAnEdge(MinecraftServer server, LinkState.Place place) {
+    /**
+     * Whether nothing moves under the main body where it was left: no vessel at its start, and the vessel it was left aboard through its own
+     * Uplink, if loaded, are any but vessels a Station Anchor holds this second, every stop paid in full (what counts as held round a black
+     * hole, the owner's answer n1129d-bh5-held-partial). A seat on blocks of the world stands still; a vessel not loaded can't be read and is
+     * taken as it was left.
+     */
+    private static boolean heldStill(@Nullable ServerLevel level, LinkState.Link link) {
+        if (level == null) {
+            return true;
+        }
+        List<dev.ryanhcode.sable.sublevel.SubLevel> vessels = new ArrayList<>();
+        link.aboard().map(aboard -> com.voidreclaimer.space.hold.Holds.ship(level, aboard.ship())).ifPresent(vessels::add);
+        Vec3 at = link.from().position();
+        var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        if (container != null) {
+            for (dev.ryanhcode.sable.sublevel.ServerSubLevel vessel : container.getAllSubLevels()) {
+                if (under(vessel, at)) {
+                    vessels.add(vessel);
+                }
+            }
+        }
+        for (dev.ryanhcode.sable.sublevel.SubLevel vessel : vessels) {
+            if (vessel instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship && !ship.isRemoved()
+                    && !(com.voidreclaimer.station.AnchorHold.holdsNow(level, ship) && com.voidreclaimer.station.AnchorHold.paidInFull(level, ship))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether {@code at} lies within {@link #VESSEL_NEAR} of {@code vessel}'s blocks, read in its own coordinates from its plot's box (set
+     * as it is made, where its box in the world is first worked out at its next physics step).
+     */
+    private static boolean under(dev.ryanhcode.sable.sublevel.SubLevel vessel, Vec3 at) {
+        Vec3 local = vessel.logicalPose().transformPositionInverse(at);
+        dev.ryanhcode.sable.companion.math.BoundingBox3ic box = vessel.getPlot().getBoundingBox();
+        return local.x >= box.minX() - VESSEL_NEAR && local.x <= box.maxX() + 1 + VESSEL_NEAR
+                && local.y >= box.minY() - VESSEL_NEAR && local.y <= box.maxY() + 1 + VESSEL_NEAR
+                && local.z >= box.minZ() - VESSEL_NEAR && local.z <= box.maxZ() + 1 + VESSEL_NEAR;
+    }
+
+    /** Whether {@code place} lies inside the edge of the black hole nearest it, feet or middle ({@code middle} blocks over them), where a body is taken at its first tick. */
+    static boolean insideAnEdge(MinecraftServer server, LinkState.Place place, double middle) {
         com.voidreclaimer.blackhole.BlackHoles.Hole hole = nearestHole(server, place);
-        return hole != null && hole.centre().distanceTo(place.position()) <= hole.edge();
+        return hole != null && insideEdge(hole, place.position(), middle);
+    }
+
+    private static boolean insideEdge(com.voidreclaimer.blackhole.BlackHoles.Hole hole, Vec3 feet, double middle) {
+        return Math.min(hole.centre().distanceTo(feet), hole.centre().distanceTo(feet.add(0.0, middle, 0.0))) <= hole.edge();
     }
 
     /** The black hole nearest {@code place}, or null: none there, or its level is gone. */
@@ -1374,7 +1436,8 @@ public final class Links {
         net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
     }
 
-    static void saveNow(MinecraftServer server) {
+    /** Writes every player's file now, and singleplayer's owner in level.dat too: for a change to a link that must outlive a crash. */
+    public static void saveNow(MinecraftServer server) {
         server.getPlayerList().saveAll();
         // Singleplayer loads its owner from level.dat, which only an autosave or a quit writes, not the player file.
         CompoundTag host = server.getPlayerList().getSingleplayerData();
@@ -1385,14 +1448,16 @@ public final class Links {
 
     /**
      * The seat {@code player} is linked from has gone from its place (broken, or taken by a ship, which a seat that is found again
-     * undoes within a second): the main body stops charging as of now. A body uplink has no seat to lose. Time 0 means the seat stands,
-     * so a loss at the very first tick is put at 1.
+     * undoes within a second): the main body stops charging as of now. A body uplink's link loses its seat (the player's own id) when the
+     * vessel it was left aboard is gone ({@link BodyUplink#vesselGone}). Time 0 means the seat stands, so a loss at the very first tick is
+     * put at 1. Whether a link was changed: the caller saves it when it must outlive a crash.
      */
-    static void seatLost(ServerPlayer player) {
+    static boolean seatLost(ServerPlayer player) {
         LinkState state = state(player);
         long now = SeatCharge.lostAt(player.server.overworld().getGameTime());
-        state.link().filter(link -> link.seat().isPresent())
-                .ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.withSeatEnd(now))));
+        Optional<LinkState.Link> link = state.link().filter(found -> found.seat().isPresent());
+        link.ifPresent(found -> player.setData(ModAttachments.LINK, state.withLink(found.withSeatEnd(now))));
+        return link.isPresent();
     }
 
     /** The seat {@code player} is linked from stands: if it was thought lost it was only moved, and its charge goes on as if it never left. */

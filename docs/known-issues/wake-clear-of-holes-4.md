@@ -1,0 +1,3 @@
+area: Remote control and helper drones (`link/`, `helper/`)
+
+A wake reads whether a vessel no Station Anchor holds is under the main body's start only from vessels that are loaded (`Links.heldStill`). After a restart the seat's vessel can be unloaded when the player wakes (nothing ticks the seat or holds the vessel until then), so a start in a black hole's reach from a seat that still stands is kept even when its vessel is one that falls through the pull once loaded: the body wakes on the deck as it was saved. A ticket on the start's chunk, or the vessel's held state written on the link by the seat, would let the wake read it. (wake-clear-of-holes, 2026-12-03)
