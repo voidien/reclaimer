@@ -32,6 +32,18 @@ public final class ModKeyMappings {
     public static final KeyMapping REPLICATOR = new KeyMapping("key.void_reclaimer.replicator",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     /**
+     * The terminal, as in Space Engineers (the UI redo, row n1202k-ui-terminal-key): opens the AI's screens on the tab they were last closed
+     * on ({@code AiTabs.last}), and closes them from any tab. K, which was the Ore Prospector's until it moved to Shift+K.
+     */
+    public static final KeyMapping TERMINAL = new KeyMapping("key.void_reclaimer.terminal",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    /** Opens the AI's screens on the Body tab, or closes them from it; unbound at first (n1202k-ui-terminal-key). */
+    public static final KeyMapping BODY_TAB = new KeyMapping("key.void_reclaimer.body_tab",
+            KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
+    /** Opens the AI's screens on the Codex tab, where it was left, or closes them from it; unbound at first (n1202k-ui-terminal-key). */
+    public static final KeyMapping CODEX_TAB = new KeyMapping("key.void_reclaimer.codex_tab",
+            KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
+    /**
      * In the Replicator, on a focused design row: chooses it and queues it, as Enter and then the Replicate button do (i173; the owner's
      * call {@code n1118g-ctrl-enter}, taken as recommended, 2026-11-19: a binding, Ctrl+Enter at first, named in the Replicate button's
      * tooltip). While it is Ctrl+Enter the keypad's Enter works too ({@code RecipeRows.replicateKey}).
@@ -65,9 +77,14 @@ public final class ModKeyMappings {
     public static final KeyMapping SIGNAL_MAP = new KeyMapping("key.void_reclaimer.signal_map",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
 
-    /** Picks which ore an Ore Prospector's ping follows: each one in reach in turn, then the nearest of any kind again. */
+    /**
+     * Picks which ore an Ore Prospector's ping follows: each one in reach in turn, then the nearest of any kind again. Shift+K since the
+     * terminal took K (n1202k-ui-prospector-key, 2026-12-03); a saved K moves once ({@link KeyMoves}). NeoForge looks for a binding with
+     * the held modifier first, so Shift+K is never also the terminal.
+     */
     public static final KeyMapping PROSPECTOR_ORE = new KeyMapping("key.void_reclaimer.prospector_ore",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+            KeyConflictContext.IN_GAME, net.neoforged.neoforge.client.settings.KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K,
+            CATEGORY);
 
     /** Sends a Relic Scanner's ping, which costs a lot of energy, so it is never automatic. */
     public static final KeyMapping RELIC_SCAN = new KeyMapping("key.void_reclaimer.relic_scan",
@@ -176,6 +193,9 @@ public final class ModKeyMappings {
         event.register(TOGGLE_CREATIVE_THRUSTERS);
         event.register(SENSOR_PULSE);
         event.register(REPLICATOR);
+        event.register(TERMINAL);
+        event.register(BODY_TAB);
+        event.register(CODEX_TAB);
         event.register(REPLICATE);
         event.register(INVENTORY);
         event.register(FLY_ROLL_LEFT);
