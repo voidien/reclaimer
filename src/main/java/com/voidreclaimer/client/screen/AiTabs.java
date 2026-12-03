@@ -10,8 +10,8 @@ import java.util.function.ToIntFunction;
 import net.minecraft.network.chat.Component;
 
 /**
- * The one tab bar of the AI's own screens (UI 4.1; docs/design/ui.md, "The AI's screens"): Inventory, Replicator, Body and Codex, in that
- * order and in the same place at the top of every one of them, the open tab lit. Under it each tab keeps a row of its own: the Replicator's
+ * The one tab bar of the AI's own screens (UI 4.1; docs/design/ui.md, "The AI's screens"): Inventory, Replicator, Body, Codex and Control,
+ * in that order and in the same place at the top of every one of them, the open tab lit. Under it each tab keeps a row of its own: the Replicator's
  * recipe categories as chips, the Body's Assembly button, the Codex's pages (Journal, Systems, Controls). E opens the Inventory and R the Replicator from anywhere in them; the key of the
  * tab already open closes.
  *
@@ -24,6 +24,8 @@ public final class AiTabs {
     public static final int REPLICATOR = 1;
     public static final int BODY = 2;
     public static final int CODEX = 3;
+    /** The Control Panel's tab (its own screen, {@link ControlScreen}): the machines the player can open from afar, more to come. */
+    public static final int CONTROL = 4;
     /** A tab's room round its label, both sides together: a tab is its label's width and this. */
     static final int PAD = 8;
     /** The least room round a label, when the labels overflow the bar: the margin {@link KitButton} keeps inside each edge. */
@@ -40,7 +42,7 @@ public final class AiTabs {
     /** The widest a chip gets, when there are few. */
     static final int CHIP_MOST = 56;
     private static final String[] KEYS = {"menu.void_reclaimer.inventory", "replicator.void_reclaimer.tab.replicator",
-            "replicator.void_reclaimer.tab.body", "replicator.void_reclaimer.tab.codex"};
+            "replicator.void_reclaimer.tab.body", "replicator.void_reclaimer.tab.codex", "replicator.void_reclaimer.tab.control"};
 
     /** The tab the AI's screens were last closed on, this game: K opens them there. */
     private static int last = INVENTORY;
@@ -54,7 +56,7 @@ public final class AiTabs {
 
     /** Called as one of the AI's screens closes on {@code tab} (its {@code removed}), so K opens there next. */
     public static void closedOn(int tab) {
-        if (tab >= INVENTORY && tab <= CODEX) {
+        if (tab >= INVENTORY && tab <= CONTROL) {
             last = tab;
         }
     }
@@ -65,12 +67,13 @@ public final class AiTabs {
     }
 
     /**
-     * Where a tab leads: the body's inventory, or the Replicator's screen on one of the tabs it holds. Each caller opens the Inventory its own
+     * Where a tab leads: the body's inventory, the Replicator's screen on one of the tabs it holds, or the Control tab's own screen
+     * ({@link #screen}). Each caller opens the Inventory its own
      * way (the Replicator's tab click asks the server for the body inventory, which turns a creative player away; the keys go through
      * {@code ClientInventoryController}, vanilla's inventory in creative), so the route names the target and leaves the opening to them.
      */
     public enum Target {
-        INVENTORY(null), REPLICATOR(ReplicatorScreen.Start.RECIPES), BODY(ReplicatorScreen.Start.BODY), CODEX(ReplicatorScreen.Start.CODEX);
+        INVENTORY(null), REPLICATOR(ReplicatorScreen.Start.RECIPES), BODY(ReplicatorScreen.Start.BODY), CODEX(ReplicatorScreen.Start.CODEX), CONTROL(null);
 
         private final ReplicatorScreen.Start start;
 
@@ -81,7 +84,7 @@ public final class AiTabs {
         /** How the Replicator's screen starts for this target: the recipes, the Body's tab or the Codex (where it was left). */
         public ReplicatorScreen.Start start() {
             if (start == null) {
-                throw new IllegalStateException("the Inventory is not a tab of the Replicator's screen");
+                throw new IllegalStateException(this + " is not a tab of the Replicator's screen");
             }
             return start;
         }
@@ -94,8 +97,17 @@ public final class AiTabs {
             case REPLICATOR -> Target.REPLICATOR;
             case BODY -> Target.BODY;
             case CODEX -> Target.CODEX;
+            case CONTROL -> Target.CONTROL;
             default -> throw new IllegalArgumentException("not a tab of the AI's screens: " + tab);
         };
+    }
+
+    /**
+     * The screen a target other than the Inventory opens on: the Control tab's own, or the Replicator's on its tab. The Inventory throws,
+     * as each caller opens it its own way.
+     */
+    public static net.minecraft.client.gui.screens.Screen screen(Target target) {
+        return target == Target.CONTROL ? new ControlScreen() : new ReplicatorScreen(target.start());
     }
 
     /**

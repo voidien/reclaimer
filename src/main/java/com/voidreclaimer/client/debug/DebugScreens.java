@@ -8,6 +8,7 @@ import com.voidreclaimer.client.screen.ArtificialMassScreen;
 import com.voidreclaimer.client.screen.AssemblyScreen;
 import com.voidreclaimer.client.screen.BackupCoreScreen;
 import com.voidreclaimer.client.screen.BodyInventoryScreen;
+import com.voidreclaimer.client.screen.ControlScreen;
 import com.voidreclaimer.client.screen.FabricatorScreen;
 import com.voidreclaimer.client.screen.FarScreensScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
@@ -114,6 +115,11 @@ public final class DebugScreens {
                     DebugScreens::hopPicker),
             new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
                     DebugScreens::farScreens),
+            new Entry("control", "the terminal's Control tab: those eleven machines under REMOTE, the ones that open now first, then the nearest, past what fits",
+                    mc -> new ControlScreen(farRows()),
+                    List.of(new State("empty", "no machine on the list: the line that says how one joins it",
+                                    mc -> new ControlScreen(List.of())),
+                            new State("reading", "before the server's answer: \"Reading your network...\"", mc -> new ControlScreen(null)))),
             new Entry("jump_list", "the jump list aboard a vessel: ten places over two pages, ready, out of range, not charged, in a pull, a Backup Core, another mod's kind",
                     mc -> jumpList(mc, false)),
             new Entry("jump_list_spooling", "that list while the vessel spools for Home: every row waits, and a Cancel button", mc -> jumpList(mc, true)),
@@ -265,6 +271,11 @@ public final class DebugScreens {
 
     /** Every machine kind with a far screen, each status, a kind not known yet, one no mod here has, and Earth; past a page. */
     private static Screen farScreens(Minecraft mc) {
+        return new FarScreensScreen(farRows());
+    }
+
+    /** The made-up rows of {@link #farScreens}, which the Control tab's picture shows too. */
+    private static java.util.List<com.voidreclaimer.link.FarScreenRow> farRows() {
         var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
         var earth = com.voidreclaimer.earth.RuinedEarth.DIMENSION;
         java.util.List<com.voidreclaimer.link.FarScreenRow> rows = new java.util.ArrayList<>();
@@ -281,7 +292,7 @@ public final class DebugScreens {
         for (int number = 10; number <= 11; number++) {
             rows.add(farRow(space, number, "fabricator", number * 130, com.voidreclaimer.link.FarScreenRow.READY, 0.5f));
         }
-        return new FarScreensScreen(rows);
+        return rows;
     }
 
     private static Screen jumpList(Minecraft mc, boolean spooling) {

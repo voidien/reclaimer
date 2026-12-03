@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
@@ -90,5 +91,28 @@ class FarScreensTest {
         assertEquals(List.of(at(4)), read.places());
         assertTrue(read.kind(at(4)).isEmpty());
         assertTrue(read.unread().isEmpty(), "an older row is read, not kept aside");
+    }
+
+    @Test
+    void aRowAboardAShipKeepsItsShipAndAnOlderRowReadsWithNone() {
+        ResourceLocation launcher = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "probe_launcher");
+        UUID ship = new UUID(1L, 2L);
+        UUID other = new UUID(3L, 4L);
+        FarScreens screens = FarScreens.NONE.with(at(1), Optional.of(launcher), Optional.of(ship)).with(at(2), Optional.of(launcher));
+        assertEquals(Optional.of(ship), screens.ship(at(1)));
+        assertTrue(screens.ship(at(2)).isEmpty(), "a row in the normal world has no ship");
+        assertSame(screens, screens.with(at(1), Optional.of(launcher), Optional.of(ship)), "the same ship changes nothing");
+        assertSame(screens, screens.with(at(1), Optional.empty(), Optional.empty()), "no ship given keeps the one known");
+        FarScreens moved = screens.with(at(1), Optional.empty(), Optional.of(other));
+        assertEquals(Optional.of(other), moved.ship(at(1)), "a ship given is taken");
+        assertEquals(Optional.of(launcher), moved.kind(at(1)), "and the kind is kept");
+        assertEquals(List.of(at(1), at(2)), moved.places(), "in its spot");
+        FarScreens read = saveAndLoad(screens);
+        assertEquals(screens.rows(), read.rows(), "the ship is saved");
+
+        ListTag saved = (ListTag) FarScreens.CODEC.encodeStart(NbtOps.INSTANCE, FarScreens.NONE.with(at(3), Optional.of(launcher))).getOrThrow();
+        FarScreens older = FarScreens.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        assertTrue(older.ship(at(3)).isEmpty(), "a row saved with no ship reads with none");
+        assertTrue(older.unread().isEmpty(), "and is read, not kept aside");
     }
 }
