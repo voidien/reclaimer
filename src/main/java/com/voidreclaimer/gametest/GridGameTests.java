@@ -233,6 +233,72 @@ public final class GridGameTests {
     }
 
     /**
+     * A player held in the world's own frame on a ship's deck it rides (an airship under world gravity) is on no ship by flight's rule
+     * ({@link Aboard#shipOf}), yet its grid is that deck's ship ({@code Holds.vesselOf}; the owner's answer
+     * {@code n1203s-grid-world-frame-deck}); a loose rock under it is still no grid.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlayerHeldInTheWorldsFrameOnADeckHasTheDecksShipAsItsGrid(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(755_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 world = deck.world(deck.local(1.0, 0.0, 0.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, world.x, world.y, world.z);
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                Holds.holdInWorld(player, Direction.UP, HeldDecks.PULL, com.voidreclaimer.space.hold.HoldRule.axis(Direction.UP));
+                Vec3 spot = deck.ship().logicalPose().transformPositionInverse(world);
+                // Its client's claims, standing on the deck's spot: the server notes the deck under it as it takes each one.
+                Runnable claim = () -> {
+                    player.doTick();
+                    ShipMotion.watch(player);
+                    com.voidreclaimer.space.hold.Hold hold = Holds.of(player);
+                    if (hold != null) {
+                        Vec3 feet = deck.ship().logicalPose().transformPosition(spot);
+                        Holds.acceptMove(player, new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, feet, Vec3.ZERO));
+                    }
+                };
+                claims(helper, claim, 5, () -> {
+                    try {
+                        com.voidreclaimer.space.hold.Hold hold = Holds.of(player);
+                        helper.assertTrue(hold != null && Holds.isWorld(hold.ship), "the player is not held in the world's frame");
+                        helper.assertTrue(Holds.vesselOf(player) == deck.ship(), "the player held in the world's frame does not ride the deck");
+                        withSable(player, null, () -> {
+                            helper.assertTrue(Aboard.shipOf(player) == null, "flight's rule now puts the world-held player on a ship");
+                            Grids.GridRef grid = Grids.of(player);
+                            helper.assertTrue(grid != null && grid.ship() == deck.ship(),
+                                    "the deck a world-held player rides is not its grid: " + (grid == null ? "none" : grid.ship()));
+                            String said = debugGrid(player).get(0);
+                            helper.assertTrue(said.contains("riding its deck"), "debug grid does not say the grid is the deck ridden: " + said);
+                            deck.ship().setName(AsteroidTugBlockEntity.ROCK_NAME);
+                            helper.assertTrue(Holds.vesselOf(player) == deck.ship(), "the player no longer rides the deck once it is a rock");
+                            helper.assertTrue(Grids.of(player) == null, "a loose rock a world-held player rides is its grid");
+                            String none = debugGrid(player).get(0);
+                            helper.assertTrue(none.contains("loose rock"), "debug grid does not say the deck ridden is a loose rock: " + none);
+                        });
+                    } finally {
+                        Holds.release(player);
+                        TestPlayers.remove(player);
+                        deck.remove(space);
+                    }
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** {@code claim} once a tick for {@code ticks} ticks, a new task each tick, then {@code done}. */
+    private static void claims(GameTestHelper helper, Runnable claim, int ticks, Runnable done) {
+        if (ticks <= 0) {
+            done.run();
+            return;
+        }
+        claim.run();
+        helper.runAfterDelay(1, () -> claims(helper, claim, ticks - 1, done));
+    }
+
+    /**
      * A player driving a linked shell is at the shell, so its grid is the shell's ship (the owner's answer {@code cp-shell-grid}): linked
      * into a Mech shell standing on the deck, the player's grid is the deck, and was none before.
      */

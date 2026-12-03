@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * {@code debug grid [player]}: what the Control Panel's grid walk finds for a player ({@code control/Grids}, {@code control/GridCensus}).
  * Which grid it has and by which of {@link Aboard#shipOf}'s ways (held in the ship's frame, seated at its Helm, or counted on it by Sable
- * within the frame's range), or why it has none; then one walk taken now, timed: the block entities it saw, how many the hidden tag took,
+ * within the frame's range) or, on none of them, held in the world's own frame riding the ship's deck, or why it has none; then one walk taken now, timed: the block entities it saw, how many the hidden tag took,
  * the rows kept and cut at {@link GridRows#CAP}, what the player is listed once {@code GridGatherEvent}'s listeners have had the rows
  * ({@link GridCensus#gather}, which reads the walk just taken), and the kept rows counted by block. Off any ship, the grid is a station
  * still standing in the world (Grid part 1b): the heart line names it, its heart's block and how far off it is against
@@ -89,7 +89,10 @@ public final class GridReadout {
                 heart.stationName(), block, at.getX(), at.getY(), at.getZ(), heart.worldSpot().distanceTo(player.position()), Config.STATION_RANGE.get());
     }
 
-    /** Which of {@link Aboard#shipOf}'s ways gave {@code player} the ship {@code ship}, in its order. */
+    /**
+     * Which of {@link Aboard#shipOf}'s ways gave {@code player} the ship {@code ship}, in its order, or, on none of them, the deck it rides
+     * held in the world's own frame ({@link Holds#vesselOf}).
+     */
     static String how(ServerPlayer player, SubLevel ship) {
         Hold hold = Holds.of(player);
         if (hold != null && !Holds.isWorld(hold.ship) && Holds.ship(player.level(), hold.ship) == ship) {
@@ -98,12 +101,15 @@ public final class GridReadout {
         if (player.getVehicle() instanceof HelmSeat) {
             return "seated at its Helm";
         }
+        if (Aboard.shipOf(player) == null) {
+            return "held in the world's own frame, riding its deck (on no ship by flight's rule)";
+        }
         return String.format(Locale.ROOT, "Sable counts it as on the ship, %.1f blocks off (the frame's range is %.1f)",
                 Aboard.distance(ship.boundingBox(), player.position()), Config.SHIP_FRAME_RANGE.get());
     }
 
     /**
-     * Why {@code player} has no grid: on a removed ship or a loose rock, or held in no ship's frame, at no Helm and counted on no ship
+     * Why {@code player} has no grid: on a removed ship or a loose rock (riding one's deck held in the world's frame too), or held in no ship's frame, at no Helm and counted on no ship
      * within range; and no station standing in the world within {@code station.range}.
      */
     static String whyNone(ServerPlayer player) {
@@ -112,6 +118,9 @@ public final class GridReadout {
 
     private static String onNoShip(ServerPlayer player) {
         SubLevel on = Aboard.shipOf(player);
+        if (on == null) {
+            on = Holds.vesselOf(player);
+        }
         if (on != null && on.isRemoved()) {
             return "the ship it is on (" + ship(on) + ") is removed";
         }
