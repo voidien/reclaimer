@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Test;
  * ("4x faster") stands where they stood.
  */
 class FabricatorStatusLayoutTest {
-    /** The Output label's top, in the panel: it is drawn 10 px above the inventory's first row (as {@code FabricatorScreen.init} sets it). */
-    private static final int OUTPUT_LABEL_Y = FabricatorMenu.INVENTORY_Y - 10;
     /** A line of text, as the font draws it. */
     private static final int LINE = 9;
 
@@ -24,14 +22,30 @@ class FabricatorStatusLayoutTest {
         assertTrue(FabricatorScreen.TITLE_Y + LINE <= FabricatorScreen.STRIP_Y + 2, "the title runs into the strip");
         int stripBottom = FabricatorScreen.STRIP_Y + StatusStrip.HEIGHT;
         assertTrue(stripBottom < FabricatorScreen.LIST_Y - 1, "the strip runs into the list's inset, which starts at " + (FabricatorScreen.LIST_Y - 1));
-        assertTrue(stripBottom < FabricatorScreen.QUEUE_Y - 10, "the strip runs into the Queue label at " + (FabricatorScreen.QUEUE_Y - 10));
+        assertTrue(stripBottom < FabricatorScreen.PANES_TOP, "the strip runs into the panes at " + FabricatorScreen.PANES_TOP);
     }
 
+    /** The view's pane on the left holds the list's inset and the switches under it, and stops short of the inventory and the right column. */
     @Test
-    void thePoweredLineStandsUnderTheQueueAndAboveTheOutputLabel() {
+    void theViewsPaneHoldsTheListAndStopsAboveTheInventory() {
+        assertTrue(FabricatorScreen.PANES_TOP < FabricatorScreen.LIST_Y - 1, "the list's inset runs into the pane's top");
+        assertTrue(FabricatorScreen.VIEW_RIGHT < FabricatorScreen.RIGHT_LEFT, "the view's pane meets the queue's and the output's");
+        assertTrue(FabricatorScreen.VIEW_BOTTOM < FabricatorMenu.INVENTORY_Y - 1, "the view's pane runs into the inventory");
+    }
+
+    /** The right column: the queue's pane (its header, the cells, the powered line), then OUTPUT round the nine output slots. */
+    @Test
+    void theQueueAndOutputPanesHoldTheirHeadersAndSlots() {
+        assertTrue(FabricatorScreen.QUEUE_HEADER_Y > FabricatorScreen.PANES_TOP, "the queue's header on the pane's edge");
+        assertTrue(FabricatorScreen.QUEUE_HEADER_Y + PaneHeader.HEIGHT <= FabricatorScreen.QUEUE_Y - 1, "the queue's cells run into its header");
         int queueBottom = FabricatorScreen.QUEUE_Y + 3 * FabricatorMenu.STEP;
         assertTrue(FabricatorScreen.POWERED_Y >= queueBottom, "the powered line starts at " + FabricatorScreen.POWERED_Y + ", the queue ends at " + queueBottom);
-        assertTrue(FabricatorScreen.POWERED_Y + LINE <= OUTPUT_LABEL_Y, "the powered line runs into the Output label");
+        assertTrue(FabricatorScreen.POWERED_Y + LINE < FabricatorScreen.QUEUE_BOTTOM, "the powered line leaves the queue's pane");
+        assertTrue(FabricatorScreen.QUEUE_BOTTOM < FabricatorScreen.OUTPUT_TOP, "the queue's and the output's panes meet");
+        assertTrue(FabricatorScreen.OUTPUT_HEADER_Y + PaneHeader.HEIGHT <= FabricatorMenu.INVENTORY_Y - 1, "the output's slots run into its header");
+        assertTrue(FabricatorScreen.OUTPUT_BOTTOM >= FabricatorMenu.INVENTORY_Y + 3 * FabricatorMenu.STEP - 1, "the output's last row leaves its pane");
+        assertTrue(FabricatorScreen.OUTPUT_BOTTOM < FabricatorMenu.HOTBAR_Y - 1, "the output's pane runs into the hotbar's row");
+        assertTrue(FabricatorMenu.OUTPUT_X + 3 * FabricatorMenu.STEP < FabricatorScreen.RIGHT_RIGHT, "the output's slots leave the pane at its right");
     }
 
     @Test

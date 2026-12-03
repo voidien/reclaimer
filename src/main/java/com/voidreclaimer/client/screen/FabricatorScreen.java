@@ -53,7 +53,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The status strip under the title row: what the Fabricator is doing, the front job's progress as its bar. */
     static final int STRIP_Y = 16;
     private static final int LIST_X = 8;
-    static final int LIST_Y = 32;
+    /** The panes' tops: the view's on the left, the queue's on the right. */
+    static final int PANES_TOP = 30;
+    static final int LIST_Y = PANES_TOP + 4;
     private static final int LIST_WIDTH = 168;
     private static final int ROW = 18;
     private static final int ROWS = 5;
@@ -63,12 +65,25 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int SWITCH_WIDTH = (LIST_WIDTH - 4) / 2;
     private static final int SCROLL_WIDTH = 4;
     private static final int QUEUE_X = FabricatorMenu.OUTPUT_X;
-    static final int QUEUE_Y = 42;
+    /** The queue's pane: its header ("QUEUE 3/9" and a bar), the cells under it, the powered line under them. */
+    static final int QUEUE_HEADER_Y = PANES_TOP + 3;
+    static final int QUEUE_Y = QUEUE_HEADER_Y + PaneHeader.HEIGHT + 2;
     private static final int QUEUE_COLUMNS = 3;
     /** The most jobs the screen draws, whatever the config lets the queue hold: three rows of {@link #QUEUE_COLUMNS}. */
     public static final int QUEUE_CELLS = 3 * QUEUE_COLUMNS;
     /** The powered line ("4x faster"), under the queue: the status that stood there went into the strip. */
     static final int POWERED_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
+    /** The view's pane on the left, round the list (or the Grid, Storage, Patterns or Orders) and the two switches under it. */
+    static final int VIEW_LEFT = LIST_X - 4;
+    static final int VIEW_RIGHT = FabricatorMenu.OUTPUT_X - 4;
+    static final int VIEW_BOTTOM = SWITCH_Y + SWITCH_HEIGHT + 3;
+    /** The right column's two panes: the queue's, then OUTPUT round the nine output slots with a header counting the filled ones. */
+    static final int RIGHT_LEFT = FabricatorMenu.OUTPUT_X - 3;
+    static final int RIGHT_RIGHT = WIDTH - 4;
+    static final int OUTPUT_TOP = FabricatorMenu.INVENTORY_Y - 2 - PaneHeader.HEIGHT - 3;
+    static final int OUTPUT_HEADER_Y = OUTPUT_TOP + 3;
+    static final int OUTPUT_BOTTOM = FabricatorMenu.INVENTORY_Y + 3 * FabricatorMenu.STEP + 1;
+    static final int QUEUE_BOTTOM = OUTPUT_TOP - 2;
     private static final int TOGGLE_X = 66;
     /** Wide enough for the longest label the toggle shows ("Patterns", 43 px) with a button's two pixels of margin a side: a wider label is clipped, and scrolls. */
     private static final int TOGGLE_WIDTH = 50;
@@ -692,6 +707,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         Kit.panel(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.pane(graphics, leftPos + VIEW_LEFT, topPos + PANES_TOP, leftPos + VIEW_RIGHT, topPos + VIEW_BOTTOM);
+        Kit.pane(graphics, leftPos + RIGHT_LEFT, topPos + PANES_TOP, leftPos + RIGHT_RIGHT, topPos + QUEUE_BOTTOM);
+        Kit.pane(graphics, leftPos + RIGHT_LEFT, topPos + OUTPUT_TOP, leftPos + RIGHT_RIGHT, topPos + OUTPUT_BOTTOM);
         Kit.inset(graphics, leftPos + LIST_X - 1, topPos + LIST_Y - 1, leftPos + LIST_X + LIST_WIDTH + 1, topPos + LIST_Y + ROWS * ROW + 1);
         for (Slot slot : menu.slots) {
             Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
@@ -1213,12 +1231,18 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         // On plates: where the screen is tight, the frame's circuit band reaches in under the labels.
         Kit.label(graphics, font, title, LIST_X, TITLE_Y, Kit.ACCENT);
-        Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.queue", frameJobs.size(), Config.FABRICATOR_QUEUE.get()), QUEUE_X, QUEUE_Y - 10, Kit.TEXT);
-        // From afar the body's slots are not offered (FabricatorMenu), so neither is their label.
-        if (menu.far() == null) {
-            Kit.label(graphics, font, playerInventoryTitle, FabricatorMenu.INVENTORY_X, inventoryLabelY, Kit.TEXT);
+        // The panes' headers: the queue's count and the output's filled slots, each with its bar. The "Inventory" label is gone, as on the
+        // other machines on the standard.
+        PaneHeader.draw(graphics, font, RIGHT_LEFT + 3, QUEUE_HEADER_Y, RIGHT_RIGHT - 3, Component.translatable("screen.void_reclaimer.pane.queue"),
+                frameJobs.size(), Config.FABRICATOR_QUEUE.get());
+        int filled = 0;
+        for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+            if (menu.getSlot(slot).hasItem()) {
+                filled++;
+            }
         }
-        Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.output"), FabricatorMenu.OUTPUT_X, inventoryLabelY, Kit.TEXT);
+        PaneHeader.draw(graphics, font, RIGHT_LEFT + 3, OUTPUT_HEADER_Y, RIGHT_RIGHT - 3, Component.translatable("screen.void_reclaimer.pane.output"),
+                filled, FabricatorBlockEntity.OUTPUT_SLOTS);
         List<FabricatorJob> jobs = frameJobs;
         int kept = jobs.isEmpty() && menu.far() == null ? firstKeptOut(FabricatorBlockEntity.OUTPUT_SLOTS, slot -> menu.getSlot(slot).hasItem(),
                 slot -> com.voidreclaimer.body.PackFull.takes(minecraft.player.getInventory(), menu.getSlot(slot).getItem())) : -1;
