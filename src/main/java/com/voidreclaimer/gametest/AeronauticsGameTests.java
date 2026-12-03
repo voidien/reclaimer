@@ -526,6 +526,14 @@ public final class AeronauticsGameTests {
      * the bow engineLeft east (yaw). No redstone anywhere: only the pilot's keys open throttles.
      */
     private static void helmShip(GameTestHelper helper, BlockPos pos, java.util.function.Consumer<List<String>> then) {
+        helmShip(helper, pos, false, then);
+    }
+
+    /**
+     * {@link #helmShip}, the Helm in a closed nook if {@code nook}: one block wide, open from the Helm's block to three blocks up, walled on
+     * all eight sides and roofed four blocks over the keel, so a Mech getting up has no room on the base and none beside the chair.
+     */
+    private static void helmShip(GameTestHelper helper, BlockPos pos, boolean nook, java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -537,6 +545,12 @@ public final class AeronauticsGameTests {
             int x = pos.getX(), y = pos.getY(), z = pos.getZ();
             List<String> log = new ArrayList<>();
             helmHull(server, space, pos, log);
+            if (nook) {
+                log.addAll(command(server, space, pos, "fill " + (x - 1) + " " + (y + 1) + " " + (z - 1) + " " + (x + 1) + " " + (y + 3) + " " + (z + 1)
+                        + " minecraft:stone keep"));
+                log.addAll(command(server, space, pos, "setblock " + x + " " + (y + 3) + " " + z + " minecraft:air"));
+                log.addAll(command(server, space, pos, "setblock " + x + " " + (y + 4) + " " + z + " minecraft:stone"));
+            }
             helper.runAfterDelay(10, () -> {
                 log.addAll(command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z));
                 then.accept(log);
@@ -1293,7 +1307,8 @@ public final class AeronauticsGameTests {
 
     /**
      * On a ship a Helm's block position is in the ship's plot, millions of blocks away: a pilot leaves the chair where the ship is, standing on
-     * the chair's base and not in it (set a block up, a body was a quarter of a block in the base; relief-when-boxed's review, 2026-12-03).
+     * the chair's base and not in it (set a block up, a body was a quarter of a block in the base; relief-when-boxed's review, 2026-12-03). The
+     * spot is the base's top in the plot, carried to the world by the ship's pose.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPilotLeavingAHelmStaysAtTheShip(GameTestHelper helper) {
@@ -1303,6 +1318,7 @@ public final class AeronauticsGameTests {
         helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
             nameShip(server, space, pos);
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            Vec3 expected = setDownAt(space, pos, player, com.voidreclaimer.ship.HelmBlock.BASE_TOP);
             player.stopRiding();
             Vec3 at = player.position();
             boolean inTheChair = com.voidreclaimer.body.BodyHarm.inVessel(space, player.getBoundingBox());
@@ -1312,10 +1328,56 @@ public final class AeronauticsGameTests {
                 helper.fail("the pilot was thrown to " + at);
             } else if (inTheChair) {
                 helper.fail("the pilot was set down in the chair's base, at " + at);
+            } else if (at.distanceTo(expected) > 1.0E-3) {
+                helper.fail("the pilot was set down at " + at + ", not on the chair's base at " + expected);
             } else {
                 helper.succeed();
             }
         }));
+    }
+
+    /**
+     * A Mech getting up from a Helm in a closed nook on a ship, one block wide and three tall, has no room on the base (2.16 tall from 1.25 up)
+     * nor beside the chair: it is set down a block up, its eyes clear of the roof, and relief leaves it in the cockpit on a near look and a wide
+     * one. Set down on the base's top, its eyes were in the roof, a vessel's block, and relief moved it out through the hull (the review of
+     * relief-when-boxed's fixes, 2026-12-03).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMechLeavingAHelmInAClosedNookStaysInTheCockpit(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(99_200, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, true, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
+            TestPlayers.endSpawnProtection(player);
+            player.refreshDimensions();
+            Vec3 expected = setDownAt(space, pos, player, 1.0);
+            player.stopRiding();
+            Vec3 at = player.position();
+            for (int look : new int[] {com.voidreclaimer.body.BodyHarm.RELIEF_TICKS, 0}) {
+                player.tickCount = look;
+                com.voidreclaimer.body.BodyHarm.relieve(player);
+            }
+            Vec3 after = player.position();
+            List<String> relief = com.voidreclaimer.body.BodyHarm.reliefLines(player);
+            TestPlayers.remove(player);
+            removeShip(server, space, pos);
+            if (after.distanceTo(at) > 1.0E-6) {
+                helper.fail("relief moved the Mech out of the nook, from " + at + " to " + after + "; " + relief);
+            } else if (at.distanceTo(expected) > 1.0E-3) {
+                helper.fail("the Mech was set down at " + at + ", not a block up from the Helm at " + expected);
+            } else {
+                helper.succeed();
+            }
+        }));
+    }
+
+    /** Where the Helm {@code pilot} sits at sets it down, {@code up} blocks over the Helm's block in the plot of the ship named after {@code pos}. */
+    private static Vec3 setDownAt(ServerLevel space, BlockPos pos, ServerPlayer pilot, double up) {
+        BlockPos helm = ((com.voidreclaimer.ship.HelmSeat) pilot.getVehicle()).helmPos();
+        return shipNamed(space, pos).logicalPose().transformPosition(Vec3.atBottomCenterOf(helm).add(0.0, up, 0.0));
     }
 
     /**

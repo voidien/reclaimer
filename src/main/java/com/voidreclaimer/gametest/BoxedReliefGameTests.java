@@ -62,6 +62,8 @@ public class BoxedReliefGameTests {
             Vec3 up = new Vec3(1.0, 1.0, 0.0).normalize();
             Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-4, -3, -3), pos.offset(10, 6, 3));
             List<String> wedged = new ArrayList<>();
+            List<String> misread = new ArrayList<>();
+            int[] farLooks = {0};
             int stuckAtLetGo = 0;
             try {
                 for (int i = 0; i < 8; i++) {
@@ -80,10 +82,18 @@ public class BoxedReliefGameTests {
                             Holds.release(player);
                             stuckAtLetGo += level.noCollision(player) ? 0 : 1;
                             // Relief's looks, a second apart, until one moves it: the near ones, then the wide one of the fifth second.
+                            // debug relief's near-look line, read first, must say what the first look then does.
+                            String nearLine = BodyHarm.reliefLines(player).get(2);
                             Vec3 letGo = player.position();
+                            Vec3 afterNear = null;
                             for (int look = 1; look <= 5 && player.position().equals(letGo); look++) {
                                 player.tickCount = look * BodyHarm.RELIEF_TICKS;
                                 BodyHarm.relieve(player);
+                                afterNear = look == 1 ? player.position() : afterNear;
+                            }
+                            String told = nearLineTold(nearLine, afterNear.subtract(letGo), farLooks);
+                            if (told != null) {
+                                misread.add(String.format(Locale.ROOT, "feet +%.3f +%.3f: %s", i / 8.0, j / 8.0, told));
                             }
                             Vec3 from = player.position();
                             for (int move = 0; move < 40; move++) {
@@ -103,8 +113,42 @@ public class BoxedReliefGameTests {
             }
             helper.assertTrue(stuckAtLetGo == 64, "the shaft should leave every let-go Mech in the rock, as the probe found: " + stuckAtLetGo + " of 64");
             helper.assertTrue(wedged.isEmpty(), wedged.size() + " of 64 Mechs were left wedged: " + String.join("; ", wedged));
+            helper.assertTrue(misread.isEmpty(), "debug relief's near-look line did not say what the near look did, at " + misread.size() + " of 64: "
+                    + String.join("; ", misread));
+            helper.assertTrue(farLooks[0] > 0, "no near look in the shaft found only spots it cannot leave within " + BodyHarm.NEAR_RADIUS
+                    + " blocks, so the line that says so is never read");
             helper.succeed();
         });
+    }
+
+    private static final java.util.regex.Pattern OFF = java.util.regex.Pattern.compile("(-?\\d+) (-?\\d+) (-?\\d+) off");
+
+    /**
+     * Whether {@code debug relief}'s near-look line ({@code line}, read before the look) says what the first near look did ({@code moved}), as
+     * null, or what it got wrong: a spot it can leave within {@link BodyHarm#NEAR_RADIUS} is where the body went; a near look that finds only spots
+     * it cannot leave there looks out further at once, so the body went to that line's spot, beyond the near radius or one it cannot leave (each
+     * such line counted in {@code farLooks}); one that finds no clear spot did not move it.
+     */
+    private static String nearLineTold(String line, Vec3 moved, int[] farLooks) {
+        java.util.regex.Matcher off = OFF.matcher(line);
+        BlockPos said = off.find() ? new BlockPos(Integer.parseInt(off.group(1)), Integer.parseInt(off.group(2)), Integer.parseInt(off.group(3))) : null;
+        BlockPos went = BlockPos.containing(Math.round(moved.x), Math.round(moved.y), Math.round(moved.z));
+        boolean within = said != null && Math.abs(said.getX()) <= BodyHarm.NEAR_RADIUS && Math.abs(said.getY()) <= BodyHarm.NEAR_RADIUS
+                && Math.abs(said.getZ()) <= BodyHarm.NEAR_RADIUS;
+        if (line.contains("finds no clear spot")) {
+            return moved.lengthSqr() < 1.0E-12 ? null : "it says no clear spot, but the look moved it " + went + ": " + line;
+        }
+        if (said == null || !said.equals(went)) {
+            return "the look moved it " + went + ": " + line;
+        }
+        if (line.contains("the near look's spot")) {
+            return within && line.contains("a spot it can leave") ? null : "a near spot beyond the near radius or one it cannot leave: " + line;
+        }
+        if (line.contains("finds only spots it cannot leave")) {
+            farLooks[0]++;
+            return !within || line.contains("none it can leave") ? null : "a spot it can leave within the near radius, said to be beyond it: " + line;
+        }
+        return "not a near-look line: " + line;
     }
 
     /**

@@ -198,8 +198,11 @@ public class HelmSeat extends Entity {
      * On the chair's base ({@link HelmBlock#BASE_TOP}, 1.25 blocks up: a body set at one block up was a quarter of a block in the base, and relief,
      * which counts a box deep in blocks as stuck, moved it), where its box is clear of blocks; else beside the chair, on the floor it stands on,
      * in vanilla's order for a seat facing the Helm's way ({@code DismountHelper.offsetsForDirection}: right, left, the back corners, the front
-     * corners, back, front), the first spot clear; else on the base, for relief to move it. A cabin three blocks tall leaves a Mech no room on the base.
-     * Vanilla's own {@code findSafeDismountLocation} is not used: it wants a floor under the spot and sizes the pilot as an unscaled player.
+     * corners, back, front), the first spot clear; else a block up, the old spot, which keeps the eyes lowest: a cabin three blocks tall leaves a Mech
+     * no room on the base. On a ship a vessel's blocks count at the eyes only ({@code BodyHarm.stuck}), so a Mech in a closed nook three blocks tall
+     * stays there with its head clear of the roof, where the base's top put its eyes in the roof and relief moved it out of the ship (the fix's
+     * review, 2026-12-03); on the world's blocks relief moves it either way. Vanilla's own {@code findSafeDismountLocation} is not used: it wants
+     * a floor under the spot and sizes the pilot as an unscaled player.
      */
     public static Vec3 dismountSpot(Level level, BlockPos helm, LivingEntity passenger) {
         Vec3 top = new Vec3(helm.getX() + 0.5, helm.getY() + HelmBlock.BASE_TOP, helm.getZ() + 0.5);
@@ -214,7 +217,7 @@ public class HelmSeat extends Entity {
                 return beside;
             }
         }
-        return top;
+        return new Vec3(helm.getX() + 0.5, helm.getY() + 1.0, helm.getZ() + 0.5);
     }
 
     /** Whether {@code passenger}'s box, its feet at {@code feet}, is clear of blocks (touching them is clear). */
