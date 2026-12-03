@@ -6,7 +6,8 @@
   - `DebugScreens`: the made-up Monolith is lit; its dark look is unlit with no power, so `/vrphoto screen monolith dark` shows the ■ strip.
   - Lang (runData): `screen.void_reclaimer.monolith.lit` "Online", `.dark` "Dark: no power"; `.power` removed.
 - **Tests:** `MonolithLayoutTest` (new): every part in its pane, the Shield's row clear of the archive line and slot, the tributes under their header, the panel no taller than 236. `DebugScreensTest` (+1, one widened): the dark look is unlit with no power, the others lit; the picture fills the new slot. `MonolithGameTests.theScreenTakesTributesAndShowsTrust`: the menu's `LIT` reads the block's lit state, dark and then lit.
-- **Faults: 3 of 3 unit faults caught** (`tools/fault.py` on the light lane, each failure read): the tributes back at their old row, under the header; the Shield's row back at 65, on the archive's slot; the dark look lit. The GameTest's fault (the `LIT` slot always 0): see below.
+- **Faults: 4 of 4 caught** (`tools/fault.py`, each failure read): on the light lane, the tributes back at their old row, under the header; the Shield's row back at 65, on the archive's slot; the dark look lit; in GameTests, the `LIT` slot always 0 ("a lit Monolith's screen reads dark").
+- **Client look:** seen in the test client (GUI 2): `/vrphoto screen monolith` shows ✓ "Online" with the bar at 100%, trust, houses and the archive line in the middle pane with the shard slot beside the archive line, Raise the Shield in its row, and TRIBUTES 5/9 over its row with its bar; `monolith dark` shows ■ "Dark: no power" in red, 0% and an empty bar, "Archive: needs power". The longest houses line ("Houses: 12 of 16, 24 villagers") ends inside the pane. Not seen: the shard slot's ghost, as every look holds a Data Core there (the ghost is the Probe's, seen there).
 - **Placeholder art:** none.
 
 ## Ideas for the owner
