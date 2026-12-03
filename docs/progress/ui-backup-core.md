@@ -7,7 +7,7 @@
   - Docs: `docs/design/ui.md` (the Backup Core's reason lines' bullet).
 - **Tests:** `BackupCoreLayoutTest` (new, 3): the strip, the two panes and the buttons stacked without meeting inside a 236-tall panel, the reasons' 10 px margins; the strip warns only in the dark short of full, and each state's word. `CoreChargingTest` still green.
 - **Faults:** 3 of 3 caught (`tools/fault.py` on the light lane, each failure read): the strip never warning in the dark; "full" only past the most charges; the reason lines moved up into the charge pips.
-- **Client look:** LOOK_LINE
+- **Client look:** seen in the test client at GUI 2 (2026-12-03): `/vrphoto screen backup_core` (✓ "Charging in sunlight: 2 of 3" with the yellow bar at 60%, the percent giving way to the word; the 24-letter name and Rename in their pane; two of three pips); `dark` (▲ amber "No sunlight: 2 of 3", 60%, "No sunlight: the sky above is blocked." in the charges' pane); `full` (✓ "Full: 3 of 3", the bar full, "All 3 charges are full.", Charge grey); `narrow` (the Needs room line cut with "..." inside the pane). `quick.sh gui`: no overlaps.
 - **Placeholder art:** none.
 
 ## Ideas for the owner
