@@ -76,6 +76,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
     run debug-lookup python3 tools/test_debug_lookup.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(old_wording|test_old_wording)'; then
+    run old-wording python3 tools/test_old_wording.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
@@ -111,7 +114,7 @@ fi
 if [ "${1:-}" = "all" ] || touches '^(tools/art/|docs/art/)'; then
     run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due)'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due|old_wording)'; then
     run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh && python3 tools/test_ci_due.py'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(ci_reset|test_ci_reset|ci_due)'; then
