@@ -8,9 +8,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** A Station Core's screen: the station's chest, a page at a time ({@link PagedChestMenu}), under its name. */
 public class StationCoreMenu extends PagedChestMenu {
-    public static final int CHEST_Y = 32;
-    public static final int INVENTORY_Y = 100;
-    public static final int HOTBAR_Y = 158;
+    /** The chest's first row, under its pane's header; the body's inventory 6 px under that pane, as on every machine on the standard. */
+    public static final int CHEST_Y = 34;
+    public static final int INVENTORY_Y = 95;
+    public static final int HOTBAR_Y = 153;
 
     /** On the client: the slots and numbers arrive from the server. */
     public StationCoreMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {

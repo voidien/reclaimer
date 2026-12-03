@@ -10,15 +10,24 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * A Station Core's screen (the owner's answer of 2026-11-12): the station's name, how many slots its chest has now, then the chest
- * a page at a time. The page buttons, beside the name, show only when there is more than one page.
+ * A Station Core's screen (the owner's answer of 2026-11-12), on the machine standard (the UI redo, plan step 4,
+ * {@code ui-station-core}): the station's name in the title row, then the chest a page at a time in its own pane ({@link ChestPane}, as
+ * the Station Anchor's): its header counts the page's filled and open slots, the page buttons beside it only when there is more than
+ * one page, and the whole slots line shows under the mouse on it. No status strip: the Core has no power and no process to tell of.
  */
 public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> implements Kit.Framed {
-    private static final int WIDTH = 176;
-    private static final int HEIGHT = 182;
-    private static final int PAGE_Y = 18;
-    private static final int BUTTON = 12;
-    private static final int LABEL_Y = StationCoreMenu.INVENTORY_Y - 11;
+    static final int WIDTH = 176;
+    /** At GUI scale 3 a 720p window is 240 tall: the panel keeps under it. */
+    static final int HEIGHT = StationCoreMenu.HOTBAR_Y + 22;
+    static final int TITLE_Y = 5;
+    static final int PANE_LEFT = 4;
+    static final int PANE_RIGHT = WIDTH - 4;
+    /** Where every text line starts and ends, in the panel. */
+    static final int TEXT_X = 8;
+    static final int TEXT_RIGHT = WIDTH - TEXT_X;
+    /** The chest's pane, under the title row: its header and its page's rows. */
+    static final int CHEST_TOP = 17;
+    static final int CHEST_BOTTOM = CHEST_TOP + ChestPane.HEIGHT;
     static final String KEY = "screen.void_reclaimer.station_core.";
 
     private Button previous;
@@ -33,9 +42,11 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
     @Override
     protected void init() {
         super.init();
-        int right = leftPos + WIDTH - StationCoreMenu.SLOT_X;
-        previous = addRenderableWidget(KitButton.of(Component.literal("<"), button -> press(StationCoreMenu.PREVIOUS), right - 2 * BUTTON - 2, topPos + 3, BUTTON, BUTTON));
-        next = addRenderableWidget(KitButton.of(Component.literal(">"), button -> press(StationCoreMenu.NEXT), right - BUTTON, topPos + 3, BUTTON, BUTTON));
+        int buttonY = topPos + ChestPane.buttonY(CHEST_TOP);
+        previous = addRenderableWidget(KitButton.of(Component.literal("<"), button -> press(StationCoreMenu.PREVIOUS), leftPos + ChestPane.previousX(TEXT_RIGHT), buttonY,
+                ChestPane.BUTTON, ChestPane.BUTTON));
+        next = addRenderableWidget(KitButton.of(Component.literal(">"), button -> press(StationCoreMenu.NEXT), leftPos + ChestPane.nextX(TEXT_RIGHT), buttonY,
+                ChestPane.BUTTON, ChestPane.BUTTON));
     }
 
     private void press(int button) {
@@ -58,12 +69,17 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
         next.active = canTurn(spectator, menu.page(), menu.pages(), true);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
-        StationAnchorScreen.nameTooltip(graphics, font, title, nameRoom(), mouseX - leftPos, mouseY - topPos, mouseX, mouseY);
+        int x = mouseX - leftPos;
+        int y = mouseY - topPos;
+        if (ChestPane.overHeader(x, y, TEXT_X, CHEST_TOP + ChestPane.HEADER_Y, TEXT_RIGHT, menu.pages() > 1)) {
+            graphics.renderTooltip(font, ChestPane.slotsLine(KEY, menu), mouseX, mouseY);
+        }
+        StationAnchorScreen.nameTooltip(graphics, font, title, nameRoom(), x, y, mouseX, mouseY);
     }
 
-    /** The room the station's name has: the page buttons sit right of it when there is more than one page. */
-    private int nameRoom() {
-        return WIDTH - 2 * StationCoreMenu.SLOT_X - (menu.pages() > 1 ? 2 * BUTTON + 6 : 0);
+    /** The room the station's name has: the whole title row, now the page buttons sit by the chest's header. */
+    static int nameRoom() {
+        return TEXT_RIGHT - TEXT_X;
     }
 
     /**
@@ -75,7 +91,7 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
     }
 
     private int margin() {
-        return Kit.margin(imageWidth, imageHeight, width, height);
+        return Kit.thinMargin(imageWidth, imageHeight, width, height);
     }
 
     @Override
@@ -85,7 +101,8 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.panel(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.pane(graphics, leftPos + PANE_LEFT, topPos + CHEST_TOP, leftPos + PANE_RIGHT, topPos + CHEST_BOTTOM);
         for (Slot slot : menu.slots) {
             if (slot.isActive()) {
                 Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
@@ -95,14 +112,7 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        // The page buttons sit right of the name, clear of the slots line, which grows to "512 slots, page 19 of 19".
-        graphics.drawString(font, StationAnchorScreen.fit(font, title.getString(), nameRoom()), StationCoreMenu.SLOT_X, 6, Kit.ACCENT, false);
-        Component slots = menu.pages() > 1 ? Component.translatable(KEY + "slots_paged", menu.openSlots(), menu.page() + 1, menu.pages())
-                : Component.translatable(KEY + "slots", menu.openSlots());
-        graphics.drawString(font, slots, StationCoreMenu.SLOT_X, PAGE_Y, Kit.TEXT, false);
-        // Opened from afar the body's slots are not there, so neither is their label.
-        if (menu.far() == null) {
-            graphics.drawString(font, playerInventoryTitle, StationCoreMenu.SLOT_X, LABEL_Y, Kit.DIM, false);
-        }
+        graphics.drawString(font, StationAnchorScreen.fit(font, title.getString(), nameRoom()), TEXT_X, TITLE_Y, Kit.ACCENT, false);
+        ChestPane.draw(graphics, font, TEXT_X, CHEST_TOP + ChestPane.HEADER_Y, TEXT_RIGHT, menu);
     }
 }
