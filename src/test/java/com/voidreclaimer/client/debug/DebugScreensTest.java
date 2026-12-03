@@ -321,6 +321,20 @@ class DebugScreensTest {
     }
 
     @Test
+    void theAnchorsLooksShowEachStripWithTheirOwnState() {
+        assertEquals(AnchorRules.EMPTY, number(DebugScreens.anchorNumbers(AnchorRules.EMPTY, 0, 1), StationAnchorMenu.STATE));
+        int[][] low = DebugScreens.anchorNumbers(AnchorRules.HOLDING, DebugScreens.ANCHOR_CAPACITY / 10, 1);
+        int reserve = StationAnchorMenu.join(number(low, StationAnchorMenu.RESERVE_LOW), number(low, StationAnchorMenu.RESERVE_HIGH));
+        assertEquals(DebugScreens.ANCHOR_CAPACITY / 10, reserve, "the low look's reserve travels in two halves");
+        assertTrue(AnchorRules.low(reserve, DebugScreens.ANCHOR_CAPACITY, number(low, StationAnchorMenu.LOW_SHARE) / 1000.0), "the low look is under the share it warns at");
+        assertEquals(0, number(DebugScreens.anchorNumbers(AnchorRules.SWITCHED_OFF, 5, 0), StationAnchorMenu.SWITCH), "the off look's switch is off");
+        int[][] small = DebugScreens.smallAnchorNumbers();
+        assertEquals(1, number(small, PagedChestMenu.PAGES), "the small look's chest is one page, so its page buttons hide");
+        assertEquals(0, number(small, PagedChestMenu.PAGE));
+        assertEquals(DebugScreens.SMALL_ANCHOR_SLOTS, number(small, PagedChestMenu.OPEN));
+    }
+
+    @Test
     void everyStateIsOneWordSaidOncePerScreenWithAWordAboutIt() {
         int withStates = 0;
         for (DebugScreens.Entry entry : DebugScreens.ENTRIES) {
@@ -333,7 +347,7 @@ class DebugScreensTest {
             assertEquals(entry.states().stream().map(DebugScreens.State::name).toList(), DebugScreens.states(entry.name()), "the words the command suggests for " + entry.name());
             withStates += entry.states().isEmpty() ? 0 : 1;
         }
-        assertEquals(7, withStates, "the monolith, the backup core, the probe, the fabricator, its grid, its far screen and the Matter Extractor take a state: the four n1118c-vrphoto-state asks for, the empty Grid, the far one set to pay from the body and the full extractor");
+        assertEquals(8, withStates, "the monolith, the backup core, the probe, the fabricator, its grid, its far screen, the Matter Extractor and the Station Anchor take a state: the four n1118c-vrphoto-state asks for, the empty Grid, the far one set to pay from the body, the full extractor and the Anchor's strips");
         assertEquals(List.of(), DebugScreens.states("no_such_screen"));
     }
 

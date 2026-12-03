@@ -16,6 +16,8 @@ public final class StatusStrip {
     public static final State RUNNING = new State("✓", Kit.OK);
     public static final State WARNING = new State("▲", Kit.CAUTION);
     public static final State STOPPED = new State("■", Kit.CRITICAL);
+    /** Stopped by the player's choice, or not set up yet: nothing is wrong, so the mark and word are dim, not red (first on the Station Anchor). */
+    public static final State OFF = new State("■", Kit.DIM);
     public static final int HEIGHT = 12;
     /** The power bar's width. */
     static final int BAR = 40;
@@ -39,12 +41,20 @@ public final class StatusStrip {
      * @return whether the word was cut, so the screen can show it whole under the mouse
      */
     public static boolean draw(GuiGraphics graphics, Font font, int x0, int y, int x1, State state, Component word, long stored, long capacity) {
+        return draw(graphics, font, x0, y, x1, state, word, stored, capacity, powerColour(powerShare(stored, capacity)));
+    }
+
+    /**
+     * As {@link #draw(GuiGraphics, Font, int, int, int, State, Component, long, long)}, with the bar in {@code barColour}: for a machine whose
+     * own rule says when its store runs low (the Station Anchor warns at its config's share, not at a fifth).
+     */
+    public static boolean draw(GuiGraphics graphics, Font font, int x0, int y, int x1, State state, Component word, long stored, long capacity, int barColour) {
         graphics.drawString(font, state.mark(), x0, y + 2, state.colour(), false);
         int wordX = x0 + font.width(state.mark()) + 4;
         double share = powerShare(stored, capacity);
         int barLeft = x1 - BAR;
         graphics.fill(barLeft, y + 4, x1, y + 8, Kit.OUTLINE);
-        graphics.fill(barLeft, y + 4, barLeft + (int) Math.round(BAR * share), y + 8, powerColour(share));
+        graphics.fill(barLeft, y + 4, barLeft + (int) Math.round(BAR * share), y + 8, barColour);
         String percent = Math.round(share * 100) + "%";
         int percentLeft = barLeft - 3 - font.width(percent);
         int wordWidth = font.width(word);
