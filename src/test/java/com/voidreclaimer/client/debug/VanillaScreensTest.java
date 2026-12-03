@@ -26,10 +26,12 @@ class VanillaScreensTest {
      * the screen it draws, so a restyle can be looked at with {@code /vrphoto screen}. A PR that adds a kit mixin adds its row here, or one
      * in {@link #EXEMPT}.
      */
-    private static final Map<String, List<String>> COVERS = Map.of();
+    private static final Map<String, List<String>> COVERS = Map.of(
+            "ContainerScreenKitMixin", List.of("vanilla_chest"));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
-    private static final Map<String, String> EXEMPT = Map.of();
+    private static final Map<String, String> EXEMPT = Map.of(
+            "AbstractContainerScreenKitMixin", "the abstract base of every container screen: every twin shows it");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
