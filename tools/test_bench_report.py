@@ -127,6 +127,13 @@ class Parked(unittest.TestCase):
         self.assertIn("parkedBigBodiesBench", cases)
         self.assertEqual(len(cases), 7)
 
+    def test_the_backlog_no_longer_lists_the_parked_case_as_planned(self):
+        # docs/debug-tools-backlog.md: a PR that builds an entry deletes its line there.
+        with open(os.path.join(bench_report.HERE, "..", "docs", "debug-tools-backlog.md")) as handle:
+            entries = [line for line in handle if line.startswith("- (")]
+        self.assertTrue(entries)
+        self.assertFalse([line for line in entries if "n1201d-bench-parked-baseline" in line.split(")")[0]])
+
     def test_the_history_shows_the_held_ticks(self):
         rows = bench_report.records(bench_report.parse(PARKED), "fast", "abc", "main", False, "2026-12-02T18:00:00+0100")
         self.assertEqual(rows[0]["held_mean"], 0.1537)
