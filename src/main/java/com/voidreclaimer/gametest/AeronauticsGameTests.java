@@ -1291,7 +1291,10 @@ public final class AeronauticsGameTests {
         }));
     }
 
-    /** On a ship a Helm's block position is in the ship's plot, millions of blocks away: a pilot leaves the chair where the ship is. */
+    /**
+     * On a ship a Helm's block position is in the ship's plot, millions of blocks away: a pilot leaves the chair where the ship is, standing on
+     * the chair's base and not in it (set a block up, a body was a quarter of a block in the base; relief-when-boxed's review, 2026-12-03).
+     */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPilotLeavingAHelmStaysAtTheShip(GameTestHelper helper) {
         BlockPos pos = new BlockPos(99_000, 200, 3_000);
@@ -1302,10 +1305,13 @@ public final class AeronauticsGameTests {
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
             player.stopRiding();
             Vec3 at = player.position();
+            boolean inTheChair = com.voidreclaimer.body.BodyHarm.inVessel(space, player.getBoundingBox());
             TestPlayers.remove(player);
             removeShip(server, space, pos);
             if (at.distanceTo(Vec3.atCenterOf(pos)) > 16.0) {
                 helper.fail("the pilot was thrown to " + at);
+            } else if (inTheChair) {
+                helper.fail("the pilot was set down in the chair's base, at " + at);
             } else {
                 helper.succeed();
             }

@@ -189,8 +189,38 @@ public class HelmSeat extends Entity {
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        BlockPos helm = helmPos();
-        return new Vec3(helm.getX() + 0.5, helm.getY() + 1.0, helm.getZ() + 0.5);
+        return dismountSpot(level(), helmPos(), passenger);
+    }
+
+    /**
+     * Where a pilot getting up from the Helm at {@code helm} is set down, in the Helm's own coordinates: a ship's plot on a ship, which Sable
+     * carries to where the ship is ({@code LivingEntity.dismountTo}), so the room it looks for is among the ship's own blocks, square to its deck.
+     * On the chair's base ({@link HelmBlock#BASE_TOP}, 1.25 blocks up: a body set at one block up was a quarter of a block in the base, and relief,
+     * which counts a box deep in blocks as stuck, moved it), where its box is clear of blocks; else beside the chair, on the floor it stands on,
+     * in vanilla's order for a seat facing the Helm's way ({@code DismountHelper.offsetsForDirection}: right, left, the back corners, the front
+     * corners, back, front), the first spot clear; else on the base, for relief to move it. A cabin three blocks tall leaves a Mech no room on the base.
+     * Vanilla's own {@code findSafeDismountLocation} is not used: it wants a floor under the spot and sizes the pilot as an unscaled player.
+     */
+    public static Vec3 dismountSpot(Level level, BlockPos helm, LivingEntity passenger) {
+        Vec3 top = new Vec3(helm.getX() + 0.5, helm.getY() + HelmBlock.BASE_TOP, helm.getZ() + 0.5);
+        if (fits(level, passenger, top)) {
+            return top;
+        }
+        var state = level.getBlockState(helm);
+        net.minecraft.core.Direction facing = state.hasProperty(HelmBlock.FACING) ? state.getValue(HelmBlock.FACING) : net.minecraft.core.Direction.NORTH;
+        for (int[] offset : net.minecraft.world.entity.vehicle.DismountHelper.offsetsForDirection(facing)) {
+            Vec3 beside = new Vec3(helm.getX() + offset[0] + 0.5, helm.getY(), helm.getZ() + offset[1] + 0.5);
+            if (fits(level, passenger, beside)) {
+                return beside;
+            }
+        }
+        return top;
+    }
+
+    /** Whether {@code passenger}'s box, its feet at {@code feet}, is clear of blocks (touching them is clear). */
+    private static boolean fits(Level level, LivingEntity passenger, Vec3 feet) {
+        net.minecraft.world.phys.AABB box = net.minecraft.world.entity.EntityDimensions.scalable(passenger.getBbWidth(), passenger.getBbHeight()).makeBoundingBox(feet);
+        return level.noBlockCollision(passenger, box);
     }
 
     @Override

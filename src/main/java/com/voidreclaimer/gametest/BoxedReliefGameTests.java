@@ -3,7 +3,13 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyHarm;
+import com.voidreclaimer.body.BoxCollision;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.flight.ServerFlightHandler;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.HelmBlock;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import java.util.ArrayList;
@@ -17,6 +23,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -116,7 +123,9 @@ public class BoxedReliefGameTests {
                 helper.assertTrue(!player.isInWall() && !level.noCollision(player), "the Mech's feet should be in the floor and its eyes clear");
                 List<String> lines = BodyHarm.reliefLines(player);
                 helper.assertTrue(lines.get(0).contains("box deeper than 0.001 in them yes") && lines.get(0).endsWith("so stuck")
-                        && lines.get(2).contains("a spot it can leave"), "debug relief should say it is stuck and has a spot it can leave: " + lines);
+                        && lines.get(2).contains("the near look's spot") && lines.get(2).contains("0 1 0 off, a spot it can leave")
+                        && lines.get(3).contains("the wide look's spot") && lines.get(3).contains("a spot it can leave"),
+                        "debug relief should say it is stuck and has a spot it can leave, on a near look and a wide one: " + lines);
                 Vec3 at = player.position();
                 player.tickCount = BodyHarm.RELIEF_TICKS;
                 BodyHarm.relieve(player);
@@ -152,7 +161,10 @@ public class BoxedReliefGameTests {
         });
     }
 
-    /** A Mech in a hole one block wide and three deep, standing on its floor, only touches the rock round it: it is not moved. */
+    /**
+     * A Mech in a hole one block wide and three deep, standing on its floor flush against one wall (0.28 from the other), only touches the rock
+     * round it: it is not moved.
+     */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aBodyInAOneWideHoleIsNotMoved(GameTestHelper helper) {
         BlockPos pos = new BlockPos(269_400, 80, 0);
@@ -161,7 +173,7 @@ public class BoxedReliefGameTests {
             Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, 2, 2));
             notMoved(helper, pos, "a Mech in a one-wide hole", () -> rock.forEach(p -> level.setBlock(p,
                     p.getX() == pos.getX() && p.getZ() == pos.getZ() && p.getY() >= pos.getY() ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3)),
-                    player -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5),
+                    player -> player.setPos(pos.getX() + player.getBbWidth() / 2.0, pos.getY(), pos.getZ() + 0.5),
                     () -> rock.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3)));
         });
     }
@@ -224,6 +236,136 @@ public class BoxedReliefGameTests {
             double into = deck.world(deck.local(0.0, 0.0, 0.0)).y - feet.y;
             tidy.run();
             helper.assertTrue(into > 0.3 && into < 1.5, String.format(Locale.ROOT, "the deck should have risen into the Mech's feet, not past its eyes: %.2f", into));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A pilot getting up from a Helm on the world's blocks stands on the chair's base, 1.25 blocks up, and relief leaves it there, on a near look
+     * and a wide one. Set down a block up, as before relief-when-boxed's review (2026-12-03), its box was a quarter of a block in the base, and relief
+     * moved every such pilot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPilotLeavingAHelmOnTheWorldsBlocksIsNotMoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_700, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> leavesTheHelm(helper, level, pos, false,
+                Vec3.atBottomCenterOf(pos).add(0.0, HelmBlock.BASE_TOP, 0.0)));
+    }
+
+    /**
+     * A pilot getting up from a Helm in a cabin three blocks tall, where a Mech (2.16 tall) has no room on the base, is set down beside the chair
+     * on the deck, on its right (the Helm faces north, so east), as vanilla's seats do; relief leaves it there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPilotLeavingAHelmUnderALowCeilingIsSetDownBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_800, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> leavesTheHelm(helper, level, pos, true, Vec3.atBottomCenterOf(pos.east())));
+    }
+
+    /** A Helm facing north at {@code pos} on a stone deck, under a ceiling three blocks up if {@code ceiling}: a Mech sits in it, gets up, and is looked at. */
+    private static void leavesTheHelm(GameTestHelper helper, ServerLevel level, BlockPos pos, boolean ceiling, Vec3 expected) {
+        Iterable<BlockPos> deck = BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, -1, 2));
+        Iterable<BlockPos> roof = BlockPos.betweenClosed(pos.offset(-2, 3, -2), pos.offset(2, 3, 2));
+        notMoved(helper, pos, ceiling ? "a pilot set down beside a Helm under a low ceiling" : "a pilot set down from a Helm", () -> {
+            deck.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+            if (ceiling) {
+                roof.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+            }
+            level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), 3);
+        }, player -> {
+            player.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5);
+            helper.assertTrue(level.getBlockEntity(pos) instanceof HelmBlockEntity helm && helm.seat(player) && player.getVehicle() instanceof HelmSeat,
+                    "the Mech was not seated at the Helm");
+            player.stopRiding();
+            helper.assertTrue(player.position().distanceTo(expected) < 1.0E-6, "the pilot was set down at " + player.position() + ", not " + expected);
+            helper.assertTrue(level.noBlockCollision(player, player.getBoundingBox().deflate(1.0E-3)), "the pilot was set down in blocks: "
+                    + player.getBoundingBox());
+        }, () -> {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+            deck.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            roof.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+        });
+    }
+
+    /**
+     * A boat drifted into a Mech's feet on a deck, its eyes clear, is not the world's blocks: the box rule reads blocks only (relief-when-boxed's
+     * review, 2026-12-03), so relief does not move the Mech for it, on a near look or a wide one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyABoatPressesIntoIsNotMoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_900, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+            Iterable<BlockPos> deck = BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, -1, 2));
+            Boat[] boat = new Boat[1];
+            notMoved(helper, pos, "a Mech a boat presses into", () -> {
+                deck.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                boat[0] = new Boat(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                helper.assertTrue(level.addFreshEntity(boat[0]), "the boat was not added");
+            }, player -> {
+                // The boat (1.375 wide) reaches 1.1875 east of the block's west side; the Mech's box starts 0.29 inside it.
+                player.setPos(pos.getX() + 0.9 + player.getBbWidth() / 2.0, pos.getY(), pos.getZ() + 0.5);
+                helper.assertTrue(!player.isInWall() && !level.noCollision(player) && level.noBlockCollision(player, player.getBoundingBox()),
+                        "the boat should be in the Mech's box, and no block");
+            }, () -> {
+                if (boat[0] != null) {
+                    boat[0].discard();
+                }
+                deck.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            });
+        });
+    }
+
+    /**
+     * A Colossus whose eyes are in a block, in a shaft its trunk just fits, is not set down where its trunk is clear and its arms are deep in the rock
+     * (relief-when-boxed's review, 2026-12-03): relief forgets where it was clear, so the flight rules would never pull it out. Every spot within
+     * the near look's three blocks where its trunk is clear leaves its arms in the rock, so the near look moves nothing and {@code debug relief}
+     * says so; the wide look sets it above the rock.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aColossusIsNotSetDownWithItsArmsInRock(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_950, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
+            TestPlayers.endSpawnProtection(player);
+            // A hair under scale 5, so its trunk (2.994 wide) never touches the walls of a shaft three blocks wide whatever a float width of 3 rounds to;
+            // its arms, which the body's own scale places, still reach 2.2 blocks out.
+            player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(0.99);
+            player.refreshDimensions();
+            // Rock round a shaft three blocks square, open to the space above it; one block in the shaft at the Colossus's eyes.
+            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-7, -12, -7), pos.offset(7, 4, 7));
+            BlockPos eyeBlock = pos.above(8);
+            try {
+                rock.forEach(p -> level.setBlock(p, Math.abs(p.getX() - pos.getX()) <= 1 && Math.abs(p.getZ() - pos.getZ()) <= 1
+                        ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3));
+                level.setBlock(eyeBlock, Blocks.STONE.defaultBlockState(), 3);
+                double armsAtStart = BoxCollision.overlap(player);
+                helper.assertTrue(player.getBbWidth() > 2.9f && player.isInWall() && armsAtStart >= ServerFlightHandler.DEEP_OVERLAP,
+                        "the Colossus should start with its eyes in the block and its arms deep in the rock: width " + player.getBbWidth() + ", arms " + armsAtStart);
+                List<String> lines = BodyHarm.reliefLines(player);
+                Vec3 at = player.position();
+                player.tickCount = BodyHarm.RELIEF_TICKS;
+                BodyHarm.relieve(player);
+                helper.assertTrue(player.position().equals(at), "the near look set the Colossus down at " + player.position().subtract(at) + " off, its arms "
+                        + BoxCollision.overlap(player) + " deep in the rock");
+                player.tickCount = 0;
+                BodyHarm.relieve(player);
+                double arms = BoxCollision.overlap(player);
+                helper.assertTrue(!player.position().equals(at) && level.noCollision(player) && arms < ServerFlightHandler.DEEP_OVERLAP,
+                        "the wide look should set the Colossus clear, arms and all: " + player.position().subtract(at) + " off, arms " + arms + " deep");
+                helper.assertTrue(lines.get(2).contains("the near look (each second) finds no clear spot within 3 blocks"),
+                        "debug relief should have said the near look finds nowhere to put it: " + lines);
+            } finally {
+                rock.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                level.setBlock(eyeBlock, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
             helper.succeed();
         });
     }

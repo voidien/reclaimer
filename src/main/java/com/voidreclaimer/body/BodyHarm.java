@@ -2,6 +2,7 @@ package com.voidreclaimer.body;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.CarriedEntities;
+import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.space.hold.Holds;
@@ -162,9 +163,12 @@ public final class BodyHarm {
         return (player.isInWall() && !level.noCollision(player, box)) || inWorldBlocks(level, player, box) || inVessel(level, eyes(player));
     }
 
-    /** Whether {@code box} is deeper than {@link #IN_BLOCKS} in the world's blocks: a floating-point touch is not in them. */
+    /**
+     * Whether {@code box} is deeper than {@link #IN_BLOCKS} in the world's blocks: a floating-point touch is not in them. Blocks only: an entity
+     * that stops bodies (a boat, a shulker) and the world border are not, so a body a boat drifts into is not moved for it.
+     */
     static boolean inWorldBlocks(Level level, Player player, AABB box) {
-        return !level.noCollision(player, box.deflate(IN_BLOCKS));
+        return !level.noBlockCollision(player, box.deflate(IN_BLOCKS));
     }
 
     /**
@@ -173,11 +177,15 @@ public final class BodyHarm {
      * that finds clear spots but none the body can leave looks out to {@link #RELIEF_RADIUS} at once: the body is moved this look, as before, and
      * the wide search is paid once, since a body moved is clear. The nearest clear spot of a slanted shaft let L32's Mech fall into a pocket its
      * upright box fits but cannot leave (the probe of 2026-12-03: 14 of 64 feet offsets, each moved one block and then wedged within 0.81 blocks).
+     * A walker with boxes beside its vanilla one (a Colossus's arms) is set down only where those are shallower in the world's blocks than the
+     * flight rules allow ({@link ServerFlightHandler#DEEP_OVERLAP}): relief forgets where it was clear, so the flight rules would never pull it out.
      */
     static Optional<Pick> spot(Level level, Player player, AABB box, boolean wide) {
+        boolean arms = BodyBoxes.kind(Bodies.view(player).chassis()) == BodyBoxes.Kind.EXTRA;
         Predicate<BlockPos> clear = offset -> {
             AABB moved = box.move(offset.getX(), offset.getY(), offset.getZ());
-            return level.noCollision(player, moved) && !level.containsAnyLiquid(moved) && !inVessel(level, moved);
+            return level.noCollision(player, moved) && !level.containsAnyLiquid(moved) && !inVessel(level, moved)
+                    && (!arms || BoxCollision.overlapAt(player, player.position().add(offset.getX(), offset.getY(), offset.getZ())) < ServerFlightHandler.DEEP_OVERLAP);
         };
         Predicate<BlockPos> leaves = offset -> canLeave(level, player, box.move(offset.getX(), offset.getY(), offset.getZ()));
         return look(wide, clear, leaves);
@@ -231,7 +239,10 @@ public final class BodyHarm {
         return far;
     }
 
-    /** For {@code debug relief}, read only: whether relief looks at {@code player}, whether it is stuck and why, how far it can move, and where relief would put it. */
+    /**
+     * For {@code debug relief}, read only: whether relief looks at {@code player}, whether it is stuck and why, how far it can move, and where relief
+     * would put it, on a near look (four seconds in five) and on the wide one.
+     */
     public static List<String> reliefLines(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         AABB box = player.getBoundingBox();
@@ -246,11 +257,30 @@ public final class BodyHarm {
                 yes(eyesInVessel), eyesInBlocks || boxInBlocks || eyesInVessel ? "stuck" : "not stuck"));
         lines.add(String.format(Locale.ROOT, "  from here it can move %.2f blocks at most along the 26 directions (it can leave a spot from %.2f)",
                 farthest(level, player, box, 2.0 * LEAVE), LEAVE));
+        // Four looks in five are near ones, which take the first spot it can leave within NEAR_RADIUS, not the wide look's nearest.
+        Optional<Pick> near = spot(level, player, box, false);
+        if (near.isEmpty()) {
+            lines.add(String.format(Locale.ROOT, "  the near look (each second) finds no clear spot within %d blocks: it waits for the wide look of the fifth second",
+                    NEAR_RADIUS));
+        } else if (near.get().leaves() && within(near.get().offset(), NEAR_RADIUS)) {
+            lines.add(spotLine("the near look's spot (each second), out to " + NEAR_RADIUS + " blocks", near.get()));
+        } else {
+            lines.add(spotLine(String.format(Locale.ROOT, "the near look (each second) finds only spots it cannot leave within %d blocks, so it looks out to %d at once",
+                    NEAR_RADIUS, RELIEF_RADIUS), near.get()));
+        }
         Optional<Pick> pick = spot(level, player, box, true);
-        lines.add(pick.map(found -> String.format(Locale.ROOT, "  relief's spot, out to %d blocks: %d %d %d off, %s", RELIEF_RADIUS, found.offset().getX(),
-                found.offset().getY(), found.offset().getZ(), found.leaves() ? "a spot it can leave" : "the nearest clear spot (none it can leave)"))
-                .orElse(String.format(Locale.ROOT, "  relief's spot: no clear spot within %d blocks", RELIEF_RADIUS)));
+        lines.add(pick.map(found -> spotLine("the wide look's spot (every fifth second), out to " + RELIEF_RADIUS + " blocks", found))
+                .orElse(String.format(Locale.ROOT, "  the wide look's spot (every fifth second): no clear spot within %d blocks", RELIEF_RADIUS)));
         return lines;
+    }
+
+    private static String spotLine(String what, Pick found) {
+        return String.format(Locale.ROOT, "  %s: %d %d %d off, %s", what, found.offset().getX(), found.offset().getY(), found.offset().getZ(),
+                found.leaves() ? "a spot it can leave" : "the nearest clear spot (none it can leave)");
+    }
+
+    private static boolean within(BlockPos offset, int radius) {
+        return Math.abs(offset.getX()) <= radius && Math.abs(offset.getY()) <= radius && Math.abs(offset.getZ()) <= radius;
     }
 
     private static String yes(boolean yes) {
