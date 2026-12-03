@@ -3,13 +3,14 @@
 import contextlib
 import io
 import pathlib
+import shutil
 import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
-from progress_fold import CAPS_FILE, add_to_approved, answer_kind, caps, java_length, list_length, archive_old, entry_dates, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
+from progress_fold import CAPS_FILE, add_to_approved, answer_kind, caps, constants, room, java_length, list_length, archive_old, entry_dates, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
 
 PROGRESS = """# Progress
 
@@ -1022,6 +1023,109 @@ class Caps(unittest.TestCase):
         self.assertEqual(len("## Decisions pending (for the owner)\n- Two.\n"), list_length(text, "## Decisions pending (for the owner)"))
         self.assertIsNone(list_length(text, "## Phases"))
         self.assertEqual(4, java_length("a\U0001F680é"))
+
+
+
+class Room(unittest.TestCase):
+    """--room, the line tools/stretch-status.sh shows: the characters left under every cap ContextSizeTest checks, LOW under 3%
+    of the cap left, OVER past it (n1203s-i-cap-headroom)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "docs" / "history").mkdir(parents=True)
+        (self.root / "docs" / "history" / "running-decisions-answered.md").write_text(ARCHIVE)
+        (self.root / "PROGRESS.md").write_text(PROGRESS)
+        (self.root / "CLAUDE.md").write_text("# Rules\n")
+        (self.root / "HANDOFF.md").write_text("h" * 100)
+        self.note = self.root / "docs" / "progress" / "a.md"
+        self.note.write_text("## A: done\n- A.\n\n## Ideas for the owner\n- A new idea.\n\n"
+                             "## Decisions pending (for the owner)\n- (n1203z-open) A new default, its row still open.\n")
+        self.ideas = len("## Ideas for the owner\nIntro.\n- Old idea.\n- A new idea.\n\n")
+        self.pending = len("## Decisions pending (for the owner)\n- Old decision.\n- (n1203z-open) A new default, its row still open.\n\n")
+        self.area("ship/motion", 100)
+        self.area("link", 2000)
+
+    def area(self, folder, size):
+        path = self.root / "src" / "main" / "java" / "com" / "voidreclaimer" / folder / "CLAUDE.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("a" * size)
+
+    def run_main(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = main(["--room"], self.root, today="2026-12-03")
+        return status, out.getvalue(), err.getvalue()
+
+    def untouched(self):
+        self.assertTrue(self.note.exists())
+        self.assertEqual(PROGRESS, (self.root / "PROGRESS.md").read_text())
+
+    def test_one_line_names_each_part_s_room_the_tightest_area_and_the_lists_after_the_fold(self):
+        write_caps(self.root)
+        status, out, said = self.run_main()
+        self.assertEqual(0, status, said)
+        self.assertEqual(f"chars left: CLAUDE.md 26992, HANDOFF.md 7900, areas (link) 1000, ideas {140000 - self.ideas}, "
+                         f"pending {45000 - self.pending}; the lists after folding 1 note(s)\n", out)
+        self.untouched()
+
+    def test_a_part_under_three_percent_of_its_cap_left_is_low_and_one_at_it_is_not(self):
+        write_caps(self.root)
+        self.area("link", 3000 - 90)
+        status, out, _ = self.run_main()
+        self.assertEqual(0, status)
+        self.assertIn(", areas (link) 90, ", out)
+        self.assertEqual(1, len(out.splitlines()), out)
+        self.area("link", 3000 - 89)
+        status, out, _ = self.run_main()
+        self.assertEqual(0, status)
+        self.assertIn(", areas (link) 89 LOW, ", out)
+        self.assertRegex(out, r"\nLOW: under 3% of its cap left; OVER fails ContextSizeTest at a verify\. Make room .*--sizes\)\n$")
+
+    def test_a_part_over_its_cap_says_by_how_much_and_exits_one(self):
+        write_caps(self.root, pending=self.pending - 5)
+        status, out, _ = self.run_main()
+        self.assertEqual(1, status)
+        self.assertIn(", pending 5 OVER; ", out)
+        self.assertEqual(2, len(out.splitlines()), out)
+        (self.root / "HANDOFF.md").write_text("h" * 8001)
+        write_caps(self.root)
+        status, out, _ = self.run_main()
+        self.assertEqual(1, status)
+        self.assertIn(", HANDOFF.md 1 OVER, ", out)
+        self.untouched()
+
+    def test_no_area_file_leaves_the_areas_out(self):
+        write_caps(self.root)
+        shutil.rmtree(self.root / "src" / "main")
+        status, out, _ = self.run_main()
+        self.assertEqual(0, status)
+        self.assertIn("HANDOFF.md 7900, ideas ", out)
+
+    def test_it_says_when_it_can_t_count(self):
+        write_caps(self.root)
+        path = self.root / CAPS_FILE
+        path.write_text(path.read_text().replace("AREA_MOST", "AREA_CAP"))
+        status, out, _ = self.run_main()
+        self.assertEqual(2, status)
+        self.assertIn("can't be counted: src/test/java/com/voidreclaimer/ContextSizeTest.java has no AREA_MOST", out)
+        write_caps(self.root)
+        self.note.write_text("No heading at all.\n")
+        status, out, _ = self.run_main()
+        self.assertEqual(2, status)
+        self.assertIn("can't be counted: a.md: ", out)
+
+    def test_this_repository_s_parts_are_all_counted(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        self.assertIn("static final int AREA_MOST = %s;" % f"{constants(root)['AREA_MOST']:_}",
+                      (root / CAPS_FILE).read_text())
+        parts, _ = room(root)
+        labels = [label for label, _, _ in parts]
+        self.assertEqual(["CLAUDE.md", "HANDOFF.md"], labels[:2])
+        self.assertRegex(labels[2], r"^areas \([a-z_/]+\)$")
+        self.assertEqual(["ideas", "pending"], labels[3:])
 
 
 if __name__ == "__main__":

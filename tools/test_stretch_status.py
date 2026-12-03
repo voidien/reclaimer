@@ -54,6 +54,15 @@ class StretchStatus(unittest.TestCase):
         self.assertRegex(out, r'(?m)^  %s ' % here)
         self.assertIn('lock:   free', out)
 
+    def test_it_shows_the_room_left_under_each_cap(self):
+        # tools/progress_fold.py --room's line, after the CI lines (n1203s-i-cap-headroom); its own tests are in test_progress_fold.py.
+        with tempfile.NamedTemporaryFile() as lock:
+            out = status(lock.name)
+        self.assertRegex(out, r'(?m)^room:   chars left: CLAUDE\.md \d+( LOW| OVER)?, HANDOFF\.md \d+( LOW| OVER)?, areas \([a-z_/]+\) '
+                              r'\d+( LOW| OVER)?, ideas \d+( LOW| OVER)?, pending \d+( LOW| OVER)?; the lists after folding \d+ note\(s\)$')
+        lines = out.splitlines()
+        self.assertTrue(lines[lines.index(next(line for line in lines if line.startswith('room:   chars left:'))) - 1].startswith('CI here: '))
+
     def test_a_held_lock_says_so(self):
         with tempfile.NamedTemporaryFile() as lock:
             with open(lock.name) as held:
