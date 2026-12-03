@@ -28,11 +28,11 @@ Flywheel backend: flywheel:off, at the run's start and end
 """
 
 
-def table(frame_ms, ours, rows):
+def table(frame_ms, ours, rows, draw_ms=4.97):
     """A framecost file: rows are (path, mean µs, worst µs, calls a frame)."""
     lines = [HEAD + 'Frame cost over 120 frames (118.7 a second): the whole frame %.2f ms mean, %.2f ms worst; the game\'s drawing of it '
-             '4.97 ms mean, 5.92 ms worst; ours %.1f µs mean (8.35%% of the frame), 1033.9 µs worst, in %d paths' % (
-                 frame_ms, frame_ms * 1.3, ours, len(rows))]
+             '%.2f ms mean, %.2f ms worst; ours %.1f µs mean (8.35%% of the frame), 1033.9 µs worst, in %d paths' % (
+                 frame_ms, frame_ms * 1.3, draw_ms, draw_ms * 1.2, ours, len(rows))]
     for name, mean, worst, calls in rows:
         lines.append('  %s: %.1f µs mean, %.1f µs worst, %.2f calls a frame, %.2f%% of the frame' % (name, mean, worst, calls, mean / frame_ms / 10))
     lines.append('Not run in these frames (2): render/Unused, layer void_reclaimer:idle')
@@ -47,7 +47,7 @@ THEN = table(8.43, 703.5, [
     ('render/Gone', 120.0, 130.0, 1.0),
     ('render/SmallGrowth', 10.0, 12.0, 1.0),
 ])
-NOW = table(10.05, 1114.9, [
+NOW = table(10.05, 1114.9, draw_ms=6.12, rows=[
     ('render/DeepSpaceEffects sky', 324.9, 400.0, 1.0),            # +24%, +63.7 µs: grew
     ('layer void_reclaimer:right_of_hotbar', 120.0, 300.0, 1.0),   # +47%, +38.2 µs: under 50 µs, not grown
     ('render/HelmRenderer', 134.6, 150.0, 2.0),                    # +114%, +71.8 µs: grew, the largest
@@ -73,6 +73,8 @@ class PerfDiff(unittest.TestCase):
         parsed = perf_diff.parse(THEN)
         self.assertEqual(parsed.frames, 120)
         self.assertAlmostEqual(parsed.frame_mean, 8.43)
+        self.assertAlmostEqual(parsed.draw_mean, 4.97)
+        self.assertAlmostEqual(perf_diff.parse(NOW).draw_mean, 6.12)
         self.assertAlmostEqual(parsed.ours, 703.5)
         self.assertEqual(len(parsed.paths), 6)
         # A path name with a colon in it is read whole.
@@ -102,7 +104,8 @@ class PerfDiff(unittest.TestCase):
             write_run(os.path.join(folder, 'b'), {'arena': NOW, 'perf_holo': THEN, 'perf_all': NOW}, ['arena', 'perf_holo', 'perf_all'])
             lines = perf_diff.report(perf_diff.read_run(os.path.join(folder, 'a')), perf_diff.read_run(os.path.join(folder, 'b')))
         text = '\n'.join(lines)
-        self.assertEqual(lines[0], 'arena: whole frame 8.43 ms then, 10.05 ms now (+19%); ours 703.5 µs then, 1114.9 µs now (+58%)')
+        self.assertEqual(lines[0], 'arena: drawing 4.97 ms then, 6.12 ms now (+23%); whole frame 8.43 ms then, 10.05 ms now (+19%, frame limit in it); '
+                                   'ours 703.5 µs then, 1114.9 µs now (+58%)')
         self.assertEqual(lines[1], '  new  render/Brand new: 90.0 µs mean (3.00 calls a frame)')
         self.assertEqual(lines[2], '  grew render/HelmRenderer: 62.8 -> 134.6 µs mean (+114%), 1.00 -> 2.00 calls a frame')
         self.assertTrue(lines[3].startswith('  grew render/DeepSpaceEffects sky: 261.2 -> 324.9'), lines[3])
@@ -110,9 +113,10 @@ class PerfDiff(unittest.TestCase):
         self.assertNotIn('Shrinks', text)
         self.assertNotIn('SmallGrowth', text)
         self.assertNotIn('Tiny new', text)
-        self.assertIn('perf_holo: whole frame 8.43 ms then, 8.43 ms now (+0%)', text)
+        self.assertIn('perf_holo: drawing 4.97 ms then, 4.97 ms now (+0%); whole frame 8.43 ms then, 8.43 ms now (+0%, frame limit in it)', text)
         self.assertIn('  no path grew by more than 20% and 50 µs', text)
-        self.assertIn('perf_all: whole frame 10.05 ms mean, ours 1114.9 µs mean, 7 paths; no earlier run of this scene', text)
+        self.assertIn('perf_all: drawing 6.12 ms mean, whole frame 10.05 ms mean (frame limit in it), ours 1114.9 µs mean, 7 paths; '
+                      'no earlier run of this scene', text)
         self.assertEqual(lines[-1], 'launch: not measured this run')
 
     def test_no_earlier_run(self):
@@ -121,10 +125,20 @@ class PerfDiff(unittest.TestCase):
             result = subprocess.run([sys.executable, '-I', os.path.join(TOOLS, 'client-test', 'perf_diff.py'), os.path.join(folder, 'missing'),
                                      os.path.join(folder, 'b')], capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), ['no earlier run: this run alone', 'arena: whole frame 10.05 ms mean, ours 1114.9 µs mean, 7 paths'])
+        self.assertEqual(result.stdout.splitlines(), ['no earlier run: this run alone',
+                                                      'arena: drawing 6.12 ms mean, whole frame 10.05 ms mean (frame limit in it), ours 1114.9 µs mean, 7 paths'])
+
+    def test_a_dearer_scene_under_the_frame_limit_shows_in_the_drawing(self):
+        # Both frames sit at the limit's 8.4 ms (the test client's 120 a second); only the game's drawing says the scene got dearer.
+        then = perf_diff.parse(table(8.40, 300.0, [('render/A', 100.0, 120.0, 1.0)], draw_ms=3.10))
+        now = perf_diff.parse(table(8.40, 300.0, [('render/A', 100.0, 120.0, 1.0)], draw_ms=5.60))
+        lines = perf_diff.report({'perf_solar': then}, {'perf_solar': now})
+        self.assertEqual(lines[0], 'perf_solar: drawing 3.10 ms then, 5.60 ms now (+81%); whole frame 8.40 ms then, 8.40 ms now (+0%, frame limit in it); '
+                                   'ours 300.0 µs then, 300.0 µs now (+0%)')
 
 
-# A stand-in for quick.sh: logs each call, makes a shot's file, and for `/vrclient framecost` writes the table the scene's stand-in file holds.
+# A stand-in for quick.sh: logs each call, makes a shot's file, and for `/vrclient framecost` writes the table the scene's stand-in file holds,
+# named by a rising stamp the way FrameCostClient names it by time (framecost-yyyy-MM-dd_HH.mm.ss.txt).
 FAKE_QUICK = r'''#!/usr/bin/env bash
 echo "$*" >> calls.log
 case "$1" in
@@ -133,7 +147,8 @@ case "$1" in
             "/void_reclaimer scene "*) echo "${2#/void_reclaimer scene }" > .scene ;;
             "/vrclient framecost "*)
                 scene=$(cat .scene)
-                [ -f "fake/$scene.txt" ] && cp "fake/$scene.txt" "run/logs/framecost-$scene-$$.txt"
+                n=$(( $(cat .stamp 2>/dev/null || echo 0) + 1 )); echo "$n" > .stamp
+                [ -f "fake/$scene.txt" ] && cp "fake/$scene.txt" "$(printf 'run/logs/framecost-2026-12-02_10.%02d.%02d.txt' $((n / 60)) $((n % 60)))"
                 ;;
         esac
         ;;
@@ -199,14 +214,25 @@ class PerfSweep(unittest.TestCase):
     def test_two_runs_are_kept_and_compared(self):
         self.fake('arena', THEN)
         self.fake('perf_holo', THEN)
+        # A table left from before the sweep, its name sorting after every new one: only a table written after the sweep asked is taken.
+        logs = os.path.join(self.folder, 'run', 'logs')
+        os.makedirs(logs)
+        stale = os.path.join(logs, 'framecost-9999-99-99_99.99.99.txt')
+        with open(stale, 'w', encoding='utf-8') as out:
+            out.write(table(20.0, 5000.0, [('render/Stale', 4000.0, 4100.0, 1.0)]))
+        os.utime(stale, (1_000_000_000, 1_000_000_000))
         first = self.sweep('--scenes', 'arena,perf_holo')
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertIn('no earlier run: this run alone', first.stdout)
-        self.assertIn('arena: 120 frames (118.7 a second), whole frame 8.43 ms mean, 10.96 ms worst, ours 703.5 µs mean', first.stdout)
+        self.assertIn('arena: 120 frames (118.7 a second), drawing 4.97 ms mean, 5.96 ms worst, whole frame 8.43 ms mean, 10.96 ms worst '
+                      '(frame limit in it), ours 703.5 µs mean', first.stdout)
         run_one = self.kept('last')
         self.assertFalse(os.path.lexists(os.path.join(self.folder, 'build', 'perf-sweep', 'prev')))
         folder = os.path.join(self.folder, 'build', 'perf-sweep', run_one)
         self.assertEqual(sorted(os.listdir(folder)), ['arena.png', 'arena.txt', 'perf_holo.png', 'perf_holo.txt', 'scenes.txt'])
+        for scene in ('arena', 'perf_holo'):
+            with open(os.path.join(folder, scene + '.txt'), encoding='utf-8') as kept:
+                self.assertEqual(kept.read(), THEN, scene)
         with open(os.path.join(self.folder, 'calls.log')) as log:
             calls = log.read().splitlines()
         self.assertEqual(calls, ['cmd /void_reclaimer scene arena', 'key F5', 'shot perf-arena', 'cmd /vrclient framecost 120', 'key F5', 'key F5',
@@ -219,11 +245,13 @@ class PerfSweep(unittest.TestCase):
         self.assertEqual(self.kept('prev'), run_one)
         self.assertNotEqual(self.kept('last'), run_one)
         self.assertIn('  grew render/HelmRenderer: 62.8 -> 134.6 µs mean (+114%)', second.stdout)
-        self.assertIn('perf_holo: whole frame 8.43 ms then, 8.43 ms now (+0%)', second.stdout)
+        self.assertIn('perf_holo: drawing 4.97 ms then, 4.97 ms now (+0%)', second.stdout)
+        with open(os.path.join(self.folder, 'build', 'perf-sweep', self.kept('last'), 'arena.txt'), encoding='utf-8') as kept:
+            self.assertEqual(kept.read(), NOW)
 
         again = self.sweep('--diff-only')
         self.assertEqual(again.returncode, 0, again.stderr)
-        self.assertEqual(again.stdout, second.stdout[second.stdout.index('arena: whole frame'):])
+        self.assertEqual(again.stdout, second.stdout[second.stdout.index('arena: drawing'):])
 
     def test_a_scene_with_no_table_is_reported_and_a_run_with_none_keeps_nothing(self):
         result = self.sweep('--scenes', 'launch')

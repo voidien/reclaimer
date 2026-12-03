@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare two perf sweeps (tools/client-test/perf-sweep.sh): per scene, the whole frame then and now, and the paths that grew.
+"""Compare two perf sweeps (tools/client-test/perf-sweep.sh): per scene, the game's drawing and the whole frame then and now, and the paths that grew.
+
+The game's drawing (FrameCost's "the game's drawing of it", Minecraft's own frame time) is the figure to watch for the frame. The whole frame is
+timed from one frame's start to the next, so it holds the frame limiter's and vsync's wait: under the test client's limit of 120 it reads about
+8.4 ms whatever the scene costs, and a scene that gets dearer but stays under the limit reads +0% there while its drawing grows.
 
 Each sweep is a folder of `/vrclient framecost` files, one per scene (`<scene>.txt`, as FrameCostClient writes them to logs/), with
 `scenes.txt` giving the order they were measured in. A path "grew" when its mean a frame rose by more than 20% and by at least 50 µs
@@ -14,17 +18,21 @@ import os
 import re
 import sys
 
-HEADING = re.compile(r'^Frame cost over (\d+) frames .*?the whole frame ([\d.]+) ms mean, ([\d.]+) ms worst;.*? ours ([\d.]+) µs mean')
+HEADING = re.compile(r'^Frame cost over (\d+) frames .*?the whole frame ([\d.]+) ms mean, ([\d.]+) ms worst; '
+                     r"the game's drawing of it ([\d.]+) ms mean, ([\d.]+) ms worst; ours ([\d.]+) µs mean")
 ROW = re.compile(r'^  (.+): ([\d.]+) µs mean, ([\d.]+) µs worst, ([\d.]+) calls a frame, ')
 
 
 class Table:
-    """One framecost file: the whole frame's mean and worst in ms, ours in µs, and each path's (mean µs, worst µs, calls a frame)."""
+    """One framecost file: the whole frame's and the game's drawing's mean and worst in ms, ours in µs, and each path's (mean µs, worst µs,
+    calls a frame)."""
 
-    def __init__(self, frames, frame_mean, frame_worst, ours, paths):
+    def __init__(self, frames, frame_mean, frame_worst, draw_mean, draw_worst, ours, paths):
         self.frames = frames
         self.frame_mean = frame_mean
         self.frame_worst = frame_worst
+        self.draw_mean = draw_mean
+        self.draw_worst = draw_worst
         self.ours = ours
         self.paths = paths
 
@@ -44,7 +52,8 @@ def parse(text):
             paths[match.group(1)] = (float(match.group(2)), float(match.group(3)), float(match.group(4)))
     if heading is None:
         return None
-    return Table(int(heading.group(1)), float(heading.group(2)), float(heading.group(3)), float(heading.group(4)), paths)
+    return Table(int(heading.group(1)), float(heading.group(2)), float(heading.group(3)), float(heading.group(4)), float(heading.group(5)),
+                 float(heading.group(6)), paths)
 
 
 def read_run(folder):
@@ -100,11 +109,13 @@ def report(then_tables, now_tables, min_percent=20.0, min_micros=50.0):
     for scene, now in now_tables.items():
         then = then_tables.get(scene)
         if then is None:
-            out.append('%s: whole frame %.2f ms mean, ours %.1f µs mean, %d paths%s' % (
-                scene, now.frame_mean, now.ours, len(now.paths), '; no earlier run of this scene' if then_tables else ''))
+            out.append('%s: drawing %.2f ms mean, whole frame %.2f ms mean (frame limit in it), ours %.1f µs mean, %d paths%s' % (
+                scene, now.draw_mean, now.frame_mean, now.ours, len(now.paths), '; no earlier run of this scene' if then_tables else ''))
             continue
-        out.append('%s: whole frame %.2f ms then, %.2f ms now (%s); ours %.1f µs then, %.1f µs now (%s)' % (
-            scene, then.frame_mean, now.frame_mean, percent(then.frame_mean, now.frame_mean), then.ours, now.ours, percent(then.ours, now.ours)))
+        out.append('%s: drawing %.2f ms then, %.2f ms now (%s); whole frame %.2f ms then, %.2f ms now (%s, frame limit in it); '
+                   'ours %.1f µs then, %.1f µs now (%s)' % (
+                       scene, then.draw_mean, now.draw_mean, percent(then.draw_mean, now.draw_mean), then.frame_mean, now.frame_mean,
+                       percent(then.frame_mean, now.frame_mean), then.ours, now.ours, percent(then.ours, now.ours)))
         rows = grew(then, now, min_percent, min_micros)
         for name, old, mean in rows:
             calls = now.paths[name][2]
