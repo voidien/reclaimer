@@ -79,6 +79,13 @@ ship() {
             echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (CLAUDE.md, the owner's standing rules, \"Tests\")." >&2
         fi
     fi
+    # A rule addons rely on, reworded, can leave its old words in another doc (owner, 2026-12-03, n1203s-i-ship-old-wording: escape-veto-high's
+    # reviewer found two copies of "highest priority" the builder missed). The note names the retired words ('Old wording: "..."; "..."'),
+    # tools/old_wording.py names each copy left in docs/design/, docs/*.md and the api/ javadocs, and hints when extension-points.md or an
+    # api/ javadoc is reworded with no such line. Warned, never stopped.
+    if [ -f tools/old_wording.py ]; then
+        python3 tools/old_wording.py origin/main >&2 || true
+    fi
     # A HUD, hold or screen build is looked at in the test client before it lands (owner, 2026-11-26, t1126a-client-look-first): two builds
     # of 2026-11-25 passed every pure-logic test and fastTest with a bug in their client or server glue that only a client showed (one read
     # the vanilla input a flying body has cleared every tick, the other counted a body's empty locked slots as room). A branch that changes
