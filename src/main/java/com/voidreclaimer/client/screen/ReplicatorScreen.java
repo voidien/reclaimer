@@ -452,6 +452,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             case REPLICATOR -> selectTab(categoryTabs == 0 ? logsTab : Math.min(lastRecipeTab, categoryTabs - 1));
             case BODY -> selectTab(bodyTab);
             case CODEX -> selectTab(logsTab);
+            case CONTROL -> minecraft.setScreen(new ControlScreen());
         }
     }
 

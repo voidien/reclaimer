@@ -1336,6 +1336,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
         add("replicator.void_reclaimer.tab.codex", "Codex");
+        // The terminal's fifth tab (Control Panel PR 1, client/screen/ControlScreen): the far screens list's rows, under REMOTE.
+        add("replicator.void_reclaimer.tab.control", "Control");
+        add("screen.void_reclaimer.control.remote", "REMOTE");
+        add("screen.void_reclaimer.control.reading", "Reading your network...");
         // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
         add("replicator.void_reclaimer.codex.journal", "Journal");
         add("replicator.void_reclaimer.codex.systems", "Systems");
