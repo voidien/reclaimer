@@ -176,8 +176,16 @@ public final class Holds {
         HELD.computeIfAbsent(entity.level(), key -> ConcurrentHashMap.newKeySet()).add(entity);
         // A body the server moved itself just now (a teleport, a pull-back, a wake's stand, a park) is where the server put it: its client
         // takes this word's feet and speed (ServerPlaced).
-        sync(entity, hold, true, true, placedByServer(entity));
+        boolean placed = placedByServer(entity);
+        started(entity, hold, placed, false);
+        sync(entity, hold, true, true, placed);
         return hold;
+    }
+
+    /** Notes when {@code hold} began and whether its word went out {@code placed}, for {@code debug held} alone ({@link Hold#started}). */
+    private static void started(Entity entity, Hold hold, boolean placed, boolean resumed) {
+        hold.started(entity.level().getGameTime(), entity.level().isClientSide() || entity.getServer() == null ? ServerPlaced.NEVER
+                : entity.getServer().getTickCount(), placed, resumed);
     }
 
     /**
@@ -1293,10 +1301,8 @@ public final class Holds {
         Vec3 speed = like.velocity.length() > most ? like.velocity.normalize().scale(most) : like.velocity;
         Hold taken = hold(entity, like.ship, pose, like.up, like.pull, like.exactUp, true, like.yaw, speed);
         if (!(entity instanceof net.minecraft.world.entity.player.Player)) {
-            // It brings in what the parked one brought, not the speed the field has given it since, which pulled the deck as hard: its
-            // landing pushes the deck by that alone (BroughtIn). A player's own client tells its own.
-            taken.brought = like.brought == null ? Vec3.ZERO : like.brought;
-            taken.enteredDown = Math.max(0.0, like.enteredDown);
+            // It brings in what the parked one brought (Hold.broughtAs). A player's own client tells its own.
+            taken.broughtAs(like);
         }
         // The rule's, whoever held the half: the rule lets it go when its thrusters go on or the field ends.
         taken.byRule = true;
@@ -3394,6 +3400,7 @@ public final class Holds {
         liftOutOfShip(entity, hold);
         place(entity, pose, hold, true);
         // Placed by the server, from its save and lifted out of what was built since: its client takes these feet (ServerPlaced).
+        started(entity, hold, true, true);
         sync(entity, hold, true, true, true);
     }
 

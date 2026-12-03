@@ -38,13 +38,20 @@ public final class HoldReadout {
             }
             return out;
         }
-        SubLevel ship = Holds.ship(entity.level(), hold.ship);
-        String shipName = Holds.isWorld(hold.ship) ? "the world's own frame" : ship == null ? hold.ship + " (not loaded)" : ship.getName() != null ? ship.getName() : hold.ship.toString();
+        String shipName = frame(entity, hold.ship);
         out.add(String.format(Locale.ROOT, "%s: held by %s, face %s, %s; pull %.4f b/t² (%.0f%% of normal)", name, shipName, hold.up.getName(),
                 hold.boots ? "by its Mag Boots" : hold.spin ? "by the ship's spin" : hold.byRule ? "by the hold rule" : "by a command or test", hold.pull, 100.0 * hold.pull / com.voidreclaimer.space.GravityField.NORMAL) + carried);
         out.add(String.format(Locale.ROOT, "  exact up %s, %.2f° off the face", vec(hold.exactUp), degrees(hold.exactUp, hold.upVector())));
         out.add(String.format(Locale.ROOT, "  feet %s in its frame, speed %s (%.4f b/t), fall %.2f%s", vec(hold.feet), vec(hold.velocity), hold.velocity.length(),
                 hold.localFall, hold.airSince < 0L ? "" : String.format(Locale.ROOT, " over %d ticks in the air", entity.level().getGameTime() - hold.airSince + 1L)));
+        out.add(brought(hold.brought, hold.enteredDown, hold.broughtFromTwin(), hold.earlier == null ? null : frame(entity, hold.earlier.frame()),
+                hold.earlier == null ? 0L : hold.startedTime() - hold.earlier.tick()));
+        if (!entity.level().isClientSide() && hold.startedTick() != ServerPlaced.NEVER) {
+            // Only a player's own client reads the mark, and only a player's moves are noted (Holds.serverMoved): a mob's says so.
+            out.add(entity instanceof net.minecraft.world.entity.player.Player
+                    ? placed(hold.startedPlaced(), hold.resumed(), hold.startedTick(), ((HeldEntity) entity).void_reclaimer$serverMoved())
+                    : NOT_MARKED);
+        }
         out.add("  standing " + (hold.grounded ? "yes" : "no") + (hold.ground == null ? "" : String.format(Locale.ROOT, ", pressed onto a face %s (%.2f° off its up)",
                 vec(hold.ground), degrees(hold.ground, hold.exactUp))));
         if (Holds.isWorld(hold.ship)) {
@@ -74,6 +81,57 @@ public final class HoldReadout {
             out.add(rest(entity, hold));
         }
         return out;
+    }
+
+    /** A frame's name as the readout gives it: the world's own, a ship's name, or its id where it has none or is not loaded here. */
+    private static String frame(Entity entity, java.util.UUID frame) {
+        if (Holds.isWorld(frame)) {
+            return "the world's own frame";
+        }
+        SubLevel ship = Holds.ship(entity.level(), frame);
+        return ship == null ? frame + " (not loaded)" : ship.getName() != null ? ship.getName() : frame.toString();
+    }
+
+    /** The placed line of a body that is not a player: only a player's client takes the mark, and the server notes only a player's moves. */
+    public static final String NOT_MARKED = "  placed by the server: not marked (only a player's client takes the mark)";
+
+    /**
+     * What the hold brought in (n1201d-debug-held-brought): {@code brought}, the velocity in its frame it came in with ({@code Hold.brought};
+     * null for a player's hold until its client's first claim tells), and {@code down}, its part along down ({@code Hold.enteredDown}), all
+     * a landing pushes the deck by; then whose it is: a parked twin's whose place it took ({@code twin}, {@code Hold.broughtAs}), or the
+     * hold it went on from ({@link BroughtIn}): its frame {@code from}, null for none, which ended {@code after} ticks before this one
+     * began. Zero is a hold from rest, or one that has stood since, which spends it.
+     */
+    static String brought(@javax.annotation.Nullable Vec3 brought, double down, boolean twin, @javax.annotation.Nullable String from, long after) {
+        String line = brought == null ? "  brought in: not yet told (its client tells it in its first claim)"
+                : brought.lengthSqr() == 0.0 ? "  brought in: nothing (from rest, or spent: it has stood since)"
+                : String.format(Locale.ROOT, "  brought in %s (%.4f b/t), %.4f b/t of it down its frame", vec(brought), brought.length(), Math.max(0.0, down));
+        if (twin) {
+            return line + "; what the parked body whose place it took had brought in";
+        }
+        return line + (from == null ? String.format(Locale.ROOT, "; a hold of its own (none on this frame ended in the %d ticks before)", BroughtIn.KEPT_TICKS)
+                : String.format(Locale.ROOT, "; went on from its hold on %s, %d %s after that one ended", from, after, after == 1L ? "tick" : "ticks"));
+    }
+
+    /**
+     * Whether the server placed the hold (n1201g-held-placed-readout): {@code placed}, whether its word to the body's own client went out
+     * marked so ({@link ServerPlaced}), {@code resumed} from a save, at server tick {@code started}; and {@code movedAt}, the server's last
+     * own move of the body ({@link Holds#serverMoved}, {@link ServerPlaced#NEVER} for none), which may be later than the start. A player's
+     * line alone: any other body's is {@link #NOT_MARKED}. "No" says what was checked, not why: its own flight, a fall, a command's hold.
+     */
+    static String placed(boolean placed, boolean resumed, long started, long movedAt) {
+        String line = resumed ? String.format(Locale.ROOT, "  placed by the server: yes, resumed from its save at server tick %d (its word went out marked placed)", started)
+                : placed ? String.format(Locale.ROOT, "  placed by the server: yes, its word went out marked placed: it began at server tick %d, within %d %s of a move of the server's",
+                        started, ServerPlaced.TICKS, ServerPlaced.TICKS == 1 ? "tick" : "ticks")
+                : String.format(Locale.ROOT, "  placed by the server: no, it began at server tick %d with no move of it by the server noted at its start or in the %d %s before",
+                        started, ServerPlaced.TICKS, ServerPlaced.TICKS == 1 ? "tick" : "ticks");
+        if (movedAt == ServerPlaced.NEVER) {
+            return line + "; no move of it by the server noted";
+        }
+        long before = started - movedAt;
+        String when = before == 0L ? "the tick it began" : before > 0L ? before + (before == 1L ? " tick" : " ticks") + " before it began"
+                : -before + (before == -1L ? " tick" : " ticks") + " after it began";
+        return String.format(Locale.ROOT, "%s; the server's last own move of it at tick %d, %s", line, movedAt, when);
     }
 
     /**
