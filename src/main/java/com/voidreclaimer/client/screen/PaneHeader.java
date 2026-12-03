@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import java.util.Locale;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -50,14 +51,30 @@ public final class PaneHeader {
 
     /** Draws the header across x0 to x1 at y: {@code title} in dim capitals, {@code used}/{@code capacity}, and the bar. */
     public static void draw(GuiGraphics graphics, Font font, int x0, int y, int x1, Component title, int used, int capacity) {
-        graphics.drawString(font, title.getString().toUpperCase(Locale.ROOT), x0, y, Kit.DIM, false);
+        draw(graphics, font, x0, y, x1, title, Kit.DIM, used, capacity);
+    }
+
+    /**
+     * As {@link #draw(GuiGraphics, Font, int, int, int, Component, int, int)}, the name in {@code nameColour} (the Replicator's queue says
+     * "PAUSED: LOW POWER" in red there) and cut with "..." to the header's width when it is wider ({@link #name}). Returns whether it was
+     * cut, so the screen can show it whole under the mouse.
+     */
+    public static boolean draw(GuiGraphics graphics, Font font, int x0, int y, int x1, Component title, int nameColour, int used, int capacity) {
+        String whole = title.getString().toUpperCase(Locale.ROOT);
+        String name = name(font::width, whole, x1 - x0);
+        graphics.drawString(font, name, x0, y, nameColour, false);
         String count = used + "/" + capacity;
         int colour = colour(used, capacity);
-        String name = title.getString().toUpperCase(Locale.ROOT);
         if (showsCount(font.width(name), font.width(count), x1 - x0)) {
             graphics.drawString(font, count, x1 - font.width(count), y, colour == Kit.CYAN ? Kit.TEXT : colour, false);
         }
         graphics.fill(x0, y + 10, x1, y + 12, Kit.OUTLINE);
         graphics.fill(x0, y + 10, x0 + filled(used, capacity, x1 - x0), y + 12, colour);
+        return !name.equals(whole);
+    }
+
+    /** The name as the header shows it in {@code width} px, as {@code measure} reads a string: whole, or cut with "..." ({@link CutLines#fit}). */
+    static String name(ToIntFunction<String> measure, String upper, int width) {
+        return CutLines.fit(measure, upper, width);
     }
 }
