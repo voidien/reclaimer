@@ -103,4 +103,34 @@ class VanillaKitLayoutTest {
                     rows + " rows: the panel is vanilla's image rect, which hasClickedOutside and JEI read");
         }
     }
+
+    /**
+     * Every colour a later kit PR maps a vanilla label to, or keeps (each PR adds its own: enchanting, anvil, merchant, effects), so the
+     * funnel never changes a colour a screen chose for the kit: the beacon's 0xE0E0E0, the anvil's green cost 0x80FF20 and its "Too
+     * Expensive!" 0xFF6060, the item count's white, and kit 3's own text colours.
+     */
+    private static final List<Integer> MAPPED = List.of(0xE0E0E0, 0x80FF20, 0xFF6060, 0xFFFFFF, Kit.TEXT, Kit.DIM);
+
+    @Test
+    void vanillasGreyLabelsBecomeKitText() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(0x404040), "vanilla's title and \"Inventory\" grey");
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(0xFF404040), "the same grey with full alpha");
+        assertTrue(Contrast.ratio(0x404040, Kit.HUD_GROUND) < Contrast.READABLE, "vanilla's grey would not read on the panel");
+    }
+
+    @Test
+    void aColourThatReadsIsKept() {
+        for (int colour : MAPPED) {
+            assertEquals(colour, VanillaKitLayout.labelColour(colour), Integer.toHexString(colour) + " passes the funnel unchanged");
+            assertTrue(Contrast.ratio(colour, Kit.HUD_GROUND) >= Contrast.READABLE, Integer.toHexString(colour) + " reads on the panel");
+        }
+    }
+
+    @Test
+    void aModsDarkLabelIsLiftedUntilItReads() {
+        int lifted = VanillaKitLayout.labelColour(0x303030);
+        assertTrue(lifted != 0x303030, "a mod's own dark grey is changed");
+        assertTrue(Contrast.ratio(lifted, Kit.HUD_GROUND) >= Contrast.READABLE, "and reads on the panel: " + Integer.toHexString(lifted));
+        assertEquals(0, lifted >>> 24, "its alpha (none, which the font draws opaque) is kept");
+    }
 }
