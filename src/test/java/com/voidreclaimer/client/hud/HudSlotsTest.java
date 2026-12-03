@@ -27,13 +27,17 @@ class HudSlotsTest {
      * The flight readout and the tool module moved to the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}).
      */
     private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT, HudPiece.ROW, HudPiece.ROW};
+    /** The dust meter with the four built-in kinds, at the top of the body's cluster. */
+    private static final int METER_KINDS = 4;
     /**
      * The body's cluster at the bottom left at its tallest (the UI redo, {@link BodyClusterLayer}): a flight warning wrapped onto two rows,
-     * the speed to a ship with a long name wrapped as far as a line wraps, the afterburner, then the tool module (an item icon and its name).
+     * the speed to a ship with a long name wrapped as far as a line wraps, the afterburner, the tool module (an item icon and its name),
+     * then the dust meter.
      */
-    private static final int[] BODY_FLYING = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT};
-    /** The body's cluster while piloting: the tool module alone (the Helm's rows say the rest, right of the hotbar). */
-    private static final int[] BODY_PILOTING = {ModuleHudLayer.HEIGHT};
+    private static final int[] BODY_FLYING = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT,
+            DustMeterLayer.height(METER_KINDS)};
+    /** The body's cluster while piloting: the tool module and the dust meter (the Helm's rows say the rest, right of the hotbar). */
+    private static final int[] BODY_PILOTING = {ModuleHudLayer.HEIGHT, DustMeterLayer.height(METER_KINDS)};
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
      * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
@@ -49,9 +53,11 @@ class HudSlotsTest {
     private static final int SENSOR_BAR = 100;
     /** The speed line at its usual longest, "99.9 b/s": it should show whole on every screen. */
     private static final int SPEED_WIDTH = 48;
-    /** The dust meter with the four built-in kinds and amounts of up to four digits. */
-    private static final int METER_KINDS = 4;
-    private static final int METER_AMOUNT = 24;
+    /**
+     * Something at the top left that the top centre's band moves right of: the dust meter was, before the UI redo moved it to the body's
+     * cluster ({@link TopCentreLayer} passes 0 now); the band still clears one.
+     */
+    private static final int LEFT_PIECE = 90;
     /** Vanilla's first boss bar: its name from y 3, the bar at 12 to 17. */
     private static final int BOSS_NAME_TOP = 3;
     private static final int BOSS_TOP = 12;
@@ -108,14 +114,23 @@ class HudSlotsTest {
     }
 
     @Test
+    void aStackKeepsItsLowestPiecesUnderItsCeiling() {
+        assertEquals(3, HudSlots.fitting(100, 0, 10, 20, 30), "room for all");
+        assertEquals(3, HudSlots.fitting(100, 40, 10, 20, 30), "the last reaches the ceiling exactly");
+        assertEquals(2, HudSlots.fitting(100, 41, 10, 20, 30), "the top piece would cross it: left out");
+        assertEquals(1, HudSlots.fitting(100, 95, 10, 20, 30), "the lowest always shows");
+        assertEquals(1, HudSlots.fitting(100, 75, 10, 50, 5), "a piece that doesn't fit leaves out the ones over it too, however small");
+    }
+
+    @Test
     void theTopCentreStartsUnderTheBossBars() {
         assertEquals(HudSlots.TOP, HudSlots.topCentreTop(0));
         assertTrue(HudSlots.topCentreTop(BOSS_TOP + HudSlots.BOSS_BAR) > BOSS_TOP + HudSlots.BOSS_BAR);
     }
 
     @Test
-    void theTopCentreMovesRightOfTheDustMeterOnlyWhenItWouldMeetIt() {
-        int meter = DustMeterLayer.right(METER_AMOUNT);
+    void theTopCentreMovesRightOfWhatStandsAtTheTopLeftOnlyWhenItWouldMeetIt() {
+        int meter = LEFT_PIECE;
         assertEquals(new HudSlots.Band(HudSlots.EDGE, 960 - 2 * HudSlots.EDGE), HudSlots.topCentreBand(960, 300, 0), "no meter: the screen less its edges");
         assertEquals(480, HudSlots.topCentreBand(960, 300, meter).centre(), "a wide screen: still centred");
         HudSlots.Band narrow = HudSlots.topCentreBand(320, 150, meter);
@@ -127,7 +142,7 @@ class HudSlotsTest {
     /** The stack keeps left of the signal bars and the map at the top right: moved left while it fits, narrowed when it can't. */
     @Test
     void theTopCentreKeepsLeftOfTheTopRightCorner() {
-        int meter = DustMeterLayer.right(METER_AMOUNT);
+        int meter = LEFT_PIECE;
         assertEquals(HudSlots.topCentreBand(960, 300, meter), HudSlots.topCentreBand(960, 300, meter, 960), "nothing at the top right: as before");
         assertEquals(480, HudSlots.topCentreBand(960, 300, meter, 880).centre(), "a wide screen: still centred");
         HudSlots.Band moved = HudSlots.topCentreBand(427, 150, 0, 270);
@@ -148,12 +163,10 @@ class HudSlotsTest {
     void nothingOverlapsAtAnyWidth() {
         for (int[] screen : SCREENS) {
             for (boolean boss : new boolean[] {false, true}) {
-                for (boolean meter : new boolean[] {false, true}) {
-                    for (int centreWidth : new int[] {SENSOR_BAR, screen[0]}) {
-                        for (int[] right : new int[][] {RIGHT_OF_HOTBAR, PILOTING}) {
-                            for (HudScale corner : topLeftScales(screen[0], screen[1])) {
-                                check(screen[0], screen[1], boss, meter, centreWidth, right, corner);
-                            }
+                for (int centreWidth : new int[] {SENSOR_BAR, screen[0]}) {
+                    for (int[] right : new int[][] {RIGHT_OF_HOTBAR, PILOTING}) {
+                        for (HudScale corner : topLeftScales(screen[0], screen[1])) {
+                            check(screen[0], screen[1], boss, centreWidth, right, corner);
                         }
                     }
                 }
@@ -186,7 +199,7 @@ class HudSlotsTest {
      * Every piece of every slot at once, the top centre's pieces each {@code centreWidth} wide, the stack right of the hotbar {@code right},
      * the top left corner drawn at {@code corner}.
      */
-    private static void check(int width, int height, boolean boss, boolean meter, int centreWidth, int[] right, HudScale corner) {
+    private static void check(int width, int height, boolean boss, int centreWidth, int[] right, HudScale corner) {
         List<Rect> rects = new ArrayList<>();
         rects.add(new Rect("hotbar", width / 2 - HudSlots.HOTBAR_HALF, height - HudSlots.HOTBAR_HEIGHT, HudSlots.HOTBAR_HALF * 2,
                 HudSlots.HOTBAR_HEIGHT));
@@ -203,14 +216,7 @@ class HudSlotsTest {
             bossBottom = BOSS_TOP + HudSlots.BOSS_BAR;
             rects.add(new Rect("boss bar", width / 2 - HudSlots.BOSS_WIDTH / 2, BOSS_NAME_TOP, HudSlots.BOSS_WIDTH, bossBottom - BOSS_NAME_TOP));
         }
-        int meterRight = 0;
-        int meterBottom = 0;
-        if (meter) {
-            meterRight = DustMeterLayer.right(METER_AMOUNT);
-            meterBottom = DustMeterLayer.bottom(METER_KINDS);
-            rects.add(inGui("dust meter", corner, PinnedObjectiveLayout.X, 4, meterRight - PinnedObjectiveLayout.X, meterBottom - 4));
-        }
-        HudSlots.Band band = HudSlots.topCentreBand(width, centreWidth, corner.guiFar(meterRight));
+        HudSlots.Band band = HudSlots.topCentreBand(width, centreWidth, 0);
         int shown = Math.min(centreWidth, band.room());
         int centreLeft = band.centre() - (shown + 1) / 2;
         int[] downs = HudSlots.down(HudSlots.topCentreTop(bossBottom), TOP_CENTRE);
@@ -221,21 +227,18 @@ class HudSlotsTest {
         if (boss) {
             centreLeft = Math.min(centreLeft, width / 2 - HudSlots.BOSS_WIDTH / 2);
         }
-        // Without the meter the objective sits as high as it can.
-        int objectiveY = PinnedObjectiveLayout.y(meterBottom, corner.frameFar(centreBottom), corner.frameNear(centreLeft));
+        int objectiveY = PinnedObjectiveLayout.y(corner.frameFar(centreBottom), corner.frameNear(centreLeft));
         rects.add(inGui("pinned objective", corner, PinnedObjectiveLayout.X, objectiveY, PinnedObjectiveLayout.WIDTH, PinnedObjectiveLayout.HEIGHT));
 
-        String at = " at " + width + "x" + height + (boss ? " under a boss bar" : "") + (meter ? " with the dust meter" : "")
+        String at = " at " + width + "x" + height + (boss ? " under a boss bar" : "")
                 + ", the top centre " + shown + " wide" + (right == PILOTING ? ", piloting" : "")
                 + (corner.none() ? "" : ", the top left drawn at " + corner.drawn() + " for GUI " + corner.gui());
         for (int i = 0; i < rects.size(); i++) {
             Rect rect = rects.get(i);
             assertTrue(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height, rect.name + " is off the screen" + at);
             for (int j = i + 1; j < rects.size(); j++) {
-                // Known: on the smallest GUI vanilla's boss bar crosses the dust meter. The mod shows none itself (docs/design/ui.md).
-                boolean known = rect.name.equals("boss bar") && rects.get(j).name.equals("dust meter");
-                if (rect.meets(rects.get(j)) && !known) {
-                    fail(rect.name + " overlaps " + rects.get(j).name + at);
+                if (rect.meets(rects.get(j))) {
+                    fail(rect + " overlaps " + rects.get(j) + at);
                 }
             }
         }
@@ -356,15 +359,25 @@ class HudSlotsTest {
         for (int[] screen : SCREENS) {
             for (float maxHealth : MAX_HEALTH) {
                 for (int pilot = 0; pilot < 3; pilot++) {
-                    checkBottom(screen[0], screen[1], maxHealth, pilot);
+                    for (HudScale corner : topLeftScales(screen[0], screen[1])) {
+                        checkBottom(screen[0], screen[1], maxHealth, pilot, corner);
+                    }
                 }
             }
         }
     }
 
-    /** The bottom of the screen with everything showing; {@code pilot} 0 flying, 1 at a Helm off a ship, 2 on one. */
-    private static void checkBottom(int width, int height, float maxHealth, int pilot) {
+    /**
+     * The bottom of the screen with everything showing; {@code pilot} 0 flying, 1 at a Helm off a ship, 2 on one; with the pinned objective
+     * at its lowest (under the top centre's tallest stack and a boss bar), the top left drawn at {@code corner}: the body's cluster, with
+     * the dust meter in it, grows up towards it.
+     */
+    private static void checkBottom(int width, int height, float maxHealth, int pilot, HudScale corner) {
         List<Rect> rects = new ArrayList<>();
+        int[] downs = HudSlots.down(HudSlots.topCentreTop(BOSS_TOP + HudSlots.BOSS_BAR), TOP_CENTRE);
+        int centreBottom = downs[downs.length - 1] + TOP_CENTRE[TOP_CENTRE.length - 1];
+        rects.add(inGui("pinned objective", corner, PinnedObjectiveLayout.X, PinnedObjectiveLayout.y(corner.frameFar(centreBottom), 0),
+                PinnedObjectiveLayout.WIDTH, PinnedObjectiveLayout.HEIGHT));
         int hotbarX = width / 2 - HudSlots.HOTBAR_HALF;
         rects.add(new Rect("hotbar", hotbarX, height - HudSlots.HOTBAR_HEIGHT, HudSlots.HOTBAR_HALF * 2, HudSlots.HOTBAR_HEIGHT));
         rects.add(new Rect("experience bar", hotbarX, height - XP_TOP, HudSlots.HOTBAR_HALF * 2, XP_HEIGHT));
@@ -394,12 +407,20 @@ class HudSlotsTest {
 
         // The body's cluster at the bottom left (the UI redo), its plate a pad wider each side, from the screen's edge.
         int[] body = pilot > 0 ? BODY_PILOTING : BODY_FLYING;
-        int[] bodyTops = HudSlots.up(HudSlots.bodyClusterBottom(height, pilot > 0, pilot == 2), body);
+        int bodyBottom = HudSlots.bodyClusterBottom(height, pilot > 0, pilot == 2);
+        Rect objective = rects.get(0);
+        int kept = HudSlots.fitting(bodyBottom, objective.y + objective.height + HudPlate.PAD + 1, body);
+        int[] bodyTops = HudSlots.up(bodyBottom, body);
         int bodyRoom = HudSlots.leftOfHotbarRoom(width);
-        for (int i = 0; i < body.length; i++) {
-            rects.add(new Rect("body's cluster " + i, HudSlots.EDGE, bodyTops[i], bodyRoom, body[i]));
+        for (int i = 0; i < kept; i++) {
+            // The top piece's plate reaches a pad over it.
+            int pad = i == kept - 1 ? HudPlate.PAD : 0;
+            rects.add(new Rect("body's cluster " + i, HudSlots.EDGE, bodyTops[i] - pad, bodyRoom, body[i] + pad));
         }
-        int bodyTop = bodyTops[bodyTops.length - 1];
+        if (pilot == 0) {
+            assertEquals(body.length, kept, "the body's cluster leaves out its top pieces while flying at " + width + "x" + height);
+        }
+        int bodyTop = bodyTops[kept - 1] - HudPlate.PAD;
         int bodyRight = HudSlots.EDGE + bodyRoom + HudPlate.PAD;
 
         List<HudSlots.Below> below = new ArrayList<>();
@@ -463,13 +484,17 @@ class HudSlotsTest {
                 (rows - 1) * HudSlots.ACTION_BAR_PITCH + TEXT_HEIGHT + 2 * pad));
 
         String at = " at " + width + "x" + height + " with " + Math.round(maxHealth) + " health"
-                + (pilot == 0 ? "" : pilot == 1 ? ", at a Helm off a ship" : ", at a Helm on a ship");
+                + (pilot == 0 ? "" : pilot == 1 ? ", at a Helm off a ship" : ", at a Helm on a ship")
+                + (corner.none() ? "" : ", the top left drawn at " + corner.drawn() + " for GUI " + corner.gui());
         for (int i = 0; i < rects.size(); i++) {
             Rect rect = rects.get(i);
             assertTrue(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height, rect.name + " is off the screen" + at);
             for (int j = i + 1; j < rects.size(); j++) {
-                if (rect.meets(rects.get(j)) && !chatOverTheCentre(rect, rects.get(j))) {
-                    fail(rect.name + " overlaps " + rects.get(j).name + at);
+                // The pinned objective is here for the body's cluster growing up to it; the rest of the top left is checked above.
+                boolean objectiveAndOther = (rect.name.equals("pinned objective") || rects.get(j).name.equals("pinned objective"))
+                        && !rect.name.startsWith("body's cluster") && !rects.get(j).name.startsWith("body's cluster");
+                if (rect.meets(rects.get(j)) && !chatOverTheCentre(rect, rects.get(j)) && !objectiveAndOther) {
+                    fail(rect + " overlaps " + rects.get(j) + at);
                 }
             }
         }

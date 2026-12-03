@@ -142,6 +142,24 @@ public final class HudSlots {
         return tops;
     }
 
+    /**
+     * How many of a stack's pieces {@code heights} tall, stacked upward in order from {@code bottom}, keep below {@code ceiling}: the ones
+     * after them, at the top of the stack, are left out. The lowest always shows. The body's cluster grows up no higher than the pinned
+     * objective's foot this way, leaving out the dust meter first (the UI redo, ui-cluster-meter).
+     */
+    public static int fitting(int bottom, int ceiling, int... heights) {
+        int edge = bottom;
+        int kept = 0;
+        for (int height : heights) {
+            if (kept > 0 && edge - height < ceiling) {
+                break;
+            }
+            edge -= height;
+            kept++;
+        }
+        return kept;
+    }
+
     /** The top of the stack at the top centre, under the boss bars when they show ({@code bossBottom} 0 when none). */
     public static int topCentreTop(int bossBottom) {
         return Math.max(TOP, bossBottom + UNDER_BOSS);

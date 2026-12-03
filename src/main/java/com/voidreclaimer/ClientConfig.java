@@ -103,8 +103,8 @@ public final class ClientConfig {
                         + " items, the text and the selection stay solid. Screens move to the see-through panels one at a time; the Replicator is the first.")
                 .defineInRange("screenOpacityPercent", com.voidreclaimer.client.screen.ScreenOpacity.DEFAULT_PERCENT, 0, 100);
         HIDDEN_LAYERS = BUILDER
-                .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the"
-                        + " Ore Prospector's ore and the weather), bottom_left (the flight readout and the tool module), right_of_hotbar (the tether and the Helm's rows),"
+                .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter (the dust meter alone), pinned_objective, top_centre (the Dust Sensor's lines, the"
+                        + " Ore Prospector's ore and the weather), bottom_left (the flight readout, the tool module and the dust meter), right_of_hotbar (the tether and the Helm's rows),"
                         + " pilot (the Helm's attitude box), prograde (the Helm's prograde marker), docking (the Helm's way in to a Docking Clamp), held_down (which way is down while a vessel's frame holds you), hint, link_static, g_force_edge (the screen's edge near a G-force limit), flight (the falling and hover warnings), planetary_grid, rock_markers,"
                         + " signal_bars, signal_mapper, wreck_finder, black_hole_marks (the found black holes' marks), gravimeter (the nearest black hole's bearing or mark), relic_scanner, ore_prospector (the veins' marks), death_marker, way_home (the return gate on Earth), station_markers,"
                         + " dust_sensor (the cloud's marks), boot (the \"systems online\" second at a new frame or sensor)."

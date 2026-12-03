@@ -57,6 +57,8 @@ public final class HiddenLayers {
             RightOfHotbarLayer.clear(graphics.guiHeight());
         } else if (event.getName().equals(BodyClusterLayer.ID)) {
             BodyClusterLayer.clear(graphics.guiHeight());
+        } else if (event.getName().equals(PinnedObjectiveLayer.ID)) {
+            PinnedObjectiveLayer.clear();
         } else if (event.getName().equals(TopCentreLayer.ID)) {
             TopCentreLayer.start(graphics.guiWidth());
         }
@@ -67,6 +69,11 @@ public final class HiddenLayers {
      * has the speed and exit rows.
      */
     static final ResourceLocation GOGGLE_INFO = ResourceLocation.fromNamespaceAndPath("create", "goggle_info");
+
+    /** Whether {@code hud.hiddenLayers} names {@code id}: a piece drawn inside another layer (the dust meter in the body's cluster) asks. */
+    public static boolean hides(ResourceLocation id) {
+        return hidden().contains(id);
+    }
 
     /**
      * Whether {@code layer} gives way while the player sits at a Helm: the goggles' block readout, which drew over the pilot's rows

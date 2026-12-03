@@ -246,7 +246,7 @@ public final class FrameCost {
     /** The HUD layers timed, by {@link #layer} name, in the order they were registered. */
     private static final List<String> LAYERS = new CopyOnWriteArrayList<>();
 
-    /** A HUD layer's name in the report: {@code layer} and its id, e.g. "layer void_reclaimer:dust_meter". */
+    /** A HUD layer's name in the report: {@code layer} and its id, e.g. "layer void_reclaimer:bottom_left". */
     public static String layer(String id) {
         String name = "layer " + id;
         if (!LAYERS.contains(name)) {
