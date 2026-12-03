@@ -657,7 +657,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.shield_thanks.title", "Log: What They Left");
         add("log.void_reclaimer.shield_thanks.text", "Scratched into the Monolith's stone, low down, in a child's careful letters: The rain has stopped. Grandmother says it was you. She says to thank you and to watch you. I am doing both. There was bread left under it. I have no use for bread. I have left it there.");
         add(ModItems.SHIELD_CELL.get(), "Shield Cell");
-        add("screen.void_reclaimer.monolith.power", "Power: %s%%");
+        add("screen.void_reclaimer.monolith.lit", "Online");
+        add("screen.void_reclaimer.monolith.dark", "Dark: no power");
         add("screen.void_reclaimer.monolith.trust", "Trust: %s of %s, %s");
         add("screen.void_reclaimer.monolith.trust.0", "wary");
         add("screen.void_reclaimer.monolith.trust.1", "watchful");

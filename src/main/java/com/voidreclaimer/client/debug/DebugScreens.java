@@ -314,7 +314,7 @@ public final class DebugScreens {
             {MonolithMenu.POWER, 100}, {MonolithMenu.TRUST, 100}, {MonolithMenu.HOUSES, 12}, {MonolithMenu.HOUSES_ALLOWED, 16},
             {MonolithMenu.VILLAGERS, 24}, {MonolithMenu.SHIELD_READY, 1}, {MonolithMenu.ARCHIVE_PERCENT, 100},
             {MonolithMenu.ARCHIVE_STATE, Archives.State.DECODING.ordinal()}, {MonolithMenu.LOGS_READ, 12}, {MonolithMenu.LOGS_ALL, 24},
-            {MonolithMenu.SHARDS, 12}};
+            {MonolithMenu.SHARDS, 12}, {MonolithMenu.LIT, 1}};
 
     private static Screen monolith(Minecraft mc) {
         return monolith(mc, atOrigin(), MONOLITH_NUMBERS);
@@ -336,6 +336,10 @@ public final class DebugScreens {
     /** The Monolith's numbers with the archive in {@code archive}; with too few shards to decode when that is the state ("0 of 4 shards", not "12 of 4"). */
     static int[][] monolithNumbers(Archives.State archive) {
         int[][] numbers = with(MONOLITH_NUMBERS, MonolithMenu.ARCHIVE_STATE, archive.ordinal());
+        if (archive == Archives.State.DARK) {
+            // Dark: no power, so not lit, and the strip says so.
+            return with(with(numbers, MonolithMenu.LIT, 0), MonolithMenu.POWER, 0);
+        }
         return archive == Archives.State.NEEDS_SHARDS ? with(numbers, MonolithMenu.SHARDS, SHARDS_SHORT) : numbers;
     }
 

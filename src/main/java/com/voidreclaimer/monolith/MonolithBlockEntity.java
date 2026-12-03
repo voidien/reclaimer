@@ -96,6 +96,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
                         .filter(log -> com.voidreclaimer.relic.Archives.of(server.getServer()).count(log.kind()) >= log.order()).mapToInt(log -> 1).sum() : 0;
                 case MonolithMenu.LOGS_ALL -> level == null ? 0 : com.voidreclaimer.relic.Archives.logs(level.registryAccess()).size();
                 case MonolithMenu.SHARDS -> archive.getStackInSlot(0).getCount();
+                case MonolithMenu.LIT -> isLit() ? 1 : 0;
                 default -> 0;
             };
         }
