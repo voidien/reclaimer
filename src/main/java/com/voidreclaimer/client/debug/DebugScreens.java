@@ -134,7 +134,7 @@ public final class DebugScreens {
             new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", mc -> backupCore(mc, null),
                     List.of(new State("dark", "no sky light reaches it: the line that says why the bar is still", mc -> backupCore(mc, BACKUP_CORE_DARK_SKY)),
                             new State("sunlit", "full sky light on it: no such line", mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY)),
-                            new State("full", "all three charges held, the sunlight bar empty: the line that says they are full, and Charge grey",
+                            new State("full", "all three charges held, the strip's sunlight bar full: \"Full: 3 of 3\", the line that says they are full, and Charge grey",
                                     mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY, CoreCharging.MAX_CHARGES, null)),
                             new State("poor", "a charge the player cannot pay for, short of dust: the Needs more line",
                                     mc -> backupCore(mc, BACKUP_CORE_SUNLIT_SKY, BACKUP_CORE_CHARGES, BACKUP_CORE_POOR)),
@@ -147,7 +147,7 @@ public final class DebugScreens {
             new Entry("fabricator", "a Fabricator working through a full queue, the front job 60% done on Forge Energy, five stacks in its output and the recipe list the player has",
                     mc -> fabricator(mc, false, false, false),
                     List.of(new State("idle", "no job in the queue: the Idle line", mc -> fabricator(mc, false, true, false)),
-                            new State("full", "a job done with no room for it: every output slot full and the Output full line", mc -> fabricator(mc, false, false, true)))),
+                            new State("full", "a job done with no room for it: every output slot full and the strip's \"Done, but the output is full\"", mc -> fabricator(mc, false, false, true)))),
             new Entry("fabricator_grid", "that Fabricator on its Grid: an iron pickaxe laid out in the ghost cells, with what it makes and its Make and Clear buttons",
                     mc -> fabricator(mc, true, false, false),
                     List.of(new State("empty", "the Grid with nothing laid out: nine bare cells, nothing it makes, and the line that says how to begin",
@@ -620,7 +620,7 @@ public final class DebugScreens {
     }
 
     /**
-     * The Fabricator's numbers for what its status line says: working through the queue (the plain picture), an empty queue ({@code idle}: no job
+     * The Fabricator's numbers for what its status strip says: working through the queue (the plain picture), an empty queue ({@code idle}: no job
      * part done) or a job with no room for its output ({@code full}: waiting).
      */
     static int[][] fabricatorNumbers(boolean idle, boolean full) {
