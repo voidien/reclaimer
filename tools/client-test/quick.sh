@@ -25,7 +25,7 @@
 #   tools/client-test/quick.sh scale N         the GUI scale in the running game, 0 for auto, until it closes (gclick goes on counting by run/options.txt's scale)
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
 #   tools/client-test/quick.sh pseudo on|off|status  every line of ours 40% longer (language vr_long, tools/client-test/pseudo_locale.py): stop the game, run `pseudo on`, `start`; `off` puts English back
-#   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt
+#   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt (NAME first: a state as NAME is refused)
 #   tools/client-test/quick.sh stop            close the game
 #   tools/client-test/quick.sh crash           kill the game at once (kill -9), nothing saved: `start` on the same world loads what reached the disk
 #
@@ -377,13 +377,25 @@ hud)
         "640x480 2 the smallest GUI"
     )
     [ -n "${2:-}" ] || { echo "usage: quick.sh hud NAME [STATE] [chat]" >&2; exit 2; }
-    [ -n "$(pid)" ] || { echo "no game running: use start" >&2; exit 1; }
     # "chat" as the last word says three lines before each size's shot, so every sheet shows where the chat sits: left alone it
     # fades after 10 s, before the small sizes it crowds (i157, 2026-11-12).
     state=${3:-}
     chat=${4:-}
     if [ "$state" = chat ]; then state=; chat=chat; fi
     [ -z "$chat" ] || [ "$chat" = chat ] || { echo "usage: quick.sh hud NAME [STATE] [chat]" >&2; exit 2; }
+    # The sheet's name comes first: `hud busy` names a sheet "busy" and lights nothing, a client run that shows nothing lit
+    # (t1120e-hud-state-word). Asked before the game is, so it answers with no game running; HUD_NAME_IS_STATE_OK=1 means it.
+    if [ -z "${HUD_NAME_IS_STATE_OK:-}" ] && grep -qxF "[$2]" tools/client-test/hud_setup.txt; then
+        if [ -z "$state" ]; then
+            echo "quick.sh hud: \"$2\" is a state in hud_setup.txt; did you mean quick.sh hud SHEET $2? Give the sheet a name first (HUD_NAME_IS_STATE_OK=1 names the sheet \"$2\" anyway)" >&2
+            exit 2
+        fi
+        if ! grep -qxF "[$state]" tools/client-test/hud_setup.txt; then
+            echo "quick.sh hud: \"$2\" is a state in hud_setup.txt and \"$state\" is not; did you mean quick.sh hud $state $2? Give the sheet a name first (HUD_NAME_IS_STATE_OK=1 names the sheet \"$2\" anyway)" >&2
+            exit 2
+        fi
+    fi
+    [ -n "$(pid)" ] || { echo "no game running: use start" >&2; exit 1; }
     if [ -n "$state" ]; then
         setup=$(awk -v want="[$state]" '/^\[/ { on = ($0 == want); next } on && /^\// { print }' tools/client-test/hud_setup.txt)
         [ -n "$setup" ] || { echo "no state [$state] in tools/client-test/hud_setup.txt" >&2; exit 2; }
