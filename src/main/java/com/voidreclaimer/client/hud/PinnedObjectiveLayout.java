@@ -29,15 +29,16 @@ public final class PinnedObjectiveLayout {
     private PinnedObjectiveLayout() {}
 
     /**
-     * The top of the title, given where the dust meter ends (0 when it isn't shown) and where the stack at the top centre ends and starts
-     * on the left (0 and the screen's width when it shows nothing). It goes under that stack when the two would meet side by side.
+     * The top of the title, given where the stack at the top centre ends and starts on the left (0 and the screen's width when it shows
+     * nothing). It goes under that stack when the two would meet side by side. (It sat under the dust meter until the meter joined the
+     * body's cluster in the UI redo.)
      */
-    public static int y(int meterBottom, int centreBottom, int centreLeft) {
+    public static int y(int centreBottom, int centreLeft) {
         int clear = CLEAR_OF_TOP;
         if (centreLeft < X + WIDTH + GAP) {
             clear = Math.max(clear, centreBottom);
         }
-        return Math.max(meterBottom, clear) + GAP;
+        return clear + GAP;
     }
 
     /**

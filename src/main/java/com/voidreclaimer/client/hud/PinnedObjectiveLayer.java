@@ -23,10 +23,17 @@ public final class PinnedObjectiveLayer {
     private static final int BAR_BACK = 0x90202028;
     /** The objective's title, cut to the width, and the line with the numbers on up to two lines, worked out once a tick. */
     private static final PerTick<List<String>> LINES = new PerTick<>();
+    public static final net.minecraft.resources.ResourceLocation ID = com.voidreclaimer.VoidReclaimer.id("pinned_objective");
+    /**
+     * The objective's foot as last drawn, in GUI px, or 0 when it showed nothing: the body's cluster grows up no higher
+     * ({@link BodyClusterLayer}). The cluster is drawn first in a frame, so it reads the frame before.
+     */
+    private static int bottom;
 
     private PinnedObjectiveLayer() {}
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        bottom = 0;
         Minecraft mc = Minecraft.getInstance();
         if (!ClientConfig.PINNED_OBJECTIVE.get() || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen != null
                 || !(mc.getCameraEntity() instanceof Player player)) {
@@ -39,9 +46,9 @@ public final class PinnedObjectiveLayer {
         ObjectivesPayload.Entry objective = objectives.get(0);
         Font font = mc.font;
         int x = PinnedObjectiveLayout.X;
-        // Drawn at the HUD corners' size (HudCorners): the dust meter shares its frame, the top centre doesn't.
+        // Drawn at the HUD corners' size (HudCorners): the top centre isn't.
         HudScale scale = HudCorners.topLeftScale();
-        int y = PinnedObjectiveLayout.y(DustMeterLayer.bottom(player), scale.frameFar(TopCentreLayer.bottom()), scale.frameNear(TopCentreLayer.left()));
+        int y = PinnedObjectiveLayout.y(scale.frameFar(TopCentreLayer.bottom()), scale.frameNear(TopCentreLayer.left()));
         List<String> lines = LINES.get(objective, () -> {
             List<String> all = new ArrayList<>();
             all.add(CutLines.fit(font::width, objective.title().getString(), PinnedObjectiveLayout.WIDTH));
@@ -59,5 +66,16 @@ public final class PinnedObjectiveLayer {
             graphics.fill(x, barY, x + filled, barY + 2, Kit.CYAN);
         }
         HudKeepOut.claim("pinned_objective", graphics, 0, y, x + PinnedObjectiveLayout.WIDTH, barY + 2);
+        bottom = scale.guiFar(barY + 2);
+    }
+
+    /** The objective's foot as last drawn, in GUI px, or 0 when it showed nothing. */
+    public static int bottom() {
+        return bottom;
+    }
+
+    /** A frame it is hidden in ({@link HiddenLayers}): the body's cluster makes no room for it. */
+    static void clear() {
+        bottom = 0;
     }
 }
