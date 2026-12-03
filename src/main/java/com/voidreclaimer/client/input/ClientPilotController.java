@@ -22,7 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Client half of the Helm. While the player sits in a {@link HelmSeat}, the movement keys become the six pilot axes
  * (W/S surge, A/D sway, Space/Shift heave, Q/E roll, arrows pitch and yaw) and are cleared from vanilla's input so the
  * rider does not try to walk off; changes are sent to the server, where the Helm commands the thrusters. Shift is always
- * heave-down here: the pilot gets up with the Leave Seat key (docs/design/ui.md, "Keys").
+ * heave-down here: the pilot gets up with the Leave Seat key (docs/design/ui.md, "Keys"). Only as the modifier of a Shift+key binding,
+ * such as the Ore Prospector's Shift+K, does it not heave, by flight's rule ({@link ShiftThrust}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientPilotController {
@@ -40,13 +41,17 @@ public final class ClientPilotController {
     private static int leaving;
     /** Whether the player sat at a Helm last tick, to tell them how to get up when they sit down. */
     private static boolean wasPiloting;
+    /** Whether Shift heaves down or is a Shift+key binding's modifier (the Ore Prospector's Shift+K), stepped each tick at the Helm. */
+    private static ShiftThrust shiftHeave = ShiftThrust.IDLE;
 
     static {
         // i102, 2026-11-12: a new world's server has heard no pilot input and sent no readout. Without this, input equal to the last
         // sent in the old world was not sent in the new one.
         com.voidreclaimer.client.ClientResets.register("pilot input and readout",
-                () -> (last.equals(PilotInput.NONE) ? 0 : 1) + (readout == com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY ? 0 : 1) + (wasPiloting ? 1 : 0), () -> {
+                () -> (last.equals(PilotInput.NONE) ? 0 : 1) + (readout == com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY ? 0 : 1) + (wasPiloting ? 1 : 0)
+                        + (shiftHeave.equals(ShiftThrust.IDLE) ? 0 : 1), () -> {
                     last = PilotInput.NONE;
+                    shiftHeave = ShiftThrust.IDLE;
                     haveMouse = false;
                     readout = com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY;
                     leaving = 0;
@@ -186,6 +191,7 @@ public final class ClientPilotController {
         if (!isPiloting(player)) {
             haveMouse = false;
             leaving = 0;
+            shiftHeave = ShiftThrust.IDLE;
             while (ModKeyMappings.LEAVE_SEAT.consumeClick()) {
                 // a press left over from a seat lost some other way (its ship gone) must not get the player up at the next one
             }
@@ -195,8 +201,8 @@ public final class ClientPilotController {
         }
         Input input = event.getInput();
         Minecraft mc = Minecraft.getInstance();
-        PilotInput now = PilotInput.of(input.up, input.down, input.right, input.left, input.jumping, input.shiftKeyDown,
-                ModKeyMappings.ROLL_RIGHT.isDown(), ModKeyMappings.ROLL_LEFT.isDown(),
+        shiftHeave = shiftHeave.next(input.shiftKeyDown, input.shiftKeyDown && ClientFlightController.shiftKeyBindingDown());
+        PilotInput now = axes(input, shiftHeave, ModKeyMappings.ROLL_RIGHT.isDown(), ModKeyMappings.ROLL_LEFT.isDown(),
                 ModKeyMappings.PITCH_UP.isDown(), ModKeyMappings.PITCH_DOWN.isDown(),
                 ModKeyMappings.YAW_LEFT.isDown(), ModKeyMappings.YAW_RIGHT.isDown());
         send(player, now);
@@ -219,6 +225,16 @@ public final class ClientPilotController {
         if (mc.options.keySprint.isDown()) {
             mc.options.keySprint.setDown(false);
         }
+    }
+
+    /**
+     * The six axes from this tick's keys. Shift heaves down only as {@code shift} says, never as the modifier of a Shift+key binding such as
+     * the Ore Prospector's Shift+K (helm-shift-heave): the rule flight's thrust down follows ({@link ShiftThrust}).
+     */
+    static PilotInput axes(Input input, ShiftThrust shift, boolean rollRight, boolean rollLeft, boolean noseUp, boolean noseDown,
+                           boolean yawLeft, boolean yawRight) {
+        return PilotInput.of(input.up, input.down, input.right, input.left, input.jumping, shift.down(),
+                rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight);
     }
 
     private static void send(LocalPlayer player, PilotInput input) {
