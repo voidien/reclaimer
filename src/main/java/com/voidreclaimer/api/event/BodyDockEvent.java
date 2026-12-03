@@ -49,7 +49,9 @@ public abstract class BodyDockEvent extends Event {
      * {@link #getPlayer}'s docked body is about to leave its frame {@link #getFrame}. Cancel it and nothing changes, unless it is the escape
      * pod's ({@link #isEscape}): the two died, and the docked body is about to get out alive and be thrown clear while the frame is left a
      * wreck. That one can't be cancelled: {@link #setCanceled} does nothing, so every listener hears it. To stop an escape, call off the death
-     * itself ({@code LivingDeathEvent}, at the highest priority).
+     * itself: cancel {@code LivingDeathEvent} at {@code EventPriority.HIGHEST}, and keep the player alive (set its health above 0). The mod's
+     * own death listeners are at HIGH, so they then never hear of it: no escape, no {@link Undock}, no {@link Undocked} and no wreck; the
+     * body stays docked. At HIGH or below an addon's listener comes after ours.
      */
     public static final class Undock extends BodyDockEvent implements ICancellableEvent {
         private final boolean escape;
