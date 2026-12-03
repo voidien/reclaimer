@@ -2625,6 +2625,7 @@
   "screen.void_reclaimer.respawn.title": "Restore at:",
   "screen.void_reclaimer.respawn.wreck_line": "Your body's wreck holds %s stacks; this Drone carries %s",
   "screen.void_reclaimer.respawn.wreck_line_one": "Your body's wreck holds %s stack; this Drone carries %s",
+  "screen.void_reclaimer.slot.ghost": "What this slot takes",
   "screen.void_reclaimer.station_anchor.free": "no upkeep",
   "screen.void_reclaimer.station_anchor.hold_off": "Hold: off",
   "screen.void_reclaimer.station_anchor.hold_on": "Hold: on",
