@@ -13,6 +13,8 @@ public final class VanillaKitLayout {
     public static final int MARGIN = 0;
     /** A well's size: a slot's 16 px item and 1 px round it, as {@link Kit#slot} draws it. */
     public static final int WELL = 18;
+    /** Vanilla's label grey ({@code AbstractContainerScreen.renderLabels}'s 4210752), drawn on its light grey art. */
+    public static final int VANILLA_LABEL = 0x404040;
 
     private VanillaKitLayout() {}
 
@@ -60,5 +62,18 @@ public final class VanillaKitLayout {
             wells.add(new Rect(x, y, WELL, WELL));
         }
         return wells;
+    }
+
+    /**
+     * A label's colour on a kitted screen (row n1203i-da-vkit-labels): vanilla's grey ({@link #VANILLA_LABEL}, with no alpha or full alpha)
+     * becomes {@link Kit#TEXT}, and any other colour is kept when it reads on {@link Kit#HUD_GROUND} at {@link Contrast#READABLE}, else lifted
+     * toward {@link Kit#TEXT} until it does ({@link Contrast#readable}), so a mod subclass's own dark label reads too. The shadow is the
+     * caller's, as vanilla draws it.
+     */
+    public static int labelColour(int colour) {
+        if (colour == VANILLA_LABEL || colour == (0xFF000000 | VANILLA_LABEL)) {
+            return Kit.TEXT;
+        }
+        return Contrast.readable(colour, Kit.HUD_GROUND);
     }
 }

@@ -27,6 +27,12 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 public final class VanillaKit {
     /** The screen whose background the kit drew this frame, or null; cleared at the start of each container screen's render. */
     private static Screen drawnBy;
+    /**
+     * True only while a kitted screen draws its labels ({@code renderLabels}, wrapped in {@code AbstractContainerScreenKitMixin}), so the
+     * label funnel ({@code GuiGraphicsLabelKitMixin}) lifts their colour through {@link VanillaKitLayout#labelColour}; at any other time
+     * every {@code drawString} pays one static boolean test.
+     */
+    private static boolean lightLabels;
 
     private VanillaKit() {}
 
@@ -38,6 +44,16 @@ public final class VanillaKit {
     /** Whether the kit drew this screen's background this frame, so its other background blits draw nothing. */
     public static boolean drawnBy(Screen screen) {
         return screen != null && drawnBy == screen;
+    }
+
+    /** Whether the label funnel is on: a kitted screen is drawing its labels. */
+    public static boolean lightLabels() {
+        return lightLabels;
+    }
+
+    /** Turns the label funnel on round a kitted screen's {@code renderLabels}, and off again after it, thrown or not. */
+    public static void lightLabels(boolean on) {
+        lightLabels = on;
     }
 
     /** Forgets the screen drawn: at the start of every container screen's render, and as a screen closes. */
