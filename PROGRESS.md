@@ -14033,6 +14033,11 @@ From row(s): n1202k-ui-art-kit (a new thin "kit 3": a 1 px andesite rim, brass c
 - **Tests:** none: docs only.
 - **Placeholder art:** none.
 
+## The body's inventory with locked slots, looked at (2026-12-03)
+- **What changed:** nothing in the code; a client look after `ui-inventory-panes` landed. Its own look had a body with no locked slot.
+- **Client look:** in the test client at GUI scale 3, a survival player with `/void_reclaimer body preset @s drone` (`/vrphoto screen body_inventory`): "PACK 2/27" over the slots, the third main row veiled as locked and in neither number, so the header counts what really fits. (A complete Mech opens all 36, and a creative player has nothing locked.) The test player was put back as it was (`body preset @s mech full`, creative).
+- **Placeholder art:** none.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
