@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -12,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.CrafterMenu;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -35,6 +37,9 @@ public final class VanillaScreens {
     static final int[] CRAFTER_DISABLED = {1, 5};
     /** The crafter's data slot that says it is powered ({@code CrafterMenu}: nine slot flags, then this). */
     static final int CRAFTER_POWERED_DATA = 9;
+    /** The made-up crafting table's grid slots (the menu's 1 to 9, row by row) that hold cobblestone, and those that hold a stick: a stone pickaxe. */
+    static final int[] CRAFTING_STONE = {1, 2, 3};
+    static final int[] CRAFTING_STICKS = {5, 8};
     /** The made-up crafter's grid: iron ingots laid out as a bucket, clear of the disabled slots. */
     static final int[] CRAFTER_FILLED = {0, 2, 4};
 
@@ -47,6 +52,8 @@ public final class VanillaScreens {
             new DebugScreens.Entry("vanilla_shulker", "vanilla's shulker box screen, its 27 slots mostly full", VanillaScreens::shulker),
             new DebugScreens.Entry("vanilla_dispenser", "vanilla's dispenser screen, its 3 by 3 grid mostly full (a dropper's is the same)", VanillaScreens::dispenser),
             new DebugScreens.Entry("vanilla_hopper", "vanilla's hopper screen, three of its five slots full", VanillaScreens::hopper),
+            new DebugScreens.Entry("vanilla_crafting", "vanilla's crafting table screen: a stone pickaxe laid out on its grid and in its result",
+                    VanillaScreens::crafting),
             new DebugScreens.Entry("vanilla_crafter", "vanilla's crafter screen, unpowered: a bucket laid out, two slots disabled and the bucket in its result",
                     mc -> crafter(mc, false),
                     List.of(new DebugScreens.State("powered", "the same crafter powered: the redstone arrow lit", mc -> crafter(mc, true)))));
@@ -95,6 +102,24 @@ public final class VanillaScreens {
     private static Screen hopper(Minecraft mc) {
         HopperMenu menu = new HopperMenu(DebugScreens.FAKE_ID, mc.player.getInventory(), stock(5, 3));
         return new HopperScreen(menu, mc.player.getInventory(), Component.translatable("container.hopper"));
+    }
+
+    /**
+     * The crafting table's client menu with a stone pickaxe laid out and in its result: a client's menu never works its recipe out itself
+     * (its level access is none), so the result is set as the server's sync would set it. The screen's recipe book makes this stub the
+     * player's open menu, as vanilla's does; closing the screen puts the player's own inventory menu back, as for every twin.
+     */
+    private static Screen crafting(Minecraft mc) {
+        CraftingMenu menu = new CraftingMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        for (int slot : CRAFTING_STONE) {
+            menu.getSlot(slot).set(new ItemStack(Items.COBBLESTONE));
+        }
+        for (int slot : CRAFTING_STICKS) {
+            menu.getSlot(slot).set(new ItemStack(Items.STICK));
+        }
+        // The result slot comes first (CraftingMenu: the result, the grid, then the player's 36).
+        menu.getSlot(0).set(new ItemStack(Items.STONE_PICKAXE));
+        return new CraftingScreen(menu, mc.player.getInventory(), Component.translatable("container.crafting"));
     }
 
     /**

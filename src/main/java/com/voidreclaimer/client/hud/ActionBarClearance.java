@@ -5,6 +5,7 @@ import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.mixin.GuiOverlayAccessor;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
@@ -18,6 +19,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
@@ -32,6 +34,27 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ActionBarClearance {
     private ActionBarClearance() {}
+
+    /**
+     * The line as drawn this frame, its backdrop included, or null while none shows: the hint card, drawn later in the frame, keeps off it
+     * ({@link HintCardLayout#place}). Cleared as each frame's HUD starts, so a frame the layer is hidden or another mod draws the line
+     * leaves none.
+     */
+    @Nullable
+    private static HintCardLayout.Line drawn;
+
+    @SubscribeEvent
+    static void onFrame(RenderGuiEvent.Pre event) {
+        long started = FrameCost.start();
+        drawn = null;
+        FrameCost.end(FrameCost.ACTION_BAR_HUD_START, started);
+    }
+
+    /** The action bar line as drawn this frame, or null while none shows. */
+    @Nullable
+    public static HintCardLayout.Line drawn() {
+        return drawn;
+    }
 
     /** Low priority, so a mod that hides or draws the action bar itself goes first. */
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -50,6 +73,11 @@ public final class ActionBarClearance {
         GuiOverlayAccessor bar = (GuiOverlayAccessor) gui;
         Component message = bar.void_reclaimer$overlayMessage();
         if (message == null || bar.void_reclaimer$overlayTime() <= 0) {
+            return;
+        }
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if (alpha(bar, partialTick) <= 8) {
+            // Faded out: vanilla draws nothing, and nor would we.
             return;
         }
         GuiGraphics graphics = event.getGuiGraphics();
@@ -81,21 +109,47 @@ public final class ActionBarClearance {
             // what stands beside it at that height (a tall stack right of the hotbar) or else the screen's edges, rows going up.
             int room = room(width, clearLeft, clearRight);
             if (room <= 0) {
+                drawn = rows(width / 2, centreY - HudSlots.ACTION_BAR_TEXT_UP, font.width(message));
                 return;
             }
             event.setCanceled(true);
-            draw(graphics, font, message, room, HudSlots.ACTION_BAR_ROWS, width / 2, lastY, bar, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            draw(graphics, font, message, room, HudSlots.ACTION_BAR_ROWS, width / 2, lastY, bar, partialTick);
             return;
         }
         int room = room(width, clearLeft, clearRight);
         if (font.width(message) <= room || room <= 0) {
+            // Left to vanilla, one row where it centres it.
+            drawn = rows(width / 2, lastY, font.width(message));
             return;
         }
         event.setCanceled(true);
         // The wrapped rows rise no higher than the docking block's bottom while it shows under the crosshair.
         int ceiling = docking ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
         int most = HudSlots.actionBarRows(centreY, ceiling);
-        draw(graphics, font, message, room, most, width / 2, lastY, bar, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        draw(graphics, font, message, room, most, width / 2, lastY, bar, partialTick);
+    }
+
+    /** The line's alpha as vanilla works it out from its time left: nothing is drawn at 8 or under. */
+    private static int alpha(GuiOverlayAccessor bar, float partialTick) {
+        float time = bar.void_reclaimer$overlayTime() - partialTick;
+        return Math.min(255, (int) (time * 255.0F / 20.0F));
+    }
+
+    /**
+     * The box of rows {@code rowWidths} wide, top to bottom, each centred on {@code centreX}, the last row's text at {@code lastY}, their
+     * backdrops included, as {@link #draw} and vanilla lay them out.
+     */
+    static HintCardLayout.Line rows(int centreX, int lastY, int... rowWidths) {
+        int pad = HudSlots.ACTION_BAR_PAD;
+        int left = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE;
+        for (int rowWidth : rowWidths) {
+            int x = centreX - rowWidth / 2;
+            left = Math.min(left, x - pad);
+            right = Math.max(right, x + rowWidth + pad);
+        }
+        int top = lastY - (rowWidths.length - 1) * HudSlots.ACTION_BAR_PITCH - pad;
+        return new HintCardLayout.Line(left, top, right, lastY + TEXT + pad);
     }
 
     /**
@@ -134,15 +188,17 @@ public final class ActionBarClearance {
     private static void draw(GuiGraphics graphics, Font font, Component message, int room, int most, int centreX, int lastY, GuiOverlayAccessor bar,
             float partialTick) {
         float time = bar.void_reclaimer$overlayTime() - partialTick;
-        int alpha = Math.min(255, (int) (time * 255.0F / 20.0F));
-        if (alpha <= 8) {
-            return;
-        }
+        int alpha = alpha(bar, partialTick);
         int colour = bar.void_reclaimer$overlayAnimated() ? Mth.hsvToArgb(time / 50.0F, 0.7F, 0.6F, alpha) : FastColor.ARGB32.color(alpha, -1);
         List<FormattedCharSequence> rows = font.split(message, room);
         if (!HudPiece.wraps(rows.size(), most)) {
             rows = List.of(HudPiece.cut(font, message, room));
         }
+        int[] widths = new int[rows.size()];
+        for (int i = 0; i < widths.length; i++) {
+            widths[i] = font.width(rows.get(i));
+        }
+        drawn = rows(centreX, lastY, widths);
         int backdrop = Minecraft.getInstance().options.getBackgroundColor(0.0F);
         for (int i = 0; i < rows.size(); i++) {
             FormattedCharSequence row = rows.get(i);
