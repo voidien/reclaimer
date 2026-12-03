@@ -94,7 +94,8 @@
     "GuiGraphicsLabelKitMixin",
     "ShulkerBoxScreenKitMixin",
     "DispenserScreenKitMixin",
-    "HopperScreenKitMixin"
+    "HopperScreenKitMixin",
+    "CraftingScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1
