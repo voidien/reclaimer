@@ -12,7 +12,8 @@
 # of memory (docs/machine.md), and belongs in tools/heavy.sh.
 #   1. ./gradlew with only these tasks: compileJava, compileTestJava, classes, testClasses, fastTest (and --rerun only when fastTest is
 #      the one task).
-#   2. tools/fault.py (or python3 tools/fault.py) when every fault is a "unit" or "tool" one: `fault.py --lane` reads the command line
+#   2. tools/fault.py (or python3 tools/fault.py) when every fault is a "unit" or "tool" one and no unit filter may match a class
+#      fastTest leaves out: `fault.py --lane` reads the command line
 #      as a run would and says so, and each tool target's command must be a tool test of the list below. The run gets
 #      VR_LIGHT_LANE=1, so its unit faults run on fastTest, which boots no game.
 #   3. One tool test from the list below: python3 tools/test_NAME.py, tools/test_NAME.py, tools/test_NAME.sh or bash tools/test_NAME.sh.

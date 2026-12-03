@@ -56,11 +56,12 @@ messages differ only near their end can be told apart (n1201d-fault-full-line); 
 order. It changes only what is printed, not a verdict.
 
 `--lane` as the first argument runs nothing: it reads the rest as a run would (the flags, the faults, each target) and prints `light` when
-every fault is a "unit" or "tool" one, else `heavy` ("main", "aero", "restart" and "datagen" start a game), then a line `tool CMD...` for
+every fault is a "unit" or "tool" one, else `heavy` ("main", "aero", "restart" and "datagen" start a game, and a unit filter that may
+match a class on fastTest's exclude list in build.gradle would leave that class unrun in the light lane), then a line `tool CMD...` for
 each tool target, so tools/light.sh can check each command against its own list of tool tests (n1201c-heavy-light-lane). Under
 tools/light.sh (it sets VR_LIGHT_LANE=1) a "unit" fault runs on `./gradlew fastTest`, not `test`: `test` boots the game with its mods
-(junit-fml), which is what the light lane must never do; a test that fastTest leaves out (its exclude list in build.gradle) then runs no
-test, and the fault says so and proves nothing: run it under tools/heavy.sh.
+(junit-fml), which is what the light lane must never do. A light run that writes no results proves nothing and shows its last lines,
+and a light unit fault NOT caught says that fastTest's excluded classes did not run.
 """
 import filecmp
 import fnmatch
