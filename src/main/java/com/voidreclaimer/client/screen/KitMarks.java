@@ -4,8 +4,12 @@ import com.voidreclaimer.client.screen.VanillaKitLayout.Rect;
 import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.CrafterMenu;
+import net.minecraft.world.inventory.CrafterSlot;
+import net.minecraft.world.inventory.NonInteractiveResultSlot;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 
@@ -45,24 +49,80 @@ public final class KitMarks {
      */
     public static void crafting(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
         long started = FrameCost.start();
-        int width = screen.getXSize();
-        int height = screen.getYSize();
-        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), width, height));
-        for (Slot slot : screen.getMenu().slots) {
-            if (!(slot instanceof ResultSlot) || !slot.isActive()) {
-                continue;
-            }
-            Rect well = VanillaMarkShapes.resultWell(slot.x, slot.y);
-            if (VanillaMarkShapes.within(well, new Rect(0, 0, width, height))) {
-                drawResultWell(graphics, x + well.x(), y + well.y());
-                wells.add(well);
-            }
-        }
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        drawResultWells(graphics, screen, x, y, slot -> slot instanceof ResultSlot, wells);
         Rect arrow = VanillaMarkShapes.CRAFTING_ARROW;
         if (VanillaMarkShapes.clear(arrow, wells)) {
             drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
         }
         FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The crafter's slots as its wells read them: a {@link CrafterSlot} its menu has disabled is not shown
+     * ({@link VanillaMarkShapes#switchedOff}), so it is bare panel and {@link #slotOff} draws its cross there (row
+     * n1203i-da-vkit-crafter-marks). Every slot as {@link VanillaKit#spots} gives it on any other menu.
+     */
+    public static List<VanillaKitLayout.SlotSpot> crafterSpots(AbstractContainerScreen<?> screen) {
+        List<VanillaKitLayout.SlotSpot> spots = VanillaKit.spots(screen);
+        if (!(screen.getMenu() instanceof CrafterMenu menu)) {
+            return spots;
+        }
+        List<Slot> slots = menu.slots;
+        return VanillaMarkShapes.switchedOff(spots, index -> slots.get(index) instanceof CrafterSlot && menu.isSlotDisabled(index));
+    }
+
+    /**
+     * The crafter's screen in kit 3, the image's top left at x, y on screen: the panel and wells ({@link VanillaKit#draw}, with its disabled
+     * slots bare, {@link #crafterSpots}), then a result well at every shown {@link NonInteractiveResultSlot} inside the image (the crafter's
+     * result, 129, 30). Its redstone mark and its disabled slots' crosses are drawn where vanilla draws them ({@link #signal},
+     * {@link #slotOff}).
+     */
+    public static void crafter(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize(), crafterSpots(screen));
+        long started = FrameCost.start();
+        drawResultWells(graphics, screen, x, y, slot -> slot instanceof NonInteractiveResultSlot, new ArrayList<>());
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A disabled slot's mark at its item's top left, slotX, slotY in the pose's coordinates (vanilla's slot drawing, where the image's top
+     * left is 0, 0): a thin {@link Kit#DIM} cross on the bare panel ({@link VanillaMarkShapes#slotOff}).
+     */
+    public static void slotOff(GuiGraphics graphics, int slotX, int slotY) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.slotOff(slotX, slotY), Kit.DIM);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The crafter's redstone mark in the 16 px box at x, y on screen ({@link VanillaMarkShapes#CRAFTER_SIGNAL} from the image's top left): a
+     * solid {@link Kit#OK} pip while the crafter is powered, a {@link Kit#DIM} outline of it while it is not.
+     */
+    public static void signal(GuiGraphics graphics, int x, int y, boolean powered) {
+        long started = FrameCost.start();
+        if (powered) {
+            fills(graphics, VanillaMarkShapes.signalPip(x, y), Kit.OK);
+        } else {
+            fills(graphics, VanillaMarkShapes.signalRing(x, y), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /** A result well at every shown slot {@code result} picks whose well lies inside the image, each well added to {@code wells}. */
+    private static void drawResultWells(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y, Predicate<Slot> result,
+            List<Rect> wells) {
+        Rect image = new Rect(0, 0, screen.getXSize(), screen.getYSize());
+        for (Slot slot : screen.getMenu().slots) {
+            if (!result.test(slot) || !slot.isActive()) {
+                continue;
+            }
+            Rect well = VanillaMarkShapes.resultWell(slot.x, slot.y);
+            if (VanillaMarkShapes.within(well, image)) {
+                drawResultWell(graphics, x + well.x(), y + well.y());
+                wells.add(well);
+            }
+        }
     }
 
     // The untimed draws, so a timed caller is not counted twice under the one row.

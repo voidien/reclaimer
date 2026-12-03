@@ -128,4 +128,86 @@ class VanillaMarkShapesTest {
         assertEquals(new Rect(tipX, 7, 1, 1), tip, "the head should narrow to one pixel on the middle row at its right");
         assertTrue(filled.contains(14 * 1000) && filled.contains(14 * 1000 + 14), "the head's back should span the box's whole height");
     }
+
+    /** {@code CrafterScreen}'s image, the same size as the crafting table's. */
+    private static final Rect CRAFTER_IMAGE = new Rect(0, 0, 176, 166);
+    /** {@code CrafterMenu}'s result slot item ({@code NonInteractiveResultSlot} at 134, 35), last in its menu. */
+    private static final int CRAFTER_RESULT_X = 134;
+    private static final int CRAFTER_RESULT_Y = 35;
+    /** The crafter's disabled slots in these tests, by menu index, as the {@code vanilla_crafter} twin disables them. */
+    private static final Set<Integer> CRAFTER_OFF = Set.of(1, 5);
+
+    /** {@code CrafterMenu}'s slots as vanilla places them: the 3 x 3 grid at 26 + col x 18, 17 + row x 18, the player's 36, the result. */
+    private static List<SlotSpot> crafterSlots() {
+        List<SlotSpot> slots = new ArrayList<>();
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) {
+                slots.add(new SlotSpot(26 + col * 18, 17 + row * 18, true, false, false, false));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, true));
+        }
+        slots.add(new SlotSpot(CRAFTER_RESULT_X, CRAFTER_RESULT_Y, true, false, false, true));
+        return slots;
+    }
+
+    @Test
+    void aDisabledCrafterSlotIsBarePanelUnderItsCross() {
+        List<SlotSpot> slots = crafterSlots();
+        List<SlotSpot> shown = VanillaMarkShapes.switchedOff(slots, CRAFTER_OFF::contains);
+        assertEquals(slots.size(), shown.size(), "switching slots off keeps the list's size and order");
+        List<Rect> wells = VanillaKitLayout.wells(shown, CRAFTER_IMAGE.width(), CRAFTER_IMAGE.height());
+        assertEquals(46 - CRAFTER_OFF.size(), wells.size(), "the crafter shows a well at every slot but its two disabled ones");
+        for (int index = 0; index < slots.size(); index++) {
+            SlotSpot slot = slots.get(index);
+            Rect own = new Rect(slot.x() - 1, slot.y() - 1, VanillaKitLayout.WELL, VanillaKitLayout.WELL);
+            assertEquals(!CRAFTER_OFF.contains(index), wells.contains(own),
+                    "slot " + index + (CRAFTER_OFF.contains(index) ? " is disabled and should be bare panel" : " should keep its well"));
+        }
+        for (int index = 0; index < 9; index++) {
+            SlotSpot slot = slots.get(index);
+            Rect item = new Rect(slot.x(), slot.y(), VanillaMarkShapes.ITEM, VanillaMarkShapes.ITEM);
+            Rect inset = new Rect(slot.x() + 1, slot.y() + 1, VanillaMarkShapes.ITEM - 2, VanillaMarkShapes.ITEM - 2);
+            List<Rect> cross = VanillaMarkShapes.slotOff(slot.x(), slot.y());
+            Set<Integer> filled = pixels(cross);
+            assertEquals(20, filled.size(), "the cross is two 10 px diagonals that share no pixel");
+            for (Rect part : cross) {
+                assertTrue(VanillaMarkShapes.within(part, inset), "slot " + index + "'s cross should keep inside its 16 px well area, clear of its edge: " + part);
+                assertTrue(VanillaMarkShapes.within(part, item), "slot " + index + "'s cross should lie inside its 16 px item: " + part);
+            }
+            int left = slot.x() + VanillaMarkShapes.CROSS_INSET;
+            int top = slot.y() + VanillaMarkShapes.CROSS_INSET;
+            assertTrue(filled.contains(left * 1000 + top) && filled.contains((left + 9) * 1000 + top + 9)
+                    && filled.contains((left + 9) * 1000 + top) && filled.contains(left * 1000 + top + 9),
+                    "the cross should reach all four corners of its 10 px box, so it reads as an X");
+        }
+    }
+
+    @Test
+    void theCraftersSignalPipKeepsToVanillasSpotOffEveryWell() {
+        Rect signal = VanillaMarkShapes.CRAFTER_SIGNAL;
+        assertEquals(new Rect(97, 35, 16, 16), signal, "vanilla's redstone mark: the screen's middle plus 9, less 48, is 97, 35 of the image");
+        assertTrue(VanillaMarkShapes.within(signal, CRAFTER_IMAGE), "the signal's box should lie inside the crafter's image");
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(crafterSlots(), CRAFTER_IMAGE.width(), CRAFTER_IMAGE.height()));
+        Rect result = VanillaMarkShapes.resultWell(CRAFTER_RESULT_X, CRAFTER_RESULT_Y);
+        assertEquals(new Rect(129, 30, 26, 26), result, "the crafter's result well stands where vanilla's result frame does");
+        assertTrue(VanillaMarkShapes.within(result, CRAFTER_IMAGE), "the result well should lie inside the image");
+        wells.add(result);
+        assertTrue(VanillaMarkShapes.clear(signal, wells), "the signal's box should overlap no slot's well and not the result well");
+        Set<Integer> pip = pixels(VanillaMarkShapes.signalPip(signal.x(), signal.y()));
+        Set<Integer> ring = pixels(VanillaMarkShapes.signalRing(signal.x(), signal.y()));
+        for (Rect part : VanillaMarkShapes.signalPip(signal.x(), signal.y())) {
+            assertTrue(VanillaMarkShapes.within(part, signal), "the pip should keep to its 16 px box: " + part);
+        }
+        assertEquals(VanillaMarkShapes.PIP * VanillaMarkShapes.PIP - 4, pip.size(), "the pip is a 10 px square less its four corner pixels");
+        assertTrue(pip.containsAll(ring), "the unpowered outline should be the pip's own edge, inside its shape");
+        assertEquals(4 * (VanillaMarkShapes.PIP - 2), ring.size(), "the outline is 1 px all round, its cut corners open");
+        assertFalse(ring.contains((signal.x() + 8) * 1000 + signal.y() + 8), "the outline should leave the pip's middle open, so off reads apart from on");
+    }
 }
