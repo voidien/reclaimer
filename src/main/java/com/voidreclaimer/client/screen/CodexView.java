@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.voidreclaimer.api.codex.CodexEntry;
+import com.voidreclaimer.client.input.KeyClashes;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.codex.Codex;
 import com.voidreclaimer.replicator.ReplicatorData;
@@ -21,6 +22,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -104,6 +107,8 @@ final class CodexView {
     /** The key mapping being changed on Controls, waiting for a key (the owner's answer of 2026-11-07); null for none. */
     @Nullable
     private KeyMapping editing;
+    /** Which keys fire together, by name, as of the last frame Controls was drawn ({@link KeyClashes}). */
+    private Map<String, List<String>> clashes = Map.of();
     /** What the keys pressed while {@link #editing} waits make of it: the modifier held so far. */
     private final KeyCapture capture = new KeyCapture();
 
@@ -348,6 +353,7 @@ final class CodexView {
 
     private void renderControls(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
         List<Line> lines = controlLines(data);
+        clashes = clashes();
         int rows = controlRows();
         controlsScroll = Mth.clamp(controlsScroll, 0, Math.max(0, lines.size() - rows));
         int width = right - left - 12 - Kit.SCROLL_BAR - 2;
@@ -363,8 +369,46 @@ final class CodexView {
         drawLines(graphics, lines, controlsScroll, rows, left + 6, top + 4, width, KEY_ROW);
         Kit.scrollBar(graphics, right - 2 - Kit.SCROLL_BAR, controlsBar(lines.size()), controlsScroll, dragging == Bar.CONTROLS);
         if (overKey && editing == null) {
-            graphics.renderTooltip(font, font.split(Component.translatable("replicator.void_reclaimer.codex.change_key_hint"), 180), mouseX, mouseY);
+            graphics.renderComponentTooltip(font, keyTooltip(lines.get(over).mapping()), mouseX, mouseY);
         }
+    }
+
+    /**
+     * A key row's tooltip: how to change it; where it acts, when only at a Helm or only away from one; what else one press of it fires;
+     * and how to put it back, when it is not on its default.
+     */
+    private List<Component> keyTooltip(KeyMapping mapping) {
+        List<Component> lines = new ArrayList<>();
+        for (FormattedText line : font.getSplitter().splitLines(Component.translatable("replicator.void_reclaimer.codex.change_key_hint"), 180, Style.EMPTY)) {
+            lines.add(Component.literal(line.getString()));
+        }
+        String where = KeyClashes.where(mapping.getKeyConflictContext());
+        if (!where.isEmpty()) {
+            // Each key in full, so TranslationKeysTest sees it.
+            lines.add(Component.translatable(where.equals("helm") ? "replicator.void_reclaimer.codex.where.helm.hint"
+                    : "replicator.void_reclaimer.codex.where.body.hint").withColor(Kit.ACCENT));
+        }
+        List<String> others = clashes.getOrDefault(mapping.getName(), List.of());
+        if (!others.isEmpty()) {
+            Component names = Component.literal(String.join(", ", others.stream().map(name -> Component.translatable(name).getString()).toList()));
+            lines.add(Component.translatable("replicator.void_reclaimer.codex.clash", names).withColor(Kit.CAUTION));
+        }
+        if (!mapping.isDefault()) {
+            lines.add(Component.translatable("replicator.void_reclaimer.codex.reset_hint", mapping.getDefaultKeyModifier()
+                    .getCombinedName(mapping.getDefaultKey(), () -> mapping.getDefaultKey().getDisplayName())).withColor(Kit.DIM));
+        }
+        return lines;
+    }
+
+    /** Every key bound now, from vanilla's list of them, and which fire together ({@link KeyClashes}). */
+    private static Map<String, List<String>> clashes() {
+        List<KeyClashes.Bound> bound = new ArrayList<>();
+        for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
+            boolean vetted = ModKeyMappings.CATEGORY.equals(mapping.getCategory()) || KeyClashes.VANILLA_CATEGORIES.contains(mapping.getCategory());
+            bound.add(new KeyClashes.Bound(mapping.getName(), mapping.getKeyConflictContext(), mapping.getKeyModifier(),
+                    mapping.isUnbound() ? null : mapping.getKey(), mapping.isDefault(), vetted));
+        }
+        return KeyClashes.of(bound);
     }
 
     /**
@@ -491,8 +535,18 @@ final class CodexView {
                         ? Component.translatable("replicator.void_reclaimer.codex.press_key").withColor(Kit.ACCENT) : line.key();
                 String key = cut(shownKey.getString(), width / 2);
                 int keyWidth = font.width(key);
-                graphics.drawString(font, cut(line.label().getString(), width - keyWidth - 6), x + 4, lineY + 1, Kit.DIM, false);
-                graphics.drawString(font, Component.literal(key).withStyle(shownKey.getStyle()), x + width - keyWidth, lineY + 1, Kit.TEXT, false);
+                // Where it acts, as a short tag left of the key: Q rolls the ship at a Helm and the body away from it.
+                String where = line.mapping() == null ? "" : KeyClashes.where(line.mapping().getKeyConflictContext());
+                Component tag = where.isEmpty() ? null : Component.translatable(where.equals("helm") ? "replicator.void_reclaimer.codex.where.helm"
+                        : "replicator.void_reclaimer.codex.where.body");
+                int tagWidth = tag == null ? 0 : font.width(tag) + 4;
+                graphics.drawString(font, cut(line.label().getString(), width - keyWidth - tagWidth - 6), x + 4, lineY + 1, Kit.DIM, false);
+                if (tag != null) {
+                    graphics.drawString(font, tag, x + width - keyWidth - tagWidth, lineY + 1, Kit.CYAN, false);
+                }
+                boolean clashing = line.mapping() != null && line.mapping() != editing && clashes.containsKey(line.mapping().getName());
+                Component keyText = clashing ? Component.literal(key).withColor(Kit.CAUTION) : Component.literal(key).withStyle(shownKey.getStyle());
+                graphics.drawString(font, keyText, x + width - keyWidth, lineY + 1, Kit.TEXT, false);
             }
         }
     }
@@ -606,6 +660,12 @@ final class CodexView {
             int row = mouseX >= left && mouseX < right - 2 - Kit.SCROLL_BAR
                     ? rowAt(top + 4, controlsScroll, Math.min(controlRows(), lines.size() - controlsScroll), mouseY) : -1;
             KeyMapping mapping = row >= 0 ? lines.get(row).mapping() : null;
+            if (mapping != null && button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                // A right-click puts the key back on its default, as vanilla's Reset does.
+                bind(mapping, mapping.getDefaultKeyModifier(), mapping.getDefaultKey());
+                editing = null;
+                return true;
+            }
             editing = mapping;
             capture.reset();
             return mapping != null;
