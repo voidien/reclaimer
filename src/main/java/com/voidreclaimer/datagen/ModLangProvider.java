@@ -1340,6 +1340,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.codex.other_keys", "Other keys");
         add("replicator.void_reclaimer.codex.press_key", "> Press a key <");
         add("replicator.void_reclaimer.codex.change_key_hint", "Click to change this key, then press the new one, with a modifier key held if you like, or click a mouse button. Esc keeps the old one.");
+        add("replicator.void_reclaimer.codex.where.helm", "Helm");
+        add("replicator.void_reclaimer.codex.where.body", "Body");
+        add("replicator.void_reclaimer.codex.where.helm.hint", "Acts only while you sit at a Helm.");
+        add("replicator.void_reclaimer.codex.where.body.hint", "Acts only away from a Helm, so it can share a key with one that acts there.");
+        add("replicator.void_reclaimer.codex.clash", "One press also fires: %s");
+        add("replicator.void_reclaimer.codex.reset_hint", "Right-click: back to %s.");
         add("replicator.void_reclaimer.codex.key.forward", "Thrust forward");
         add("replicator.void_reclaimer.codex.key.back", "Thrust back");
         add("replicator.void_reclaimer.codex.key.left", "Thrust left");
