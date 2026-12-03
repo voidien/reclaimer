@@ -373,11 +373,21 @@ class DebugScreensTest {
             assertEquals(DebugScreens.MONOLITH_NUMBERS.length, numbers.length);
             for (int[] plain : DebugScreens.MONOLITH_NUMBERS) {
                 boolean shortOfShards = state == Archives.State.NEEDS_SHARDS && plain[0] == MonolithMenu.SHARDS;
-                if (plain[0] != MonolithMenu.ARCHIVE_STATE && !shortOfShards) {
+                // Dark is no power: the strip's ■ and its empty bar come with it.
+                boolean darkStrip = state == Archives.State.DARK && (plain[0] == MonolithMenu.LIT || plain[0] == MonolithMenu.POWER);
+                if (plain[0] != MonolithMenu.ARCHIVE_STATE && !shortOfShards && !darkStrip) {
                     assertEquals(plain[1], number(numbers, plain[0]), state + ": the look changed slot " + plain[0] + ", which it should leave as the plain picture has it");
                 }
             }
         }
+    }
+
+    @Test
+    void theDarkLookIsUnlitWithNoPowerAndTheOthersLit() {
+        int[][] dark = DebugScreens.monolithNumbers(Archives.State.DARK);
+        assertEquals(0, number(dark, MonolithMenu.LIT), "the dark look's strip says lit");
+        assertEquals(0, number(dark, MonolithMenu.POWER), "the dark look holds power");
+        assertEquals(1, number(DebugScreens.monolithNumbers(Archives.State.IDLE), MonolithMenu.LIT), "the idle look is dark");
     }
 
     @Test

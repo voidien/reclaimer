@@ -34,17 +34,23 @@ public class MonolithMenu extends AbstractContainerMenu implements com.voidrecla
     public static final int LOGS_READ = 8;
     public static final int LOGS_ALL = 9;
     public static final int SHARDS = 10;
-    public static final int DATA = 11;
+    /** 1 while it is lit (powered and running), for the screen's status strip. */
+    public static final int LIT = 11;
+    public static final int DATA = 12;
     /** The button that raises the Climate Shield, once all four pylons are full. */
     public static final int RAISE_SHIELD = 0;
     public static final int SLOT_X = 8;
     /** The row of its own that Raise the Shield's button keeps, under the lines of text, so every slot sits a row lower (UI 4.6d). */
-    public static final int SHIELD_ROW_Y = 65;
-    public static final int TRIBUTES_Y = 98;
-    public static final int INVENTORY_Y = 128;
-    public static final int HOTBAR_Y = 186;
+    public static final int SHIELD_ROW_Y = 72;
+    /**
+     * The tributes, in OUTPUT under its header, and the inventory below (the UI redo's machine standard, plan step 4: the status strip on
+     * top, the village's lines and the archive's shard slot in the middle, the tributes the output); only the slots' places changed.
+     */
+    public static final int TRIBUTES_Y = 111;
+    public static final int INVENTORY_Y = 136;
+    public static final int HOTBAR_Y = 194;
     public static final int ARCHIVE_X = 152;
-    public static final int ARCHIVE_Y = 49;
+    public static final int ARCHIVE_Y = 52;
     /**
      * How far past their own reach a player may stand: a screen can be opened from any stone of the shape, so this is about its height,
      * not an arm's length. Sable's check, so it works on a ship too, whose blocks sit far off in a plot.
