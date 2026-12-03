@@ -59,7 +59,7 @@ class StretchStatus(unittest.TestCase):
         with tempfile.NamedTemporaryFile() as lock:
             out = status(lock.name)
         self.assertRegex(out, r'(?m)^room:   chars left: CLAUDE\.md \d+( LOW| OVER)?, HANDOFF\.md \d+( LOW| OVER)?, areas \([a-z_/]+\) '
-                              r'\d+( LOW| OVER)?, ideas \d+( LOW| OVER)?, pending \d+( LOW| OVER)?; the lists after folding \d+ note\(s\)$')
+                              r'\d+( LOW| OVER)?(, \d+ more areas? LOW or OVER)?, ideas \d+( LOW| OVER)?, pending \d+( LOW| OVER)?; the lists after folding \d+ note\(s\)$')
         lines = out.splitlines()
         self.assertTrue(lines[lines.index(next(line for line in lines if line.startswith('room:   chars left:'))) - 1].startswith('CI here: '))
 

@@ -1097,6 +1097,18 @@ class Room(unittest.TestCase):
         self.assertIn(", HANDOFF.md 1 OVER, ", out)
         self.untouched()
 
+    def test_the_other_areas_low_or_over_are_counted_beside_the_tightest(self):
+        write_caps(self.root)
+        self.area("link", 3000 - 89)
+        self.area("ship/motion", 3001)
+        self.area("helper", 3000 - 90)
+        status, out, _ = self.run_main()
+        self.assertEqual(1, status)
+        self.assertIn(", areas (ship/motion) 1 OVER, 1 more area LOW or OVER, ideas ", out)
+        self.area("helper", 3000)
+        _, out, _ = self.run_main()
+        self.assertIn(", areas (ship/motion) 1 OVER, 2 more areas LOW or OVER, ideas ", out)
+
     def test_no_area_file_leaves_the_areas_out(self):
         write_caps(self.root)
         shutil.rmtree(self.root / "src" / "main")
@@ -1122,7 +1134,7 @@ class Room(unittest.TestCase):
         self.assertIn("static final int AREA_MOST = %s;" % f"{constants(root)['AREA_MOST']:_}",
                       (root / CAPS_FILE).read_text())
         parts, _ = room(root)
-        labels = [label for label, _, _ in parts]
+        labels = [label for label, _, _, _ in parts]
         self.assertEqual(["CLAUDE.md", "HANDOFF.md"], labels[:2])
         self.assertRegex(labels[2], r"^areas \([a-z_/]+\)$")
         self.assertEqual(["ideas", "pending"], labels[3:])

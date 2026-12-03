@@ -962,10 +962,10 @@ def area_files(root):
 
 
 def room(root):
-    """([(label, characters left, cap)], the number of notes folded): CLAUDE.md and HANDOFF.md as they are, the area CLAUDE.md
-    with the least room (labelled "areas (its folder)"; left out when there is none), and PROGRESS.md's two lists as the fold of
-    the notes in docs/progress would leave them. Left is below 0 for a part over its cap. Raises ValueError when the caps, a note
-    or a list can't be read."""
+    """([(label, characters left, cap, others)], the number of notes folded): CLAUDE.md and HANDOFF.md as they are, the area
+    CLAUDE.md with the least room (labelled "areas (its folder)", others the count of the other areas under ROOM_LOW of the cap
+    left; left out when there is none), and PROGRESS.md's two lists as the fold of the notes in docs/progress would leave them.
+    Left is below 0 for a part over its cap. Raises ValueError when the caps, a note or a list can't be read."""
     files, texts = notes(root)
     for f, text in zip(files, texts):
         try:
@@ -974,7 +974,7 @@ def room(root):
             raise ValueError(f"{f.name}: {e}") from None
     before = (pathlib.Path(root) / "PROGRESS.md").read_text()
     found = sizes(root, before, planned(root, texts)[1])
-    parts = [(part, cap - after, cap) for part, _, after, cap, _, remedy in found if remedy is None]
+    parts = [(part, cap - after, cap, 0) for part, _, after, cap, _, remedy in found if remedy is None]
     limit = constants(root).get(AREA_CAP)
     if limit is None:
         raise ValueError(f"{CAPS_FILE} has no {AREA_CAP}: --room reads the areas' cap from there")
@@ -982,34 +982,36 @@ def room(root):
     areas = [(limit - java_length(path.read_text()), path) for path in area_files(root)]
     if areas:
         left, path = min(areas, key=lambda area: area[0])
-        parts.append((f"areas ({str(path.parent.relative_to(src)).removeprefix(AREA_PREFIX)})", left, limit))
+        others = sum(1 for other, _ in areas if other < limit * ROOM_LOW) - (left < limit * ROOM_LOW)
+        parts.append((f"areas ({str(path.parent.relative_to(src)).removeprefix(AREA_PREFIX)})", left, limit, others))
     for part, _, after, cap, constant, remedy in found:
         if remedy is None:
             continue
         if after is None:
             raise ValueError(f"PROGRESS.md has no \"{part}\" section")
-        parts.append(("ideas" if constant == "IDEAS_MOST" else "pending" if constant == "PENDING_MOST" else part, cap - after, cap))
+        parts.append(("ideas" if constant == "IDEAS_MOST" else "pending" if constant == "PENDING_MOST" else part, cap - after, cap, 0))
     return parts, len(files)
 
 
 def say_room(root):
     """--room: prints room()'s parts in a line, each part's characters left marked LOW (under ROOM_LOW of its cap) or OVER (past
-    it, by that many), and a second line saying what to do only when one is marked; 1 when a part is over, 2 when it can't count."""
+    it, by that many), the count of other areas marked too, and a second line saying what to do only when one is marked; 1 when a
+    part is over, 2 when it can't count."""
     try:
         parts, folded = room(root)
     except ValueError as e:
         print(f"can't be counted: {e} (python3 tools/progress_fold.py --sizes)")
         return 2
     words, marked = [], False
-    for label, left, cap in parts:
+    for label, left, cap, others in parts:
         flag = " OVER" if left < 0 else " LOW" if left < cap * ROOM_LOW else ""
         marked = marked or bool(flag)
-        words.append(f"{label} {abs(left)}{flag}")
+        words.append(f"{label} {abs(left)}{flag}" + (f", {others} more area{'s' if others > 1 else ''} LOW or OVER" if others else ""))
     print(f"chars left: {', '.join(words)}; the lists after folding {folded} note(s)")
     if marked:
         print(f"LOW: under {ROOM_LOW:.0%} of its cap left; OVER fails ContextSizeTest at a verify. Make room (CLAUDE.md, \"Where"
               " text goes\"; for a list, python3 tools/progress_fold.py --sizes)")
-    return 1 if any(left < 0 for _, left, _ in parts) else 0
+    return 1 if any(left < 0 for _, left, _, _ in parts) else 0
 
 
 def notes(root):
