@@ -2607,6 +2607,7 @@
   "screen.void_reclaimer.monolith.trust.2": "warming",
   "screen.void_reclaimer.monolith.trust.3": "grateful",
   "screen.void_reclaimer.pane.output": "Output",
+  "screen.void_reclaimer.pane.pack": "Pack",
   "screen.void_reclaimer.pane.process": "Process",
   "screen.void_reclaimer.pane.queue": "Queue",
   "screen.void_reclaimer.photo_mode": "Photo mode",
