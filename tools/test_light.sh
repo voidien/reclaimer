@@ -7,6 +7,8 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (expected $2, got $3)"; fails=$((fails + 1)); fi; }
 export VR_LIGHT_LOCK=$tmp/light.lock
+# Run inside a light-lane fault check, this test inherits VR_LIGHT_LANE=1: its own checks must see only what light.sh sets.
+unset VR_LIGHT_LANE
 # A stand-in for the wrapper: it notes its arguments and how long it ran.
 cat > "$tmp/gradlew" <<'G'
 #!/usr/bin/env bash
@@ -51,9 +53,9 @@ with open(os.environ["CALLS"], "a") as f:
     f.write("fault light=%s %s\n" % (os.environ.get("VR_LIGHT_LANE", "-"), " ".join(args)))
 F
 for name in test_fault.py test_brand_new.py; do
-    printf '#!/usr/bin/env python3\nimport os, sys\nopen(os.environ["CALLS"], "a").write("%s " + " ".join(sys.argv[1:]) + "\\n")\n' "$name" > "$work/tools/$name"
+    printf '#!/usr/bin/env python3\nimport os, sys\nopen(os.environ["CALLS"], "a").write("%s light=" + os.environ.get("VR_LIGHT_LANE", "-") + " " + " ".join(sys.argv[1:]) + "\\n")\n' "$name" > "$work/tools/$name"
 done
-printf '#!/bin/sh\necho "test_ship.sh $*" >> "$CALLS"\n' > "$work/tools/test_ship.sh"
+printf '#!/bin/sh\necho "test_ship.sh light=${VR_LIGHT_LANE:--} $*" >> "$CALLS"\n' > "$work/tools/test_ship.sh"
 chmod +x "$work/tools/"*
 cd "$work"
 : > "$CALLS"
@@ -72,7 +74,8 @@ check "light.sh refused it, not bash" 1 "$(grep -c '^light.sh: only' <<< "$said"
 "$light" python3 tools/test_brand_new.py 2>/dev/null; check "an unlisted tool test is refused" 2 $?
 "$light" python3 -c 'print(1)' 2>/dev/null; check "other Python is refused" 2 $?
 "$light" python3 tools/progress_fold.py 2>/dev/null; check "a tool that is no test is refused" 2 $?
-check "what ran, and how" "fault light=1 unit *FooTest A.java old new,fault light=1 --no-baseline unit *A A.java o n -- tool python3 tools/test_fault.py B.py o n,test_fault.py ,test_ship.sh -v" "$(paste -sd, "$CALLS")"
+# A fault is run with VR_LIGHT_LANE=1; a tool test is not (fault.py would read it, and a test of fault.py must not see it).
+check "what ran, and how" "fault light=1 unit *FooTest A.java old new,fault light=1 --no-baseline unit *A A.java o n -- tool python3 tools/test_fault.py B.py o n,test_fault.py light=- ,test_ship.sh light=- -v" "$(paste -sd, "$CALLS")"
 cd - >/dev/null
 
 # Two light jobs take turns: the second starts after the first ends.

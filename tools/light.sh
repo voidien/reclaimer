@@ -80,7 +80,7 @@ if [ ${#fault[@]} -gt 0 ]; then
         exit 2
     fi
     if [ "$(head -n 1 <<< "$said")" != light ]; then
-        echo "light.sh: a fault here starts a game (main, aero, restart or datagen); use tools/heavy.sh for: $*" >&2
+        echo "light.sh: a fault here starts a game (main, aero, restart or datagen), or its unit filter may match a class fastTest leaves out; use tools/heavy.sh for: $*" >&2
         exit 2
     fi
     while IFS= read -r line; do

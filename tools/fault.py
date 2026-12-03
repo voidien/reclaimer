@@ -63,6 +63,7 @@ tools/light.sh (it sets VR_LIGHT_LANE=1) a "unit" fault runs on `./gradlew fastT
 test, and the fault says so and proves nothing: run it under tools/heavy.sh.
 """
 import filecmp
+import fnmatch
 import json
 import os
 import re
@@ -92,6 +93,12 @@ LIGHT = False
 LIGHT_KINDS = ("unit", "tool")
 OFF_FAST_LIST = ("ran no test: it may be off fastTest's list (its exclude list in build.gradle needs the game); "
                  "run it under tools/heavy.sh")
+# Set in main() once the baseline ran green: a light run of no test after it is no test off fastTest's list (the baseline ran some), but
+# a fastTest JVM that died, hung or ran out of time before it wrote its results.
+BASELINE_RAN = False
+# Printed under a unit fault the light lane did not catch: fastTest leaves classes out, and a filter's excluded part never ran.
+LIGHT_SKIPS = ("(light lane: fastTest leaves out the classes on its exclude list in build.gradle; if the test meant to catch this is one, "
+               "run the fault under tools/heavy.sh before calling the test weak)")
 # tools/gametest.sh and gametest-warm.sh cut each line they print at 300 characters, the log's prefix counted (their width
 # argument), so a GameTest failure line reached fault.py about 200 long even under `--full`; `--full` asks them for this width.
 WIDE = "100000"
@@ -145,14 +152,41 @@ def parse(args):
     return args[0].split(), edits
 
 
-def lane(args):
-    """("light" or "heavy", each tool target's command) for a fault command line, read as a run reads it: a wrong one fails as a run would."""
+def lane(args, excluded=None):
+    """("light" or "heavy", each tool target's command) for a fault command line, read as a run reads it: a wrong one fails as a run would.
+    A unit filter that may match a class fastTest leaves out is heavy too: the light lane runs fastTest, where that part of the filter
+    never runs, and a fault only it catches would read "NOT caught". `excluded` stands in for fastTest's exclude list in a test."""
     _, _, _, rest = options(args)
     faults = [parse(part) for part in split(rest)]
     for target, _ in faults:
         command(target)
-    kind = "light" if all(target[0] in LIGHT_KINDS for target, _ in faults) else "heavy"
+    excluded = fast_excluded() if excluded is None else excluded
+    kind = "light" if all(target[0] in LIGHT_KINDS and not (target[0] == "unit" and off_fast(target[1], excluded))
+                          for target, _ in faults) else "heavy"
     return kind, [target[1:] for target, _ in faults if target[0] == "tool"]
+
+
+def fast_excluded(root=ROOT):
+    """The test classes fastTest leaves out, each a full name where its source is found under src/test/java, else its simple name:
+    the `'**/NAME.class'` entries of fastTest's block in build.gradle."""
+    gradle = root / "build.gradle"
+    if not gradle.is_file():
+        return []
+    block = gradle.read_text().split("tasks.register('fastTest'", 1)[-1].split("\n}\n", 1)[0]
+    found = []
+    for name in re.findall(r"\*\*/(\w+)\.class", block):
+        sources = sorted((root / "src" / "test" / "java").rglob(f"{name}.java"))
+        found.append(".".join(sources[0].relative_to(root / "src" / "test" / "java").with_suffix("").parts) if sources else name)
+    return found
+
+
+def off_fast(pattern, excluded):
+    """The classes of `excluded` (full or simple names) a Gradle `--tests` filter may match: by full name or simple name, `*` matching
+    across dots as Gradle's does, or a method of one (a last part that starts lower case). A close reading, not Gradle's own."""
+    head, _, last = pattern.rpartition(".")
+    patterns = [pattern] + ([head] if head and last[:1].islower() and "*" not in last else [])
+    return [name for name in excluded
+            if any(fnmatch.fnmatchcase(candidate, p) for p in patterns for candidate in (name, name.rpartition(".")[2]))]
 
 
 def worst(codes):
@@ -457,10 +491,11 @@ def main():
         for words in tools:
             print("tool " + " ".join(words))
         return
-    global FULL, LIGHT
+    global FULL, LIGHT, BASELINE_RAN
     LIGHT = os.environ.get("VR_LIGHT_LANE") == "1"
     if LIGHT and lane(sys.argv[1:])[0] != "light":
-        fail("This chain has a fault that starts a game (main, aero, restart or datagen): run it under tools/heavy.sh, not the light lane.", 2)
+        fail("This chain has a fault that starts a game (main, aero, restart or datagen), or a unit filter that may match a class fastTest "
+             "leaves out: run it under tools/heavy.sh, not the light lane.", 2)
     warm, no_baseline, FULL, args = options(sys.argv[1:])
     # Its GameTest runs are scratch ones: tools/gametest.sh keeps the log from before them as build/gametest-SUITE.log.prev, so a bench
     # run's numbers outlive the whole chain (n1201d-gametest-log-prev).
@@ -483,6 +518,7 @@ def main():
             status = baseline(target, warm)
             if status:
                 sys.exit(status)
+        BASELINE_RAN = True
     if len(faults) == 1:
         sys.exit(one(*faults[0], warm))
     codes = []
@@ -613,7 +649,11 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
     if target[0] == "unit" and compiled:
         count, found = unit_results(started)
         if LIGHT and not count:
-            return say(f"Proved nothing: the run {OFF_FAST_LIST}.", 3)
+            last = "\n".join(output.splitlines()[-6:])
+            if BASELINE_RAN:
+                return say("Proved nothing: the run wrote no test results, though the baseline did: fastTest's JVM may have died, hung or "
+                           "run out of time with the fault in. The last lines were:\n" + last, 3)
+            return say(f"Proved nothing: the run {OFF_FAST_LIST}, or it died before writing its results. The last lines were:\n" + last, 3)
         ran = ran or count > 0
         passed = passed or (count > 0 and not found and code == 0)
         failures = failures or found
@@ -626,6 +666,8 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
         print(f"Caught: {len(failures)} failed.", flush=True)
         return 0
     if passed:
+        if LIGHT and target[0] == "unit":
+            print(LIGHT_SKIPS, file=sys.stderr, flush=True)
         return say("NOT caught: every test passed with the fault in.", 1)
     if not ran:
         return say("Proved nothing: no test ran. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
