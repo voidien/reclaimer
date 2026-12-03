@@ -86,7 +86,8 @@ def grew(then, now, min_percent=20.0, min_micros=50.0):
 def percent(then, now):
     if then <= 0.0:
         return 'new'
-    return '%+.0f%%' % ((now - then) / then * 100.0)
+    # Rounded first, so a small fall reads +0%, not -0%.
+    return '%+d%%' % round((now - then) / then * 100.0)
 
 
 def report(then_tables, now_tables, min_percent=20.0, min_micros=50.0):

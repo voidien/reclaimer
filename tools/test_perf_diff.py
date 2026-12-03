@@ -79,6 +79,12 @@ class PerfDiff(unittest.TestCase):
         self.assertEqual(parsed.paths['layer void_reclaimer:right_of_hotbar'], (81.8, 265.5, 1.0))
         self.assertIsNone(perf_diff.parse('not a framecost file\n'))
 
+    def test_percent_reads_plain(self):
+        self.assertEqual(perf_diff.percent(8.45, 8.42), '+0%')
+        self.assertEqual(perf_diff.percent(62.8, 134.6), '+114%')
+        self.assertEqual(perf_diff.percent(11.09, 8.45), '-24%')
+        self.assertEqual(perf_diff.percent(0.0, 5.0), 'new')
+
     def test_grew_lists_only_paths_over_both_bars_largest_first(self):
         rows = perf_diff.grew(perf_diff.parse(THEN), perf_diff.parse(NOW))
         self.assertEqual([row[0] for row in rows], ['render/Brand new', 'render/HelmRenderer', 'render/DeepSpaceEffects sky'])
