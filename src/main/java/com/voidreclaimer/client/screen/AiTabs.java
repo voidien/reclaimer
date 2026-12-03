@@ -10,6 +10,10 @@ import net.minecraft.network.chat.Component;
  * order and in the same place at the top of every one of them, the open tab lit. Under it each tab keeps a row of its own: the Replicator's
  * recipe categories as chips, the Body's Assembly button, the Codex's pages (Journal, Systems, Controls). E opens the Inventory and R the Replicator from anywhere in them; the key of the
  * tab already open closes.
+ *
+ * <p>The terminal's keys (the UI redo, rows n1202k-ui-terminal-key and n1202k-ui-prospector-key): K opens these screens on the tab they
+ * were last closed on ({@link #last}, the Inventory until one closes this game) and closes them from any tab; the Body and Codex tabs have
+ * keys of their own, unbound at first, each opening its tab from the game or another tab and closing it from its own ({@link #closes}).
  */
 public final class AiTabs {
     public static final int INVENTORY = 0;
@@ -30,7 +34,32 @@ public final class AiTabs {
     private static final String[] KEYS = {"menu.void_reclaimer.inventory", "replicator.void_reclaimer.tab.replicator",
             "replicator.void_reclaimer.tab.body", "replicator.void_reclaimer.tab.codex"};
 
+    /** The tab the AI's screens were last closed on, this game: K opens them there. */
+    private static int last = INVENTORY;
+
     private AiTabs() {}
+
+    /** The tab K opens: the one the AI's screens were last closed on, the Inventory before any has closed. */
+    public static int last() {
+        return last;
+    }
+
+    /** Called as one of the AI's screens closes on {@code tab} (its {@code removed}), so K opens there next. */
+    public static void closedOn(int tab) {
+        if (tab >= INVENTORY && tab <= CODEX) {
+            last = tab;
+        }
+    }
+
+    /** Whether a tab's key, pressed on {@code current}, closes the screens (its own tab is open) rather than opening its tab. */
+    public static boolean closes(int keyTab, int current) {
+        return keyTab == current;
+    }
+
+    /** How the Replicator's screen starts for a tab it holds: the Body's, the Codex's (where it was left), else the recipes. */
+    public static ReplicatorScreen.Start start(int tab) {
+        return tab == BODY ? ReplicatorScreen.Start.BODY : tab == CODEX ? ReplicatorScreen.Start.CODEX : ReplicatorScreen.Start.RECIPES;
+    }
 
     /**
      * Adds the bar to a screen whose panel starts at {@code left, top}, through {@code add} (the screen's {@code addRenderableWidget}).
