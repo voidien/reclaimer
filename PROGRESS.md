@@ -619,6 +619,7 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (n1203e-da-ideas-built-dates) Decided alone (a tool): `tools/ideas_built.py` reads an undated idea's day from its short id, this year or the last when the day is still to come. Why: ids carry no year, and the tool only ever looks back.
 - (n1203e-da-blockwear-random-tick) Decided alone (a debug aid): `debug blockwear` gains the random tick line, built from an idea answered Later under the standing yes for read-only debug aids. Why: read-only, touches no save; it reuses `debug randomtick`'s own verdict.
 - (n1203e-da-docking-tests-remove-players) Decided alone (a test fix): four docking GameTests take their players offline at the end, from an idea answered Later, under the standing yes for test helpers. Why: test code only; it stops four players riding through later batches.
+- (n1203f-da-portal-frames-down) Decided alone (a test fix): nine ship-portal tests take their deep space frames down at the end, from an idea answered Later, under the standing yes for test helpers. The Earth side's shared gate stays lit. Why: test code only; ships' looks stop reading 288 dead panes for the rest of a run.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -14099,6 +14100,21 @@ From row(s): n1202k-ui-art-kit (a new thin "kit 3": a 1 px andesite rim, brass c
 - **What changed:** each calls `TestPlayers.remove(player)` just before `helper.succeed()`, as the escape and lost-body tests already did. Test code only.
 - **Checked:** `tools/gametest.sh main` with the four: all 4 passed, and the run printed no `VR_LEFT_PLAYERS` line (`LeftPlayers` prints one only when a player is left).
 - **Seen to fail:** not fault-checked: no test asserts the leftovers; the run's own `VR_LEFT_PLAYERS` report is the check.
+- Not seen in a client: test code only.
+
+## Docs: the Control Panel's 7 calls answered, written into the design (2026-12-03, cp-answers-1203)
+- From row(s): n1203d-cp-first-pr, n1203d-cp-row-state, n1203d-cp-settings, n1203d-cp-names, n1203d-cp-hud-mark, n1203d-cp-grid-reach, n1203d-cp-tab-name (all answered as recommended, 2026-12-03)
+- **What changed:** `docs/design/ui.md`'s Control Panel bullet gives the owner's answers: the tab "Control"; PR 1 the far screens list's rows in a fifth tab; rows from the Holo readout kinds; a registered control-setting type in `api`; renames on the block entity, kept on the item; per-player HUD pins, at most 16, drawn by the marker layers' base; the grid one PR per part, the ship or station first.
+- **Next:** the PR plan and its file list go to the owner for a go before any code (CLAUDE.md, workflow rule 2).
+- Not seen in a client: docs only.
+
+## Tests: the ship-portal tests take their deep space frames down (2026-12-03, portal-frames-down)
+- From row(s): n1201d-portal-frames-left-lit (answered Later; built under the standing yes for test helpers while the Control Panel's plan was being written)
+- Closes: n1201d-portal-frames-left-lit
+- **Why:** nine of `ShipPortalGameTests`' tests left their lit frames on the deep space portal list (288 panes after the default batch, `VR_LEFT_PORTAL_PANES`), which every ship's look reads every 2 ticks for the rest of the run.
+- **What changed:** each calls `takeDownFrame(space.getServer(), space, origin)` just before `helper.succeed()`, as the tilted, side-gate and clamp tests already did; `heldOnTheWall` now takes the frame's origin, as `heldOnTheTiltedStern` and `crewThroughTheSideGate` do. Test code only.
+- **Checked:** `tools/gametest.sh aero ShipPortalGameTests`: all 15 passed, and the one `VR_LEFT_PORTAL_PANES` line left names the Earth side's gate (72 panes at `ruined_earth`, lit once after `ship_portal_tilted` and shared by the batches after), not a deep space frame.
+- **Seen to fail:** not fault-checked: no test asserts the leftovers; the run's own `VR_LEFT_PORTAL_PANES` report is the check.
 - Not seen in a client: test code only.
 
 ## Phases
