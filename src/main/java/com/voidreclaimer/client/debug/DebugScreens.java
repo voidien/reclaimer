@@ -67,7 +67,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * {@code /vrphoto screen NAME}: opens one of our screens with made-up numbers (i072), so its layout can be looked at, shot and sized
+ * {@code /vrphoto screen NAME}: opens one of our screens with made-up numbers (i072) or one of vanilla's container screens ({@link VanillaScreens}), so its layout can be looked at, shot and sized
  * with no raised Monolith, no seat with shells and no scene to build first. The screens of the AI's own state (the Replicator and its tabs,
  * the Assembly view, the body inventory) show what the player really has instead: they need no block, and a made-up body would only hide
  * what the real one looks like. Client-only and a picture: a menu made here is not the
@@ -106,8 +106,8 @@ public final class DebugScreens {
         }
     }
 
-    /** In the order the list says them. */
-    public static final List<Entry> ENTRIES = List.of(
+    /** Our own screens, in the order the list says them. */
+    public static final List<Entry> OWN = List.of(
             new Entry("shell_picker", "the Uplink Seat's list: eleven shells over two pages, ready, out of range, a wreck, an old copy and another dimension",
                     DebugScreens::shellPicker),
             new Entry("hop_picker", "the same list as the hop picker opens it from inside a shell: no order buttons, and only the shells ready to link to lit",
@@ -164,6 +164,9 @@ public final class DebugScreens {
                     mc -> new ReplicatorScreen(ReplicatorScreen.Start.BODY)),
             new Entry("assembly", "the Assembly view of the body the player really has", mc -> new AssemblyScreen()),
             new Entry("body_inventory", "the body inventory, a survival player's inventory screen, with the slots the body locks", DebugScreens::bodyInventory));
+
+    /** Every screen the command opens: ours, then vanilla's twins ({@link VanillaScreens}). */
+    public static final List<Entry> ENTRIES = java.util.stream.Stream.concat(OWN.stream(), VanillaScreens.ENTRIES.stream()).toList();
 
     private DebugScreens() {}
 

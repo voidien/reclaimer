@@ -1367,6 +1367,34 @@ public final class TestEventListeners {
         }
     }
 
+    /** A test player with this tag has its grid's chest rows dropped and {@link #GRID_ADDED} added ({@code GridGatherEvent}), as an addon would. */
+    public static final String GRID_EDIT = "vr_test_grid_edit";
+    /** A test player with this tag has {@link #GRID_FLOOD_ROWS} rows added to its grid's, more than the grid's cap, and a null put first. */
+    public static final String GRID_FLOOD = "vr_test_grid_flood";
+    public static final int GRID_FLOOD_ROWS = 300;
+    /** The kind of the rows the two listeners add. */
+    public static final net.minecraft.resources.ResourceLocation GRID_ADDED =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "added");
+
+    @SubscribeEvent
+    static void onGridGather(com.voidreclaimer.api.event.GridGatherEvent event) {
+        var rows = event.getRows();
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(net.minecraft.world.level.block.Blocks.BELL);
+        if (event.getPlayer().getTags().contains(GRID_EDIT)) {
+            var chest = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(net.minecraft.world.level.block.Blocks.CHEST);
+            rows.removeIf(row -> row.block().equals(chest));
+            rows.add(new com.voidreclaimer.api.control.GridRow(net.minecraft.core.GlobalPos.of(event.getGrid().dimension(),
+                    event.getPlayer().blockPosition()), block, GRID_ADDED));
+        }
+        if (event.getPlayer().getTags().contains(GRID_FLOOD)) {
+            for (int i = 0; i < GRID_FLOOD_ROWS; i++) {
+                rows.add(new com.voidreclaimer.api.control.GridRow(net.minecraft.core.GlobalPos.of(event.getGrid().dimension(),
+                        event.getPlayer().blockPosition().above(i)), block, GRID_ADDED));
+            }
+            rows.add(0, null);
+        }
+    }
+
     private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
         return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");

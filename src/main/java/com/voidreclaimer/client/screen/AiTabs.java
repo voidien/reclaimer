@@ -1,8 +1,12 @@
 package com.voidreclaimer.client.screen;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
+import java.util.function.ToIntFunction;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -20,9 +24,13 @@ public final class AiTabs {
     public static final int REPLICATOR = 1;
     public static final int BODY = 2;
     public static final int CODEX = 3;
-    /** Each tab's width, in the order above. */
-    static final int[] WIDTHS = {58, 64, 40, 40};
+    /** A tab's room round its label, both sides together: a tab is its label's width and this. */
+    static final int PAD = 8;
+    /** The least room round a label, when the labels overflow the bar: the margin {@link KitButton} keeps inside each edge. */
+    static final int TIGHT_PAD = 2 * KitButton.EDGE;
     static final int GAP = 2;
+    /** Where the bar starts, from the panel's left, and the room it keeps on the right. */
+    static final int SIDE = 6;
     /** The bar's top and height, from the panel's top: it sits in the frame's title row. */
     public static final int TOP = 2;
     public static final int HEIGHT = 14;
@@ -56,39 +64,130 @@ public final class AiTabs {
         return keyTab == current;
     }
 
-    /** How the Replicator's screen starts for a tab it holds: the Body's, the Codex's (where it was left), else the recipes. */
-    public static ReplicatorScreen.Start start(int tab) {
-        return tab == BODY ? ReplicatorScreen.Start.BODY : tab == CODEX ? ReplicatorScreen.Start.CODEX : ReplicatorScreen.Start.RECIPES;
+    /**
+     * Where a tab leads: the body's inventory, or the Replicator's screen on one of the tabs it holds. Each caller opens the Inventory its own
+     * way (the Replicator's tab click asks the server for the body inventory, which turns a creative player away; the keys go through
+     * {@code ClientInventoryController}, vanilla's inventory in creative), so the route names the target and leaves the opening to them.
+     */
+    public enum Target {
+        INVENTORY(null), REPLICATOR(ReplicatorScreen.Start.RECIPES), BODY(ReplicatorScreen.Start.BODY), CODEX(ReplicatorScreen.Start.CODEX);
+
+        private final ReplicatorScreen.Start start;
+
+        Target(ReplicatorScreen.Start start) {
+            this.start = start;
+        }
+
+        /** How the Replicator's screen starts for this target: the recipes, the Body's tab or the Codex (where it was left). */
+        public ReplicatorScreen.Start start() {
+            if (start == null) {
+                throw new IllegalStateException("the Inventory is not a tab of the Replicator's screen");
+            }
+            return start;
+        }
+    }
+
+    /** The one routing of the tab bar and the tabs' keys: tab {@code tab}'s target. A number that is no tab throws rather than opening anything. */
+    public static Target route(int tab) {
+        return switch (tab) {
+            case INVENTORY -> Target.INVENTORY;
+            case REPLICATOR -> Target.REPLICATOR;
+            case BODY -> Target.BODY;
+            case CODEX -> Target.CODEX;
+            default -> throw new IllegalArgumentException("not a tab of the AI's screens: " + tab);
+        };
     }
 
     /**
-     * Adds the bar to a screen whose panel starts at {@code left, top}, through {@code add} (the screen's {@code addRenderableWidget}).
-     * {@code current} says which tab is lit, as it changes; pressing another calls {@code open} with its index, and pressing the lit one does
-     * nothing.
+     * Adds the bar to a screen whose panel starts at {@code left, top} and is {@code panelWidth} wide, through {@code add} (the screen's
+     * {@code addRenderableWidget}); {@code width} measures a label (the font's). {@code current} says which tab is lit, as it changes;
+     * pressing another calls {@code open} with its index, and pressing the lit one does nothing. Returns where the tabs sit, for the dots.
      */
-    public static void add(Function<KitButton, KitButton> add, int left, int top, IntSupplier current, IntConsumer open) {
-        for (int i = 0; i < WIDTHS.length; i++) {
+    public static Bar add(Function<KitButton, KitButton> add, ToIntFunction<String> width, int left, int top, int panelWidth, IntSupplier current,
+            IntConsumer open) {
+        List<String> labels = new ArrayList<>();
+        for (String key : KEYS) {
+            labels.add(Component.translatable(key).getString());
+        }
+        Bar bar = Bar.of(widths(labels, width, panelWidth - 2 * SIDE));
+        for (int i = 0; i < KEYS.length; i++) {
             int index = i;
-            add.apply(new KitButton(left + x(i), top + TOP, WIDTHS[i], HEIGHT, Component.translatable(KEYS[i]), b -> {
+            // A label still too long for its tab is shrunk, then cut with "..." and read whole under the mouse (KitButton).
+            add.apply(new KitButton(left + bar.x(i), top + TOP, bar.width(i), HEIGHT, Component.translatable(KEYS[i]), b -> {
                 if (current.getAsInt() != index) {
                     open.accept(index);
                 }
             }, () -> current.getAsInt() == index));
         }
+        return bar;
     }
 
-    /** Where tab {@code index} starts, from the panel's left; {@code x(4)} is past the last one. */
-    public static int x(int index) {
-        int x = 6;
-        for (int i = 0; i < index; i++) {
-            x += WIDTHS[i] + GAP;
+    /**
+     * Each tab's width for {@code labels}, as {@code width} measures them, in {@code room} px with {@link #GAP} between tabs (UI redo, row
+     * n1203j-da-room-width): a label's width and {@link #PAD}, so a longer translation grows its tab. When they overflow, the room round
+     * the labels is squeezed, down to {@link #TIGHT_PAD}; past that the longest tabs are narrowed, the longest first, to the one width that
+     * fits (a label then shrinks, and past three quarters of its size is cut with "...", whole under the mouse). Pure, for the unit test.
+     */
+    public static int[] widths(List<String> labels, ToIntFunction<String> width, int room) {
+        int count = labels.size();
+        int[] label = new int[count];
+        for (int i = 0; i < count; i++) {
+            label[i] = Math.max(0, width.applyAsInt(labels.get(i)));
         }
-        return x;
+        int tabsRoom = room - GAP * Math.max(0, count - 1);
+        int labelsWidth = Arrays.stream(label).sum();
+        for (int pad = PAD; pad >= TIGHT_PAD; pad--) {
+            if (labelsWidth + pad * count <= tabsRoom) {
+                int padding = pad;
+                return Arrays.stream(label).map(w -> w + padding).toArray();
+            }
+        }
+        int[] tight = Arrays.stream(label).map(w -> w + TIGHT_PAD).toArray();
+        int most = Math.max(1, cap(tight, tabsRoom));
+        return Arrays.stream(tight).map(w -> Math.min(w, most)).toArray();
     }
 
-    /** Where the bar ends on the right, from the panel's left. */
-    public static int end() {
-        return x(WIDTHS.length) - GAP;
+    /** The widest a tab may be so that {@code tabs}, each held to it, fill no more than {@code room}: the longest give way first. */
+    private static int cap(int[] tabs, int room) {
+        int[] sorted = tabs.clone();
+        Arrays.sort(sorted);
+        int below = 0;
+        for (int i = 0; i < sorted.length; i++) {
+            // The tabs from i on are all held to one width, the ones before keep theirs.
+            int cap = (room - below) / (sorted.length - i);
+            if (cap < sorted[i]) {
+                return cap;
+            }
+            below += sorted[i];
+        }
+        return sorted.length == 0 ? room : sorted[sorted.length - 1];
+    }
+
+    /** Where the bar's tabs sit, from the panel's left: each tab's left and width, in the order of the tabs. */
+    public record Bar(int[] lefts, int[] widths) {
+        static Bar of(int[] widths) {
+            int[] lefts = new int[widths.length];
+            int x = SIDE;
+            for (int i = 0; i < widths.length; i++) {
+                lefts[i] = x;
+                x += widths[i] + GAP;
+            }
+            return new Bar(lefts, widths.clone());
+        }
+
+        /** Where tab {@code index} starts, from the panel's left. */
+        public int x(int index) {
+            return lefts[index];
+        }
+
+        public int width(int index) {
+            return widths[index];
+        }
+
+        /** Where the bar ends on the right, from the panel's left. */
+        public int end() {
+            return widths.length == 0 ? SIDE : lefts[widths.length - 1] + widths[widths.length - 1];
+        }
     }
 
     /** A new-design dot's left for a button at {@code x}, {@code width} wide: on its top right corner, clear of its label. */

@@ -1,0 +1,98 @@
+package com.voidreclaimer.client.screen;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.InventoryLock;
+import com.voidreclaimer.debug.FrameCost;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+
+/**
+ * Vanilla's container screens drawn in kit 3 (the owner, 2026-12-03; {@code docs/design/ui.md}, "Vanilla screens in kit 3"): each kit mixin
+ * wraps its vanilla class's background blit, asks {@link #claim} and, when it may, draws {@link #draw} in its place, never cancelling
+ * {@code renderBg}. Client thread only.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class VanillaKit {
+    /** The screen whose background the kit drew this frame, or null; cleared at the start of each container screen's render. */
+    private static Screen drawnBy;
+    /**
+     * True only while a kitted screen draws its labels ({@code renderLabels}, wrapped in {@code AbstractContainerScreenKitMixin}), so the
+     * label funnel ({@code GuiGraphicsLabelKitMixin}) lifts their colour through {@link VanillaKitLayout#labelColour}; at any other time
+     * every {@code drawString} pays one static boolean test.
+     */
+    private static boolean lightLabels;
+
+    private VanillaKit() {}
+
+    /** Whether the kit may draw this screen's background: the one question every wrap asks before drawing. */
+    public static boolean claim(Screen screen) {
+        return screen instanceof AbstractContainerScreen<?>;
+    }
+
+    /** Whether the kit drew this screen's background this frame, so its other background blits draw nothing. */
+    public static boolean drawnBy(Screen screen) {
+        return screen != null && drawnBy == screen;
+    }
+
+    /** Whether the label funnel is on: a kitted screen is drawing its labels. */
+    public static boolean lightLabels() {
+        return lightLabels;
+    }
+
+    /** Turns the label funnel on round a kitted screen's {@code renderLabels}, and off again after it, thrown or not. */
+    public static void lightLabels(boolean on) {
+        lightLabels = on;
+    }
+
+    /** Forgets the screen drawn: at the start of every container screen's render, and as a screen closes. */
+    public static void clear() {
+        drawnBy = null;
+    }
+
+    /**
+     * Kit 3's panel over the image at x, y of w x h (the wrapped blit's own place and the screen's image size), then a well at every slot
+     * {@link VanillaKitLayout#wells} gives ({@link Kit#slot}'s sprite), and marks the screen as drawn. Timed under {@link FrameCost#VANILLA_KIT}.
+     */
+    public static void draw(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y, int width, int height) {
+        long started = FrameCost.start();
+        drawnBy = screen;
+        VanillaKitLayout.Rect panel = VanillaKitLayout.panelRect(width, height);
+        Kit.panel(graphics, x + panel.x(), y + panel.y(), panel.width(), panel.height(), 0);
+        // Kit.slot's sprite, with blending on once for every well rather than on and off round each (a chest has up to 90).
+        RenderSystem.enableBlend();
+        for (VanillaKitLayout.Rect well : VanillaKitLayout.wells(spots(screen), width, height)) {
+            graphics.blitSprite(Kit.SLOT, x + well.x(), y + well.y(), well.width(), well.height());
+        }
+        RenderSystem.disableBlend();
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /** The menu's slots as the layout reads them; the body's lock is asked only of the player's own inventory slots. */
+    private static List<VanillaKitLayout.SlotSpot> spots(AbstractContainerScreen<?> screen) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        List<VanillaKitLayout.SlotSpot> spots = new ArrayList<>(screen.getMenu().slots.size());
+        for (Slot slot : screen.getMenu().slots) {
+            boolean inInventory = slot.container instanceof Inventory;
+            boolean locked = inInventory && player != null && InventoryLock.isLocked(player, slot.getContainerSlot());
+            spots.add(new VanillaKitLayout.SlotSpot(slot.x, slot.y, slot.isActive(), inInventory, locked, slot.hasItem()));
+        }
+        return spots;
+    }
+
+    @SubscribeEvent
+    static void onClosing(ScreenEvent.Closing event) {
+        clear();
+    }
+}

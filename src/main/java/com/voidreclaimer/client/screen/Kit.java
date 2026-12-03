@@ -103,7 +103,8 @@ public final class Kit {
     /**
      * What a screen of ours draws behind itself in place of vanilla's blur and dark menu texture (the UI redo, row n1202k-ui-backdrop):
      * a light tint, so the world shows through. Under {@code /vrclient backdrop} a stand-in scene goes under the tint
-     * ({@link BackdropCheck}). A screen calls it from {@code renderMenuBackground} and draws no blur.
+     * ({@link BackdropCheck}). A screen calls it from {@code renderMenuBackground} and draws no blur; a container screen, whose
+     * {@code renderBackground} never calls those two, from {@code renderTransparentBackground} (the Matter Extractor).
      */
     public static void backdrop(GuiGraphics graphics, int width, int height) {
         BackdropCheck.draw(graphics, width, height);

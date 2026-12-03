@@ -1,6 +1,9 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.client.hud.HudShortFormsTest;
 
 import org.junit.jupiter.api.Test;
 
@@ -39,5 +42,17 @@ class PaneHeaderTest {
     @Test
     void theHeaderLeavesRoomForItsNameItsBarAndAGap() {
         assertEquals(12, PaneHeader.HEIGHT, "9 px of name, a 1 px gap, a 2 px bar");
+    }
+
+    @Test
+    void theQueuesLowPowerNameFitsItsHeaderInBothLayoutsAndALongerOneIsCut() {
+        String paused = "PAUSED: LOW POWER";
+        for (ProductionLayout layout : new ProductionLayout[] {ProductionLayout.twoColumns(), ProductionLayout.threeZones()}) {
+            int width = layout.rightWidth() - 8;
+            assertEquals(paused, PaneHeader.name(HudShortFormsTest::width, paused, width), "whole in a header " + width + " wide");
+        }
+        String longer = "PPAUSSEED: LOOW POWWER";
+        String cut = PaneHeader.name(HudShortFormsTest::width, longer, 102);
+        assertTrue(cut.endsWith("...") && HudShortFormsTest.width(cut) <= 102, cut);
     }
 }

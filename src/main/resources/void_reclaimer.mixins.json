@@ -88,7 +88,10 @@
     "SchematicClickMixin",
     "SchematicLoadMixin",
     "ScreenRebuildInvoker",
-    "WorldCreationWarningMixin"
+    "WorldCreationWarningMixin",
+    "AbstractContainerScreenKitMixin",
+    "ContainerScreenKitMixin",
+    "GuiGraphicsLabelKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -38,7 +38,7 @@ src/main/java/com/voidreclaimer/
 ├── codex/                        The Codex's pages: the built-in ones and which a player has
 ├── api/                          public API: registry keys, registry element types, extension interfaces, events
 │                                 (event/ for every event; one subpackage per area: asteroid, blackhole, body, codex,
-│                                 component, dust, gravity, holo, hint, link, milestone, monolith, relic, replicator, ship,
+│                                 component, control, dust, gravity, holo, hint, link, milestone, monolith, relic, replicator, ship,
 │                                 station, terraform, weather)
 ├── body/                         Phase 5: BodyData attachment (sections per socket, modules per mount), BodyView,
 │   │                             BodyStatsMath (the api's BodyStats added up), BodyRules, BodyMigration, BuiltinBodies, Bodies (server),
@@ -75,6 +75,7 @@ src/main/java/com/voidreclaimer/
 │       ├── body/                 the body renderer, its looks and poses, bone probes
 │       └── holo/                 the Holo Projector's renderers
 ├── link/                         remote control: BodyHost (a body nobody is in), HostRole
+├── control/                      the Control Panel's server side: Grids (which grid a player is on), GridCensus and GridRows (its rows)
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)
 │   ├── jump/                     the jump drive (ships-and-stations.md, "The jump drive"): JumpMath (range, cost), JumpPlaces and JumpMarks (a player's places, "Mark here")
 │   └── motion/                   the ship layer on Sable's public API: each ship's exact motion (ShipHistory), and the fixes built on it
