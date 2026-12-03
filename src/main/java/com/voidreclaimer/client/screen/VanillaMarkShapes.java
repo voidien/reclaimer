@@ -1,8 +1,10 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.client.screen.VanillaKitLayout.Rect;
+import com.voidreclaimer.client.screen.VanillaKitLayout.SlotSpot;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /**
  * The marks kit 3 draws on vanilla's container screens in place of vanilla's own ({@link KitMarks}; {@code docs/design/ui.md}, "Vanilla
@@ -21,6 +23,15 @@ public final class VanillaMarkShapes {
     public static final int RESULT_INSET = 5;
     /** A slot's item, and the dark middle of a kit 3 well ({@code kit/slot}: 16 px inside a clear 1 px margin). */
     public static final int ITEM = 16;
+    /**
+     * The crafter's redstone mark, where vanilla's stands (16 x 16 at 97, 35 of {@code CrafterScreen}'s 176 x 166 image: vanilla draws it at
+     * the screen's middle plus 9, less 48, which is that spot for its image), between the grid and the result well.
+     */
+    public static final Rect CRAFTER_SIGNAL = new Rect(97, 35, 16, 16);
+    /** The signal pip's side, a square with its corners cut, centred in {@link #CRAFTER_SIGNAL}'s 16 px. */
+    public static final int PIP = 10;
+    /** How far a disabled slot's cross stands in from its 16 px item on every side: a 10 px cross, clear of the well's edge. */
+    public static final int CROSS_INSET = 3;
 
     private VanillaMarkShapes() {}
 
@@ -83,6 +94,57 @@ public final class VanillaMarkShapes {
                 new Rect(in.x(), itemY + ITEM, in.width(), in.y() + in.height() - itemY - ITEM),
                 new Rect(in.x(), itemY, band, ITEM),
                 new Rect(itemX + ITEM, itemY, in.x() + in.width() - itemX - ITEM, ITEM));
+    }
+
+    /**
+     * A disabled slot's cross (the crafter's, row n1203i-da-vkit-crafter-marks), its item's top left at slotX, slotY: two 1 px diagonals
+     * corner to corner of the {@link #ITEM} square less {@link #CROSS_INSET} on each side, one pixel each, with no pixel shared (the cross's
+     * side is even, so its two lines pass between each other's pixels rather than meeting on one), so a fill with alpha is even all over.
+     */
+    public static List<Rect> slotOff(int slotX, int slotY) {
+        List<Rect> rects = new ArrayList<>();
+        int side = ITEM - 2 * CROSS_INSET;
+        int left = slotX + CROSS_INSET;
+        int top = slotY + CROSS_INSET;
+        for (int step = 0; step < side; step++) {
+            rects.add(new Rect(left + step, top + step, 1, 1));
+            rects.add(new Rect(left + side - 1 - step, top + step, 1, 1));
+        }
+        return rects;
+    }
+
+    /**
+     * The crafter's signal pip, solid, in the 16 px box at x, y ({@link #CRAFTER_SIGNAL}): a {@link #PIP} px square centred in it with its
+     * four corner pixels cut, as three rectangles that share no pixel (the top row, the middle, the bottom row).
+     */
+    public static List<Rect> signalPip(int x, int y) {
+        int left = x + (16 - PIP) / 2;
+        int top = y + (16 - PIP) / 2;
+        return List.of(new Rect(left + 1, top, PIP - 2, 1), new Rect(left, top + 1, PIP, PIP - 2), new Rect(left + 1, top + PIP - 1, PIP - 2, 1));
+    }
+
+    /**
+     * The pip's outline, for the crafter unpowered: the edge of {@link #signalPip}'s shape, 1 px, as four rectangles that share no pixel
+     * (the top and bottom rows, then the sides between them), its cut corners left open.
+     */
+    public static List<Rect> signalRing(int x, int y) {
+        int left = x + (16 - PIP) / 2;
+        int top = y + (16 - PIP) / 2;
+        return List.of(new Rect(left + 1, top, PIP - 2, 1), new Rect(left + 1, top + PIP - 1, PIP - 2, 1), new Rect(left, top + 1, 1, PIP - 2),
+                new Rect(left + PIP - 1, top + 1, 1, PIP - 2));
+    }
+
+    /**
+     * The slots as the wells read them, with every slot {@code off} says is switched off (the crafter's disabled slots, by menu index)
+     * marked as not shown, so it gets no well and is bare panel under its cross. The list keeps its order and size.
+     */
+    public static List<SlotSpot> switchedOff(List<SlotSpot> slots, IntPredicate off) {
+        List<SlotSpot> out = new ArrayList<>(slots.size());
+        for (int index = 0; index < slots.size(); index++) {
+            SlotSpot slot = slots.get(index);
+            out.add(off.test(index) ? new SlotSpot(slot.x(), slot.y(), false, slot.inPlayerInventory(), slot.locked(), slot.hasItem()) : slot);
+        }
+        return out;
     }
 
     /** Whether two rectangles share a pixel. */
