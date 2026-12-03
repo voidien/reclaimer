@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.space.ModDimensions;
@@ -30,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
  * the same rule from the vessel's own acceleration ({@link PilotHudLayer#blackHole}), red too while the pilot's own body is in the band.
  */
 public final class BlackHoleHudLine {
-    private static final int COLOR_CAUTION = 0xFFB040;
-    private static final int COLOR_WARNING = 0xFF5050;
+    private static final int COLOR_CAUTION = Kit.CAUTION & 0xFFFFFF;
+    private static final int COLOR_WARNING = Kit.CRITICAL & 0xFFFFFF;
 
     private BlackHoleHudLine() {}
 

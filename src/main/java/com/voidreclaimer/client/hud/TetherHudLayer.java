@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.client.input.ClientTetherController;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.tether.Tether;
 import com.voidreclaimer.tether.TetherData;
 import com.voidreclaimer.tether.TetherPhysics;
@@ -12,8 +13,8 @@ import java.util.List;
 
 /** The tether's line in the stack right of the hotbar ({@link RightOfHotbarLayer}), above the flight readout: its length, the recall hold, or the recall under way. */
 public final class TetherHudLayer {
-    private static final int COLOR_NORMAL = 0x9FE8FF;
-    private static final int COLOR_TAUT = 0xFFAA40;
+    private static final int COLOR_NORMAL = Kit.TEXT & 0xFFFFFF;
+    private static final int COLOR_TAUT = Kit.CAUTION & 0xFFFFFF;
     /** The leash counts as taut from this fraction of its length. */
     private static final double TAUT_FRACTION = 0.9;
 

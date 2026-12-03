@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.client.screen.Contrast;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.weather.StormScanner;
 import com.voidreclaimer.weather.WeatherState;
@@ -35,6 +37,7 @@ public final class WeatherLayer {
         Component name = weather.get().name().orElse(Component.translatable("hud.void_reclaimer.weather.unnamed"));
         Component line = state.warning() ? Component.translatable("hud.void_reclaimer.weather.warning", name, state.warningLeft())
                 : Component.translatable("hud.void_reclaimer.weather.active", name, state.activeLeft());
-        out.add(HudPiece.centredIn(room, scanner ? StormScanner.withStrength(line, state) : line, OPAQUE | weather.get().color()));
+        out.add(HudPiece.centredIn(room, scanner ? StormScanner.withStrength(line, state) : line,
+                Contrast.readable(OPAQUE | weather.get().color(), Kit.HUD_GROUND)));
     }
 }

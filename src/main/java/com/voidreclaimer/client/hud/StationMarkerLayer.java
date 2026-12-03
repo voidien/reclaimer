@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.station.StationList;
 import net.minecraft.client.DeltaTracker;
@@ -18,7 +19,7 @@ import java.util.List;
 public final class StationMarkerLayer {
     static final double ARRIVED = 24.0;
     static final int MOST = 3;
-    static final int COLOR = 0xFF9FE8FF;
+    static final int COLOR = Kit.CYAN;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     /** The nearest few stations and their labels, found and measured once a tick. */

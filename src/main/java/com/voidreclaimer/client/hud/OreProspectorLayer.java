@@ -5,6 +5,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.OreProspector;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.OreProspectorPayload;
 import com.voidreclaimer.registry.ModSounds;
@@ -41,7 +42,7 @@ public final class OreProspectorLayer {
     private static final float PING_VOLUME = 0.35f;
     private static final float PING_PITCH_FAR = 0.9f;
     private static final float PING_PITCH_NEAR = 1.5f;
-    private static final int FOLLOWING = 0xFF9FE8FF;
+    private static final int FOLLOWING = Kit.TEXT;
 
     /** The colour of an ore's mark: its map colour, paled. */
     static int colour(net.minecraft.world.level.block.Block block) {

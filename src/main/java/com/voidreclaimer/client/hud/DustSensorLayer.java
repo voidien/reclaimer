@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.client.input.ClientSensorController;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
@@ -48,7 +49,7 @@ public final class DustSensorLayer {
     private static final int MARKER_MARGIN = 24;
     /** Keeps pinned markers above the hotbar, health/energy bars and the flight readout. */
     private static final int MARKER_BOTTOM_MARGIN = 72;
-    private static final int TEXT = 0xCFE8FF;
+    private static final int TEXT = Kit.TEXT & 0xFFFFFF;
 
     /** What the sensor reads at the eyes, sampled once a tick for the markers and the lines both. */
     private static final PerTick<DustField.Sample> SAMPLE = new PerTick<>();

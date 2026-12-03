@@ -57,8 +57,8 @@ public final class DockingLayer {
      * way in rather than drifting.
      */
     static final double BACKING_OFF = 0.05;
-    private static final int COLOR = 0xFF9FE8FF;
-    private static final int COLOR_DIM = 0xFF6F8A99;
+    private static final int COLOR = Kit.TEXT;
+    private static final int COLOR_DIM = Kit.DIM;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
 

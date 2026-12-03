@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.display.HoloMapImage;
 import com.voidreclaimer.link.SignalMapper;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
@@ -26,8 +27,8 @@ public final class SignalMapperLayer {
     /** Clear of the signal bars above it. */
     private static final int TOP = 26;
     private static final int BACKGROUND = 0x70000000;
-    private static final int FRAME = 0x609FE8FF;
-    private static final int TEXT = 0xFF9FE8FF;
+    private static final int FRAME = 0x60000000 | Kit.CYAN & 0xFFFFFF;
+    private static final int TEXT = Kit.TEXT;
     /** Between the map's frame and its label. */
     private static final int LABEL_GAP = 3;
     /** Its size from the screen's top right corner, its frame and the label under it included ({@link HudScale#topRight}). */

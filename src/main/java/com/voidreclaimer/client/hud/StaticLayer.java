@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.link.SignalMath;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModSounds;
@@ -23,8 +24,8 @@ public final class StaticLayer {
     private static final int LONGEST_DASH = 24;
     private static final int SEED_STEP = 31;
     private static final int HALF_SECOND = 10;
-    private static final int WARNING = 0xFFFF5555;
-    private static final int WEAK = 0xFFFFAA33;
+    private static final int WARNING = Kit.CRITICAL;
+    private static final int WEAK = Kit.CAUTION;
     /** The weak-signal tone: the prospector's ping, lower and quieter, until it has a sound of its own. */
     private static final float TONE_PITCH = 0.6f;
     private static final float TONE_VOLUME = 0.3f;

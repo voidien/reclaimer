@@ -13,50 +13,89 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** The one set of text colours (UI plan step 4.3, the style guide in docs/design/ui.md). */
+/**
+ * The one set of colours (UI plan step 4.3, the style guide in docs/design/ui.md), the HUD's too since the UI redo's one palette
+ * (the owner's answer of 2026-12-02, row n1202k-ui-palette).
+ */
 class KitColoursTest {
     /** The panel sprite's plain middle, the lightest ground text sits on (sampled from {@code kit/panel.png}). */
     private static final int PANEL_MIDDLE = 0x332934;
-    /** WCAG's floor for body text. */
-    private static final double READABLE = 4.5;
     /** The status red is the one red for text and marks too (the owner's answer of 2026-11-07); it must not get darker than it is. */
     private static final double CRITICAL_FLOOR = 2.5;
+    private static final Map<String, Integer> TEXT_COLOURS = Map.of("TEXT", Kit.TEXT, "DIM", Kit.DIM, "ACCENT", Kit.ACCENT, "OK",
+            Kit.OK, "CAUTION", Kit.CAUTION, "CRITICAL", Kit.CRITICAL);
 
     @Test
     void everyTextColourReadsOnThePanelAndTheInset() {
-        Map<String, Integer> colours = Map.of("TEXT", Kit.TEXT, "DIM", Kit.DIM, "ACCENT", Kit.ACCENT, "OK", Kit.OK,
-                "CAUTION", Kit.CAUTION, "CRITICAL", Kit.CRITICAL);
-        colours.forEach((name, colour) -> {
-            for (int ground : new int[] {PANEL_MIDDLE, Kit.INSET, Kit.ROW}) {
-                double ratio = contrast(colour, ground);
-                assertTrue(ratio >= (name.equals("CRITICAL") ? CRITICAL_FLOOR : READABLE), String.format("Kit.%s on %06X reads at %.2f:1", name, ground & 0xFFFFFF, ratio));
-            }
-        });
+        assertReads(new int[] {PANEL_MIDDLE, Kit.INSET, Kit.ROW});
+    }
+
+    @Test
+    void everyTextColourReadsOnTheHudsGround() {
+        assertReads(new int[] {Kit.HUD_GROUND});
     }
 
     @Test
     void noScreenKeepsItsOwnTextColours() throws IOException {
         // A screen that defines its own TEXT, DIM, ACCENT or WARN drifts from the set again (twelve did before 4.3).
         Pattern own = Pattern.compile("static final int (TEXT|DIM|ACCENT|WARN|TITLE) = 0x");
-        // Purple broke "cyan is the AI's" and read as Carbon dust (the body's paint palette may still offer it: that is the player's choice).
-        Pattern purple = Pattern.compile("0x(?:FF)?B9A2FF|0xFFC792EA", Pattern.CASE_INSENSITIVE);
         List<String> found = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(root().resolve("src/main/java/com/voidreclaimer/client/screen"))) {
-            for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
-                if (file.endsWith("Kit.java")) {
-                    continue;
-                }
-                String source = Files.readString(file);
-                Matcher match = own.matcher(source);
-                while (match.find()) {
-                    found.add(file.getFileName() + ": its own " + match.group(1));
-                }
-                if (purple.matcher(source).find()) {
-                    found.add(file.getFileName() + ": purple");
-                }
+        for (Path file : sources("client/screen")) {
+            if (file.endsWith("Kit.java")) {
+                continue;
+            }
+            Matcher match = own.matcher(Files.readString(file));
+            while (match.find()) {
+                found.add(file.getFileName() + ": its own " + match.group(1));
             }
         }
         assertTrue(found.isEmpty(), "use Kit's text colours instead: " + found);
+    }
+
+    @Test
+    void noScreenOrHudLayerUsesTheRetiredPurple() throws IOException {
+        // Purple broke "cyan is the AI's" and read as Carbon dust (the body's paint palette may still offer it: that is the player's choice).
+        Pattern purple = Pattern.compile("0x(?:FF)?B9A2FF|0xFFC792EA", Pattern.CASE_INSENSITIVE);
+        List<String> found = new ArrayList<>();
+        List<Path> files = new ArrayList<>(sources("client/screen"));
+        files.addAll(sources("client/hud"));
+        for (Path file : files) {
+            if (purple.matcher(Files.readString(file)).find()) {
+                found.add(file.getFileName() + ": purple");
+            }
+        }
+        assertTrue(found.isEmpty(), "use Kit's colours instead: " + found);
+    }
+
+    @Test
+    void noHudLayerKeepsTheHudsOldColours() throws IOException {
+        // Before the redo the HUD had its own cyan, red, amber and grey, and five near-whites; a layer that writes one again drifts from Kit.
+        Pattern old = Pattern.compile("0x[0-9A-Fa-f]{0,2}(9FE8FF|FF5050|FF5555|FFB040|FFAA33|FFAA40|6F8A99|DDE6EE|D8E8D0|CFE8FF|C8F2FF|E8F4FF)\\b",
+                Pattern.CASE_INSENSITIVE);
+        List<String> found = new ArrayList<>();
+        for (Path file : sources("client/hud")) {
+            Matcher match = old.matcher(Files.readString(file));
+            while (match.find()) {
+                found.add(file.getFileName() + ": " + match.group());
+            }
+        }
+        assertTrue(found.isEmpty(), "use Kit's colours instead (TEXT, DIM, ACCENT, CYAN, CAUTION, CRITICAL): " + found);
+    }
+
+    private static void assertReads(int[] grounds) {
+        TEXT_COLOURS.forEach((name, colour) -> {
+            for (int ground : grounds) {
+                double ratio = Contrast.ratio(colour, ground);
+                assertTrue(ratio >= (name.equals("CRITICAL") ? CRITICAL_FLOOR : Contrast.READABLE),
+                        String.format("Kit.%s on %06X reads at %.2f:1", name, ground & 0xFFFFFF, ratio));
+            }
+        });
+    }
+
+    private static List<Path> sources(String dir) throws IOException {
+        try (Stream<Path> files = Files.walk(root().resolve("src/main/java/com/voidreclaimer/" + dir))) {
+            return files.filter(p -> p.toString().endsWith(".java")).toList();
+        }
     }
 
     /** The checkout's root: the tests run from the run directory. */
@@ -66,20 +105,5 @@ class KitColoursTest {
             path = path.getParent();
         }
         return path;
-    }
-
-    private static double contrast(int a, int b) {
-        double la = luminance(a);
-        double lb = luminance(b);
-        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-    }
-
-    private static double luminance(int rgb) {
-        return 0.2126 * channel(rgb >> 16) + 0.7152 * channel(rgb >> 8) + 0.0722 * channel(rgb);
-    }
-
-    private static double channel(int value) {
-        double c = (value & 0xFF) / 255.0;
-        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     }
 }

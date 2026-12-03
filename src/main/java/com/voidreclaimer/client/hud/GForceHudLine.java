@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.GForceStatePayload;
 import com.voidreclaimer.registry.ModSounds;
@@ -25,10 +26,10 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class GForceHudLine {
-    private static final int COLOR = 0x9FE8FF;
+    private static final int COLOR = Kit.TEXT & 0xFFFFFF;
     /** The HUD's caution and warning colours, as the pilot's rows have them ({@link PilotHudLayer}). */
-    static final int CAUTION_COLOR = 0xFFB040;
-    static final int CRITICAL_COLOR = 0xFF5050;
+    static final int CAUTION_COLOR = Kit.CAUTION & 0xFFFFFF;
+    static final int CRITICAL_COLOR = Kit.CRITICAL & 0xFFFFFF;
     /** The tone's pitch near a limit and at it. */
     private static final float CAUTION_PITCH = 1.0f;
     private static final float CRITICAL_PITCH = 1.4f;

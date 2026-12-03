@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.client.camera.OrbitCamera;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.client.screen.Kit;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 
@@ -11,7 +12,7 @@ import net.minecraft.network.chat.Component;
  * goes; just "ORBIT" where the room is short.
  */
 public final class OrbitHudLine {
-    private static final int COLOR = 0x6F8A99;
+    private static final int COLOR = Kit.DIM & 0xFFFFFF;
 
     private OrbitHudLine() {}
 

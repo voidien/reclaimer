@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.mojang.math.Axis;
 import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.client.input.ClientPilotController;
 import java.util.ArrayList;
@@ -29,14 +30,14 @@ import org.joml.Vector3d;
  * attitude indicator left of the hotbar. Drawn only through {@link GuiGraphics}, so it survives the performance mods.
  */
 public final class PilotHudLayer {
-    private static final int COLOR_NORMAL = 0x9FE8FF;
-    private static final int COLOR_DIM = 0x6F8A99;
+    private static final int COLOR_NORMAL = Kit.TEXT & 0xFFFFFF;
+    private static final int COLOR_DIM = Kit.DIM & 0xFFFFFF;
     private static final int COLOR_PARTLY = 0x4FA0B8;
-    private static final int COLOR_WARNING = 0xFF5050;
-    private static final int COLOR_CAUTION = 0xFFB040;
+    private static final int COLOR_WARNING = Kit.CRITICAL & 0xFFFFFF;
+    private static final int COLOR_CAUTION = Kit.CAUTION & 0xFFFFFF;
     private static final int COLOR_SKY = 0xA02C5A8C;
     private static final int COLOR_GROUND = 0xA06B4A2B;
-    private static final int COLOR_LINE = 0xFFE8F4FF;
+    private static final int COLOR_LINE = Kit.TEXT;
     /** Height of a text row. */
     private static final int ROW = HudPiece.ROW;
     /** Between a group's word and its letters, and between two letters. */

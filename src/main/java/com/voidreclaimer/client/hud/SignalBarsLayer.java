@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.link.SignalMath;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.client.DeltaTracker;
@@ -12,8 +13,8 @@ public final class SignalBarsLayer {
     private static final int BAR_WIDTH = 3;
     private static final int BAR_GAP = 1;
     private static final int BAR_STEP = 3;
-    private static final int LIT = 0xFF9FE8FF;
-    private static final int WEAK = 0xFFFF5555;
+    private static final int LIT = Kit.CYAN;
+    private static final int WEAK = Kit.CRITICAL;
     private static final int UNLIT = 0x60FFFFFF;
 
     private SignalBarsLayer() {}

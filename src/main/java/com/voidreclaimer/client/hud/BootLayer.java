@@ -6,6 +6,7 @@ import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.api.body.SystemKind;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.OnlineSystems;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.OrderedRegistry;
@@ -39,11 +40,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class BootLayer {
     public static final ResourceLocation ID = VoidReclaimer.id("boot");
-    private static final int COLOR_TEXT = 0x9FE8FF;
-    private static final int COLOR_NAME = 0xC8F2FF;
-    private static final int COLOR_LINE = 0xFF9FE8FF;
+    private static final int COLOR_TEXT = Kit.TEXT & 0xFFFFFF;
+    private static final int COLOR_NAME = Kit.ACCENT & 0xFFFFFF;
+    private static final int COLOR_LINE = Kit.CYAN;
     /** The glow trailing above the line, and the veil over what the line has yet to reach. */
-    private static final int COLOR_GLOW = 0x309FE8FF;
+    private static final int COLOR_GLOW = 0x30000000 | Kit.CYAN & 0xFFFFFF;
     private static final int COLOR_VEIL = 0x50000000;
     /** The box behind the words, at their full alpha: they cross the chat and the markers for their second, and must still read. */
     private static final int COLOR_BACK = 0x90000000;
