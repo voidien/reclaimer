@@ -306,11 +306,11 @@ ship() {
     [ ! -f "$waits.stopped" ] || read -r own waited < "$waits.stopped"
     rm -rf "$waits" "$waits.stopped"
     if [ "$status" -eq 124 ] && [ "$waited" -ge "$seconds" ] && [ "$seconds" -gt 0 ]; then
-        echo "tools/verify.sh was stopped after waiting $waited s for a GameTest slot or its checkout's suite lock, which its $limit s do not count (another run holds them: tools/heavy.sh --queue, tools/stretch-status.sh). Nothing was pushed." >&2
+        echo "tools/verify.sh was stopped after waiting $waited s for a GameTest slot or its checkout's suite lock, which its $seconds s do not count (another run holds them: tools/heavy.sh --queue, tools/stretch-status.sh). Nothing was pushed." >&2
         exit 1
     fi
     if [ "$status" -eq 124 ]; then
-        echo "tools/verify.sh was stopped after $limit s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer$([ "$waited" -eq 0 ] || echo "; another $waited s it waited for a lock were not counted")). Nothing was pushed." >&2
+        echo "tools/verify.sh was stopped after $seconds s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer$([ "$waited" -eq 0 ] || echo "; another $waited s it waited for a lock were not counted")). Nothing was pushed." >&2
         exit 1
     fi
     if [ "$status" -ne 0 ]; then
