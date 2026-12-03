@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * {@code debug grid [player]}: what the Control Panel's grid walk finds for a player ({@code control/Grids}, {@code control/GridCensus}).
  * Which grid it has and by which of {@link Aboard#shipOf}'s ways (held in the ship's frame, seated at its Helm, or counted on it by Sable
- * within the frame's range) or, on none of them, held in the world's own frame riding the ship's deck, or why it has none; then one walk taken now, timed: the block entities it saw, how many the hidden tag took,
+ * within the frame's range) or, on none of them, held in the world's own frame riding the ship's deck, or on a loose rock the ship holds, or why it has none; then one walk taken now, timed: the block entities it saw, how many the hidden tag took,
  * the rows kept and cut at {@link GridRows#CAP}, what the player is listed once {@code GridGatherEvent}'s listeners have had the rows
  * ({@link GridCensus#gather}, which reads the walk just taken), and the kept rows counted by block. Off any ship, the grid is a station
  * still standing in the world (Grid part 1b): the heart line names it, its heart's block and how far off it is against
@@ -91,7 +91,8 @@ public final class GridReadout {
 
     /**
      * Which of {@link Aboard#shipOf}'s ways gave {@code player} the ship {@code ship}, in its order, or, on none of them, the deck it rides
-     * held in the world's own frame ({@link Holds#vesselOf}).
+     * held in the world's own frame ({@link Holds#vesselOf}), or the loose rock it is on that the ship holds ({@link Grids#rockUnder},
+     * {@link Grids#holderOf}).
      */
     static String how(ServerPlayer player, SubLevel ship) {
         Hold hold = Holds.of(player);
@@ -100,6 +101,10 @@ public final class GridReadout {
         }
         if (player.getVehicle() instanceof HelmSeat) {
             return "seated at its Helm";
+        }
+        ServerSubLevel rock = Grids.rockUnder(player);
+        if (rock != null) {
+            return "on " + ship(rock) + ", a loose rock it holds by an Asteroid Tug or a Mag Clamp";
         }
         SubLevel aboard = Aboard.shipOf(player);
         if (!Grids.isGridShip(aboard)) {
@@ -111,8 +116,8 @@ public final class GridReadout {
     }
 
     /**
-     * Why {@code player} has no grid: on a removed ship or a loose rock (riding one's deck held in the world's frame too, when flight's rule
-     * gives no ship that can be a grid), or held in no ship's frame, at no Helm and counted on no ship
+     * Why {@code player} has no grid: on a removed ship or a loose rock no ship holds (riding one's deck held in the world's frame too, when
+     * flight's rule gives no ship that can be a grid), or held in no ship's frame, at no Helm and counted on no ship
      * within range; and no station standing in the world within {@code station.range}.
      */
     static String whyNone(ServerPlayer player) {
@@ -129,7 +134,7 @@ public final class GridReadout {
             return "the ship it is on (" + ship(on) + ") is removed";
         }
         if (on instanceof ServerSubLevel server && RockJoints.isRock(server)) {
-            return "it is on a loose rock (" + ship(on) + "), which is no grid";
+            return "it is on a loose rock (" + ship(on) + ") no ship holds now, which is no grid";
         }
         Hold hold = Holds.of(player);
         String held = hold == null ? "held in no frame" : Holds.isWorld(hold.ship) ? "held in the world's own frame" : "held in the frame of a ship not loaded";

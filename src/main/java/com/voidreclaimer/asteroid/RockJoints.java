@@ -48,6 +48,7 @@ public final class RockJoints {
      */
     @Nullable
     public static PhysicsConstraintHandle join(ServerLevel server, ServerSubLevel holder, BlockPos cell, ServerSubLevel rock) {
+        changes++;
         Vec3 anchor = Vec3.atCenterOf(cell);
         Vec3 onRock = rock.logicalPose().transformPositionInverse(holder.logicalPose().transformPosition(anchor));
         Quaterniond turn = new Quaterniond(holder.logicalPose().orientation()).conjugate().mul(new Quaterniond(rock.logicalPose().orientation()));
@@ -123,7 +124,20 @@ public final class RockJoints {
     /** Removes {@code joint} if it still holds. */
     public static void drop(@Nullable PhysicsConstraintHandle joint) {
         if (holds(joint)) {
+            changes++;
             joint.remove();
         }
+    }
+
+    /** Joins made or dropped through {@link #join} and {@link #drop}, server thread only. */
+    private static int changes;
+
+    /**
+     * How many joins have been made or dropped through {@link #join} and {@link #drop} so far: a number that changes whenever a holder
+     * takes or lets go of a rock, for a cache of who holds which rock ({@code control.Grids#holderOf}) to see that within the tick.
+     * Server thread only.
+     */
+    public static int changes() {
+        return changes;
     }
 }
