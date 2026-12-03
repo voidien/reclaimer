@@ -37,6 +37,14 @@ class RandomTickReadoutTest {
     }
 
     @Test
+    void blockwearsLineSaysWhetherTheBlockRandomTicksAndWhyNot() {
+        assertEquals("Weathering wears it only on a random tick; random ticks now: yes, about once every 68 seconds (randomTickSpeed 3 picks a tick"
+                + " among its section's 4,096 blocks)", RandomTickReadout.wearLine(near()));
+        assertEquals("Weathering wears it only on a random tick; random ticks now: no: no player within 128 blocks across of the chunk's middle,"
+                + " and no ticket forces its ticks", RandomTickReadout.wearLine(with(true, 3, false, true, true, true, false, null, false, true)));
+    }
+
+    @Test
     void eachOfVanillasTestsStopsTheTickAndIsNamed() {
         assertTrue(RandomTickReadout.ticks(near()));
         assertEquals(List.of("the block does not random tick (neither its state nor its fluid)"),

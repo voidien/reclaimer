@@ -101,13 +101,26 @@ public final class RandomTickReadout {
                 : String.format(Locale.ROOT, "about once every %.2f seconds", seconds);
     }
 
+    /** Whether the block random ticks now: "yes, " and how often, or "no: " and every test it fails. */
+    public static String now(Facts f) {
+        List<String> why = whyNot(f);
+        return why.isEmpty() ? "yes, " + howOften(f.speed()) + " (randomTickSpeed " + f.speed() + " picks a tick among its section's "
+                + String.format(Locale.ROOT, "%,d", SECTION_BLOCKS) + " blocks)" : "no: " + String.join("; ", why);
+    }
+
+    /**
+     * {@code debug blockwear}'s random tick line (the owner's idea n1201g-randomtick-in-wear): weathering wears a block only on its random
+     * tick, so a block that never wears says why at once.
+     */
+    public static String wearLine(Facts f) {
+        return "Weathering wears it only on a random tick; random ticks now: " + now(f);
+    }
+
     /** The lines for a block read. */
     public static List<String> lines(Facts f) {
         List<String> lines = new ArrayList<>();
         lines.add(f.block() + " at " + f.x() + " " + f.y() + " " + f.z() + ", " + f.where());
-        List<String> why = whyNot(f);
-        lines.add("  random ticks now: " + (why.isEmpty() ? "yes, " + howOften(f.speed()) + " (randomTickSpeed " + f.speed()
-                + " picks a tick among its section's " + String.format(Locale.ROOT, "%,d", SECTION_BLOCKS) + " blocks)" : "no: " + String.join("; ", why)));
+        lines.add("  random ticks now: " + now(f));
         if (!f.loaded()) {
             return lines;
         }
