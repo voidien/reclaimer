@@ -15,6 +15,16 @@ import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 public final class ModBlockTagsProvider extends BlockTagsProvider {
+    /**
+     * Create's blocks (by id) that only carry rotation, with nothing to set and no redstone state or value, which the Control Panel's
+     * grid hides: shafts and cogwheels bare, encased or in a girder, the shaft a steam engine turns, gearboxes (the vertical gearbox is
+     * only an item placing a gearbox), belts and encased chain drives.
+     */
+    public static final java.util.List<String> CREATE_POWER_CARRIERS = java.util.List.of("shaft", "cogwheel", "large_cogwheel",
+            "andesite_encased_shaft", "brass_encased_shaft", "metal_girder_encased_shaft", "powered_shaft", "andesite_encased_cogwheel",
+            "brass_encased_cogwheel", "andesite_encased_large_cogwheel", "brass_encased_large_cogwheel", "gearbox", "belt",
+            "encased_chain_drive");
+
     public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, @Nullable ExistingFileHelper helper) {
         super(output, registries, VoidReclaimer.MOD_ID, helper);
     }
@@ -117,12 +127,15 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.DATA_MONOLITH.get());
         // Vanilla's rod takes a Thunderstorm's strikes, on the ground and aboard a ship (earth/Lightning).
         tag(ModBlocks.LIGHTNING_RODS).add(net.minecraft.world.level.block.Blocks.LIGHTNING_ROD);
-        // The Control Panel's grid lists every block entity but these: a hull's many small carriers (the owner's answer cp-row-filter).
-        tag(ModBlocks.CONTROL_PANEL_HIDDEN).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_LAMP.get(),
-                        ModBlocks.LIGHT_STRIP.get())
-                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "shaft"))
-                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "cogwheel"))
-                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "large_cogwheel"));
+        // The Control Panel's grid lists every block entity but these: a hull's many small carriers (the owner's answer cp-row-filter),
+        // and Create's blocks that only carry rotation and have nothing to set (the owner's answer n1203s-grid-hide-create-power), so a
+        // big Create ship's power train takes none of the grid's 256 rows. A clutch, gearshift or speed controller has a setting or a
+        // redstone state and stays listed. Optional, so the tag loads without Create.
+        var hidden = tag(ModBlocks.CONTROL_PANEL_HIDDEN).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(),
+                ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
+        for (String carrier : CREATE_POWER_CARRIERS) {
+            hidden.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", carrier));
+        }
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.
