@@ -30,7 +30,8 @@ import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
 /**
  * The Salvage Turtle (CC track, item 3): a turtle that carries the Salvage Tool takes apart what a body's tool does. {@code turtle.dig()} on a
- * block of {@code #void_reclaimer:salvageable} removes it with no drop and gives back its dust ({@link Salvage#refundOf}, the refund the player's
+ * block of {@code #void_reclaimer:salvageable} removes it without its own item (what it kept drops as a hand break drops it,
+ * {@link Salvage#letsGoOf}) and gives back its dust ({@link Salvage#refundOf}, the refund the player's
  * tool gives) into a Dust Tank that touches the turtle (a turtle has no dust of its own); what the block is whole, a Data Core cut out of a
  * wreck, goes into the turtle's inventory, and into the world beside it when that is full. It costs {@link Config#SALVAGE_TURTLE_FUEL} of the
  * turtle's fuel. A block that is not salvageable is no work for it, so a pickaxe on the other side digs. The module item is listed in the datapack
@@ -85,7 +86,10 @@ public final class SalvageTurtleUpgrade extends AbstractTurtleUpgrade {
             return TurtleCommandResult.failure("Out of fuel");
         }
         ItemStack whole = state.getBlock() instanceof SalvagedWhole salvaged ? salvaged.salvaged(level.getBlockEntity(at)) : ItemStack.EMPTY;
+        java.util.List<ItemStack> kept = Salvage.letsGoOf(level, at, state, null);
         level.destroyBlock(at, false);
+        // What it kept drops where it stood, as a hand break drops it; the turtle takes only the whole.
+        kept.forEach(stack -> Block.popResource(level, at, stack));
         if (tank != null) {
             tank.give(refund.amounts(), false);
         }

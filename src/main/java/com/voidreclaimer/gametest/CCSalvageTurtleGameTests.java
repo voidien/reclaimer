@@ -16,6 +16,7 @@ import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.turtle.TurtleVerb;
 import dan200.computercraft.api.upgrades.UpgradeData;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -213,6 +214,64 @@ public final class CCSalvageTurtleGameTests {
             for (Map.Entry<ResourceLocation, Float> share : refund.amounts().entrySet()) {
                 helper.assertTrue(Math.abs(tank.held().get(share.getKey()) - share.getValue()) < 1.0E-4f, "the core's refund of " + share.getKey() + " is not in the tank");
             }
+            // Its loot (a Data Shard) is the block itself, which came out whole: nothing of it drops beside the turtle (Salvage.letsGoOf).
+            var near = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(core).inflate(3.0));
+            helper.assertTrue(near.stream().noneMatch(item -> item.getItem().is(ModItems.DATA_SHARD.get())),
+                    "a core cut out whole dropped its shard too: " + near.stream().map(item -> item.getItem().toString()).toList());
+            near.forEach(net.minecraft.world.entity.Entity::discard);
+            level.removeBlock(pos.south(), false);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A turtle takes apart a Relay (salvageable in the GameTest pack only) and its ion shields, fitted and kept, drop beside it as a hand break
+     * drops them, where they were deleted before (saves-1, the 12-03 audit); no Relay comes out of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
+    public static void aTurtleTakingARelayApartLetsGoOfItsShields(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(522_700, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var registries = level.registryAccess();
+            var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
+            helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool");
+            ITurtleAccess turtle;
+            try {
+                turtle = CCTurtleGameTests.turtle(level, pos);
+            } catch (ReflectiveOperationException e) {
+                helper.fail("no CC turtle to test with: " + e);
+                return;
+            }
+            turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(salvage));
+            turtle.setFuelLevel(5 * Config.SALVAGE_TURTLE_FUEL.get());
+            BlockPos relay = pos.north();
+            tank(level, pos.south());
+            level.setBlock(relay, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(relay, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            java.util.UUID id = ((com.voidreclaimer.link.RelayBlockEntity) level.getBlockEntity(relay)).id();
+            net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+            saved.put("ion_shield", new ItemStack(net.minecraft.world.item.Items.DIAMOND).save(registries));
+            net.minecraft.nbt.ListTag kept = new net.minecraft.nbt.ListTag();
+            kept.add(new ItemStack(net.minecraft.world.item.Items.EMERALD).save(registries));
+            saved.put("kept_ion_shields", kept);
+            level.getBlockEntity(relay).loadCustomOnly(saved, registries);
+            try {
+                done(helper, use(turtle, TurtleVerb.DIG, Direction.NORTH), "the dig");
+                var near = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(relay).inflate(3.0));
+                List<String> names = near.stream().map(item -> item.getItem().toString()).toList();
+                helper.assertTrue(level.getBlockState(relay).isAir(), "the relay is still there");
+                helper.assertTrue(near.stream().filter(item -> item.getItem().is(net.minecraft.world.item.Items.DIAMOND)).count() == 1
+                        && near.stream().filter(item -> item.getItem().is(net.minecraft.world.item.Items.EMERALD)).count() == 1,
+                        "taken apart, the relay lost its shields: dropped " + names);
+                helper.assertTrue(near.stream().noneMatch(item -> item.getItem().is(ModItems.RELAY.get())) && held(turtle, new ItemStack(ModItems.RELAY.get())) == 0,
+                        "a relay came out of it: dropped " + names);
+                near.forEach(net.minecraft.world.entity.Entity::discard);
+            } finally {
+                level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, com.voidreclaimer.link.Relays.of(level).without(id));
+            }
+            level.removeBlock(relay, false);
             level.removeBlock(pos.south(), false);
             level.removeBlock(pos, false);
             helper.succeed();
