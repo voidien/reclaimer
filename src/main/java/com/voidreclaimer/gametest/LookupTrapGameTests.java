@@ -117,6 +117,9 @@ public final class LookupTrapGameTests {
             helper.assertTrue(here.isDone() && here.join().orElse(null) instanceof EmptyLevelChunk,
                     "the main thread's lookup of an unheld plot chunk through its future was not Sable's empty chunk");
             helper.assertTrue(missing(caller) == 1, "the main thread's lookup through the future was recorded as " + LookupTrap.hits());
+            // Each caller is marked with the thread that asked (n1201d-lookups-thread).
+            helper.assertTrue(LookupTrap.hits().stream().anyMatch(one -> one.caller().startsWith(caller) && one.caller().endsWith(" (main)")),
+                    "the main thread's lookup was not marked (main): " + LookupTrap.hits());
 
             AtomicReference<CompletableFuture<ChunkResult<ChunkAccess>>> there = new AtomicReference<>();
             Thread asker = new Thread(() -> there.set(lookAhead(space, spot)), "void_reclaimer lookup trap test");
@@ -135,6 +138,8 @@ public final class LookupTrapGameTests {
             helper.assertTrue(answer.isDone() && answer.join().orElse(null) instanceof EmptyLevelChunk,
                     "the other thread's lookup of an unheld plot chunk through its future was not answered with Sable's empty chunk");
             helper.assertTrue(missing(caller) == 2, "the other thread's lookup through the future was recorded as " + LookupTrap.hits());
+            helper.assertTrue(LookupTrap.hits().stream().anyMatch(one -> one.caller().startsWith(caller) && one.caller().endsWith(" (other thread)")
+                            && one.count() == 1), "the other thread's lookup was not marked (other thread): " + LookupTrap.hits());
             LookupTrap.Hit hit = LookupTrap.hits().stream().filter(one -> one.caller().startsWith(caller)).findFirst().orElseThrow();
             helper.assertTrue(hit.chunkX() == spot.x && hit.chunkZ() == spot.z, "the chunk was recorded as " + hit.chunkX() + " " + hit.chunkZ());
         } finally {
