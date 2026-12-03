@@ -15,6 +15,7 @@ import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.api.event.RailgunFiredEvent;
 import com.voidreclaimer.api.event.RelayPowerEvent;
 import com.voidreclaimer.api.event.SectorRestoredEvent;
+import com.voidreclaimer.api.event.ShipCaughtUpEvent;
 import com.voidreclaimer.api.event.ShipCrashEvent;
 import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
@@ -28,9 +29,11 @@ import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
 import com.voidreclaimer.api.event.VillageTributeEvent;
 import com.voidreclaimer.api.event.VillagerArrivedEvent;
 import com.voidreclaimer.blackhole.BlackHoleShips;
+import com.voidreclaimer.space.OrbitPath;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
+import com.voidreclaimer.ship.motion.ShipCatchUp;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -41,6 +44,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -138,6 +143,13 @@ public final class CCEventBridge {
     public static final String ORBIT_ENTERED = "vr_orbit_entered";
     /** A vessel's orbit round a black hole ended: why (a {@code ShipLeftOrbitEvent.Reason} in lower case), then as {@link #ORBIT_ENTERED}. */
     public static final String ORBIT_LEFT = "vr_orbit_left";
+    /**
+     * This Helm's vessel woke after time away and was moved on along its orbit round a black hole (the orbit catch-up): from x, y, z,
+     * then to x, y, z, then the seconds of its orbit it was moved on by.
+     */
+    public static final String SHIP_CAUGHT_UP = "vr_ship_caught_up";
+    /** How long {@link #SHIP_CAUGHT_UP} waits at a Helm: the vessel has just woken, and its computers are only starting. */
+    public static final int CAUGHT_UP_HELD_TICKS = 200;
 
     /**
      * A Docking Clamp docked a ship. To a computer listening to the clamp: the ship's name, or an empty string for one never named. To a
@@ -417,6 +429,35 @@ public final class CCEventBridge {
         Vec3 centre = event.getCentre();
         toHelms(event.getLevel(), event.getShip(), ORBIT_LEFT, event.getReason().name().toLowerCase(java.util.Locale.ROOT), event.getKind().toString(),
                 centre.x, centre.y, centre.z, event.getPeriapsis(), finite(event.getApoapsis()), finite(event.getPeriod()));
+    }
+
+    /**
+     * To the Helms of a vessel the orbit catch-up moved on. {@link ShipCaughtUpEvent} comes before the move, and an addon may still cancel
+     * it or, on a path that crossed the edge, spare the vessel where it woke: so this is heard last, and tells after the catch-up's step is
+     * done, only if the vessel was moved and not taken. The event waits at each Helm for a computer to listen ({@link #CAUGHT_UP_HELD_TICKS}).
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onShipCaughtUp(ShipCaughtUpEvent event) {
+        ServerLevel level = event.getLevel();
+        UUID id = event.getShip();
+        Vec3 from = event.getFrom();
+        Vec3 to = event.getTo();
+        double seconds = event.getSeconds();
+        MinecraftServer server = level.getServer();
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            if (ShipCatchUp.last(level, id).flatMap(ShipCatchUp.Outcome::moved).filter(fate -> fate != OrbitPath.Fate.LOST).isEmpty()) {
+                return;
+            }
+            SubLevelContainer container = SubLevelContainer.getContainer(level);
+            if (container == null || !(container.getSubLevel(id) instanceof ServerSubLevel ship) || ship.isRemoved()) {
+                return;
+            }
+            for (BlockPos pos : Ships.blocksOf(level, ship)) {
+                if (level.getBlockEntity(pos) instanceof HelmBlockEntity) {
+                    ListeningComputers.hold(level, pos, CAUGHT_UP_HELD_TICKS, SHIP_CAUGHT_UP, from.x, from.y, from.z, to.x, to.y, to.z, seconds);
+                }
+            }
+        }));
     }
 
     /** {@code value}, or nothing (nil in Lua) when it is infinite: the farthest pass and lap of an orbit that is not bound. */
