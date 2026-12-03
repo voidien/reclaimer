@@ -2347,7 +2347,7 @@
   "replicator.void_reclaimer.online_log": "Online: %s",
   "replicator.void_reclaimer.output": "Output",
   "replicator.void_reclaimer.paused": "PAUSED: low power",
-  "replicator.void_reclaimer.queue": "Queue %s/%s",
+  "replicator.void_reclaimer.queue": "Queue",
   "replicator.void_reclaimer.replicate": "Replicate",
   "replicator.void_reclaimer.replicate.tooltip": "Makes the chosen design. On a design in the list, %s chooses and makes it in one go.",
   "replicator.void_reclaimer.search": "Search",
