@@ -7,8 +7,10 @@ client; the frames are cut down by hand so the counts can be read off.
     python3 tools/test_jfr_top.py
 """
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,6 +18,7 @@ sys.path.insert(0, os.path.join(HERE, 'client-test'))
 import jfr_top  # noqa: E402
 
 JFR_SH = os.path.join(HERE, 'client-test', 'jfr.sh')
+QUICK_SH = os.path.join(HERE, 'client-test', 'quick.sh')
 
 
 def sample(thread, *frames, truncated=False):
@@ -61,8 +64,10 @@ class ParseTest(unittest.TestCase):
     def test_every_sample_and_frame(self):
         samples = jfr_top.parse(TEXT)
         self.assertEqual(10, len(samples))
-        self.assertEqual(('Render thread', [GET_CHUNK, SWEEP, TICK, MIXIN, VANILLA_TICK]), samples[0])
+        self.assertEqual(('Render thread', [GET_CHUNK, SWEEP, TICK, MIXIN, VANILLA_TICK], False), samples[0])
         self.assertEqual([HUD, GUI, RENDER], samples[5][1], 'a truncated stack\'s "..." is not a frame')
+        self.assertTrue(samples[5][2], 'a truncated stack is marked as cut')
+        self.assertEqual([5], [i for i, s in enumerate(samples) if s[2]], 'only the truncated one')
         self.assertEqual('Server thread', samples[9][0])
 
     def test_ours(self):
@@ -75,7 +80,7 @@ class ParseTest(unittest.TestCase):
 
 class RankTest(unittest.TestCase):
     def setUp(self):
-        self.total, self.none_ours, rows = jfr_top.rank(jfr_top.parse(TEXT))
+        self.total, self.none_ours, rows, self.cut = jfr_top.rank(jfr_top.parse(TEXT))
         self.rows = {m: (own, whole, callers) for m, own, whole, callers in rows}
         self.order = [r[0] for r in rows]
 
@@ -101,6 +106,16 @@ class RankTest(unittest.TestCase):
         mixin_callers = self.rows[jfr_top.method_of(MIXIN)][2]
         self.assertEqual([(VANILLA_TICK, 4)], mixin_callers)
 
+    def test_caller_past_a_bridge_overload(self):
+        body = 'com.voidreclaimer.client.render.body.BodyRenderer.renderRecursively(PoseStack, BodyAnimatable, GeoBone) line: %d'
+        bridge = 'com.voidreclaimer.client.render.body.BodyRenderer.renderRecursively(PoseStack, GeoAnimatable, GeoBone) line: 46'
+        outer = 'com.voidreclaimer.client.render.body.BodyHostRenderer.render(Entity, PoseStack) line: 77'
+        text = sample('Render thread', GET_CHUNK, body % 120, bridge, body % 131, bridge, outer, RENDER)
+        rows = {m: callers for m, _, _, callers in jfr_top.rank(jfr_top.parse(text))[2]}
+        self.assertEqual([(outer, 1)], rows[jfr_top.method_of(body % 1)], 'a call through its own bridge overload is no caller')
+        self.assertEqual([(outer, 1)], rows[jfr_top.method_of(bridge)])
+        self.assertEqual([(RENDER, 1)], rows[jfr_top.method_of(outer)])
+
     def test_three_callers_at_most(self):
         text = ''.join(sample('Render thread', HUD, 'a.B.c%d() line: 1' % i) for i in range(5))
         rows = jfr_top.rank(jfr_top.parse(text))[2]
@@ -110,12 +125,16 @@ class RankTest(unittest.TestCase):
         self.assertEqual(10, self.total)
         self.assertEqual(3, self.none_ours)
 
+    def test_cut_samples_counted(self):
+        self.assertEqual(1, self.cut)
+        self.assertEqual(0, jfr_top.rank(jfr_top.parse(TEXT), thread='Server thread')[3], 'counted after the thread filter')
+
     def test_top_cuts_the_list(self):
         self.assertEqual(2, len(jfr_top.rank(jfr_top.parse(TEXT), top=2)[2]))
 
     def test_thread_filter(self):
-        total, none_ours, rows = jfr_top.rank(jfr_top.parse(TEXT), thread='Server thread')
-        self.assertEqual((2, 2, []), (total, none_ours, rows))
+        total, none_ours, rows, cut = jfr_top.rank(jfr_top.parse(TEXT), thread='Server thread')
+        self.assertEqual((2, 2, [], 0), (total, none_ours, rows, cut))
 
 
 class ReportTest(unittest.TestCase):
@@ -125,7 +144,13 @@ class ReportTest(unittest.TestCase):
         self.assertEqual('  self%  total%  method', lines[1])
         self.assertEqual('  30.0%   30.0%  com.voidreclaimer.client.hud.DustHud.render(GuiGraphics, DeltaTracker)', lines[2])
         self.assertEqual('                     67%  ' + GUI, lines[3])
-        self.assertEqual('no frame of ours: 3 of 10 samples (30.0%)', lines[-1])
+        self.assertEqual('no frame of ours: 3 of 10 samples (30.0%)', lines[-2])
+        self.assertTrue(lines[-1].startswith('cut at 64 frames: 1 samples (their outer frames are missing'), lines[-1])
+
+    def test_no_cut_line_without_cut_samples(self):
+        lines = jfr_top.report(TEXT, thread='Server thread').splitlines()
+        self.assertTrue(lines[-1].startswith('no frame of ours: 2 of 2'), lines[-1])
+        self.assertFalse(any(line.startswith('cut at') for line in lines))
 
     def test_empty(self):
         self.assertEqual('no execution samples in the recording', jfr_top.report(''))
@@ -145,10 +170,55 @@ class ReportTest(unittest.TestCase):
 
 class ScriptTest(unittest.TestCase):
     def test_refuses_bad_arguments(self):
-        for args in ([], ['0'], ['601'], ['ten'], ['10', 'x']):
+        for args in ([], ['0'], ['601'], ['ten'], ['10', 'x'], ['--read'], ['--read', 'a.jfr', 'x']):
             run = subprocess.run(['bash', JFR_SH] + args, capture_output=True, text=True, timeout=30)
             self.assertEqual(2, run.returncode, args)
             self.assertIn('usage:', run.stderr)
+
+    def test_finds_the_client_as_quick_sh_does(self):
+        """jfr.sh's pid() and other() are copies of quick.sh's: a change there fails here until jfr.sh follows."""
+        def lines(path):
+            with open(path) as f:
+                return {name: line.strip() for line in f for name in ('pid', 'other') if re.match(r'\s*%s\(\) \{' % name, line)}
+        quick, jfr = lines(QUICK_SH), lines(JFR_SH)
+        self.assertEqual(['other', 'pid'], sorted(quick), 'quick.sh has its pid() and other() on one line each')
+        self.assertEqual(quick, jfr)
+
+    def read(self, jfr_body, recording=True, *args):
+        """jfr.sh --read on a recording, with a fake jfr first on the PATH."""
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = os.path.join(tmp, 'jfr')
+            with open(fake, 'w') as f:
+                f.write('#!/usr/bin/env bash\n' + jfr_body)
+            os.chmod(fake, 0o755)
+            rec = os.path.join(tmp, 'a.jfr')
+            if recording:
+                with open(rec, 'w') as f:
+                    f.write('not read by the fake')
+            env = dict(os.environ, PATH=tmp + os.pathsep + os.environ.get('PATH', ''))
+            return subprocess.run(['bash', JFR_SH, '--read', rec] + list(args), capture_output=True, text=True, timeout=60, env=env), rec
+
+    def test_read_summarizes_a_recording(self):
+        with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:
+            f.write(TEXT)
+        try:
+            run, rec = self.read('cat %s\n' % f.name, True, '1', 'Server thread')
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertIn('samples 2 on thread "Server thread"', run.stdout)
+        self.assertIn('recording: ' + rec, run.stdout)
+
+    def test_unreadable_recording_is_an_error_not_an_empty_one(self):
+        run, rec = self.read('echo "jfr: damaged" >&2\nexit 1\n')
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn('jfr print could not read ' + rec, run.stderr)
+        self.assertNotIn('no execution samples', run.stdout)
+
+    def test_missing_recording(self):
+        run, rec = self.read('exit 0\n', False)
+        self.assertEqual(1, run.returncode)
+        self.assertIn('no recording at ' + rec, run.stderr)
 
 
 if __name__ == '__main__':

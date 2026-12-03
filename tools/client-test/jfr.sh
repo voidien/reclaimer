@@ -2,19 +2,64 @@
 # Record the running test client with Java Flight Recorder and print our hottest methods with their callers (n1202b-client-jfr-tool).
 #
 #   tools/client-test/jfr.sh SECONDS [TOP] [THREAD]
+#   tools/client-test/jfr.sh --read FILE.jfr [TOP] [THREAD]
 #
 # SECONDS (1 to 600) of the `profile` settings on this checkout's test client (tools/client-test/quick.sh start), then the TOP (20) methods of
 # com.voidreclaimer by samples, each with its three most common callers (tools/client-test/jfr_top.py says how they are counted). THREAD keeps
 # one thread's samples: "Render thread" for the client's frames, "Server thread" for the integrated server's ticks. The recording stays in
-# build/client-jfr/ and its path is printed, to open in JDK Mission Control for what this summary leaves out.
+# build/client-jfr/ and its path is printed, to open in JDK Mission Control for what this summary leaves out. --read prints the same summary
+# of a recording already made (another TOP or THREAD on an earlier run), with the jfr on the PATH or beside the java on the PATH.
 #
 # It reads only: jcmd attaches to the client JVM and starts a recording that stops by itself; the game's state, saves and timing are not
 # touched (the profile settings cost the JVM a percent or two while they record, nothing before or after). No heavy-job lock is taken.
-set -u
+set -u -o pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$PWD
 
-usage() { echo "usage: tools/client-test/jfr.sh SECONDS [TOP] [THREAD]   (SECONDS 1 to 600, TOP 1 or more)" >&2; exit 2; }
+usage() {
+    echo "usage: tools/client-test/jfr.sh SECONDS [TOP] [THREAD]   (SECONDS 1 to 600, TOP 1 or more)" >&2
+    echo "       tools/client-test/jfr.sh --read FILE.jfr [TOP] [THREAD]" >&2
+    exit 2
+}
+
+# The summary of recording $1 with jfr $2: jfr print into a file first, its status checked, so that a recording it cannot read (another
+# JDK's, a damaged file) does not read as an empty one.
+summarize() {
+    local out=$1 jfr=$2 text status
+    text=$(mktemp "${TMPDIR:-/tmp}/vrjfr.XXXXXX") || exit 1
+    if ! "$jfr" print --events jdk.ExecutionSample --stack-depth 64 "$out" > "$text"; then
+        rm -f "$text"
+        echo "jfr print could not read $out" >&2
+        exit 1
+    fi
+    if [ -n "$THREAD" ]; then
+        python3 tools/client-test/jfr_top.py "$TOP" --thread "$THREAD" < "$text"
+    else
+        python3 tools/client-test/jfr_top.py "$TOP" < "$text"
+    fi
+    status=$?
+    rm -f "$text"
+    [ "$status" -eq 0 ] || exit "$status"
+    echo "recording: $out (open it in JDK Mission Control for the whole picture)"
+}
+
+if [ "${1:-}" = "--read" ]; then
+    FILE=${2:-}
+    TOP=${3:-20}
+    THREAD=${4:-}
+    [ -n "$FILE" ] || usage
+    [[ "$TOP" =~ ^[0-9]+$ ]] && [ "$TOP" -ge 1 ] || usage
+    [ -s "$FILE" ] || { echo "no recording at $FILE" >&2; exit 1; }
+    JFR=$(command -v jfr 2>/dev/null)
+    if [ -z "$JFR" ] && command -v java >/dev/null 2>&1; then
+        home=$(dirname "$(readlink -f "$(command -v java)")")
+        [ -x "$home/jfr" ] && JFR="$home/jfr"
+    fi
+    [ -n "$JFR" ] || { echo "jfr not found on the PATH or beside the java on the PATH" >&2; exit 1; }
+    summarize "$FILE" "$JFR"
+    exit 0
+fi
+
 SECS=${1:-}
 TOP=${2:-20}
 THREAD=${3:-}
@@ -72,9 +117,4 @@ if [ ! -s "$OUT" ]; then
     exit 1
 fi
 
-if [ -n "$THREAD" ]; then
-    "$JFR" print --events jdk.ExecutionSample --stack-depth 64 "$OUT" | python3 tools/client-test/jfr_top.py "$TOP" --thread "$THREAD"
-else
-    "$JFR" print --events jdk.ExecutionSample --stack-depth 64 "$OUT" | python3 tools/client-test/jfr_top.py "$TOP"
-fi
-echo "recording: $OUT (open it in JDK Mission Control for the whole picture)"
+summarize "$OUT" "$JFR"
