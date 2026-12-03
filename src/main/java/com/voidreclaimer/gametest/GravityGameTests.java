@@ -999,6 +999,9 @@ public final class GravityGameTests {
                 var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
                 generator.writeClientSideData(menu, written);
                 helper.assertTrue(written.readBlockPos().equals(pos), "the client's menu is not told where the generator is");
+                // The screen's power bar (the UI redo's status strip): the menu carries what it holds and can hold, past 16 bits too.
+                helper.assertTrue(generator.storedEnergy() > 0 && menu.storedEnergy() == generator.storedEnergy() && menu.energyCapacity() == generator.energyCapacity(),
+                        "the menu reads " + menu.storedEnergy() + " / " + menu.energyCapacity() + " FE for a generator holding " + generator.storedEnergy() + " / " + generator.energyCapacity());
                 java.util.function.IntConsumer press = button -> helper.assertTrue(menu.clickMenuButton(player, button), "button " + button + " did nothing");
                 press.accept(com.voidreclaimer.station.GravityGeneratorMenu.SHAPE);
                 press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.WIDTH, true, false));

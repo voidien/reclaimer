@@ -27,7 +27,12 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
     private static final int D_POWERED = 8;
     private static final int D_USE_LOW = 9;
     private static final int D_USE_HIGH = 10;
-    public static final int DATA = 11;
+    /** What it holds and can hold, two halves each, for the screen's power bar (the UI redo's status strip). */
+    private static final int D_STORED_LOW = 11;
+    private static final int D_STORED_HIGH = 12;
+    private static final int D_CAPACITY_LOW = 13;
+    private static final int D_CAPACITY_HIGH = 14;
+    public static final int DATA = 15;
     /** The largest strength a 16-bit number holds in thousandths, either way; a field's own is -1 up to 1. */
     private static final double STRENGTH_ROOM = Short.MAX_VALUE / 1000.0;
     /** Swaps the shape, sphere or box. */
@@ -88,6 +93,10 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
                     case D_POWERED -> generator.isPowered() ? 1 : 0;
                     case D_USE_LOW -> StationAnchorMenu.low(generator.energyPerTick());
                     case D_USE_HIGH -> StationAnchorMenu.high(generator.energyPerTick());
+                    case D_STORED_LOW -> StationAnchorMenu.low(generator.storedEnergy());
+                    case D_STORED_HIGH -> StationAnchorMenu.high(generator.storedEnergy());
+                    case D_CAPACITY_LOW -> StationAnchorMenu.low(generator.energyCapacity());
+                    case D_CAPACITY_HIGH -> StationAnchorMenu.high(generator.energyCapacity());
                     default -> 0;
                 };
             }
@@ -163,6 +172,16 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
     @Override
     public int energyPerTick() {
         return StationAnchorMenu.join(data.get(D_USE_LOW), data.get(D_USE_HIGH));
+    }
+
+    @Override
+    public int storedEnergy() {
+        return StationAnchorMenu.join(data.get(D_STORED_LOW), data.get(D_STORED_HIGH));
+    }
+
+    @Override
+    public int energyCapacity() {
+        return StationAnchorMenu.join(data.get(D_CAPACITY_LOW), data.get(D_CAPACITY_HIGH));
     }
 
     /** The button that steps {@code setting} up or down, by one or by a shift-click's big step. */
