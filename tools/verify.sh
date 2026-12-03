@@ -164,6 +164,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
     run quick-gui python3 tools/test_quick_gui.py
 fi
+if [ "${1:-}" = "all" ] || touches '^(tools/(client-test/perf|test_perf_diff)|src/main/java/com/voidreclaimer/debug/TestScenes\.java)'; then
+    run perf-sweep python3 tools/test_perf_diff.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(run_log|test_run_log)'; then
     run run-log python3 tools/test_run_log.py
 fi
