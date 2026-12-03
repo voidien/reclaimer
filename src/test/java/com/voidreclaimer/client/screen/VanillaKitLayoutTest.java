@@ -274,4 +274,39 @@ class VanillaKitLayoutTest {
                 "No container screen seen in this world yet."), VanillaKitLayout.checkLines(true, null, false, List.of(), false));
         assertEquals("Open screen: New, not drawn yet.", VanillaKitLayout.checkLines(true, "a.New", true, kept, false).get(1));
     }
+
+    @Test
+    void aFurnaceScreenThatPassesItsOwnTextureKeepsItsArt() {
+        for (String vanilla : VanillaKitLayout.FURNACE_TEXTURES) {
+            assertFalse(VanillaKitLayout.ownTexture(vanilla, VanillaKitLayout.FURNACE_TEXTURES), vanilla + " is vanilla's own and is restyled");
+        }
+        assertEquals(3, VanillaKitLayout.FURNACE_TEXTURES.size(), "the furnace, the blast furnace and the smoker");
+        String foreign = "somemod:textures/gui/container/alloy_furnace.png";
+        boolean declined = VanillaKitLayout.ownTexture(foreign, VanillaKitLayout.FURNACE_TEXTURES);
+        assertTrue(declined, "a mod's own furnace texture is not vanilla's");
+        assertEquals(VanillaKitLayout.OWN_TEXTURE, VanillaKitLayout.verdictWhy(false, declined, false, true),
+                "a screen that passes its own texture is left alone and /vrclient vanillakit says it keeps its art");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:container/alloy_furnace/lit_progress", VanillaKitLayout.FURNACE_FLAMES),
+                "a mod's own flame sprite is drawn as it is");
+        assertFalse(VanillaKitLayout.ownTexture("minecraft:container/smoker/burn_progress", VanillaKitLayout.FURNACE_ARROWS),
+                "the smoker's arrow is vanilla's and gives way to the kit's");
+    }
+
+    /**
+     * Each id the furnace wraps take for vanilla's is one of vanilla's own files (the client's resources are on the test classpath), so a
+     * slip in an id would not leave vanilla's furnace in its own art while the kit looks for a texture no screen passes.
+     */
+    @Test
+    void theFurnaceIdsAreVanillasOwnFiles() {
+        for (String texture : VanillaKitLayout.FURNACE_TEXTURES) {
+            String path = "assets/minecraft/" + texture.substring("minecraft:".length());
+            assertTrue(texture.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, texture + " is not one of vanilla's files");
+        }
+        for (String sprite : java.util.stream.Stream.concat(VanillaKitLayout.FURNACE_FLAMES.stream(), VanillaKitLayout.FURNACE_ARROWS.stream()).toList()) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        assertEquals(3, VanillaKitLayout.FURNACE_FLAMES.size(), "a flame for each of the three");
+        assertEquals(3, VanillaKitLayout.FURNACE_ARROWS.size(), "an arrow for each of the three");
+    }
 }

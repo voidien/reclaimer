@@ -33,7 +33,110 @@ public final class VanillaMarkShapes {
     /** How far a disabled slot's cross stands in from its 16 px item on every side: a 10 px cross, clear of the well's edge. */
     public static final int CROSS_INSET = 3;
 
+    /**
+     * The furnace's flame box, where vanilla's lit sprite stands (14 x 14 at 56, 36 of {@code AbstractFurnaceScreen}'s 176 x 166 image,
+     * between the input and the fuel), the same box for the furnace, the blast furnace and the smoker.
+     */
+    public static final Rect FURNACE_FLAME = new Rect(56, 36, 14, 14);
+    /** Vanilla's cook arrow sprite box ({@code renderBg}'s burn sprite: 24 x 16 at 79, 34), from which the sprite wrap's x and y are given. */
+    public static final Rect FURNACE_BURN_SPRITE = new Rect(79, 34, 24, 16);
+    /**
+     * The kit's cook arrow, inside vanilla's sprite box ({@link #FURNACE_BURN_SPRITE}) less its bottom row: 15 px tall, odd, so its tip
+     * sits on one middle row ({@link #arrowRight}), and inside JEI's "Show all recipes" area on the furnaces (78, 32, 28 x 23).
+     */
+    public static final Rect FURNACE_ARROW = new Rect(79, 35, 24, 15);
+    /**
+     * The flame's width on each of its 14 rows, top to bottom, centred in {@link #FURNACE_FLAME}: a tongue that widens to the box's
+     * width and rounds in at its foot. Even widths, so every row sits on the box's middle with no half pixel. Designed fresh.
+     */
+    private static final int[] FLAME_ROWS = {2, 2, 4, 4, 6, 8, 8, 10, 12, 12, 14, 14, 12, 8};
+
     private VanillaMarkShapes() {}
+
+    /**
+     * The flame, whole, in the 14 x 14 box at x, y ({@link #FURNACE_FLAME}): one rectangle a row, or one for a run of rows of the same
+     * width ({@link #FLAME_ROWS}), sharing no pixel.
+     */
+    public static List<Rect> flame(int x, int y) {
+        List<Rect> rects = new ArrayList<>();
+        int box = FLAME_ROWS.length;
+        int row = 0;
+        while (row < box) {
+            int width = FLAME_ROWS[row];
+            int run = 1;
+            while (row + run < box && FLAME_ROWS[row + run] == width) {
+                run++;
+            }
+            rects.add(new Rect(x + (box - width) / 2, y + row, width, run));
+            row += run;
+        }
+        return rects;
+    }
+
+    /**
+     * The lit part of the flame in the box at x, y: its rows from the bottom up, {@code lit} of {@code full} (vanilla's lit sprite height
+     * of its 14, the wrapped call's {@code vHeight} and texture height, so vanilla's fuel maths is not repeated here), rounded up so a
+     * flame that burns at all shows at least one row. None for {@code lit} 0 or less; the whole flame from {@code full} up.
+     */
+    public static List<Rect> flameLit(int x, int y, int lit, int full) {
+        int box = FLAME_ROWS.length;
+        return below(flame(x, y), y + box - revealed(lit, full, box));
+    }
+
+    /**
+     * The filled part of the cook arrow, the arrow's box at {@code arrow} on screen: its columns from the left, {@code filled} of
+     * {@code full} (vanilla's burn sprite width of its 24, the wrapped call's {@code uWidth} and texture width), rounded up. None for
+     * {@code filled} 0 or less, so a furnace that is not cooking shows only the empty arrow; the whole arrow, tip and all, from
+     * {@code full} up.
+     */
+    public static List<Rect> arrowFill(Rect arrow, int filled, int full) {
+        return leftOf(arrowRight(arrow), arrow.x() + revealed(filled, full, arrow.width()));
+    }
+
+    /**
+     * The kit's cook arrow on screen for vanilla's burn sprite box at spriteX, spriteY (the wrapped call's x less its u, its y less its v):
+     * {@link #FURNACE_ARROW} where {@link #FURNACE_BURN_SPRITE} stands, so the arrow follows the screen wherever the recipe book moves it.
+     */
+    public static Rect furnaceArrowAt(int spriteX, int spriteY) {
+        return new Rect(spriteX + FURNACE_ARROW.x() - FURNACE_BURN_SPRITE.x(), spriteY + FURNACE_ARROW.y() - FURNACE_BURN_SPRITE.y(),
+                FURNACE_ARROW.width(), FURNACE_ARROW.height());
+    }
+
+    /** How many of {@code size} pixels show for {@code part} of {@code full}: rounded up, at least 0 and at most {@code size}. */
+    static int revealed(int part, int full, int size) {
+        if (part <= 0 || full <= 0) {
+            return 0;
+        }
+        if (part >= full) {
+            return size;
+        }
+        return Math.min(size, (int) Math.ceil(part * (double) size / full));
+    }
+
+    /** The parts of {@code rects} at or below row {@code top} (each cut at that row), in order; a rect wholly above it is left out. */
+    public static List<Rect> below(List<Rect> rects, int top) {
+        List<Rect> out = new ArrayList<>();
+        for (Rect rect : rects) {
+            int from = Math.max(rect.y(), top);
+            int to = rect.y() + rect.height();
+            if (from < to) {
+                out.add(new Rect(rect.x(), from, rect.width(), to - from));
+            }
+        }
+        return out;
+    }
+
+    /** The parts of {@code rects} left of column {@code right} (each cut there), in order; a rect wholly right of it is left out. */
+    public static List<Rect> leftOf(List<Rect> rects, int right) {
+        List<Rect> out = new ArrayList<>();
+        for (Rect rect : rects) {
+            int to = Math.min(rect.x() + rect.width(), right);
+            if (to > rect.x()) {
+                out.add(new Rect(rect.x(), rect.y(), to - rect.x(), rect.height()));
+            }
+        }
+        return out;
+    }
 
     /**
      * An arrow pointing right that fills a box of w x h at x, y: a shaft through the middle, a third of the height (odd, so it sits on the

@@ -210,4 +210,107 @@ class VanillaMarkShapesTest {
         assertEquals(4 * (VanillaMarkShapes.PIP - 2), ring.size(), "the outline is 1 px all round, its cut corners open");
         assertFalse(ring.contains((signal.x() + 8) * 1000 + signal.y() + 8), "the outline should leave the pip's middle open, so off reads apart from on");
     }
+
+    /** {@code AbstractFurnaceScreen}'s image, the same for the furnace, the blast furnace and the smoker. */
+    private static final Rect FURNACE_IMAGE = new Rect(0, 0, 176, 166);
+    /** JEI's "Show all recipes" area on the furnaces' screens, in the image (JEI 19's vanilla plugin: 78, 32, 28 x 23). */
+    private static final Rect JEI_FURNACE_AREA = new Rect(78, 32, 28, 23);
+    /** Vanilla's lit sprite's 14 x 14 box, where {@code renderBg} draws the flame. */
+    private static final Rect VANILLA_FLAME = new Rect(56, 36, 14, 14);
+    /** {@code AbstractFurnaceMenu}'s result slot item ({@code FurnaceResultSlot} at 116, 35). */
+    private static final int FURNACE_RESULT_X = 116;
+    private static final int FURNACE_RESULT_Y = 35;
+
+    /** {@code AbstractFurnaceMenu}'s slots as vanilla places them: the input, the fuel, the result, then the player's 36. */
+    private static List<SlotSpot> furnaceSlots() {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(56, 17, true, false, false, true));
+        slots.add(new SlotSpot(56, 53, true, false, false, true));
+        slots.add(new SlotSpot(FURNACE_RESULT_X, FURNACE_RESULT_Y, true, false, false, true));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, true));
+        }
+        return slots;
+    }
+
+    @Test
+    void theFlameKeepsToVanillasFlameBoxAndTheArrowToItsSpriteAndJeisArea() {
+        Rect flame = VanillaMarkShapes.FURNACE_FLAME;
+        assertEquals(VANILLA_FLAME, flame, "the kit's flame stands in vanilla's lit sprite box");
+        for (Rect part : VanillaMarkShapes.flame(flame.x(), flame.y())) {
+            assertTrue(VanillaMarkShapes.within(part, VANILLA_FLAME), "the flame's " + part + " should lie inside (56, 36) 14 x 14");
+        }
+        Rect arrow = VanillaMarkShapes.FURNACE_ARROW;
+        assertTrue(VanillaMarkShapes.within(arrow, VanillaMarkShapes.FURNACE_BURN_SPRITE), "the arrow should lie inside vanilla's sprite box (79, 34) 24 x 16");
+        assertTrue(VanillaMarkShapes.within(arrow, JEI_FURNACE_AREA),
+                "the arrow should lie inside JEI's furnace click area (78, 32, 28 x 23), so a hover over it still says \"Show all recipes\"");
+        for (Rect part : VanillaMarkShapes.arrowRight(arrow)) {
+            assertTrue(VanillaMarkShapes.within(part, arrow), "every part of the arrow should keep to its box: " + part);
+        }
+        assertTrue(VanillaMarkShapes.within(flame, FURNACE_IMAGE) && VanillaMarkShapes.within(arrow, FURNACE_IMAGE), "both marks lie inside the image");
+    }
+
+    @Test
+    void theArrowFollowsTheSpriteBoxItIsGiven() {
+        Rect sprite = VanillaMarkShapes.FURNACE_BURN_SPRITE;
+        assertEquals(VanillaMarkShapes.FURNACE_ARROW, VanillaMarkShapes.furnaceArrowAt(sprite.x(), sprite.y()), "at vanilla's own box the arrow is the image's");
+        Rect moved = VanillaMarkShapes.furnaceArrowAt(sprite.x() + 309, sprite.y() + 97);
+        assertEquals(new Rect(VanillaMarkShapes.FURNACE_ARROW.x() + 309, VanillaMarkShapes.FURNACE_ARROW.y() + 97, 24, 15), moved,
+                "with the screen moved (the recipe book's 77 px), the arrow moves by as much");
+    }
+
+    @Test
+    void theFlameIsWholeAndLitFromTheBottomUp() {
+        Rect box = VanillaMarkShapes.FURNACE_FLAME;
+        Set<Integer> whole = pixels(VanillaMarkShapes.flame(box.x(), box.y()));
+        assertEquals(Set.of(), pixels(VanillaMarkShapes.flameLit(box.x(), box.y(), 0, 14)), "a cold furnace lights none of the flame");
+        assertEquals(whole, pixels(VanillaMarkShapes.flameLit(box.x(), box.y(), 14, 14)), "a full fuel lights the whole flame");
+        for (int lit = 1; lit <= 14; lit++) {
+            Set<Integer> shown = pixels(VanillaMarkShapes.flameLit(box.x(), box.y(), lit, 14));
+            assertTrue(whole.containsAll(shown), "the lit flame keeps to the flame's shape at " + lit);
+            int top = box.y() + 14 - lit;
+            for (int pixel : whole) {
+                assertEquals(pixel % 1000 >= top, shown.contains(pixel), "at " + lit + " of 14 the flame is lit from row " + top + " down, and only there: "
+                        + pixel / 1000 + ", " + pixel % 1000);
+            }
+        }
+        assertFalse(pixels(VanillaMarkShapes.flameLit(box.x(), box.y(), 1, 14)).isEmpty(), "vanilla's least lit height, 1, still shows the flame's foot");
+    }
+
+    @Test
+    void theArrowFillsFromTheLeftAndTheFullFillReachesItsTip() {
+        Rect arrow = VanillaMarkShapes.FURNACE_ARROW;
+        Set<Integer> whole = pixels(VanillaMarkShapes.arrowRight(arrow));
+        assertTrue(VanillaMarkShapes.arrowFill(arrow, 0, 24).isEmpty(), "a furnace that is not cooking has no fill rect, only the empty arrow");
+        List<Rect> full = VanillaMarkShapes.arrowFill(arrow, 24, 24);
+        assertEquals(whole, pixels(full), "the full fill is the whole arrow");
+        int tip = arrow.x() + arrow.width() - 1;
+        int middle = arrow.y() + arrow.height() / 2;
+        assertTrue(pixels(full).contains(tip * 1000 + middle), "the full fill reaches the arrow's tip, " + tip + ", " + middle);
+        for (int filled = 1; filled < 24; filled++) {
+            Set<Integer> shown = pixels(VanillaMarkShapes.arrowFill(arrow, filled, 24));
+            assertFalse(shown.isEmpty(), "a cook just begun (" + filled + " of 24) shows some fill");
+            for (int pixel : whole) {
+                assertEquals(pixel / 1000 < arrow.x() + filled, shown.contains(pixel),
+                        "at " + filled + " of 24 the arrow is filled up to column " + (arrow.x() + filled) + " and no further: " + pixel / 1000 + ", " + pixel % 1000);
+            }
+        }
+    }
+
+    @Test
+    void noFurnaceMarkOverlapsASlotsWell() {
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(furnaceSlots(), FURNACE_IMAGE.width(), FURNACE_IMAGE.height()));
+        assertEquals(39, wells.size(), "the furnace shows 39 wells: the input, the fuel, the result and the player's 36");
+        Rect result = VanillaMarkShapes.resultWell(FURNACE_RESULT_X, FURNACE_RESULT_Y);
+        assertEquals(new Rect(111, 30, 26, 26), result, "the furnace's result well stands where vanilla's result frame does");
+        assertTrue(VanillaMarkShapes.within(result, FURNACE_IMAGE), "the result well should lie inside the image");
+        wells.add(result);
+        assertTrue(VanillaMarkShapes.clear(VanillaMarkShapes.FURNACE_FLAME, wells), "the flame should overlap no slot's well and not the result well");
+        assertTrue(VanillaMarkShapes.clear(VanillaMarkShapes.FURNACE_ARROW, wells), "the arrow should overlap no slot's well and not the result well");
+    }
 }

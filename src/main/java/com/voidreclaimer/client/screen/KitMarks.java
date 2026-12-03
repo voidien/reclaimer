@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CrafterSlot;
+import net.minecraft.world.inventory.FurnaceResultSlot;
 import net.minecraft.world.inventory.NonInteractiveResultSlot;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
@@ -106,6 +107,52 @@ public final class KitMarks {
         } else {
             fills(graphics, VanillaMarkShapes.signalRing(x, y), Kit.DIM);
         }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A furnace's screen in kit 3 (the furnace, the blast furnace and the smoker, and a mod's screen that passes vanilla's texture to
+     * {@code AbstractFurnaceScreen}), the image's top left at x, y on screen: the panel and wells, a result well at every shown
+     * {@link FurnaceResultSlot} inside the image (116, 35 on vanilla's), then the empty flame at {@link VanillaMarkShapes#FURNACE_FLAME} and
+     * the empty cook arrow at {@link VanillaMarkShapes#FURNACE_ARROW}, both {@link Kit#DIM}, each drawn only while no well overlaps it
+     * ({@link VanillaMarkShapes#clear}). The lit part of each is drawn over them where vanilla draws its sprites ({@link #furnaceFlame},
+     * {@link #furnaceArrow}).
+     */
+    public static void furnace(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        drawResultWells(graphics, screen, x, y, slot -> slot instanceof FurnaceResultSlot, wells);
+        Rect flame = VanillaMarkShapes.FURNACE_FLAME;
+        if (VanillaMarkShapes.clear(flame, wells)) {
+            fills(graphics, VanillaMarkShapes.flame(x + flame.x(), y + flame.y()), Kit.DIM);
+        }
+        Rect arrow = VanillaMarkShapes.FURNACE_ARROW;
+        if (VanillaMarkShapes.clear(arrow, wells)) {
+            drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The furnace's burning flame, in place of vanilla's lit sprite: the flame's box at boxX, boxY on screen (the wrapped call's x less its
+     * u, its y less its v), its bottom {@code lit} rows of {@code full} lit in {@link Kit#CAUTION}, one colour for all three furnaces (row
+     * n1203i-da-vkit-one-flame).
+     */
+    public static void furnaceFlame(GuiGraphics graphics, int boxX, int boxY, int lit, int full) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.flameLit(boxX, boxY, lit, full), Kit.CAUTION);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The furnace's cook arrow filling, in place of vanilla's burn sprite: vanilla's sprite box at boxX, boxY on screen (the wrapped call's
+     * x less its u, its y less its v; {@link VanillaMarkShapes#FURNACE_BURN_SPRITE}), the kit arrow inside it ({@link VanillaMarkShapes#furnaceArrowAt}) filled from the left,
+     * {@code filled} of {@code full}, in {@link Kit#CYAN}, the kit's colour for bars and marks. Nothing for 0: the empty arrow drawn with the panel shows alone.
+     */
+    public static void furnaceArrow(GuiGraphics graphics, int boxX, int boxY, int filled, int full) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.arrowFill(VanillaMarkShapes.furnaceArrowAt(boxX, boxY), filled, full), Kit.CYAN);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
