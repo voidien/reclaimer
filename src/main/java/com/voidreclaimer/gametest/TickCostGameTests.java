@@ -27,6 +27,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -84,6 +85,121 @@ public final class TickCostGameTests {
             }
             untilReported(helper, player, things, reports, 0);
         });
+    }
+
+    /** The batch of the rows by type: nothing else runs beside it, so its measurement is the only one. */
+    private static final String TYPES_BATCH = "tickcost_types";
+    /** Where the rows-by-type test's Solar Panel stands, on a stone; its loose item floats two blocks east. */
+    private static final BlockPos TYPES_PANEL = new BlockPos(696_500, 80, 0);
+    /**
+     * A vanilla furnace two blocks west of the panel: its server ticker is never null, so a block entity not ours ticks in the measurement
+     * and the check that no {@code block entity minecraft:} row is printed has a real ticker to refuse.
+     */
+    private static final BlockPos TYPES_FURNACE = TYPES_PANEL.west(2);
+
+    /**
+     * The rows by type (rows n1201d-tickcost-per-blockentity and n1201f-entity-tick-cost): a Solar Panel of ours ticking in deep space
+     * and a loose item beside it each get a row of their type in a measurement, in the blocks under the handlers, a vanilla furnace ticking
+     * beside them gets none, and once the report is in, ticking them on times nothing and gives neither a row.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = TYPES_BATCH)
+    public static void ourBlockEntitiesAndEveryEntityGetARowOfTheirTypeDuringAMeasurementOnly(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, TYPES_PANEL, 2, () -> {
+            space.setBlock(TYPES_PANEL.below(), Blocks.STONE.defaultBlockState(), 3);
+            space.setBlock(TYPES_PANEL, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(TYPES_PANEL, ModBlocks.SOLAR_PANEL.get().defaultBlockState(), 3);
+            space.setBlock(TYPES_FURNACE, Blocks.FURNACE.defaultBlockState(), 3);
+            if (!(space.getBlockEntity(TYPES_FURNACE) instanceof AbstractFurnaceBlockEntity)) {
+                typesDone(space, null);
+                helper.fail("no furnace block entity at " + TYPES_FURNACE.toShortString());
+                return;
+            }
+            ItemEntity item = new ItemEntity(space, TYPES_PANEL.getX() + 2.5, TYPES_PANEL.getY() + 0.5, TYPES_PANEL.getZ() + 0.5,
+                    new ItemStack(Items.STONE), 0.0, 0.0, 0.0);
+            item.setNeverPickUp();
+            item.setUnlimitedLifetime();
+            space.addFreshEntity(item);
+            List<List<String>> reports = new ArrayList<>();
+            String refused = TickCost.begin(space.getServer(), TICKS, reports::add);
+            if (refused != null) {
+                typesDone(space, item);
+                helper.fail("the measurement didn't start: " + refused);
+                return;
+            }
+            untilTypesReported(helper, space, item, reports, 0);
+        });
+    }
+
+    /** Waits for the report, reads its rows by type, then watches a few ticks in which nothing may be timed. */
+    private static void untilTypesReported(GameTestHelper helper, ServerLevel space, ItemEntity item, List<List<String>> reports, int waited) {
+        if (reports.isEmpty()) {
+            if (waited > TICKS + 20) {
+                typesDone(space, item);
+                helper.fail("no report after " + waited + " ticks");
+                return;
+            }
+            helper.runAfterDelay(1, () -> untilTypesReported(helper, space, item, reports, waited + 1));
+            return;
+        }
+        List<String> lines = reports.get(0);
+        String all = String.join("\n", lines);
+        int blockEntities = -1;
+        int entities = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            blockEntities = lines.get(i).startsWith("Our block entities by type, ") ? i : blockEntities;
+            entities = lines.get(i).startsWith("Entities by type, ") ? i : entities;
+        }
+        String panel = "  " + TickCost.BLOCK_ENTITY_ROW + "void_reclaimer:solar_panel: ";
+        String loose = "  " + TickCost.ENTITY_ROW + "minecraft:item: ";
+        int panelAt = indexOf(lines, panel);
+        int looseAt = indexOf(lines, loose);
+        if (blockEntities < 0 || panelAt <= blockEntities || entities <= panelAt || looseAt <= entities) {
+            typesDone(space, item);
+            helper.fail("no Solar Panel row in the block entities' block and loose item row in the entities' block:\n" + all);
+            return;
+        }
+        if (lines.stream().anyMatch(line -> line.startsWith("  " + TickCost.BLOCK_ENTITY_ROW + "minecraft:"))) {
+            typesDone(space, item);
+            helper.fail("a block entity type not ours (the furnace) has a row:\n" + all);
+            return;
+        }
+        VoidReclaimer.LOGGER.info("tickcost by type: {} / {}", lines.get(panelAt).strip(), lines.get(looseAt).strip());
+        long timed = TickCost.timed();
+        helper.runAfterDelay(1, () -> afterTypesReport(helper, space, item, reports, timed, 1));
+    }
+
+    /** With no measurement running, the panel and the item tick on and nothing is timed, and neither has a row to be timed under. */
+    private static void afterTypesReport(GameTestHelper helper, ServerLevel space, ItemEntity item, List<List<String>> reports, long timed, int tick) {
+        if (TickCost.timed() != timed || TickCost.running() || reports.size() != 1 || TickCost.entityRow(item) != null) {
+            typesDone(space, item);
+            helper.fail("timing went on after the report: " + (TickCost.timed() - timed) + " more calls timed, " + reports.size() + " reports");
+            return;
+        }
+        if (tick < AFTER) {
+            helper.runAfterDelay(1, () -> afterTypesReport(helper, space, item, reports, timed, tick + 1));
+            return;
+        }
+        typesDone(space, item);
+        helper.succeed();
+    }
+
+    private static int indexOf(List<String> lines, String start) {
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith(start)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static void typesDone(ServerLevel space, ItemEntity item) {
+        if (item != null) {
+            item.discard();
+        }
+        space.setBlock(TYPES_FURNACE, Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(TYPES_PANEL, Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(TYPES_PANEL.below(), Blocks.AIR.defaultBlockState(), 3);
     }
 
     /** The batch of the held-bodies count: nothing else runs beside it, so no other test's held bodies are in the count. */
