@@ -593,6 +593,13 @@ public final class ModCommands {
         return 0;
     }
 
+    /** {@code debug grid [player]}: what the Control Panel's grid walk finds for a player ({@link com.voidreclaimer.debug.GridReadout}). Returns how many lines. */
+    private static int gridReadout(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        java.util.List<String> lines = com.voidreclaimer.debug.GridReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** {@code debug tether [player]} (idea n1130a-debug-tether): a player's tether from the clip's side ({@link com.voidreclaimer.debug.TetherReadout}). */
     private static int tetherReadout(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         com.voidreclaimer.debug.TetherReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1437,6 +1444,10 @@ public final class ModCommands {
                                 .then(Commands.argument("row", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
                                         .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.open(ctx.getSource(),
                                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "row")))))
+                        .then(Commands.literal("grid")
+                                .executes(ctx -> gridReadout(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> gridReadout(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("ghosts")
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")

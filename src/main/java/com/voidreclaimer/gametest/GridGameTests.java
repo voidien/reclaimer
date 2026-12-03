@@ -431,4 +431,71 @@ public final class GridGameTests {
             helper.assertTrue(after == before, "the census loaded " + (after - before) + " chunks");
         });
     }
+
+    /** Runs {@code void_reclaimer debug grid} as {@code player} and returns its plain lines. */
+    private static List<String> debugGrid(ServerPlayer player) {
+        List<String> lines = new ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                if (message.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents line) {
+                    lines.add(line.text());
+                }
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer debug grid");
+        return lines;
+    }
+
+    /**
+     * {@code debug grid} (debug-grid) on the {@link TestGrids} deck says what the grid walk found: the deck's ship and that the player is
+     * held in its frame, as many block entities seen and hidden as the deck carries, its rows kept and none cut, and the kept rows by block
+     * (the generator, chest and relay, no wired plate and no Jukebox). Let go and counted on no ship by Sable, the player has no grid and
+     * the readout says why.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugGridSaysWhatTheGridWalkFound(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(749_000, 230, 3_000), (space, grid, player) -> {
+            ServerSubLevel ship = grid.deck().ship();
+            List<net.minecraft.world.level.block.entity.BlockEntity> entities = Ships.entitiesOf(space, ship);
+            long hidden = entities.stream().filter(entity -> entity.getBlockState().is(ModBlocks.CONTROL_PANEL_HIDDEN)).count();
+            helper.assertTrue(hidden >= 10, "the deck carries " + hidden + " hidden block entities, not its 7 plates, conduit, lamp and Jukebox");
+            List<String> lines = debugGrid(player);
+            helper.assertTrue(lines.size() == 4, "debug grid on the deck wrote " + lines);
+            String name = player.getGameProfile().getName();
+            helper.assertTrue(lines.get(0).startsWith(name + "'s grid: ship " + ship.getUniqueId().toString().substring(0, 8))
+                    && lines.get(0).endsWith(", held in its frame"), "the grid line does not name the deck held in its frame: " + lines.get(0));
+            java.util.regex.Matcher walk = java.util.regex.Pattern.compile("Walked now in [0-9.]+ ms: (\\d+) block entities seen .*, (\\d+) hidden").matcher(lines.get(1));
+            helper.assertTrue(walk.matches() && Integer.parseInt(walk.group(1)) == entities.size() && Integer.parseInt(walk.group(2)) == hidden,
+                    "the walk line does not say " + entities.size() + " seen and " + hidden + " hidden: " + lines.get(1));
+            helper.assertTrue(lines.get(2).equals("Rows: " + (entities.size() - hidden) + " kept, 0 cut (at most 256)"),
+                    "the rows line does not say " + (entities.size() - hidden) + " kept and none cut: " + lines.get(2));
+            for (var block : List.of(ModBlocks.GRAVITY_GENERATOR.get(), Blocks.CHEST, ModBlocks.RELAY.get())) {
+                helper.assertTrue(lines.get(3).contains("1 " + id(block)), "the kept rows do not count one " + id(block) + ": " + lines.get(3));
+            }
+            for (var block : List.of(ModBlocks.WIRED_HULL_PLATE.get(), Blocks.JUKEBOX)) {
+                helper.assertFalse(lines.get(3).contains(id(block).toString()), "the kept rows name a hidden " + id(block) + ": " + lines.get(3));
+            }
+            Holds.release(player);
+            List<String> none = debugGrid(player);
+            helper.assertTrue(none.equals(List.of(name + "'s grid: none, held in no frame, at no Helm, and Sable counts it as on no ship")),
+                    "a player let go and on no ship is not told why it has no grid: " + none);
+        });
+    }
 }
