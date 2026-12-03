@@ -4,7 +4,8 @@
 #   of tools/verify.sh), tools/verify.sh, tools/land.sh, and a line saying whether the full CI is due.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
-#   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s)
+#   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s); the limit counts
+#                                     only verify's own run, not a GameTest's wait for a slot or its checkout's suite lock (0: no limit)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #                                     (the body may be one of those notes: it is copied before the fold removes it)
 #   SHIP_PROGRESS_MEANT=1 tools/ship.sh ...   says a hand edit of PROGRESS.md is meant: a branch that edits it and removes no note and adds no
@@ -269,11 +270,54 @@ ship() {
         echo "fastTest failed: run ./gradlew fastTest to see it. Nothing was pushed." >&2
         exit 1
     fi
-    local log=build/ship-verify.log
-    local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0
-    timeout "$limit" tools/verify.sh >"$log" 2>&1 || status=$?
+    # The limit counts only tools/verify.sh's own run (the owner's "Build it" on n1203s-i-ship-verify-timeout, 2026-12-03). A second in
+    # which one of its checks waits for a lock is left out: tools/gametest.sh leaves a file in $VR_WAIT_DIR while it waits for its
+    # checkout's suite lock or one of the machine's GameTest slots. The waits are held to the limit too, so a wait that never ends still
+    # ends the run. The stop is timeout's own (SIGALRM is its alarm): the same status 124 and the same kill of verify's whole process
+    # group as when timeout's clock runs out; that clock stays, at twice the limit and a minute, should the watch below die. The wait for
+    # the heavy lock was never in it: tools/heavy.sh starts this script once it holds the lock. 0 is no limit, as timeout reads it.
+    local log=build/ship-verify.log waits=$PWD/build/ship-verify-waits
+    local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0 seconds unit
+    if [[ "$limit" =~ ^([0-9]+)([smhd]?)$ ]]; then
+        case "${BASH_REMATCH[2]}" in m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; *) unit=1 ;; esac
+        seconds=$((10#${BASH_REMATCH[1]} * unit))
+    else
+        echo "SHIP_VERIFY_TIMEOUT=$limit is not a whole number of seconds (or of minutes, hours or days with m, h or d). Nothing was pushed." >&2
+        exit 1
+    fi
+    clock() { # pid seconds waits: sends the pid SIGALRM once its own run, or its waits, reach the seconds
+        local own=0 waited=0 now last=${EPOCHREALTIME/[.,]/} cap=$(($2 * 1000000))
+        while kill -0 "$1" 2>/dev/null; do
+            sleep 0.2
+            now=${EPOCHREALTIME/[.,]/}
+            if compgen -G "$3/*" >/dev/null; then waited=$((waited + now - last)); else own=$((own + now - last)); fi
+            last=$now
+            if [ "$own" -ge "$cap" ] || [ "$waited" -ge "$cap" ]; then
+                echo "$((own / 1000000)) $((waited / 1000000))" > "$3.stopped"
+                kill -ALRM "$1" 2>/dev/null
+                return
+            fi
+        done
+    }
+    rm -rf "$waits" "$waits.stopped"
+    mkdir -p "$waits"
+    local verify watch="" own=0 waited=0
+    VR_WAIT_DIR=$waits timeout "$((seconds > 0 ? 2 * seconds + 60 : 0))" tools/verify.sh >"$log" 2>&1 &
+    verify=$!
+    if [ "$seconds" -gt 0 ]; then
+        clock "$verify" "$seconds" "$waits" &
+        watch=$!
+    fi
+    wait "$verify" || status=$?
+    [ -z "$watch" ] || { kill "$watch" 2>/dev/null; wait "$watch" 2>/dev/null; }
+    [ ! -f "$waits.stopped" ] || read -r own waited < "$waits.stopped"
+    rm -rf "$waits" "$waits.stopped"
+    if [ "$status" -eq 124 ] && [ "$waited" -ge "$seconds" ] && [ "$seconds" -gt 0 ]; then
+        echo "tools/verify.sh was stopped after waiting $waited s for a GameTest slot or its checkout's suite lock, which its $seconds s do not count (another run holds them: tools/heavy.sh --queue, tools/stretch-status.sh). Nothing was pushed." >&2
+        exit 1
+    fi
     if [ "$status" -eq 124 ]; then
-        echo "tools/verify.sh was stopped after $limit s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer). Nothing was pushed." >&2
+        echo "tools/verify.sh was stopped after $seconds s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer$([ "$waited" -eq 0 ] || echo "; another $waited s it waited for a lock were not counted")). Nothing was pushed." >&2
         exit 1
     fi
     if [ "$status" -ne 0 ]; then

@@ -153,6 +153,7 @@ jobs:
           - aMainBodysWreckSalvagedInPartDriftsOnAfterACrash
           - aShellScrappedBeforeAnySaveKeepsItsIssuedPartsAfterACrash
           - aShellTheEdgeTookStaysGoneAfterACrash
+          - aSeatLostToTheEdgeOutlivesACrash
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered

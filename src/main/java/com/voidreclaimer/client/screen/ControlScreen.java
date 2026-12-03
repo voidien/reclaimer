@@ -160,8 +160,8 @@ public final class ControlScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // K closes from any tab; R, the Body's and the Codex's keys open their tabs, and I or E the Inventory (AiTabs).
-        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode)) {
+        // K and Control's own key close it; R, the Body's and the Codex's keys open their tabs, and I or E the Inventory (AiTabs).
+        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode) || ModKeyMappings.CONTROL_TAB.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }
