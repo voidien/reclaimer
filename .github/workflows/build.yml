@@ -47,6 +47,7 @@ jobs:
           python3 tools/test_fresh_world.py
           python3 tools/test_jfr_top.py
           python3 tools/test_quick_idle.py
+          python3 tools/test_quick_hud.py
           python3 tools/test_ideas_built.py
           python3 tools/test_stretch_status.py
           python3 tools/test_ci_due.py
@@ -58,6 +59,7 @@ jobs:
           python3 tools/test_debug_lookup.py
           python3 tools/test_long_lines.py
           python3 tools/test_mods_refusals.py
+          python3 tools/test_perf_diff.py
           python3 tools/test_progression.py
           python3 tools/test_pseudo_locale.py
           python3 tools/test_quick_gui.py
