@@ -25,6 +25,9 @@ class MatterExtractorScreenTest {
         assertTrue(MatterExtractorMenu.GRID_X + 3 * 18 - 1 <= MatterExtractorScreen.OUTPUT_RIGHT, "the grid's slots stick out of OUTPUT on the right");
         assertTrue(MatterExtractorScreen.PANES_TOP + 3 + PaneHeader.HEIGHT <= MatterExtractorMenu.GRID_Y - 1, "the grid runs into OUTPUT's header");
         assertTrue(MatterExtractorMenu.GRID_Y + 3 * 18 <= MatterExtractorScreen.PANES_BOTTOM, "the grid runs out of OUTPUT's bottom");
+        // OUTPUT is just wide enough for its grid, at the panel's right edge: PROCESS keeps the rest for its text.
+        assertTrue(MatterExtractorScreen.OUTPUT_RIGHT - (MatterExtractorMenu.GRID_X + 3 * 18) <= 4, "OUTPUT is wider than its grid on the right");
+        assertTrue(MatterExtractorMenu.GRID_X - MatterExtractorScreen.OUTPUT_LEFT <= 4, "OUTPUT is wider than its grid on the left");
     }
 
     @Test

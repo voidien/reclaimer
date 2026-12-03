@@ -29,6 +29,14 @@ class PaneHeaderTest {
     }
 
     @Test
+    void aPaneTooNarrowForItsNameAndCountShowsTheNameAndTheBarAlone() {
+        // The Matter Extractor's OUTPUT is its grid's width: "OUTPUT" (36 px) and "3/9" (17 px) in 54 px would touch.
+        assertEquals(false, PaneHeader.showsCount(36, 17, 54));
+        assertEquals(true, PaneHeader.showsCount(36, 17, 57), "with the gap, both fit");
+        assertEquals(true, PaneHeader.showsCount(30, 17, 102), "the Replicator's QUEUE has room for its count");
+    }
+
+    @Test
     void theHeaderLeavesRoomForItsNameItsBarAndAGap() {
         assertEquals(12, PaneHeader.HEIGHT, "9 px of name, a 1 px gap, a 2 px bar");
     }
