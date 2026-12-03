@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Where kit 3 draws on a vanilla container screen ({@link VanillaKit}, {@code docs/design/ui.md}, "Vanilla screens in kit 3"): the panel and a
- * well at every slot the menu shows. Pure, in the image's own coordinates (0, 0 is the image's top left, as a slot's x and y are), so it is
+ * well at every slot the menu shows, and what {@code /vrclient vanillakit} says of each screen and why ({@link #verdictWhy}). Pure, in the image's own coordinates (0, 0 is the image's top left, as a slot's x and y are), so it is
  * unit tested without the game.
  */
 public final class VanillaKitLayout {
@@ -13,6 +13,8 @@ public final class VanillaKitLayout {
     public static final int MARGIN = 0;
     /** A well's size: a slot's 16 px item and 1 px round it, as {@link Kit#slot} draws it. */
     public static final int WELL = 18;
+    /** Vanilla's label grey ({@code AbstractContainerScreen.renderLabels}'s 4210752), drawn on its light grey art. */
+    public static final int VANILLA_LABEL = 0x404040;
 
     private VanillaKitLayout() {}
 
@@ -60,5 +62,122 @@ public final class VanillaKitLayout {
             wells.add(new Rect(x, y, WELL, WELL));
         }
         return wells;
+    }
+
+    /**
+     * A label's colour on a kitted screen (row n1203i-da-vkit-labels): vanilla's grey ({@link #VANILLA_LABEL}, with no alpha or full alpha)
+     * becomes {@link Kit#TEXT}, and any other colour is kept when it reads on {@link Kit#HUD_GROUND} at {@link Contrast#READABLE}, else lifted
+     * toward {@link Kit#TEXT} until it does ({@link Contrast#readable}), so a mod subclass's own dark label reads too. The shadow is the
+     * caller's, as vanilla draws it.
+     */
+    public static int labelColour(int colour) {
+        if (colour == VANILLA_LABEL || colour == (0xFF000000 | VANILLA_LABEL)) {
+            return Kit.TEXT;
+        }
+        return Contrast.readable(colour, Kit.HUD_GROUND);
+    }
+
+    /** How many screen classes {@code /vrclient vanillakit} remembers, newest first (row n1203i-da-vkit-switch-wording). */
+    public static final int VERDICTS_KEPT = 16;
+    /** The verdict of a screen the kit drew. */
+    public static final String RESTYLED = "restyled";
+    /** Why a screen the kit would draw was left alone: the client config's switch is off (the owner's q1, 2026-12-03). */
+    public static final String SWITCH_OFF = "left alone: the kit look is off (client config hud.kitVanillaScreens)";
+    /** Why a screen was left alone that passes its own texture to a vanilla class the kit restyles (the owner's q2: it keeps its art). */
+    public static final String OWN_TEXTURE = "left alone: it passes its own texture, which keeps its art";
+    /** Why a container screen was left alone that no kit wrap asked about: its class draws its own background (Create's, ours, a mod's). */
+    public static final String OWN_BACKGROUND = "left alone: its class draws its own background";
+
+    /**
+     * What {@code /vrclient vanillakit} says of one screen class: its full class name, whether the kit drew its background, and why
+     * ({@link #verdictWhy}). Class names only, kept on the client and emptied on leaving a world.
+     */
+    public record Verdict(String screenClass, boolean restyled, String why) {}
+
+    /**
+     * Whether a kit wrap may draw a screen ({@code VanillaKit.claim}): a container screen, while the client config's
+     * {@code hud.kitVanillaScreens} is on. Read every frame, so a screen open at the change follows it at once.
+     */
+    public static boolean claims(boolean containerScreen, boolean switchOn) {
+        return containerScreen && switchOn;
+    }
+
+    /**
+     * The reason line of a container screen's frame, once its background is drawn: {@link #RESTYLED} when the kit drew it; else
+     * {@link #SWITCH_OFF} when a kit wrap asked and the switch said no; else {@link #OWN_TEXTURE} when a wrap declined the screen's own
+     * texture; else {@link #OWN_BACKGROUND}, since no wrap of ours ran for it.
+     */
+    public static String verdictWhy(boolean kitDrawn, boolean declined, boolean wrapAsked, boolean switchOn) {
+        if (kitDrawn) {
+            return RESTYLED;
+        }
+        if (wrapAsked && !switchOn) {
+            return SWITCH_OFF;
+        }
+        if (declined) {
+            return OWN_TEXTURE;
+        }
+        return OWN_BACKGROUND;
+    }
+
+    /**
+     * Keeps a screen class's verdict at the head of {@code kept}, newest first, at most {@link #VERDICTS_KEPT} classes, each once. Called
+     * every frame, it changes nothing while the head already says the same (a class's verdict is written when it changes, or when another
+     * class was seen since). Returns whether {@code kept} changed.
+     */
+    public static boolean remember(List<Verdict> kept, String screenClass, boolean restyled, String why) {
+        if (!kept.isEmpty()) {
+            Verdict head = kept.get(0);
+            if (head.restyled() == restyled && head.why().equals(why) && head.screenClass().equals(screenClass)) {
+                return false;
+            }
+        }
+        kept.removeIf(verdict -> verdict.screenClass().equals(screenClass));
+        kept.add(0, new Verdict(screenClass, restyled, why));
+        while (kept.size() > VERDICTS_KEPT) {
+            kept.remove(kept.size() - 1);
+        }
+        return true;
+    }
+
+    /** A class name as chat shows it: without its package ({@code net.minecraft...ContainerScreen} is {@code ContainerScreen}). */
+    public static String shortName(String className) {
+        return className.substring(className.lastIndexOf('.') + 1);
+    }
+
+    /**
+     * {@code /vrclient vanillakit}'s lines: the switch, the open screen's verdict ({@code openClass} null for none; {@code openContainer}
+     * whether it is a container screen), then every class remembered, newest first. Chat gets short names, the log full ones.
+     */
+    public static List<String> checkLines(boolean switchOn, String openClass, boolean openContainer, List<Verdict> kept, boolean fullNames) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Kit look on vanilla screens: " + (switchOn ? "on" : "off, every vanilla screen keeps its own art")
+                + " (client config hud.kitVanillaScreens).");
+        if (openClass == null) {
+            lines.add("Open screen: none.");
+        } else {
+            String name = fullNames ? openClass : shortName(openClass);
+            if (!openContainer) {
+                lines.add("Open screen: " + name + ", not a container screen, so the kit never draws it.");
+            } else {
+                String why = "not drawn yet";
+                for (Verdict verdict : kept) {
+                    if (verdict.screenClass().equals(openClass)) {
+                        why = verdict.why();
+                        break;
+                    }
+                }
+                lines.add("Open screen: " + name + ", " + why + ".");
+            }
+        }
+        if (kept.isEmpty()) {
+            lines.add("No container screen seen in this world yet.");
+            return lines;
+        }
+        lines.add("Container screens seen in this world, newest first (" + kept.size() + ", at most " + VERDICTS_KEPT + "):");
+        for (Verdict verdict : kept) {
+            lines.add("- " + (fullNames ? verdict.screenClass() : shortName(verdict.screenClass())) + ": " + verdict.why());
+        }
+        return lines;
     }
 }

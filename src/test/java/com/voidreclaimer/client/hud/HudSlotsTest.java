@@ -50,7 +50,11 @@ class HudSlotsTest {
      */
     private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
             HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW};
-    /** The top centre at its tallest: the sensor outside a cloud with the hum (clear, signal, its bar), the ore followed, the weather. */
+    /**
+     * The top centre at its tallest: the sensor outside a cloud with the hum (clear, signal, its bar), the ore followed, the weather. The
+     * alert that the main body in the link can't be read ({@link HomeUnreadableLine}) is one row that takes the ore line's place while
+     * it shows, never a row more: with one more row (ten pixels) the body's cluster left out its top piece at 320 x 240.
+     */
     private static final int[] TOP_CENTRE = {DustSensorLayer.LINE, DustSensorLayer.LINE, DustSensorLayer.BAR_PIECE, HudPiece.ROW, HudPiece.ROW};
     /** The sensor's bar, the narrowest the top centre gets with its tallest pieces showing. */
     private static final int SENSOR_BAR = 100;

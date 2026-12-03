@@ -31,7 +31,8 @@ class VanillaScreensTest {
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
-            "AbstractContainerScreenKitMixin", "the abstract base of every container screen: every twin shows it");
+            "AbstractContainerScreenKitMixin", "the abstract base of every container screen: every twin shows it",
+            "GuiGraphicsLabelKitMixin", "GuiGraphics, not a screen: the label funnel every kitted screen's labels go through");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();

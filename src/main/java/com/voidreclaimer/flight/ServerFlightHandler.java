@@ -40,8 +40,8 @@ public final class ServerFlightHandler {
     /** The fastest the wind can carry a body, in blocks a second, for anything that goes by speed. */
     public static final double MOST_WIND = 30.0;
     private static final int OVERLAP_CHECK_TICKS = 10;
-    /** Deeper than rounding or a push being worked out, in blocks. */
-    private static final double DEEP_OVERLAP = 0.5;
+    /** Deeper than rounding or a push being worked out, in blocks; relief sets a Colossus down only where its arms are shallower ({@code BodyHarm.spot}). */
+    public static final double DEEP_OVERLAP = 0.5;
     private static final int DEEP_OVERLAP_TICKS = 40;
 
     private ServerFlightHandler() {}

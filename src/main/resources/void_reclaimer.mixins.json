@@ -90,7 +90,8 @@
     "ScreenRebuildInvoker",
     "WorldCreationWarningMixin",
     "AbstractContainerScreenKitMixin",
-    "ContainerScreenKitMixin"
+    "ContainerScreenKitMixin",
+    "GuiGraphicsLabelKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1
