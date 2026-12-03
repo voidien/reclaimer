@@ -2,6 +2,7 @@
 
 Moved word for word from `docs/testing.md`, "CI", on 2026-11-30 (the owner's answer `n1201a-t-tool-gaps`): the record there keeps the last five runs, and `tools/ci_reset.py` moves the run that falls off its end to the front of this list, so the runs here stay newest first. Each bullet is one run as the record said it, after "the run before, on". The oldest bullet ends with the paragraph that followed the record in `HANDOFF.md` when it moved to `docs/testing.md` (2026-11-16); the rules it states have changed since: `CLAUDE.md`, workflow rule 8. The same runs, with their times and results, are in the run log since 2026-11-27 (`python3 tools/run_log.py read`).
 
+- 506fe131b, green in 1297 s (2026-12-02, on Omen, batch order seed 810106076; the run due after held-client-tick-cost (8def8ce0f, whose BlockSections reads LevelChunk))
 - 35aea219a, green in 1301 s (2026-12-02, on Omen, batch order seed 963509575; the run due after debug-randomtick (6a9c83dfd, chunk words in a read-only readout))
 - 6eb95d4dc, green in 1307 s (2026-12-01, on the Omen, batch order seed 1003524085; the run due after debug-section (baa669975), at the 12-01 stretch's close)
 - 518456a80, green in 1299 s (2026-12-01, on the Omen, batch order seed 300774589; the run after the red Aeronautics crash (ci-red-body-removed))
