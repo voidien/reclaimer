@@ -4,7 +4,6 @@ import com.voidreclaimer.station.PagedChestMenu;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.Slot;
 
 /**
  * A station chest's pane on the machine standard (the UI redo, plan step 4; the Station Anchor's first, the Station Core's next): a
@@ -57,16 +56,21 @@ public final class ChestPane {
      * that shrank) counts in neither: the bar says how full the room the player can use is.
      */
     public static int[] count(PagedChestMenu menu) {
-        int open = 0;
+        // Not isActive(): a closed slot that still holds something is active, to give it up.
+        return count(menu::open, index -> menu.slots.get(index).hasItem());
+    }
+
+    /** {@link #count(PagedChestMenu)} for a page whose slot {@code index} is {@code open} and {@code held}. */
+    static int[] count(java.util.function.IntPredicate open, java.util.function.IntPredicate held) {
+        int opened = 0;
         int used = 0;
         for (int index = 0; index < PagedChestMenu.PAGE_SLOTS; index++) {
-            Slot slot = menu.slots.get(index);
-            if (slot.isActive()) {
-                open++;
-                used += slot.hasItem() ? 1 : 0;
+            if (open.test(index)) {
+                opened++;
+                used += held.test(index) ? 1 : 0;
             }
         }
-        return new int[] {open, used};
+        return new int[] {opened, used};
     }
 
     /** Draws the header across {@code x0} to {@code x1} at {@code y}, the pane's top plus {@link #HEADER_Y}. */
