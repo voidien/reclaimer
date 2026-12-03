@@ -18,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * The active tool module, at the top of the stack right of the hotbar ({@link RightOfHotbarLayer}): its icon, its name and its reach
+ * The active tool module, at the top of the body's cluster at the bottom left ({@link BodyClusterLayer}): its icon, its name and its reach
  * in blocks ("Mining Laser 16 b"), dimmed while the main hand is busy (the module needs it free). Where that does not fit beside the
  * icon the name alone shows, and at the smallest GUI its short form. While a trigger is held at a block past the reach the line reads
  * "OUT OF REACH 23 b" in amber instead ({@link ToolReach}).

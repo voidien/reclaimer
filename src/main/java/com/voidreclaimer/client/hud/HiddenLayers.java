@@ -55,6 +55,8 @@ public final class HiddenLayers {
         GuiGraphics graphics = event.getGuiGraphics();
         if (event.getName().equals(RightOfHotbarLayer.ID)) {
             RightOfHotbarLayer.clear(graphics.guiHeight());
+        } else if (event.getName().equals(BodyClusterLayer.ID)) {
+            BodyClusterLayer.clear(graphics.guiHeight());
         } else if (event.getName().equals(TopCentreLayer.ID)) {
             TopCentreLayer.start(graphics.guiWidth());
         }

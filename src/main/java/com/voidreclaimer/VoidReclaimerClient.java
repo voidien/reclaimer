@@ -220,6 +220,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.CHAT, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);
         // Registered after the hint card, so it draws just before it: the card reads how high the stack reached this frame.
         event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.RightOfHotbarLayer.ID, com.voidreclaimer.client.hud.RightOfHotbarLayer::render);
+        // The body's cluster at the bottom left (the UI redo), drawn before the chat, which rises over it.
+        event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.BodyClusterLayer.ID, com.voidreclaimer.client.hud.BodyClusterLayer::render);
         // Registered before every marker layer, so it draws after them all: the labels of all their marks, placed together.
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.MarkLabels.ID, com.voidreclaimer.client.hud.MarkLabels::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("rock_markers"), com.voidreclaimer.client.hud.RockMarkerLayer::render);

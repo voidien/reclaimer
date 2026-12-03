@@ -88,6 +88,22 @@ public final class HudSlots {
         return guiWidth / 2 + HOTBAR_HALF + BESIDE_HOTBAR;
     }
 
+    /**
+     * How wide a piece of the body's cluster may be (the UI redo's bottom left, {@link BodyClusterLayer}): from the screen's left edge to
+     * the hotbar, as the stack right of it has to the right edge. A longer line is cut.
+     */
+    public static int leftOfHotbarRoom(int guiWidth) {
+        return Math.max(0, guiWidth / 2 - HOTBAR_HALF - BESIDE_HOTBAR - EDGE);
+    }
+
+    /**
+     * Where the body's cluster ends at the bottom: the screen's bottom, or a pixel over the attitude indicator while it shows (at a Helm,
+     * or the held down mark in its place), which stands bottom left of the hotbar.
+     */
+    public static int bodyClusterBottom(int guiHeight, boolean attitude, boolean onShip) {
+        return attitude ? attitudeTop(guiHeight, onShip) - CHAT_GAP : guiHeight;
+    }
+
     /** How wide a piece right of the hotbar may be, to the screen's edge: a longer line is cut. */
     public static int rightOfHotbarRoom(int guiWidth) {
         return Math.max(0, guiWidth - EDGE - rightOfHotbarX(guiWidth));
