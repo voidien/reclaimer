@@ -1,8 +1,8 @@
 package com.voidreclaimer.client.hud;
 
 /**
- * The size of the HUD's corner pieces (docs/design/ui.md, "Config"): the client config's {@code hud.hudScale} draws the top left (the dust
- * meter and the pinned objective) and the top right (the signal bars and map) as if the GUI scale were {@code drawn}, so the pose scales by
+ * The size of the HUD's corner pieces (docs/design/ui.md, "Config"): the client config's {@code hud.hudScale} draws the top left (the pinned
+ * objective; the dust meter left it for the body's cluster in the UI redo) and the top right (the signal bars and map) as if the GUI scale were {@code drawn}, so the pose scales by
  * {@code drawn / gui} and every GUI pixel stays a whole number of screen pixels (the style guide's pixel grid). 0 follows the GUI scale.
  * The other pieces keep the GUI scale. Pure, so {@code HudScaleTest} and {@code HudSlotsTest} can check it; {@link HudCorners} sets the
  * pose.
@@ -15,16 +15,9 @@ public record HudScale(int drawn, int gui) {
     public static final int MAX = 6;
     /** The corners at the GUI scale. */
     public static final HudScale NONE = new HudScale(1, 1);
-    /** The dust meter's rows with the built-in dust kinds; a datapack can add more. */
-    static final int BUILT_IN_KINDS = 4;
-    /** The top left corner's size in its frame: the pinned objective's width, and the dust meter's built-in rows with it under them. */
+    /** The top left corner's size in its frame: the pinned objective's width, and its foot where it sits highest. */
     static final int TOP_LEFT_WIDTH = PinnedObjectiveLayout.X + PinnedObjectiveLayout.WIDTH;
-    static final int TOP_LEFT_HEIGHT = topLeftHeight(BUILT_IN_KINDS);
-
-    /** The top left corner's height in its frame with {@code kinds} rows in the dust meter and the pinned objective under them. */
-    static int topLeftHeight(int kinds) {
-        return DustMeterLayer.bottom(Math.max(0, kinds)) + PinnedObjectiveLayout.GAP + PinnedObjectiveLayout.HEIGHT;
-    }
+    static final int TOP_LEFT_HEIGHT = PinnedObjectiveLayout.y(0, Integer.MAX_VALUE) + PinnedObjectiveLayout.HEIGHT;
 
     /** The corners' scale for the setting {@code setting} (0 to {@link #MAX}, 0 following it) at the GUI scale {@code guiScale}. */
     public static HudScale of(int guiScale, int setting) {
@@ -34,20 +27,9 @@ public record HudScale(int drawn, int gui) {
         return new HudScale(Math.min(setting, MAX), guiScale);
     }
 
-    /**
-     * The top left corner's scale (the dust meter and the pinned objective) on a GUI {@code guiWidth} by {@code guiHeight}: see
-     * {@link #fitted}.
-     */
+    /** The top left corner's scale (the pinned objective) on a GUI {@code guiWidth} by {@code guiHeight}: see {@link #fitted}. */
     public static HudScale topLeft(int guiScale, int setting, int guiWidth, int guiHeight) {
-        return topLeft(guiScale, setting, guiWidth, guiHeight, BUILT_IN_KINDS);
-    }
-
-    /**
-     * {@link #topLeft(int, int, int, int)} with {@code kinds} rows in the dust meter: a datapack's extra dust kinds make the meter
-     * taller, so it grows less to stay in its quarter.
-     */
-    public static HudScale topLeft(int guiScale, int setting, int guiWidth, int guiHeight, int kinds) {
-        return fitted(guiScale, setting, TOP_LEFT_WIDTH, topLeftHeight(kinds), guiWidth / 2, guiHeight / 2);
+        return fitted(guiScale, setting, TOP_LEFT_WIDTH, TOP_LEFT_HEIGHT, guiWidth / 2, guiHeight / 2);
     }
 
     /** The top right corner's scale (the signal bars and the map under them): see {@link #fitted}. */

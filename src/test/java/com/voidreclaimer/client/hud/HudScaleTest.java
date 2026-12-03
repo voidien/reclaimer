@@ -72,24 +72,4 @@ class HudScaleTest {
         assertEquals(3, HudScale.topLeft(2, 6, 960, 540).factor(), 1e-6, "1080p at GUI 2 has room for the biggest");
         assertTrue(HudScale.topLeft(3, 6, 320, 240).none(), "the smallest GUI has none to grow into");
     }
-
-    @Test
-    void aMeterWithADatapacksExtraKindsStillStaysInItsQuarter() {
-        for (int kinds = HudScale.BUILT_IN_KINDS; kinds <= 16; kinds++) {
-            for (int[] screen : new int[][] {{320, 240}, {480, 270}, {960, 540}, {640, 360}}) {
-                for (int gui = 1; gui <= 4; gui++) {
-                    for (int setting = 0; setting <= HudScale.MAX; setting++) {
-                        HudScale left = HudScale.topLeft(gui, setting, screen[0], screen[1], kinds);
-                        if (left.drawn() > left.gui()) {
-                            assertTrue(left.guiFar(HudScale.topLeftHeight(kinds)) <= screen[1] / 2,
-                                    "with " + kinds + " kinds the top left leaves its quarter at " + screen[0] + "x" + screen[1] + ", GUI " + gui + ", setting " + setting);
-                        }
-                    }
-                }
-            }
-        }
-        // 1080p at GUI 2: the built-in meter grows to the biggest, twelve rows only to half as big again.
-        assertEquals(6, HudScale.topLeft(2, 6, 960, 540, HudScale.BUILT_IN_KINDS).drawn());
-        assertEquals(3, HudScale.topLeft(2, 6, 960, 540, 12).drawn());
-    }
 }
