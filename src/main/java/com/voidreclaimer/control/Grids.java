@@ -10,8 +10,13 @@ import com.voidreclaimer.station.Stations;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -111,8 +116,10 @@ public final class Grids {
      * The ship that holds the loose rock {@code rock} now, found the way the grid lists a held rock under its ship
      * ({@link GridCensus#heldRocks}): a loaded ship that can be a grid ({@link #isGridShip}) with an Asteroid Tug or a Mag Clamp among its
      * block entities, read from its loaded plot chunks ({@link Ships#entitiesOf}), whose joint holds {@code rock} now. When more than one
-     * ship holds it, the one whose bounds lie nearest {@code near}, then the lower id; null when none does. Walks the loaded ships that
-     * are no rock, and loads nothing. Server thread only, as the census is.
+     * ship holds it, the one whose bounds lie nearest {@code near}, then the lower id; null when none does. The walk over the loaded ships
+     * serves every ask in its level for the rest of the game tick, and is taken again as soon as a joint is made or dropped
+     * ({@link RockJoints#changes}), so a write sent again and again costs one walk a tick, and a let-go is seen at once. Loads nothing.
+     * Server thread only, as the census is.
      */
     @Nullable
     public static ServerSubLevel holderOf(ServerLevel level, ServerSubLevel rock, Vec3 near) {
@@ -122,9 +129,8 @@ public final class Grids {
         }
         ServerSubLevel best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (SubLevel any : List.copyOf(ships.getAllSubLevels())) {
-            if (!(any instanceof ServerSubLevel ship) || !isGridShip(ship)
-                    || !GridCensus.heldRocks(level, ship, Ships.entitiesOf(level, ship)).contains(rock)) {
+        for (UUID id : holders(level, ships).getOrDefault(rock.getUniqueId(), List.of())) {
+            if (!(ships.getSubLevel(id) instanceof ServerSubLevel ship) || !isGridShip(ship)) {
                 continue;
             }
             double distance = Aboard.distance(ship.boundingBox(), near);
@@ -135,6 +141,40 @@ public final class Grids {
             }
         }
         return best;
+    }
+
+    /** Each level's last walk of who holds which rock: ids only, so a level dropped is not kept alive by its walk. */
+    private static final Map<ServerLevel, HolderWalk> WALKS = new WeakHashMap<>();
+
+    /** A walk taken at game tick {@code tick} after {@code changes} joins or drops: each held rock's id, the ids of the grid ships holding it. */
+    private record HolderWalk(long tick, int changes, Map<UUID, List<UUID>> holders) {}
+
+    /** How many walks of who holds which rock {@link #holderOf} has taken. */
+    private static int walks;
+
+    /** How many walks of who holds which rock {@link #holderOf} has taken since the server started: for the test that one walk serves a tick. */
+    public static int holderWalks() {
+        return walks;
+    }
+
+    private static Map<UUID, List<UUID>> holders(ServerLevel level, SubLevelContainer ships) {
+        long now = level.getGameTime();
+        int changes = RockJoints.changes();
+        HolderWalk walk = WALKS.get(level);
+        if (walk == null || walk.tick() != now || walk.changes() != changes) {
+            Map<UUID, List<UUID>> holders = new HashMap<>();
+            for (SubLevel any : ships.getAllSubLevels()) {
+                if (any instanceof ServerSubLevel ship && isGridShip(ship)) {
+                    for (ServerSubLevel held : GridCensus.heldRocks(level, ship, Ships.entitiesOf(level, ship))) {
+                        holders.computeIfAbsent(held.getUniqueId(), key -> new ArrayList<>()).add(ship.getUniqueId());
+                    }
+                }
+            }
+            walk = new HolderWalk(now, changes, holders);
+            WALKS.put(level, walk);
+            walks++;
+        }
+        return walk.holders();
     }
 
     /** Whether {@code on} can be a grid: a server ship, not removed and not a loose rock ({@link RockJoints#isRock}). */

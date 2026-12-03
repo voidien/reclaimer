@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.api.control.GridInfo;
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
@@ -587,6 +588,13 @@ public final class GridGameTests {
                         "the ship whose tug holds the rock the player is on is not its grid: " + (grid == null ? "none" : grid.ship()));
                 helper.assertTrue(blocks(GridCensus.gather(player, grid).rows()).contains(CHEST),
                         "the chest on the held rock is not listed to the player on it");
+                // One walk of who holds which rock serves every ask in the tick (a write sent again and again costs one walk a tick).
+                int walked = Grids.holderWalks();
+                for (int ask = 0; ask < 3; ask++) {
+                    helper.assertTrue(Grids.of(player) != null && Grids.of(player).ship() == rig.ship(), "the grid changed within the tick");
+                }
+                helper.assertTrue(Grids.holderWalks() == walked,
+                        "asking again in the same tick walked the loaded ships again: " + (Grids.holderWalks() - walked) + " more walks");
                 String said = debugGrid(player).get(0);
                 helper.assertTrue(said.contains("a loose rock it holds"), "debug grid does not say the grid is the ship holding the rock: " + said);
                 helper.assertTrue(rig.tug().release() == AsteroidTugBlockEntity.Status.RELEASED, "the tug did not let go: " + rig.tug().status());
@@ -595,6 +603,37 @@ public final class GridGameTests {
                 String none = debugGrid(player).get(0);
                 helper.assertTrue(none.contains("no ship holds now"), "debug grid does not say no ship holds the rock: " + none);
             });
+        });
+    }
+
+    /**
+     * On a rock its ship's tug holds, beside a station standing in the world within {@code station.range}, the holding ship's grid comes
+     * first (row {@code n1203s-grid-towed-rock-before-station}); once the tug lets the rock go, the rock is no grid and the station is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlayerOnAHeldRockBesideAWorldStationHasTheHoldersGrid(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(770_000, 230, 3_000);
+        BlockPos heartAt = pos.offset(3, 6, 0);
+        StationAnchorBlockEntity[] anchor = new StationAnchorBlockEntity[1];
+        aTugsRockLater(helper, pos, (space, towed, made) -> anchor[0] = worldAnchor(space, heartAt, "Rockwatch"), (space, towed, made, players) -> {
+            try {
+                ServerPlayer player = onTheRock(helper, pos, 3.5);
+                players.add(player);
+                AsteroidTugGameTests.Rig rig = towed.rig();
+                helper.assertTrue(anchor[0].worldSpot().distanceToSqr(player.position()) <= Config.STATION_RANGE.get() * Config.STATION_RANGE.get()
+                        && Grids.nearestWorldStation(player) == anchor[0], "the world-standing anchor is not the station beside the player");
+                withSable(player, towed.rock(), () -> {
+                    Grids.GridRef grid = Grids.of(player);
+                    helper.assertTrue(grid != null && grid.ship() == rig.ship(),
+                            "beside a world station, the ship whose tug holds the rock is not the grid of the player on it: " + grid);
+                    helper.assertTrue(rig.tug().release() == AsteroidTugBlockEntity.Status.RELEASED, "the tug did not let go: " + rig.tug().status());
+                    Grids.GridRef after = Grids.of(player);
+                    helper.assertTrue(after != null && after.heart() == anchor[0],
+                            "on a rock no ship holds, beside a world station, the grid is not the station's: " + after);
+                });
+            } finally {
+                space.setBlock(heartAt, Blocks.AIR.defaultBlockState(), 3);
+            }
         });
     }
 
