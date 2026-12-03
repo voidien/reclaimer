@@ -2,6 +2,40 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-03: 31 answers from before 11-26
+
+- `t1125h-heater-fan-asks` Heater: does a fan blowing through it also ask for its heat?: **Keep it (recommended)** Kept as built.
+- `t1125g-pack-full-box` The T14 asks: how soon "PACK FULL" shows: **Keep: every three seconds (recommended) Note: Answered in the briefing of 2026-11-25 21:50: all five as recommended.** Built by the T14 (`cefad3a0e`).
+- `t1125g-off-word-colour` The T14 asks: the THRUSTERS OFF word's colour: **Keep: red, dim while held on purpose (recommended) Note: Answered in the briefing of 2026-11-25 21:50: all five as recommended.** Kept as built (a26486968).
+- `t1125g-heater-asked-for` The T14 asks: what "heat is asked for" means for the Heater: **Keep: a filled Basin on top, and check the fan line first (recommended) Note: Answered in the briefing of 2026-11-25 21:50: all five as recommended.** Built by the T14 (`7bb2d0084`), with a second ask (a fan): row `t1125h-heater-fan-asks`.
+- `t1125g-boxed-in-any-block` The T14 asks: the "Boxed in" hint shows against any block: **Keep: against any block (recommended) Note: Answered in the briefing of 2026-11-25 21:50: all five as recommended.** Built by the T14 (`71d9c55a9`).
+- `t1125g-beam-cue-when` The T14 asks: when the Tractor Beam says "EMPTY HAND NEEDED": **Whenever the beam is active and the hand is full (recommended) Note: Answered in the briefing of 2026-11-25 21:50: all five as recommended.** Built by the T14 (`b1ceb294c`).
+- `t1125e-batch-the-crashers` The T14's idea: the 40 restart tests that crash run in groups of five: **Later (recommended)** Later: not built; the idea stays in the Ideas list.
+- `t1125d-tracker-end-mark` The T14's idea: mark which end of a Solar Tracker pulls: **Later (recommended)** Later: not built; the idea stays in the Ideas list.
+- `t1125b-fan-line-where` The T14: where the fan-line Ponder scene is listed: **Keep: the Heater only (recommended)** Kept as built.
+- `t1125a-echo-rock-dim` The T14: how the echo shows a rock: **Keep: dim to 0.4, no word, one line (recommended)** Kept as built.
+- `n1125e-deployer-faces-you` Idea (words): say which way a Deployer will face: **Build it (recommended)** Built by the T14 (`4c41d4f02`): the Machines page says "A Deployer faces you when set: set it from the far side of what it should work on."
+- `n1125d-prospector-edge-marks` Idea: an Ore Prospector mark behind the camera should say so: **Later (recommended)** Later: nothing built.
+- `n1125d-grind-near-rock-word` Idea: say that grinding a near rock gives dust: **Build it (recommended)** Built by the T14 (`4c41d4f02`): the Codex's Rock and ore page says plain rock ground by the Laser or Drill gives dust of its own kind.
+- `n1125d-drops-fly-ten-blocks` A mined machine's drop flies about 10 blocks: build the stay-put rule now?: **Build it (recommended)** Built by the Omen (`b72c632a7`): what a body's tool breaks in zero-G drops at rest where it stood. Seen in the replay: nine machines mined, every drop hung in place and the beam drew it in.
+- `n1125d-debug-look-read-only` Idea (a tool for replays): a debug look that only reports: **Build it (recommended)** Built by the Omen (`bcfa93dba`): a bare `debug look` says what the crosshair is on and turns nothing.
+- `n1125c-space-no-lift` Idea: "THRUSTERS OFF" on the HUD (why Space did not lift the Mech off the giant rock): **Build it: the word whenever the switch is off (recommended)** Built by the T14 (`a26486968`): while the thruster switch is off, the stack right of the hotbar reads "THRUSTERS OFF: X TURNS THEM ON" ("THR OFF: X" or "THR OFF" when narrow; red, dim while it is off on purpose), and the held line reads "Held by the rock: X turns the thrusters on". Three faults caught; seen in the T14's test client.
+- `n1125b-water-falls` Water poured in deep space falls and pushes the Mech: **Leave it (recommended)** Left as it is.
+- `n1125b-tracker-one-way` Idea: a crusher scene, or a way to reverse a Solar Tracker: **Build it: the crusher Ponder scene (recommended)** Built by the T14 (`fa637f995`): a Ponder scene for two Crushing Wheels on one Solar Tracker (two small Cogwheels and a Large one reverse the second wheel at half speed), with a rig GameTest on a real tracker; seen in the T14's client. The wrench half is not built.
+- `n1125b-stranded-dark-side` Idea: a word when energy is too low to thrust, and when a big rock's pull takes hold: **Build it: the words (recommended)** Built by the T14 (`b80588767`): a red standing word "LOW POWER: no thrust. Find sunlight" for a body out of power that is not flying under thrust, and the held line comes the tick a hold takes a flying body.
+- `n1125b-ore-ground-word` Idea: the Harvester says so when it is aimed at ore it will grind: **Build it (recommended)** Built by the T14 (`7d7f75204`).
+- `n1125b-last-item-deep` Idea: the Starship's last item says how deep it is: **Later (recommended)** Later: not built; the idea stays in the Ideas list.
+- `n1125b-heater-idle-burn` The Heater burns its whole stack with nothing to heat: **Build it: light the next piece only when heat is asked for (recommended)** Built by the T14 (`7bb2d0084`): a Heater lights its next piece only while a filled Basin stands on it or a spinning fan blows through it (row `t1125h-heater-fan-asks`).
+- `n1125b-give-only-slots` Idea: the two give-only pack slots say why: **Build it: tooltip and dim frame (recommended)** Built by the T14 (`a7d9e0573`).
+- `n1125b-full-pack-cue` Idea: a word when the pack is full and a pickup fails: **Build it (recommended)** Built by the T14 (`cefad3a0e`).
+- `n1125b-find-a-rock` Idea: a way to find a rock of the kind you need: **Later (recommended)** Later: not built; the idea stays in the Ideas list.
+- `n1125b-depot-top-word` Idea: say that a Depot takes items on its top only: **Later (recommended)** Later: not built; the idea stays in the Ideas list.
+- `n1125b-beam-hand-cue` Idea: the Tractor Beam says when it is off because the hand is full: **Build it: the word (recommended)** Built by the T14 (`b1ceb294c`): the tool line reads "EMPTY HAND NEEDED" whenever the Tractor Beam is chosen and the hand is busy.
+- `n1125a-sneak-place-every-block` Shift with a block in hand sets it against every block, not the Fabricator alone: **Keep: every block (recommended)** Kept as built.
+- `n1125a-pocket-boxed-in` A Mech let go in its own dug pocket is boxed in: which fix?: **Build it: the hint (recommended)** Built by the T14 (`71d9c55a9`).
+- `n1125a-harvester-strips-choices` How the Harvester strips a log: **Keep (recommended)** Kept as built.
+- `n1125a-casing-word-left` Idea: say how an Andesite Casing is made: **Later (recommended)** Later: not built; the idea stays in the Ideas list.
+
 ## Moved 2026-12-01: 41 answers from before 11-25
 
 - `t1124c-restart-batch` The T14's idea: run the restart tests in groups on the CI machine: **Build it: the 14 that end normally** With the T14: it builds the batch for the 14 restart tests that end normally.
