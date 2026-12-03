@@ -224,6 +224,9 @@ class StaleTest(unittest.TestCase):
         self.commit('same day as the issues', '2026-11-10T15:00:00')
         self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean heldNow() { return true; } }\n')
         self.commit('holds renamed heldNow', '2026-11-12T09:00:00')
+        self.put('src/main/java/com/x/gametest/HoldTests.java',
+                 'class HoldTests { void aHeldPigStaysBeforeRestart() {} void aHeldPigStaysAfterRestart() {} }\n// a note\n')
+        self.commit('a note in the tests', '2026-11-13T09:00:00')
 
     def tearDown(self):
         shutil.rmtree(self.root)
@@ -261,8 +264,10 @@ class StaleTest(unittest.TestCase):
     def test_a_commit_after_the_issues_day_is_listed_and_one_before_or_on_it_is_not(self):
         code, out, err = self.run_stale()
         self.assertEqual((0, ''), (code, err))
-        self.assertIn('L1 (World, 2026-11-10): 1 commit since, 2 files named\n', out)
-        self.assertIn('holds renamed heldNow', out)
+        self.assertIn('2 open read; 1 with commits since their date, 1 of them changing lines that name it; 1 names gone\n', out)
+        self.assertIn('L1 (World, 2026-11-10): 1 naming it, of 2 commits since on its 2 files\n', out)
+        # The commit that renamed a named method changed a line naming it: marked and first; one that only touched a file, after it.
+        self.assertRegex(out, r'\n  gone: `Holds.holds` \(no holds in Holds.java\)\n  \* \w+ holds renamed heldNow\n    \w+ a note in the tests\n')
         self.assertNotIn('same day as the issues', out)
         self.assertNotIn('the start', out)
         # L2's date is its newest, the "Checked" one: Other was touched on that day only, so it is untouched since.

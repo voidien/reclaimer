@@ -28,10 +28,14 @@ area's heading, narrows it) it takes the issue's date (the newest YYYY-MM-DD in 
 (Holds), a member (Holds.holds, Holds#holds, GravityFields.poseOf), a method or test name (holds(), aFieldOnAVessel...), a class by its folder (ship/MagClamps, link/ClipsFreed.freedIn).
 A one-part folder, build/ or run/ and a folded docs/progress/ note are not followed. A folder naming more than 40
 files (client/, docs/) is not followed. A class is ours when a tracked src/ file is named for it; its member is gone when the word is no longer in that file. A class, method or test name
-that is no word of a src/ Java file or a tools/ script is gone (a restart test's NAME is found as NAMEBeforeRestart); a class used in src/ but not ours (vanilla, Create, Sable) is not checked further.
-Slugs, commands, snippets and lower-case words are not names. Then, one "git log --first-parent" per issue (cached by file set): the
-commits on HEAD after the end of the issue's day that touched the files its names resolve to, five shown with the count. The issues
-the code moved under most come first; the untouched ones are summed up in one line. --names-only prints only the gone names.
+that is no word of a src/ Java file or a tools/ script is gone (a restart test's NAME is found as NAMEBeforeRestart); a class used in src/ but not ours (vanilla, Create, Sable) is not checked further. A word followed
+is followed to the files that hold it (three at most), leaving out a datagen provider when another file holds it too.
+Slugs, commands, snippets and lower-case words are not names. Then, from one "git log --first-parent -p" for all the issues (about 3 s
+on the whole list): the commits on HEAD after the end of the issue's day that touched the files its names resolve to, and of those the
+ones that changed a line holding the name of one of its members, methods or tests that is ours (marked "*", shown first; a bare
+class name is on too many lines to count), five shown with the counts. The issues with the most
+commits naming them come first, then by commits; the untouched ones are summed up in one line. --names-only prints only the gone
+names and runs no git log.
 """
 import datetime
 import os
@@ -343,11 +347,14 @@ class Tree:
                     return [], 'no such file'
                 return [], (None if self.where.get(parts[0]) else NOT_OURS)
             # The member is the part after the last class part: Holds.Entry.read is read in Holds.java.
-            member = next((p for p in reversed(parts[1:]) if not CLASS.match(p)), parts[-1])
+            member = named_word(kind, name)
             if any(member in self.words.get(f, ()) for f in ours):
                 return ours, None
-            return [], f'no {member} in {", ".join(os.path.basename(f) for f in ours)}'
+            # Gone, but its class is ours: its files are still followed, so the commit that renamed or removed it is listed.
+            return ours, f'no {member} in {", ".join(os.path.basename(f) for f in ours)}'
         held = self.where.get(name, [])
+        # A lang key or recipe word is also in a datagen provider that most content merges touch; the file that uses it is the one meant.
+        held = [f for f in held if '/datagen/' not in f] or held
         # A word in many files (a common method) says little about which ones the issue means.
         return (held if len(held) <= 3 else []), (None if held else NOT_OURS)
 
@@ -367,6 +374,39 @@ def wanted_words(names):
         elif kind == 'member':
             out.add(name.split('.')[0].rsplit('/', 1)[-1])
     return out
+
+
+def named_word(kind, name):
+    """The word a commit's changed line must hold to name this name: a member's or method's or test's own name (release, LIFT_GAP,
+    aFieldOnAVessel...), or None for a path or a bare class, whose name is on too many lines of the files that use it."""
+    if kind == 'member':
+        parts = name.split('.')
+        return next((p for p in reversed(parts[1:]) if not CLASS.match(p)), parts[-1])
+    return name if kind == 'word' else None
+
+
+def history(since, files, words):
+    """The commits of HEAD's first parents after the end of day `since` that touched any of files, each as (day, line, {file: the
+    words of `words` on the lines it changed there}), newest first: one git log with patches for every issue at once."""
+    if not files:
+        return []
+    out = git('log', '--first-parent', '--diff-merges=first-parent', '-p', '--unified=0', '--no-color', '--no-ext-diff',
+              '--date=format-local:%Y-%m-%d', '--format=\x01%cd %h %s', f'--since={since}T23:59:59', 'HEAD', '--', *sorted(files))
+    commits = []
+    current = None
+    for line in out.split('\n'):
+        if line.startswith('\x01'):
+            day, rest = line[1:].split(' ', 1)
+            current = (day, rest, {})
+            commits.append(current)
+        elif current is None:
+            continue
+        elif line.startswith('diff --git '):
+            touched = line.split(' b/', 1)[-1]
+            changed = current[2].setdefault(touched, set())
+        elif line[:1] in '+-' and not line.startswith(('+++ ', '--- ')) and current[2]:
+            changed |= set(WORD.findall(line)) & words
+    return commits
 
 
 def stale(argv):
@@ -390,46 +430,56 @@ def stale(argv):
         for name, text in listed:
             read.append((name, area, issue_date(text), names_of(text)))
     tree = Tree(set().union(*(wanted_words(n) for _, _, _, n in read)) if read else set())
-    logs = {}
     rows = []
     for name, area, date, names in read:
         files = []
         gone = []
+        words = set()
         for kind, token in names:
             found, why = tree.resolve(kind, token)
             if why:
                 gone.append(f'`{token}` ({why})')
+            if found and named_word(kind, token):
+                words.add(named_word(kind, token))
             for f in found:
                 if f not in files:
                     files.append(f)
-        commits = []
-        if not names_only and date and files:
-            key = (date, tuple(sorted(files)))
-            if key not in logs:
-                out = git('log', '--first-parent', '--oneline', f'--since={date}T23:59:59', 'HEAD', '--', *key[1])
-                logs[key] = [line for line in out.split('\n') if line]
-            commits = logs[key]
-        rows.append((name, area, date, names, files, gone, commits))
-    rows.sort(key=lambda r: (-len(r[6]), -len(r[5]), order(r[0] + '.md')))
+        rows.append([name, area, date, words, files, gone, [], []])
+    followed = [r for r in rows if r[2] and r[4]]
+    if not names_only and followed:
+        commits = history(min(r[2] for r in followed), set().union(*(r[4] for r in followed)),
+                          set().union(*(r[3] for r in followed)))
+        for row in followed:
+            mine = set(row[4])
+            for day, line, changed in commits:
+                if day <= row[2] or not mine & changed.keys():
+                    continue
+                row[6].append(line)
+                if any(changed[f] & row[3] for f in mine & changed.keys()):
+                    row[7].append(line)
+    rows.sort(key=lambda r: (-len(r[7]), -len(r[6]), -len(r[5]), order(r[0] + '.md')))
     where = f' under "{rest[0]}"' if rest else ''
     if names_only:
         shown = [r for r in rows if r[5]]
         print(f'known issues{where}: {len(rows)} open read, {sum(len(r[5]) for r in rows)} names gone in {len(shown)}')
-        for name, area, date, _, _, gone, _ in shown:
+        for name, area, date, _, _, gone, _, _ in shown:
             print(f'{name} ({area}, {date or "no date"}): ' + '; '.join(gone))
         return 0
-    moved = [r for r in rows if r[6] or r[5]]
     print(f'known issues{where}: {len(rows)} open read; {sum(1 for r in rows if r[6])} with commits since their date, '
-          f'{sum(len(r[5]) for r in rows)} names gone')
-    for name, area, date, names, files, gone, commits in moved:
-        head = f'{name} ({area}, {date or "no date"}): {len(commits)} commit{"" if len(commits) == 1 else "s"} since'
-        print(head + (f', {len(files)} file{"" if len(files) == 1 else "s"} named' if files else ''))
+          f'{sum(1 for r in rows if r[7])} of them changing lines that name it; {sum(len(r[5]) for r in rows)} names gone')
+    for name, area, date, _, files, gone, commits, naming in rows:
+        if not commits and not gone:
+            continue
+        print(f'{name} ({area}, {date or "no date"}): {len(naming)} naming it, of {len(commits)} '
+              f'commit{"" if len(commits) == 1 else "s"} since on its {len(files)} file{"" if len(files) == 1 else "s"}')
         if gone:
             print('  gone: ' + '; '.join(gone))
-        for line in commits[:5]:
+        # The commits that changed a line naming the issue first, marked "*", then the rest; five in all.
+        shown = [f'* {line}' for line in naming] + [f'  {line}' for line in commits if line not in naming]
+        for line in shown[:5]:
             print('  ' + line[:150])
-        if len(commits) > 5:
-            print(f'  ... and {len(commits) - 5} more')
+        if len(shown) > 5:
+            print(f'  ... and {len(shown) - 5} more')
     quiet = [r for r in rows if not r[6] and not r[5]]
     if quiet:
         undated = [r[0] for r in quiet if not r[2]]
@@ -439,7 +489,6 @@ def stale(argv):
         print(f'no file named to follow ({len(unnamed)}): ' + (', '.join(unnamed) or '-'))
         print(f'no date ({len(undated)}): ' + (', '.join(undated) or '-'))
     return 0
-
 
 def main(argv):
     if len(argv) > 1 and argv[1] in ('-h', '--help'):
