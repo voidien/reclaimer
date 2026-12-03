@@ -2129,7 +2129,7 @@ public final class AeronauticsGameTests {
                     player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f));
                     if (player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat && space.getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
                         // Read while it turns: a ship that has stopped has nothing in its last two seconds.
-                        lastReadout[0] = String.join(" | ", helm.trace().lines());
+                        lastReadout[0] = String.join(" | ", helm.trace().lines(space.getGameTime()));
                     }
                 },
                 player -> {},
@@ -5970,10 +5970,11 @@ public final class AeronauticsGameTests {
                 readCapLine(helper, helm, seen, 10);
             }
         }, log -> {
-            if (seen.stream().anyMatch(line -> line.contains(expected))) {
+            // Read while the ship flies, the line's sample is this tick's or the last one's, never stale.
+            if (seen.stream().anyMatch(line -> line.contains(expected) && !line.contains("stale"))) {
                 helper.succeed();
             } else {
-                helper.fail("debug helm never said \"" + expected + "\": " + seen + "; " + log);
+                helper.fail("debug helm never said \"" + expected + "\" from a fresh sample: " + seen + "; " + log);
             }
         });
     }
@@ -5982,7 +5983,7 @@ public final class AeronauticsGameTests {
     private static void readCapLine(GameTestHelper helper, com.voidreclaimer.ship.HelmBlockEntity helm, List<String> seen, int ticks) {
         if (ticks > 0) {
             helper.runAfterDelay(1, () -> {
-                helm.trace().lines().stream().filter(line -> line.startsWith("Cap")).forEach(seen::add);
+                helm.trace().lines(helm.getLevel().getGameTime()).stream().filter(line -> line.startsWith("Cap")).forEach(seen::add);
                 readCapLine(helper, helm, seen, ticks - 1);
             });
         }

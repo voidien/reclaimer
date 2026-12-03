@@ -1210,7 +1210,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             // At the cap the keys only turn the drift, and the turn adds no speed either (L87): what the thrusters could only give as more speed is left out.
             Vector3d keyForce = ThrustAllocator.keyForce(frame, input);
             // What the cap is given, for debug helm's cap line (n1201d-debug-helm-cap): copied and kept, nothing worked out here.
-            helm.trace.cap(model, frame, keyForce, turn, holds, velocity, cap, HOLD_RAMP);
+            helm.trace.cap(model, frame, keyForce, turn, holds, velocity, cap, HOLD_RAMP, level.getGameTime());
             throttles = ThrustAllocator.capped(model, frame, keyForce, turn, holds, velocity, cap, HOLD_RAMP);
         }
         for (int i = 0; i < thrusters.size(); i++) {
