@@ -3,6 +3,7 @@ package com.voidreclaimer.client.screen;
 import com.voidreclaimer.body.InventoryLock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Where kit 3 draws on a vanilla container screen ({@link VanillaKit}, {@code docs/design/ui.md}, "Vanilla screens in kit 3"): the panel and a
@@ -112,6 +113,27 @@ public final class VanillaKitLayout {
     public static final String OWN_TEXTURE = "left alone: it passes its own texture, which keeps its art";
     /** Why a container screen was left alone that no kit wrap asked about: its class draws its own background (Create's, ours, a mod's). */
     public static final String OWN_BACKGROUND = "left alone: its class draws its own background";
+
+    /**
+     * The background textures vanilla's three furnace screens pass to {@code AbstractFurnaceScreen}: a screen that passes one of these is
+     * restyled, and one that passes any other keeps its art (the owner's q2, 2026-12-03; {@link #ownTexture}).
+     */
+    public static final Set<String> FURNACE_TEXTURES = Set.of("minecraft:textures/gui/container/furnace.png",
+            "minecraft:textures/gui/container/blast_furnace.png", "minecraft:textures/gui/container/smoker.png");
+    /** The lit (flame) sprites of vanilla's three furnace screens: only these give way to the kit's flame. */
+    public static final Set<String> FURNACE_FLAMES = Set.of("minecraft:container/furnace/lit_progress",
+            "minecraft:container/blast_furnace/lit_progress", "minecraft:container/smoker/lit_progress");
+    /** The burn (cook arrow) sprites of vanilla's three furnace screens: only these give way to the kit's arrow. */
+    public static final Set<String> FURNACE_ARROWS = Set.of("minecraft:container/furnace/burn_progress",
+            "minecraft:container/blast_furnace/burn_progress", "minecraft:container/smoker/burn_progress");
+
+    /**
+     * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
+     * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.
+     */
+    public static boolean ownTexture(String texture, Set<String> vanilla) {
+        return !vanilla.contains(texture);
+    }
 
     /**
      * What {@code /vrclient vanillakit} says of one screen class: its full class name, whether the kit drew its background, and why
