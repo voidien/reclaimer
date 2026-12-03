@@ -80,6 +80,10 @@ public final class TopCentreLayer {
         int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
         int[] tops = HudSlots.down(HudSlots.topCentreTop(boss), heights);
         HudSlots.Band band = HudSlots.topCentreBand(graphics.guiWidth(), pieces.stream().mapToInt(HudPiece::width).max().orElse(0), meterRight, cornerLeft);
+        // A dim plate behind the lines, the widest line's width, centred as they are: the UI redo's HUD plates.
+        int widest = Math.min(band.room(), pieces.stream().mapToInt(HudPiece::width).max().orElse(0));
+        int plateLeft = band.centre() - (widest + 1) / 2;
+        HudPlate.draw(graphics, plateLeft, tops[0], plateLeft + widest, tops[pieces.size() - 1] + heights[pieces.size() - 1] - 1);
         for (int i = 0; i < pieces.size(); i++) {
             HudPiece piece = pieces.get(i);
             piece.drawer().draw(graphics, band.left(), tops[i], band.room());

@@ -30,7 +30,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
     public static final ModConfigSpec.IntValue HUD_SCALE;
-    public static final ModConfigSpec.IntValue BACKGROUND_OPACITY;
+    public static final ModConfigSpec.IntValue PLATE_OPACITY;
     public static final ModConfigSpec.IntValue SCREEN_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
     public static final ModConfigSpec.BooleanValue GOGGLES_AT_HELM;
@@ -94,10 +94,10 @@ public final class ClientConfig {
                         + " right), as the GUI scale they are drawn at, 1 to 6, whatever the GUI scale is. A corner grows only as far as its"
                         + " quarter of the screen. Whole steps keep every pixel sharp. 0 follows the GUI scale.")
                 .defineInRange("hudScale", 0, 0, 6);
-        BACKGROUND_OPACITY = BUILDER
-                .comment("How solid the HUD's backgrounds are, in percent from 0 (clear) to 100 (solid): the bars' empty tracks (dust, health, the Dust Sensor, the pinned"
-                        + " objective), the box behind the signal map and the planetary grid's backdrop. The bars' fill, the text and the marks stay solid.")
-                .defineInRange("backgroundOpacityPercent", 100, 0, 100);
+        PLATE_OPACITY = BUILDER
+                .comment("How solid the dim plates behind the HUD's groups of readings are, in percent from 0 (none) to 100 (solid), and the box behind"
+                        + " the signal map and the planetary grid's backdrop. The bars, the icons, the text and the marks stay solid.")
+                .defineInRange("plateOpacityPercent", 50, 0, 100);
         SCREEN_OPACITY = BUILDER
                 .comment("How solid our screens' panels are, in percent from 0 (clear) to 100 (solid): the world shows through them, with no blur. The"
                         + " items, the text and the selection stay solid. Screens move to the see-through panels one at a time; the Replicator is the first.")

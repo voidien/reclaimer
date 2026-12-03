@@ -47,6 +47,9 @@ public final class RightOfHotbarLayer {
         }
         int[] tops = HudSlots.up(graphics.guiHeight(), pieces.stream().mapToInt(HudPiece::height).toArray());
         int x = HudSlots.rightOfHotbarX(graphics.guiWidth());
+        // A dim plate behind the whole stack, the slot's width (some rows sit against its right edge): the UI redo's HUD plates.
+        int lastIndex = pieces.size() - 1;
+        HudPlate.draw(graphics, x, tops[lastIndex], x + room, tops[0] + pieces.get(0).height() - 1);
         for (int i = 0; i < pieces.size(); i++) {
             pieces.get(i).drawer().draw(graphics, x, tops[i], room);
         }

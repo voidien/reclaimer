@@ -159,7 +159,7 @@ public final class DustSensorLayer {
     private static HudPiece bar(float fraction, int color) {
         return new HudPiece(BAR_WIDTH, BAR_PIECE, (graphics, x, y, room) -> {
             int left = x + room / 2 - BAR_WIDTH / 2;
-            graphics.fill(left, y, left + BAR_WIDTH, y + BAR_HEIGHT, HudBackground.of(DustMeterLayer.TRACK));
+            graphics.fill(left, y, left + BAR_WIDTH, y + BAR_HEIGHT, DustMeterLayer.TRACK);
             int filled = Mth.clamp(Math.round(fraction * BAR_WIDTH), 0, BAR_WIDTH);
             if (filled > 0) {
                 graphics.fill(left, y, left + filled, y + BAR_HEIGHT, color);
