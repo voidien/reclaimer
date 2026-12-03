@@ -26,16 +26,20 @@ tools/ship.sh builds it again after merging main.
 area's heading, narrows it) it takes the issue's date (the newest YYYY-MM-DD in its text: the "(`SLUG`, date)" ending, or a later
 "Checked DATE"; "no date" otherwise) and its backticked names: a path (space/hold/Holds.java, tools/fault.py, space/hold), a class
 (Holds), a member (Holds.holds, Holds#holds, GravityFields.poseOf), a method or test name (holds(), aFieldOnAVessel...), a class by its folder (ship/MagClamps, link/ClipsFreed.freedIn).
-A one-part folder, build/ or run/ and a folded docs/progress/ note are not followed. A folder naming more than 40
-files (client/, docs/) is not followed. A class is ours when a tracked src/ file is named for it; its member is gone when the word is no longer in that file. A class, method or test name
-that is no word of a src/ Java file or a tools/ script is gone (a restart test's NAME is found as NAMEBeforeRestart); a class used in src/ but not ours (vanilla, Create, Sable) is not checked further. A word followed
-is followed to the files that hold it (three at most), leaving out a datagen provider when another file holds it too.
+A one-part folder, build/ or run/ and a folded docs/progress/ note are not followed. A folder naming more than WIDE (100)
+files (client/, docs/) is not followed; an area folder such as space/hold (45) is. An issue's area line is not read. A class is ours
+when a tracked src/ file is named for it; its member is gone when the word is no longer in that file: those, and a path no tracked file
+has, are the "names of ours gone". A class, method or test name that is no word of a src/ Java file or a tools/ script is counted apart,
+"not in src/ or tools/ (another mod's, or gone)" (a restart test's NAME is found as NAMEBeforeRestart); a class used in src/ but not
+ours (vanilla, Create, Sable) is not checked further. A word is followed to the files that hold it (SPREAD, three, at most), leaving
+out a datagen provider when another file holds it too.
 Slugs, commands, snippets and lower-case words are not names. Then, from one "git log --first-parent -p" for all the issues (about 3 s
 on the whole list): the commits on HEAD after the end of the issue's day that touched the files its names resolve to, and of those the
 ones that changed a line holding the name of one of its members, methods or tests that is ours (marked "*", shown first; a bare
 class name is on too many lines to count), five shown with the counts. The issues with the most
-commits naming them come first, then by commits; the untouched ones are summed up in one line. --names-only prints only the gone
-names and runs no git log.
+commits naming them come first, then by commits; the untouched ones, those naming no file, those whose only names were too wide to
+follow (with their counts) and those with no date are summed up in a line each. --names-only prints only the gone names and runs no
+git log.
 """
 import datetime
 import os
@@ -240,7 +244,8 @@ CALL = re.compile(rf'^({IDENT})\(.*\)$')
 CAMEL = re.compile(r'^[a-z][a-z0-9]*[A-Z][A-Za-z0-9_]*$')  # poseOf, aFieldOnAVessel...
 NOT_OURS = "not in src/ or tools/: another mod's, or gone"
 UNTRACKED = {'build', 'run', 'runs', '.gradle', 'out'}  # paths in these hold no tracked file
-WIDE = 40  # a path naming more files than this is not followed
+WIDE = 100  # a path naming more files than this is not followed: client/ (410), docs/ (377); an area such as space/hold (45) is
+SPREAD = 3  # a method or test name found in more files than this is not followed
 FILE = re.compile(r'^[\w.-]+\.(java|py|sh|json|toml|md|lua|txt|png|mcfunction|nbt|js|kt|gradle)$')
 
 
@@ -329,34 +334,39 @@ class Tree:
         return [f for f in self.files if f.startswith(token + '/') or ('/' + token + '/') in f]
 
     def resolve(self, kind, name):
-        """(files the name stands for, why it is gone or None). A name not ours but used in src/ gives no files and no why."""
+        """(files the name stands for, why it is gone or None, how many files it named when too many to follow, else 0). A name not
+        ours but used in src/ gives no files and no why; one not in src/ or tools/ at all gives NOT_OURS."""
         if kind in ('path', 'file'):
             found = self.paths(name) if kind == 'path' else [f for f in self.files if os.path.basename(f) == name]
             # A wide folder (client/, docs/) names hundreds of files: every merge touches one, which says nothing of the issue.
-            return (found if len(found) <= WIDE else []), (None if found else 'no such file')
+            if len(found) > WIDE:
+                return [], None, len(found)
+            return found, (None if found else 'no such file'), 0
         if kind == 'class':
             ours = self.classes(name)
             if ours or '/' in name:
-                return ours, (None if ours else 'no such file')
-            return [], (None if self.where.get(name) else NOT_OURS)
+                return ours, (None if ours else 'no such file'), 0
+            return [], (None if self.where.get(name) else NOT_OURS), 0
         if kind == 'member':
             parts = name.split('.')
             ours = self.classes(parts[0])
             if not ours:
                 if '/' in parts[0]:
-                    return [], 'no such file'
-                return [], (None if self.where.get(parts[0]) else NOT_OURS)
+                    return [], 'no such file', 0
+                return [], (None if self.where.get(parts[0]) else NOT_OURS), 0
             # The member is the part after the last class part: Holds.Entry.read is read in Holds.java.
             member = named_word(kind, name)
             if any(member in self.words.get(f, ()) for f in ours):
-                return ours, None
+                return ours, None, 0
             # Gone, but its class is ours: its files are still followed, so the commit that renamed or removed it is listed.
-            return ours, f'no {member} in {", ".join(os.path.basename(f) for f in ours)}'
+            return ours, f'no {member} in {", ".join(os.path.basename(f) for f in ours)}', 0
         held = self.where.get(name, [])
         # A lang key or recipe word is also in a datagen provider that most content merges touch; the file that uses it is the one meant.
         held = [f for f in held if '/datagen/' not in f] or held
         # A word in many files (a common method) says little about which ones the issue means.
-        return (held if len(held) <= 3 else []), (None if held else NOT_OURS)
+        if len(held) > SPREAD:
+            return [], None, len(held)
+        return held, (None if held else NOT_OURS), 0
 
     def classes(self, name):
         """The src/ Java files of a class: Holds, or space/hold/Holds by its folder."""
@@ -394,17 +404,24 @@ def history(since, files, words):
               '--date=format-local:%Y-%m-%d', '--format=\x01%cd %h %s', f'--since={since}T23:59:59', 'HEAD', '--', *sorted(files))
     commits = []
     current = None
+    # A file's header (diff --git, index, --- a/F, +++ b/F) runs to its first @@ hunk; in a hunk, "--- x" is a removed line "-- x" (a
+    # Lua comment), so the ---/+++ lines are skipped only in the header.
+    header = False
     for line in out.split('\n'):
         if line.startswith('\x01'):
             day, rest = line[1:].split(' ', 1)
             current = (day, rest, {})
             commits.append(current)
+            header = False
         elif current is None:
             continue
         elif line.startswith('diff --git '):
             touched = line.split(' b/', 1)[-1]
             changed = current[2].setdefault(touched, set())
-        elif line[:1] in '+-' and not line.startswith(('+++ ', '--- ')) and current[2]:
+            header = True
+        elif header:
+            header = not line.startswith('@@')
+        elif line[:1] in '+-' and current[2]:
             changed |= set(WORD.findall(line)) & words
     return commits
 
@@ -434,17 +451,23 @@ def stale(argv):
     for name, area, date, names in read:
         files = []
         gone = []
+        others = []
+        wide = []
         words = set()
         for kind, token in names:
-            found, why = tree.resolve(kind, token)
-            if why:
+            found, why, many = tree.resolve(kind, token)
+            if why == NOT_OURS:
+                others.append(f'`{token}`')
+            elif why:
                 gone.append(f'`{token}` ({why})')
+            if many:
+                wide.append(f'`{token}` {many} files')
             if found and named_word(kind, token):
                 words.add(named_word(kind, token))
             for f in found:
                 if f not in files:
                     files.append(f)
-        rows.append([name, area, date, words, files, gone, [], []])
+        rows.append([name, area, date, words, files, gone, [], [], others, wide])
     followed = [r for r in rows if r[2] and r[4]]
     if not names_only and followed:
         commits = history(min(r[2] for r in followed), set().union(*(r[4] for r in followed)),
@@ -459,34 +482,44 @@ def stale(argv):
                     row[7].append(line)
     rows.sort(key=lambda r: (-len(r[7]), -len(r[6]), -len(r[5]), order(r[0] + '.md')))
     where = f' under "{rest[0]}"' if rest else ''
+    # Only a name that was ours (no such file, no MEMBER in FILE) counts as gone; one in no src/ or tools/ file at all is most often
+    # another mod's or vanilla's, and is counted apart.
+    counts = (f'{sum(len(r[5]) for r in rows)} names of ours gone, '
+              f'{sum(len(r[8]) for r in rows)} not in src/ or tools/ (another mod\'s, or gone)')
     if names_only:
-        shown = [r for r in rows if r[5]]
-        print(f'known issues{where}: {len(rows)} open read, {sum(len(r[5]) for r in rows)} names gone in {len(shown)}')
-        for name, area, date, _, _, gone, _, _ in shown:
-            print(f'{name} ({area}, {date or "no date"}): ' + '; '.join(gone))
+        shown = [r for r in rows if r[5] or r[8]]
+        print(f'known issues{where}: {len(rows)} open read; {counts}; in {len(shown)} issue{"" if len(shown) == 1 else "s"}')
+        for row in shown:
+            print(f'{row[0]} ({row[1]}, {row[2] or "no date"}): ' + '; '.join(row[5] + [f'{o} ({NOT_OURS})' for o in row[8]]))
         return 0
     print(f'known issues{where}: {len(rows)} open read; {sum(1 for r in rows if r[6])} with commits since their date, '
-          f'{sum(1 for r in rows if r[7])} of them changing lines that name it; {sum(len(r[5]) for r in rows)} names gone')
-    for name, area, date, _, files, gone, commits, naming in rows:
-        if not commits and not gone:
+          f'{sum(1 for r in rows if r[7])} of them changing lines that name it; {counts}')
+    for name, area, date, _, files, gone, commits, naming, others, _ in rows:
+        if not commits and not gone and not others:
             continue
         print(f'{name} ({area}, {date or "no date"}): {len(naming)} naming it, of {len(commits)} '
               f'commit{"" if len(commits) == 1 else "s"} since on its {len(files)} file{"" if len(files) == 1 else "s"}')
         if gone:
             print('  gone: ' + '; '.join(gone))
+        if others:
+            print("  not in src/ or tools/ (another mod's, or gone): " + ', '.join(others))
         # The commits that changed a line naming the issue first, marked "*", then the rest; five in all.
         shown = [f'* {line}' for line in naming] + [f'  {line}' for line in commits if line not in naming]
         for line in shown[:5]:
             print('  ' + line[:150])
         if len(shown) > 5:
             print(f'  ... and {len(shown) - 5} more')
-    quiet = [r for r in rows if not r[6] and not r[5]]
+    quiet = [r for r in rows if not r[6] and not r[5] and not r[8]]
     if quiet:
         undated = [r[0] for r in quiet if not r[2]]
-        unnamed = [r[0] for r in quiet if r[2] and not r[4]]
+        unnamed = [r[0] for r in quiet if r[2] and not r[4] and not r[9]]
+        # An issue whose only names were a folder or a method too wide to follow (over WIDE files, or a word in over SPREAD) is told
+        # apart from one that named no file, with what was dropped.
+        too_wide = [f'{r[0]} ({", ".join(r[9])})' for r in quiet if r[2] and not r[4] and r[9]]
         still = [r[0] for r in quiet if r[2] and r[4]]
         print(f'untouched since their date ({len(still)}): ' + (', '.join(still) or '-'))
         print(f'no file named to follow ({len(unnamed)}): ' + (', '.join(unnamed) or '-'))
+        print(f'named only names too wide to follow ({len(too_wide)}): ' + ('; '.join(too_wide) or '-'))
         print(f'no date ({len(undated)}): ' + (', '.join(undated) or '-'))
     return 0
 
