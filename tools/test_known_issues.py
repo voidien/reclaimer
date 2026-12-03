@@ -215,7 +215,7 @@ class StaleTest(unittest.TestCase):
         # Issue L1 names Holds by its member, its folder and a restart test; L2 names Other only; L3 is a kept record of a fix.
         self.put('docs/known-issues/L1.md', 'area: World\n\nHeld pigs slip: `Holds.holds` in `space/hold/Holds.java` '
                  '(`hold/Holds`, `aHeldPigStays`, vanilla `LevelChunk`, `some-slug`). (`slip`, 2026-11-10)\n')
-        self.put('docs/known-issues/L2.md', 'area: Held bodies\n\n`Other#spin` spins once. Checked 2026-11-10. (spin, 2026-11-02)\n')
+        self.put('docs/known-issues/L2.md', 'area: Held bodies\n\n`Other#spin` spins once. Checked 2026-11-12. (spin, 2026-11-02)\n')
         self.put('docs/known-issues/L3.md', 'area: Ships, fixed\n\n`Gone.vanish` was fixed. (gone, 2026-11-01)\n')
         self.put('src/main/java/com/x/Uses.java', 'import a.LevelChunk;\n')
         self.commit('the start', '2026-11-05T10:00:00')
@@ -223,6 +223,7 @@ class StaleTest(unittest.TestCase):
         self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean holds() { return false; } }\n')
         self.commit('same day as the issues', '2026-11-10T15:00:00')
         self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean heldNow() { return true; } }\n')
+        self.put('src/main/java/com/x/space/Other.java', 'class Other { void spin() { return; } }\n')
         self.commit('holds renamed heldNow', '2026-11-12T09:00:00')
         self.put('src/main/java/com/x/gametest/HoldTests.java',
                  'class HoldTests { void aHeldPigStaysBeforeRestart() {} void aHeldPigStaysAfterRestart() {} }\n// a note\n')
@@ -270,7 +271,8 @@ class StaleTest(unittest.TestCase):
         self.assertRegex(out, r'\n  gone: `Holds.holds` \(no holds in Holds.java\)\n  \* \w+ holds renamed heldNow\n    \w+ a note in the tests\n')
         self.assertNotIn('same day as the issues', out)
         self.assertNotIn('the start', out)
-        # L2's date is its newest, the "Checked" one: Other was touched on that day only, so it is untouched since.
+        # L2's date is its newest, the "Checked" one, two days after L1's: Other was touched after L1's day but on L2's, so L2 is
+        # untouched since.
         self.assertIn('untouched since their date (1): L2\n', out)
         self.assertNotIn('L3', out)
         self.assertNotIn('Gone', out)
