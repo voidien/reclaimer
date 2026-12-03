@@ -165,12 +165,13 @@ lock_table() {
 
 # The job log's awk parts. A job's kind is its command with the wrappers (VAR=value, env, nice, timeout N, bash -c, python3 -I),
 # paths, filters and options taken off: the program's own name, the tasks of a Gradle run (up to three) and the mode word of the
-# tools that take one (gametest.sh main, quick.sh start). "tools/heavy.sh ./gradlew build --tests '*Foo*'" is "gradlew build",
+# tools that take one (gametest.sh main, quick.sh start); a Gradle run's tasks end at a pipe, "&&", ";" or a redirection.
+# "tools/heavy.sh ./gradlew build --tests '*Foo*'" is "gradlew build",
 # "python3 tools/fault.py 'main X' F a b" is "fault.py". A line is a job's when its four first fields are numbers but for a status
 # of "killed"; anything else in the file is passed over.
 awk_kind='
 function base(w) { sub(/.*\//, "", w); return w }
-function kind(cmd,   w, n, i, p, out, k, seen) {
+function kind(cmd,   w, n, i, p, out, k, seen, last) {
     n = split(cmd, w, " ")
     for (i = 1; i <= n; i++) {
         p = base(w[i])
@@ -183,8 +184,11 @@ function kind(cmd,   w, n, i, p, out, k, seen) {
     out = base(w[i])
     if (out == "gradlew") {
         for (i++; i <= n && k < 3; i++) {
+            if (w[i] ~ /^[0-9]*[<>|&;]/) break
+            if (w[i] ~ /[;|&]$/) { last = 1; sub(/[;|&]+$/, "", w[i]) }
             if (w[i] ~ /^(--tests|-x|--exclude-task|--max-workers|-p|--project-dir)$/) { i++; continue }
             if (w[i] ~ /^[A-Za-z][A-Za-z0-9:_-]*$/ && !(w[i] in seen)) { seen[w[i]] = 1; out = out " " w[i]; k++ }
+            if (last) break
         }
     } else if (out ~ /^(gametest|gametest-warm|verify|quick|ci-local|showcase)\.sh$/ && i < n && w[i + 1] ~ /^[a-z][a-z0-9-]*$/ && length(w[i + 1]) <= 12) {
         out = out " " w[i + 1]

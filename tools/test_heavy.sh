@@ -311,6 +311,13 @@ check "the longest waits come first, and a job that waited for nothing is not on
 check "a wait names its job, its folder from home as ~" 1 "$(grep -cE '^ +1m00s +asked .*, in ~/a: VR_X=1 timeout 900 ./gradlew build' <<< "$out")"
 check "the kinds, most time run first" "gradlew build|ship.sh|fault.py|gametest.sh main" \
     "$(sed -n '/^kinds/,$p' <<< "$out" | sed -n 's/^  \(.*[^ ]\) \+[0-9.]\+ minutes in .*/\1/p' | paste -sd'|')"
+log2=$tmp/jobs-pipe.log
+printf '%s\n' "1000000000	1000000000	1000000600	0	/e	bash -c ./gradlew compileJava fastTest --tests *X* -q 2>&1 | tail -20" \
+    "1000000000	1000000000	1000000300	0	/f	./gradlew build && ./gradlew runData" \
+    "1000000000	1000000000	1000000100	0	/g	./gradlew runData; echo done" \
+    "1000000000	1000000000	1000000050	0	/h	./gradlew javadoc |tee out" > "$log2"
+check "a Gradle run's tasks end at a pipe, && or ;" "gradlew compileJava fastTest|gradlew build|gradlew runData|gradlew javadoc" \
+    "$(VR_HEAVY_JOBLOG=$log2 bash "$heavy" --log | sed -n '/^kinds/,$p' | sed -n 's/^  \(.*[^ ]\) \+[0-9.]\+ minutes in .*/\1/p' | paste -sd'|')"
 check "--since a later day keeps none" 1 "$(VR_HEAVY_JOBLOG=$log bash "$heavy" --log --since 2001-09-11 | grep -c '^jobs: *none since')"
 check "--since an earlier day keeps all" 1 "$(VR_HEAVY_JOBLOG=$log bash "$heavy" --log --since 2001-09-07 | grep -c '^jobs: *4 from')"
 VR_HEAVY_JOBLOG=$log bash "$heavy" --log --since yesterday 2>/dev/null; check "--since that is not a date is refused" 2 $?
