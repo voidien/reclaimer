@@ -24,7 +24,7 @@ public class KitButton extends Button {
     private static final float REST = 0.68f;
     private static final float INACTIVE = 0.45f;
     /** The label's margin inside each edge, as vanilla's {@code renderString} keeps. */
-    private static final int EDGE = 2;
+    static final int EDGE = 2;
     private final BooleanSupplier chosen;
     /** Drawn in kit 3's thin look ({@link #thin()}) rather than the kit 2 bar. */
     private boolean thin;

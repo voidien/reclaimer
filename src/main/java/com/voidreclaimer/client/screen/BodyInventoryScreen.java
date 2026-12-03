@@ -40,6 +40,8 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     private int armedFor;
     /** How far the kit's frame reaches out round the panel on this screen ({@link Kit#margin}). */
     private int margin;
+    /** Where the one tab bar's tabs sit (AiTabs), set in init: the Replicator tab's dot goes on its corner. */
+    private AiTabs.Bar tabBar;
 
     public BodyInventoryScreen(BodyInventoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -52,7 +54,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         super.init();
         margin = Kit.margin(WIDTH, HEIGHT, width, height);
         // The one tab bar of the AI's screens (AiTabs), the Inventory lit.
-        AiTabs.add(this::addRenderableWidget, leftPos, topPos, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(new ReplicatorScreen(AiTabs.route(index).start())));
+        tabBar = AiTabs.add(this::addRenderableWidget, font::width, leftPos, topPos, WIDTH, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(new ReplicatorScreen(AiTabs.route(index).start())));
         // An action, not a tab: at the foot of the slots' panel.
         breakDown = addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown(),
                 leftPos + 8, topPos + HEIGHT - 8 - 16, 9 * 18, 16));
@@ -188,7 +190,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         super.render(graphics, mouseX, mouseY, partialTick);
         // A new design waits in the Replicator: its tab carries the dot (docs/design/ui.md, "New designs").
         if (minecraft.player != null && !minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.NEW_DESIGNS).recipes().isEmpty()) {
-            Kit.newDot(graphics, AiTabs.dotX(leftPos + AiTabs.x(AiTabs.REPLICATOR), AiTabs.WIDTHS[AiTabs.REPLICATOR]), AiTabs.dotY(topPos + AiTabs.TOP));
+            Kit.newDot(graphics, AiTabs.dotX(leftPos + tabBar.x(AiTabs.REPLICATOR), tabBar.width(AiTabs.REPLICATOR)), AiTabs.dotY(topPos + AiTabs.TOP));
         }
         for (Slot slot : menu.slots) {
             if (menu.isLocked(slot) && InventoryLock.giveOnly(true, slot.hasItem())) {
