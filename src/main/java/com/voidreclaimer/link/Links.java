@@ -1141,19 +1141,53 @@ public final class Links {
 
     /**
      * Where the main body wakes: where it was left, which a seat aboard a ship keeps current; else a listed Backup Core, with no
-     * charge spent, because this is not a death; else the spawn. Only a dimension that is gone or locked gets past the first.
+     * charge spent, because this is not a death; else the spawn. A dimension that is gone or locked gets past the first, and so does a
+     * place a black hole would take the body from ({@link #mayWakeAtStart}); a core inside a black hole's edge is passed over too
+     * ({@link #insideAnEdge}). The spawn lies clear of every black hole (none is placed within its clearance), so it stays the last resort,
+     * as a respawn's is: nothing the player owns is lost to a wake, and a wake never leaves the player with nowhere to go.
      */
     @Nullable
     private static LinkState.Place wakePoint(ServerPlayer player, LinkState.Link link) {
-        if (reachable(player, link.from())) {
+        if (reachable(player, link.from()) && mayWakeAtStart(player.server, link)) {
             return link.from();
         }
         for (LinkState.Place core : BackupCores.wakePlaces(player)) {
-            if (reachable(player, core)) {
+            if (reachable(player, core) && !insideAnEdge(player.server, core)) {
                 return core;
             }
         }
         return reachableSpawn(player);
+    }
+
+    /**
+     * Whether the main body may wake where it was left ({@code link.from()}): never inside a black hole's edge, which takes it at its first
+     * tick, gone for good ({@code BlackHoleEdge}); and inside a black hole's reach only while the seat it was left at still stands (a
+     * station worked beside a black hole: the player parked it there, and what holds it is there). With no seat, or one lost (broken, torn
+     * off by the inner band, or aboard a vessel the edge took, which {@code BlackHoleShips} tells it), nothing holds it there: a seat aboard
+     * a ship the edge took leaves its last place at the edge, where the pull would drag a body woken at rest in at once. The wake goes on
+     * to a Backup Core or the spawn instead (the owner's answer for a new starter shell on L123 leaned on; row n1203s-wake-reach).
+     */
+    static boolean mayWakeAtStart(MinecraftServer server, LinkState.Link link) {
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = nearestHole(server, link.from());
+        if (hole == null) {
+            return true;
+        }
+        double out = hole.centre().distanceTo(link.from().position());
+        return out > hole.reach() || out > hole.edge() && link.seat().isPresent() && link.seatEnd() == 0L;
+    }
+
+    /** Whether {@code place} lies inside the edge of the black hole nearest it, where a body is taken at its first tick. */
+    static boolean insideAnEdge(MinecraftServer server, LinkState.Place place) {
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = nearestHole(server, place);
+        return hole != null && hole.centre().distanceTo(place.position()) <= hole.edge();
+    }
+
+    /** The black hole nearest {@code place}, or null: none there, or its level is gone. */
+    @Nullable
+    private static com.voidreclaimer.blackhole.BlackHoles.Hole nearestHole(MinecraftServer server, LinkState.Place place) {
+        ServerLevel level = server.getLevel(place.dimension());
+        Vec3 at = place.position();
+        return level == null ? null : com.voidreclaimer.blackhole.BlackHolePull.nearest(level, at.x, at.z);
     }
 
     /** The main body after its time in a seat. It is not in the world to tick, so this is worked out from the time it took. */
@@ -1202,10 +1236,8 @@ public final class Links {
 
     /** Whether {@code place} lies outside the reach of the black hole nearest it, or there is none. */
     static boolean clearOfBlackHoles(MinecraftServer server, LinkState.Place place) {
-        ServerLevel level = server.getLevel(place.dimension());
-        Vec3 at = place.position();
-        com.voidreclaimer.blackhole.BlackHoles.Hole hole = level == null ? null : com.voidreclaimer.blackhole.BlackHolePull.nearest(level, at.x, at.z);
-        return hole == null || hole.centre().distanceTo(at) > hole.reach();
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = nearestHole(server, place);
+        return hole == null || hole.centre().distanceTo(place.position()) > hole.reach();
     }
 
     /** The chat lines for a body lost, or gone for good, while the main body in the link can't be read ({@link Result#NEW_SHELL}). */
