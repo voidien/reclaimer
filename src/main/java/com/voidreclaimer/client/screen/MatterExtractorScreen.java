@@ -119,13 +119,12 @@ public class MatterExtractorScreen extends AbstractContainerScreen<MatterExtract
         }
     }
 
+    /**
+     * Kit's light tint behind the panel (the UI redo, row n1202k-ui-backdrop), in place of vanilla's dark gradient: a container screen's
+     * {@code renderBackground} draws this and then {@code renderBg}, and never vanilla's blur or menu texture, so this is the one place for it.
+     */
     @Override
-    protected void renderBlurredBackground(float partialTick) {
-        // No blur behind our screens (the UI redo, row n1202k-ui-backdrop): the world shows through Kit's light tint.
-    }
-
-    @Override
-    protected void renderMenuBackground(GuiGraphics graphics) {
+    public void renderTransparentBackground(GuiGraphics graphics) {
         Kit.backdrop(graphics, width, height);
     }
 

@@ -93,10 +93,11 @@ public final class ClientReplicatorController {
 
     /** Opens the AI's screens on {@code tab}: the Inventory as its key does, the Replicator as R does, the Body or the Codex directly. */
     private static void openTab(Minecraft mc, int tab) {
-        if (tab == AiTabs.INVENTORY) {
-            ClientInventoryController.open(mc);
-        } else {
-            mc.setScreen(new ReplicatorScreen(tab == AiTabs.REPLICATOR ? start(mc) : AiTabs.start(tab)));
+        AiTabs.Target target = AiTabs.route(tab);
+        switch (target) {
+            case INVENTORY -> ClientInventoryController.open(mc);
+            case REPLICATOR -> mc.setScreen(new ReplicatorScreen(start(mc)));
+            case BODY, CODEX -> mc.setScreen(new ReplicatorScreen(target.start()));
         }
     }
 

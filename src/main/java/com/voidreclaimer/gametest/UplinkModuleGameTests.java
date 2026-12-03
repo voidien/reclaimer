@@ -144,6 +144,55 @@ public final class UplinkModuleGameTests {
         });
     }
 
+    /**
+     * The Uplink takes flight's "on a ship" rule ({@link com.voidreclaimer.ship.Aboard#shipOf}; the owner's answer of 2026-12-03, row
+     * {@code n1203g-cp2-uplink-aboard}): a moving ship Sable counts the body as on holds the body within {@code flight.shipFrameRange} of
+     * it, and not from past it, however long Sable goes on counting (replay finding 69: a tumbling rock that had brushed the body, sixty
+     * blocks off, would have kept it from leaving through its Uplink). The test says what Sable would through {@code Aboard.trackedBy}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMovingShipSableStillCountsTheBodyAsOnHoldsItOnlyWithinRange(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(183_200, 300, 12_400);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                double range = Config.SHIP_FRAME_RANGE.get();
+                Vec3 middle = deck.world(deck.local(0.0, 0.0, 0.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, middle.x, middle.y + 1.0, middle.z - 2.5 - range * 0.5);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(player), new ItemStack(ModItems.UPLINK_MODULE.get())));
+                ShipSpeed.set(deck.ship(), new Vec3(1.0, 0.0, 0.0));
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(deck.ship(), middle).length() > 0.5,
+                                "the deck did not get going"))
+                        .thenExecute(() -> {
+                            java.util.function.Function<net.minecraft.world.entity.player.Player, dev.ryanhcode.sable.sublevel.SubLevel> sables =
+                                    com.voidreclaimer.ship.Aboard.trackedBy;
+                            com.voidreclaimer.ship.Aboard.trackedBy = who -> who == player ? deck.ship() : sables.apply(who);
+                            try {
+                                double near = com.voidreclaimer.ship.Aboard.distance(deck.ship().boundingBox(), player.position());
+                                helper.assertTrue(near > 1.0 && near < range, "the near spot is " + near + " blocks off, not within the range " + range);
+                                helper.assertTrue(BodyUplink.aboard(player), "a ship Sable counts the body as on, " + near + " blocks off, did not hold it");
+                                helper.assertTrue(BodyUplink.onMovingShip(player),
+                                        "a moving ship Sable counts the body as on, " + near + " blocks off, did not count as moving under it");
+                                player.setPos(player.getX(), player.getY(), middle.z - 2.5 - range - 40.0);
+                                double far = com.voidreclaimer.ship.Aboard.distance(deck.ship().boundingBox(), player.position());
+                                helper.assertTrue(far > range, "the far spot is " + far + " blocks off, within the range " + range);
+                                helper.assertTrue(!BodyUplink.aboard(player), "a ship " + far + " blocks off still held the body because Sable counts it as on it");
+                                helper.assertTrue(!BodyUplink.onMovingShip(player),
+                                        "a moving ship " + far + " blocks off still kept the body from leaving because Sable counts it as on it");
+                            } finally {
+                                com.voidreclaimer.ship.Aboard.trackedBy = sables;
+                                TestPlayers.remove(player);
+                                deck.remove(space);
+                            }
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
     /** Runs {@code link status} for the player and returns each line it sends, as read. */
     private static java.util.List<String> linkStatus(ServerPlayer player) {
         java.util.List<String> lines = new java.util.ArrayList<>();
