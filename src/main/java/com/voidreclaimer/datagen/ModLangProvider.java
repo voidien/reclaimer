@@ -1315,6 +1315,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.terminal", "Open Terminal (last tab)");
         add("key.void_reclaimer.body_tab", "Open Body Tab");
         add("key.void_reclaimer.codex_tab", "Open Codex Tab");
+        add("key.void_reclaimer.control_tab", "Open Control Tab");
         add("key.void_reclaimer.fly_roll_left", "Flight: Roll Left");
         add("key.void_reclaimer.fly_roll_right", "Flight: Roll Right");
         add("key.void_reclaimer.fly_free_look", "Free Look (hold)");
