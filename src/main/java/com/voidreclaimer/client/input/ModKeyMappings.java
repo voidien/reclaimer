@@ -43,6 +43,9 @@ public final class ModKeyMappings {
     /** Opens the AI's screens on the Codex tab, where it was left, or closes them from it; unbound at first (n1202k-ui-terminal-key). */
     public static final KeyMapping CODEX_TAB = new KeyMapping("key.void_reclaimer.codex_tab",
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
+    /** Opens the AI's screens on the Control tab, or closes them from it; unbound at first, as the Body's and the Codex's (control-tab-key). */
+    public static final KeyMapping CONTROL_TAB = new KeyMapping("key.void_reclaimer.control_tab",
+            KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
     /**
      * In the Replicator, on a focused design row: chooses it and queues it, as Enter and then the Replicate button do (i173; the owner's
      * call {@code n1118g-ctrl-enter}, taken as recommended, 2026-11-19: a binding, Ctrl+Enter at first, named in the Replicate button's
@@ -196,6 +199,7 @@ public final class ModKeyMappings {
         event.register(TERMINAL);
         event.register(BODY_TAB);
         event.register(CODEX_TAB);
+        event.register(CONTROL_TAB);
         event.register(REPLICATE);
         event.register(INVENTORY);
         event.register(FLY_ROLL_LEFT);

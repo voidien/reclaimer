@@ -73,7 +73,7 @@ public final class ClientReplicatorController {
                 mc.setScreen(new ReplicatorScreen(start(mc)));
             }
         }
-        // The terminal (n1202k-ui-terminal-key): K on the tab last closed on, the Body's and the Codex's keys on theirs.
+        // The terminal (n1202k-ui-terminal-key): K on the tab last closed on, the Body's, the Codex's and Control's keys on theirs.
         while (ModKeyMappings.TERMINAL.consumeClick()) {
             if (mc.screen == null) {
                 openTab(mc, AiTabs.last());
@@ -87,6 +87,11 @@ public final class ClientReplicatorController {
         while (ModKeyMappings.CODEX_TAB.consumeClick()) {
             if (mc.screen == null) {
                 openTab(mc, AiTabs.CODEX);
+            }
+        }
+        while (ModKeyMappings.CONTROL_TAB.consumeClick()) {
+            if (mc.screen == null) {
+                openTab(mc, AiTabs.CONTROL);
             }
         }
     }
