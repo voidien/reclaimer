@@ -83,4 +83,11 @@ class LookupTrapTest {
         assertEquals(0, table.list().size());
         assertEquals(0, table.dropped());
     }
+
+    @Test
+    void aCallerIsMarkedWithTheThreadThatAsked() {
+        assertEquals("mod.Ship.load:12 (main)", LookupTrap.asked("mod.Ship.load:12", true));
+        assertEquals("mod.Ship.load:12 (other thread)", LookupTrap.asked("mod.Ship.load:12", false));
+        assertEquals("net.minecraft.A.b:3 (the game alone) (other thread)", LookupTrap.asked("net.minecraft.A.b:3 (the game alone)", false));
+    }
 }
