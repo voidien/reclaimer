@@ -138,6 +138,12 @@ public final class Kit {
         graphics.renderOutline(x0, y0, x1 - x0, y1 - y0, ANDESITE);
     }
 
+    /** A kit 3 control's face and 1 px edge ({@link ThinLook}): the face at {@code percent} solid, the edge solid. */
+    public static void thin(GuiGraphics graphics, int x0, int y0, int x1, int y1, ThinLook look, int percent) {
+        graphics.fill(x0, y0, x1, y1, ScreenOpacity.of(look.fill(), percent));
+        graphics.renderOutline(x0, y0, x1 - x0, y1 - y0, look.edge());
+    }
+
     /** The panel frame round content at x, y, reaching out by {@code margin}. */
     public static void frame(GuiGraphics graphics, int x, int y, int width, int height, int margin) {
         sprite(graphics, PANEL, x - margin, y - margin, width + 2 * margin, height + 2 * margin);

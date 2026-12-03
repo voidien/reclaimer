@@ -32,7 +32,7 @@ Client UI lands one step per PR (the owner, 2026-11-07); a menu change is its ow
 1. One palette: Kit's colours and the HUD's in one place, `KitColoursTest` covering `client/hud`, a contrast floor for the ion storm. Colours change only where the two differ, and the colour table under "Style guide" is rewritten to match the code.
 2. The backdrop (built, `ui-backdrop`): `Kit.backdrop` draws a light tint (black at a quarter) in place of vanilla's blur and dark menu texture, on the Replicator only, its frame cost timed (`/vrclient framecost`). `/vrclient backdrop space|sky|sun|off` draws a stand-in scene behind it for checking translucency (under `/vrclient`, not `/vrphoto`: every `/vrphoto` command enters photo mode).
 3. Kit 3 (built, `ui-thin-panel`): `Kit.panel`, the thin see-through panel (placeholder art `kit/thin_panel`, the same arguments as `Kit.frame`), and `Kit.pane` for the boxes in it, both as solid as the client config `hud.screenOpacityPercent` says (80 by default); `Kit.Framed.frameAreas()` gives JEI a list of rectangles. On the Replicator.
-4. Kit controls: the tab, chip, button and text box looks.
+4. Kit controls (built, `ui-kit-controls`): the tab, chip, button and text box looks in kit 3 (`ThinLook`, `KitButton.thin()`, `KitTextBox`), on the Replicator.
 5. The pane, status strip and queue widgets, taken out of the Replicator's and the Fabricator's code, with unit tests.
 6. The Replicator in the Production layout: three zones, Required and Available, the queue widget, the pay-with-dust switch.
 7. The Matter Extractor on the machine standard: its menu first (input and output panes, slots that show what they accept, a GameTest for shift-click order), then its screen.
