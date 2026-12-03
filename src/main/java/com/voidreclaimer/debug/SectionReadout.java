@@ -66,15 +66,11 @@ public final class SectionReadout {
     /** Reads the section holding {@code pos}, or null when its chunk is not loaded or it lies outside the level's height. */
     @Nullable
     public static Read read(ServerLevel level, BlockPos pos) {
-        if (level.isOutsideBuildHeight(pos)) {
+        LevelChunkSection section = section(level, pos);
+        if (section == null) {
             return null;
         }
         SectionPos at = SectionPos.of(pos);
-        LevelChunk chunk = level.getChunkSource().getChunkNow(at.x(), at.z());
-        if (chunk == null) {
-            return null;
-        }
-        LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(at.y()));
         int[] counted = {0};
         section.getStates().count((state, count) -> {
             if (!state.isAir()) {
@@ -83,6 +79,17 @@ public final class SectionReadout {
         });
         return new Read(at.x(), at.y(), at.z(), where(level, pos), ((SectionChanges) section).void_reclaimer$changes(), section.hasOnlyAir(),
                 ((LevelChunkSectionAccessor) section).void_reclaimer$nonEmptyBlockCount(), counted[0], System.identityHashCode(section));
+    }
+
+    /** The loaded section object holding {@code pos}, or null when its chunk is not loaded or it lies outside the level's height. */
+    @Nullable
+    public static LevelChunkSection section(ServerLevel level, BlockPos pos) {
+        if (level.isOutsideBuildHeight(pos)) {
+            return null;
+        }
+        SectionPos at = SectionPos.of(pos);
+        LevelChunk chunk = level.getChunkSource().getChunkNow(at.x(), at.z());
+        return chunk == null ? null : chunk.getSection(chunk.getSectionIndexFromSectionY(at.y()));
     }
 
     /** Whether {@code pos} lies in the world, in a ship's plot (naming the ship), or in Sable's plots where no ship is. */
@@ -106,16 +113,26 @@ public final class SectionReadout {
 
     /** {@code debug section}: the section of the block under the crosshair ({@link DebugReadout#target}, which finds a ship's block in its plot). */
     public static int looked(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        BlockPos pos = lookedPos(source);
+        return pos == null ? 0 : command(source, pos);
+    }
+
+    /**
+     * The block under the crosshair ({@link DebugReadout#target}), said to the source; null, with the failure said, when no block is looked
+     * at. Shared with {@code debug section watch} ({@link SectionWatch}).
+     */
+    @Nullable
+    static BlockPos lookedPos(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var player = source.getPlayerOrException();
         var target = DebugReadout.target(source.getLevel(), player.getEyePosition(), player.getLookAngle());
         if (target.pos() == null) {
             source.sendFailure(Component.literal("Look at a block (within " + (int) DebugReadout.REACH + " blocks), or give a position: you look at "
                     + (target.entity() != null ? target.entity().getName().getString() : "nothing")));
-            return 0;
+            return null;
         }
         BlockPos pos = target.pos();
         source.sendSuccess(() -> Component.literal("Looking at " + BuiltInRegistries.BLOCK.getKey(source.getLevel().getBlockState(pos).getBlock())
                 + " at " + pos.toShortString()), false);
-        return command(source, pos);
+        return pos;
     }
 }

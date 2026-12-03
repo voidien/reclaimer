@@ -1503,6 +1503,22 @@ public final class ModCommands {
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))
                         .then(Commands.literal("section")
                                 .executes(ctx -> com.voidreclaimer.debug.SectionReadout.looked(ctx.getSource()))
+                                .then(Commands.literal("watch")
+                                        .executes(ctx -> com.voidreclaimer.debug.SectionWatch.looked(ctx.getSource(),
+                                                com.voidreclaimer.debug.SectionWatch.DEFAULT_TICKS))
+                                        .then(Commands.literal("stop")
+                                                .executes(ctx -> com.voidreclaimer.debug.SectionWatch.stopCommand(ctx.getSource())))
+                                        .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.SectionWatch.MAX_TICKS))
+                                                .executes(ctx -> com.voidreclaimer.debug.SectionWatch.looked(ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "ticks"))))
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> com.voidreclaimer.debug.SectionWatch.command(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                        com.voidreclaimer.debug.SectionWatch.DEFAULT_TICKS))
+                                                .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.SectionWatch.MAX_TICKS))
+                                                        .executes(ctx -> com.voidreclaimer.debug.SectionWatch.command(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                IntegerArgumentType.getInteger(ctx, "ticks"))))))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.SectionReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))
