@@ -38,6 +38,12 @@ public final class Contrast {
         return alpha | Kit.TEXT & 0xFFFFFF;
     }
 
+    /** {@code top} (ARGB, with its alpha) drawn over the solid colour {@code below}: the solid colour the eye sees. */
+    public static int over(int top, int below) {
+        double alpha = (top >>> 24) / 255.0;
+        return 0xFF000000 | mix(below, top, alpha);
+    }
+
     /** The RGB part of {@code from} moved {@code t} (0 to 1) of the way to {@code to}. */
     private static int mix(int from, int to, double t) {
         int rgb = 0;

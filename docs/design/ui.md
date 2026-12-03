@@ -6,7 +6,7 @@ Read before changing `client/hud/`, `client/screen/`, `client/input/`, `ClientCo
 The owner, 2026-12-02: redo the whole UI (the HUD, every screen and every menu) for its look, its flow and readability, aligned with Space Engineers: "the transparency, the machine input and output layout and the menu systems". Borrow how SE works, never its art. The audit, with 63 shots of every surface today: https://claude.ai/artifact/9x5WMhzTsPBYFp2gUkuaPw (its data and shots: `~/Projects/reclaimer-audit/ui-1202/` on the Omen). The answers: the "UI Redo Calls" page, https://claude.ai/artifact/1DTijJiGfjuUfxHeo5koB7 (rows `n1202k-ui-*`). Where this section and an older one below disagree, this one wins; the older ones stay as the record until each part is rebuilt.
 
 ### The answers (2026-12-02)
-- **Backdrop** (`n1202k-ui-backdrop`): no vanilla blur on our screens. Panels are translucent, 80% by default, over a light tint (about black at 25%), with a screen opacity slider (client config `screenBackgroundOpacity`, 0 to 100). Items, text and the selection highlight stay solid whatever the slider says. The blur was 12.8 of the Replicator's 15.0 ms a frame.
+- **Backdrop** (`n1202k-ui-backdrop`): no vanilla blur on our screens. Panels are translucent, 80% by default, over a light tint (about black at 25%), with a screen opacity slider (client config `hud.screenOpacityPercent`, 0 to 100). Items, text and the selection highlight stay solid whatever the slider says. The blur was 12.8 of the Replicator's 15.0 ms a frame.
 - **HUD plates** (`n1202k-ui-hud-opacity`): a dim plate behind each HUD cluster, 50% by default; bars, icons and text always solid; the existing `backgroundOpacityPercent` slider sets the plates only. This overturns UI 2.2e's default of no plates.
 - **Frame art** (`n1202k-ui-art-kit`): a new thin "kit 3": a 1 px andesite rim, brass corner studs and a translucent middle. Placeholders drawn to the style guide now; the owner's Retro Diffusion art later, at the same sizes. This overturns kit 2 (2026-11-03 and 11-06).
 - **Palette** (`n1202k-ui-palette`): Kit's palette everywhere, the HUD included: white text, a cyan accent, amber caution and one red. `KitColoursTest` covers `client/hud` too.
@@ -31,7 +31,7 @@ The owner, 2026-12-02: redo the whole UI (the HUD, every screen and every menu) 
 Client UI lands one step per PR (the owner, 2026-11-07); a menu change is its own PR, with GameTests. Up to the first look:
 1. One palette: Kit's colours and the HUD's in one place, `KitColoursTest` covering `client/hud`, a contrast floor for the ion storm. Colours change only where the two differ, and the colour table under "Style guide" is rewritten to match the code.
 2. The backdrop (built, `ui-backdrop`): `Kit.backdrop` draws a light tint (black at a quarter) in place of vanilla's blur and dark menu texture, on the Replicator only, its frame cost timed (`/vrclient framecost`). `/vrclient backdrop space|sky|sun|off` draws a stand-in scene behind it for checking translucency (under `/vrclient`, not `/vrphoto`: every `/vrphoto` command enters photo mode).
-3. Kit 3: the thin translucent panel (placeholder art, the same API as `Kit.frame`), its middle as solid as the client config `screenBackgroundOpacity` says (80 by default), and `Kit.Framed` giving JEI a list of rectangles.
+3. Kit 3 (built, `ui-thin-panel`): `Kit.panel`, the thin see-through panel (placeholder art `kit/thin_panel`, the same arguments as `Kit.frame`), and `Kit.pane` for the boxes in it, both as solid as the client config `hud.screenOpacityPercent` says (80 by default); `Kit.Framed.frameAreas()` gives JEI a list of rectangles. On the Replicator.
 4. Kit controls: the tab, chip, button and text box looks.
 5. The pane, status strip and queue widgets, taken out of the Replicator's and the Fabricator's code, with unit tests.
 6. The Replicator in the Production layout: three zones, Required and Available, the queue widget, the pay-with-dust switch.
@@ -95,6 +95,7 @@ Built on `docs/art/style.json` (its GUI rules: cyan for active, selected and ene
 |---|---|---|
 | Outline | `#1E182F` | `OUTLINE` |
 | Frame rim | `#556785` | `RIM` |
+| Kit 3's rim and a pane's edge | `#5B6166` andesite | `ANDESITE` |
 | Panel middle (the kit 2 sprite) | `#332934` | in the art |
 | Inset, row, selected row | `#2A2332`, `#2B2E40`, `#2C5D86` | `INSET`, `ROW`, `ROW_SELECTED` |
 | HUD ground (the plates, the contrast floor) | `#101820` | `HUD_GROUND` |

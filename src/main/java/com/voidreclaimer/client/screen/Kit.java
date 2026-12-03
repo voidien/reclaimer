@@ -1,12 +1,15 @@
 package com.voidreclaimer.client.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.debug.BackdropCheck;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import java.util.List;
 
 /**
  * The owner's GUI kit (kit 2 of the 2026-11-03 art drop, {@code docs/design/art.md}): the sprites in
@@ -20,6 +23,15 @@ public final class Kit {
     public static final ResourceLocation BUTTON = VoidReclaimer.id("kit/button");
     public static final ResourceLocation SLOT = VoidReclaimer.id("kit/slot");
     public static final ResourceLocation SLOT_LIT = VoidReclaimer.id("kit/slot_lit");
+    /**
+     * Kit 3's thin frame (the UI redo, row n1202k-ui-art-kit): a 1 px dark outline, a 1 px andesite rim and brass corner studs round a
+     * see-through middle, a nine-slice with a {@link #THIN_BORDER} px border. Placeholder art; the owner's comes later at the same size.
+     */
+    public static final ResourceLocation THIN_PANEL = VoidReclaimer.id("kit/thin_panel");
+    /** How far in the thin frame's corner studs reach. */
+    public static final int THIN_BORDER = 4;
+    /** How far a thin panel reaches out round its content when there is room: content starts 4 px clear of the studs. */
+    public static final int THIN_MARGIN = THIN_BORDER + 4;
     /** How far in the panel's plain middle starts. */
     public static final int BORDER = 24;
     /** How far the frame reaches out round a screen's content when there is room: content laid out 6 px in then starts on the plain middle. */
@@ -44,6 +56,8 @@ public final class Kit {
     public static final int HUD_GROUND = 0xFF101820;
     /** The tint over the world behind our screens: black at a quarter, light enough that the world shows through ({@link #backdrop}). */
     public static final int BACKDROP_TINT = 0x40000000;
+    /** Kit 3's andesite: the thin frame's rim and a pane's edge. */
+    public static final int ANDESITE = 0xFF5B6166;
 
     // The one set of text colours every screen uses (the style guide in docs/design/ui.md). Each reads at 4.5:1 or better on the kit's plum (KitColoursTest).
     /** Plain text: andesite's light. */
@@ -65,12 +79,17 @@ public final class Kit {
 
     /** A container screen drawn in the kit's frame, which reaches outside its slots area: a recipe viewer keeps clear of the whole frame. */
     public interface Framed {
-        net.minecraft.client.renderer.Rect2i frameArea();
+        Rect2i frameArea();
+
+        /** Every area the screen's frames cover, for a screen drawn in several panels; one, {@link #frameArea}, unless it says more. */
+        default List<Rect2i> frameAreas() {
+            return List.of(frameArea());
+        }
     }
 
     /** The area a frame of {@code margin} covers round a panel at x, y. */
-    public static net.minecraft.client.renderer.Rect2i area(int x, int y, int width, int height, int margin) {
-        return new net.minecraft.client.renderer.Rect2i(x - margin, y - margin, width + 2 * margin, height + 2 * margin);
+    public static Rect2i area(int x, int y, int width, int height, int margin) {
+        return new Rect2i(x - margin, y - margin, width + 2 * margin, height + 2 * margin);
     }
 
     /**
@@ -89,6 +108,34 @@ public final class Kit {
     public static void backdrop(GuiGraphics graphics, int width, int height) {
         BackdropCheck.draw(graphics, width, height);
         graphics.fill(0, 0, width, height, BACKDROP_TINT);
+    }
+
+    /** {@link #margin} for kit 3's thin panel: {@link #THIN_MARGIN}, or less on a screen with no room for it. */
+    public static int thinMargin(int contentWidth, int contentHeight, int screenWidth, int screenHeight) {
+        return Math.max(0, Math.min(THIN_MARGIN, Math.min((screenWidth - contentWidth) / 2, (screenHeight - contentHeight) / 2)));
+    }
+
+    /**
+     * Kit 3's panel round content at x, y, reaching out by {@code margin} (the UI redo, rows n1202k-ui-art-kit and n1202k-ui-backdrop):
+     * a middle of the HUD's ground as solid as the client config's screen opacity says, under the thin frame. The fill carries its alpha
+     * in its own colour, so batching mods draw it the same.
+     */
+    public static void panel(GuiGraphics graphics, int x, int y, int width, int height, int margin) {
+        int x0 = x - margin;
+        int y0 = y - margin;
+        int x1 = x + width + margin;
+        int y1 = y + height + margin;
+        graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, ScreenOpacity.of(HUD_GROUND, ClientConfig.SCREEN_OPACITY.get()));
+        sprite(graphics, THIN_PANEL, x0, y0, x1 - x0, y1 - y0);
+    }
+
+    /**
+     * A pane inside a kit 3 panel: the HUD's ground again at the screen opacity, so it reads as a darker well where the world shows
+     * through less, in an andesite edge. Kit 3's {@link #inset}.
+     */
+    public static void pane(GuiGraphics graphics, int x0, int y0, int x1, int y1) {
+        graphics.fill(x0, y0, x1, y1, ScreenOpacity.of(HUD_GROUND, ClientConfig.SCREEN_OPACITY.get()));
+        graphics.renderOutline(x0, y0, x1 - x0, y1 - y0, ANDESITE);
     }
 
     /** The panel frame round content at x, y, reaching out by {@code margin}. */

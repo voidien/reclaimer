@@ -131,7 +131,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private ReplicatorJob movedJob;
     private int left;
     private int top;
-    /** How far the kit's frame reaches out round the panel on this screen ({@link Kit#margin}). */
+    /** How far kit 3's thin frame reaches out round the panel on this screen ({@link Kit#thinMargin}). */
     private int margin;
     /** Where each category chip starts, and their width, for the new-design dots. */
     private int[] tabLefts = new int[0];
@@ -190,7 +190,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     protected void init() {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
-        margin = Kit.margin(WIDTH, HEIGHT, width, height);
+        margin = Kit.thinMargin(WIDTH, HEIGHT, width, height);
         categories = ReplicatorCategories.all(minecraft.level.registryAccess());
         categoryTabs = categories.size();
         logsTab = categoryTabs;
@@ -622,20 +622,20 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         long started = FrameCost.start();
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         FrameCost.end(FrameCost.REPLICATOR_BACKGROUND, started);
-        Kit.frame(graphics, left, top, WIDTH, HEIGHT, margin);
+        Kit.panel(graphics, left, top, WIDTH, HEIGHT, margin);
         if (tab == bodyTab) {
-            // The tree column gets a box too: where the screen is tight, the frame's circuit band reaches in under it.
-            Kit.inset(graphics, left + 4, top + 36, left + 6 + BodyPanel.TREE_WIDTH + 2, top + HEIGHT - 6);
-            Kit.inset(graphics, left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + WIDTH - 6, top + HEIGHT - 6);
+            // The tree column gets a pane too.
+            Kit.pane(graphics, left + 4, top + 36, left + 6 + BodyPanel.TREE_WIDTH + 2, top + HEIGHT - 6);
+            Kit.pane(graphics, left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + WIDTH - 6, top + HEIGHT - 6);
             return;
         }
         if (codexView()) {
             codex.renderBackground(graphics, codexPage);
             return;
         }
-        Kit.inset(graphics, left + 6, top + 38, left + LIST_WIDTH + 6, top + 38 + VISIBLE_ROWS * ROW);
-        Kit.inset(graphics, left + 6, top + DETAIL_TOP, left + LIST_WIDTH + 6, top + HEIGHT - 28);
-        Kit.inset(graphics, left + LIST_WIDTH + 14, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
+        Kit.pane(graphics, left + 6, top + 38, left + LIST_WIDTH + 6, top + 38 + VISIBLE_ROWS * ROW);
+        Kit.pane(graphics, left + 6, top + DETAIL_TOP, left + LIST_WIDTH + 6, top + HEIGHT - 28);
+        Kit.pane(graphics, left + LIST_WIDTH + 14, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
     }
 
     @Override

@@ -3588,6 +3588,8 @@
   "void_reclaimer.configuration.scanRange.tooltip": "How far a Relic Scanner's ping reaches, in blocks.\nDefault: 12000",
   "void_reclaimer.configuration.scoop": "Scoop",
   "void_reclaimer.configuration.scoop.tooltip": "Dust per block travelled at full density (flying through a cloud scoops dust).\nDefault: 0.1",
+  "void_reclaimer.configuration.screenOpacityPercent": "Screen opacity",
+  "void_reclaimer.configuration.screenOpacityPercent.tooltip": "How solid our screens' panels are, in percent from 0 (clear) to 100 (solid): the world shows through them, with no blur. The items, the text and the selection stay solid. Screens move to the see-through panels one at a time; the Replicator is the first.\nDefault: 80",
   "void_reclaimer.configuration.searchNodes": "Search nodes",
   "void_reclaimer.configuration.searchNodes.tooltip": "Cells one search for a way round blocks may look at. More finds ways round bigger walls and costs more when a drone is stuck.\nDefault: 2048",
   "void_reclaimer.configuration.seatCharge": "Seat charge",

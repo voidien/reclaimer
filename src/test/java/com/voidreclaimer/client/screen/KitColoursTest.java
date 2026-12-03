@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.client.debug.BackdropCheck;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +34,16 @@ class KitColoursTest {
     @Test
     void everyTextColourReadsOnTheHudsGround() {
         assertReads(new int[] {Kit.HUD_GROUND});
+    }
+
+    @Test
+    void everyTextColourReadsOnAPaneOfASeeThroughPanelOverTheBrightestBackdrop() {
+        // A kit 3 panel at the default opacity over the brightest stand-in (looking into a sun), and a pane on it: what text sits on.
+        int sun = BackdropCheck.SCENES.get("sun")[0];
+        int tinted = Contrast.over(Kit.BACKDROP_TINT, sun);
+        int panel = Contrast.over(ScreenOpacity.of(Kit.HUD_GROUND, ScreenOpacity.DEFAULT_PERCENT), tinted);
+        int pane = Contrast.over(ScreenOpacity.of(Kit.HUD_GROUND, ScreenOpacity.DEFAULT_PERCENT), panel);
+        assertReads(new int[] {pane});
     }
 
     @Test
