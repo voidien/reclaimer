@@ -27,6 +27,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -90,11 +91,16 @@ public final class TickCostGameTests {
     private static final String TYPES_BATCH = "tickcost_types";
     /** Where the rows-by-type test's Solar Panel stands, on a stone; its loose item floats two blocks east. */
     private static final BlockPos TYPES_PANEL = new BlockPos(696_500, 80, 0);
+    /**
+     * A vanilla furnace two blocks west of the panel: its server ticker is never null, so a block entity not ours ticks in the measurement
+     * and the check that no {@code block entity minecraft:} row is printed has a real ticker to refuse.
+     */
+    private static final BlockPos TYPES_FURNACE = TYPES_PANEL.west(2);
 
     /**
      * The rows by type (rows n1201d-tickcost-per-blockentity and n1201f-entity-tick-cost): a Solar Panel of ours ticking in deep space
-     * and a loose item beside it each get a row of their type in a measurement, in the blocks under the handlers, and once the report is
-     * in, ticking them on times nothing and gives neither a row.
+     * and a loose item beside it each get a row of their type in a measurement, in the blocks under the handlers, a vanilla furnace ticking
+     * beside them gets none, and once the report is in, ticking them on times nothing and gives neither a row.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = TYPES_BATCH)
     public static void ourBlockEntitiesAndEveryEntityGetARowOfTheirTypeDuringAMeasurementOnly(GameTestHelper helper) {
@@ -103,6 +109,12 @@ public final class TickCostGameTests {
             space.setBlock(TYPES_PANEL.below(), Blocks.STONE.defaultBlockState(), 3);
             space.setBlock(TYPES_PANEL, Blocks.AIR.defaultBlockState(), 3);
             space.setBlock(TYPES_PANEL, ModBlocks.SOLAR_PANEL.get().defaultBlockState(), 3);
+            space.setBlock(TYPES_FURNACE, Blocks.FURNACE.defaultBlockState(), 3);
+            if (!(space.getBlockEntity(TYPES_FURNACE) instanceof AbstractFurnaceBlockEntity)) {
+                typesDone(space, null);
+                helper.fail("no furnace block entity at " + TYPES_FURNACE.toShortString());
+                return;
+            }
             ItemEntity item = new ItemEntity(space, TYPES_PANEL.getX() + 2.5, TYPES_PANEL.getY() + 0.5, TYPES_PANEL.getZ() + 0.5,
                     new ItemStack(Items.STONE), 0.0, 0.0, 0.0);
             item.setNeverPickUp();
@@ -149,7 +161,7 @@ public final class TickCostGameTests {
         }
         if (lines.stream().anyMatch(line -> line.startsWith("  " + TickCost.BLOCK_ENTITY_ROW + "minecraft:"))) {
             typesDone(space, item);
-            helper.fail("a block entity type not ours has a row:\n" + all);
+            helper.fail("a block entity type not ours (the furnace) has a row:\n" + all);
             return;
         }
         VoidReclaimer.LOGGER.info("tickcost by type: {} / {}", lines.get(panelAt).strip(), lines.get(looseAt).strip());
@@ -182,7 +194,10 @@ public final class TickCostGameTests {
     }
 
     private static void typesDone(ServerLevel space, ItemEntity item) {
-        item.discard();
+        if (item != null) {
+            item.discard();
+        }
+        space.setBlock(TYPES_FURNACE, Blocks.AIR.defaultBlockState(), 3);
         space.setBlock(TYPES_PANEL, Blocks.AIR.defaultBlockState(), 3);
         space.setBlock(TYPES_PANEL.below(), Blocks.AIR.defaultBlockState(), 3);
     }

@@ -45,7 +45,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * vanilla's and other mods' too ({@code entity <type id>}, from {@code ServerLevelEntityTickCostMixin}). A covered handler that runs
  * inside one of those ticks (a Helm's own tick, an entity's field work) is in both its row and the type's, so the blocks are summed apart
  * from the handlers. Their names are kept for a run in identity maps, so a tick allocates nothing for them; with no measurement running
- * the two mixins read one field and call the tick as it was.
+ * the two mixins read one field and call the tick as it was, plus the {@code Operation} MixinExtras builds for each wrapped call, which the
+ * JIT normally removes (no cost was seen on {@code ShipCostBench.manyLooseThingsBench}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class TickCost {

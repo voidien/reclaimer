@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * {@code /void_reclaimer debug tickcost}'s rows of our block entity types' ticks (row n1201d-tickcost-per-blockentity): each ticker's
  * {@code tick()} in {@code Level.tickBlockEntities} is timed under its type's row while a measurement runs on the server thread. Read only.
  * With none running it reads one field ({@link TickCost#blockEntityRow}) and calls the tick as it was; on the client it does the same.
+ * MixinExtras passes in an {@link Operation} on every call, on or off, which the JIT normally removes.
  */
 @Mixin(Level.class)
 abstract class LevelBlockEntityTickCostMixin {
