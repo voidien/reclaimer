@@ -235,7 +235,8 @@ public final class GridGameTests {
     /**
      * A player held in the world's own frame on a ship's deck it rides (an airship under world gravity) is on no ship by flight's rule
      * ({@link Aboard#shipOf}), yet its grid is that deck's ship ({@code Holds.vesselOf}; the owner's answer
-     * {@code n1203s-grid-world-frame-deck}); a loose rock under it is still no grid.
+     * {@code n1203s-grid-world-frame-deck}), and still is while Sable counts it on a loose rock near by; a loose rock under it is still no
+     * grid; and let go, it has none.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPlayerHeldInTheWorldsFrameOnADeckHasTheDecksShipAsItsGrid(GameTestHelper helper) {
@@ -243,6 +244,9 @@ public final class GridGameTests {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new Quaterniond(), (level, top) -> {});
+            // A loose rock near by, one Sable may count the player on (one that brushed it), within the frame's range.
+            HeldDecks.Deck rock = HeldDecks.build(space, pos.offset(16, 0, 0), 1, new Quaterniond(), (level, top) -> {});
+            rock.ship().setName(AsteroidTugBlockEntity.ROCK_NAME);
             helper.runAfterDelay(5, () -> {
                 Vec3 world = deck.world(deck.local(1.0, 0.0, 0.0));
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, world.x, world.y, world.z);
@@ -271,16 +275,31 @@ public final class GridGameTests {
                                     "the deck a world-held player rides is not its grid: " + (grid == null ? "none" : grid.ship()));
                             String said = debugGrid(player).get(0);
                             helper.assertTrue(said.contains("riding its deck"), "debug grid does not say the grid is the deck ridden: " + said);
+                            withSable(player, rock.ship(), () -> {
+                                helper.assertTrue(Aboard.shipOf(player) == rock.ship(), "Sable's rock is not what flight's rule puts the player on");
+                                Grids.GridRef byRock = Grids.of(player);
+                                helper.assertTrue(byRock != null && byRock.ship() == deck.ship(),
+                                        "the deck is not the grid of a world-held rider Sable counts on a rock: " + (byRock == null ? "none" : byRock.ship()));
+                                String rode = debugGrid(player).get(0);
+                                helper.assertTrue(rode.contains("riding its deck") && rode.contains("loose rock"),
+                                        "debug grid does not say the deck is ridden past Sable's rock: " + rode);
+                            });
+                            String name = deck.ship().getName();
                             deck.ship().setName(AsteroidTugBlockEntity.ROCK_NAME);
                             helper.assertTrue(Holds.vesselOf(player) == deck.ship(), "the player no longer rides the deck once it is a rock");
                             helper.assertTrue(Grids.of(player) == null, "a loose rock a world-held player rides is its grid");
                             String none = debugGrid(player).get(0);
                             helper.assertTrue(none.contains("loose rock"), "debug grid does not say the deck ridden is a loose rock: " + none);
+                            deck.ship().setName(name);
+                            Holds.release(player);
+                            Grids.GridRef after = Grids.of(player);
+                            helper.assertTrue(after == null, "the deck a world-held player let go of is still its grid: " + after);
                         });
                     } finally {
                         Holds.release(player);
                         TestPlayers.remove(player);
                         deck.remove(space);
+                        rock.remove(space);
                     }
                     helper.succeed();
                 });

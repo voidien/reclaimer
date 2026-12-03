@@ -48,8 +48,9 @@ public final class Grids {
     }
 
     /**
-     * The grid {@code player} is on or seated at ({@link Aboard#shipOf}), else the deck it rides held in the world's frame
-     * ({@link Holds#vesselOf}), else the world station beside it, or null when it has none. Loads nothing.
+     * The grid {@code player} is on or seated at ({@link Aboard#shipOf}), else, when that gives no ship that can be a grid (none, a
+     * removed one or a loose rock), the deck it rides held in the world's frame ({@link Holds#vesselOf}), else the world station beside
+     * it, or null when it has none. Loads nothing.
      */
     @Nullable
     public static GridRef of(ServerPlayer player) {
@@ -57,15 +58,21 @@ public final class Grids {
             return null;
         }
         SubLevel on = Aboard.shipOf(player);
-        if (on == null) {
-            // Held in the world's frame on a deck it rides: flight's rule says no ship, the grid takes the deck (n1203s-grid-world-frame-deck).
+        if (!isGridShip(on)) {
+            // Held in the world's frame on a deck it rides: flight's rule says no ship (or Sable names a rock that brushed it), the grid
+            // takes the deck (n1203s-grid-world-frame-deck).
             on = Holds.vesselOf(player);
         }
-        if (on instanceof ServerSubLevel ship && !ship.isRemoved() && !RockJoints.isRock(ship)) {
-            return new GridRef(level, ship);
+        if (isGridShip(on)) {
+            return new GridRef(level, (ServerSubLevel) on);
         }
         StationHeart heart = nearestWorldStation(player);
         return heart == null ? null : new GridRef(level, heart);
+    }
+
+    /** Whether {@code on} can be a grid: a server ship, not removed and not a loose rock ({@link RockJoints#isRock}). */
+    public static boolean isGridShip(@Nullable SubLevel on) {
+        return on instanceof ServerSubLevel ship && !ship.isRemoved() && !RockJoints.isRock(ship);
     }
 
     /**

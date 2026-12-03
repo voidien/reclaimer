@@ -101,15 +101,18 @@ public final class GridReadout {
         if (player.getVehicle() instanceof HelmSeat) {
             return "seated at its Helm";
         }
-        if (Aboard.shipOf(player) == null) {
-            return "held in the world's own frame, riding its deck (on no ship by flight's rule)";
+        SubLevel aboard = Aboard.shipOf(player);
+        if (!Grids.isGridShip(aboard)) {
+            return "held in the world's own frame, riding its deck (" + (aboard == null ? "on no ship by flight's rule"
+                    : "flight's rule puts it on " + ship(aboard) + ", " + (aboard.isRemoved() ? "removed" : "a loose rock") + ", which is no grid") + ")";
         }
         return String.format(Locale.ROOT, "Sable counts it as on the ship, %.1f blocks off (the frame's range is %.1f)",
                 Aboard.distance(ship.boundingBox(), player.position()), Config.SHIP_FRAME_RANGE.get());
     }
 
     /**
-     * Why {@code player} has no grid: on a removed ship or a loose rock (riding one's deck held in the world's frame too), or held in no ship's frame, at no Helm and counted on no ship
+     * Why {@code player} has no grid: on a removed ship or a loose rock (riding one's deck held in the world's frame too, when flight's rule
+     * gives no ship that can be a grid), or held in no ship's frame, at no Helm and counted on no ship
      * within range; and no station standing in the world within {@code station.range}.
      */
     static String whyNone(ServerPlayer player) {
@@ -118,8 +121,9 @@ public final class GridReadout {
 
     private static String onNoShip(ServerPlayer player) {
         SubLevel on = Aboard.shipOf(player);
-        if (on == null) {
-            on = Holds.vesselOf(player);
+        SubLevel deck = Grids.isGridShip(on) ? null : Holds.vesselOf(player);
+        if (deck != null) {
+            on = deck;
         }
         if (on != null && on.isRemoved()) {
             return "the ship it is on (" + ship(on) + ") is removed";
