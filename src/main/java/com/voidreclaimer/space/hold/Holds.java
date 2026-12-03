@@ -176,8 +176,18 @@ public final class Holds {
         HELD.computeIfAbsent(entity.level(), key -> ConcurrentHashMap.newKeySet()).add(entity);
         // A body the server moved itself just now (a teleport, a pull-back, a wake's stand, a park) is where the server put it: its client
         // takes this word's feet and speed (ServerPlaced).
-        sync(entity, hold, true, true, placedByServer(entity));
+        boolean placed = placedByServer(entity);
+        started(entity, hold, placed, false);
+        sync(entity, hold, true, true, placed);
         return hold;
+    }
+
+    /** Notes when {@code hold} began and whether its word went out {@code placed}, for {@code debug held} alone ({@link Hold#startedTime}). */
+    private static void started(Entity entity, Hold hold, boolean placed, boolean resumed) {
+        hold.startedTime = entity.level().getGameTime();
+        hold.startedTick = entity.level().isClientSide() || entity.getServer() == null ? ServerPlaced.NEVER : entity.getServer().getTickCount();
+        hold.startedPlaced = placed;
+        hold.resumed = resumed;
     }
 
     /**
@@ -3394,6 +3404,7 @@ public final class Holds {
         liftOutOfShip(entity, hold);
         place(entity, pose, hold, true);
         // Placed by the server, from its save and lifted out of what was built since: its client takes these feet (ServerPlaced).
+        started(entity, hold, true, true);
         sync(entity, hold, true, true, true);
     }
 

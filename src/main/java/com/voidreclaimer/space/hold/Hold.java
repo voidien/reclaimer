@@ -199,6 +199,16 @@ public final class Hold {
     /** The hold this one goes on from ({@link BroughtIn#earlier}), or null: a player's first claim needs it. */
     @javax.annotation.Nullable
     BroughtIn.Ended earlier;
+    /**
+     * When this hold began, by its level's game time (the clock {@link BroughtIn} counts in) and by the server's own tick count (the one
+     * {@link ServerPlaced} counts in; {@link ServerPlaced#NEVER} on a client), whether its word to the body's own client went out marked
+     * as the server's placing, and whether it was resumed from a save. For {@code debug held} only ({@link HoldReadout#brought},
+     * {@link HoldReadout#placed}): nothing else reads them, and they are neither saved nor sent.
+     */
+    long startedTime;
+    long startedTick = ServerPlaced.NEVER;
+    boolean startedPlaced;
+    boolean resumed;
     /** How fast a mob was really going down its frame as its last move began, in blocks a tick: the server moves it itself. */
     double sweptDown = Double.MAX_VALUE;
     double walked;
