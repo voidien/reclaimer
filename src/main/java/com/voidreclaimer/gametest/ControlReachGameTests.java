@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.ControlReach;
+import com.voidreclaimer.control.GridCensus;
 import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.link.FarScreenPlaces;
 import com.voidreclaimer.link.FarScreens;
@@ -17,6 +18,8 @@ import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,6 +40,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -95,16 +99,19 @@ public final class ControlReachGameTests {
 
     /**
      * A Probe Launcher on the far screens list is reached only while it is listed and the network reaches it: unlisted it is refused as
-     * not listed, listed with no relay as out of reach, and over a relay it is reached, handing its own block entity. A spectator is refused
-     * the same block at the first gate.
+     * not listed, listed with no relay as out of reach, and over a relay it is reached, handing its own block entity. A spectator and a
+     * dead body are refused the same block at the first gate, and a check off the server thread is refused loudly, never walked. A block
+     * the row names rightly but with no block entity (a stone) is "gone".
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
-    public static void aFarListRowIsReachedOnlyListedAndInReachAndNotBySpectators(GameTestHelper helper) {
+    public static void aFarListRowIsReachedOnlyListedAndInReachAndNotBySpectatorsOrTheDead(GameTestHelper helper) {
         BlockPos pos = new BlockPos(751_000, 80, 3_000);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            BlockPos bare = pos.above();
+            level.setBlock(bare, Blocks.STONE.defaultBlockState(), 3);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 20.5);
             GlobalPos place = GlobalPos.of(level.dimension(), pos);
             ResourceLocation launcher = id(ModBlocks.PROBE_LAUNCHER.get());
@@ -123,10 +130,25 @@ public final class ControlReachGameTests {
                 player.setGameMode(GameType.SPECTATOR);
                 refused(helper, player, place, launcher, ControlReach.ALIVE, "out_of_reach", "a spectator's write");
                 player.setGameMode(GameType.SURVIVAL);
+                player.setHealth(0f);
+                refused(helper, player, place, launcher, ControlReach.ALIVE, "out_of_reach", "a dead body's write");
+                player.setHealth(player.getMaxHealth());
+
+                refused(helper, player, GlobalPos.of(level.dimension(), bare), id(Blocks.STONE), ControlReach.SAME, "gone",
+                        "a stone, the block its row names but with no block entity");
+
+                CompletableFuture<ControlReach.Reached> off = CompletableFuture.supplyAsync(() -> ControlReach.check(player, place, launcher));
+                try {
+                    ControlReach.Reached walked = off.join();
+                    helper.fail("a check off the server thread was walked, to \"" + walked.gate() + "\"");
+                } catch (CompletionException thrown) {
+                    helper.assertTrue(thrown.getCause() instanceof IllegalStateException, "a check off the server thread threw " + thrown.getCause());
+                }
                 helper.succeed();
             } finally {
                 level.setData(ModAttachments.RELAYS, Relays.of(level).without(FAR_ROW_RELAY));
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                level.removeBlock(bare, false);
                 level.removeBlock(pos, false);
                 TestPlayers.remove(player);
             }
@@ -170,7 +192,9 @@ public final class ControlReachGameTests {
 
     /**
      * A listed launcher aboard a ship is reached while the ship is there; the moment the ship is removed its plot lingers, and the launcher
-     * is refused as not loaded at the lingering gate, before its chunk is asked: its blocks are nowhere in the world now.
+     * is refused as not loaded at the lingering gate, before its chunk is asked: its blocks are nowhere in the world now. A row that names
+     * another ship (as when Sable hands a removed ship's plot to a new one, its own launcher at the same place) is not listed, and leaves
+     * the list; noted again, the row keeps this ship.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
     public static void aBlockInARemovedShipsLingeringPlotIsRefused(GameTestHelper helper) {
@@ -190,9 +214,13 @@ public final class ControlReachGameTests {
                 helper.assertTrue(plot != null, "no launcher aboard the deck");
                 GlobalPos place = GlobalPos.of(space.dimension(), plot);
                 ResourceLocation launcher = id(ModBlocks.PROBE_LAUNCHER.get());
-                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
-                FarScreenPlaces.note(player, place);
                 relayAt(space, SHIP_RELAY, player.position());
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE.with(place, Optional.of(launcher), Optional.of(new UUID(753_000L, 9L))));
+                refused(helper, player, place, launcher, ControlReach.LISTED, "not_listed", "a launcher listed aboard another ship, in the plot it had");
+                helper.assertFalse(player.getData(ModAttachments.FAR_SCREENS).has(place), "the row naming another ship stayed on the list");
+                FarScreenPlaces.note(player, place);
+                helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).ship(place).equals(Optional.of(deck.ship().getUniqueId())),
+                        "the noted row keeps " + player.getData(ModAttachments.FAR_SCREENS).ship(place) + ", not the deck " + deck.ship().getUniqueId());
                 ControlReach.Reached aboard = ControlReach.check(player, place, launcher);
                 helper.assertTrue(aboard.reached(), "a listed launcher aboard a ship in reach was refused at \"" + aboard.gate() + "\": " + key(aboard));
                 deck.remove(space);
@@ -214,11 +242,13 @@ public final class ControlReachGameTests {
 
     /**
      * A block of the player's grid (the {@link TestGrids} deck they are held on), on no far list, is reached over a relay and refused
-     * without one; a wired plate of the same ship, which the grid hides, is not listed; and the chest swapped for a barrel since its row
-     * was listed is refused as gone, while the barrel itself is reached.
+     * without one; a wired plate of the same ship, which the grid hides, is not listed; a bell an addon's listener lists as a row of its own
+     * kind ({@link TestEventListeners#GRID_EDIT}) is not listed, the row being shown and not written through. The chest swapped for a wired
+     * plate is not listed while the census (up to {@link GridCensus#MAX_AGE} ticks old) still names the chest there; swapped for a barrel,
+     * the chest is "gone" and the barrel not listed until the next census lists it, then reached.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
-    public static void aGridBlockIsReachedAndOneSwappedOrHiddenIsNot(GameTestHelper helper) {
+    public static void aGridBlockIsReachedAndOneSwappedHiddenOrAddedIsNot(GameTestHelper helper) {
         BlockPos pos = new BlockPos(754_000, 230, 33_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
@@ -227,6 +257,14 @@ public final class ControlReachGameTests {
                 Vec3 at = grid.deck().world(grid.deck().local(1.0, 0.0, 1.0));
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
                 Function<Player, SubLevel> sables = Aboard.trackedBy;
+                Runnable done = () -> {
+                    Aboard.trackedBy = sables;
+                    space.setData(ModAttachments.RELAYS, Relays.of(space).without(GRID_RELAY));
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    grid.remove(space);
+                };
+                boolean later = false;
                 try {
                     player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
                     Holds.hold(player, grid.deck().ship(), Direction.UP, HeldDecks.PULL);
@@ -252,18 +290,44 @@ public final class ControlReachGameTests {
                     refused(helper, player, GlobalPos.of(space.dimension(), plate), id(ModBlocks.WIRED_HULL_PLATE.get()), ControlReach.LISTED, "not_listed",
                             "a wired plate the grid hides");
 
+                    // The listener adds a bell row of its own kind where the player stands, in the world.
+                    BlockPos bell = player.blockPosition();
+                    BlockState was = space.getBlockState(bell);
+                    space.setBlock(bell, Blocks.BELL.defaultBlockState(), 3);
+                    player.addTag(TestEventListeners.GRID_EDIT);
+                    try {
+                        refused(helper, player, GlobalPos.of(space.dimension(), bell), id(Blocks.BELL), ControlReach.LISTED, "not_listed",
+                                "a bell an addon's row of its own kind lists");
+                    } finally {
+                        player.removeTag(TestEventListeners.GRID_EDIT);
+                        space.setBlock(bell, was, 3);
+                    }
+
+                    space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+                    space.setBlock(chest, ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+                    refused(helper, player, chestAt, id(ModBlocks.WIRED_HULL_PLATE.get()), ControlReach.LISTED, "not_listed",
+                            "a wired plate the grid hides, set where a listed chest stood, inside the census's age");
+
                     space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
                     space.setBlock(chest, Blocks.BARREL.defaultBlockState(), 3);
                     refused(helper, player, chestAt, id(Blocks.CHEST), ControlReach.SAME, "gone", "a chest swapped for a barrel since it was listed");
-                    ControlReach.Reached barrel = ControlReach.check(player, chestAt, id(Blocks.BARREL));
-                    helper.assertTrue(barrel.reached(), "the barrel in the chest's place was refused at \"" + barrel.gate() + "\": " + key(barrel));
-                    helper.succeed();
+                    refused(helper, player, chestAt, id(Blocks.BARREL), ControlReach.LISTED, "not_listed", "the barrel while the census still names the chest");
+                    BlockPos barrelAt = chest;
+                    helper.runAfterDelay(GridCensus.MAX_AGE + 1, () -> {
+                        try {
+                            ControlReach.Reached barrel = ControlReach.check(player, chestAt, id(Blocks.BARREL));
+                            helper.assertTrue(barrel.reached() && barrel.block() == space.getBlockEntity(barrelAt),
+                                    "the barrel in the chest's place, after a new census, was refused at \"" + barrel.gate() + "\": " + key(barrel));
+                            helper.succeed();
+                        } finally {
+                            done.run();
+                        }
+                    });
+                    later = true;
                 } finally {
-                    Aboard.trackedBy = sables;
-                    space.setData(ModAttachments.RELAYS, Relays.of(space).without(GRID_RELAY));
-                    Holds.release(player);
-                    TestPlayers.remove(player);
-                    grid.remove(space);
+                    if (!later) {
+                        done.run();
+                    }
                 }
             });
         });
