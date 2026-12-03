@@ -202,13 +202,55 @@ public final class Hold {
     /**
      * When this hold began, by its level's game time (the clock {@link BroughtIn} counts in) and by the server's own tick count (the one
      * {@link ServerPlaced} counts in; {@link ServerPlaced#NEVER} on a client), whether its word to the body's own client went out marked
-     * as the server's placing, and whether it was resumed from a save. For {@code debug held} only ({@link HoldReadout#brought},
-     * {@link HoldReadout#placed}): nothing else reads them, and they are neither saved nor sent.
+     * as the server's placing, whether it was resumed from a save, and whether what it brought in was a parked twin's ({@link #broughtAs}).
+     * For {@code debug held} only ({@link HoldReadout#brought}, {@link HoldReadout#placed}): private, set only by {@link #started} and
+     * {@link #broughtAs}, read only by the readout, and neither saved nor sent.
      */
-    long startedTime;
-    long startedTick = ServerPlaced.NEVER;
-    boolean startedPlaced;
-    boolean resumed;
+    private long startedTime;
+    private long startedTick = ServerPlaced.NEVER;
+    private boolean startedPlaced;
+    private boolean resumed;
+    private boolean broughtFromTwin;
+
+    /** This hold began at game time {@code time} and server tick {@code tick}, its word marked {@code placed}, {@code resumed} from a save. */
+    void started(long time, long tick, boolean placed, boolean resumed) {
+        startedTime = time;
+        startedTick = tick;
+        startedPlaced = placed;
+        this.resumed = resumed;
+    }
+
+    long startedTime() {
+        return startedTime;
+    }
+
+    long startedTick() {
+        return startedTick;
+    }
+
+    boolean startedPlaced() {
+        return startedPlaced;
+    }
+
+    boolean resumed() {
+        return resumed;
+    }
+
+    /**
+     * A body taken in the place of the parked {@code like} ({@link Holds#parkInPlaceOf}) brings in what that one brought, not the speed
+     * the field has given it since, which pulled the deck as hard: its landing pushes the deck by that alone ({@link BroughtIn}). Noted,
+     * so {@code debug held} says whose it is and not the hold this one may have gone on from.
+     */
+    void broughtAs(Hold like) {
+        brought = like.brought == null ? Vec3.ZERO : like.brought;
+        enteredDown = Math.max(0.0, like.enteredDown);
+        broughtFromTwin = true;
+    }
+
+    /** Whether what this hold brought in is a parked twin's ({@link #broughtAs}). */
+    boolean broughtFromTwin() {
+        return broughtFromTwin;
+    }
     /** How fast a mob was really going down its frame as its last move began, in blocks a tick: the server moves it itself. */
     double sweptDown = Double.MAX_VALUE;
     double walked;

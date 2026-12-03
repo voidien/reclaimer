@@ -1845,8 +1845,9 @@ public final class HeldPlayerGameTests {
      * {@code debug held} says what a hold brought in and whether the server placed it (n1201d-debug-held-brought,
      * n1201g-held-placed-readout). A pig coming down at 0.3 blocks a tick is held over a deck: its hold brought that in, all of it down,
      * and is one of its own; let go and held again three ticks later on the same deck, the new hold went on from the first, as many ticks
-     * after it ended as the test waited. Of two Mechs come onto the deck, the one teleported there and taken a tick later says the server
-     * placed it, at its own move's tick, and the one put there as its flight puts it says it did not.
+     * after it ended as the test waited, and that the server's mark is not one a pig takes. Of two Mechs come onto the deck, the one
+     * teleported there and taken a tick later says the server placed it, by its move a tick before, and the one put there as its flight
+     * puts it says it did not, its last move by the server the teleport that made it.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_placed")
     public static void debugHeldSaysWhatAHoldBroughtAndWhetherTheServerPlacedIt(GameTestHelper helper) {
@@ -1861,7 +1862,7 @@ public final class HeldPlayerGameTests {
             long[] letGo = new long[1];
             Vec3[] over = new Vec3[1];
             Vec3[] away = new Vec3[1];
-            String[] lines = new String[4];
+            String[] lines = new String[5];
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> {
@@ -1904,6 +1905,7 @@ public final class HeldPlayerGameTests {
                             lines[1] = heldLine(pig[0], "  brought in");
                             lines[2] = heldLine(players[0], "  placed by the server");
                             lines[3] = heldLine(players[1], "  placed by the server");
+                            lines[4] = heldLine(pig[0], "  placed by the server");
                             String facts = String.join(" | ", lines);
                             VoidReclaimer.LOGGER.info("debug held, brought and placed: {}", facts);
                             helper.assertTrue(lines[0] != null && lines[0].contains("0.3000 b/t of it down its frame") && lines[0].contains("a hold of its own"),
@@ -1913,11 +1915,18 @@ public final class HeldPlayerGameTests {
                                     name, after, after == 1L ? "tick" : "ticks")), "the pig held again does not say it went on from its first hold, "
                                     + after + " ticks after: " + facts);
                             helper.assertTrue(Holds.isHeld(players[0]) && Holds.isHeld(players[1]), "a Mech was not held: " + facts);
-                            helper.assertTrue(lines[2] != null && lines[2].startsWith("  placed by the server: no, started by its own flight"),
-                                    "the Mech put there by its flight does not say the server did not place it: " + facts);
+                            // Its last move by the server is the teleport that made it, the test's idle after that before it began.
+                            int sinceMade = Holds.SERVER_PLACED_TICKS + 3;
+                            helper.assertTrue(lines[2] != null && lines[2].startsWith("  placed by the server: no, it began at server tick ")
+                                    && lines[2].contains(String.format(Locale.ROOT, ", %d ticks before it began", sinceMade)),
+                                    "the Mech put there by its flight does not say the server did not place it, its last move " + sinceMade
+                                    + " ticks before: " + facts);
+                            // Teleported on one tick and taken on the next.
                             helper.assertTrue(lines[3] != null && lines[3].startsWith("  placed by the server: yes, its word went out marked placed")
-                                    && lines[3].contains("; the server's last own move of it at tick ") && !lines[3].contains("after it began"),
-                                    "the teleported Mech does not say the server placed it, by its move: " + facts);
+                                    && lines[3].contains("; the server's last own move of it at tick ") && lines[3].endsWith(", 1 tick before it began"),
+                                    "the teleported Mech does not say the server placed it, by its move a tick before: " + facts);
+                            helper.assertTrue(com.voidreclaimer.space.hold.HoldReadout.NOT_MARKED.equals(lines[4]),
+                                    "the pig, no player, does not say its hold is not marked: " + facts);
                             helper.succeed();
                         } finally {
                             for (ServerPlayer player : players) {
