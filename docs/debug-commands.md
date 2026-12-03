@@ -42,7 +42,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | See a screen, the HUD or an action-bar line | `quick.sh shot NAME`, `quick.sh crop NAME WxH+X+Y [OUT]`, `quick.sh hud NAME [STATE] [chat]` | In the running game |
 | A photo of a body with its facts | `quick.sh photo NAME [distance]`, `vrphoto at <x> <y> <z> <yaw> <pitch> [fov]` | In the running game, Client commands |
 | Open one of our screens, read an open screen's buttons | `vrphoto screen`, `debug screen`, `quick.sh gui` | Client commands, Ready-made setups, In the running game |
-| Why a vanilla screen is or is not drawn in kit 3, turn the kit look off | `vrclient vanillakit`, client config `hud.kitVanillaScreens` | Client commands |
+| Why a vanilla screen is or is not drawn in kit 3, is the kit look (client config hud.kitVanillaScreens) on | `vrclient vanillakit` | Client commands |
 | Click, press a key, turn the view in the client | `quick.sh gclick X Y`, `quick.sh key KEYSYM [SECONDS]`, `quick.sh look YAW PITCH` | In the running game |
 | Look up a recipe in JEI, a Ponder scene | `vrphoto jei <item id>`, `ponder <id>`, `quick.sh ponder ITEM[#N] [SECONDS] [COUNT]` | Client commands, Looking things up |
 | Run one GameTest, or iterate on one fast | `tools/gametest.sh main\|aero [filter]`, `tools/gametest-warm.sh start\|run\|status\|stop main\|aero [filter]` | Tests and merging |
