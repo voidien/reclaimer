@@ -444,11 +444,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     private void openAiTab(int index) {
-        switch (index) {
-            case AiTabs.INVENTORY -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE);
-            case AiTabs.BODY -> selectTab(bodyTab);
-            case AiTabs.CODEX -> selectTab(logsTab);
-            default -> selectTab(categoryTabs == 0 ? logsTab : Math.min(lastRecipeTab, categoryTabs - 1));
+        switch (AiTabs.route(index)) {
+            // The body's inventory from the server, which turns creative away (known issue ai-tabs-creative-inventory-tab); the keys open vanilla's there.
+            case INVENTORY -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE);
+            case REPLICATOR -> selectTab(categoryTabs == 0 ? logsTab : Math.min(lastRecipeTab, categoryTabs - 1));
+            case BODY -> selectTab(bodyTab);
+            case CODEX -> selectTab(logsTab);
         }
     }
 
