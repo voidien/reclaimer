@@ -23,7 +23,7 @@ All twelve picked tools were built and landed on 2026-12-02 (each row is in `doc
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
 - n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands
 - n1201c-debug-commit (line 443): crash-report detail with the build's commit; small, but low frequency
-- n1201d-lookups-thread (469), n1201g-randomtick-in-wear (491), t1128a-far-held-debug (423), t1128a-spire-claims-debug (429): small read-only readout lines (n1128o-link-status-facing, from this list, was built on 2026-12-03, `link-status-facing`), lower frequency; good filler for the next batch
+- n1201g-randomtick-in-wear (491), t1128a-far-held-debug (423), t1128a-spire-claims-debug (429): small read-only readout lines (n1128o-link-status-facing and n1201d-lookups-thread, from this list, were built on 2026-12-03: `link-status-facing`, `lookups-thread`), lower frequency; good filler for the next batch
 - n1201g-restart-hint-from-game (line 336): VR_FILTER_RESTART from the filter-check mixin; small, but gametest.sh's source grep already works
 - n1116z-ideas-built-dates (line 373): date an idea by its short id; small, helps prunes only
 - n1201c-ship-tool-writes (line 224): ship.sh accepts the progress_fold history-writing modes; it loosens a ship.sh guard, so say so first

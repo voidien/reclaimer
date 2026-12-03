@@ -136,7 +136,7 @@ public final class LookupTrap {
     public static void caught(ServerLevel level, int chunkX, int chunkZ) {
         String caller = caller(frames());
         if (caller != null) {
-            record(level, caller, chunkX, chunkZ);
+            record(level, asked(caller, level.getServer().isSameThread()), chunkX, chunkZ);
         }
     }
 
@@ -155,12 +155,22 @@ public final class LookupTrap {
         }
         String asker = caller(frames());
         if (asker != null) {
+            String named = asked(asker, level.getServer().isSameThread());
             answer.thenAccept(result -> {
                 if (empty(result)) {
-                    record(level, asker, chunkX, chunkZ);
+                    record(level, named, chunkX, chunkZ);
                 }
             });
         }
+    }
+
+    /**
+     * {@code caller} marked with the thread that asked, read on that thread (the owner's idea n1201d-lookups-thread): the server's main
+     * thread, or another one (a CC computer's, a mod's worker, the client's), which then stands out from the tick's own lookups. The same
+     * caller asking from both is two lines.
+     */
+    static String asked(String caller, boolean main) {
+        return caller + (main ? " (main)" : " (other thread)");
     }
 
     private static boolean empty(@Nullable ChunkResult<ChunkAccess> answer) {
