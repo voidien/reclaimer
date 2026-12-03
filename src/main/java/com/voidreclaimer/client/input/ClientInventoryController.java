@@ -30,16 +30,24 @@ public final class ClientInventoryController {
     private static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         while (ModKeyMappings.INVENTORY.consumeClick()) {
-            if (mc.screen != null || mc.player == null || mc.gameMode == null) {
-                continue;
+            if (mc.screen == null) {
+                open(mc);
             }
-            // As vanilla's key: a horse's or a boat's own inventory where it has one, else the body inventory in survival (below) and
-            // the creative one in creative.
-            if (mc.gameMode.isServerControlledInventory()) {
-                mc.player.sendOpenInventory();
-            } else {
-                mc.setScreen(new InventoryScreen(mc.player));
-            }
+        }
+    }
+
+    /**
+     * Opens the inventory as vanilla's key does: a horse's or a boat's own inventory where it has one, else the body inventory in survival
+     * (below) and the creative one in creative. The terminal's key opens it this way too.
+     */
+    public static void open(Minecraft mc) {
+        if (mc.player == null || mc.gameMode == null) {
+            return;
+        }
+        if (mc.gameMode.isServerControlledInventory()) {
+            mc.player.sendOpenInventory();
+        } else {
+            mc.setScreen(new InventoryScreen(mc.player));
         }
     }
 

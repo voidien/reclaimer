@@ -481,6 +481,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     @Override
     public void removed() {
         sendSeen();
+        AiTabs.closedOn(aiTab());
         super.removed();
     }
 
@@ -1558,11 +1559,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return search.keyPressed(keyCode, scanCode, modifiers) || search.canConsumeInput();
         }
         // R opens the Replicator tab from the bar's other tabs and closes from its own; E opens the Inventory (AiTabs).
-        if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
-            if (aiTab() == AiTabs.REPLICATOR) {
+        // K closes from any tab; the Body and Codex tabs' keys open their tabs, or close from their own (AiTabs.closes).
+        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode)) {
+            onClose();
+            return true;
+        }
+        int keyTab = ModKeyMappings.REPLICATOR.matches(keyCode, scanCode) ? AiTabs.REPLICATOR
+                : ModKeyMappings.BODY_TAB.matches(keyCode, scanCode) ? AiTabs.BODY
+                : ModKeyMappings.CODEX_TAB.matches(keyCode, scanCode) ? AiTabs.CODEX : -1;
+        if (keyTab >= 0) {
+            if (AiTabs.closes(keyTab, aiTab())) {
                 onClose();
             } else {
-                openAiTab(AiTabs.REPLICATOR);
+                openAiTab(keyTab);
             }
             return true;
         }

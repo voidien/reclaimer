@@ -34,4 +34,20 @@ class KeyMovesTest {
         assertEquals(Set.of(WHEEL, "another_move"),
                 KeyMoves.done(List.of("# moves done", "", "  " + WHEEL + "  ", "another_move", WHEEL)));
     }
+    @Test
+    void eachMoveHasItsOwnLineInTheOrderMade() {
+        List<String> ids = KeyMoves.MOVES.stream().map(KeyMoves.Move::id).toList();
+        assertEquals(List.of(WHEEL, KeyMoves.PROSPECTOR_OFF_K), ids, "a new move goes at the end, and no line is reused");
+        assertEquals(ids.size(), Set.copyOf(ids).size());
+    }
+
+    @Test
+    void theProspectorLeavesASavedPlainKOnly() {
+        KeyMoves.Move prospector = KeyMoves.MOVES.get(1);
+        assertEquals(org.lwjgl.glfw.GLFW.GLFW_KEY_K, prospector.oldKey(), "the terminal took K");
+        assertTrue(KeyMoves.due(KeyMoves.done(List.of(WHEEL)), prospector.id(), true, false), "the wheel's line does not stop it");
+        assertFalse(KeyMoves.due(Set.of(), prospector.id(), true, true), "Shift+K, the new default, is not moved again");
+        assertFalse(KeyMoves.due(KeyMoves.done(List.of(prospector.id())), prospector.id(), true, false),
+                "a player who put it back on K after the move keeps it");
+    }
 }
