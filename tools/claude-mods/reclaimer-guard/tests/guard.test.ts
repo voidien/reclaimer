@@ -569,6 +569,34 @@ test('a shell write of PROGRESS.md warns, and reading it or the fold does not', 
   }
 })
 
+test('Python that only holds PROGRESS.md in text it edits does not warn, and Python that writes it does', async ($, on) => {
+  engine(on, { cwd: `${P}-w12` })
+
+  // n1203s-i-guard-test-files: the fold-refuses builder's two commands of 2026-12-03, cut short. Both edit a test whose text
+  // writes a scratch repository's PROGRESS.md; neither touches the real one.
+  for (const quiet of [
+    `cd ${P}-w2 && python3 - <<'EOF'\np='tools/test_progress_fold.py'\ns=open(p).read()\nold1='''        (self.root / "PROGRESS.md").write_text(PROGRESS)\n        self.note = self.root / "docs" / "progress" / "a.md"\n'''\ns=s.replace(old1, old1.replace('(PROGRESS)\\n','(PROGRESS)\\n        write_caps(self.root)\\n'))\nopen(p,'w').write(s)\nEOF\npython3 tools/test_progress_fold.py 2>&1 | tail -3`,
+    `cd ${P}-w2 && cat > /tmp/j/tests_block.py <<'EOF'\n    def setUp(self):\n        (self.root / "PROGRESS.md").write_text(PROGRESS)\n        self.assertEqual(PROGRESS, (self.root / "PROGRESS.md").read_text())\nEOF\npython3 - <<'EOF'\np='/home/void/Projects/reclaimer-w2/tools/test_progress_fold.py'\ns=open(p).read()\ns=s.replace('if __name__', open('/tmp/j/tests_block.py').read()+'if __name__')\nopen(p,'w').write(s)\nEOF`,
+    `python3 - <<'PY'\np = 'tools/test_progress_fold.py'\ns = open(p).read().replace('x', 'Path("PROGRESS.md").write_text(x)')\nopen(p, 'w').write(s)\nPY`,
+    `python3 -c "# open('PROGRESS.md', 'w') would be wrong here\nprint(open('PROGRESS.md').read())"`,
+    `python3 - <<'PY'\np = 'PROGRESS.md'\nprint(open(p).read()[:200])\np = 'docs/progress/a.md'\nopen(p, 'w').write('x')\nPY`,
+    `python3 - <<'PY'\nfrom pathlib import Path\nprint(Path('PROGRESS.md').open('r').read())\nPY`,
+  ]) {
+    expect(await warnings($, { tool: 'Bash', command: quiet })).toBe('')
+  }
+  for (const write of [
+    `python3 -c "open('PROGRESS.md', 'w').write('x')"`,
+    `python3 - <<'PY'\np = 'PROGRESS.md'\ns = open(p).read().replace('a', 'b')\nopen(p, 'w').write(s)\nPY`,
+    `python3 - <<'PY'\nfrom pathlib import Path\np = Path('PROGRESS.md')\np.write_text(p.read_text() + '- x\\n')\nPY`,
+    `python3 - <<'PY'\nimport pathlib\nroot = pathlib.Path('.')\nprogress = root / "PROGRESS.md"\nwith open(progress, mode='a') as out:\n    out.write('- x\\n')\nPY`,
+    `python3 - <<'PY'\nfrom pathlib import Path\nwith Path(f"{ROOT}/PROGRESS.md").open("a") as out:\n    out.write('- x')\nPY`,
+    `python3 - <<'PY'\nimport pathlib\n(pathlib.Path('.') / "PROGRESS.md").write_text('- x')  # the fold's job\nPY`,
+    `cat > /tmp/j/w.py <<'EOF'\nfrom pathlib import Path\nPath('PROGRESS.md').write_text('x')\nEOF\npython3 /tmp/j/w.py`,
+  ]) {
+    expect(await warnings($, { tool: 'Bash', command: write })).toMatch(NOTE)
+  }
+})
+
 test('the PROGRESS.md warning is quiet outside Void Reclaimer and while the guard is paused', async ($, on) => {
   engine(on, { cwd: '/home/void/Projects/encore', root: '/home/void/Projects/encore' })
   await $.session.start({ cwd: P, surface: 'terminal', isInteractive: true })

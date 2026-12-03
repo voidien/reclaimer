@@ -1336,6 +1336,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
         add("replicator.void_reclaimer.tab.codex", "Codex");
+        // The terminal's fifth tab (Control Panel PR 1, client/screen/ControlScreen): the far screens list's rows, under REMOTE.
+        add("replicator.void_reclaimer.tab.control", "Control");
+        add("screen.void_reclaimer.control.remote", "REMOTE");
+        add("screen.void_reclaimer.control.reading", "Reading your network...");
         // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
         add("replicator.void_reclaimer.codex.journal", "Journal");
         add("replicator.void_reclaimer.codex.systems", "Systems");
@@ -1389,6 +1393,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.far_screen.not_loaded", "That machine is not there to reach: its vessel or its world is not loaded");
         add("message.void_reclaimer.far_screen.cannot_open", "That machine's screen can't be opened from afar");
         add("message.void_reclaimer.far_screen.out_of_reach", "No signal reaches that machine from here");
+        // The Control Panel's writes from afar (control/ControlReach): any block of the grid or the far list, in the far screens' voice.
+        add("message.void_reclaimer.control.out_of_reach", "No signal reaches that block from here");
+        add("message.void_reclaimer.control.not_loaded", "That block is not there to reach: its vessel or its world is not loaded");
+        add("message.void_reclaimer.control.gone", "That block is gone");
+        add("message.void_reclaimer.control.not_listed", "That block is not on my grid or my list of far screens");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
@@ -2925,7 +2934,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.raw_ice_shards", "Turns 8 ice dust into 4 Raw Ice Shards, a raw material for the Ice chain in Create machines.");
         add("replicator.void_reclaimer.description.rotor_arm", "A Drone arm that carries a thruster module. Attach it to the hull.");
         add("replicator.void_reclaimer.description.rotor_arm_mk2", "A better Drone rotor arm: lighter, tougher and turns the Drone faster.");
-        add("replicator.void_reclaimer.description.salvage_tool", "Breaks salvageable blocks without drops and gives back half of their dust.");
+        add("replicator.void_reclaimer.description.salvage_tool", "Takes salvageable blocks apart for half of their dust; what they held still drops.");
         add("replicator.void_reclaimer.description.airship_envelope", "Four blocks of airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
         add("replicator.void_reclaimer.description.bio_engine", "Twice a Chemical Thruster's push, on Purified Water or, better, Bio-Nutrient Slurry. It needs a turning shaft and a throttle as a thruster does, and it only fires on ruined Earth, where there is air to burn them with.");
         add("replicator.void_reclaimer.description.airship_propeller", "A propeller half as strong again as an Andesite one. It needs air and a turning shaft, so it does nothing in space, and it is flown as other propellers are, with no Helm.");

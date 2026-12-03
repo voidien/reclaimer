@@ -182,12 +182,25 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(stretch-status|test_stretch_status)'; then
     run stretch-status python3 tools/test_stretch_status.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(test_)?progress_fold|^docs/progress/'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?progress_fold|^docs/progress/|^tools/verify\.sh$'; then
     run progress python3 tools/test_progress_fold.py
+fi
+# The branch's own notes, read as tools/ship.sh reads them (progress_fold.py --check), now, while the branch can still be edited, not
+# first while ship.sh lands it (n1203s-i-ki-file-check-in-verify): a known issue with no file in docs/known-issues/ (rule 6), and a
+# note the fold would refuse. A warning, never a failure here: ship.sh's own --check still stops a note the fold would refuse.
+notes=$(grep -E '^docs/progress/[^/]+\.md$' <<< "$changed" | grep -v '/README\.md$' || true)
+notes=$(for note in $notes; do [ ! -f "$note" ] || echo "$note"; done)
+if [ -n "$notes" ]; then
+    said=$(python3 tools/progress_fold.py --check $notes 2>&1) || said="$said
+tools/ship.sh will stop on the note named above until it is fixed"
+    [ -z "$said" ] || sed 's/^/warn  notes: /' <<< "$said"
 fi
 # ideas_built.py reads the answers and the ideas' ids through progress_fold.py (n1201a-n-ideas-prune).
 if [ "${1:-}" = "all" ] || touches '^tools/(test_)?(ideas_built|progress_fold)'; then
     run ideas-built python3 tools/test_ideas_built.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?plan_progress'; then
+    run plan-progress python3 tools/test_plan_progress.py
 fi
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).

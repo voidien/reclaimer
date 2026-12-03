@@ -271,7 +271,7 @@ public final class Links {
      * as every move does, and the health keeps the body standing until then. With a main body in the link that can't be read, the mind
      * goes on in a new starter shell instead of home ({@link Result#NEW_SHELL}), so a body is never left standing at 1 health.
      */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.HIGH)
     static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && state(player).linked()) {
             event.setCanceled(true);

@@ -3,6 +3,7 @@ package com.voidreclaimer.client;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.debug.BackdropCheck;
 import com.voidreclaimer.client.debug.FrameCostClient;
+import com.voidreclaimer.client.debug.VanillaKitCheck;
 import com.voidreclaimer.client.render.BlackHoleFar;
 import com.voidreclaimer.client.render.CloudScannerRenderer;
 import java.util.List;
@@ -39,6 +40,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(FrameCostClient.command()));
         // /vrclient backdrop: a stand-in scene behind our screens, for checking how they read over space, sky or a sun (BackdropCheck).
         event.getDispatcher().register(Commands.literal("vrclient").then(BackdropCheck.command()));
+        // /vrclient vanillakit: which vanilla container screens kit 3 restyled, and why the others were left alone (VanillaKitCheck).
+        event.getDispatcher().register(Commands.literal("vrclient").then(VanillaKitCheck.command()));
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("statics").executes(c -> {
             List<String> lines = ClientResets.lines();
             c.getSource().sendSuccess(() -> Component.literal(ClientResets.heading(lines.size())), false);

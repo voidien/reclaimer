@@ -1,6 +1,6 @@
 import type { EngineInterface, PluginOptions, Register, ToolCallResult } from 'claude-code'
 
-import { interpreterCode, interpreterFile, resolvePath, runnableText, segments, shellInvocation, shellStringsIn, splitCommands, stripped, tokens, unquote, unquoteShell } from './shell'
+import { codeOutsideStrings, interpreterCode, interpreterFile, resolvePath, runnableText, segments, shellInvocation, shellStringsIn, splitCommands, stripped, tokens, unquote, unquoteShell } from './shell'
 import type { Env, Segment } from './shell'
 
 type Engine = EngineInterface
@@ -30,8 +30,15 @@ const MAX_SCRIPT_BYTES = 200_000
 // tools/progress_fold.py, the one script that may write it, does so from inside, so its command matches none.
 const PROGRESS_SHELL_WRITE =
   /(?:\bsed\s+(?:-\S+\s+)*-i\S*|\bperl\s+-\S*i\S*)\s[^|;&]*PROGRESS\.md(?![\w.])|(?:>>?|\btee\s+(?:-a\s+)?)\s*['"]?[^\s'"|;&]*PROGRESS\.md(?![\w.])/
-// Python writing it, read from the whole command: the shell parser keeps a heredoc's body as data.
-const PROGRESS_PY_WRITE = /PROGRESS\.md['"]\)?\.write_text\(|open\([^)]*PROGRESS\.md['"]\s*,\s*['"][wa]/
+// Python writing it: read from the code an interpreter runs (interpreterCode: python3 -c, a heredoc python3 reads, a .py written
+// and run), with comments and quoted text taken out (codeOutsideStrings). Read from the whole command, it took a heredoc that
+// edits tools/test_progress_fold.py, whose replacement text holds (self.root / "PROGRESS.md").write_text(...), and a cat > x.py
+// of such text, for writes of PROGRESS.md (n1203s-i-guard-test-files).
+const PROGRESS_PY_WRITE =
+  /PROGRESS\.md['"]\)?\.(?:write_text|write_bytes)\(|PROGRESS\.md['"]\)?\.open\(\s*(?:mode\s*=\s*)?['"][rbt]*[wax+]|open\([^)]*PROGRESS\.md['"]\s*,\s*(?:mode\s*=\s*)?['"][rbt]*[wax+]/
+// A NAME bound to a path ending in PROGRESS.md (p = 'PROGRESS.md', p = Path("x/PROGRESS.md"), p = root / "PROGRESS.md").
+const PROGRESS_PATH_BINDING = /^[ \t]*([A-Za-z_]\w*)[ \t]*=[ \t]*([^\n=][^\n]*)$/gm
+const PROGRESS_PATH_VALUE = /^(?:(?:pathlib\.)?Path\(\s*)?(?:[\w.()]+\s*\/\s*)*[rbfuRBFU]{0,2}(['"])(?:[^'"\n]*\/)?PROGRESS\.md\1\s*\)?$/
 const PROGRESS_NOTE =
   'reclaimer-guard: that wrote PROGRESS.md, the folded record, which a PR does not edit (CLAUDE.md, the owner\'s standing rules, "Docs"; docs/progress/README.md). ' +
   'What a PR finished goes in a new docs/progress/<slug>.md; an idea or an unattended default goes under `## Ideas for the owner` or `## Decisions pending (for the owner)` in that file, and the fold moves it into PROGRESS.md\'s lists. ' +
@@ -491,7 +498,24 @@ export function isProgressFile(path: string, primary: string): boolean {
 export function writesProgress(command: string, found: readonly Segment[], primary: string, isHere: boolean): boolean {
   const inProject = (dir: string) => isHere || worktreeOf(dir, primary) !== null
 
-  return found.some(seg => inProject(seg.dir) && PROGRESS_SHELL_WRITE.test(seg.text)) || ((isHere || found.some(seg => inProject(seg.dir))) && PROGRESS_PY_WRITE.test(command))
+  return found.some(seg => inProject(seg.dir) && PROGRESS_SHELL_WRITE.test(seg.text)) || ((isHere || found.some(seg => inProject(seg.dir))) && interpreterCode(command).some(pythonWritesProgress))
+}
+
+// Whether Python code writes a file named PROGRESS.md: (root / "PROGRESS.md").write_text(...), open('PROGRESS.md', 'w'),
+// Path('PROGRESS.md').open('a'), or a NAME whose last binding before the write is such a path (p = 'PROGRESS.md' ... open(p, 'w'),
+// p.write_text(s)). Text the code only holds, a comment or a quoted replacement, writes nothing.
+export function pythonWritesProgress(code: string): boolean {
+  const text = codeOutsideStrings(code)
+  if (PROGRESS_PY_WRITE.test(text)) return true
+  const bindings = [...text.matchAll(PROGRESS_PATH_BINDING)].map(found => ({ at: found.index ?? 0, name: found[1] ?? '', isProgress: PROGRESS_PATH_VALUE.test((found[2] ?? '').trim()) }))
+  const writes = /\b([A-Za-z_]\w*)\.(?:write_text|write_bytes)\(|\b([A-Za-z_]\w*)\.open\(\s*(?:mode\s*=\s*)?['"][rbt]*[wax+]|\bopen\(\s*([A-Za-z_]\w*)\s*,\s*(?:mode\s*=\s*)?['"][rbt]*[wax+]/g
+  for (const write of text.matchAll(writes)) {
+    const name = write[1] ?? write[2] ?? write[3] ?? ''
+    const last = bindings.filter(binding => binding.name === name && binding.at < (write.index ?? 0)).pop()
+    if (last?.isProgress === true) return true
+  }
+
+  return false
 }
 
 async function shellWritesProgress($: Engine, command: string, settings: Settings): Promise<boolean> {

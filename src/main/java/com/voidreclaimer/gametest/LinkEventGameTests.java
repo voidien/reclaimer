@@ -80,6 +80,31 @@ public final class LinkEventGameTests {
         });
     }
 
+    /**
+     * An addon that calls off a death at the highest priority (the test listener, for a player tagged {@code vr_test_call_off_death}) hears
+     * a shell's death before the mod's own listener at HIGH: the shell is not lost, the link stands and no end is told (row
+     * {@code n1203s-escape-veto}, which moved both of the mod's first death listeners from HIGHEST to HIGH).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void anAddonAtHighestKeepsAShellFromBeingLost(GameTestHelper helper) {
+        withShell(helper, new BlockPos(263_800, 80, 0), (player, shell) -> {
+            UUID id = shell.getUUID();
+            helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+            player.addTag(TestEventListeners.CALL_OFF_DEATH);
+            TestEventListeners.DEATHS_CALLED_OFF.remove(player.getUUID());
+            player.hurt(player.serverLevel().damageSources().genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(TestEventListeners.DEATHS_CALLED_OFF.contains(player.getUUID()), "the addon at the highest priority never heard of the death");
+            // A loss moves the player at the end of the tick: give it a few.
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(player.isAlive() && Links.state(player).linked(), "the shell was lost though the addon called off its death");
+                helper.assertTrue(events(player).equals(List.of("started")), "reported " + events(player));
+                player.removeTag(TestEventListeners.CALL_OFF_DEATH);
+                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                finish(helper, player, id);
+            });
+        });
+    }
+
     /** Before a link nothing has changed, so a throw refuses it. After one, the link stands and so does the way home. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aBrokenListenerStrandsNobody(GameTestHelper helper) {

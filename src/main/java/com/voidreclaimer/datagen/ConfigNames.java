@@ -45,6 +45,7 @@ public final class ConfigNames {
             Map.entry("screenOpacityPercent", "Screen opacity"),
             Map.entry("hiddenLayers", "Hidden HUD layers"),
             Map.entry("gogglesAtHelm", "Goggles readout at the Helm"),
+            Map.entry("kitVanillaScreens", "Kit look on vanilla screens"),
             Map.entry("camera", "Cameras"),
             Map.entry("shipViewRoll", "Roll the view with the vessel"),
             Map.entry("freeFlightTurn", "Free mouse turn in flight"),

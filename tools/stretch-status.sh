@@ -6,6 +6,7 @@
 # tools/heavy.sh; VR_CI_WORKTREE moves the CI worktree, as for tools/ci-local.sh. A worktree where tools/fault.py has a fault in (its
 # .fault-backup.json is there; VR_FAULT_FILE names another file, for the test) is always listed, marked FAULT IN PLACE, with a banner
 # naming the files broken on purpose, so nobody reads them as the code (the owner's n1129d-fault-marker).
+# The room: the characters left under each cap ContextSizeTest checks, LOW or OVER marked (n1203s-i-cap-headroom).
 #   tools/stretch-status.sh
 set -u
 here=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
@@ -30,6 +31,11 @@ elif [[ $last == running* ]] && flock -n "$ci_tree/build/ci.lock" true 2>/dev/nu
 else
     echo "CI here: $last"
 fi
+
+# The characters left under each cap ContextSizeTest checks, in this worktree, PROGRESS.md's two lists as a fold of the notes in
+# docs/progress would leave them, LOW under 3% left (tools/progress_fold.py --room; the owner's n1203s-i-cap-headroom).
+room=$(cd "$here" && python3 tools/progress_fold.py --room 2>&1)
+sed 's/^/room:   /' <<< "${room:-cannot be counted: python3 tools/progress_fold.py --room printed nothing}"
 
 # Only this worktree and those with work in them (changes, or a commit not on main); the rest are counted.
 echo "worktrees (this one, and any with changes or commits not on main):"
