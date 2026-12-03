@@ -34,6 +34,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue SCREEN_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
     public static final ModConfigSpec.BooleanValue GOGGLES_AT_HELM;
+    public static final ModConfigSpec.BooleanValue KIT_VANILLA_SCREENS;
     public static final ModConfigSpec.BooleanValue BLACK_HOLE_FULL_LOOK;
     public static final ModConfigSpec.EnumValue<com.voidreclaimer.client.render.BlackHoleQuality> BLACK_HOLE_QUALITY;
 
@@ -114,6 +115,10 @@ public final class ClientConfig {
                 .comment("Show Create's goggles readout for the block looked at while seated at a Helm. Off hides it there, since its panel"
                         + " draws over the pilot's speed and exit rows; getting up brings it back either way.")
                 .define("gogglesAtHelm", false);
+        KIT_VANILLA_SCREENS = BUILDER
+                .comment("Draw vanilla's container screens, and other mods' screens built on them, in this mod's look: a dark panel, a well at"
+                        + " every slot and light labels. Off keeps vanilla's own art. A screen open when this changes follows it at once.")
+                .define("kitVanillaScreens", true);
         BUILDER.pop();
 
         BUILDER.comment("The cameras: the view at a Helm, the mouse in flight and the orbit camera.").push("camera");

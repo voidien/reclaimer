@@ -112,6 +112,8 @@ public final class FrameCost {
     public static final String GUI_DEBUG_SCREEN = "debug/GuiDebug screen";
     public static final String DEATH_SCREEN_CORES_SCREEN = "screen/DeathScreenCores screen";
     public static final String BODY_CONTAINER_BACKGROUND = "input/ClientBodyController container background";
+    /** The give-only veil over a body's locked slots that still hold items, on a vanilla container screen in kit 3 (its foreground). */
+    public static final String BODY_CONTAINER_FOREGROUND = "input/ClientBodyController container foreground";
     /**
      * Kit 3's panel and wells drawn in place of a vanilla container screen's background ({@code client/screen/VanillaKit}, the vanilla
      * screens restyle): every kit mixin's drawing is timed under it, so the restyle's cost is one row.
@@ -236,7 +238,7 @@ public final class FrameCost {
             HUD_KEEP_OUT_START, MARK_LABELS_START, LAYER_CENSUS_END, LAYER_CENSUS_BEFORE_LAYER, ACTION_BAR_BEFORE_LAYER,
             GOGGLES_CLAIM_BEFORE_LAYER, GOGGLES_CLAIM_AFTER_LAYER, GOGGLES_FIT_BEFORE_LAYER, GOGGLES_FIT_AFTER_LAYER,
             HIDDEN_LAYERS_BEFORE_LAYER, CHAT_CLEARANCE, TOP_CENTRE_BOSS_BAR, GOGGLES_CLAIM_TOOLTIP_COLOUR, TOOLTIP_WIDTH, GUI_DEBUG_SCREEN,
-            DEATH_SCREEN_CORES_SCREEN, BODY_CONTAINER_BACKGROUND, VANILLA_KIT, VANILLA_KIT_LABELS,
+            DEATH_SCREEN_CORES_SCREEN, BODY_CONTAINER_BACKGROUND, BODY_CONTAINER_FOREGROUND, VANILLA_KIT, VANILLA_KIT_LABELS,
             RIDER_TICKS_TICK, ORBIT_CAMERA_TICK, PHOTO_DEBUG_TICK, PHOTO_MODE_TICK, COMMAND_FILE_TICK, REPLICATOR_LAG_TICK, BOXED_IN_TICK,
             HELD_CLIENT_TICK, HELD_STUCK_TICK, BLACK_HOLE_MARK_TICK, BOOT_TICK, G_FORCE_HUD_TICK, ORE_PROSPECTOR_TICK, PER_TICK_TICK_START,
             RELIC_SCANNER_TICK, BODY_CONTROLLER_TICK, FLIGHT_CONTROLLER_TICK, FLIGHT_CONTROLLER_INPUT, FLIGHT_ROLL_TICK_START,
