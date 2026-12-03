@@ -30,8 +30,8 @@ The owner, 2026-12-02: redo the whole UI (the HUD, every screen and every menu) 
 ### The plan
 Client UI lands one step per PR (the owner, 2026-11-07); a menu change is its own PR, with GameTests. Up to the first look:
 1. One palette: Kit's colours and the HUD's in one place, `KitColoursTest` covering `client/hud`, a contrast floor for the ion storm. Colours change only where the two differ, and the colour table under "Style guide" is rewritten to match the code.
-2. The backdrop: `Kit.backdrop` skips the vanilla blur and draws the tint from `screenBackgroundOpacity`, on the Replicator only, with its frame cost timed. A read-only `/vrphoto` backdrop option (space, Earth's sky, the sun) for checking translucency.
-3. Kit 3: the thin translucent panel (placeholder art, the same API as `Kit.frame`), and `Kit.Framed` giving JEI a list of rectangles.
+2. The backdrop (built, `ui-backdrop`): `Kit.backdrop` draws a light tint (black at a quarter) in place of vanilla's blur and dark menu texture, on the Replicator only, its frame cost timed (`/vrclient framecost`). `/vrclient backdrop space|sky|sun|off` draws a stand-in scene behind it for checking translucency (under `/vrclient`, not `/vrphoto`: every `/vrphoto` command enters photo mode).
+3. Kit 3: the thin translucent panel (placeholder art, the same API as `Kit.frame`), its middle as solid as the client config `screenBackgroundOpacity` says (80 by default), and `Kit.Framed` giving JEI a list of rectangles.
 4. Kit controls: the tab, chip, button and text box looks.
 5. The pane, status strip and queue widgets, taken out of the Replicator's and the Fabricator's code, with unit tests.
 6. The Replicator in the Production layout: three zones, Required and Available, the queue widget, the pay-with-dust switch.
