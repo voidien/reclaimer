@@ -132,7 +132,7 @@ public final class VanillaKit {
     }
 
     /** The menu's slots as the layout reads them; the body's lock is asked only of the player's own inventory slots. */
-    private static List<VanillaKitLayout.SlotSpot> spots(AbstractContainerScreen<?> screen) {
+    static List<VanillaKitLayout.SlotSpot> spots(AbstractContainerScreen<?> screen) {
         LocalPlayer player = Minecraft.getInstance().player;
         List<VanillaKitLayout.SlotSpot> spots = new ArrayList<>(screen.getMenu().slots.size());
         for (Slot slot : screen.getMenu().slots) {
