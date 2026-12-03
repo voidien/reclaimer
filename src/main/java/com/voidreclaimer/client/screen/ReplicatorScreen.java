@@ -510,6 +510,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.REPLICATOR_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             onClose();
@@ -611,7 +617,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Vanilla's background alone (the world's blur and the dark menu backdrop), inside the screen's render row: the frame and boxes below are ours.
+        long started = FrameCost.start();
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.REPLICATOR_BACKGROUND, started);
         Kit.frame(graphics, left, top, WIDTH, HEIGHT, margin);
         if (tab == bodyTab) {
             // The tree column gets a box too: where the screen is tight, the frame's circuit band reaches in under it.

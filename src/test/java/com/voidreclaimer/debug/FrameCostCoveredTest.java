@@ -302,6 +302,66 @@ class FrameCostCoveredTest {
                 + " \"/ScreenClass render\", so the report puts the time on the right screen)");
     }
 
+    /** A screen's once-a-tick methods: {@code Screen.tick}, and {@code containerTick}, which a container screen's tick calls. */
+    private static final Map<String, String> SCREEN_TICKS = Map.of("tick", " tick", "containerTick", " container tick");
+
+    /**
+     * Every screen of ours that overrides {@code tick} or {@code containerTick} times it, under a name that holds
+     * "/ScreenClass tick" (or "/ScreenClass container tick"), so a screen's own work once a tick is a row of its own, as its render is.
+     */
+    @Test
+    void everyScreensTickIsTimed() throws IOException {
+        Set<String> ticking = new TreeSet<>();
+        Set<String> missing = new TreeSet<>();
+        Set<String> misnamed = new TreeSet<>();
+        for (Map.Entry<Path, String> source : sources().entrySet()) {
+            String text = source.getValue();
+            Matcher matcher = SCREEN_CLASS.matcher(text);
+            while (matcher.find()) {
+                String name = matcher.group(1);
+                String screen = block(text, text.indexOf('{', matcher.end()));
+                for (Map.Entry<String, String> method : SCREEN_TICKS.entrySet()) {
+                    String body = overridden(screen, method.getKey());
+                    if (body == null) {
+                        continue;
+                    }
+                    String where = name + "#" + method.getKey();
+                    ticking.add(where);
+                    if (!timed(body)) {
+                        missing.add(where);
+                    } else {
+                        namedElsewhere(body, "/" + name + method.getValue()).forEach(wrong -> misnamed.add(where + ": " + wrong));
+                    }
+                }
+            }
+        }
+        assertTrue(ticking.containsAll(Set.of("ReplicatorScreen#tick", "PhotoModeScreen#tick", "FabricatorScreen#containerTick")),
+                "the scan found only " + ticking + ", so it has stopped working");
+        assertEquals(Set.of(), missing, "screens of ours whose tick or containerTick has no FrameCost probe (call FrameCost.start() first and"
+                + " FrameCost.end(FrameCost.NAME, started) last, NAME in FrameCost.COVERED)");
+        assertEquals(Set.of(), misnamed, "screens whose tick probe ends under a name that is not theirs (the name's value must hold"
+                + " \"/ScreenClass tick\" or \"/ScreenClass container tick\")");
+    }
+
+    /**
+     * The Replicator's vanilla background (the world's blur and the menu backdrop) is a row of its own: its {@code renderBackground}
+     * times the {@code super.renderBackground} call and only that, under {@link FrameCost#REPLICATOR_BACKGROUND}.
+     */
+    @Test
+    void theReplicatorsVanillaBackgroundIsTimedApart() throws IOException {
+        String body = overridden(classSource(sources(), "ReplicatorScreen"), "renderBackground");
+        assertTrue(body != null, "ReplicatorScreen overrides renderBackground");
+        List<String> lines = body.lines().map(String::trim).filter(line -> !line.isEmpty() && !line.startsWith("//")).toList();
+        int call = lines.indexOf("super.renderBackground(graphics, mouseX, mouseY, partialTick);");
+        assertTrue(call > 0 && call + 1 < lines.size(), "the vanilla call is in ReplicatorScreen.renderBackground: " + lines);
+        Matcher started = FRAME_START.matcher(lines.get(call - 1));
+        assertTrue(started.matches(), "the line before the vanilla call starts a probe: " + lines.get(call - 1));
+        assertEquals("FrameCost.end(FrameCost.REPLICATOR_BACKGROUND, " + started.group(1) + ");", lines.get(call + 1),
+                "the line after the vanilla call ends the background probe");
+        assertTrue(FrameCost.REPLICATOR_BACKGROUND.startsWith("screen/ReplicatorScreen ") && FrameCost.REPLICATOR_BACKGROUND.contains("background")
+                && !FrameCost.REPLICATOR_BACKGROUND.equals(FrameCost.REPLICATOR_SCREEN), "the row's name: " + FrameCost.REPLICATOR_BACKGROUND);
+    }
+
     /** The events a common handler gets once a tick for each entity, player or level, on the client's thread as on the server's. */
     private static final Pattern COMMON_TICK_EVENT = Pattern.compile("(?:[\\w.]*\\.)?(EntityTickEvent\\.\\w+|PlayerTickEvent\\.\\w+"
             + "|LevelTickEvent\\.\\w+|LivingBreatheEvent)\\b.*");

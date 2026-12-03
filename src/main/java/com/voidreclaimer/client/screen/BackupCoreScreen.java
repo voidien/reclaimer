@@ -127,6 +127,12 @@ public final class BackupCoreScreen extends Screen {
 
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.BACKUP_CORE_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
         BackupCoreBlockEntity core = core();
         // A picture has no core to reach, so only the real screen asks whether the player is still within reach of one.
         if (core == null || minecraft.player == null

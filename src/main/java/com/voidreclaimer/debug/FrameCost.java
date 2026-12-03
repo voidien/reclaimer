@@ -132,6 +132,22 @@ public final class FrameCost {
     public static final String STATION_ANCHOR_SCREEN = "screen/StationAnchorScreen render";
     public static final String STATION_CORE_SCREEN = "screen/StationCoreScreen render";
 
+    // Our screens' ticks (a container screen's containerTick), once a client tick while the screen is open: their buttons' state, their
+    // own checks and whatever they look up for the next frame.
+    public static final String PHOTO_MODE_SCREEN_TICK = "camera/PhotoModeScreen tick";
+    public static final String BACKUP_CORE_SCREEN_TICK = "screen/BackupCoreScreen tick";
+    public static final String BODY_INVENTORY_SCREEN_TICK = "screen/BodyInventoryScreen container tick";
+    public static final String FABRICATOR_SCREEN_TICK = "screen/FabricatorScreen container tick";
+    public static final String MODULE_WHEEL_SCREEN_TICK = "screen/ModuleWheelScreen tick";
+    public static final String PROBE_SCREEN_TICK = "screen/ProbeScreen container tick";
+    public static final String REPLICATOR_SCREEN_TICK = "screen/ReplicatorScreen tick";
+    public static final String SHELL_PICKER_SCREEN_TICK = "screen/ShellPickerScreen tick";
+    /**
+     * The Replicator's vanilla background alone ({@code Screen.renderBackground}: the blur of the world behind it and the dark menu
+     * backdrop), timed inside {@link #REPLICATOR_SCREEN}'s render, so that row includes it and "ours" counts it once.
+     */
+    public static final String REPLICATOR_BACKGROUND = "screen/ReplicatorScreen vanilla background (blur and backdrop)";
+
     // Client ticks, and movement input (once a tick).
     public static final String RIDER_TICKS_TICK = "RiderTicks tick";
     public static final String ORBIT_CAMERA_TICK = "camera/OrbitCamera tick";
@@ -214,6 +230,8 @@ public final class FrameCost {
             PHOTO_MODE_SCREEN, ARTIFICIAL_MASS_SCREEN, ASSEMBLY_SCREEN, BACKUP_CORE_SCREEN, BODY_INVENTORY_SCREEN, FABRICATOR_SCREEN,
             FAR_SCREENS_SCREEN, GRAVITY_GENERATOR_SCREEN, JUMP_LIST_SCREEN, MATTER_EXTRACTOR_SCREEN, MODULE_WHEEL_SCREEN, MONOLITH_SCREEN,
             PROBE_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
+            PHOTO_MODE_SCREEN_TICK, BACKUP_CORE_SCREEN_TICK, BODY_INVENTORY_SCREEN_TICK, FABRICATOR_SCREEN_TICK, MODULE_WHEEL_SCREEN_TICK,
+            PROBE_SCREEN_TICK, REPLICATOR_SCREEN_TICK, SHELL_PICKER_SCREEN_TICK, REPLICATOR_BACKGROUND,
             DRILLING_ON_CLIENT, BLACK_HOLE_LOOSE_ON_CLIENT, MATTER_EXTRACTORS_ON_CLIENT, BODY_HARM_BREATHE_ON_CLIENT,
             DUST_SPILLS_LEVEL_START_ON_CLIENT, DUST_SPILLS_LEVEL_END_ON_CLIENT, ENERGY_TICKER_ON_CLIENT, G_FORCE_METER_ON_CLIENT,
             SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, HELD_TRAVEL_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT);
