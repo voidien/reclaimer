@@ -4,11 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.ShipMotion;
 import com.voidreclaimer.registry.ModAttachments;
-import com.voidreclaimer.ship.HelmSeat;
-import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.space.hold.Hold;
-import com.voidreclaimer.space.hold.Holds;
-import dev.ryanhcode.sable.Sable;
+import com.voidreclaimer.ship.Aboard;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -76,13 +72,13 @@ public final class ShipFrame {
     /**
      * The frame as this side has it, for {@code debug flight} (the server's) and the photo facts' {@code Client:} lines (the client's,
      * which is the one a body flies by): the ship, how far off it is, how fast it goes where the body is, and the ship Sable itself
-     * counts the body as on, which {@link #aboard} took at any distance until 2026-11-26. Replay finding 69 (2026-11-26): for 20 minutes thrust one
+     * counts the body as on, which the rule for being aboard ({@link Aboard#shipOf}) took at any distance until 2026-11-26. Replay finding 69 (2026-11-26): for 20 minutes thrust one
      * way crawled and the other way doubled, as a frame going 6 b/s would make it, and nothing printed the frame.
      */
     public static String readout(Player player) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
         SubLevel ship = frame.held(player.level());
-        SubLevel tracked = trackedBy.apply(player);
+        SubLevel tracked = Aboard.trackedBy.apply(player);
         return describe(ship == null ? null : String.valueOf(ship.getName()), ship == null ? 0.0 : distance(ship.boundingBox(), player.position()),
                 frame.speed.length() * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND, tracked == null ? null : String.valueOf(tracked.getName()));
     }
@@ -101,44 +97,18 @@ public final class ShipFrame {
         return found == null || found.isRemoved() ? null : found;
     }
 
-    /**
-     * The ship the body is on right now. A Helm's seat floats in the world, not on the ship, so Sable does not count it; nor does it track a
-     * body held in a ship's frame, which is on that ship (held bodies, plan step 2.9), so one that takes off from a moving deck keeps it.
-     */
+    /** The ship the body is on right now: the shared rule, {@link Aboard#shipOf}. */
     @Nullable
     private static SubLevel aboard(Player player) {
-        Hold hold = Holds.of(player);
-        SubLevel holding = hold == null ? null : Holds.ship(player.level(), hold.ship);
-        if (holding != null) {
-            return holding;
-        }
-        if (player.getVehicle() instanceof HelmSeat seat) {
-            return Ships.shipAt(player.level(), seat.helmPos());
-        }
-        // The ship Sable counts the body as on is taken only within the frame's range. Sable went on counting a body as on a rock that had
-        // brushed it, hundreds of blocks later, and the client then flew in that rock's frame: with the rock tumbling once a minute the
-        // frame went 6 b/s sixty blocks away, so thrust one way crawled and the other way doubled (replay finding 69, 2026-11-26).
-        SubLevel tracked = trackedBy.apply(player);
-        return tracked != null && distance(tracked.boundingBox(), player.position()) > Config.SHIP_FRAME_RANGE.get() ? null : tracked;
+        return Aboard.shipOf(player);
     }
 
-    /** The ship Sable counts {@code player} as on. A field so that a test can say what Sable would: its own tracking is not ours to set. */
-    public static volatile java.util.function.Function<Player, SubLevel> trackedBy = Sable.HELPER::getTrackingOrVehicleSubLevel;
-
-    /** How far {@code point} is from {@code box}: 0 inside it. */
+    /** How far {@code point} is from {@code box}: 0 inside it ({@link Aboard#distance}). */
     static double distance(BoundingBox3dc box, Vec3 point) {
-        return distance(box.minX(), box.maxX(), point.x, box.minY(), box.maxY(), point.y, box.minZ(), box.maxZ(), point.z);
+        return Aboard.distance(box, point);
     }
 
     static double distance(double minX, double maxX, double x, double minY, double maxY, double y, double minZ, double maxZ, double z) {
-        return Math.sqrt(square(outside(minX, maxX, x)) + square(outside(minY, maxY, y)) + square(outside(minZ, maxZ, z)));
-    }
-
-    private static double outside(double min, double max, double at) {
-        return Math.max(0.0, Math.max(min - at, at - max));
-    }
-
-    private static double square(double value) {
-        return value * value;
+        return Aboard.distance(minX, maxX, x, minY, maxY, y, minZ, maxZ, z);
     }
 }

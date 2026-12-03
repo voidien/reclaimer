@@ -525,7 +525,7 @@ public final class AeronauticsGameTests {
      * A ship with a Helm facing north, a Chemical Thruster at the stern (nozzle south, so it pushes north) and an RCS jet at
      * the bow engineLeft east (yaw). No redstone anywhere: only the pilot's keys open throttles.
      */
-    private static void helmShip(GameTestHelper helper, BlockPos pos, java.util.function.Consumer<List<String>> then) {
+    static void helmShip(GameTestHelper helper, BlockPos pos, java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -1349,7 +1349,7 @@ public final class AeronauticsGameTests {
     /**
      * Replay finding 69 (2026-11-26): a ship Sable still counts a body as on (a rock that brushed it) is its frame only within
      * {@code flight.shipFrameRange}. Beyond it the body has no frame, however long Sable goes on counting, so a far tumbling rock no
-     * longer sets the speed the body flies against. The test says what Sable would ({@code ShipFrame.trackedBy}).
+     * longer sets the speed the body flies against. The test says what Sable would ({@code Aboard.trackedBy}).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aShipSableStillCountsABodyAsOnIsItsFrameOnlyWithinRange(GameTestHelper helper) {
@@ -1361,9 +1361,9 @@ public final class AeronauticsGameTests {
             var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
             double range = com.voidreclaimer.Config.SHIP_FRAME_RANGE.get();
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5 + range * 0.5, pos.getY() + 2, pos.getZ() + 0.5);
-            var sables = com.voidreclaimer.flight.ShipFrame.trackedBy;
+            var sables = com.voidreclaimer.ship.Aboard.trackedBy;
             try {
-                com.voidreclaimer.flight.ShipFrame.trackedBy = who -> who == player ? ship : sables.apply(who);
+                com.voidreclaimer.ship.Aboard.trackedBy = who -> who == player ? ship : sables.apply(who);
                 com.voidreclaimer.flight.ShipFrame.tick(player);
                 helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(player) == ship, "a ship Sable counts the body as on, half the range away, is not its frame");
                 dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(0, 0.1, 0));
@@ -1372,7 +1372,7 @@ public final class AeronauticsGameTests {
                 helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(player) == null, "a ship " + (range + 40) + " blocks off is still the body's frame because Sable counts the body as on it");
                 helper.assertTrue(com.voidreclaimer.flight.ShipFrame.speed(player).lengthSqr() == 0.0, "the far ship's turning still gives the body a frame speed: " + com.voidreclaimer.flight.ShipFrame.speed(player));
             } finally {
-                com.voidreclaimer.flight.ShipFrame.trackedBy = sables;
+                com.voidreclaimer.ship.Aboard.trackedBy = sables;
                 TestPlayers.remove(player);
                 removeShip(server, space, pos);
             }
