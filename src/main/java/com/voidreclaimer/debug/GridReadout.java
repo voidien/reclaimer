@@ -24,7 +24,8 @@ import net.minecraft.world.phys.Vec3;
  * {@code debug grid [player]}: what the Control Panel's grid walk finds for a player ({@code control/Grids}, {@code control/GridCensus}).
  * Which grid it has and by which of {@link Aboard#shipOf}'s ways (held in the ship's frame, seated at its Helm, or counted on it by Sable
  * within the frame's range), or why it has none; then one walk taken now, timed: the block entities it saw, how many the hidden tag took,
- * the rows kept and cut at {@link GridRows#CAP}, and the kept rows counted by block. Later grid parts (a world station's heart, carriers,
+ * the rows kept and cut at {@link GridRows#CAP}, what the player is listed once {@code GridGatherEvent}'s listeners have had the rows
+ * ({@link GridCensus#gather}, which reads the walk just taken), and the kept rows counted by block. Later grid parts (a world station's heart, carriers,
  * drones, relays) add their lines here. Reads only: the walk reads loaded plot chunks, as every ask does, and loads nothing.
  */
 public final class GridReadout {
@@ -51,6 +52,9 @@ public final class GridReadout {
         lines.add(String.format(Locale.ROOT, "Walked now in %.2f ms: %d block entities seen (its own and those of the rocks it holds, loaded chunks only), %d hidden",
                 ms, look.seen(), look.seen() - kept - rows.cut()));
         lines.add("Rows: " + kept + " kept, " + rows.cut() + " cut (at most " + GridRows.CAP + ")");
+        GridCensus.Gathered gathered = GridCensus.gather(player, grid);
+        lines.add("After GridGatherEvent: " + gathered.rows().size() + " rows listed to " + name + " (" + look.listed().size()
+                + " before its listeners), " + gathered.cut() + " cut");
         if (kept > 0) {
             lines.add("Kept, by block: " + byBlock(rows));
         }

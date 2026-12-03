@@ -1,5 +1,7 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.api.control.GridInfo;
+import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
@@ -465,8 +467,9 @@ public final class GridGameTests {
 
     /**
      * {@code debug grid} (debug-grid) on the {@link TestGrids} deck says what the grid walk found: the deck's ship and that the player is
-     * held in its frame, as many block entities seen and hidden as the deck carries, its rows kept and none cut, and the kept rows by block
-     * (the generator, chest and relay, no wired plate and no Jukebox). Let go and counted on no ship by Sable, the player has no grid and
+     * held in its frame, as many block entities seen and hidden as the deck carries, its rows kept and none cut, as many listed after
+     * {@code GridGatherEvent} (and 256 with 47 cut once a listener adds 300 rows), and the kept rows by block (the generator, chest and
+     * relay, no wired plate and no Jukebox). Let go and counted on no ship by Sable, the player has no grid and
      * the readout says why.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -477,7 +480,7 @@ public final class GridGameTests {
             long hidden = entities.stream().filter(entity -> entity.getBlockState().is(ModBlocks.CONTROL_PANEL_HIDDEN)).count();
             helper.assertTrue(hidden >= 10, "the deck carries " + hidden + " hidden block entities, not its 7 plates, conduit, lamp and Jukebox");
             List<String> lines = debugGrid(player);
-            helper.assertTrue(lines.size() == 4, "debug grid on the deck wrote " + lines);
+            helper.assertTrue(lines.size() == 5, "debug grid on the deck wrote " + lines);
             String name = player.getGameProfile().getName();
             helper.assertTrue(lines.get(0).startsWith(name + "'s grid: ship " + ship.getUniqueId().toString().substring(0, 8))
                     && lines.get(0).endsWith(", held in its frame"), "the grid line does not name the deck held in its frame: " + lines.get(0));
@@ -486,16 +489,182 @@ public final class GridGameTests {
                     "the walk line does not say " + entities.size() + " seen and " + hidden + " hidden: " + lines.get(1));
             helper.assertTrue(lines.get(2).equals("Rows: " + (entities.size() - hidden) + " kept, 0 cut (at most 256)"),
                     "the rows line does not say " + (entities.size() - hidden) + " kept and none cut: " + lines.get(2));
+            long kept = entities.size() - hidden;
+            helper.assertTrue(lines.get(3).equals("After GridGatherEvent: " + kept + " rows listed to " + name + " (" + kept + " before its listeners), 0 cut"),
+                    "the gather line does not say " + kept + " rows listed and none cut: " + lines.get(3));
             for (var block : List.of(ModBlocks.GRAVITY_GENERATOR.get(), Blocks.CHEST, ModBlocks.RELAY.get())) {
-                helper.assertTrue(lines.get(3).contains("1 " + id(block)), "the kept rows do not count one " + id(block) + ": " + lines.get(3));
+                helper.assertTrue(lines.get(4).contains("1 " + id(block)), "the kept rows do not count one " + id(block) + ": " + lines.get(4));
             }
             for (var block : List.of(ModBlocks.WIRED_HULL_PLATE.get(), Blocks.JUKEBOX)) {
-                helper.assertFalse(lines.get(3).contains(id(block).toString()), "the kept rows name a hidden " + id(block) + ": " + lines.get(3));
+                helper.assertFalse(lines.get(4).contains(id(block).toString()), "the kept rows name a hidden " + id(block) + ": " + lines.get(4));
             }
+            player.addTag(TestEventListeners.GRID_FLOOD);
+            String flooded = debugGrid(player).get(3);
+            player.removeTag(TestEventListeners.GRID_FLOOD);
+            long all = kept + TestEventListeners.GRID_FLOOD_ROWS;
+            helper.assertTrue(flooded.equals("After GridGatherEvent: " + GridRows.CAP + " rows listed to " + name + " (" + kept + " before its listeners), "
+                    + (all - GridRows.CAP) + " cut"), "with a listener's 300 rows added the gather line does not say 256 listed and " + (all - GridRows.CAP)
+                    + " cut: " + flooded);
             Holds.release(player);
             List<String> none = debugGrid(player);
             helper.assertTrue(none.equals(List.of(name + "'s grid: none, held in no frame, at no Helm, and Sable counts it as on no ship")),
                     "a player let go and on no ship is not told why it has no grid: " + none);
+        });
+    }
+
+    private static Set<ResourceLocation> blocks(List<GridRow> rows) {
+        Set<ResourceLocation> blocks = new TreeSet<>();
+        rows.forEach(row -> blocks.add(row.block()));
+        return blocks;
+    }
+
+    /** A second test player beside {@code player}, with {@code tags}, on the same grid (asked for by the grid, not by its own place). */
+    private static ServerPlayer beside(GameTestHelper helper, ServerPlayer player, String... tags) {
+        ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, player.getX(), player.getY(), player.getZ());
+        for (String tag : tags) {
+            other.addTag(tag);
+        }
+        return other;
+    }
+
+    /**
+     * A {@code GridGatherEvent} listener drops a row and adds one for its tagged player ({@link TestEventListeners#GRID_EDIT}): the
+     * player's rows lose the deck's chest and gain the listener's row, the grid is the deck, a ship in deep space (a station once the
+     * deck is marked one), and the census the next ask is given still lists the chest.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGridGatherListenerAddsAndDropsRowsForItsPlayer(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(742_000, 230, 3_000), (space, grid, player) -> {
+            ServerPlayer tagged = beside(helper, player, TestEventListeners.GRID_EDIT);
+            try {
+                Grids.GridRef ref = Grids.of(player);
+                GridCensus.Gathered gathered = GridCensus.gather(tagged, ref);
+                Set<ResourceLocation> listed = blocks(gathered.rows());
+                helper.assertFalse(listed.contains(CHEST), "the listener dropped the chest, but it is listed: " + listed);
+                helper.assertTrue(listed.contains(id(ModBlocks.GRAVITY_GENERATOR.get())), "the generator went with the chest: " + listed);
+                List<GridRow> added = gathered.rows().stream().filter(row -> row.kind().equals(TestEventListeners.GRID_ADDED)).toList();
+                helper.assertTrue(added.size() == 1 && added.get(0).place().pos().equals(tagged.blockPosition()),
+                        "the listener's one row is not listed at the player: " + added);
+                helper.assertTrue(gathered.rows().stream().filter(row -> !row.kind().equals(TestEventListeners.GRID_ADDED))
+                        .allMatch(row -> row.kind().equals(GridRow.BLOCK) && row.place().dimension() == space.dimension()),
+                        "a census row is not a block row in deep space: " + gathered.rows());
+                helper.assertTrue(gathered.grid().kind().equals(GridInfo.SHIP) && gathered.grid().dimension() == space.dimension()
+                        && gathered.grid().name().equals(java.util.Optional.ofNullable(grid.deck().ship().getName())),
+                        "the grid is not the deck, a ship in deep space: " + gathered.grid());
+                helper.assertTrue(blocks(GridCensus.of(ref).rows()).contains(CHEST), "the listener took the chest out of the shared census");
+                com.voidreclaimer.station.StationAssembly.mark(grid.deck().ship(), new com.voidreclaimer.station.StationCoreBlockEntity(
+                        BlockPos.ZERO, ModBlocks.STATION_CORE.get().defaultBlockState()));
+                helper.assertTrue(GridCensus.gather(tagged, ref).grid().kind().equals(GridInfo.STATION),
+                        "a deck marked a station is not a station's grid");
+            } finally {
+                TestPlayers.remove(tagged);
+            }
+        });
+    }
+
+    /**
+     * In the same tick, a tagged player's listener changes nothing for an untagged one: the untagged player is listed the census's rows,
+     * in its order, as block rows at their places, with no row added.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anUntaggedPlayersGridRowsAreUnchangedInTheSameTick(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(743_000, 230, 3_000), (space, grid, player) -> {
+            ServerPlayer tagged = beside(helper, player, TestEventListeners.GRID_EDIT, TestEventListeners.GRID_FLOOD);
+            try {
+                Grids.GridRef ref = Grids.of(player);
+                long tick = space.getGameTime();
+                GridCensus.Gathered theirs = GridCensus.gather(tagged, ref);
+                GridCensus.Gathered mine = GridCensus.gather(player, ref);
+                helper.assertTrue(space.getGameTime() == tick, "the two asks were not in one tick");
+                helper.assertFalse(blocks(theirs.rows()).contains(CHEST), "the tagged player's listener did not run");
+                GridCensus.Look look = GridCensus.of(ref);
+                List<GridRow> census = look.rows().rows().stream().map(row -> GridRow.block(net.minecraft.core.GlobalPos.of(space.dimension(), row.pos()),
+                        row.block())).toList();
+                helper.assertTrue(mine.rows().equals(census), "the untagged player's rows are not the census's: " + mine.rows() + " vs " + census);
+                helper.assertTrue(mine.cut() == look.rows().cut(), "the untagged player's cut is " + mine.cut() + ", not the census's");
+                helper.assertTrue(blocks(mine.rows()).contains(CHEST), "the untagged player lost the chest: " + blocks(mine.rows()));
+            } finally {
+                TestPlayers.remove(tagged);
+            }
+        });
+    }
+
+    /**
+     * Rows a listener adds past the grid's 256 are cut and counted (the owner's answer {@code cp-grid-cap}), and a null it adds is left
+     * out: the deck's few rows and 300 more list 256, with the rest counted as cut.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void rowsAListenerAddsPastTheCapAreCutAndCounted(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(744_000, 230, 3_000), (space, grid, player) -> {
+            ServerPlayer tagged = beside(helper, player, TestEventListeners.GRID_FLOOD);
+            try {
+                Grids.GridRef ref = Grids.of(player);
+                int census = GridCensus.of(ref).rows().rows().size();
+                GridCensus.Gathered gathered = GridCensus.gather(tagged, ref);
+                int all = census + TestEventListeners.GRID_FLOOD_ROWS;
+                helper.assertTrue(gathered.rows().size() == GridRows.CAP, "the player is listed " + gathered.rows().size() + " rows, not 256");
+                helper.assertTrue(gathered.cut() == all - GridRows.CAP, "the cut is " + gathered.cut() + ", not the " + (all - GridRows.CAP)
+                        + " rows past 256 of " + all);
+                helper.assertTrue(gathered.rows().stream().noneMatch(java.util.Objects::isNull), "a null row is listed");
+                helper.assertTrue(gathered.rows().subList(0, census).stream().allMatch(row -> row.kind().equals(GridRow.BLOCK)),
+                        "the census's own rows did not come first");
+            } finally {
+                TestPlayers.remove(tagged);
+            }
+        });
+    }
+
+    /**
+     * A listener sees every row of a full grid, past the 256 the census cuts, and the cap cuts once, after the listeners (the owner's
+     * answer {@code cp-grid-cap}): a deck of 289 chests and 17 furnaces lists an untagged player 256 chests and cuts 50, the census's own
+     * cut; a player whose listener drops the chests is listed the 17 furnaces the census cut and the listener's row, none cut; and a
+     * player whose listener adds 300 rows is listed 256 and cut the 350 past them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListenerSeesAFullGridsCutRowsAndTheCapCutsOnceAfterIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(745_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        int half = 8;
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, half, new Quaterniond(), (level, top) -> {
+                for (int x = -half; x <= half; x++) {
+                    level.setBlock(top.offset(x, -1, half), Blocks.FURNACE.defaultBlockState(), 3);
+                    for (int z = -half; z <= half; z++) {
+                        level.setBlock(top.offset(x, 0, z), Blocks.CHEST.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + half + 3, pos.getZ() + 0.5);
+                ServerPlayer edit = beside(helper, player, TestEventListeners.GRID_EDIT);
+                ServerPlayer flood = beside(helper, player, TestEventListeners.GRID_FLOOD);
+                try {
+                    Grids.GridRef ref = new Grids.GridRef(space, deck.ship());
+                    GridCensus.Look look = GridCensus.of(ref);
+                    helper.assertTrue(look.seen() == 289 + 17 && look.rows().cut() == 50 && look.listed().size() == 306,
+                            "the census saw " + look.seen() + ", cut " + look.rows().cut() + " and listed " + look.listed().size()
+                                    + ", not 306 seen, 50 cut and 306 listed uncut");
+                    GridCensus.Gathered mine = GridCensus.gather(player, ref);
+                    helper.assertTrue(mine.rows().size() == GridRows.CAP && mine.cut() == look.rows().cut(),
+                            "the untagged player is listed " + mine.rows().size() + " rows and cut " + mine.cut() + ", not 256 and the census's 50");
+                    GridCensus.Gathered edited = GridCensus.gather(edit, ref);
+                    long furnaces = edited.rows().stream().filter(row -> row.block().equals(id(Blocks.FURNACE))).count();
+                    helper.assertTrue(furnaces == 17 && edited.rows().size() == 18 && edited.cut() == 0,
+                            "with the chests dropped the player is listed " + furnaces + " furnaces of " + edited.rows().size() + " rows and cut "
+                                    + edited.cut() + ", not the 17 furnaces the census cut, the listener's row and none cut");
+                    GridCensus.Gathered flooded = GridCensus.gather(flood, ref);
+                    int all = 306 + TestEventListeners.GRID_FLOOD_ROWS;
+                    helper.assertTrue(flooded.rows().size() == GridRows.CAP && flooded.cut() == all - GridRows.CAP,
+                            "with 300 rows added the player is listed " + flooded.rows().size() + " and cut " + flooded.cut() + ", not 256 and "
+                                    + (all - GridRows.CAP));
+                } finally {
+                    TestPlayers.remove(edit);
+                    TestPlayers.remove(flood);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+                helper.succeed();
+            });
         });
     }
 }
