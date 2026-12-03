@@ -1075,6 +1075,54 @@ class Caps(unittest.TestCase):
         self.assertIsNone(list_length(text, "## Phases"))
         self.assertEqual(4, java_length("a\U0001F680é"))
 
+    # --near-cap, which tools/ship.sh shows a branch (n1203s-i-ship-pending-warn): a list the fold leaves within 1,000 characters of
+    # its cap, or over it, is named in a line with the branch's own share and what clears it; with more room, nothing.
+    def other_note(self):
+        other = self.root / "docs" / "progress" / "b.md"
+        other.write_text("## B: done\n- B.\n\n## Decisions pending (for the owner)\n- (n1203z-else) Another branch's default.\n")
+        return len("- (n1203z-else) Another branch's default.\n")
+
+    def test_near_cap_names_the_list_its_size_the_cap_this_branch_s_share_and_what_clears_it(self):
+        self.pending += self.other_note()
+        write_caps(self.root, pending=self.pending + 1000)
+        status, out, _ = self.run_main(["--near-cap", "docs/progress/a.md"])
+        self.assertEqual(1, status)
+        mine = len("- (n1203z-open) A new default, its row still open.\n")
+        self.assertEqual(f"warning: the fold of the 2 note(s) waiting would leave PROGRESS.md's \"Decisions pending (for the owner)\" at "
+                         f"{self.pending} characters, 1000 under its cap of {self.pending + 1000} (PENDING_MOST), and this branch's "
+                         f"notes add {mine} of them. Clear it: python3 tools/progress_fold.py --move-answered ANSWERS_DIR (the Running "
+                         "page's answers, saved with ArtifactData), which moves the answered rows' bullets to docs/history/\n", out)
+        self.untouched()
+
+    def test_near_cap_says_nothing_with_more_than_a_thousand_characters_of_room(self):
+        write_caps(self.root, pending=self.pending + 1001)
+        status, out, said = self.run_main(["--near-cap", str(self.note)])
+        self.assertEqual((0, "", ""), (status, out, said))
+
+    def test_near_cap_says_over_and_counts_only_the_notes_named(self):
+        self.pending += self.other_note()
+        write_caps(self.root, pending=self.pending - 7)
+        status, out, _ = self.run_main(["--near-cap"])
+        self.assertEqual(1, status)
+        self.assertIn(f"at {self.pending} characters, 7 over its cap of {self.pending - 7} (PENDING_MOST), and this branch's notes add 0 "
+                      "of them", out)
+        status, out, _ = self.run_main(["--near-cap", "docs/progress/a.md", "docs/progress/b.md", "docs/progress/gone.md"])
+        added = self.pending - len("## Decisions pending (for the owner)\n- Old decision.\n\n")
+        self.assertIn(f"and this branch's notes add {added} of them", out)
+
+    def test_near_cap_warns_of_the_ideas_too_with_the_prune_to_run(self):
+        write_caps(self.root, ideas=self.ideas + 10)
+        status, out, _ = self.run_main(["--near-cap", "docs/progress/a.md"])
+        self.assertEqual(1, status)
+        self.assertEqual(1, out.count("warning:"), out)
+        self.assertIn(f"\"Ideas for the owner\" at {self.ideas} characters, 10 under its cap of {self.ideas + 10} (IDEAS_MOST), and this "
+                      f"branch's notes add {len('- A new idea.' + chr(10))} of them. Clear it: python3 tools/progress_fold.py --prune-ideas", out)
+
+    def test_near_cap_that_can_t_count_says_so_in_a_line(self):
+        status, out, _ = self.run_main(["--near-cap"])
+        self.assertEqual(2, status)
+        self.assertRegex(out, r"^warning: the lists' sizes after the fold can't be counted: .*ContextSizeTest\.java is not there.*\n$")
+
 
 
 class Room(unittest.TestCase):
