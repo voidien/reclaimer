@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.voidreclaimer.ClientConfig;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -25,6 +26,8 @@ public class KitButton extends Button {
     /** The label's margin inside each edge, as vanilla's {@code renderString} keeps. */
     private static final int EDGE = 2;
     private final BooleanSupplier chosen;
+    /** Drawn in kit 3's thin look ({@link #thin()}) rather than the kit 2 bar. */
+    private boolean thin;
     private Tooltip wholeLabel;
     private Component wholeText;
 
@@ -43,8 +46,28 @@ public class KitButton extends Button {
         return new KitButton(x, y, width, height, message, onPress, () -> false);
     }
 
+    /**
+     * Draws this button in kit 3's thin look (the UI redo, step 4): a face and an edge by {@link ThinLook}, its face as solid as the
+     * screen opacity says, no picture and no shader colour. A screen moved to kit 3 calls it on each of its buttons.
+     */
+    public KitButton thin() {
+        thin = true;
+        return this;
+    }
+
+    public boolean isThin() {
+        return thin;
+    }
+
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (thin) {
+            ThinLook look = ThinLook.of(active, chosen.getAsBoolean(), isHoveredOrFocused());
+            Kit.thin(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), look,
+                    (int) Math.round(ClientConfig.SCREEN_OPACITY.get() * Math.max(0f, Math.min(1f, alpha))));
+            renderLabel(graphics, Minecraft.getInstance().font, look.text() & 0xFFFFFF | Mth.ceil(alpha * 255f) << 24);
+            return;
+        }
         boolean open = chosen.getAsBoolean();
         float shade = !active ? INACTIVE : open || isHoveredOrFocused() ? 1f : REST;
         graphics.setColor(shade, shade, shade, alpha);

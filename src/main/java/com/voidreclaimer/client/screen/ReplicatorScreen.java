@@ -216,7 +216,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         // Next in the Tab order, the search over the rows (idea n1121b-replicator-search). What was typed is kept when the screen is laid out again.
         String typed = search == null ? "" : search.getValue();
-        search = new net.minecraft.client.gui.components.EditBox(font, left + SEARCH_X, top + HEIGHT - 21, SEARCH_WIDTH, 12,
+        search = new KitTextBox(font, left + SEARCH_X, top + HEIGHT - 21, SEARCH_WIDTH, 12,
                 Component.translatable("replicator.void_reclaimer.search"));
         search.setHint(Component.translatable("replicator.void_reclaimer.search").withColor(Kit.DIM));
         search.setMaxLength(32);
@@ -289,6 +289,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), linksLeft + linkWidth + 2, top + HEIGHT - 24, linkWidth, 18));
         usesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.uses"),
                 b -> codexLink(CodexView::uses).ifPresent(RecipeViewer::showUses), linksLeft + 2 * (linkWidth + 2), top + HEIGHT - 24, linkWidth, 18));
+        // Every button of this screen in kit 3's thin look (the UI redo, step 4): the tabs, the chips and the body panel's too.
+        children().forEach(child -> {
+            if (child instanceof KitButton button) {
+                button.thin();
+            }
+        });
         // Which buttons show, before the first frame rather than a tick later: else every one of them flashes up on opening.
         tick();
     }
