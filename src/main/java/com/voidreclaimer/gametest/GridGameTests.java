@@ -410,34 +410,49 @@ public final class GridGameTests {
         void run(ServerLevel space, AsteroidTugGameTests.Rig rig, ServerSubLevel rock, BlockPos chest, List<ServerSubLevel> made);
     }
 
+    /** A tug's rock made by {@link #tugsRock}: the rig, the grabbed rock, and the chest on the rock (in the rock's own plot). */
+    private record Towed(AsteroidTugGameTests.Rig rig, ServerSubLevel rock, BlockPos chest) {}
+
     /**
      * The tug's rig ({@code AsteroidTugGameTests.rig}) at {@code pos}, named {@code vr_test_<X>}: a hull block and an Asteroid Tug facing
-     * east, its 27-block rock grabbed, and the rock's top middle block made a chest (in the rock's own plot). Runs {@code body}, then
-     * removes the ships made, those {@code body} adds to {@code made} too.
+     * east, its 27-block rock grabbed, and the rock's top middle block made a chest (in the rock's own plot). Every ship made is added to
+     * {@code made}, for {@link #removeShips}.
      */
+    private static Towed tugsRock(GameTestHelper helper, ServerLevel space, BlockPos pos, List<ServerSubLevel> made) {
+        AsteroidTugGameTests.Rig rig = AsteroidTugGameTests.rig(helper, space, pos, "vr_test_" + pos.getX());
+        made.add(rig.ship());
+        helper.assertTrue(rig.tug().grab() == AsteroidTugBlockEntity.Status.HOLDING, "the tug's grab: " + rig.tug().status());
+        ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(rig.tug().rock()) instanceof ServerSubLevel held ? held : null;
+        helper.assertTrue(rock != null, "the grabbed rock is no ship");
+        made.add(rock);
+        BlockPos chest = BlockPos.containing(rock.logicalPose().transformPositionInverse(Vec3.atCenterOf(pos.offset(3, 1, 0))));
+        helper.assertTrue(space.getBlockState(chest).is(ModBlocks.ASTEROID_BLOCKS), "no rock at the rock's top middle, " + chest);
+        space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+        helper.assertTrue(rig.tug().jointHolds(), "the tug's joint does not hold its rock with the chest on it");
+        return new Towed(rig, rock, chest);
+    }
+
+    /** Removes each of {@code made} not removed already. */
+    private static void removeShips(ServerLevel space, List<ServerSubLevel> made) {
+        SubLevelContainer ships = SubLevelContainer.getContainer(space);
+        for (ServerSubLevel ship : made) {
+            if (!ship.isRemoved()) {
+                ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+            }
+        }
+    }
+
+    /** {@link #tugsRock} at {@code pos}, then {@code body} in the same tick, then the ships made, those {@code body} adds to {@code made} too, removed. */
     private static void aTugsRock(GameTestHelper helper, BlockPos pos, RockBody body) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            AsteroidTugGameTests.Rig rig = AsteroidTugGameTests.rig(helper, space, pos, "vr_test_" + pos.getX());
-            List<ServerSubLevel> made = new ArrayList<>(List.of(rig.ship()));
+            List<ServerSubLevel> made = new ArrayList<>();
             try {
-                helper.assertTrue(rig.tug().grab() == AsteroidTugBlockEntity.Status.HOLDING, "the tug's grab: " + rig.tug().status());
-                ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(rig.tug().rock()) instanceof ServerSubLevel held ? held : null;
-                helper.assertTrue(rock != null, "the grabbed rock is no ship");
-                made.add(rock);
-                BlockPos chest = BlockPos.containing(rock.logicalPose().transformPositionInverse(Vec3.atCenterOf(pos.offset(3, 1, 0))));
-                helper.assertTrue(space.getBlockState(chest).is(ModBlocks.ASTEROID_BLOCKS), "no rock at the rock's top middle, " + chest);
-                space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
-                space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
-                helper.assertTrue(rig.tug().jointHolds(), "the tug's joint does not hold its rock with the chest on it");
-                body.run(space, rig, rock, chest, made);
+                Towed towed = tugsRock(helper, space, pos, made);
+                body.run(space, towed.rig(), towed.rock(), towed.chest(), made);
             } finally {
-                SubLevelContainer ships = SubLevelContainer.getContainer(space);
-                for (ServerSubLevel ship : made) {
-                    if (!ship.isRemoved()) {
-                        ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
-                    }
-                }
+                removeShips(space, made);
             }
             helper.succeed();
         });
@@ -502,72 +517,118 @@ public final class GridGameTests {
         return other;
     }
 
-    /** A test player standing on top of the rock of {@link #aTugsRock} at {@code pos}, {@code east} blocks east of the rig's hull block. */
+    /** A test player standing on top of the rock of {@link #tugsRock} at {@code pos}, {@code east} blocks east of the rig's hull block. */
     private static ServerPlayer onTheRock(GameTestHelper helper, BlockPos pos, double east) {
         return TestPlayers.survivalInDeepSpace(helper, pos.getX() + east, pos.getY() + 2.0, pos.getZ() + 0.5);
     }
 
     /**
-     * A player on a rock its ship's Asteroid Tug holds has that ship's grid (the owner's answer {@code n1203s-grid-towed-rock}), the chest
-     * on the rock among the rows it is listed and debug grid naming the rock; once the tug lets the rock go, the rock is no grid again and
-     * the player, off any ship and away from any station, has none.
+     * {@link #tugsRock} at {@code pos}, {@code setUp} in the same tick, then, five ticks later (Sable gives a ship made this tick its bounds
+     * on its next ticks, and both {@code Aboard.shipOf}'s range and {@code Grids.holderOf}'s nearest holder read them), {@code body}; then the
+     * ships made and the players {@code setUp} or {@code body} adds are removed.
+     */
+    private static void aTugsRockLater(GameTestHelper helper, BlockPos pos, RockSetUp setUp, RockLater body) {
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            List<ServerSubLevel> made = new ArrayList<>();
+            List<ServerPlayer> players = new ArrayList<>();
+            Runnable tidy = () -> {
+                for (ServerPlayer player : players) {
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                }
+                removeShips(space, made);
+            };
+            Towed towed;
+            try {
+                towed = tugsRock(helper, space, pos, made);
+                setUp.run(space, towed, made);
+            } catch (RuntimeException | Error e) {
+                tidy.run();
+                throw e;
+            }
+            helper.runAfterDelay(5, () -> {
+                try {
+                    body.run(space, towed, made, players);
+                } finally {
+                    tidy.run();
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    @FunctionalInterface
+    private interface RockSetUp {
+        void run(ServerLevel space, Towed towed, List<ServerSubLevel> made);
+    }
+
+    @FunctionalInterface
+    private interface RockLater {
+        void run(ServerLevel space, Towed towed, List<ServerSubLevel> made, List<ServerPlayer> players);
+    }
+
+    /**
+     * A player Sable counts on a rock its ship's Asteroid Tug holds has that ship's grid (the owner's answer {@code n1203s-grid-towed-rock}),
+     * the chest on the rock among the rows it is listed and debug grid naming the rock; once the tug lets the rock go, the rock is no grid
+     * again and the player, off any ship and away from any station, has none.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPlayerOnARockItsShipsTugHoldsHasTheShipsGrid(GameTestHelper helper) {
         BlockPos pos = new BlockPos(768_000, 230, 3_000);
-        aTugsRock(helper, pos, (space, rig, rock, chest, made) -> {
+        aTugsRockLater(helper, pos, (space, towed, made) -> {}, (space, towed, made, players) -> {
             ServerPlayer player = onTheRock(helper, pos, 3.5);
-            try {
-                withSable(player, rock, () -> {
-                    helper.assertTrue(Aboard.shipOf(player) == rock, "flight's rule does not put the player on the rock");
-                    Grids.GridRef grid = Grids.of(player);
-                    helper.assertTrue(grid != null && grid.ship() == rig.ship(),
-                            "the ship whose tug holds the rock the player is on is not its grid: " + (grid == null ? "none" : grid.ship()));
-                    helper.assertTrue(blocks(GridCensus.gather(player, grid).rows()).contains(CHEST),
-                            "the chest on the held rock is not listed to the player on it");
-                    String said = debugGrid(player).get(0);
-                    helper.assertTrue(said.contains("a loose rock it holds"), "debug grid does not say the grid is the ship holding the rock: " + said);
-                    helper.assertTrue(rig.tug().release() == AsteroidTugBlockEntity.Status.RELEASED, "the tug did not let go: " + rig.tug().status());
-                    Grids.GridRef after = Grids.of(player);
-                    helper.assertTrue(after == null, "a rock no ship holds gives the player on it a grid: " + (after == null ? "none" : after.ship()));
-                    String none = debugGrid(player).get(0);
-                    helper.assertTrue(none.contains("no ship holds now"), "debug grid does not say no ship holds the rock: " + none);
-                });
-            } finally {
-                TestPlayers.remove(player);
-            }
+            players.add(player);
+            AsteroidTugGameTests.Rig rig = towed.rig();
+            withSable(player, towed.rock(), () -> {
+                helper.assertTrue(Aboard.shipOf(player) == towed.rock(), "flight's rule does not put the player on the rock");
+                Grids.GridRef grid = Grids.of(player);
+                helper.assertTrue(grid != null && grid.ship() == rig.ship(),
+                        "the ship whose tug holds the rock the player is on is not its grid: " + (grid == null ? "none" : grid.ship()));
+                helper.assertTrue(blocks(GridCensus.gather(player, grid).rows()).contains(CHEST),
+                        "the chest on the held rock is not listed to the player on it");
+                String said = debugGrid(player).get(0);
+                helper.assertTrue(said.contains("a loose rock it holds"), "debug grid does not say the grid is the ship holding the rock: " + said);
+                helper.assertTrue(rig.tug().release() == AsteroidTugBlockEntity.Status.RELEASED, "the tug did not let go: " + rig.tug().status());
+                Grids.GridRef after = Grids.of(player);
+                helper.assertTrue(after == null, "a rock no ship holds gives the player on it a grid: " + (after == null ? "none" : after.ship()));
+                String none = debugGrid(player).get(0);
+                helper.assertTrue(none.contains("no ship holds now"), "debug grid does not say no ship holds the rock: " + none);
+            });
         });
     }
 
     /**
-     * A player on a rock another ship's Mag Clamp holds has the clamp's ship as its grid, not the ship whose tug let the rock go; held by
-     * both again (the tug grabs it back), the grid is the holder whose bounds lie nearest the player.
+     * A player held in the frame of a rock another ship's Mag Clamp holds has the clamp's ship as its grid, not the ship whose tug let the
+     * rock go; held by both again (the tug grabs it back), the grid is the holder whose bounds lie nearest the player.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPlayerOnARockTwoShipsHoldHasTheNearestHoldersGrid(GameTestHelper helper) {
         BlockPos pos = new BlockPos(769_000, 230, 3_000);
-        aTugsRock(helper, pos, (space, rig, rock, chest, made) -> {
-            helper.assertTrue(rig.tug().release() == AsteroidTugBlockEntity.Status.RELEASED, "the tug did not let go: " + rig.tug().status());
-            ServerSubLevel other = clampsTheRock(helper, space, pos, rock, made);
+        ServerSubLevel[] other = new ServerSubLevel[1];
+        aTugsRockLater(helper, pos, (space, towed, made) -> {
+            helper.assertTrue(towed.rig().tug().release() == AsteroidTugBlockEntity.Status.RELEASED, "the tug did not let go: " + towed.rig().tug().status());
+            other[0] = clampsTheRock(helper, space, pos, towed.rock(), made);
+        }, (space, towed, made, players) -> {
+            AsteroidTugGameTests.Rig rig = towed.rig();
             ServerPlayer player = onTheRock(helper, pos, 2.5);
-            try {
-                withSable(player, rock, () -> {
-                    Grids.GridRef clamped = Grids.of(player);
-                    helper.assertTrue(clamped != null && clamped.ship() == other,
-                            "the ship whose clamp holds the rock is not the grid of the player on it: " + (clamped == null ? "none" : clamped.ship()));
-                    helper.assertTrue(rig.tug().grab() == AsteroidTugBlockEntity.Status.HOLDING && rig.tug().jointHolds(),
-                            "the tug did not take the clamped rock again: " + rig.tug().status());
-                    Grids.GridRef byTug = Grids.of(player);
-                    helper.assertTrue(byTug != null && byTug.ship() == rig.ship(),
-                            "the tug's ship, nearer the player, is not its grid: " + (byTug == null ? "none" : byTug.ship()));
-                    player.setPos(pos.getX() + 4.5, pos.getY() + 2.0, pos.getZ() + 0.5);
-                    Grids.GridRef byClamp = Grids.of(player);
-                    helper.assertTrue(byClamp != null && byClamp.ship() == other,
-                            "the clamp's ship, nearer the player, is not its grid: " + (byClamp == null ? "none" : byClamp.ship()));
-                });
-            } finally {
-                TestPlayers.remove(player);
-            }
+            players.add(player);
+            Holds.hold(player, towed.rock(), Direction.UP, HeldDecks.PULL);
+            withSable(player, null, () -> {
+                helper.assertTrue(Aboard.shipOf(player) == towed.rock(), "the player held in the rock's frame is not on it by flight's rule");
+                Grids.GridRef clamped = Grids.of(player);
+                helper.assertTrue(clamped != null && clamped.ship() == other[0],
+                        "the ship whose clamp holds the rock is not the grid of the player on it: " + (clamped == null ? "none" : clamped.ship()));
+                helper.assertTrue(rig.tug().grab() == AsteroidTugBlockEntity.Status.HOLDING && rig.tug().jointHolds(),
+                        "the tug did not take the clamped rock again: " + rig.tug().status());
+                Grids.GridRef byTug = Grids.of(player);
+                helper.assertTrue(byTug != null && byTug.ship() == rig.ship(),
+                        "the tug's ship, nearer the player, is not its grid: " + (byTug == null ? "none" : byTug.ship()));
+                player.setPos(pos.getX() + 4.5, pos.getY() + 2.0, pos.getZ() + 0.5);
+                Grids.GridRef byClamp = Grids.of(player);
+                helper.assertTrue(byClamp != null && byClamp.ship() == other[0],
+                        "the clamp's ship, nearer the player, is not its grid: " + (byClamp == null ? "none" : byClamp.ship()));
+            });
         });
     }
 
