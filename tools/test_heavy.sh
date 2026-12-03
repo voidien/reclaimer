@@ -115,8 +115,8 @@ check "and runs nothing" "" "$(cat "$tmp/dash-out")"
 check "and none of them makes a ticket or the lock file" "" "$(ls -A "$tmp/fresh")"
 
 # With one job holding the lock and two waiting, it names the holder and lists the two in the order they asked, at once, while the
-# lock is still held, and adds no ticket.
-hold 5
+# lock is still held, and adds no ticket. (Seven seconds: the guesses below need it held for a second and more.)
+hold 7
 holder=$!
 : > "$tmp/order"
 bash "$heavy" bash -c "echo waiter-one >> '$tmp/order'" 2>"$tmp/wait-one" &
@@ -148,13 +148,19 @@ printf '%s\n' "$((now - 9000))	$((now - 9000))	$((now - 8900))	0	/x	bash -c touc
 printf '%s\n' "$((now - 5000))	$((now - 5000))	$((now - 4940))	0	/x	bash -c echo one" \
     "$((now - 4000))	$((now - 4000))	$((now - 3940))	0	/y	bash -c echo two" > "$tmp/past-echo.log"
 cat "$tmp/past-echo.log" >> "$tmp/past.log"
+sleep 1.2
 out=$(VR_HEAVY_JOBLOG=$tmp/past.log bash "$heavy" --queue 2>&1)
+# The holder has held the lock for the seconds its line says (a second at least, so the time held is seen taken off), so it ends
+# 100 s less those from now.
+held=$(sed -nE 's/^lock: .* for ([0-9]+)s, in .*/\1/p' <<< "$out")
+held=${held:-0}
+check "the holder has held the lock a second or more" yes "$([ "$held" -ge 1 ] && [ "$held" -le 6 ] && echo yes || echo "no, $held")"
 check "it guesses when the holder ends, from its kind's median less the time it has held the lock" 1 \
-    "$(grep -cE "^        guess: ends about [0-9]{2}:[0-9]{2} \(in 1m[0-9]{2}s\), runs about 1m40s \(guess from 3 runs of 'touch'\)$" <<< "$out")"
+    "$(grep -cE "^        guess: ends about [0-9]{2}:[0-9]{2} \(in 1m$(printf %02d $((40 - held)))s\), runs about 1m40s \(guess from 3 runs of 'touch'\)$" <<< "$out")"
 check "and when the first waiting job starts, and how long it runs" 1 \
-    "$(grep -cE "^      guess: starts about [0-9]{2}:[0-9]{2} \(in 1m[0-9]{2}s\), runs about 1m00s \(guess from 2 runs of 'echo'\)$" <<< "$out")"
+    "$(grep -cE "^      guess: starts about [0-9]{2}:[0-9]{2} \(in 1m$(printf %02d $((40 - held)))s\), runs about 1m00s \(guess from 2 runs of 'echo'\)$" <<< "$out")"
 check "and the second one a run after it" 1 \
-    "$(grep -cE "^      guess: starts about [0-9]{2}:[0-9]{2} \(in 2m[0-9]{2}s\), runs about 1m00s" <<< "$out")"
+    "$(grep -cE "^      guess: starts about [0-9]{2}:[0-9]{2} \(in 2m$(printf %02d $((40 - held)))s\), runs about 1m00s" <<< "$out")"
 check "each guess line comes under its job's line" "lock guess 1 guess 2 guess" \
     "$(grep -oE '^(lock|        guess|      guess|  [0-9]\.)' <<< "$out" | tr -d ' .' | paste -sd' ')"
 # With no past runs of the holder's kind, it says so, and a start behind it is only the earliest it can be.
