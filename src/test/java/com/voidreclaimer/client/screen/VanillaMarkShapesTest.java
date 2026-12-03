@@ -1,0 +1,131 @@
+package com.voidreclaimer.client.screen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.client.screen.VanillaKitLayout.Rect;
+import com.voidreclaimer.client.screen.VanillaKitLayout.SlotSpot;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** Kit 3's marks on vanilla's screens ({@link VanillaMarkShapes}), first the crafting table's. */
+class VanillaMarkShapesTest {
+    /** {@code CraftingScreen}'s image. */
+    private static final Rect CRAFTING_IMAGE = new Rect(0, 0, 176, 166);
+    /** JEI's "Show all recipes" area on the crafting table's screen, in the image (JEI 19's vanilla plugin: 88, 32, 28 x 23). */
+    private static final Rect JEI_CRAFTING_AREA = new Rect(88, 32, 28, 23);
+    /** {@code CraftingMenu}'s result slot item, as vanilla places it. */
+    private static final int RESULT_X = 124;
+    private static final int RESULT_Y = 35;
+    /** What the recipe book tints for a ghost result: 4 px round the result's item ({@code GhostRecipe.render}: x - 4 to x + 20). */
+    private static final Rect GHOST_RESULT = new Rect(RESULT_X - 4, RESULT_Y - 4, 24, 24);
+
+    /** {@code CraftingMenu}'s slots as vanilla places them: the result, the 3 x 3 grid at 30 + col x 18, 17 + row x 18, the player's 36. */
+    private static List<SlotSpot> craftingSlots() {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(RESULT_X, RESULT_Y, true, false, false, true));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) {
+                slots.add(new SlotSpot(30 + col * 18, 17 + row * 18, true, false, false, true));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, true));
+        }
+        return slots;
+    }
+
+    private static List<Rect> craftingWells() {
+        return VanillaKitLayout.wells(craftingSlots(), CRAFTING_IMAGE.width(), CRAFTING_IMAGE.height());
+    }
+
+    /** Every pixel a list of rectangles fills, as x * 1000 + y. */
+    private static Set<Integer> pixels(List<Rect> rects) {
+        Set<Integer> pixels = new HashSet<>();
+        for (Rect rect : rects) {
+            for (int x = rect.x(); x < rect.x() + rect.width(); x++) {
+                for (int y = rect.y(); y < rect.y() + rect.height(); y++) {
+                    assertTrue(pixels.add(x * 1000 + y), "the mark's rectangles overlap at " + x + ", " + y + ": a fill with alpha would draw darker there");
+                }
+            }
+        }
+        return pixels;
+    }
+
+    @Test
+    void everyCraftingMarkLiesInsideTheImage() {
+        Rect well = VanillaMarkShapes.resultWell(RESULT_X, RESULT_Y);
+        assertTrue(VanillaMarkShapes.within(well, CRAFTING_IMAGE), "the result well should lie inside the crafting table's 176 x 166 image");
+        for (Rect part : VanillaMarkShapes.arrowRight(VanillaMarkShapes.CRAFTING_ARROW)) {
+            assertTrue(VanillaMarkShapes.within(part, CRAFTING_IMAGE), "the arrow's " + part + " should lie inside the image");
+        }
+    }
+
+    @Test
+    void theCraftingArrowStaysInsideJeisShowRecipesArea() {
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.CRAFTING_ARROW, JEI_CRAFTING_AREA),
+                "the arrow should lie inside JEI's crafting click area (88, 32, 28 x 23), so a hover over it still says \"Show all recipes\"");
+        for (Rect part : VanillaMarkShapes.arrowRight(VanillaMarkShapes.CRAFTING_ARROW)) {
+            assertTrue(VanillaMarkShapes.within(part, VanillaMarkShapes.CRAFTING_ARROW), "every part of the arrow should keep to its box: " + part);
+        }
+    }
+
+    @Test
+    void theResultWellHoldsTheGhostResultExactly() {
+        Rect well = VanillaMarkShapes.resultWell(RESULT_X, RESULT_Y);
+        assertEquals(new Rect(119, 30, 26, 26), well, "a 26 px result well 5 px out from the result's item");
+        assertEquals(GHOST_RESULT, VanillaMarkShapes.inside(well), "the well's dark inside should be the 24 px the ghost result tints, so the tint fills it");
+    }
+
+    @Test
+    void theResultWellsRingAndEdgeMeetTheSlotsOwnWellWithNoGapOrOverlap() {
+        Rect well = VanillaMarkShapes.resultWell(RESULT_X, RESULT_Y);
+        Set<Integer> ring = pixels(VanillaMarkShapes.ring(well));
+        Set<Integer> edge = pixels(VanillaMarkShapes.edge(well));
+        Set<Integer> item = pixels(List.of(new Rect(RESULT_X, RESULT_Y, VanillaMarkShapes.ITEM, VanillaMarkShapes.ITEM)));
+        Set<Integer> whole = pixels(List.of(well));
+        Set<Integer> covered = new HashSet<>(ring);
+        assertTrue(java.util.Collections.disjoint(ring, edge), "the ring and the edge should not overlap");
+        assertTrue(java.util.Collections.disjoint(ring, item), "the ring should leave the 16 px middle to the slot's own dark well");
+        assertTrue(java.util.Collections.disjoint(edge, item), "the edge should not reach the slot's middle");
+        covered.addAll(edge);
+        covered.addAll(item);
+        assertEquals(whole, covered, "the ring, the edge and the slot's own dark middle should fill the 26 px well with no gap");
+    }
+
+    @Test
+    void noCraftingMarkOverlapsASlotsWell() {
+        List<Rect> wells = craftingWells();
+        assertEquals(46, wells.size(), "the crafting table shows 46 wells: the result, the grid's 9 and the player's 36");
+        assertTrue(VanillaMarkShapes.clear(VanillaMarkShapes.CRAFTING_ARROW, wells), "the arrow should overlap no slot's well");
+        Rect resultsOwn = new Rect(RESULT_X - 1, RESULT_Y - 1, VanillaKitLayout.WELL, VanillaKitLayout.WELL);
+        Rect resultWell = VanillaMarkShapes.resultWell(RESULT_X, RESULT_Y);
+        for (Rect well : wells) {
+            if (!well.equals(resultsOwn)) {
+                assertFalse(VanillaMarkShapes.overlaps(resultWell, well), "the result well should overlap no other slot's well, but meets " + well);
+            }
+        }
+        assertFalse(VanillaMarkShapes.clear(VanillaMarkShapes.CRAFTING_ARROW, List.of(new Rect(100, 40, 18, 18))),
+                "a mod's slot where the arrow stands should keep the arrow from drawing");
+    }
+
+    @Test
+    void theArrowPointsRightWithItsTipOnTheMiddleRow() {
+        List<Rect> parts = VanillaMarkShapes.arrowRight(0, 0, 22, 15);
+        Set<Integer> filled = pixels(parts);
+        assertTrue(filled.contains(0 * 1000 + 7), "the shaft should start at the box's left on its middle row");
+        int tipX = parts.stream().mapToInt(part -> part.x() + part.width()).max().orElseThrow() - 1;
+        Rect tip = parts.get(parts.size() - 1);
+        assertEquals(new Rect(tipX, 7, 1, 1), tip, "the head should narrow to one pixel on the middle row at its right");
+        assertTrue(filled.contains(14 * 1000) && filled.contains(14 * 1000 + 14), "the head's back should span the box's whole height");
+    }
+}
