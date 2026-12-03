@@ -33,7 +33,11 @@ from src/test/java/com/voidreclaimer/ContextSizeTest.java, the one place they ar
 python3 tools/progress_fold.py --sizes writes nothing and prints, a line each, the two lists' sizes now and after the fold of the
 notes in docs/progress, and CLAUDE.md's and HANDOFF.md's, each with its cap ("PART: N now, M after the fold of K note(s); cap C
 (CONSTANT), L left" or "L OVER"); it exits 1 when the fold would refuse, 2 when the caps or a note can't be read, else 0. Sizes
-are counted as Java counts them, in UTF-16 units.
+are counted as Java counts them, in UTF-16 units. python3 tools/progress_fold.py --room prints the same in a line or two, for
+tools/stretch-status.sh: the characters left under each cap ContextSizeTest checks (CLAUDE.md, HANDOFF.md, the tightest area
+CLAUDE.md under src/ against AREA_MOST, and the two lists after the fold), each marked LOW under 3% left or OVER past its cap, and
+a second line only when one is (the owner, 2026-12-03, n1203s-i-cap-headroom: four capped texts were within 2.2% of their caps
+and nothing showed it until a verify failed). It exits 1 when a part is over its cap, 2 when it can't count, else 0.
 
 Every fold also moves the entries older than two weeks (by the date in each entry's heading; a "## Known issues" with none goes
 with the entry before it) word for word to docs/history/progress-FIRST-to-LAST.md, and adds a line naming the file under
@@ -78,6 +82,7 @@ slug. They only say it, and fold or pass the note all the same (n1118c-ki-fold-f
 """
 import datetime
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -839,14 +844,20 @@ CAPPED = (
 )
 
 
-def caps(root):
-    """{constant: characters} for each constant CAPPED names, read from root's ContextSizeTest.java. Raises ValueError naming the
-    file or the constant that isn't there, so a cap renamed in the test can't turn the fold's check off unseen."""
+def constants(root):
+    """{constant: value} for every `static final int` in root's ContextSizeTest.java, the caps among them. Raises ValueError when
+    the file isn't there."""
     path = pathlib.Path(root) / CAPS_FILE
     if not path.is_file():
         raise ValueError(f"{CAPS_FILE} is not there, and the caps are read from it")
-    found = {name: int(value.replace("_", ""))
-             for name, value in re.findall(r"static\s+final\s+int\s+(\w+)\s*=\s*([\d_]+)\s*;", path.read_text())}
+    return {name: int(value.replace("_", ""))
+            for name, value in re.findall(r"static\s+final\s+int\s+(\w+)\s*=\s*([\d_]+)\s*;", path.read_text())}
+
+
+def caps(root):
+    """{constant: characters} for each constant CAPPED names, read from root's ContextSizeTest.java. Raises ValueError naming the
+    file or the constant that isn't there, so a cap renamed in the test can't turn the fold's check off unseen."""
+    found = constants(root)
     missing = [name for _, name, _ in CAPPED if name not in found]
     if missing:
         raise ValueError(f"{CAPS_FILE} has no {', '.join(missing)}: the fold reads its caps from there (CAPPED in progress_fold.py)")
@@ -937,6 +948,72 @@ def say_sizes(root):
     return 1 if refusals else 0
 
 
+# --room (the owner, 2026-12-03, n1203s-i-cap-headroom): the room left under every cap ContextSizeTest checks, in a line for
+# tools/stretch-status.sh, so a text nearing its cap shows before a verify fails on it. A part with less than ROOM_LOW of its cap
+# left is marked LOW.
+AREA_CAP = "AREA_MOST"
+ROOM_LOW = 0.03
+AREA_PREFIX = "main/java/com/voidreclaimer/"
+
+
+def area_files(root):
+    """Each CLAUDE.md under root's src/, the files ContextSizeTest.everyAreasOwnClaudeMdStaysShort holds to AREA_MOST, in order."""
+    return sorted(pathlib.Path(folder) / "CLAUDE.md" for folder, _, names in os.walk(pathlib.Path(root) / "src") if "CLAUDE.md" in names)
+
+
+def room(root):
+    """([(label, characters left, cap, others)], the number of notes folded): CLAUDE.md and HANDOFF.md as they are, the area
+    CLAUDE.md with the least room (labelled "areas (its folder)", others the count of the other areas under ROOM_LOW of the cap
+    left; left out when there is none), and PROGRESS.md's two lists as the fold of the notes in docs/progress would leave them.
+    Left is below 0 for a part over its cap. Raises ValueError when the caps, a note or a list can't be read."""
+    files, texts = notes(root)
+    for f, text in zip(files, texts):
+        try:
+            sections(text)
+        except ValueError as e:
+            raise ValueError(f"{f.name}: {e}") from None
+    before = (pathlib.Path(root) / "PROGRESS.md").read_text()
+    found = sizes(root, before, planned(root, texts)[1])
+    parts = [(part, cap - after, cap, 0) for part, _, after, cap, _, remedy in found if remedy is None]
+    limit = constants(root).get(AREA_CAP)
+    if limit is None:
+        raise ValueError(f"{CAPS_FILE} has no {AREA_CAP}: --room reads the areas' cap from there")
+    src = pathlib.Path(root) / "src"
+    areas = [(limit - java_length(path.read_text()), path) for path in area_files(root)]
+    if areas:
+        left, path = min(areas, key=lambda area: area[0])
+        others = sum(1 for other, _ in areas if other < limit * ROOM_LOW) - (left < limit * ROOM_LOW)
+        parts.append((f"areas ({str(path.parent.relative_to(src)).removeprefix(AREA_PREFIX)})", left, limit, others))
+    for part, _, after, cap, constant, remedy in found:
+        if remedy is None:
+            continue
+        if after is None:
+            raise ValueError(f"PROGRESS.md has no \"{part}\" section")
+        parts.append(("ideas" if constant == "IDEAS_MOST" else "pending" if constant == "PENDING_MOST" else part, cap - after, cap, 0))
+    return parts, len(files)
+
+
+def say_room(root):
+    """--room: prints room()'s parts in a line, each part's characters left marked LOW (under ROOM_LOW of its cap) or OVER (past
+    it, by that many), the count of other areas marked too, and a second line saying what to do only when one is marked; 1 when a
+    part is over, 2 when it can't count."""
+    try:
+        parts, folded = room(root)
+    except ValueError as e:
+        print(f"can't be counted: {e} (python3 tools/progress_fold.py --sizes)")
+        return 2
+    words, marked = [], False
+    for label, left, cap, others in parts:
+        flag = " OVER" if left < 0 else " LOW" if left < cap * ROOM_LOW else ""
+        marked = marked or bool(flag)
+        words.append(f"{label} {abs(left)}{flag}" + (f", {others} more area{'s' if others > 1 else ''} LOW or OVER" if others else ""))
+    print(f"chars left: {', '.join(words)}; the lists after folding {folded} note(s)")
+    if marked:
+        print(f"LOW: under {ROOM_LOW:.0%} of its cap left; OVER fails ContextSizeTest at a verify. Make room (CLAUDE.md, \"Where"
+              " text goes\"; for a list, python3 tools/progress_fold.py --sizes)")
+    return 1 if any(left < 0 for _, left, _, _ in parts) else 0
+
+
 def notes(root):
     """(the notes the fold takes, in name order, and their texts)."""
     files = sorted(f for f in (pathlib.Path(root) / "docs" / "progress").glob("*.md") if f.name != "README.md")
@@ -969,7 +1046,8 @@ def check(paths):
 
 def main(argv=None, root=None, today=None):
     """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
-    NOTE... reads notes without folding (check()), --sizes prints the capped parts' sizes without folding (say_sizes()), --move-answered [ANSWERS_DIR] moves answered bullets without folding
+    NOTE... reads notes without folding (check()), --sizes prints the capped parts' sizes without folding (say_sizes()), --room prints the room left under every cap in a line (say_room()),
+    --move-answered [ANSWERS_DIR] moves answered bullets without folding
     (move_and_say()), and anything else is refused before a file is touched, as a fold run by mistake
     rewrites PROGRESS.md and deletes the notes."""
     args = sys.argv[1:] if argv is None else argv
@@ -1010,8 +1088,10 @@ def main(argv=None, root=None, today=None):
         return prune_and_say(root, answers(root, pathlib.Path(rest[0]) if rest else None), built, today)
     if args == ["--sizes"]:
         return say_sizes(root)
+    if args == ["--room"]:
+        return say_room(root)
     if args:
-        print(f"progress_fold.py takes no arguments but --check NOTE..., --sizes, --move-answered [ANSWERS_DIR], --prune-ideas "
+        print(f"progress_fold.py takes no arguments but --check NOTE..., --sizes, --room, --move-answered [ANSWERS_DIR], --prune-ideas "
               f"[ANSWERS_DIR] [--built FILE] or --archive-before YYYY-MM-DD (got {' '.join(args)}); "
               "-h prints how it works", file=sys.stderr)
         return 2

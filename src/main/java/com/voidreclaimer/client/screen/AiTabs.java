@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
  * tab already open closes.
  *
  * <p>The terminal's keys (the UI redo, rows n1202k-ui-terminal-key and n1202k-ui-prospector-key): K opens these screens on the tab they
- * were last closed on ({@link #last}, the Inventory until one closes this game) and closes them from any tab; the Body and Codex tabs have
- * keys of their own, unbound at first, each opening its tab from the game or another tab and closing it from its own ({@link #closes}).
+ * were last closed on ({@link #last}, the Inventory until one closes this game) and closes them from any tab; the Body, Codex and Control
+ * tabs have keys of their own, unbound at first, each opening its tab from the game or another tab and closing it from its own ({@link #closes}).
  */
 public final class AiTabs {
     public static final int INVENTORY = 0;

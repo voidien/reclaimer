@@ -1,0 +1,3 @@
+area: Remote control and helper drones (`link/`, `helper/`)
+
+A far-list row (far screens, and the Control Panel's writes from afar through `control/ControlReach`) for a world block that was broken and replaced by another of the same block id at the same place still passes every gate: the row names a place and a block id, not that block entity, so the player can open or write to the new one though they never listed it (anyone listed may write, `cp-who-writes`). A row aboard a ship is safe since the review fixes (it keeps its ship's id). Fix with the stable per-block-entity id the pins plan saves (`n1203g-cp2-*`), before the rename, setting and pin payloads land. (`control-reach-review-fixes`, 2026-12-03)
