@@ -42,4 +42,16 @@ class ObjectiveRowsTest {
         assertEquals(45, rows.top(1));
         assertEquals(ObjectiveRows.of(1, 2).hintLines(0), 2);
     }
+
+    /** The wide Journal's roomy box: the last of three keeps its hint under a two-line first, and every row still fits the left zone. */
+    @Test
+    void aRoomyBoxKeepsTheLastHint() {
+        ObjectiveRows rows = ObjectiveRows.of(3, 2, true);
+        assertEquals(2, rows.hintLines(0));
+        assertEquals(1, rows.hintLines(2), "the last keeps its hint line");
+        assertEquals(30, rows.bar(2));
+        JournalLayout wide = JournalLayout.twoZones();
+        org.junit.jupiter.api.Assertions.assertTrue(rows.bottom() <= wide.objectivesBottom() - wide.objectivesTop(),
+                "three objectives fit the wide Journal's left zone: " + rows.bottom());
+    }
 }

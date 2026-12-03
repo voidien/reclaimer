@@ -2,6 +2,7 @@ package com.voidreclaimer.client.input;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.screen.MilestoneToast;
+import com.voidreclaimer.client.screen.AiTabs;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.ToastWait;
 import com.voidreclaimer.api.milestone.Milestone;
@@ -71,6 +72,31 @@ public final class ClientReplicatorController {
             if (mc.screen == null) {
                 mc.setScreen(new ReplicatorScreen(start(mc)));
             }
+        }
+        // The terminal (n1202k-ui-terminal-key): K on the tab last closed on, the Body's and the Codex's keys on theirs.
+        while (ModKeyMappings.TERMINAL.consumeClick()) {
+            if (mc.screen == null) {
+                openTab(mc, AiTabs.last());
+            }
+        }
+        while (ModKeyMappings.BODY_TAB.consumeClick()) {
+            if (mc.screen == null) {
+                openTab(mc, AiTabs.BODY);
+            }
+        }
+        while (ModKeyMappings.CODEX_TAB.consumeClick()) {
+            if (mc.screen == null) {
+                openTab(mc, AiTabs.CODEX);
+            }
+        }
+    }
+
+    /** Opens the AI's screens on {@code tab}: the Inventory as its key does, the Replicator as R does, the Body or the Codex directly. */
+    private static void openTab(Minecraft mc, int tab) {
+        if (tab == AiTabs.INVENTORY) {
+            ClientInventoryController.open(mc);
+        } else {
+            mc.setScreen(new ReplicatorScreen(tab == AiTabs.REPLICATOR ? start(mc) : AiTabs.start(tab)));
         }
     }
 

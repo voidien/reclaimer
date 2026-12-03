@@ -12,10 +12,11 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The body's cluster at the bottom left (the UI redo, row n1202k-ui-hud-layout: SE's three clusters, the body bottom-left; docs/design/ui.md,
  * "Redo (2026-12)"), lowest first: the flight readout (dampener or warning, then speed, then the afterburner while it is warm), the
- * active tool module and the dust meter ({@link DustMeterLayer}, hidden alone by its own id {@code dust_meter}), on a dim plate
+ * active tool module, the dust meter ({@link DustMeterLayer}, hidden alone by its own id {@code dust_meter}) and the row of the body's
+ * toggles ({@link ToggleIcons}, hidden alone by {@code toggle_icons}; not while seated), on a dim plate
  * ({@link HudPlate}), from the screen's left edge towards the hotbar. The chat rises over it ({@link ChatClearance}), the action bar keeps
  * right of it ({@link ActionBarClearance}) and the marks keep off it ({@link HudKeepOut}); it grows up no higher than the pinned
- * objective's foot ({@link HudSlots#fitting}), leaving out its top pieces, the dust meter first, on a short screen. Hidden by its id {@code bottom_left}
+ * objective's foot ({@link HudSlots#fitting}), leaving out its top pieces, the toggles and then the dust meter, on a short screen. Hidden by its id {@code bottom_left}
  * ({@link HiddenLayers}).
  */
 public final class BodyClusterLayer {
@@ -37,12 +38,16 @@ public final class BodyClusterLayer {
         }
         int room = HudSlots.leftOfHotbarRoom(graphics.guiWidth());
         List<HudPiece> pieces = PIECES.get(player, room, () -> {
-            List<HudPiece> out = new ArrayList<>(7);
+            List<HudPiece> out = new ArrayList<>(8);
             FlightHudLayer.pieces(player, room, out);
             ModuleHudLayer.piece(player, room, out);
             HudPiece meter = HiddenLayers.hides(DustMeterLayer.ID) ? null : DustMeterLayer.piece(mc, player, room);
             if (meter != null) {
                 out.add(meter);
+            }
+            HudPiece toggles = HiddenLayers.hides(ToggleIcons.ID) ? null : ToggleIcons.piece(player);
+            if (toggles != null) {
+                out.add(toggles);
             }
             return out;
         });
@@ -56,7 +61,7 @@ public final class BodyClusterLayer {
         boolean onShip = piloting && com.voidreclaimer.client.input.ClientPilotController.readout().onShip();
         int bottom = HudSlots.bodyClusterBottom(graphics.guiHeight(), attitude, onShip);
         int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
-        // No higher than the pinned objective's foot, its plate and a pixel: on a short screen the top pieces, the dust meter first, wait.
+        // No higher than the pinned objective's foot, its plate and a pixel: on a short screen the top pieces (the toggles, the dust meter) wait.
         int kept = HudSlots.fitting(bottom, PinnedObjectiveLayer.bottom() + HudPlate.PAD + 1, heights);
         if (kept < pieces.size()) {
             pieces = pieces.subList(0, kept);

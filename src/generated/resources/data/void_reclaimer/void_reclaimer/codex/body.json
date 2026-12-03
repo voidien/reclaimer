@@ -3,6 +3,7 @@
   "category": "void_reclaimer:self",
   "icon": "void_reclaimer:drone_hull",
   "keys": [
+    "key.void_reclaimer.body_tab",
     "key.void_reclaimer.assembly"
   ],
   "order": 50
