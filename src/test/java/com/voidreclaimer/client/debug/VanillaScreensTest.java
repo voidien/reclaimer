@@ -27,7 +27,10 @@ class VanillaScreensTest {
      * in {@link #EXEMPT}.
      */
     private static final Map<String, List<String>> COVERS = Map.of(
-            "ContainerScreenKitMixin", List.of("vanilla_chest"));
+            "ContainerScreenKitMixin", List.of("vanilla_chest"),
+            "ShulkerBoxScreenKitMixin", List.of("vanilla_shulker"),
+            "DispenserScreenKitMixin", List.of("vanilla_dispenser"),
+            "HopperScreenKitMixin", List.of("vanilla_hopper"));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(

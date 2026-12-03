@@ -10,7 +10,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
-from progress_fold import add_to_approved, answer_kind, archive_old, entry_dates, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
+from progress_fold import CAPS_FILE, add_to_approved, answer_kind, caps, java_length, list_length, archive_old, entry_dates, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
 
 PROGRESS = """# Progress
 
@@ -39,6 +39,23 @@ APPROVED = """# Approved ideas
 - (i113, i150) **Two in one.**
 - (n4-later, Later; the owner, 2026-11-17) A switch.
 """
+
+
+CAPS = """class ContextSizeTest {
+    static final int ROOT_MOST = 27_000;
+    static final int HANDOFF_MOST = 8_000;
+    static final int AREA_MOST = 3_000;
+    static final int IDEAS_MOST = %s;
+    static final int PENDING_MOST = %s;
+}
+"""
+
+
+def write_caps(root, ideas="140_000", pending="45_000"):
+    """A scratch repository's ContextSizeTest.java, which the fold reads its caps from (n1203s-i-fold-refuses)."""
+    path = pathlib.Path(root) / CAPS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(CAPS % (ideas, pending))
 
 
 class Strike(unittest.TestCase):
@@ -327,6 +344,7 @@ class MainTest(unittest.TestCase):
         self.root = pathlib.Path(self.tmp.name)
         (self.root / "docs" / "progress").mkdir(parents=True)
         (self.root / "PROGRESS.md").write_text(PROGRESS)
+        write_caps(self.root)
         self.note = self.root / "docs" / "progress" / "a.md"
         self.note.write_text("## A: done\n- A.\n")
 
@@ -541,6 +559,7 @@ class MoveAnsweredMain(unittest.TestCase):
         (self.root / "docs" / "history").mkdir(parents=True)
         (self.root / "docs" / "history" / "running-decisions-answered.md").write_text(ARCHIVE)
         (self.root / "PROGRESS.md").write_text(PENDING_LIST)
+        write_caps(self.root)
         self.dump = self.root / "dump"
         self.dump.mkdir()
         for ident in ("n1128c-also", "n1128d-fourth"):
@@ -840,6 +859,7 @@ class ArchiveMain(unittest.TestCase):
         self.root = pathlib.Path(tmp.name)
         (self.root / "docs" / "progress").mkdir(parents=True)
         (self.root / "PROGRESS.md").write_text(DATED)
+        write_caps(self.root)
 
     def run_main(self, args, today):
         said = io.StringIO()
@@ -936,6 +956,123 @@ class VerifyReadsTheNotes(unittest.TestCase):
         said = self.verify("docs/progress/bad.md")
         self.assertIn("warn  notes: progress_fold: bad.md:", said)
         self.assertIn("tools/ship.sh will stop on the note named above", said)
+
+
+class Caps(unittest.TestCase):
+    """The fold works out its lists' sizes first and refuses one that would go over its cap (n1203s-i-fold-refuses)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "docs" / "history").mkdir(parents=True)
+        (self.root / "docs" / "history" / "running-decisions-answered.md").write_text(ARCHIVE)
+        (self.root / "PROGRESS.md").write_text(PROGRESS)
+        self.note = self.root / "docs" / "progress" / "a.md"
+        self.note.write_text("## A: done\n- A.\n\n## Ideas for the owner\n- A new idea.\n\n"
+                             "## Decisions pending (for the owner)\n- (n1203z-open) A new default, its row still open.\n")
+        # What the fold leaves the two lists at, measured as ContextSizeTest.section() cuts them.
+        self.ideas = len("## Ideas for the owner\nIntro.\n- Old idea.\n- A new idea.\n\n")
+        self.pending = len("## Decisions pending (for the owner)\n- Old decision.\n- (n1203z-open) A new default, its row still open.\n\n")
+
+    def run_main(self, args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = main(args, self.root, today="2026-12-03")
+        return status, out.getvalue(), err.getvalue()
+
+    def untouched(self):
+        self.assertTrue(self.note.exists())
+        self.assertEqual(PROGRESS, (self.root / "PROGRESS.md").read_text())
+        self.assertFalse((self.root / "docs" / "history" / "decisions-pending-answered.md").exists())
+
+    def test_a_fold_that_would_push_decisions_pending_over_its_cap_writes_nothing_and_says_what_to_run(self):
+        write_caps(self.root, pending=self.pending - 1)
+        status, _, said = self.run_main([])
+        self.assertEqual(1, status)
+        self.assertIn(f"\"Decisions pending (for the owner)\" at {self.pending} characters, 1 over its cap of {self.pending - 1} "
+                      "(PENDING_MOST in ContextSizeTest.java)", said)
+        self.assertIn("python3 tools/progress_fold.py --move-answered ANSWERS_DIR", said)
+        self.assertIn("Nothing was folded", said)
+        self.assertNotIn("Ideas for the owner", said)
+        self.untouched()
+
+    def test_a_fold_that_would_push_the_ideas_over_their_cap_says_prune(self):
+        write_caps(self.root, ideas=self.ideas - 1)
+        status, _, said = self.run_main([])
+        self.assertEqual(1, status)
+        self.assertIn(f"\"Ideas for the owner\" at {self.ideas} characters, 1 over its cap of {self.ideas - 1} (IDEAS_MOST", said)
+        self.assertIn("--prune-ideas ANSWERS_DIR", said)
+        self.untouched()
+
+    def test_a_fold_that_reaches_its_caps_exactly_folds(self):
+        write_caps(self.root, ideas=self.ideas, pending=self.pending)
+        status, _, _ = self.run_main([])
+        self.assertEqual(0, status)
+        self.assertFalse(self.note.exists())
+        self.assertIn("- (n1203z-open) A new default", (self.root / "PROGRESS.md").read_text())
+
+    def test_the_bullets_of_answered_rows_the_fold_moves_out_are_not_counted(self):
+        # The note's bullet names a row the archive answers, so the fold moves it straight on: the list ends as it began.
+        self.note.write_text("## A: done\n- A.\n\n## Decisions pending (for the owner)\n- (n1128a-done) Answered already, and long "
+                             + "words " * 40 + "\n")
+        write_caps(self.root, pending=len("## Decisions pending (for the owner)\n- Old decision.\n\n"))
+        status, _, said = self.run_main([])
+        self.assertEqual(0, status, said)
+        self.assertNotIn("n1128a-done", (self.root / "PROGRESS.md").read_text())
+
+    def test_sizes_prints_each_capped_part_now_and_after_and_writes_nothing(self):
+        (self.root / "CLAUDE.md").write_text("# Rules\n")
+        write_caps(self.root)
+        status, out, _ = self.run_main(["--sizes"])
+        self.assertEqual(0, status)
+        now = len("## Decisions pending (for the owner)\n- Old decision.\n\n")
+        self.assertIn(f"Decisions pending (for the owner): {now} now, {self.pending} after the fold of 1 note(s); cap 45000 "
+                      f"(PENDING_MOST), {45000 - self.pending} left\n", out)
+        self.assertIn(f"Ideas for the owner: {len('## Ideas for the owner' + chr(10) + 'Intro.' + chr(10) + '- Old idea.' + chr(10) * 2)}"
+                      f" now, {self.ideas} after the fold of 1 note(s); cap 140000 (IDEAS_MOST), {140000 - self.ideas} left\n", out)
+        self.assertIn("CLAUDE.md: 8; cap 27000 (ROOT_MOST), 26992 left; the fold does not touch it\n", out)
+        self.assertNotIn("HANDOFF.md", out)
+        self.untouched()
+
+    def test_sizes_says_over_and_exits_one_when_the_fold_would_refuse(self):
+        write_caps(self.root, pending=self.pending - 5)
+        status, out, said = self.run_main(["--sizes"])
+        self.assertEqual(1, status)
+        self.assertIn(f"cap {self.pending - 5} (PENDING_MOST), 5 OVER\n", out)
+        self.assertIn("--move-answered", said)
+        self.untouched()
+
+    def test_a_cap_missing_from_the_test_is_refused_by_the_fold_and_by_sizes(self):
+        path = self.root / CAPS_FILE
+        write_caps(self.root)
+        path.write_text(path.read_text().replace("PENDING_MOST", "PENDING_CAP"))
+        for args in ([], ["--sizes"]):
+            status, _, said = self.run_main(args)
+            self.assertEqual(2, status, args)
+            self.assertIn("has no PENDING_MOST", said)
+        path.unlink()
+        status, _, said = self.run_main([])
+        self.assertEqual(2, status)
+        self.assertIn("ContextSizeTest.java is not there", said)
+        self.untouched()
+
+    def test_the_caps_are_read_from_this_repository_s_context_size_test(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        java = (root / CAPS_FILE).read_text()
+        found = caps(root)
+        self.assertEqual({"IDEAS_MOST", "PENDING_MOST", "ROOT_MOST", "HANDOFF_MOST"}, set(found))
+        for name, value in found.items():
+            self.assertIn(f"static final int {name} = {value:_};", java)
+
+    def test_a_list_is_measured_as_context_size_test_cuts_it_in_utf_16_units(self):
+        # ContextSizeTest.sectionIsTheTextUnderItsHeadingToTheNext's own example.
+        text = "# P\n\n## Ideas for the owner\n- One.\n\n## Decisions pending (for the owner)\n- Two.\n"
+        self.assertEqual(len("## Ideas for the owner\n- One.\n\n"), list_length(text, "## Ideas for the owner"))
+        self.assertEqual(len("## Decisions pending (for the owner)\n- Two.\n"), list_length(text, "## Decisions pending (for the owner)"))
+        self.assertIsNone(list_length(text, "## Phases"))
+        self.assertEqual(4, java_length("a\U0001F680é"))
 
 
 if __name__ == "__main__":

@@ -98,11 +98,16 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.OreProspectorPayload.clientHandler = com.voidreclaimer.client.hud.OreProspectorLayer::onMarks;
         com.voidreclaimer.network.ShellListPayload.clientHandler = payload ->
                 Minecraft.getInstance().setScreen(new com.voidreclaimer.client.screen.ShellPickerScreen(payload));
-        // Only over the game or the list itself: an answer that comes late must not close a screen opened since.
+        // An open Control tab gets the rows; else only over the game or the list itself: an answer that comes late must not close a screen
+        // opened since, and one the Control tab asked for before it closed opens nothing (ControlLayout.answer).
         com.voidreclaimer.network.FarScreenListPayload.clientHandler = payload -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen == null || mc.screen instanceof com.voidreclaimer.client.screen.FarScreensScreen) {
-                mc.setScreen(new com.voidreclaimer.client.screen.FarScreensScreen(payload.rows()));
+            switch (com.voidreclaimer.client.screen.ControlLayout.answer(mc.screen instanceof com.voidreclaimer.client.screen.ControlScreen,
+                    com.voidreclaimer.client.screen.ControlScreen.owed(),
+                    mc.screen == null || mc.screen instanceof com.voidreclaimer.client.screen.FarScreensScreen)) {
+                case CONTROL -> ((com.voidreclaimer.client.screen.ControlScreen) mc.screen).rows(payload.rows());
+                case LIST -> mc.setScreen(new com.voidreclaimer.client.screen.FarScreensScreen(payload.rows()));
+                case DROPPED -> com.voidreclaimer.client.screen.ControlScreen.settle();
             }
         };
         // The jump list the same way: only over the game or the list itself.
