@@ -440,5 +440,91 @@ with tempfile.TemporaryDirectory() as root:
                      faulted=lambda run, changes, backup: (passed, 0)) == 1, 'a fault every test passed with is not caught'
     assert kept.read_text() == passed, "the run's whole output is kept"
 
+# --lane (n1201c-heavy-light-lane): a chain of unit and tool faults is light, one with a GameTest, restart or datagen fault is heavy,
+# each tool target's command is named for tools/light.sh to check, and a command line a run would refuse is refused here too.
+here = os.path.dirname(os.path.abspath(__file__))
+assert fault.lane(['unit *A', 'A.java', 'o', 'n']) == ('light', []), 'a unit fault is light'
+assert fault.lane(['--no-baseline', '--full', 'unit *A', 'A.java', 'o', 'n', '--', f'tool {sys.executable} tools/test_fault.py', 'B.py', 'o', 'n']) \
+    == ('light', [[sys.executable, 'tools/test_fault.py']]), 'unit and tool faults are light, and the tool command is named'
+for heavy in (['main aTest'], ['aero aTest'], ['restart main aTest'], ['datagen']):
+    assert fault.lane(['unit *A', 'A.java', 'o', 'n', '--', *heavy, 'B.java', 'o', 'n'])[0] == 'heavy', f'{heavy[0]} beside a unit fault is heavy'
+    assert fault.lane(['--warm', *heavy, 'B.java', 'o', 'n'])[0] == 'heavy', f'{heavy[0]} alone is heavy'
+for wrong in (['unit *A', 'A.java', 'o'], ['bogus x', 'A.java', 'o', 'n']):
+    try:
+        fault.lane(wrong)
+        raise AssertionError(f'--lane read {wrong} as a run would refuse it')
+    except SystemExit as stop:
+        assert stop.code == 2, stop.code
+said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), '--lane', 'unit *A', 'A.java', 'o', 'n', '--', 'main b', 'B.java', 'o', 'n'],
+                      capture_output=True, text=True)
+assert (said.returncode, said.stdout) == (0, 'heavy\n'), (said.returncode, said.stdout, said.stderr)
+said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), '--lane', f'tool {sys.executable} tools/test_light.sh', 'A.py', 'o', 'n'],
+                      capture_output=True, text=True)
+assert said.stdout == f'light\ntool {sys.executable} tools/test_light.sh\n', said.stdout
+
+said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), 'main b', 'B.java', 'o', 'n'], capture_output=True, text=True,
+                      env={**os.environ, 'VR_LIGHT_LANE': '1'})
+assert said.returncode == 2 and 'tools/heavy.sh' in said.stderr, ('a GameTest fault in the light lane is refused', said.returncode, said.stderr)
+
+# Under the light lane a unit fault runs on fastTest, which boots no game, and reads fastTest's results; one that runs no test there says
+# it may be off fastTest's list.
+assert fault.command(['unit', '*T'], light=True) == ['./gradlew', 'fastTest', '-q', '--rerun', '--tests', '*T'], 'a light unit fault runs on fastTest'
+assert fault.command(['unit', '*T'], light=False)[1] == 'test', 'a heavy unit fault runs the full test task'
+assert fault.command(['main', 'aTest'], light=True)[0] == 'tools/gametest.sh', 'the lane changes only a unit fault'
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    code = root / 'Code.java'
+    code.write_text('a = 1;\n')
+    seen = {}
+    real_results = fault.unit_results
+    try:
+        fault.LIGHT = True
+        fault.unit_results = lambda since, folder=None: (0, [])
+        assert fault.one(['unit', '*Off'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json',
+                         faulted=lambda run, changes, backup: seen.setdefault('run', run) and ('the last line\n', 1)) == 3, 'a light run of no test proves nothing'
+        assert seen['run'][1] == 'fastTest', seen
+        said = PRINTED.getvalue().splitlines()[-2:]
+        assert "off fastTest's list" in said[0] and said[1] == 'the last line', said
+        assert fault.baseline(['unit', '*Off'], run_it=lambda run, env=None: ('', 1)) == 3, 'a light baseline of no test proves nothing'
+        assert "off fastTest's list" in PRINTED.getvalue().splitlines()[-1], PRINTED.getvalue().splitlines()[-1]
+        assert fault.unit_folder().name == 'fastTest', 'a light unit fault reads fastTest\'s results'
+        # After a green baseline the test is on fastTest's list: a run of no test is a JVM that died, and its last lines are shown.
+        fault.BASELINE_RAN = True
+        start = len(PRINTED.getvalue())
+        assert fault.one(['unit', '*On'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json',
+                         faulted=lambda run, changes, backup: ('java.lang.StackOverflowError\nthe JVM died\n', 1)) == 3, 'a dead run proves nothing'
+        said = PRINTED.getvalue()[start:]
+        assert "off fastTest's list" not in said and 'died' in said and 'the JVM died' in said, said
+        # A unit fault the light lane did not catch says fastTest's excluded classes never ran; under the heavy lane it does not.
+        fault.unit_results = lambda since, folder=None: (2, [])
+        start = len(PRINTED.getvalue())
+        assert fault.one(['unit', '*Some*'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json',
+                         faulted=lambda run, changes, backup: ('', 0)) == 1, 'a light fault every test passed with is not caught'
+        assert 'tools/heavy.sh' in PRINTED.getvalue()[start:], PRINTED.getvalue()[start:]
+        fault.LIGHT = False
+        start = len(PRINTED.getvalue())
+        assert fault.one(['unit', '*Some*'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json',
+                         faulted=lambda run, changes, backup: ('', 0)) == 1, 'a heavy fault every test passed with is not caught'
+        assert 'light lane' not in PRINTED.getvalue()[start:], PRINTED.getvalue()[start:]
+    finally:
+        fault.LIGHT = False
+        fault.BASELINE_RAN = False
+        fault.unit_results = real_results
+
+# A unit filter that may match a class fastTest leaves out is heavy: in the light lane that part of the filter would never run.
+names = ['com.x.replicator.ReplicatorLogicTest', 'com.x.link.LinkStateTest']
+assert fault.off_fast('*Replicator*', names) == names[:1], 'a wildcard over an excluded class matches it'
+assert fault.off_fast('LinkStateTest', names) == names[1:], 'a simple name matches'
+assert fault.off_fast('com.x.link.LinkStateTest', names) == names[1:], 'a full name matches'
+assert fault.off_fast('*ReplicatorLogicTest.someMethod', names) == names[:1], 'a method of an excluded class matches'
+assert fault.off_fast('*FlightPhysicsTest', names) == [] and fault.off_fast('*replicator*Flight*', names) == [], 'other classes do not'
+assert fault.lane(['unit *Replicator*', 'A.java', 'o', 'n'], excluded=names)[0] == 'heavy', 'a filter matching an excluded class is heavy'
+assert fault.lane(['unit *Flight*', 'A.java', 'o', 'n', '--', 'unit *Replicator*', 'B.java', 'o', 'n'], excluded=names)[0] == 'heavy'
+assert fault.lane(['unit *Flight*', 'A.java', 'o', 'n'], excluded=names)[0] == 'light', 'a filter matching none is light'
+real = fault.fast_excluded()
+assert len(real) > 5 and all('.' in name for name in real), ('fastTest\'s exclude list is read from build.gradle, full names', real)
+assert fault.lane([f'unit *{real[0].rsplit(".", 1)[1]}', 'A.java', 'o', 'n'])[0] == 'heavy', 'the real exclude list is read'
+assert fault.unit_folder().name == 'test', 'a heavy unit fault reads the test task\'s results'
+
 sys.stdout, sys.stderr = REAL_OUT, REAL_ERR
 print('ok fault.py')

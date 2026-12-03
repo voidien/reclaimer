@@ -176,6 +176,12 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
 
     @Override
     protected void containerTick() {
+        long started = FrameCost.start();
+        containerTickTimed();
+        FrameCost.end(FrameCost.PROBE_SCREEN_TICK, started);
+    }
+
+    private void containerTickTimed() {
         super.containerTick();
         boolean typing = !blind();
         boxes.forEach(box -> box.visible = typing);
