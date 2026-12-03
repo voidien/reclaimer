@@ -20,12 +20,29 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Backup Core UI: rename the core, see its charges and sunlight progress, and charge it instantly with dust. It says why it can't charge
  * (docs/design/ui.md, "Why not"), and a typed name is kept: through a resize, and on closing, which renames the core as a sign keeps its text.
+ * On the machine standard (the UI redo, plan step 4, {@code ui-backup-core}): Kit 3's thin panel; the status strip under the title says
+ * its charges and whether sunlight reaches it, with the sunlight's progress to the next charge as its bar; the name in one pane, the
+ * charges and why not in another, the Charge and Done buttons under them.
  */
 public final class BackupCoreScreen extends Screen {
-    private static final int WIDTH = 220;
-    private static final int HEIGHT = 132;
-    /** The two lines under the sunlight bar: why the Charge button is grey, then why the bar is still. */
-    private static final int WHY_TOP = 78;
+    static final int WIDTH = 220;
+    static final int TITLE_Y = 5;
+    static final int STRIP_Y = 16;
+    static final int PANE_LEFT = 4;
+    static final int PANE_RIGHT = WIDTH - 4;
+    /** The name's pane: the box and the Rename button. */
+    static final int NAME_TOP = 30;
+    static final int NAME_BOX_Y = NAME_TOP + 5;
+    static final int RENAME_Y = NAME_TOP + 3;
+    static final int NAME_BOTTOM = RENAME_Y + 20 + 3;
+    /** The charges' pane: the charges, then why the Charge button is grey and why the sunlight is still. */
+    static final int CHARGES_TOP = NAME_BOTTOM + 3;
+    static final int CHARGES_Y = CHARGES_TOP + 4;
+    static final int WHY_TOP = CHARGES_Y + 12;
+    static final int CHARGES_BOTTOM = WHY_TOP + 10 + 9 + 3;
+    /** The Charge and Done buttons, under the panes. */
+    static final int BUTTONS_Y = CHARGES_BOTTOM + 4;
+    static final int HEIGHT = BUTTONS_Y + 20 + 4;
     /** The room a line under the bar has: the panel less ten pixels at each side. */
     static final int REASON_ROOM = WIDTH - 20;
     /** Sunlight gets its own colour, not energy's cyan (the owner's answer of 2026-11-07). */
@@ -94,18 +111,18 @@ public final class BackupCoreScreen extends Screen {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
         BackupCoreBlockEntity core = core();
-        nameBox = addRenderableWidget(new EditBox(font, left + 10, top + 22, WIDTH - 80, 16, Component.translatable("screen.void_reclaimer.core.name")));
+        nameBox = addRenderableWidget(new EditBox(font, left + 10, top + NAME_BOX_Y, WIDTH - 80, 16, Component.translatable("screen.void_reclaimer.core.name")));
         nameBox.setMaxLength(BackupCoreBlockEntity.MAX_NAME_LENGTH);
         nameBox.setValue(typed != null ? typed : core == null ? "" : core.name());
         nameBox.setResponder(value -> typed = value);
         addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.core.rename"), b -> rename())
-                .bounds(left + WIDTH - 66, top + 20, 56, 20).build(KitButton::new));
+                .bounds(left + WIDTH - 66, top + RENAME_Y, 56, 20).build(KitButton::new));
         chargeButton = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.core.charge",
                         Math.round(CoreCharging.CHARGE_COST.get(DustKinds.METALLIC)), Math.round(CoreCharging.CHARGE_COST.get(DustKinds.SILICATE))),
                 b -> PacketDistributor.sendToServer(CoreActionPayload.charge(pos)))
-                .bounds(left + 10, top + HEIGHT - 28, 130, 20).build(KitButton::new));
+                .bounds(left + 10, top + BUTTONS_Y, 130, 20).build(KitButton::new));
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(left + WIDTH - 70, top + HEIGHT - 28, 60, 20).build(KitButton::new));
+                .bounds(left + WIDTH - 70, top + BUTTONS_Y, 60, 20).build(KitButton::new));
     }
 
     private void rename() {
@@ -166,23 +183,23 @@ public final class BackupCoreScreen extends Screen {
         if (core == null) {
             return;
         }
-        graphics.drawString(font, title, left + 10, top + 8, Kit.ACCENT, false);
-        int y = top + 48;
+        graphics.drawString(font, title, left + 8, top + TITLE_Y, Kit.ACCENT, false);
+        var dark = CoreCharging.whyNoSun(core.charges(),
+                shownSkyLight != null ? shownSkyLight : com.voidreclaimer.machine.Sunlight.at(minecraft.level, pos));
+        // The strip: its charges and whether sunlight reaches it, the sunlight's way to the next charge as the bar (full when it is full).
+        int charges = core.charges();
+        int sun = charges >= CoreCharging.MAX_CHARGES ? SUN_STEPS : Mth.clamp(Math.round(core.sunFraction() * SUN_STEPS), 0, SUN_STEPS);
+        StatusStrip.draw(graphics, font, left + 6, top + STRIP_Y, left + WIDTH - 6, stripState(charges, CoreCharging.MAX_CHARGES, dark.isPresent()),
+                Component.translatable("screen.void_reclaimer.core.strip." + stripWord(charges, CoreCharging.MAX_CHARGES, dark.isPresent()), charges, CoreCharging.MAX_CHARGES),
+                sun, SUN_STEPS, SUNLIGHT);
+        int y = top + CHARGES_Y;
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.charges"), left + 10, y, Kit.TEXT, false);
         for (int i = 0; i < CoreCharging.MAX_CHARGES; i++) {
             int x = left + 70 + i * 14;
-            graphics.fill(x, y, x + 10, y + 8, i < core.charges() ? Kit.CYAN : Kit.OUTLINE);
+            graphics.fill(x, y, x + 10, y + 8, i < charges ? Kit.CYAN : Kit.OUTLINE);
             graphics.renderOutline(x, y, 10, 8, Kit.RIM);
         }
-        y += 16;
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.sunlight"), left + 10, y, Kit.DIM, false);
-        int barX = left + 70;
-        graphics.fill(barX, y + 2, barX + 100, y + 6, Kit.OUTLINE);
-        int filled = Mth.clamp(Math.round(core.sunFraction() * 100), 0, 100);
-        if (filled > 0) {
-            graphics.fill(barX, y + 2, barX + filled, y + 6, SUNLIGHT);
-        }
-        // The reasons, under the bar: why the Charge button is grey (dim when it is only full), then why the bar is still.
+        // The reasons, under the charges: why the Charge button is grey (dim when it is only full), then why the sunlight is still.
         y = top + WHY_TOP;
         var access = minecraft.level.registryAccess();
         var charge = CoreCharging.whyNoCharge(core.charges(), DustKinds.ordered(access, CoreCharging.CHARGE_COST.amounts().keySet()),
@@ -192,11 +209,22 @@ public final class BackupCoreScreen extends Screen {
             drawReason(graphics, charge.get(), y, core.charges() >= CoreCharging.MAX_CHARGES ? Kit.DIM : Kit.CAUTION, mouseX, mouseY);
             y += 10;
         }
-        var dark = CoreCharging.whyNoSun(core.charges(),
-                shownSkyLight != null ? shownSkyLight : com.voidreclaimer.machine.Sunlight.at(minecraft.level, pos));
         if (dark.isPresent()) {
             drawReason(graphics, dark.get(), y, Kit.CAUTION, mouseX, mouseY);
         }
+    }
+
+    /** The sunlight bar's steps: its share of the way to the next charge, in thousandths. */
+    private static final int SUN_STEPS = 1000;
+
+    /** The strip's mark: ✓ while full or sunlit, ▲ in the dark short of full, where it gains no charge (the reason line says why). */
+    static StatusStrip.State stripState(int charges, int max, boolean dark) {
+        return charges < max && dark ? StatusStrip.WARNING : StatusStrip.RUNNING;
+    }
+
+    /** The strip's word key, after {@code screen.void_reclaimer.core.strip.}: "full", "dark" or "charging". */
+    static String stripWord(int charges, int max, boolean dark) {
+        return charges >= max ? "full" : dark ? "dark" : "charging";
     }
 
     /** One line under the bar, cut to {@link #REASON_ROOM}, with the whole of it in a tooltip while the mouse is over a cut line. */
@@ -210,7 +238,9 @@ public final class BackupCoreScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        Kit.frame(graphics, left, top, WIDTH, HEIGHT, Kit.margin(WIDTH, HEIGHT, width, height));
+        Kit.panel(graphics, left, top, WIDTH, HEIGHT, Kit.thinMargin(WIDTH, HEIGHT, width, height));
+        Kit.pane(graphics, left + PANE_LEFT, top + NAME_TOP, left + PANE_RIGHT, top + NAME_BOTTOM);
+        Kit.pane(graphics, left + PANE_LEFT, top + CHARGES_TOP, left + PANE_RIGHT, top + CHARGES_BOTTOM);
     }
 
     @Override
