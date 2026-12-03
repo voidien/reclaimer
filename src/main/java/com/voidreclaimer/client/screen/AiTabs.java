@@ -56,9 +56,38 @@ public final class AiTabs {
         return keyTab == current;
     }
 
-    /** How the Replicator's screen starts for a tab it holds: the Body's, the Codex's (where it was left), else the recipes. */
-    public static ReplicatorScreen.Start start(int tab) {
-        return tab == BODY ? ReplicatorScreen.Start.BODY : tab == CODEX ? ReplicatorScreen.Start.CODEX : ReplicatorScreen.Start.RECIPES;
+    /**
+     * Where a tab leads: the body's inventory, or the Replicator's screen on one of the tabs it holds. Each caller opens the Inventory its own
+     * way (the Replicator's tab click asks the server for the body inventory, which turns a creative player away; the keys go through
+     * {@code ClientInventoryController}, vanilla's inventory in creative), so the route names the target and leaves the opening to them.
+     */
+    public enum Target {
+        INVENTORY(null), REPLICATOR(ReplicatorScreen.Start.RECIPES), BODY(ReplicatorScreen.Start.BODY), CODEX(ReplicatorScreen.Start.CODEX);
+
+        private final ReplicatorScreen.Start start;
+
+        Target(ReplicatorScreen.Start start) {
+            this.start = start;
+        }
+
+        /** How the Replicator's screen starts for this target: the recipes, the Body's tab or the Codex (where it was left). */
+        public ReplicatorScreen.Start start() {
+            if (start == null) {
+                throw new IllegalStateException("the Inventory is not a tab of the Replicator's screen");
+            }
+            return start;
+        }
+    }
+
+    /** The one routing of the tab bar and the tabs' keys: tab {@code tab}'s target. A number that is no tab throws rather than opening anything. */
+    public static Target route(int tab) {
+        return switch (tab) {
+            case INVENTORY -> Target.INVENTORY;
+            case REPLICATOR -> Target.REPLICATOR;
+            case BODY -> Target.BODY;
+            case CODEX -> Target.CODEX;
+            default -> throw new IllegalArgumentException("not a tab of the AI's screens: " + tab);
+        };
     }
 
     /**
