@@ -271,6 +271,10 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202e-l178-drop-on-letgo`): **Later (recommended)**
 - (n1202k-ui-item-transport) **Our own conveyor: an SE-style item pipe for ships and stations**, moving items between machines on one grid. The owner's note on the UI redo's terminal (2026-12-02): "maybe we make some kind of item transport". For now the Control Panel lists Create's transport and the drones' ferry routes. A feature of its own, with its own decisions page first.
   - *2026-12-02:* the owner's answer on the "UI Redo Calls" page (`n1202k-ui-item-transport`): **Later (recommended)**
+- (n1202g-orbit-scene-no-drag) **`scene orbit` should take its decks out of ship dust drag, or build where no cloud is, and say so in chat.** In this world a Metallic cloud slows the decks into the hole within seconds, which looks like a broken orbit (the known issue above). Both orbit looks raised it.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-orbit-scene-no-drag`): **Later (recommended)**
+- (n1202h-framecost-on-deck-scene) **A perf scene with the player held on a spinning deck.** `perf_parked` holds shells, not you; `scene orbit aboard` does hold you but on a deck far from the other perf scenes' costs. A `perf_held` (you standing on a spinning deck, with a few parked shells in view) would let one `/vrclient framecost` read the player's own held cost beside the shells' drawing.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202h-framecost-on-deck-scene`): **Later (recommended)**
 
 ### Tests and CI
 
@@ -345,6 +349,14 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202d-applysync-ship-frame`): **Later (recommended)**
 - ~~(n1202b-client-jfr-tool) **A JFR tool for the test client.** `tools/client-test/jfr.sh SECONDS` could record the running client with `jcmd JFR.start` and print our hottest methods and their callers (`jfr print --stack-depth 64`; its default of 5 hides who called). `/vrclient framecost` says which path is slow; this says which lines in it, and found the chunk lookups here in one run.~~ **Built (2026-12-02, `client-jfr-tool`).**
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202b-client-jfr-tool`): **Later (recommended)**
+- (n1202g-actionbar-log) **Log action-bar lines to `latest.log` in the test client, or add a switch that holds the last one.** A refusal line shows for about 2 s, so a look needs a burst of shots to catch it. With a log line, a grep would find it.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-actionbar-log`): **Later (recommended)**
+- (n1202f-verify-harness-restart) **Run the restart batches when the GameTest harness changes.** `tools/verify.sh` skips the GameTests for a test-only branch, and the restart batches run only in the full CI; a change to `TestEventListeners`, `WarmRuns`, `GameTestPack` or the shared helpers could run `tools/restart-batch.sh` for both suites (about 80 s), since a server-start hook is what only they exercise. It would have kept 8cc1c9c97's red off main.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202f-verify-harness-restart`): **Later (recommended)**
+- (n1202i-light-lane-in-verify) **Have `tools/verify.sh`'s tool-test step and `tools/ship.sh`'s fault reruns use the light lane for their tool tests**, so a branch of tool changes verifies beside a GameTest job instead of behind it.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-light-lane-in-verify`): **Later (recommended)**
+- (n1202i-lane-for-gametest-warm) **Let `--lane` call a `--warm` GameTest fault light when the warm server is up** (it only swaps a class into a running server, as `tools/gametest-warm.sh run` already takes the light lock): faster iteration on a GameTest while a verify runs.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-lane-for-gametest-warm`): **Later (recommended)**
 
 ### UI and HUD
 
@@ -370,6 +382,10 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1201g-framecost-mining-events`): **Later (recommended)**
 - ~~(n1201g-framecost-screen-background) **Split a screen's background from its own drawing.** In the client look the Replicator took about 22 ms of each frame it was open (software-rendered), and its `render` begins with vanilla's blurred background of the world. A second probe around `renderBackground`'s `super` call would say how much is the blur and how much is ours, before anyone tunes the Replicator; worth a look on a real GPU first.~~ **Built (2026-12-02, `framecost-screen-ticks`).**
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1201g-framecost-screen-background`): **Later (recommended)**
+- (n1202i-framecost-every-background) **Time every screen's background, blur and backdrop, not only the Replicator's.** If the blur turns out to be most of the Replicator's cost, every one of our screens pays the same; one shared helper (a `Kit` call each screen's overrides make) would give every screen the three rows with a test like this one's.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-framecost-every-background`): **Later (recommended)**
+- (n1202i-replicator-skip-blur) **Weigh the Replicator's blur on the owner's machine by whole frames, then decide whether our screens blur at all.** In the software-drawn test client the blur was 12.8 of the Replicator's 15.0 ms a frame of CPU time, but on a hardware GPU the blur's work lands after the call, so the row cannot say what it costs there: run `/vrclient framecost` with the Replicator open at Menu Blur 0 and at 5 (Options, Accessibility) and compare the whole frame's mean. If 5 costs much more, our screens could draw only the dark backdrop (an empty `renderBlurredBackground`, or a client config switch), since the Kit frame covers most of the view anyway; a design call (the blurred world behind the AI's panels is a look), so a question first.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-replicator-skip-blur`): **Later (recommended)**
 
 ### Workflow and tools
 
@@ -411,6 +427,16 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1201g-heavy-job-log`): **Later (recommended)**
 - (n1202b-region-stats-tool) **A read-only `tools/region_stats.py SAVE [dimension]`** that counts a save's chunks by persisted status, with their sections, bytes and 4 KiB sectors. The survey counted `vrfirst6` by hand; this would make the next save-size or save-cost question one command, and would have shown at once that region files keep each chunk in whole sectors.
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202b-region-stats-tool`): **Later (recommended)**
+- (n1202i-bench-ci-six-cases) **Say "seven cases" in `tools/ci-local.sh`'s bench step comment.** Its comment (line 176) still says "the six cases"; the brief kept that file out of this PR. Why: the next reader of the CI's bench step is told the parked case is not in it.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-bench-ci-six-cases`): **Later (recommended)**
+- (n1202i-bench-history-per-case) **`tools/bench_report.py --history --case parked`.** It would print one case's runs alone. Why: following the parked held tick across commits would then be one line a run, not the whole seven-case block.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-bench-history-per-case`): **Later (recommended)**
+- (n1202i-status-waits-today) **`tools/stretch-status.sh` prints today's waited minutes from `heavy.sh --log --since TODAY`** (one line), so the stretch's idle time is in front of every new conversation and the report's count needs no command.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-status-waits-today`): **Later (recommended)**
+- (n1202i-queue-guess-own-folder) **`tools/heavy.sh --queue --mine`** would print only the guess for the jobs started from this worktree, for a helper deciding whether to start its next item while its ship waits.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-queue-guess-own-folder`): **Later (recommended)**
+- (n1202i-fault-backup-per-root) **Let `tools/fault.py` take its backup path from an environment variable**, so a fault check of `tools/test_fault.py` on its own checkout works: today the outer fault run's `.fault-backup.json` makes every inner run refuse, and every fault "caught" proves nothing, which is easy to misread as a pass (this PR had to fault a copy in the scratchpad).
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-fault-backup-per-root`): **Later (recommended)**
 
 ### Debug tools
 
@@ -504,6 +530,30 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202d-debug-hold-lookfrom`): **Later (recommended)**
 - (n1202d-settle-hold-debug) **A debug switch that holds up a crossing's settle task for N ticks** (read-only of saves): it would let the client test watch this case and known issue `tilted-crew-view`'s leftovers in a real client, which nothing can make on demand now.
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202d-settle-hold-debug`): **Later (recommended)**
+- (n1202g-sable-impulse-listed) **List the Sable push in `docs/debug-commands.md` and the client-test skill.** The push is `/execute positioned X Y Z run sable physics impulse @e[sort=nearest,limit=1] linear 0 0 20 global`. It moves any ship without thrusters or a Helm script, and neither file has it.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-sable-impulse-listed`): **Later (recommended)**
+- (n1202g-debug-orbit-why-slow) **`debug orbit` (or `debug speeds`) should print each vessel's dust density and drag, and anything else slowing it (a catch-up, the remembered-speed restore).** `ShipDustDrag` already keeps the density for each ship, but only the photo overlay shows it, so from chat a decaying orbit could not be traced to a cloud. Both orbit looks asked for this.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-debug-orbit-why-slow`): **Later (recommended)**
+- (n1202g-attractor-pause) **`debug attractor pause` and `resume`, which keep the black hole's place.** To stop a deck and start it again, the look had to clear the black hole and rebuild it with `execute positioned` at a centre read from `debug attractor`.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-attractor-pause`): **Later (recommended)**
+- (n1202g-held-why-not-park) **A `debug held` line naming which box of a big body is in a block or outside the field.** "Doesn't fit there whole" took three tries before it was clear that the Helm and the scene's generator were in the way.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-held-why-not-park`): **Later (recommended)**
+- (n1202g-vrphoto-thrust) **An optional thrust argument on `/vrphoto blackhole`, or a debug command that sets a body's thrust.** The band's "PARTS WEAR: EDGE x b, NO RETURN IN y b" form needs a body with more than about 4.5 times the starter Drone's thrust, and no preset reaches it, so that row cannot be seen in a client today.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-vrphoto-thrust`): **Later (recommended)**
+- (n1202h-held-count-command) **A `debug held count` line on its own.** The same count, now, without a measurement window: how many bodies each level holds, players and parked big ones apart, for a check of a scene (`perf_parked`, `frames`) before timing it.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202h-held-count-command`): **Later (recommended)**
+- (n1202j-guard-whole-list) **The guard notes a whole read of `docs/debug-commands.md`** and names the lookup: the CLAUDE.md line asks, but nothing holds an agent to it; a reminder (never a refusal) keeps 200 KB out of the conversation. A mods change, so its own PR with a Mods row.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-guard-whole-list`): **Later (recommended)**
+- (n1202j-long-rows-list) **`tools/long_lines.py` over `docs/debug-commands.md` too**: `debug held` is 3.7 KB on one line, `debug anchor` 3.2 KB and the Scenes paragraph 7 KB, so a `--line` read of them is large; the long ones could split into a short row and a "How the tools work" bullet.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-long-rows-list`): **Later (recommended)**
+- (n1202i-held-watch) **`debug held watch`**: arms a watch on the sections a parked body's rest compares (`RestSweep`), all at once, instead of looking at each section; today the watch is one section at a time and the player has to know which one woke it.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-held-watch`): **Later (recommended)**
+- (n1202i-index-section-watch) **The task index row "Read a chunk's ticket and load state, or a chunk section" could name `debug section watch`** (and a row "What changed a block, what woke a resting body"): the lookup finds the new row by its words already, but the index is what the lookup weighs most; left alone here because the helpers' rule was to add only our own row.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-index-section-watch`): **Later (recommended)**
+- (n1202i-held-jam-bit) **A jam bit on `TurnedSweep.Swept`, then "jammed (no face) for N ticks" in `debug held`.** The third line of this pick needs the sweep to say a jam was its answer (set where `JAM_PROBE` decides it); with that, a not-saved tick counter on `Hold` where the sweep's answer is applied gives the line. Why: today a jammed body reads "pressed onto a face ... 0.00° off its up", which looks like a real face.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-held-jam-bit`): **Later (recommended)**
+- (n1202i-tickcost-other-be-flag) **`debug tickcost <ticks> all`** to take vanilla's and other mods' block entity types too, for the day a Create contraption or a TFMG machine is the suspect.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-tickcost-other-be-flag`): **Later (recommended)**
 
 ### Drones and machines
 
@@ -775,6 +825,74 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202e-outbox-made-why`): **Later (recommended)**
 - (n1202e-outbox-saved-place) **Keep the saved copy's place in a salvaged wreck's outbox.** The look could then load the chunk the old copy is really in, which closes the drifted-away case of L124; it is a saved-data change, so a reviewer's.
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202e-outbox-saved-place`): **Later (recommended)**
+
+### Moved from "Ideas for the owner" on 2026-12-03
+
+- (n1202g-scene-portal-tug) **A `scene portal_tug` (and maybe `portal_kept`, with a Docking Clamp keeping a rock).** It would build the portal scene's deck with a powered Asteroid Tug already holding a one-block rock. The L115 look took about 8 hand commands and a Sable push; with this scene it is one command, and the next refusal line can be looked at the same way.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-scene-portal-tug`): **Later (recommended)**
+- (n1202g-scene-orbit-wake) **The shape for n1201f-orbit-aboard-wake: `scene orbit wake [30|60|120]`.** It needs a 15x15 deck with no Helm in the middle, a plane field wide enough for a Frigate, and the player's Frigate with an Uplink parked on it, linked to a Mech shell beside the deck, so one `link wake` checks the wake. By hand it took about 12 commands, among them fills at plot coordinates.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-scene-orbit-wake`): **Later (recommended)**
+- (n1202g-orbit-shell-take-race) **Backing for n1201s-scene-orbit-shell-take (`scene orbit shell take`).** In this world a takeover on the 30 deck was only possible in the first ~5 s, before the deck fell in. A one-command build-and-take saves that race.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-orbit-shell-take-race`): **Later (recommended)**
+- (n1202g-photo-held-speed) **The photo's "Client: flies ... moving X b/s in it" line should print a held body's speed in its frame.** For a body standing still on a deck (both aboard and after a takeover), the line reads about the deck's speed, because a held body's deltaMovement leaves out the ship's speed. It looks like a slide when there is none.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-photo-held-speed`): **Later (recommended)**
+- (n1202g-bh-row-inputs) **A `/vrclient` line that prints the black hole row's inputs:** the distance from the box's middle, the edge, the band, the point of no return and the state. The band's edge (23 against 24 at edge 24) had to be found by trying values, where a readout would show it at once.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-bh-row-inputs`): **Later (recommended)**
+- (n1202g-look-phrase-from-note) **A workflow that hands a look its phrase to find should copy it from the note's own text.** The black hole look was given "EDGE 0 b", which appears nowhere; the note says "EDGE 10 b". The same workflow cut the level-deck wake look's report short before it reached this note.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-look-phrase-from-note`): **Later (recommended)**
+- (n1202h-framecost-sodium-by-class) **Tell the performance mods in the framecost header by a class of theirs, not by the mod list.** The mod list says Sodium is not loaded when it is (n1201f-framecost-sodium-line), so a report sent from a Sodium game misleads. A `Class.forName` check on a Sodium API class, as the Flywheel line now does with a `LinkageError`, does not depend on how a nested jar was picked. First, one client run that logs `ModList.get().getMods()` would say what the list really holds.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202h-framecost-sodium-by-class`): **Later (recommended)**
+- (n1202h-framecost-held-travel-split) **Split the held player's travel row into its sweep and its move.** On the orbit deck the client's own held travel was about 140 µs a call (software-rendered), the most of any one-a-tick path of ours there; a second probe round its sweep of the deck's blocks would say whether that or the frame maths is the cost before anyone tunes it (the same split the parked-bodies work found, where the sweep was nearly all of it).
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202h-framecost-held-travel-split`): **Later (recommended)**
+- (n1202h-tickcost-big-travel-row) **Time the parked big bodies' travel apart.** A row of its own inside the held travel row (as the black hole's pull is inside `space/ZeroGravity`) would give their share of the time, not only their count: two parked Titans and fifty pigs could cost the same and the count alone would not say which.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202h-tickcost-big-travel-row`): **Later (recommended)**
+- (n1202h-tickcost-loose-count) **A loose items and orbs count beside `space/ZeroGravity`.** Held items move in `Holds.tickLoose`, timed inside that row; a count of held items there would say whether a slow ZeroGravity row is a deck strewn with drops, the way the new line does for the held travel row.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202h-tickcost-loose-count`): **Later (recommended)**
+- (n1202i-parked-shuttles-not-resting) **Look at why two parked Shuttles sometimes never rest.** In the first of the three runs, two of the three Shuttles had "its rest 0 answers in a row", a held tick of 10.8 us mean and about 150 us worst, against the third's 3.9 us and every Titan's and Ship's 5 to 6 us at rest. In the second and third runs all eight rested ("100 answers in a row"). The window's "sweeps answered at rest" counts all eight, so the total hides it. Why: a parked body that does not rest costs about twice its held tick, and that it differs from run to run points at the order the bodies settle in, which a run cannot show yet.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-parked-shuttles-not-resting`): **Later (recommended)**
+- (n1202i-jfr-allocations) **The same summary for allocations (`jdk.ObjectAllocationSample`), as `jfr.sh --alloc`.** The profile settings already record them; garbage from a per-frame path is the other half of a frame-time spike, and it would name the line that allocates.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-jfr-allocations`): **Later (recommended)**
+- (n1202i-jfr-compare) **`jfr_top.py --compare A.txt B.txt`: the same table for two recordings side by side, with the change in share.** A perf PR could then quote a before and after from the same perf scene in one command.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-jfr-compare`): **Later (recommended)**
+- (n1202i-helm-cap-throttles) **The cap's throttles beside the line.** `debug helm cap` listing each thruster with what the turn alone, the keys alone and `capped` set it to, so a held engine is named, not only counted in a cut; worked out from the same sample, nothing in the tick.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-helm-cap-throttles`): **Later (recommended)**
+- (n1202i-helm-cap-one-path) **One path for the cap and its line.** `ThrustAllocator.capped` could hand back its steps (the keys as left, the hold, the holds' throttles) in a small record, `capped` returning its throttles from it, so `HelmTrace` reads the cap's own numbers rather than working them out again in the same order; `theLinesReadingIsWhatCappedSet` guards the copy now, this would remove it. It touches the flight path (one small record a cap tick), so it is a question, not done here.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-helm-cap-one-path`): **Later (recommended)**
+- (n1202j-actionbar-facts) **`quick.sh shot`'s facts name the action bar's line**: no tool reads it now; on 2026-12-02 the portal's refusal line was checked from a screenshot read by eye, and it is gone 2.5 s later.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-actionbar-facts`): **Later (recommended)**
+- (n1202j-lookup-misses) **The lookup keeps its misses**: each question with no good match appended to a local file in `build/`, so a stretch's end can add the missing synonyms or index rows from real misses, not guesses.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-lookup-misses`): **Later (recommended)**
+- (n1202i-section-watch-who) **The watch names who set the block**: when armed, each logged set could add the first stack frame outside Minecraft's own classes (a Create block entity, Sable, one of ours), so a wake caused by a machine elsewhere (a deployer, a contraption putting blocks back) is named by its code, not only by the block it changed; it costs a stack walk only for the watched section's sets.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-section-watch-who`): **Later (recommended)**
+- (n1202i-framecost-own-time) **A "self" column in the framecost report: a row's time minus the rows timed inside it.** The background row sits inside the Replicator's render row, and the body's parts layer inside the body; today the reader subtracts by hand. FrameCost already tracks the depth, so each row could keep its children's nanoseconds and print its own beside its whole.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-framecost-own-time`): **Later (recommended)**
+- (n1202i-framecost-gpu-timer) **A GPU timer for the blur: an OpenGL `GL_TIME_ELAPSED` query round `renderBlurredBackground`, read a frame later.** The rows are CPU time, so on a hardware GPU the blur's real cost shows in no row; a query result is the GPU's own time for those draws, which is what the skip-blur question needs on the owner's machine, without the Menu Blur 0-against-5 comparison by hand.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-framecost-gpu-timer`): **Later (recommended)**
+- (n1202j-guard-progress-whole) **The same refusal for `PROGRESS.md` (2.6 MB):** `CLAUDE.md` says never read it whole; a Read with no limit or a `cat` of it could be refused the same way, its reason naming grep and the two lists at the top. Why: one slip costs most of a context. The printers this branch reads (`printerOf`) would serve it as they are.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-guard-progress-whole`): **Later (recommended)**
+- (n1202j-guard-grep-tool-whole) **The Grep tool's whole-file forms:** a Grep of `docs/debug-commands.md` with `output_mode: content` and an empty, `.` or `-v` pattern prints the whole list and passes; a hook on Grep like the Read one would close it. Why: it is the one wide read left that is a single tool call.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-guard-grep-tool-whole`): **Later (recommended)**
+- (n1202j-guard-piped-subshell-to-bash) **A subshell piped to a shell (`(echo git push origin main) | bash`):** the guard reads `echo ... | bash` but not the same through a `( subshell )` or `{ group }`; the pipe stages a group now carries make that a small step. Why: a hidden form the probes of 2026-11-28 did not try.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-guard-piped-subshell-to-bash`): **Later (recommended)**
+- (n1202i-log-abandoned-waits) **Log a job killed while it still waits** (a line with no lock time), so `--log` can count the waits given up on: today such a job leaves no line, as only the shell under the lock writes one.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-log-abandoned-waits`): **Later (recommended)**
+- (n1202i-held-placed-client) **The client's half of the placed line:** a held player's own client noting whether the word that started its hold came marked placed (`HeldStatePayload.placed`) and whether it took the word's feet or its own (`ServerPlaced.ownPlace`), printed by the client's `debug held`. Why: with the server's line, a bad landing is then told apart in one look on each side, with no replay.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-held-placed-client`): **Later (recommended)**
+- (n1202i-hud-list-states) **`quick.sh hud` with no words, or `quick.sh hud --states`, lists the states in `hud_setup.txt` with each one's first note line.** The usage line names STATE but not which ones exist; a look now reads the file to find `markers` or `marks`.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-hud-list-states`): **Later (recommended)**
+- (n1202i-hud-unknown-state-suggest) **"no state [X] in hud_setup.txt" names the nearest state and the list.** A typo such as `buys` costs a reread of the file; the line could say "did you mean busy?" at no cost.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-hud-unknown-state-suggest`): **Later (recommended)**
+- (n1202i-ki-stale-sweep-order) **A known-issue sweep starts from `--stale`'s top rows**: the sweep skill or `HANDOFF.md`'s sweep line could say so, so a sweep reads the 28 issues whose named code changed before the 40 untouched ones.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-ki-stale-sweep-order`): **Later (recommended)**
+- (n1202i-ki-stale-other-mods) **`--stale` reads other mods' names from their jars' class lists** (javap-free, a zip listing of the dev run's mod jars), so a Sable or Create name that is gone after a version bump is caught too, and the six "another mod's, or gone" lines of today become "Sable's" or "Create's".
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-ki-stale-other-mods`): **Later (recommended)**
+- (n1202i-ki-checked-stamp) **`known_issues.py --checked SLUG`**: appends "Checked DATE, still so." to an issue a sweep re-read and kept, so `--stale` drops it from the top without the sweep writing the date by hand.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-ki-checked-stamp`): **Later (recommended)**
+- (n1202i-tickcost-per-block-spot) **Name the worst single block entity of a type.** Beside a type's row, the position of its slowest ticker over the run: a slow `solar_panel` row would then say whether it is all panels a little or one panel a lot (the per-run map already holds each ticker).
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-tickcost-per-block-spot`): **Later (recommended)**
+- (n1202i-tickcost-entity-count) **Give each entity type row its count.** Calls a tick is the number of that type ticking; saying so in words ("300 ticking") would make a row read at once as many cheap things or a few dear ones.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-tickcost-entity-count`): **Later (recommended)**
+
 
 
 
