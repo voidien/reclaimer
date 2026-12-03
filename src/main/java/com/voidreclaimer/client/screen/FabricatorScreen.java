@@ -44,9 +44,16 @@ import org.lwjgl.glfw.GLFW;
  */
 public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> implements Kit.Framed, com.voidreclaimer.client.debug.GuiDebug.Regions {
     private static final int WIDTH = 248;
-    private static final int HEIGHT = 224;
+    /** 236 tall: a 720p window at GUI scale 3 is 240 (the strip took 12 px, the panel grew from 224). */
+    static final int HEIGHT = 236;
+    /** The title row: the name, the view toggle and the search box (UI redo step 4, the machine standard). */
+    static final int TITLE_Y = 5;
+    static final int TOP_ROW_Y = 2;
+    static final int TOP_ROW_HEIGHT = 12;
+    /** The status strip under the title row: what the Fabricator is doing, the front job's progress as its bar. */
+    static final int STRIP_Y = 16;
     private static final int LIST_X = 8;
-    private static final int LIST_Y = 20;
+    static final int LIST_Y = 32;
     private static final int LIST_WIDTH = 168;
     private static final int ROW = 18;
     private static final int ROWS = 5;
@@ -56,18 +63,12 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int SWITCH_WIDTH = (LIST_WIDTH - 4) / 2;
     private static final int SCROLL_WIDTH = 4;
     private static final int QUEUE_X = FabricatorMenu.OUTPUT_X;
-    private static final int QUEUE_Y = 30;
+    static final int QUEUE_Y = 42;
     private static final int QUEUE_COLUMNS = 3;
     /** The most jobs the screen draws, whatever the config lets the queue hold: three rows of {@link #QUEUE_COLUMNS}. */
     public static final int QUEUE_CELLS = 3 * QUEUE_COLUMNS;
-    static final int STATUS_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
-    /** A line of the status text: the step {@code GuiGraphics.drawWordWrap} takes between its lines. */
-    static final int STATUS_LINE = 9;
-    /** The status's room before the powered line: two lines, which is where that line stood while the status was one or two lines. */
-    private static final int STATUS_ROOM = 2;
-    /** The most status lines drawn: three is what "Done, but the output is full" takes in the column at the default GUI scale, and the powered line and the Output label's row still fit under it. */
-    static final int STATUS_MOST_LINES = 3;
-    private static final int COLUMN_WIDTH = 3 * FabricatorMenu.STEP;
+    /** The powered line ("4x faster"), under the queue: the status that stood there went into the strip. */
+    static final int POWERED_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
     private static final int TOGGLE_X = 66;
     /** Wide enough for the longest label the toggle shows ("Patterns", 43 px) with a button's two pixels of margin a side: a wider label is clipped, and scrolls. */
     private static final int TOGGLE_WIDTH = 50;
@@ -212,7 +213,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     protected void init() {
         super.init();
         String typed = search == null ? "" : search.getValue();
-        search = new EditBox(font, leftPos + SEARCH_X, topPos + 4, SEARCH_WIDTH, 12, Component.translatable("screen.void_reclaimer.fabricator.search"));
+        search = new EditBox(font, leftPos + SEARCH_X, topPos + TOP_ROW_Y, SEARCH_WIDTH, TOP_ROW_HEIGHT, Component.translatable("screen.void_reclaimer.fabricator.search"));
         search.setHint(Component.translatable("screen.void_reclaimer.fabricator.search").withColor(Kit.DIM));
         search.setValue(typed);
         search.setResponder(text -> sort());
@@ -222,7 +223,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         for (int slot = 0; slot < ROWS; slot++) {
             rows.add(addRenderableWidget(new FabricatorRow(slot, leftPos + LIST_X, topPos + LIST_Y + slot * ROW)));
         }
-        toggle = addRenderableWidget(KitButton.of(Component.empty(), button -> cycleView(), leftPos + TOGGLE_X, topPos + 4, TOGGLE_WIDTH, 12));
+        toggle = addRenderableWidget(KitButton.of(Component.empty(), button -> cycleView(), leftPos + TOGGLE_X, topPos + TOP_ROW_Y, TOGGLE_WIDTH, TOP_ROW_HEIGHT));
         make = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.make"), button -> makePattern(),
                 leftPos + BUTTON_X, topPos + RESULT_Y - 18, BUTTON_WIDTH, 14));
         keepButton = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.keep"), button -> openKeepForGrid(),
@@ -690,7 +691,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.panel(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
         Kit.inset(graphics, leftPos + LIST_X - 1, topPos + LIST_Y - 1, leftPos + LIST_X + LIST_WIDTH + 1, topPos + LIST_Y + ROWS * ROW + 1);
         for (Slot slot : menu.slots) {
             Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
@@ -726,6 +727,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         renderQueue(graphics, mouseX, mouseY);
         renderTooltip(graphics, mouseX, mouseY);
+        if (stripCut && mouseX >= leftPos + 6 && mouseX < leftPos + WIDTH - 6 && mouseY >= topPos + STRIP_Y && mouseY < topPos + STRIP_Y + StatusStrip.HEIGHT) {
+            graphics.renderTooltip(font, stripWord, mouseX, mouseY);
+        }
     }
 
     /** {@code text} cut to {@code width}, with an ellipsis where it was cut (as the Replicator's lists do). */
@@ -1208,7 +1212,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         // On plates: where the screen is tight, the frame's circuit band reaches in under the labels.
-        Kit.label(graphics, font, title, LIST_X, 6, Kit.ACCENT);
+        Kit.label(graphics, font, title, LIST_X, TITLE_Y, Kit.ACCENT);
         Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.queue", frameJobs.size(), Config.FABRICATOR_QUEUE.get()), QUEUE_X, QUEUE_Y - 10, Kit.TEXT);
         // From afar the body's slots are not offered (FabricatorMenu), so neither is their label.
         if (menu.far() == null) {
@@ -1216,33 +1220,48 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.output"), FabricatorMenu.OUTPUT_X, inventoryLabelY, Kit.TEXT);
         List<FabricatorJob> jobs = frameJobs;
-        Component status;
-        int color;
         int kept = jobs.isEmpty() && menu.far() == null ? firstKeptOut(FabricatorBlockEntity.OUTPUT_SLOTS, slot -> menu.getSlot(slot).hasItem(),
                 slot -> com.voidreclaimer.body.PackFull.takes(minecraft.player.getInventory(), menu.getSlot(slot).getItem())) : -1;
-        if (kept >= 0) {
-            // Finished work the pack has no room for: "Idle" said nothing of it, and a shift-click did nothing (replay finding 66).
-            status = Component.translatable("screen.void_reclaimer.fabricator.pack_full");
-            color = Kit.CAUTION;
-        } else if (jobs.isEmpty()) {
-            status = Component.translatable("goggles.void_reclaimer.fabricator.idle");
-            color = Kit.DIM;
-        } else if (menu.value(FabricatorMenu.WAITING) != 0) {
-            status = Component.translatable("screen.void_reclaimer.fabricator.full");
-            color = Kit.CAUTION;
-        } else {
-            int total = Math.max(1, menu.value(FabricatorMenu.TOTAL));
-            status = Component.translatable("screen.void_reclaimer.fabricator.working", Math.round(100f * menu.value(FabricatorMenu.PROGRESS) / total));
-            color = Kit.CYAN;
-        }
-        List<FormattedCharSequence> statusLines = font.split(status, COLUMN_WIDTH + 4);
-        int shown = Math.min(statusLines.size(), STATUS_MOST_LINES);
-        for (int i = 0; i < shown; i++) {
-            graphics.drawString(font, statusLines.get(i), QUEUE_X, STATUS_Y + i * STATUS_LINE, color, false);
-        }
+        // Finished work the pack has no room for: "Idle" said nothing of it, and a shift-click did nothing (replay finding 66).
+        boolean packFull = kept >= 0;
+        boolean waiting = menu.value(FabricatorMenu.WAITING) != 0;
+        int total = jobs.isEmpty() ? 1 : Math.max(1, menu.value(FabricatorMenu.TOTAL));
+        int progress = jobs.isEmpty() ? 0 : Math.min(menu.value(FabricatorMenu.PROGRESS), total);
+        stripWord = Component.translatable(stripKey(packFull, jobs.isEmpty(), waiting));
+        stripCut = StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, stripState(packFull, jobs.isEmpty(), waiting), stripWord, progress, total,
+                waiting ? Kit.CAUTION : Kit.CYAN);
         if (menu.value(FabricatorMenu.POWERED) != 0) {
-            graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.powered", Config.FABRICATOR_FE_SPEED.get()), QUEUE_X, poweredY(shown), Kit.CYAN, false);
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.powered", Config.FABRICATOR_FE_SPEED.get()), QUEUE_X, POWERED_Y, Kit.CYAN, false);
         }
+    }
+
+    /** The strip's word, cut or whole, and whether it was cut: read whole under the mouse in another language's longer words. */
+    private Component stripWord = Component.empty();
+    private boolean stripCut;
+
+    /**
+     * The strip's mark: ▲ while finished work waits (the pack or the output full), a dim ■ while idle (nothing queued, nothing wrong), ✓ while
+     * working. Pure.
+     */
+    static StatusStrip.State stripState(boolean packFull, boolean idle, boolean waiting) {
+        if (packFull) {
+            return StatusStrip.WARNING;
+        }
+        if (idle) {
+            return StatusStrip.OFF;
+        }
+        return waiting ? StatusStrip.WARNING : StatusStrip.RUNNING;
+    }
+
+    /** The strip's word key, in the order {@link #stripState} reads them: the pack full first, then idle, the output full, working. Pure. */
+    static String stripKey(boolean packFull, boolean idle, boolean waiting) {
+        if (packFull) {
+            return "screen.void_reclaimer.fabricator.pack_full";
+        }
+        if (idle) {
+            return "goggles.void_reclaimer.fabricator.idle";
+        }
+        return waiting ? "screen.void_reclaimer.fabricator.full" : "screen.void_reclaimer.fabricator.strip.working";
     }
 
     /**
@@ -1256,15 +1275,6 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             }
         }
         return -1;
-    }
-
-    /**
-     * Where the powered line ("4x faster") is drawn, from the panel's top: under the status's last line, and never above the second, so a
-     * status of one or two lines leaves it where it always stood. It stood at a fixed two lines down, so the third line of "Done, but the
-     * output is full" was drawn over it (the first look, {@code /vrphoto screen fabricator full}, 2026-11-20).
-     */
-    static int poweredY(int statusLines) {
-        return STATUS_Y + Math.max(STATUS_ROOM, Math.min(statusLines, STATUS_MOST_LINES)) * STATUS_LINE + 4;
     }
 
     private static String formatSeconds(double seconds) {
