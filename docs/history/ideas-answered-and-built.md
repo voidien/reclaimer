@@ -6,6 +6,13 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-03: 1 idea(s)
+
+### Answered otherwise (Keep, Leave it and the like)
+
+- (n1202g-portal-refusal-stops) **A design question: should the Atmospheric Portal stop or push back a vessel it refuses?** Today a refused vessel (joined by a tug or clamp, too big, docked) drifts on through the lit pane and out the other side with its crew. A player who reads "turned back" sees the ship sail on through the portal.
+  - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202g-portal-refusal-stops`): **Keep: it drifts on, refused (recommended)**
+
 ## Moved 2026-12-02: 3 idea(s)
 
 ### Built
