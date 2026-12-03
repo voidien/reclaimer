@@ -54,7 +54,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         super.init();
         margin = Kit.margin(WIDTH, HEIGHT, width, height);
         // The one tab bar of the AI's screens (AiTabs), the Inventory lit.
-        tabBar = AiTabs.add(this::addRenderableWidget, font::width, leftPos, topPos, WIDTH, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(new ReplicatorScreen(AiTabs.route(index).start())));
+        tabBar = AiTabs.add(this::addRenderableWidget, font::width, leftPos, topPos, WIDTH, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(AiTabs.screen(AiTabs.route(index))));
         // An action, not a tab: at the foot of the slots' panel.
         breakDown = addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown(),
                 leftPos + 8, topPos + HEIGHT - 8 - 16, 9 * 18, 16));
@@ -233,14 +233,16 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             minecraft.setScreen(new ReplicatorScreen(ReplicatorScreen.Start.RECIPES));
             return true;
         }
-        // I and K close it; the Body and Codex tabs' keys open their tabs.
+        // I and K close it; the Body, Codex and Control tabs' keys open their tabs.
         if (ModKeyMappings.INVENTORY.matches(keyCode, scanCode) || ModKeyMappings.TERMINAL.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }
-        int tab = ModKeyMappings.BODY_TAB.matches(keyCode, scanCode) ? AiTabs.BODY : ModKeyMappings.CODEX_TAB.matches(keyCode, scanCode) ? AiTabs.CODEX : -1;
+        int tab = ModKeyMappings.BODY_TAB.matches(keyCode, scanCode) ? AiTabs.BODY
+                : ModKeyMappings.CODEX_TAB.matches(keyCode, scanCode) ? AiTabs.CODEX
+                : ModKeyMappings.CONTROL_TAB.matches(keyCode, scanCode) ? AiTabs.CONTROL : -1;
         if (tab >= 0 && !overItem) {
-            minecraft.setScreen(new ReplicatorScreen(AiTabs.route(tab).start()));
+            minecraft.setScreen(AiTabs.screen(AiTabs.route(tab)));
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);

@@ -1,5 +1,6 @@
 package com.voidreclaimer.control;
 
+import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.link.FarScreenPlaces;
 import com.voidreclaimer.ship.Ships;
@@ -7,12 +8,14 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * The Control Panel's reach check: the one gate list every write from afar (a rename, a setting, a pin) passes before it acts, so each
@@ -22,7 +25,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * ({@link FarScreenPlaces#checked}), and be reached by the network from the body ({@link FarMenus#reaches}), read once a write and last, after
  * every cheaper gate. No owner check: anyone the block is listed for, and in reach, may write to it, a LAN guest included (the owner's
  * answer {@code cp-who-writes}). A refusal names the gate it stopped at, so a test, a debug command or an addon maker can tell apart the
- * gates that say the same words to the player. Server thread only.
+ * gates that say the same words to the player. Server thread only, and refused loudly off it: a payload handled on the network thread
+ * would read no block entity there and be refused as "gone" with nothing to say why.
+ *
+ * <p>A grid row lets a write through only as the census's own kind ({@link GridRow#BLOCK}) naming the same block: an addon's row of its
+ * own kind from {@link com.voidreclaimer.api.event.GridGatherEvent} is shown, never written to through it, and a row up to a census old
+ * that named another block at the place (a chest swapped for a block the grid hides) lets nothing through (the review of control-reach,
+ * 2026-12-03).
  */
 public final class ControlReach {
     /** The gates a write from afar passes, in order: {@link Reached#stoppedAt} is an index into this list, its size when it was reached. */
@@ -112,6 +121,9 @@ public final class ControlReach {
      * gate of {@link #GATES}, in order. Loads nothing, and reads the network once, only when every other gate passed. Server thread only.
      */
     public static Reached check(ServerPlayer player, GlobalPos place, ResourceLocation block) {
+        if (!player.server.isSameThread()) {
+            throw new IllegalStateException("ControlReach.check off the server thread: a write from afar is checked on the server thread only");
+        }
         Place at = new Place(player, place, block);
         int gate = walk(at);
         if (gate < GATES.size()) {
@@ -128,6 +140,8 @@ public final class ControlReach {
         private final ResourceLocation block;
         @Nullable
         private ServerLevel level;
+        @Nullable
+        private LevelChunk chunk;
         @Nullable
         private BlockEntity found;
 
@@ -158,18 +172,27 @@ public final class ControlReach {
             return Ships.lingering(level, pos);
         }
 
-        /** {@code isLoaded} only asks the chunk map: a chunk that is not loaded stays so. */
+        /**
+         * {@code getChunkNow} gives a chunk only once it is fully loaded, and never loads or waits for one, as the grid census reads its
+         * cells ({@link GridCensus#worldCells}): {@code isLoaded} would also pass a chunk whose ticket is up but which is still loading, and
+         * the block reads after it would hold the server thread until it was done. The chunk is kept for the block gate's reads.
+         */
         @Override
         public boolean chunkLoaded() {
-            return level.isLoaded(pos);
-        }
-
-        @Override
-        public boolean same() {
-            if (!BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).equals(block)) {
+            if (level.isOutsideBuildHeight(pos)) {
                 return false;
             }
-            BlockEntity entity = level.getBlockEntity(pos);
+            chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+            return chunk != null;
+        }
+
+        /** Read from the chunk the chunk gate found, never through the level, which could wait for a chunk. */
+        @Override
+        public boolean same() {
+            if (!BuiltInRegistries.BLOCK.getKey(chunk.getBlockState(pos).getBlock()).equals(block)) {
+                return false;
+            }
+            BlockEntity entity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
             if (entity == null || entity.isRemoved()) {
                 return false;
             }
@@ -178,8 +201,10 @@ public final class ControlReach {
         }
 
         /**
-         * On the far screens list (cheap), else among the rows the player's grid lists them, after
-         * {@link com.voidreclaimer.api.event.GridGatherEvent}'s listeners and the cap.
+         * On the far screens list (cheap; {@link FarScreenPlaces#checked} drops a row whose block is gone or whose plot another ship took),
+         * else among the rows the player's grid lists them, after {@link com.voidreclaimer.api.event.GridGatherEvent}'s listeners and the
+         * cap: a {@link GridRow#BLOCK} row at the place naming this very block, so an addon's row of another kind, or a census row that
+         * named the block swapped out since, lets nothing through.
          */
         @Override
         public boolean listed() {
@@ -187,7 +212,11 @@ public final class ControlReach {
                 return true;
             }
             Grids.GridRef grid = Grids.of(player);
-            return grid != null && GridCensus.gather(player, grid).rows().stream().anyMatch(row -> row.place().equals(place));
+            return grid != null && GridCensus.gather(player, grid).rows().stream().anyMatch(this::names);
+        }
+
+        private boolean names(GridRow row) {
+            return row.kind().equals(GridRow.BLOCK) && row.place().equals(place) && row.block().equals(block);
         }
 
         @Override

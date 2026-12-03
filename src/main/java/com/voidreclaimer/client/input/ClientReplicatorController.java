@@ -73,7 +73,7 @@ public final class ClientReplicatorController {
                 mc.setScreen(new ReplicatorScreen(start(mc)));
             }
         }
-        // The terminal (n1202k-ui-terminal-key): K on the tab last closed on, the Body's and the Codex's keys on theirs.
+        // The terminal (n1202k-ui-terminal-key): K on the tab last closed on, the Body's, the Codex's and Control's keys on theirs.
         while (ModKeyMappings.TERMINAL.consumeClick()) {
             if (mc.screen == null) {
                 openTab(mc, AiTabs.last());
@@ -89,15 +89,20 @@ public final class ClientReplicatorController {
                 openTab(mc, AiTabs.CODEX);
             }
         }
+        while (ModKeyMappings.CONTROL_TAB.consumeClick()) {
+            if (mc.screen == null) {
+                openTab(mc, AiTabs.CONTROL);
+            }
+        }
     }
 
-    /** Opens the AI's screens on {@code tab}: the Inventory as its key does, the Replicator as R does, the Body or the Codex directly. */
+    /** Opens the AI's screens on {@code tab}: the Inventory as its key does, the Replicator as R does, the Body, the Codex or Control directly. */
     private static void openTab(Minecraft mc, int tab) {
         AiTabs.Target target = AiTabs.route(tab);
         switch (target) {
             case INVENTORY -> ClientInventoryController.open(mc);
             case REPLICATOR -> mc.setScreen(new ReplicatorScreen(start(mc)));
-            case BODY, CODEX -> mc.setScreen(new ReplicatorScreen(target.start()));
+            case BODY, CODEX, CONTROL -> mc.setScreen(AiTabs.screen(target));
         }
     }
 

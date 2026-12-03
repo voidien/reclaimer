@@ -105,8 +105,9 @@ public final class ClientFlightController {
     /**
      * Whether a bound key mapping whose modifier is Shift has its key down, such as the Ore Prospector's Shift+K: then Shift is that
      * binding's modifier, not thrust down ({@link ShiftThrust}). Any mod's mapping counts; {@code isDown} is false outside its context.
+     * The Helm asks it too, for heave-down ({@link ClientPilotController}).
      */
-    private static boolean shiftKeyBindingDown() {
+    static boolean shiftKeyBindingDown() {
         for (net.minecraft.client.KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
             if (mapping.getKeyModifier() == net.neoforged.neoforge.client.settings.KeyModifier.SHIFT && !mapping.isUnbound() && mapping.isDown()) {
                 return true;

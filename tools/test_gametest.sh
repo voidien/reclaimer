@@ -18,6 +18,8 @@ cat > "$tmp/gradlew" <<'G'
 #!/usr/bin/env bash
 root=$(dirname "$0")
 echo "$*" > "$root/args"
+# A test that looks at a run while its server is up has it last as many seconds as the file "hold" says.
+[ ! -e "$root/hold" ] || sleep "$(cat "$root/hold")"
 cat "$root/canned"
 G
 chmod +x "$tmp/gradlew" "$tmp/tools/"*.sh
@@ -44,7 +46,7 @@ J
     echo "    public static void bulk${i}BeforeRestart(GameTestHelper helper) {}"; echo "    public static void bulk${i}AfterRestart(GameTestHelper helper) {}"
   done; echo "}"; } > "$tmp/src/main/java/x/BulkGameTests.java"
 export VR_GAMETEST_SLOTS=1 VR_SLOT_LOCK_DIR=$tmp/locks
-unset VR_GAMETEST_SCRATCH VR_KEEP_WORLD VR_TICK_RATE VR_CHUNK_DELAY VR_CHUNK_SAVES VR_LANE VR_SHUFFLE VR_DEBUG_LOG
+unset VR_WAIT_DIR VR_GAMETEST_SCRATCH VR_KEEP_WORLD VR_TICK_RATE VR_CHUNK_DELAY VR_CHUNK_SAVES VR_LANE VR_SHUFFLE VR_DEBUG_LOG
 passed="[1] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)"
 run() { # canned-text [gametest.sh args...]   prints the status; the output is in $tmp/out
     printf '%s\n' "$1" > "$tmp/canned"; shift
@@ -112,6 +114,38 @@ has "names the pair when no test was left" "  tools/restart-test.sh main aPairTw
 # A green run says nothing of restart tests.
 check "a green filtered run" 0 "$(run "$passed" main "aPlainTest")"
 hasnt "a green run names no restart test" "restart-test.sh"
+
+# While a run waits for a GameTest slot, or for its checkout's suite lock, it leaves a file in $VR_WAIT_DIR, and takes it away once it
+# holds both, or when it is stopped while it waits: tools/ship.sh leaves those seconds out of verify's limit (n1203s-i-ship-verify-timeout).
+mkdir -p "$tmp/waits"
+printf '%s\n' "$passed" > "$tmp/canned"
+waits() { find "$tmp/waits" -type f | wc -l; }
+echo 3 > "$tmp/hold"
+for held in "$tmp/locks/void-reclaimer-gametest-1.lock" "$tmp/build/gametest-main.lock"; do
+    flock "$held" sleep 2 &
+    holder=$!
+    sleep 0.5
+    (cd "$tmp" && VR_WAIT_DIR=$tmp/waits exec tools/gametest.sh main) > "$tmp/out" 2>&1 &
+    runner=$!
+    sleep 1
+    check "a run waiting for ${held##*/} leaves a file" 1 "$(waits)"
+    sleep 2
+    check "and takes it away once it holds the lock, while its server runs" 0 "$(waits)"
+    wait "$runner"
+    check "a run that waited for ${held##*/} still runs" 0 $?
+    wait "$holder"
+done
+rm "$tmp/hold"
+flock "$tmp/locks/void-reclaimer-gametest-1.lock" sleep 2.5 &
+holder=$!
+sleep 0.5
+(cd "$tmp" && VR_WAIT_DIR=$tmp/waits exec tools/gametest.sh main) > "$tmp/out" 2>&1 &
+runner=$!
+sleep 1
+kill "$runner"
+wait "$runner" 2>/dev/null
+check "a run stopped while it waits takes its file away" 0 "$(waits)"
+wait "$holder"
 
 if [ "$fails" -gt 0 ]; then echo "$fails check(s) failed"; exit 1; fi
 echo "all gametest.sh checks passed"

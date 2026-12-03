@@ -63,7 +63,7 @@ public final class IonShields {
             all.addAll(com.voidreclaimer.registry.SavedStacks.keptToDrop(readable, entry -> entry, params.getLevel().registryAccess(),
                     "A block's ion shield", be.getBlockPos()));
             if (!unread.isEmpty()) {
-                com.voidreclaimer.VoidReclaimer.LOGGER.warn("A block at {} broke keeping {} ion shield(s) it can't read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break, salvage, an explosion that destroys the item), they are lost",
+                com.voidreclaimer.VoidReclaimer.LOGGER.warn("A block at {} broke keeping {} ion shield(s) it can't read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break, an explosion that destroys the item), they are lost",
                         be.getBlockPos().toShortString(), unread.size());
             }
         }

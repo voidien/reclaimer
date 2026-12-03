@@ -91,7 +91,11 @@
     "WorldCreationWarningMixin",
     "AbstractContainerScreenKitMixin",
     "ContainerScreenKitMixin",
-    "GuiGraphicsLabelKitMixin"
+    "GuiGraphicsLabelKitMixin",
+    "ShulkerBoxScreenKitMixin",
+    "DispenserScreenKitMixin",
+    "HopperScreenKitMixin",
+    "CraftingScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

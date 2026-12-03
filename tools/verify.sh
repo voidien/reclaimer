@@ -76,6 +76,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
     run debug-lookup python3 tools/test_debug_lookup.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(old_wording|test_old_wording)'; then
+    run old-wording python3 tools/test_old_wording.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
@@ -111,7 +114,7 @@ fi
 if [ "${1:-}" = "all" ] || touches '^(tools/art/|docs/art/)'; then
     run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due)'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due|old_wording)'; then
     run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh && python3 tools/test_ci_due.py'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(ci_reset|test_ci_reset|ci_due)'; then
@@ -182,8 +185,18 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(stretch-status|test_stretch_status)'; then
     run stretch-status python3 tools/test_stretch_status.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(test_)?progress_fold|^docs/progress/'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?progress_fold|^docs/progress/|^tools/verify\.sh$'; then
     run progress python3 tools/test_progress_fold.py
+fi
+# The branch's own notes, read as tools/ship.sh reads them (progress_fold.py --check), now, while the branch can still be edited, not
+# first while ship.sh lands it (n1203s-i-ki-file-check-in-verify): a known issue with no file in docs/known-issues/ (rule 6), and a
+# note the fold would refuse. A warning, never a failure here: ship.sh's own --check still stops a note the fold would refuse.
+notes=$(grep -E '^docs/progress/[^/]+\.md$' <<< "$changed" | grep -v '/README\.md$' || true)
+notes=$(for note in $notes; do [ ! -f "$note" ] || echo "$note"; done)
+if [ -n "$notes" ]; then
+    said=$(python3 tools/progress_fold.py --check $notes 2>&1) || said="$said
+tools/ship.sh will stop on the note named above until it is fixed"
+    [ -z "$said" ] || sed 's/^/warn  notes: /' <<< "$said"
 fi
 # ideas_built.py reads the answers and the ideas' ids through progress_fold.py (n1201a-n-ideas-prune).
 if [ "${1:-}" = "all" ] || touches '^tools/(test_)?(ideas_built|progress_fold)'; then

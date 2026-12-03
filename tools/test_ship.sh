@@ -5,7 +5,7 @@ set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
 # Nor did it export an author: GIT_AUTHOR_* and GIT_COMMITTER_* beat the `git -c user.email=t@t` of `g` below, so a shipper that sets them
 # (as the T14's wrapper does) would make the test's "another author" commit the owner's, and the check that refuses it would seem broken.
-unset SHIP_FOLD SHIP_DELETIONS_MEANT GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
+unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
 here="$(cd "$(dirname "$0")" && pwd)"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
@@ -16,7 +16,8 @@ cd "$dir/work"
 mkdir tools
 cp "$here/ship.sh" tools/ship.sh
 printf '#!/bin/sh\nexit 0\n' > gradlew
-printf '#!/bin/sh\necho "verify ran"\n' > tools/verify.sh
+# VERIFY_DOES, when a test sets it, is what the stand-in does first: sleeps, and files in $VR_WAIT_DIR as tools/gametest.sh leaves them.
+printf '#!/bin/sh\n[ -z "${VERIFY_DOES:-}" ] || eval "$VERIFY_DOES"\necho "verify ran"\n' > tools/verify.sh
 printf '#!/bin/sh\n[ -f "$3" ] || { echo "no file $3"; exit 2; }\necho "landed $1 with $(cat "$3")"\n' > tools/land.sh
 printf 'print("ok")\n' > tools/progression.py
 cp "$here/progress_fold.py" tools/progress_fold.py
@@ -62,6 +63,17 @@ echo '{"b": "The clamp is on."}' > lang/en_us.json
 printf '## Words\n- Client look: read on the clamp.\n' > docs/progress/looked.md
 out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "player text with a client look: $out"
 grep -q "warning: this branch adds player text" <<< "$out" && fail "player text with a client look was warned about: $out"
+
+# Wording a note says its branch retired, still in a design doc, is named with its file and line, and the branch still lands (owner,
+# 2026-12-03, n1203s-i-ship-old-wording).
+git checkout -q -b oldwords origin/main
+cp "$here/old_wording.py" tools/old_wording.py
+mkdir -p docs/design docs/progress
+printf '# Points\n\nListeners run at the highest priority.\n' > docs/design/points.md
+printf '## Death\n- Moved to HIGH.\n\nOld wording: "highest priority"\n' > docs/progress/oldwords.md
+out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "old wording left in a doc: $out"
+grep -q 'old wording "highest priority" is still in docs/design/points.md:3' <<< "$out" || fail "old wording left in a doc is named: $out"
+grep -q "landed oldwords" <<< "$out" || fail "old wording left in a doc still lands: $out"
 
 # A HUD, hold or screen change, or a new action bar line, with no "Client look:" in its note stops the ship (owner, 2026-11-26,
 # t1126a-client-look-first); a look in the note lets it land, and so does SHIP_UNSEEN_MEANT=1 for a change that shows nothing.
@@ -296,6 +308,36 @@ out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) && fail "a ship over a hand ed
 grep -q "merging would lose that change" <<< "$out" || fail "a ship over a hand edit on main says why: $out"
 git checkout -q -b mainfix origin/main
 python3 tools/known_issues.py && g commit -qam "main's list built again" && git push -q origin HEAD:main
+
+# The verify limit counts only verify's own run (n1203s-i-ship-verify-timeout): a second in which a check waits for a lock, a file in
+# $VR_WAIT_DIR, is left out. A run that goes on past the limit is still stopped at it, its whole process group with it, as timeout stops it.
+git checkout -q -b clock-own origin/main
+echo o > o.txt
+at=$SECONDS
+out=$(SHIP_VERIFY_TIMEOUT=1 VERIFY_DOES='sleep 6.17' bash tools/ship.sh "o" "O" ../body.md 2>&1) && fail "a verify past its limit went on: $out"
+grep -q "was stopped after 1 s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer). Nothing" <<< "$out" || fail "a verify past its limit says so: $out"
+grep -q "landed clock-own" <<< "$out" && fail "a verify past its limit landed"
+[ $((SECONDS - at)) -le 5 ] || fail "a verify past its 1 s limit was stopped only after $((SECONDS - at)) s"
+ps -eo args | grep -q '^sleep 6[.]17$' && fail "the stopped verify's sleep still runs: its process group was not stopped"
+git checkout -q -b clock-waits origin/main
+echo w > w.txt
+out=$(SHIP_VERIFY_TIMEOUT=3 VERIFY_DOES='touch "$VR_WAIT_DIR/gametest-main-1"; sleep 2; rm "$VR_WAIT_DIR/gametest-main-1"; sleep 1.5' \
+    bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "2 s waiting and 1.5 s of work were stopped by a 3 s limit: $out"
+grep -q "landed clock-waits" <<< "$out" || fail "a verify that waited for a lock lands: $out"
+[ ! -e build/ship-verify-waits ] || fail "the waits folder outlives the ship: $(ls -A build/ship-verify-waits)"
+git checkout -q -b clock-stuck origin/main
+echo k > k.txt
+out=$(SHIP_VERIFY_TIMEOUT=1 VERIFY_DOES='touch "$VR_WAIT_DIR/gametest-aero-1"; sleep 6.17' bash tools/ship.sh "k" "K" ../body.md 2>&1) \
+    && fail "a wait that never ends went on: $out"
+grep -q "was stopped after waiting 1 s for a GameTest slot or its checkout's suite lock" <<< "$out" || fail "a wait past the limit says so: $out"
+git checkout -q -b clock-unit origin/main
+echo u > u.txt
+out=$(SHIP_VERIFY_TIMEOUT=1m VERIFY_DOES='sleep 1.5' bash tools/ship.sh "u" "U" ../body.md 2>&1) || fail "1m read as less than 2 s: $out"
+grep -q "landed clock-unit" <<< "$out" || fail "a limit in minutes lands: $out"
+git checkout -q -b clock-word origin/main
+echo n > n.txt
+out=$(SHIP_VERIFY_TIMEOUT=soon bash tools/ship.sh "n" "N" ../body.md 2>&1) && fail "a limit that is no number went on: $out"
+grep -q "SHIP_VERIFY_TIMEOUT=soon is not a whole number of seconds" <<< "$out" || fail "a limit that is no number says so: $out"
 
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
