@@ -2,6 +2,7 @@
 """Tests for progress_fold.py: python3 tools/test_progress_fold.py"""
 import contextlib
 import io
+import subprocess
 import pathlib
 import sys
 import unittest
@@ -905,6 +906,56 @@ class ArchiveMain(unittest.TestCase):
         self.assertIn("## 2026-11-10: two, answered 2026-11-02", progress)
         self.assertIn("## Three (2026-11-17, three)", progress)
         self.assertIn("## A: done (2026-12-01, a)", progress)
+
+
+class VerifyReadsTheNotes(unittest.TestCase):
+    """tools/verify.sh reads the branch's own notes with --check (n1203s-i-ki-file-check-in-verify): a known issue with no file in
+    docs/known-issues/ is said while the branch can still be edited, not first while tools/ship.sh lands it. Its step, cut out of
+    verify.sh (from its notes= line to the fi after it), is run by bash in a scratch checkout with this progress_fold.py."""
+
+    def setUp(self):
+        here = pathlib.Path(__file__).resolve().parent
+        script = (here / "verify.sh").read_text().splitlines()
+        start = next((i for i, line in enumerate(script) if line.startswith("notes=$(grep -E '^docs/progress/")), None)
+        self.assertIsNotNone(start, "tools/verify.sh no longer reads the branch's notes with progress_fold.py --check")
+        self.step = "\n".join(script[start:script.index("fi", start) + 1])
+        self.assertIn("python3 tools/progress_fold.py --check", self.step)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "tools").mkdir()
+        (self.root / "tools" / "progress_fold.py").write_text((here / "progress_fold.py").read_text())
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "docs" / "known-issues.md").write_text("# Known issues\n- Other. (b, 2026-11-19)\n")
+        (self.root / "docs" / "progress" / "README.md").write_text("# Notes\n## Known issues\n- Not a note.\n")
+
+    def verify(self, *changed):
+        result = subprocess.run(["bash", "-c", "set -u\nchanged=$1\n" + self.step, "verify", "\n".join(changed)],
+                                cwd=self.root, capture_output=True, text=True)
+        self.assertEqual("", result.stderr)
+        self.assertEqual(0, result.returncode, "a warning, never a failure")
+        return result.stdout
+
+    def test_a_known_issue_with_no_file_is_said_naming_the_note_and_the_file(self):
+        (self.root / "docs" / "progress" / "drift.md").write_text("## Drift: done\n- A.\n\n## Known issues\n- It drifts.\n")
+        said = self.verify("docs/progress/drift.md", "docs/progress/README.md", "tools/x.py")
+        self.assertIn("warn  notes: progress_fold: drift.md lists 1 known issue(s)", said)
+        self.assertIn("docs/known-issues/drift.md", said)
+        self.assertNotIn("README", said)
+        self.assertNotIn("will stop", said)
+
+    def test_a_note_with_its_issue_listed_or_with_none_or_gone_is_not_said(self):
+        (self.root / "docs" / "known-issues.md").write_text("# Known issues\n- It drifts. (drift, 2026-12-03)\n")
+        (self.root / "docs" / "progress" / "drift.md").write_text("## Drift: done\n- A.\n\n## Known issues\n- It drifts.\n")
+        (self.root / "docs" / "progress" / "calm.md").write_text("## Calm: done\n- A.\n\nKnown issues: none.\n")
+        self.assertEqual("", self.verify("docs/progress/drift.md", "docs/progress/calm.md", "docs/progress/folded.md"))
+        self.assertEqual("", self.verify("src/main/java/A.java"))
+
+    def test_a_note_the_fold_would_refuse_is_said_and_does_not_fail_the_run(self):
+        (self.root / "docs" / "progress" / "bad.md").write_text("## Bad: done\n- B.\n\n### Ideas for the owner\n- An idea.\n")
+        said = self.verify("docs/progress/bad.md")
+        self.assertIn("warn  notes: progress_fold: bad.md:", said)
+        self.assertIn("tools/ship.sh will stop on the note named above", said)
 
 
 class Caps(unittest.TestCase):
