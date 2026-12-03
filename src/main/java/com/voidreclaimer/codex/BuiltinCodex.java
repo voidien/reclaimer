@@ -77,9 +77,10 @@ public final class BuiltinCodex {
         map.put(DUST_SENSOR, entry(DUST_SENSOR, BASICS, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse", "key.void_reclaimer.cloud_scanner"), null,
                 "dust_sensor", "key.void_reclaimer.sensor_pulse", "key.void_reclaimer.cloud_scanner"));
         // The Replicator is built into the AI and has no item, so its page draws the AI core glyph (the owner's answer of 2026-11-07).
-        // K, the terminal, opens these screens on their last tab; the Codex tab's key is listed here too (the UI redo, n1202k-ui-terminal-key).
+        // K, the terminal, opens these screens on their last tab; the Codex and Control tabs' keys are listed here too (the UI redo,
+        // n1202k-ui-terminal-key; control-tab-key).
         map.put(REPLICATOR, withSprite(entry(REPLICATOR, MAKING, Milestones.AWAKENING, 40, null, List.of("key.void_reclaimer.replicator",
-                "key.void_reclaimer.terminal", "key.void_reclaimer.codex_tab"), null,
+                "key.void_reclaimer.terminal", "key.void_reclaimer.codex_tab", "key.void_reclaimer.control_tab"), null,
                 null, "key.void_reclaimer.replicator"), AI_CORE));
         // The assembly key is unbound by default (the Body tab has a button), so the text names the tab and the list shows the key.
         map.put(BODY, entry(BODY, SELF, Milestones.AWAKENING, 50, "drone_hull", List.of("key.void_reclaimer.body_tab", "key.void_reclaimer.assembly"),
