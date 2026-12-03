@@ -386,10 +386,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 return new ItemHit(data.jobs().get(i).result(), queueX, itemY, 16, 16);
             }
         }
-        int bufferY = top + HEIGHT - 28 - 46;
         for (int i = 0; i < Math.min(data.buffer().size(), ReplicatorData.BUFFER_SLOTS); i++) {
             int slotX = queueX + (i % 5) * 18;
-            int slotY = bufferY + 10 + (i / 5) * 18;
+            int slotY = outputSlotY(i);
             if (inside(mouseX, mouseY, slotX, slotY, 16, 16)) {
                 return new ItemHit(data.buffer().get(i), slotX, slotY, 16, 16);
             }
@@ -1129,12 +1128,23 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         Kit.scrollBar(graphics, logTextBarX(), bar, logTextScroll, draggingLogText);
     }
 
+    /** The output pane's header row: two rows of slots under it fill the pane to its bottom. */
+    private int outputTop() {
+        return top + HEIGHT - 28 - 49;
+    }
+
+    /** Where output slot {@code i}'s item is drawn, under the header: five to a row. */
+    private int outputSlotY(int i) {
+        return outputTop() + PaneHeader.HEIGHT + 1 + (i / 5) * 18;
+    }
+
     private void renderQueue(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
         int x = left + LIST_WIDTH + 18;
         int y = top + 42;
         int width = WIDTH - LIST_WIDTH - 28;
-        graphics.drawString(font, Component.translatable("replicator.void_reclaimer.queue", data.jobs().size(), ReplicatorData.MAX_JOBS), x, y, Kit.ACCENT, false);
-        y += 12;
+        PaneHeader.draw(graphics, font, x, y, x + width, Component.translatable("replicator.void_reclaimer.queue"), data.jobs().size(),
+                ReplicatorData.MAX_JOBS);
+        y += PaneHeader.HEIGHT;
         // The dragged job where it is now, by its id: a queue that moved on during the drag shades and lifts that job, not the next one.
         int dragAt = dragFrom >= 0 && dragJob != null ? ReplicatorLogic.named(data.jobs(), dragFrom, dragJob.recipe(), dragJob.id()) : -1;
         if (dragAt < 0) {
@@ -1187,17 +1197,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             // Under the last job: beside the title it ran out of the panel. Five jobs still leave a line above the output.
             graphics.drawString(font, cut(Component.translatable("replicator.void_reclaimer.drag_hint").getString(), width), x, y + 1, Kit.DIM, false);
         }
-        int bufferY = top + HEIGHT - 28 - 46;
-        graphics.drawString(font, Component.translatable("replicator.void_reclaimer.output"), x, bufferY, Kit.ACCENT, false);
         List<ItemStack> buffer = data.buffer();
-        // A cancel with a full inventory can go past the slots. Collect still takes them all.
-        if (buffer.size() > ReplicatorData.BUFFER_SLOTS) {
-            int hidden = buffer.size() - ReplicatorData.BUFFER_SLOTS;
-            graphics.drawString(font, "+" + hidden, x + font.width(Component.translatable("replicator.void_reclaimer.output")) + 6, bufferY, Kit.TEXT, false);
-        }
+        // A cancel with a full inventory can go past the slots: the count then reads past the capacity, in red. Collect still takes them all.
+        PaneHeader.draw(graphics, font, x, outputTop(), x + width, Component.translatable("replicator.void_reclaimer.output"), buffer.size(),
+                ReplicatorData.BUFFER_SLOTS);
         for (int i = 0; i < ReplicatorData.BUFFER_SLOTS; i++) {
             int slotX = x + (i % 5) * 18;
-            int slotY = bufferY + 10 + (i / 5) * 18;
+            int slotY = outputSlotY(i);
             Kit.slot(graphics, slotX - 1, slotY - 1, false);
             if (i < buffer.size()) {
                 graphics.renderItem(buffer.get(i), slotX, slotY);

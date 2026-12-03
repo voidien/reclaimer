@@ -1770,7 +1770,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("assembly.void_reclaimer.explode", "Exploded");
         add("assembly.void_reclaimer.grid", "Grid: %s blocks");
         add("assembly.void_reclaimer.grid_one", "Grid: 1 block");
-        add("replicator.void_reclaimer.queue", "Queue %s/%s");
+        add("replicator.void_reclaimer.queue", "Queue");
         add("replicator.void_reclaimer.output", "Output");
         add("replicator.void_reclaimer.paused", "PAUSED: low power");
         add("replicator.void_reclaimer.empty_tab", "No designs in this category yet.");
