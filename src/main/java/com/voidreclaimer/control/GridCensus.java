@@ -15,6 +15,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -43,7 +44,11 @@ import net.neoforged.neoforge.common.NeoForge;
  * ({@link Ships#entitiesOf}), so nothing is loaded to list them, less those in {@code #void_reclaimer:control_panel_hidden}, in
  * {@link GridRows}' order and cap. A loose rock the ship holds, by an Asteroid Tug or a Mag Clamp of its own whose joint holds now, is listed
  * with the ship's rows (Grid part 1c, the owner's answer {@code cp-rocks}): its block entities join the ship's, read the same way, so a
- * rock that is not loaded is not listed and nothing is loaded for it ({@link #heldRocks}). One walk serves everyone who asks within {@link #MAX_AGE} ticks, as the wear census does
+ * rock that is not loaded is not listed and nothing is loaded for it ({@link #heldRocks}). A whole ship that is no rock, held by a Mag Clamp
+ * of the ship's own whose joint holds now (a shuttle clamped to a station, a wreck), is listed under the holder too (row
+ * {@code n1203s-grid-clamped-ship}, {@link #heldShips}): its own block entities only, read the same way, after the holder's own rows and its
+ * rocks', each held ship in the order of its id, all under the one cap, so a docked ship never pushes the holder's own rows past it. A ship
+ * that ship holds in turn is not followed. One walk serves everyone who asks within {@link #MAX_AGE} ticks, as the wear census does
  * ({@code blockwear/WearCensus}), so a big station is walked once a second however many players and screens ask. {@link #gather} gives
  * one player every row the look lists, uncut, as api rows through {@link GridGatherEvent}, on a copy, so one player's listeners never
  * change the shared look, and cuts at the cap only after the listeners.
@@ -115,7 +120,7 @@ public final class GridCensus {
                     entities.add(entity);
                 }
             }
-            look = look(level, entities, now, cells.size());
+            look = look(level, List.of(entities), now, cells.size());
             HEART_LOOKS.put(heart, look);
         }
         return look;
@@ -154,39 +159,55 @@ public final class GridCensus {
         long now = level.getGameTime();
         Look look = LOOKS.get(ship);
         if (look == null || now - look.tick() >= maxAge || now < look.tick()) {
-            List<BlockEntity> entities = new ArrayList<>(Ships.entitiesOf(level, ship));
-            for (ServerSubLevel rock : heldRocks(level, ship, entities)) {
+            List<BlockEntity> own = Ships.entitiesOf(level, ship);
+            List<BlockEntity> entities = new ArrayList<>(own);
+            for (ServerSubLevel rock : heldRocks(level, ship, own)) {
                 entities.addAll(Ships.entitiesOf(level, rock));
             }
-            look = look(level, entities, now, 0);
+            List<List<BlockEntity>> groups = new ArrayList<>();
+            groups.add(entities);
+            for (ServerSubLevel held : heldShips(level, ship, own)) {
+                groups.add(Ships.entitiesOf(level, held));
+            }
+            look = look(level, groups, now, 0);
             LOOKS.put(ship, look);
         }
         return look;
     }
 
-    private static Look look(ServerLevel level, List<BlockEntity> entities, long now, int reached) {
-        List<GridRows.Row> seen = new ArrayList<>(entities.size());
+    /**
+     * The look of {@code groups} of block entities: each group's rows in {@link GridRows#ORDER}, the groups one after another
+     * ({@link GridRows#sortedGroups}), then cut once at the cap.
+     */
+    private static Look look(ServerLevel level, List<List<BlockEntity>> groups, long now, int reached) {
+        List<List<GridRows.Row>> seenGroups = new ArrayList<>(groups.size());
+        int seen = 0;
         Set<BlockPos> hidden = new HashSet<>();
-        for (BlockEntity entity : entities) {
-            GridRows.Row row = new GridRows.Row(entity.getBlockPos(), BuiltInRegistries.BLOCK.getKey(entity.getBlockState().getBlock()));
-            seen.add(row);
-            if (entity.getBlockState().is(ModBlocks.CONTROL_PANEL_HIDDEN)) {
-                hidden.add(row.pos());
+        for (List<BlockEntity> entities : groups) {
+            List<GridRows.Row> group = new ArrayList<>(entities.size());
+            for (BlockEntity entity : entities) {
+                GridRows.Row row = new GridRows.Row(entity.getBlockPos(), BuiltInRegistries.BLOCK.getKey(entity.getBlockState().getBlock()));
+                group.add(row);
+                if (entity.getBlockState().is(ModBlocks.CONTROL_PANEL_HIDDEN)) {
+                    hidden.add(row.pos());
+                }
             }
+            seen += group.size();
+            seenGroups.add(group);
         }
-        List<GridRows.Row> shown = GridRows.sorted(seen, row -> hidden.contains(row.pos()));
+        List<GridRows.Row> shown = GridRows.sortedGroups(seenGroups, row -> hidden.contains(row.pos()));
         List<GridRow> listed = new ArrayList<>(shown.size());
         for (GridRows.Row row : shown) {
             listed.add(GridRow.block(GlobalPos.of(level.dimension(), row.pos()), row.block()));
         }
-        return new Look(now, seen.size(), GridRows.cut(shown, GridRows.CAP), listed, reached);
+        return new Look(now, seen, GridRows.cut(shown, GridRows.CAP), listed, reached);
     }
 
     /**
      * The loose rocks ({@link RockJoints#isRock}) {@code ship} holds now: each named by an Asteroid Tug or a Mag Clamp among {@code
      * entities} (the ship's own block entities) whose joint holds, which it does only while both are loaded, and found among the loaded
-     * ships, never loaded for this. A ship that is not a rock, held by a Mag Clamp, is not listed: the answer covers rocks only. Each rock
-     * once, in the order its holders were walked.
+     * ships, never loaded for this. A ship that is not a rock, held by a Mag Clamp, is not one of these: {@link #heldShips} lists it. Each
+     * rock once, in the order its holders were walked.
      */
     static Set<ServerSubLevel> heldRocks(ServerLevel level, ServerSubLevel ship, List<BlockEntity> entities) {
         Set<ServerSubLevel> rocks = new LinkedHashSet<>();
@@ -205,5 +226,31 @@ public final class GridCensus {
             }
         }
         return rocks;
+    }
+
+    /**
+     * The ships that are no rock ({@link Grids#isGridShip}: a shuttle, a station assembled as a ship, a wreck) {@code ship} holds now by a
+     * Mag Clamp among {@code entities} (the ship's own block entities) whose joint holds, which it does only while both are loaded, found
+     * among the loaded ships, never loaded for this (row {@code n1203s-grid-clamped-ship}). Each once, in the order of its id, so the rows
+     * of two held ships keep one order however the clamps were walked. Only the ship's own clamps are read: a ship a held ship holds in
+     * turn is not listed (row {@code n1203s-grid-clamped-ship-chain}).
+     */
+    static List<ServerSubLevel> heldShips(ServerLevel level, ServerSubLevel ship, List<BlockEntity> entities) {
+        Set<ServerSubLevel> held = new LinkedHashSet<>();
+        SubLevelContainer ships = null;
+        for (BlockEntity entity : entities) {
+            if (!(entity instanceof MagClampBlockEntity clamp) || !clamp.jointHolds() || clamp.held() == null) {
+                continue;
+            }
+            if (ships == null) {
+                ships = SubLevelContainer.getContainer(level);
+            }
+            if (ships != null && ships.getSubLevel(clamp.held()) instanceof ServerSubLevel other && other != ship && Grids.isGridShip(other)) {
+                held.add(other);
+            }
+        }
+        List<ServerSubLevel> ordered = new ArrayList<>(held);
+        ordered.sort(Comparator.comparing(ServerSubLevel::getUniqueId));
+        return ordered;
     }
 }

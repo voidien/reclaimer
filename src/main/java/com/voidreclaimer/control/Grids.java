@@ -30,7 +30,9 @@ import net.minecraft.world.phys.Vec3;
  * {@code n1203s-grid-world-frame-deck}). A loose rock is no grid ({@code cp-rocks}): a rock the ship holds is listed with the ship's rows instead,
  * and a player on a rock some ship holds now, by an Asteroid Tug or a Mag Clamp of its own, has that ship's grid ({@link #holderOf}; the
  * owner's answer {@code n1203s-grid-towed-rock}), while a rock no ship holds still gives none. A rock a world station holds is not read
- * here yet. Off any ship (a loose rock no ship holds counts as none), the grid is the nearest station still standing in the world whose
+ * here yet. A ship that is no rock, held by another ship's Mag Clamp (a shuttle clamped to a station), is listed under the holder's grid
+ * ({@link GridCensus#heldShips}), but a player on it keeps its own ship's grid, as flight's rule gives it (row
+ * {@code n1203s-grid-clamped-ship-stand}). Off any ship (a loose rock no ship holds counts as none), the grid is the nearest station still standing in the world whose
  * heart is within {@code station.range} blocks ({@code cp-no-ship}); a station assembled as a ship is a grid only by the ship rule.
  */
 public final class Grids {

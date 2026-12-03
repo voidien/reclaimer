@@ -56,7 +56,7 @@ public final class GridReadout {
         double ms = (System.nanoTime() - start) / 1.0e6;
         GridRows.Rows rows = look.rows();
         int kept = rows.rows().size();
-        String what = heart == null ? "its own and those of the rocks it holds, loaded chunks only"
+        String what = heart == null ? "its own, those of the rocks it holds and of the ships its Mag Clamps hold, loaded chunks only"
                 : "in " + look.reached() + " blocks reached from its heart, at most " + heart.maxBlocks() + ", loaded chunks only";
         lines.add(String.format(Locale.ROOT, "Walked now in %.2f ms: %d block entities seen (%s), %d hidden", ms, look.seen(), what,
                 look.seen() - kept - rows.cut()));

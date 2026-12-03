@@ -82,6 +82,31 @@ class GridRowsTest {
         }
     }
 
+    /**
+     * Rows in groups ({@link GridRows#sortedGroups}, a grid's own rows then each ship a Mag Clamp of its holds, row
+     * {@code n1203s-grid-clamped-ship-cap}): each group is in order and whole before the next, so a cap at the holder's shown rows cuts
+     * every held ship's row and none of the holder's.
+     */
+    @Test
+    void theHoldersOwnRowsComeFirstAndTheCapCutsAHeldShipsRowsBeforeThem() {
+        Random random = new Random(1204L);
+        for (int run = 0; run < 200; run++) {
+            List<GridRows.Row> own = grid(random);
+            List<GridRows.Row> held = new ArrayList<>();
+            for (GridRows.Row row : grid(random)) {
+                held.add(new GridRows.Row(row.pos().offset(0, 0, 1000), row.block()));
+            }
+            List<GridRows.Row> ownShown = GridRows.sorted(own, GridRowsTest::hidden);
+            List<GridRows.Row> heldShown = GridRows.sorted(held, GridRowsTest::hidden);
+            List<GridRows.Row> shown = GridRows.sortedGroups(List.of(own, held), GridRowsTest::hidden);
+            assertEquals(ownShown, shown.subList(0, ownShown.size()), "run " + run + ": the holder's own rows are not first, in order");
+            assertEquals(heldShown, shown.subList(ownShown.size(), shown.size()), "run " + run + ": the held ship's rows are not after, in order");
+            GridRows.Rows cut = GridRows.cut(shown, ownShown.size());
+            assertEquals(ownShown, cut.rows(), "run " + run + ": a cap at the holder's rows cut one of them");
+            assertEquals(heldShown.size(), cut.cut(), "run " + run + ": the cap did not cut every held ship's row");
+        }
+    }
+
     @Test
     void theCapIs256Rows() {
         List<GridRows.Row> seen = new ArrayList<>();
