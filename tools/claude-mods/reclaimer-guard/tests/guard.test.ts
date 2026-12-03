@@ -346,6 +346,202 @@ test('reading a file tools/fault.py has broken on purpose warns Claude after the
   expect(await warnings($, { tool: 'Read', file_path: broken })).toBe('')
 })
 
+const LOOKUP = /^reclaimer-guard: docs\/debug-commands\.md is too big to read whole(?: \(\d+ KB\))?: find the tool with `python3 tools\/debug_lookup\.py <what you want to do>` \(or --names for every command\), then read the rows it names \(Read with offset and a limit of 120 lines or fewer, or sed -n with a range\)\. \(owner, 2026-12-02\) If this check is wrong/
+
+async function read($: Engine, file_path: string, limit?: number, offset?: number): Promise<string | undefined> {
+  const ran = await $.tool.call({ tool: 'Read', file_path, ...(limit === undefined ? {} : { limit }), ...(offset === undefined ? {} : { offset }) })
+
+  return ran.deny
+}
+
+test('a shell part says which commands its output is piped through', () => {
+  expect(segments('cat a | grep b | wc -l; ls', P, { HOME })).toEqual([
+    { text: 'cat a', dir: P, into: ['grep b', 'wc -l'] },
+    { text: 'grep b', dir: P, into: ['wc -l'] },
+    { text: 'wc -l', dir: P },
+    { text: 'ls', dir: P },
+  ])
+  // A subshell, a group, a compound command or an inner shell piped as a whole pipes every command in it; a <(...) is read by the
+  // command around it (_SUB_), a $(...)'s text is not followed.
+  expect(segments('(cat a; cat b) | grep c', P, { HOME })).toEqual([
+    { text: 'cat a', dir: P, into: ['grep c'] },
+    { text: 'cat b', dir: P, into: ['grep c'] },
+    { text: 'grep c', dir: P },
+  ])
+  expect(segments('{ cat a | less; } | grep c', P, { HOME })[0]).toEqual({ text: 'cat a', dir: P, into: ['less', 'grep c'] })
+  expect(segments('if true; then cat a; fi | sort', P, { HOME })[1]).toEqual({ text: 'cat a', dir: P, into: ['sort'] })
+  expect(segments("bash -c 'cat a' | grep c", P, { HOME })[0]).toEqual({ text: 'cat a', dir: P, into: ['grep c'] })
+  expect(segments('diff <(cat a) b', P, { HOME })).toEqual([
+    { text: 'cat a', dir: P, into: ['_SUB_'] },
+    { text: 'diff _SUB_ b', dir: P },
+  ])
+  expect(segments('echo "$(cat a)"', P, { HOME })[0]).toEqual({ text: 'cat a', dir: P })
+  expect(segments('(cat a) && grep c b', P, { HOME })[0]).toEqual({ text: 'cat a', dir: P })
+})
+
+test('a Read of docs/debug-commands.md whole, or of over 120 lines of it, is refused and names the lookup', async ($, on) => {
+  const world = engine(on, { cwd: `${P}-w4`, root: `${P}-w4` })
+  const list = `${P}-w4/docs/debug-commands.md`
+
+  expect(await read($, list)).toMatch(LOOKUP)
+  expect(await read($, list, 400)).toMatch(LOOKUP)
+  expect(await read($, list, 121, 1)).toMatch(LOOKUP)
+  expect(await read($, list, undefined, 200)).toMatch(LOOKUP)
+  expect(await read($, `${P}/docs/debug-commands.md`)).toMatch(LOOKUP)
+  expect(await read($, `${P}-main/docs/../docs/debug-commands.md`)).toMatch(LOOKUP)
+  expect(world.ran).toEqual([])
+
+  // The rows the lookup names: a part of it passes.
+  expect(await read($, list, 80, 200)).toBeUndefined()
+  expect(await read($, list, 120)).toBeUndefined()
+  expect(await read($, list, 1, 419)).toBeUndefined()
+  // Another file, or a file of that name that is not the project's list, passes whole.
+  for (const other of [`${P}-w4/docs/testing.md`, `${P}-w4/docs/design/debug-commands.md`, `${P}-w4/docs/debug-commands.md.orig`, `${P}-w4/build/copy/docs/debug-commands.md`, '/home/void/Projects/encore/docs/debug-commands.md', '/tmp/claude-1000/scratchpad/debug-commands.md']) {
+    expect(await read($, other)).toBeUndefined()
+  }
+  expect(world.ran.length).toBe(9)
+})
+
+test('a shell command that prints docs/debug-commands.md whole is refused; grep, sed -n, a filter after it and the lookup pass', async ($, on) => {
+  const world = engine(on, { cwd: `${P}-w4`, root: `${P}-w4` })
+
+  for (const command of [
+    'cat docs/debug-commands.md',
+    'cat -n docs/debug-commands.md',
+    'less docs/debug-commands.md',
+    'more docs/debug-commands.md',
+    'cat README.md docs/debug-commands.md',
+    'cat < docs/debug-commands.md',
+    'head -n 400 docs/debug-commands.md',
+    'head -n400 docs/debug-commands.md',
+    'head -400 docs/debug-commands.md',
+    'head --lines=200 docs/debug-commands.md',
+    'head --lines 121 docs/debug-commands.md',
+    'head -n -5 docs/debug-commands.md',
+    'head -c 100000 docs/debug-commands.md',
+    'head -c 1M docs/debug-commands.md',
+    'tail -n +40 docs/debug-commands.md',
+    'tail -300 docs/debug-commands.md',
+    'cat docs/debug-commands.md | less',
+    'cat docs/debug-commands.md | head -n 300',
+    'cat docs/debug-commands.md 2>&1',
+    'cat docs/debug-commands.md > /dev/stdout',
+    'cd docs && cat debug-commands.md',
+    `cat ${P}-main/docs/debug-commands.md`,
+    'timeout 10 cat docs/debug-commands.md',
+    "bash -c 'cat docs/debug-commands.md'",
+    'git status && cat docs/debug-commands.md',
+    'x=$(cat docs/debug-commands.md); grep -c held <<< "$x"',
+    "sed -n '1,$p' docs/debug-commands.md",
+    'sed -n 1,400p docs/debug-commands.md',
+    "sed -n '100,+200p' docs/debug-commands.md",
+    'sed -n p docs/debug-commands.md',
+    "sed -ne '1,$p' docs/debug-commands.md",
+    "sed '' docs/debug-commands.md",
+    "sed 's/held/HELD/' docs/debug-commands.md",
+    'nl docs/debug-commands.md',
+    'tac docs/debug-commands.md',
+    'bat docs/debug-commands.md',
+    'awk 1 docs/debug-commands.md',
+    "awk '{print}' docs/debug-commands.md",
+    'sort docs/debug-commands.md',
+    'git show origin/main:docs/debug-commands.md',
+    'git --no-pager show :docs/debug-commands.md',
+    'cd docs && git show HEAD:./debug-commands.md',
+    'cd docs && git show origin/main:docs/debug-commands.md',
+    `git -C ${P}-w3 show main:docs/debug-commands.md`,
+    'git cat-file -p origin/main:docs/debug-commands.md',
+    'cat docs/debug-commands.md | tee /tmp/claude-1000/list.md',
+    'cat docs/debug-commands.md | sort',
+    'cat docs/debug-commands.md | nl',
+    "cat docs/debug-commands.md | sed 's/a/b/'",
+    '(cat docs/debug-commands.md) | less',
+    '{ cat docs/debug-commands.md; } | less',
+    "bash -c 'cat docs/debug-commands.md' | cat",
+    'if true; then cat docs/debug-commands.md; fi | sort',
+    'echo "$(cat docs/debug-commands.md)"',
+  ]) {
+    expect(`${command}: ${(await bash($, command)) ?? 'NOT REFUSED'}`).toMatch(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: ${LOOKUP.source.slice(1)}`))
+  }
+  expect(world.ran).toEqual([])
+
+  for (const command of [
+    'grep -n "framecost" docs/debug-commands.md',
+    'grep -c held docs/debug-commands.md',
+    "sed -n '120,180p' docs/debug-commands.md",
+    'cat docs/debug-commands.md | grep -n framecost',
+    'cat docs/debug-commands.md | wc -l',
+    'cat docs/debug-commands.md | head -n 40',
+    'python3 tools/debug_lookup.py held travel',
+    'python3 tools/debug_lookup.py --names',
+    'head docs/debug-commands.md',
+    'head -n 120 docs/debug-commands.md',
+    'tail -n 50 docs/debug-commands.md',
+    'head -c 4000 docs/debug-commands.md',
+    'cat docs/debug-commands.md > /tmp/claude-1000/list.md',
+    'wc -c docs/debug-commands.md',
+    'cat docs/testing.md',
+    'cat /home/void/Projects/encore/docs/debug-commands.md',
+    'cat docs/design/debug-commands.md',
+    // Its output read by another command, not printed.
+    'diff <(cat docs/debug-commands.md) <(git show origin/main:docs/debug-commands.md)',
+    'grep -c x <(cat docs/debug-commands.md)',
+    '(cat docs/debug-commands.md) | grep x',
+    '{ cat docs/debug-commands.md; } | grep x',
+    "bash -c 'cat docs/debug-commands.md' | grep x",
+    'if true; then cat docs/debug-commands.md; fi | wc -l',
+    'cat docs/debug-commands.md | sort | head -n 40',
+    'cat docs/debug-commands.md | tee /tmp/claude-1000/list.md > /dev/null',
+    'sort docs/debug-commands.md -o /tmp/claude-1000/sorted.md',
+    // A part, a filter or a write.
+    "sed -n '1,120p' docs/debug-commands.md",
+    "sed -n '/framecost/p' docs/debug-commands.md",
+    "sed -ne '/framecost/p' docs/debug-commands.md",
+    "sed -n '/^## /,/^## /p' docs/debug-commands.md",
+    'sed 100q docs/debug-commands.md',
+    "sed -i 's/a/b/' docs/debug-commands.md",
+    "awk '/held/' docs/debug-commands.md",
+    'bat -r 1:80 docs/debug-commands.md',
+    'git show origin/main:docs/testing.md',
+    'git show origin/main -- docs/debug-commands.md',
+    'git diff origin/main -- docs/debug-commands.md',
+    'git log --oneline -3 -- docs/debug-commands.md',
+  ]) {
+    expect(`${command}: ${(await bash($, command)) ?? 'passed'}`).toBe(`${command}: passed`)
+  }
+  // The project's list is refused from outside the project too; a cd hidden by a variable is not followed.
+  world.cwd = '/tmp'
+  world.root = '/tmp'
+  expect(await bash($, `cat ${P}/docs/debug-commands.md`)).toMatch(LOOKUP)
+  expect(await bash($, 'cat docs/debug-commands.md')).toBeUndefined()
+  expect(await bash($, 'cd "$W" && cat docs/debug-commands.md')).toBeUndefined()
+  // A git object's path is the repository's: the project's from git -C, nothing from outside it.
+  expect(await bash($, `git -C ${P}-w3 show main:docs/debug-commands.md`)).toMatch(LOOKUP)
+  expect(await bash($, 'git show main:docs/debug-commands.md')).toBeUndefined()
+})
+
+test('the refusal says how big the list is now, read from the file', async ($, on) => {
+  engine(on, { cwd: `${P}-w4`, root: `${P}-w4`, files: { [`${P}-w4/docs/debug-commands.md`]: 'x'.repeat(204 * 1024) } })
+
+  expect(await read($, `${P}-w4/docs/debug-commands.md`)).toMatch(/^reclaimer-guard: docs\/debug-commands\.md is too big to read whole \(204 KB\): find the tool/)
+  expect(await bash($, 'cat docs/debug-commands.md')).toMatch(/is too big to read whole \(204 KB\): find the tool/)
+  // Unread (another tree, or none there), it says no number.
+  expect(await read($, `${P}-w3/docs/debug-commands.md`)).toMatch(/is too big to read whole: find the tool/)
+})
+
+test('/guard off lets the debug list be read whole, and /guard lists the rule', async ($, on) => {
+  engine(on, { cwd: `${P}-w4`, root: `${P}-w4` })
+  await $.session.start({ cwd: `${P}-w4`, surface: 'terminal', isInteractive: true })
+
+  expect((await typed($, '')).text).toMatch(/- reading docs\/debug-commands\.md whole \(a Read with no limit or one over 120 lines; .*tools\/debug_lookup\.py/)
+  await typed($, 'off 30')
+  expect(await read($, `${P}-w4/docs/debug-commands.md`)).toBeUndefined()
+  expect(await bash($, 'cat docs/debug-commands.md')).toBeUndefined()
+  await typed($, 'on')
+  expect(await read($, `${P}-w4/docs/debug-commands.md`)).toMatch(LOOKUP)
+  expect((await typed($, '')).text).toMatch(/Refused since it last loaded: 1; the last just now, debug list whole: `Read \/home\/void\/Projects\/reclaimer-w4\/docs\/debug-commands\.md`/)
+})
+
 test('a shell write of PROGRESS.md warns, and reading it or the fold does not', async ($, on) => {
   const world = engine(on, { cwd: `${P}-w12` })
 
