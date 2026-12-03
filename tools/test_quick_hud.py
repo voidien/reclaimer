@@ -3,7 +3,7 @@
 
 `hud busy` names a sheet "busy" and lights nothing: a three-minute client run that shows an empty HUD. quick.sh now stops with exit 2 when NAME
 is a [state] heading in hud_setup.txt and no state was given, or when the state word is not a state but NAME is (the swapped order), before it
-asks whether a game runs. HUD_NAME_IS_STATE_OK=1 means it. The test runs a copy of quick.sh in a temp tree with a stand-in hud_setup.txt, where
+asks whether a game runs. HUD_NAME_IS_STATE_OK=1 (only 1) means it. The test runs a copy of quick.sh in a temp tree with a stand-in hud_setup.txt, where
 no game of that tree can be running, so a call that gets past the check ends on "no game running" with exit 1.
 
     python3 tools/test_quick_hud.py
@@ -69,6 +69,11 @@ class QuickHud(unittest.TestCase):
     def test_the_swapped_order_with_chat_is_refused(self):
         self.assertRefused(self.hud('calm', 'mysheet', 'chat'), '"calm" is a state', '"mysheet" is not')
 
+    def test_a_real_state_then_a_misspelled_one_names_the_missing_state(self):
+        # `hud busy calmm`: a sheet "busy" showing [calm] was meant; the line must not only send the user to `hud calmm busy`.
+        self.assertRefused(self.hud('busy', 'calmm'), '"calmm" is not', 'did you mean quick.sh hud calmm busy?',
+                           'if "calmm" was meant as the state: no state [calmm] in tools/client-test/hud_setup.txt')
+
     def test_the_refusal_says_how_to_go_ahead(self):
         self.assertIn('HUD_NAME_IS_STATE_OK=1', self.hud('busy').stderr)
         self.assertIn('HUD_NAME_IS_STATE_OK=1', self.hud('busy', 'mysheet').stderr)
@@ -93,6 +98,20 @@ class QuickHud(unittest.TestCase):
     def test_the_override_names_the_sheet_anyway(self):
         self.assertPastTheCheck(self.hud('busy', HUD_NAME_IS_STATE_OK='1'))
         self.assertPastTheCheck(self.hud('busy', 'mysheet', HUD_NAME_IS_STATE_OK='1'))
+
+    def test_only_one_means_go_ahead(self):
+        # HUD_NAME_IS_STATE_OK=0 or an empty value keeps the check on; only 1, the value the line names, turns it off.
+        for value in ('0', '', 'yes', ' 1'):
+            with self.subTest(value=value):
+                self.assertRefused(self.hud('busy', HUD_NAME_IS_STATE_OK=value), '"busy" is a state')
+                self.assertRefused(self.hud('busy', 'mysheet', HUD_NAME_IS_STATE_OK=value), '"mysheet" is not')
+
+    def test_a_heading_with_trailing_space_is_not_a_state_to_either_reader(self):
+        # is_state reads headings as the setup awk does ($0 == "[NAME]"): "[odd] " is no state to either.
+        with open(os.path.join(self.folder, 'tools', 'client-test', 'hud_setup.txt'), 'a') as setup:
+            setup.write('[odd] \n/void_reclaimer weather stop\n')
+        self.assertPastTheCheck(self.hud('odd'))
+        self.assertRefused(self.hud('busy', 'odd'), '"odd" is not')
 
     def test_the_usage_checks_still_come_first(self):
         result = self.hud()

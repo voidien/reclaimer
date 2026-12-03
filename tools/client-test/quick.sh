@@ -384,14 +384,16 @@ hud)
     if [ "$state" = chat ]; then state=; chat=chat; fi
     [ -z "$chat" ] || [ "$chat" = chat ] || { echo "usage: quick.sh hud NAME [STATE] [chat]" >&2; exit 2; }
     # The sheet's name comes first: `hud busy` names a sheet "busy" and lights nothing, a client run that shows nothing lit
-    # (t1120e-hud-state-word). Asked before the game is, so it answers with no game running; HUD_NAME_IS_STATE_OK=1 means it.
-    if [ -z "${HUD_NAME_IS_STATE_OK:-}" ] && grep -qxF "[$2]" tools/client-test/hud_setup.txt; then
+    # (t1120e-hud-state-word). Asked before the game is, so it answers with no game running; HUD_NAME_IS_STATE_OK=1 (only 1)
+    # means it. is_state matches a heading the way the setup awk below does ($0 == "[NAME]"), so the two cannot drift.
+    is_state() { awk -v want="[$1]" '$0 == want { found = 1 } END { exit !found }' tools/client-test/hud_setup.txt; }
+    if [ "${HUD_NAME_IS_STATE_OK:-}" != 1 ] && is_state "$2"; then
         if [ -z "$state" ]; then
             echo "quick.sh hud: \"$2\" is a state in hud_setup.txt; did you mean quick.sh hud SHEET $2? Give the sheet a name first (HUD_NAME_IS_STATE_OK=1 names the sheet \"$2\" anyway)" >&2
             exit 2
         fi
-        if ! grep -qxF "[$state]" tools/client-test/hud_setup.txt; then
-            echo "quick.sh hud: \"$2\" is a state in hud_setup.txt and \"$state\" is not; did you mean quick.sh hud $state $2? Give the sheet a name first (HUD_NAME_IS_STATE_OK=1 names the sheet \"$2\" anyway)" >&2
+        if ! is_state "$state"; then
+            echo "quick.sh hud: \"$2\" is a state in hud_setup.txt and \"$state\" is not; did you mean quick.sh hud $state $2? Or, if \"$state\" was meant as the state: no state [$state] in tools/client-test/hud_setup.txt (HUD_NAME_IS_STATE_OK=1 names the sheet \"$2\" anyway)" >&2
             exit 2
         fi
     fi
