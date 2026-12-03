@@ -1,8 +1,11 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.ship.ThrustAllocator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 /**
  * The last two seconds of a Helm's steering, to tune it from: what the pilot asked for, what the ship did, and how long the ship took
@@ -24,6 +27,18 @@ public final class HelmTrace {
     private double[] authority = {0, 0, 0};
     private String mode = "";
 
+    // The last tick the Helm's speed cap ran (n1201d-debug-helm-cap): what ThrustAllocator.capped was given, kept so the cap line can
+    // work the cap out again when it is read. The model, frame and holds are the Helm's own for that tick and never changed after it;
+    // the three vectors are copied. Nothing is worked out in the Helm's tick.
+    private List<ThrustAllocator.Thruster> capModel = List.of();
+    private ThrustAllocator.Frame capFrame;
+    private List<? extends Vector3dc> capHolds = List.of();
+    private final Vector3d capKeys = new Vector3d();
+    private final Vector3d capTurn = new Vector3d();
+    private final Vector3d capVelocity = new Vector3d();
+    private double cap;
+    private double capRamp;
+
     public void record(Sample sample) {
         samples.add(sample);
         if (samples.size() > TICKS) {
@@ -35,6 +50,71 @@ public final class HelmTrace {
     public void setup(double[] authority, String mode) {
         this.authority = authority;
         this.mode = mode;
+    }
+
+    /**
+     * What the Helm gave {@link ThrustAllocator#capped} this tick, in the ship frame: the keys' force, the turn, the holds and the brake,
+     * the velocity, the cap and its ramp. Copies three vectors and keeps four references: no allocation, nothing worked out.
+     */
+    public void cap(List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, Vector3dc keyForce, Vector3dc turn, List<? extends Vector3dc> holds,
+                    Vector3dc velocityShipFrame, double cap, double ramp) {
+        this.capModel = model;
+        this.capFrame = frame;
+        this.capHolds = holds;
+        this.capKeys.set(keyForce);
+        this.capTurn.set(turn);
+        this.capVelocity.set(velocityShipFrame);
+        this.cap = cap;
+        this.capRamp = ramp;
+    }
+
+    /**
+     * What the speed cap did the last tick it ran, worked out again from what {@link #cap} kept, through ThrustAllocator's own public steps
+     * in {@link ThrustAllocator#capped}'s order: the keys' share at the cap (how much of their force is left after the easing up to the
+     * cap and both of the cap's passes), how far the turn was cut
+     * ({@link ThrustAllocator#turnHold}), and whether it was held or let through for want of a brake.
+     */
+    public String capLine() {
+        if (capFrame == null) {
+            return "Cap: the Helm has not flown a ship with a mass yet";
+        }
+        double speed = capVelocity.length();
+        if (speed <= 0.0 || speed < cap - capRamp) {
+            return capLine(cap, speed, capRamp, false, 1.0, false, 0.0, true);
+        }
+        Vector3d none = new Vector3d();
+        Vector3d keys = ThrustAllocator.underCap(capKeys, capVelocity, cap, capRamp);
+        double first = ThrustAllocator.capShare(capModel, capFrame, keys, none,
+                ThrustAllocator.holding(capModel, capFrame, capHolds, none, ThrustAllocator.TurnHold.NONE), capVelocity, cap);
+        keys.mul(first);
+        ThrustAllocator.TurnHold held = ThrustAllocator.turnHold(capModel, capFrame, keys, capTurn, capHolds, capVelocity, cap, capRamp);
+        double[] others = ThrustAllocator.holding(capModel, capFrame, capHolds, capTurn, held);
+        keys.mul(ThrustAllocator.capShare(capModel, capFrame, keys, capTurn, held, others, capVelocity, cap));
+        double asked = capKeys.length();
+        return capLine(cap, speed, capRamp, asked > 0.0, asked > 0.0 ? keys.length() / asked : 1.0, capTurn.lengthSquared() > 0.0, held.cut(),
+                ThrustAllocator.canBrake(capModel, capVelocity));
+    }
+
+    /**
+     * The cap line from its numbers: {@code keysShare} is the part of the keys' force the cap let through (0 to 1, by length),
+     * {@code cut} the turn hold's cut (0 for none), {@code brakes} whether any working thruster pushes against the drift.
+     */
+    static String capLine(double cap, double speed, double ramp, boolean keys, double keysShare, boolean turn, double cut, boolean brakes) {
+        String head = String.format(Locale.ROOT, "Cap %.1f b/s: speed %.2f", cap, speed);
+        if (speed <= 0.0 || speed < cap - ramp) {
+            return head + ", below the cap";
+        }
+        String line = head + (keys ? String.format(Locale.ROOT, ", keys' share %.2f", keysShare) : ", no keys");
+        if (!turn) {
+            return line + ", no turn asked" + (brakes ? "" : ", no brake against the drift");
+        }
+        if (!brakes) {
+            return line + ", turn let through: no brake";
+        }
+        if (cut > 0.0) {
+            return line + String.format(Locale.ROOT, ", turn cut %.3g, turn held", cut);
+        }
+        return line + ", turn cut 0, turn not held: it adds no speed";
     }
 
     /** What the thrusters could do when the Helm last steered: pitch, yaw and roll, in degrees a second squared. */
@@ -88,6 +168,7 @@ public final class HelmTrace {
         List<String> lines = new ArrayList<>();
         if (samples.isEmpty()) {
             lines.add("Nothing steered yet");
+            lines.add(capLine());
             return lines;
         }
         Sample last = samples.get(samples.size() - 1);
@@ -104,6 +185,7 @@ public final class HelmTrace {
         lines.add("Authority, degrees a second squared: " + three(authority, "%.0f"));
         int lag = lag();
         lines.add(lag < 0 ? "Lag: the spin has hardly changed, change the turn and ask again" : "Lag: about " + lag + " ticks from asking to turning");
+        lines.add(capLine());
         return lines;
     }
 
