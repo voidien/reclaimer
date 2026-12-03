@@ -3294,6 +3294,8 @@
   "void_reclaimer.configuration.jump.tooltip": "Jump Drive: how far a vessel jumps and what a jump costs.",
   "void_reclaimer.configuration.keepMoving": "Keep moving",
   "void_reclaimer.configuration.keepMoving.tooltip": "Whether a slow vessel keeps moving. Sable stops a vessel slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.",
+  "void_reclaimer.configuration.kitVanillaScreens": "Kit look on vanilla screens",
+  "void_reclaimer.configuration.kitVanillaScreens.tooltip": "Draw vanilla's container screens, and other mods' screens built on them, in this mod's look: a dark panel, a well at every slot and light labels. Off keeps vanilla's own art. A screen open when this changes follows it at once.",
   "void_reclaimer.configuration.knownReach": "Known reach",
   "void_reclaimer.configuration.knownReach.tooltip": "How near, in blocks, a body of yours (you, or a shell of yours) must come to a station or a Relay for your jump drives to know it as a place.\nDefault: 64.0",
   "void_reclaimer.configuration.laserEnergy": "Laser energy",
