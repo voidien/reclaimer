@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -57,9 +58,24 @@ class AiTabsTest {
     }
 
     @Test
-    void eachTabStartsTheReplicatorsScreenOnItself() {
-        assertEquals(ReplicatorScreen.Start.BODY, AiTabs.start(AiTabs.BODY));
-        assertEquals(ReplicatorScreen.Start.CODEX, AiTabs.start(AiTabs.CODEX));
-        assertEquals(ReplicatorScreen.Start.RECIPES, AiTabs.start(AiTabs.REPLICATOR));
+    void eachTabRoutesToItsOwnTarget() {
+        assertEquals(AiTabs.Target.INVENTORY, AiTabs.route(AiTabs.INVENTORY));
+        assertEquals(AiTabs.Target.REPLICATOR, AiTabs.route(AiTabs.REPLICATOR));
+        assertEquals(AiTabs.Target.BODY, AiTabs.route(AiTabs.BODY));
+        assertEquals(AiTabs.Target.CODEX, AiTabs.route(AiTabs.CODEX));
+    }
+
+    @Test
+    void aNumberThatIsNoTabThrowsInsteadOfOpeningTheReplicator() {
+        assertThrows(IllegalArgumentException.class, () -> AiTabs.route(-1));
+        assertThrows(IllegalArgumentException.class, () -> AiTabs.route(AiTabs.CODEX + 1));
+    }
+
+    @Test
+    void eachReplicatorTabStartsTheReplicatorsScreenOnItself() {
+        assertEquals(ReplicatorScreen.Start.RECIPES, AiTabs.route(AiTabs.REPLICATOR).start());
+        assertEquals(ReplicatorScreen.Start.BODY, AiTabs.route(AiTabs.BODY).start());
+        assertEquals(ReplicatorScreen.Start.CODEX, AiTabs.route(AiTabs.CODEX).start());
+        assertThrows(IllegalStateException.class, () -> AiTabs.route(AiTabs.INVENTORY).start(), "the Inventory is no Replicator tab");
     }
 }
