@@ -85,8 +85,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        Kit.frame(graphics, leftPos, topPos, WIDTH, HEIGHT, margin);
-        Kit.inset(graphics, leftPos + 6, topPos + CONTENT_TOP, leftPos + 6 + 9 * 18 + 4, topPos + HEIGHT - 6);
+        // Kit 3's thin panel, as the Replicator's tabs beside it; the slots in the PACK pane.
+        Kit.panel(graphics, leftPos, topPos, WIDTH, HEIGHT, margin);
+        Kit.pane(graphics, leftPos + PACK_LEFT, topPos + CONTENT_TOP, leftPos + PACK_RIGHT, topPos + HEIGHT - 6);
         for (Slot slot : menu.slots) {
             Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
         }
@@ -95,20 +96,49 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
 
     /** Where the panels start, 4 px under the tab bar. */
     static final int CONTENT_TOP = AiTabs.TOP + AiTabs.HEIGHT + 4;
+    /** The PACK pane round the slots, the hotbar and Break down, and its header 3 px inside it, counting the open slots that hold something. */
+    static final int PACK_LEFT = 6;
+    static final int PACK_RIGHT = PACK_LEFT + 9 * 18 + 4;
+    static final int PACK_HEADER_Y = CONTENT_TOP + 3;
     /** Right of the slots: the body on top, the dust reserves under it (the owner's answer of 2026-11-07: the reserves stay beside the body). */
     private static final int SIDE_X = 6 + 9 * 18 + 4 + 8;
     /** Where the body's box ends and the reserves' starts, as before the band closed, so the reserves keep their place. */
     static final int PREVIEW_BOTTOM = 152;
     private static final int PREVIEW_HEIGHT = PREVIEW_BOTTOM - CONTENT_TOP;
+    /** The reserves' pane under the body's, its "DUST RESERVES" header 3 px inside it and the rows under that, as a machine's panes. */
+    static final int RESERVES_TOP = PREVIEW_BOTTOM + 2;
+    static final int RESERVES_HEADER_Y = RESERVES_TOP + 3;
+    static final int RESERVES_ROWS_Y = RESERVES_HEADER_Y + PaneHeader.HEIGHT + 2;
+    /** The right column's panes run from here to 6 px inside the panel's right edge. */
+    static final int SIDE_LEFT = SIDE_X;
+    static final int SIDE_RIGHT = WIDTH - 6;
+
+    /**
+     * The PACK header's count: of the menu's {@code slots}, how many are open (not {@code locked}) and how many of those hold something,
+     * as {used, open}. A locked slot that still holds items (give-only) is no room to put anything, so it counts in neither.
+     */
+    static int[] pack(int slots, java.util.function.IntPredicate locked, java.util.function.IntPredicate filled) {
+        int open = 0;
+        int used = 0;
+        for (int slot = 0; slot < slots; slot++) {
+            if (!locked.test(slot)) {
+                open++;
+                if (filled.test(slot)) {
+                    used++;
+                }
+            }
+        }
+        return new int[] {used, open};
+    }
 
     private void renderSide(GuiGraphics graphics, int mouseX, int mouseY) {
-        int x1 = leftPos + SIDE_X;
-        int x2 = leftPos + WIDTH - 6;
+        int x1 = leftPos + SIDE_LEFT;
+        int x2 = leftPos + SIDE_RIGHT;
         int y1 = topPos + CONTENT_TOP;
         int y2 = topPos + PREVIEW_BOTTOM;
-        Kit.inset(graphics, x1, y1, x2, y2);
-        // Under the dust rows down to the panel's foot: where the screen is tight, the frame's circuit band reaches in this far.
-        Kit.inset(graphics, x1 - 3, y2 + 2, x2, topPos + HEIGHT - 6);
+        Kit.pane(graphics, x1, y1, x2, y2);
+        // The reserves' pane, down to the panel's foot (the thick frame's circuit band, which it once reached round, is gone).
+        Kit.pane(graphics, x1, topPos + RESERVES_TOP, x2, topPos + HEIGHT - 6);
         LocalPlayer player = minecraft.player;
         if (player != null) {
             // Pixels per block of the model at scale 1: the preview divides by the body's scale, which the renderer multiplies back.
@@ -117,8 +147,8 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(true);
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x1, y1, x2, y2, scale, 0.0625f, mouseX, mouseY, player);
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(false);
-            graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), x1, y2 + 6, Kit.ACCENT, false);
-            DustMeterLayer.drawRows(graphics, minecraft, player, x1, y2 + 18, 1f, true, DustMeterLayer.TRACK);
+            PaneHeader.title(graphics, font, x1 + 3, topPos + RESERVES_HEADER_Y, x2 - 3, Component.translatable("menu.void_reclaimer.inventory.dust"));
+            DustMeterLayer.drawRows(graphics, minecraft, player, x1 + 3, topPos + RESERVES_ROWS_Y, 1f, true, DustMeterLayer.TRACK);
         }
     }
 
@@ -127,9 +157,13 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         return Kit.area(leftPos, topPos, WIDTH, HEIGHT, margin);
     }
 
-    /** No labels: the tab strip already says where you are. */
+    /** No title: the tab strip already says where you are. The PACK header counts the open slots that hold something, with its bar. */
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {}
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        int[] pack = pack(menu.slots.size(), slot -> menu.isLocked(menu.slots.get(slot)), slot -> menu.slots.get(slot).hasItem());
+        PaneHeader.draw(graphics, font, PACK_LEFT + 3, PACK_HEADER_Y, PACK_RIGHT - 3, Component.translatable("screen.void_reclaimer.pane.pack"),
+                pack[0], pack[1]);
+    }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
