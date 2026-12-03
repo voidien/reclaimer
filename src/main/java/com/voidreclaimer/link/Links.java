@@ -266,8 +266,9 @@ public final class Links {
 
     /**
      * A body dying around the player is not the player dying: the mind goes home, and the shell becomes a wreck, or is gone for good
-     * when what killed it leaves none ({@code #void_reclaimer:leaves_no_wreck}, a black hole's edge). Cancelled before anything else
-     * hears of it, so no items fall, no death marker is set and no Backup Core charge is spent. The move waits for the end of the tick,
+     * when what killed it leaves none ({@code #void_reclaimer:leaves_no_wreck}, a black hole's edge). Cancelled at HIGH, before the
+     * mod's other listeners (an addon at HIGHEST hears it first and may stop it), so no items fall, no death marker is set and
+     * no Backup Core charge is spent. The move waits for the end of the tick,
      * as every move does, and the health keeps the body standing until then. With a main body in the link that can't be read, the mind
      * goes on in a new starter shell instead of home ({@link Result#NEW_SHELL}), so a body is never left standing at 1 health.
      */

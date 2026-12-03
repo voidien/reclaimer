@@ -1,5 +1,7 @@
 package com.voidreclaimer.client.hud;
 
+import javax.annotation.Nullable;
+
 /** Where the hint card goes and how long it stays (docs/design/ui.md, "Hints"). Plain numbers, so a unit test can check them. */
 public final class HintCardLayout {
     /** The widest card; on a narrow screen it keeps a gutter each side instead. */
@@ -27,28 +29,69 @@ public final class HintCardLayout {
 
     private HintCardLayout() {}
 
-    /** Where the card goes: its left edge and its width. */
-    public record Place(int x, int width) {}
+    /** Where the card goes: its left edge, its width and its bottom edge. */
+    public record Place(int x, int width, int bottom) {}
+
+    /**
+     * The action bar line as drawn this frame, its backdrop included, ends exclusive ({@link ActionBarClearance#drawn}): one row in
+     * vanilla's place, or up to {@link HudSlots#ACTION_BAR_ROWS} wrapped rows rising from it, or over the crosshair.
+     */
+    public record Line(int left, int top, int right, int bottom) {
+        boolean meets(int x, int top, int width, int bottom) {
+            return left < x + width && right > x && this.top < bottom && this.bottom > top;
+        }
+    }
+
+    /** Between a card raised over the action bar line and the line's backdrop. */
+    public static final int LINE_GAP = 2;
+
+    /** {@link #place(int, int, int, Line, java.util.function.IntUnaryOperator)} with no action bar line showing. */
+    public static Place place(int guiWidth, int guiHeight, int besideTop, java.util.function.IntUnaryOperator heightFor) {
+        return place(guiWidth, guiHeight, besideTop, null, heightFor);
+    }
 
     /**
      * Centred above the hotbar, or, where a centred card would reach the crosshair, right of it, at the same bottom, from just right of
      * the crosshair to the gutter (2026-11-21: on a GUI 240 to about 270 px tall, the default window and 1280 x 720 or 1366 x 768 at their
      * usual scale, the first hints lay across the crosshair). {@code heightFor} gives the card's height at a width, since a narrower
-     * card has more lines. While the stacks beside the hotbar reach its height (at a Helm) it stays centred between them.
+     * card has more lines. While the stacks beside the hotbar reach its height (at a Helm) it stays centred between them. While an
+     * action bar {@code line} shows that would meet the card, wrapped onto rows rising past the card's bottom, the card stands
+     * {@link #LINE_GAP} over the line's top ({@link #bottom}; 2026-12-03, the T14 saw the card over a red three-row line at 427 x 240), and
+     * where that lifts a centred card into the crosshair it goes right of it.
      */
-    public static Place place(int guiWidth, int guiHeight, int besideTop, java.util.function.IntUnaryOperator heightFor) {
+    public static Place place(int guiWidth, int guiHeight, int besideTop, @Nullable Line line, java.util.function.IntUnaryOperator heightFor) {
         int width = width(guiWidth, guiHeight, besideTop);
-        Place centred = new Place((guiWidth - width) / 2, width);
-        if (besideTop < guiHeight - ABOVE || !coversCrosshair(guiHeight, heightFor.applyAsInt(width))) {
-            return centred;
+        int centredX = (guiWidth - width) / 2;
+        int height = heightFor.applyAsInt(width);
+        int bottom = bottom(guiHeight, line, centredX, width, height);
+        if (besideTop < guiHeight - ABOVE || !reachesCrosshair(guiHeight, bottom - height)) {
+            return new Place(centredX, width, bottom);
         }
         int x = guiWidth / 2 + CROSSHAIR_HALF + CROSSHAIR_GAP;
-        return new Place(x, Math.min(MAX_WIDTH, guiWidth - GUTTER - x));
+        int rightWidth = Math.min(MAX_WIDTH, guiWidth - GUTTER - x);
+        return new Place(x, rightWidth, bottom(guiHeight, line, x, rightWidth, heightFor.applyAsInt(rightWidth)));
+    }
+
+    /**
+     * The bottom edge of a card {@code width} wide and {@code height} tall from {@code x}: {@link #ABOVE} over the screen's bottom, or,
+     * where the action bar {@code line} would meet it there, {@link #LINE_GAP} over the line's top.
+     */
+    public static int bottom(int guiHeight, @Nullable Line line, int x, int width, int height) {
+        int bottom = guiHeight - ABOVE;
+        if (line == null || !line.meets(x, bottom - height, width, bottom)) {
+            return bottom;
+        }
+        return Math.min(bottom, line.top() - LINE_GAP);
     }
 
     /** Whether a centred card {@code height} tall would reach the crosshair, or the gap kept under it. */
     public static boolean coversCrosshair(int guiHeight, int height) {
-        return y(guiHeight, height) < guiHeight / 2 + CROSSHAIR_HALF + CROSSHAIR_GAP;
+        return reachesCrosshair(guiHeight, y(guiHeight, height));
+    }
+
+    /** Whether a card whose top edge is {@code top} reaches the crosshair, or the gap kept under it. */
+    static boolean reachesCrosshair(int guiHeight, int top) {
+        return top < guiHeight / 2 + CROSSHAIR_HALF + CROSSHAIR_GAP;
     }
 
     /**
@@ -80,6 +123,15 @@ public final class HintCardLayout {
      */
     public static boolean reaches(int guiHeight, int height, int blockBottom) {
         return y(guiHeight, height) < blockBottom;
+    }
+
+    /**
+     * Whether the card, its top edge at {@code top}, waits, its time held, and shows once it can: while the docking readout shows and the
+     * card would reach it ({@link #reaches}), or where standing over a wrapped action bar line would lift it past the screen's top (a long
+     * hint on a short screen over tall stacks).
+     */
+    public static boolean waits(int guiHeight, int top, boolean docking) {
+        return top < 0 || docking && top < DockingLayer.bottom(guiHeight);
     }
 
     /** How long a card stays, in milliseconds: its seconds, times the player's Notification Time (Accessibility settings). */

@@ -64,6 +64,17 @@ printf '## Words\n- Client look: read on the clamp.\n' > docs/progress/looked.md
 out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "player text with a client look: $out"
 grep -q "warning: this branch adds player text" <<< "$out" && fail "player text with a client look was warned about: $out"
 
+# Wording a note says its branch retired, still in a design doc, is named with its file and line, and the branch still lands (owner,
+# 2026-12-03, n1203s-i-ship-old-wording).
+git checkout -q -b oldwords origin/main
+cp "$here/old_wording.py" tools/old_wording.py
+mkdir -p docs/design docs/progress
+printf '# Points\n\nListeners run at the highest priority.\n' > docs/design/points.md
+printf '## Death\n- Moved to HIGH.\n\nOld wording: "highest priority"\n' > docs/progress/oldwords.md
+out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "old wording left in a doc: $out"
+grep -q 'old wording "highest priority" is still in docs/design/points.md:3' <<< "$out" || fail "old wording left in a doc is named: $out"
+grep -q "landed oldwords" <<< "$out" || fail "old wording left in a doc still lands: $out"
+
 # A HUD, hold or screen change, or a new action bar line, with no "Client look:" in its note stops the ship (owner, 2026-11-26,
 # t1126a-client-look-first); a look in the note lets it land, and so does SHIP_UNSEEN_MEANT=1 for a change that shows nothing.
 git checkout -q -b hudunseen origin/main
