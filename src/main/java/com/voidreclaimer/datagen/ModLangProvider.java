@@ -433,6 +433,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.blind", "Blind");
         add("screen.void_reclaimer.probe.heading", "Facing %s°, up %s°");
         add("screen.void_reclaimer.probe.fire", "Fire");
+        add("screen.void_reclaimer.slot.ghost", "What this slot takes");
         add("screen.void_reclaimer.probe.axis.0", "X east");
         add("screen.void_reclaimer.probe.axis.1", "Y up");
         add("screen.void_reclaimer.probe.axis.2", "Z south");

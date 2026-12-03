@@ -32,15 +32,46 @@ public final class StatusStrip {
         return share < 0.2 ? Kit.CAUTION : Kit.CYAN;
     }
 
-    /** Draws the strip across x0 to x1 at y. */
-    public static void draw(GuiGraphics graphics, Font font, int x0, int y, int x1, State state, Component word, long stored, long capacity) {
+    /**
+     * Draws the strip across x0 to x1 at y. In a narrow panel the word comes first: the percent beside the bar gives way when the word
+     * needs its room (the bar alone then says how full, as a pane header's count does), and a word longer than the room is cut with "...".
+     *
+     * @return whether the word was cut, so the screen can show it whole under the mouse
+     */
+    public static boolean draw(GuiGraphics graphics, Font font, int x0, int y, int x1, State state, Component word, long stored, long capacity) {
         graphics.drawString(font, state.mark(), x0, y + 2, state.colour(), false);
-        graphics.drawString(font, word, x0 + font.width(state.mark()) + 4, y + 2, state.colour(), false);
+        int wordX = x0 + font.width(state.mark()) + 4;
         double share = powerShare(stored, capacity);
         int barLeft = x1 - BAR;
         graphics.fill(barLeft, y + 4, x1, y + 8, Kit.OUTLINE);
         graphics.fill(barLeft, y + 4, barLeft + (int) Math.round(BAR * share), y + 8, powerColour(share));
         String percent = Math.round(share * 100) + "%";
-        graphics.drawString(font, percent, barLeft - 3 - font.width(percent), y + 2, Kit.DIM, false);
+        int percentLeft = barLeft - 3 - font.width(percent);
+        int wordWidth = font.width(word);
+        boolean showsPercent = showsPercent(wordX + wordWidth, percentLeft);
+        if (showsPercent) {
+            graphics.drawString(font, percent, percentLeft, y + 2, Kit.DIM, false);
+        }
+        int room = wordRoom(wordX, showsPercent ? percentLeft : barLeft);
+        if (wordWidth <= room) {
+            graphics.drawString(font, word, wordX, y + 2, state.colour(), false);
+            return false;
+        }
+        String cut = font.plainSubstrByWidth(word.getString(), Math.max(0, room - font.width("..."))) + "...";
+        graphics.drawString(font, cut, wordX, y + 2, state.colour(), false);
+        return true;
     }
+
+    /** Whether the percent fits between the word's end and the bar, with {@link #GAP} between. */
+    static boolean showsPercent(int wordRight, int percentLeft) {
+        return wordRight + GAP <= percentLeft;
+    }
+
+    /** The word's room: from its left to {@code before} (the percent, or the bar when the percent gave way), less {@link #GAP}. */
+    static int wordRoom(int wordX, int before) {
+        return before - GAP - wordX;
+    }
+
+    /** The least gap between the word and what is right of it. */
+    static final int GAP = 4;
 }

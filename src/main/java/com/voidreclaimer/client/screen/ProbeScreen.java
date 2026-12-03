@@ -5,6 +5,7 @@ import com.voidreclaimer.network.ProbeAimPayload;
 import com.voidreclaimer.network.ProbeChartPayload;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.probe.ProbeMenu;
+import com.voidreclaimer.registry.ModTags;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -15,17 +16,41 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
-/** A Probe Launcher: its payload, casings and coils, how far they take it, and where it is aimed. */
+/**
+ * A Probe Launcher: its payload, casings and coils, how far they take it, and where it is aimed. On the UI redo's machine standard (plan
+ * step 4, row n1202k-ui-machine-standard): a status strip on top (✓ ready and the flight's length, or ■ and why it can't fire; the drive's
+ * power), INPUT at the left with each empty slot showing what it takes ({@link SlotGhost}), Map, Aim and Fire beside it, the stats and the
+ * aim under them, the inventory below.
+ */
 public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements Kit.Framed {
     /** 6 px wider than a chest's panel, so the X and Z boxes show a coordinate at the world border whole (L146). */
     static final int WIDTH = 182;
-    private static final int HEIGHT = 204;
-    static final int STATS_X = 50;
+    /** At GUI scale 3 a 720p window is 240 tall: the panel keeps under it. */
+    static final int HEIGHT = ProbeMenu.HOTBAR_Y + 22;
+    static final int TITLE_Y = 5;
+    /** The status strip under the title: ✓ and how long the flight takes, or ■ and why it can't fire; the drive's power. */
+    static final int STRIP_Y = 16;
+    static final int PANES_TOP = 30;
+    /** INPUT, at the left: the payload and the casing, the coils under them (the menu's slots). */
+    static final int INPUT_LEFT = 4;
+    static final int INPUT_RIGHT = ProbeMenu.SLOT_X + ProbeMenu.COIL_COLUMNS * ProbeMenu.STEP + 3;
+    static final int INPUT_BOTTOM = ProbeMenu.COILS_Y + ProbeMenu.COIL_ROWS * ProbeMenu.STEP + 3;
+    /** The button column right of INPUT: Map, Aim and Fire. */
+    static final int BUTTONS_LEFT = INPUT_RIGHT + 3;
+    static final int RIGHT = WIDTH - 4;
+    /** The aim pane under them both: the stats, then the X, Y and Z boxes under their labels. */
+    static final int AIM_TOP = INPUT_BOTTOM + 3;
+    static final int AIM_BOTTOM = ProbeMenu.INVENTORY_Y - 6;
+    static final int STATS_X = 8;
+    static final int STATS_Y = AIM_TOP + 3;
     /** The stats' two lines, from {@link #STATS_X} to the panel's inner edge. */
     static final int STATS_ROOM = WIDTH - 8 - STATS_X;
     private static final int STATS_STEP = 10;
@@ -39,25 +64,30 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
     private static final int BOX_GAP = 2;
     static final int BOX_X = 8;
     private static final int ROW_HEIGHT = 14;
-    private static final int BUTTON_WIDTH = 38;
-    /** The button column stands against the panel's right inner edge. */
-    static final int BUTTON_X = WIDTH - 8 - BUTTON_WIDTH;
+    static final int BUTTON_WIDTH = 38;
+    /** The column's buttons, in its middle. */
+    static final int BUTTON_X = (BUTTONS_LEFT + RIGHT - BUTTON_WIDTH) / 2;
+    /** Blind, a switch of how it aims rather than an order, stands in the title row at the right. */
+    static final int BLIND_X = WIDTH - 8 - BUTTON_WIDTH;
+    static final int BLIND_Y = 2;
+    static final int BLIND_HEIGHT = 12;
     private static final int LONGEST_NUMBER = 9;
     private static final int STATUS_INSET = 3;
     private static final int AXES = 3;
-    private static final int BLIND_Y = 4;
-    private static final int STATUS_WIDTH = BUTTON_X - BOX_X - 4;
     /** Each box's label, the axis and the way it counts up, just above it. */
     static final int LABEL_Y = ProbeMenu.AIM_Y - 10;
     static final String AXIS = "screen.void_reclaimer.probe.axis.";
     static final String RANGE = "screen.void_reclaimer.probe.range";
     static final String DRIVE = "screen.void_reclaimer.probe.drive";
 
-    /**
-     * The Aim button stands in the button column beside the coils' second row, under Map, so the three boxes have the whole row: in the
-     * boxes' row they had 38 px each, which showed five characters, and a coordinate of six or more lost its sign and front digits.
-     */
-    static final int AIM_BUTTON_Y = ProbeMenu.COILS_Y + ProbeMenu.STEP;
+    /** Map beside the payload; Aim beside the coils' first row, so the three boxes have the whole row; Fire beside their second. */
+    static final int MAP_Y = ProbeMenu.PAYLOAD_Y;
+    static final int AIM_BUTTON_Y = ProbeMenu.COILS_Y;
+    static final int FIRE_Y = ProbeMenu.COILS_Y + ProbeMenu.STEP;
+
+    /** What the strip says, and whether it had to cut it, as last drawn: the whole of it shows under the mouse. */
+    private Component stripWord = Component.empty();
+    private boolean stripCut;
 
     private final List<EditBox> boxes = new ArrayList<>();
     private Button aimButton;
@@ -74,6 +104,28 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
         super(menu, inventory, title);
         imageWidth = WIDTH;
         imageHeight = HEIGHT;
+    }
+
+    /** The slot group a menu slot belongs to, for the ghost of what it takes: 0 the payload, 1 the casing, 2 a coil, -1 none (the inventory). */
+    static int group(int index) {
+        if (index == ProbeMenu.PAYLOAD_SLOT) {
+            return 0;
+        }
+        if (index == ProbeMenu.CASING_SLOT) {
+            return 1;
+        }
+        return index >= ProbeMenu.COILS_START && index < ProbeMenu.COILS_START + ProbeLauncherBlockEntity.COIL_SLOTS ? 2 : -1;
+    }
+
+    /** The tag of what slot {@code index} takes, from the tags its block entity already checks; null for the inventory's. */
+    @Nullable
+    private static TagKey<Item> accepts(int index) {
+        return switch (group(index)) {
+            case 0 -> ModTags.PROBE_PAYLOADS;
+            case 1 -> ModTags.PROBE_CASINGS;
+            case 2 -> ModTags.LAUNCHER_COILS;
+            default -> null;
+        };
     }
 
     /**
@@ -104,10 +156,10 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
             box.setValue(typed.size() == AXES ? typed.get(axis) : aimed == null ? "" : Integer.toString(aimed[axis]));
             boxes.add(addRenderableWidget(box));
         }
+        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.map"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.MAP), leftPos + BUTTON_X, topPos + MAP_Y, BUTTON_WIDTH, ROW_HEIGHT));
         aimButton = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim(), leftPos + BUTTON_X, topPos + AIM_BUTTON_Y, BUTTON_WIDTH, ROW_HEIGHT));
-        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.map"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.MAP), leftPos + BUTTON_X, topPos + ProbeMenu.COILS_Y, BUTTON_WIDTH, ROW_HEIGHT));
-        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND), leftPos + BUTTON_X, topPos + BLIND_Y, BUTTON_WIDTH, ROW_HEIGHT));
-        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire(), leftPos + BUTTON_X, topPos + ProbeMenu.STATUS_Y, BUTTON_WIDTH, ROW_HEIGHT));
+        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire(), leftPos + BUTTON_X, topPos + FIRE_Y, BUTTON_WIDTH, ROW_HEIGHT));
+        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND), leftPos + BLIND_X, topPos + BLIND_Y, BUTTON_WIDTH, BLIND_HEIGHT));
         if (shownChart != null) {
             chart = new ProbeChartView(shownChart, menu.value(ProbeMenu.RANGE), width, height);
             shownChart = null;
@@ -227,13 +279,22 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
         super.render(graphics, mouseX, mouseY, partialTick);
         if (chart != null) {
             chart.render(graphics, font, mouseX, mouseY);
-        } else {
-            renderTooltip(graphics, mouseX, mouseY);
+            return;
+        }
+        renderTooltip(graphics, mouseX, mouseY);
+        TagKey<Item> accepts = hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty() ? null : accepts(hoveredSlot.index);
+        ItemStack ghost = accepts == null ? ItemStack.EMPTY : SlotGhost.now(accepts);
+        if (!ghost.isEmpty()) {
+            // An empty slot says what it takes: the item whose turn it is, and that it is only a ghost.
+            graphics.renderComponentTooltip(font, List.of(ghost.getHoverName(), Component.translatable("screen.void_reclaimer.slot.ghost").withColor(Kit.DIM)),
+                    mouseX, mouseY);
+        } else if (stripCut && mouseX >= leftPos + 6 && mouseX < leftPos + WIDTH - 6 && mouseY >= topPos + STRIP_Y && mouseY < topPos + STRIP_Y + StatusStrip.HEIGHT) {
+            graphics.renderTooltip(font, stripWord, mouseX, mouseY);
         }
     }
 
     private int margin() {
-        return Kit.margin(imageWidth, imageHeight, width, height);
+        return Kit.thinMargin(imageWidth, imageHeight, width, height);
     }
 
     @Override
@@ -243,18 +304,32 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        // The machine standard (the UI redo, plan step 4): Kit 3's see-through panel, INPUT and the button column side by side, the aim
+        // pane under them, the inventory below.
+        Kit.panel(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.pane(graphics, leftPos + INPUT_LEFT, topPos + PANES_TOP, leftPos + INPUT_RIGHT, topPos + INPUT_BOTTOM);
+        Kit.pane(graphics, leftPos + BUTTONS_LEFT, topPos + PANES_TOP, leftPos + RIGHT, topPos + INPUT_BOTTOM);
+        Kit.pane(graphics, leftPos + INPUT_LEFT, topPos + AIM_TOP, leftPos + RIGHT, topPos + AIM_BOTTOM);
         for (Slot slot : menu.slots) {
             Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
+            TagKey<Item> accepts = slot.hasItem() ? null : accepts(slot.index);
+            if (accepts != null) {
+                SlotGhost.draw(graphics, leftPos + slot.x, topPos + slot.y, SlotGhost.now(accepts));
+            }
         }
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 8, 6, Kit.ACCENT, false);
-        graphics.drawString(font, Component.translatable(RANGE, menu.value(ProbeMenu.RANGE)), STATS_X, ProbeMenu.PAYLOAD_Y, Kit.TEXT, false);
+        graphics.drawString(font, title, 8, TITLE_Y, Kit.ACCENT, false);
+        int status = menu.value(ProbeMenu.STATUS);
+        stripWord = status == 0 ? Component.translatable("screen.void_reclaimer.probe.ready", menu.value(ProbeMenu.FLIGHT_SECONDS))
+                : Component.translatable("screen.void_reclaimer.probe." + ProbeLauncherBlockEntity.WHY_NOT.get(status - 1));
+        stripCut = StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, status == 0 ? StatusStrip.RUNNING : StatusStrip.STOPPED, stripWord,
+                menu.value(ProbeMenu.ENERGY_PERCENT), 100);
+        graphics.drawString(font, Component.translatable(RANGE, menu.value(ProbeMenu.RANGE)), STATS_X, STATS_Y, Kit.TEXT, false);
         graphics.drawString(font, Component.translatable(DRIVE, menu.value(ProbeMenu.SPEED), menu.value(ProbeMenu.ENERGY_PERCENT)),
-                STATS_X, ProbeMenu.PAYLOAD_Y + STATS_STEP, Kit.TEXT, false);
+                STATS_X, STATS_Y + STATS_STEP, Kit.TEXT, false);
         if (blind()) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.heading", menu.value(ProbeMenu.COMPASS), menu.value(ProbeMenu.ELEVATION)),
                     BOX_X, ProbeMenu.AIM_Y + STATUS_INSET, Kit.TEXT, false);
@@ -263,9 +338,5 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
                 graphics.drawString(font, Component.translatable(AXIS + axis), boxX(axis), LABEL_Y, Kit.DIM, false);
             }
         }
-        int status = menu.value(ProbeMenu.STATUS);
-        Component line = status == 0 ? Component.translatable("screen.void_reclaimer.probe.ready", menu.value(ProbeMenu.FLIGHT_SECONDS))
-                : Component.translatable("screen.void_reclaimer.probe." + ProbeLauncherBlockEntity.WHY_NOT.get(status - 1));
-        graphics.drawWordWrap(font, line, BOX_X, ProbeMenu.STATUS_Y + STATUS_INSET, STATUS_WIDTH, status == 0 ? Kit.OK : Kit.TEXT);
     }
 }
