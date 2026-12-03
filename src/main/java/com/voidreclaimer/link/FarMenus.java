@@ -234,8 +234,11 @@ public final class FarMenus {
         return rows;
     }
 
-    /** Whether the network reaches the block at {@code pos} from {@code player}'s body: aboard a ship, where the ship has it now. */
-    static boolean reaches(ServerPlayer player, ServerLevel level, BlockPos pos) {
+    /**
+     * Whether the network reaches the block at {@code pos} from {@code player}'s body: aboard a ship, where the ship has it now. Public for
+     * the Control Panel's writes from afar ({@code control/ControlReach}), which share the far list's reach.
+     */
+    public static boolean reaches(ServerPlayer player, ServerLevel level, BlockPos pos) {
         net.minecraft.world.phys.Vec3 at = Ships.worldCentre(level, pos);
         return at != null && Signal.fromBody(player, level.dimension(), at).reachable();
     }
