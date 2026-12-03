@@ -191,8 +191,9 @@ function arithEnd(text: string, from: number): number {
 // inside double quotes too. With quotesAreLiteral, for the body of an unquoted heredoc, a quote is a plain character, as bash
 // reads such a body. A $(( arithmetic )) is not a command, but a $(...) inside one is, and is found. `replace`, when set, gives
 // the text with each of them written as it, and each arithmetic as _ARITH_ (for the rules, which read words).
-function scanSubstitutions(text: string, quotesAreLiteral: boolean, replace?: string): { bodies: string[]; flat: string } {
+function scanSubstitutions(text: string, quotesAreLiteral: boolean, replace?: string): { bodies: string[]; flat: string; fed: string[] } {
   const bodies: string[] = []
+  const fed: string[] = []
   let flat = ''
   let quote: string | null = null
   for (let i = 0; i < text.length; i += 1) {
@@ -231,6 +232,7 @@ function scanSubstitutions(text: string, quotesAreLiteral: boolean, replace?: st
     if ((c === '$' && text[i + 1] === '(') || isProcess) {
       const end = closingParen(text, i + 2)
       bodies.push(text.slice(i + 2, end))
+      if (isProcess && c === '<') fed.push(text.slice(i + 2, end))
       flat += replace ?? text.slice(i, end + 1)
       i = end
       continue
@@ -245,11 +247,16 @@ function scanSubstitutions(text: string, quotesAreLiteral: boolean, replace?: st
     flat += c
   }
 
-  return { bodies: bodies.filter(body => body.trim() !== ''), flat }
+  return { bodies: bodies.filter(body => body.trim() !== ''), flat, fed }
 }
 
 export function substitutions(text: string, quotesAreLiteral = false): string[] {
   return scanSubstitutions(text, quotesAreLiteral).bodies
+}
+
+// The bodies of a text's <(...) process substitutions: their output is read by the command around them, never printed.
+function fedSubstitutions(text: string): string[] {
+  return scanSubstitutions(text, false).fed
 }
 
 // The text with every substitution written as _SUB_ and every $(( )) as _ARITH_: the words the rules read.
@@ -383,7 +390,14 @@ function splitOnce(command: string): Split {
     current += c
   }
   cut()
-  const kept = parts.map((part, k) => ({ part: part.trim(), pipe: piped[k] ?? false })).filter(item => item.part !== '')
+  const kept: { part: string; pipe: boolean }[] = []
+  parts.forEach((part, k) => {
+    const pipe = piped[k] ?? false
+    const last = kept[kept.length - 1]
+    // ( ... ) | grep: the pipe cut an empty part after the CLOSE, and belongs to the subshell.
+    if (part.trim() === '' && pipe && last?.part === CLOSE) last.pipe = true
+    if (part.trim() !== '') kept.push({ part: part.trim(), pipe })
+  })
 
   return { parts: kept.map(item => item.part), piped: kept.map(item => item.pipe), openAt: quote === null ? -1 : openAt }
 }
@@ -1032,35 +1046,69 @@ function walk(command: string, start: string, env: Env, scripts: readonly string
       return vars.get(name) ?? env[name] ?? whole
     })
   const found: Segment[] = []
+  // The segments found from `from` on have their output piped on through `stages` too: a ( subshell ) or { group } piped as a
+  // whole, a bash -c script whose shell is piped, a <(...) read by the command around it.
+  const pipeOn = (from: number, stages: readonly string[]) => {
+    if (stages.length === 0) return
+    for (let i = from; i < found.length; i += 1) {
+      const seg = found[i] as Segment
+      found[i] = { ...seg, into: [...(seg.into ?? []), ...stages] }
+    }
+  }
   // A script made of text the outer shell hands on (bash -c '...', eval, trap, echo ... | bash) is read as the inner shell reads
-  // it, its own heredocs lifted out first; one lifted already, or a substitution's body, is read as it is.
-  const deeper = (text: string, at: string, isLifted = false) => {
+  // it, its own heredocs lifted out first; one lifted already, or a substitution's body, is read as it is. `stages`: where the
+  // inner shell's output goes on to.
+  const deeper = (text: string, at: string, isLifted = false, stages: readonly string[] = []) => {
     if (depth >= MAX_DEPTH) return
+    const from = found.length
     if (isLifted) {
       found.push(...walk(text, at, env, scripts, vars, depth + 1))
-      return
+    } else {
+      const own = [...scripts]
+      const lifted = liftHeredocs(text, own)
+      found.push(...walk(lifted.outer, at, env, own, vars, depth + 1))
     }
-    const own = [...scripts]
-    const lifted = liftHeredocs(text, own)
-    found.push(...walk(lifted.outer, at, env, own, vars, depth + 1))
+    pipeOn(from, stages)
   }
   let dir = start
   // Directories to go back to: a ( subshell )'s, and pushd's.
   const subshells: string[] = []
   const pushed: string[] = []
+  // Open compound commands, each with where its segments start: ( ), { }, if/fi, for/while/until/select ... done, case/esac.
+  const groups: { close: string; from: number }[] = []
   const { parts, piped } = splitPiped(command)
+  // The commands a part's output is piped through, in order.
+  const stagesAfter = (k: number): string[] => {
+    const out: string[] = []
+    for (let n = k; n < parts.length && piped[n] === true; n += 1) out.push(flattened(commandOf(expand(parts[n + 1] ?? ''))))
+    return out
+  }
+  const closeGroup = (close: string, k: number) => {
+    const top = groups[groups.length - 1]
+    if (top === undefined || top.close !== close) return
+    groups.pop()
+    pipeOn(top.from, stagesAfter(k))
+  }
   for (let k = 0; k < parts.length; k += 1) {
     const raw = parts[k] ?? ''
     if (raw === OPEN) {
       subshells.push(dir)
+      groups.push({ close: CLOSE, from: found.length })
       continue
     }
     if (raw === CLOSE) {
       dir = subshells.pop() ?? dir
+      closeGroup(CLOSE, k)
       continue
     }
-    // A command inside a substitution (echo "$(...)", X=`...`, cat <(...)) runs where this part runs, in a subshell of its own.
-    for (const body of substitutions(raw)) deeper(body, dir, true)
+    const opener = /^(?:(\{)|(if)|(for|while|until|select)|(case))(?=\s|$)/.exec(raw)
+    if (opener !== null) groups.push({ close: opener[1] !== undefined ? '}' : opener[2] !== undefined ? 'fi' : opener[3] !== undefined ? 'done' : 'esac', from: found.length })
+    const closer = /^(\}|fi|done|esac)(?=[\s;<>|&]|$)/.exec(raw)
+    if (closer !== null) closeGroup(closer[1] ?? '', k)
+    // A command inside a substitution (echo "$(...)", X=`...`, cat <(...)) runs where this part runs, in a subshell of its own;
+    // a <(...)'s output is read by the command around it.
+    const fed = fedSubstitutions(raw)
+    for (const body of substitutions(raw)) deeper(body, dir, true, fed.includes(body) ? ['_SUB_'] : [])
     // An array's assignment runs nothing but its substitutions.
     if (/^[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=\([\s\S]*\)\s*$/.test(raw)) continue
     // A part of nothing but assignments sets shell variables for later parts.
@@ -1074,9 +1122,10 @@ function walk(command: string, start: string, env: Env, scripts: readonly string
     const full = commandOf(expand(raw))
     const text = flattened(full)
     if (text === '' || /^(\}|fi|done|esac|;;)$/.test(text)) continue
+    const into = stagesAfter(k)
     const script = SCRIPT.exec(text)
     if (script !== null) {
-      deeper(scripts[Number(script[1])] ?? '', dir, true)
+      deeper(scripts[Number(script[1])] ?? '', dir, true, into)
       continue
     }
     // Text handed to a shell: echo ... | bash, also through tee or sed on the way; and source <(echo ...).
@@ -1089,40 +1138,40 @@ function walk(command: string, start: string, env: Env, scripts: readonly string
     const sourced = /^(?:source|\.|bash|sh|zsh|dash)\s+(?:\S+\s+)*<\(([\s\S]*)\)\s*$/.exec(full)
     if (sourced !== null) {
       const fed = echoed(commandOf(sourced[1] ?? ''))
-      if (fed !== null) deeper(fed, dir)
+      if (fed !== null) deeper(fed, dir, false, into)
     }
     // bash <<< 'text', source /dev/stdin <<< 'text'
     const here = full.indexOf('<<<')
-    if (here > 0 && readsStdinAsScript(full.slice(0, here))) deeper(unquoteShell(tokens(full.slice(here + 3))[0] ?? ''), dir)
+    if (here > 0 && readsStdinAsScript(full.slice(0, here))) deeper(unquoteShell(tokens(full.slice(here + 3))[0] ?? ''), dir, false, into)
     // eval runs its words as a command; so do trap's, ssh's on the other machine, git rebase -x's and git bisect run's.
     const evaled = /^eval\s+([\s\S]+)$/.exec(full)
     if (evaled !== null) {
-      deeper(unquoteShell((evaled[1] ?? '').trim()), dir)
+      deeper(unquoteShell((evaled[1] ?? '').trim()), dir, false, into)
       continue
     }
     if (/^trap\s/.test(full)) deeper(unquoteShell(tokens(full)[1] ?? ''), dir)
     if (/^ssh\b/.test(full)) {
       const remote = sshCommand(full)
-      if (remote !== null) deeper(remote, '?')
+      if (remote !== null) deeper(remote, '?', false, into)
     }
     const rebaseExec = /^git\b[\s\S]*?\s(?:-x|--exec)(?:=|\s+)(\S+)/.exec(full)
     if (rebaseExec !== null && /\srebase\b/.test(full)) deeper(unquoteShell(rebaseExec[1] ?? ''), dir)
     const bisect = /^git\s+bisect\s+run\s+([\s\S]+)$/.exec(full)
-    if (bisect !== null) deeper(bisect[1] ?? '', dir)
+    if (bisect !== null) deeper(bisect[1] ?? '', dir, false, into)
     if (/^xargs\b/.test(full)) {
       const fed = k > 0 && piped[k - 1] === true ? pathWords(parts[k - 1] ?? '') : []
-      deeper(xargsCommand(full, fed.map(word => `'${word}'`).join(' ')), dir)
+      deeper(xargsCommand(full, fed.map(word => `'${word}'`).join(' ')), dir, false, into)
     }
     if (/^find\b/.test(full)) {
-      for (const { run, inStart, start: from } of findCommands(full)) deeper(run, inStart ? resolvePath(from, dir, home) : dir)
+      for (const { run, inStart, start: from } of findCommands(full)) deeper(run, inStart ? resolvePath(from, dir, home) : dir, false, into)
     }
     const typescript = /^script\s+(?:-\S+\s+)*?-[a-zA-Z]*c\s+(\S+)/.exec(full)
-    if (typescript !== null) deeper(unquoteShell(typescript[1] ?? ''), dir)
+    if (typescript !== null) deeper(unquoteShell(typescript[1] ?? ''), dir, false, into)
     const code = inlineCode(full)
     if (code !== null) for (const run of shellStringsIn(code)) deeper(run, dir)
     const shell = shellInvocation(full)
     if (shell?.mode === 'inline' && shell.script !== undefined) {
-      deeper(shell.script, dir)
+      deeper(shell.script, dir, false, into)
       continue
     }
     const cd = /^(?:cd|pushd)(?:\s+--)?(?:\s+(?:-[LPe]\s+)*((?:'[^']*'|"[^"]*"|[^\s<>])+))?((?:\s+\d*[<>]&?\S*)*)\s*$/.exec(full)
@@ -1146,8 +1195,6 @@ function walk(command: string, start: string, env: Env, scripts: readonly string
         : target.includes('$') || target.includes('`')
           ? '?'
           : resolvePath(unquoteShell(target).replace(/\/\.git(?:\/.*)?$/, ''), dir, home)
-    const into: string[] = []
-    for (let n = k; n < parts.length && piped[n] === true; n += 1) into.push(flattened(commandOf(expand(parts[n + 1] ?? ''))))
     found.push(into.length > 0 ? { text, dir: at, into } : { text, dir: at })
   }
 

@@ -49,8 +49,17 @@ const DEBUG_LIST = 'docs/debug-commands.md'
 // The most lines a Read of it, or a head or tail, may take; and the most bytes a head -c or tail -c may.
 const MOST_DEBUG_LINES = 120
 const MOST_DEBUG_BYTES = 16_000
-const DEBUG_LIST_NOTE =
-  'docs/debug-commands.md is 195 KB: find the tool with `python3 tools/debug_lookup.py <what you want to do>` (or --names for every command), then read the rows it names (Read with offset and limit, or sed -n). (owner, 2026-12-02)'
+
+// The reason a whole read of the list is refused, with the list's size as it is now (read from the file, so it never goes stale).
+async function debugListNote($: Engine, path: string): Promise<string> {
+  const text = await $.fs.read(path).catch(() => null)
+  const size = typeof text === 'string' && text !== '' ? ` (${Math.max(1, Math.round(text.length / 1024))} KB)` : ''
+
+  return (
+    `${DEBUG_LIST} is too big to read whole${size}: find the tool with \`python3 tools/debug_lookup.py <what you want to do>\` (or --names for every command), ` +
+    `then read the rows it names (Read with offset and a limit of ${MOST_DEBUG_LINES} lines or fewer, or sed -n with a range). (owner, 2026-12-02)`
+  )
+}
 
 // The module's own memory: lost on a reload, which is fine for a log.
 let refusals: Refusal[] = []
@@ -578,7 +587,10 @@ export function readsDebugListWhole(path: string, limit: unknown, primary: strin
   return isDebugList(path, primary) && (typeof limit !== 'number' || !(limit > 0 && limit <= MOST_DEBUG_LINES))
 }
 
-type Printer = { files: string[]; isWide: boolean; isRedirected: boolean }
+// A command that prints a file, or the text it reads, whole or in part. `files`: the files it reads ('-' for its input); `blobs`: the
+// paths of git objects it prints (REV:path, relative to the tree's top, or to the folder when they start with ./ or ../); `isWide`:
+// it prints more than the debug list's limit; `isRedirected`: its output goes to a file instead.
+type Printer = { files: string[]; blobs: string[]; isWide: boolean; isRedirected: boolean }
 
 // Whether a head or tail prints more of a file than the debug list's limit, read from its words, and the files it names. A count
 // that runs to the end (tail -n +N, head -n -N) or carries a unit (-c 1M) is wide; none given is 10 lines; the last one given wins,
@@ -620,12 +632,110 @@ function headOf(name: string, words: readonly string[]): { isWide: boolean; file
   return { isWide: count > (isBytes ? MOST_DEBUG_BYTES : MOST_DEBUG_LINES), files }
 }
 
-// A command that prints files whole, or a head or tail: the files it names (an input redirect's too), whether it prints more than
-// the debug list's limit, and whether its output goes to a file instead. null for any other command.
+// Whether a sed script prints more lines than the debug list's limit. With -n only a p command prints: one with no address, or a
+// range A,$ or A,B or A,+N over the limit, is wide; a regular expression's lines or range is a filter. Without -n every line is
+// printed unless a q at line 120 or before ends it.
+function sedIsWide(commands: readonly string[], isQuiet: boolean): boolean {
+  const each = commands.flatMap(script => script.split(/[;\n]/)).map(command => command.trim()).filter(command => command !== '')
+  if (!isQuiet) return !each.some(command => /^\d+q$/.test(command) && Number(command.slice(0, -1)) <= MOST_DEBUG_LINES)
+
+  return each.some(command => {
+    const print = /^(?:(\d+|\$)(?:\s*,\s*(\+?\d+|\$))?)?\s*p$/.exec(command)
+    if (print === null) return false
+    const [, from, to] = print
+    if (from === undefined) return true
+    if (to === undefined || from === '$') return false
+    if (to === '$') return true
+    const count = to.startsWith('+') ? Number(to.slice(1)) + 1 : Number(to) - Number(from) + 1
+
+    return count > MOST_DEBUG_LINES
+  })
+}
+
+// sed's script, files and -n, or null for sed -i (it writes the file, printing nothing) and sed -f (a script file it cannot see).
+function sedOf(words: readonly string[]): { isWide: boolean; files: string[] } | null {
+  const scripts: string[] = []
+  const rest: string[] = []
+  let isQuiet = false
+  for (let i = 1; i < words.length; i += 1) {
+    const word = words[i] ?? ''
+    if (word === '--') {
+      rest.push(...words.slice(i + 1))
+      break
+    }
+    if (/^(?:-[a-zA-Z]*[if]|--in-place|--file)/.test(word)) return null
+    const expression = /^(?:-([a-zA-Z]*)e(.*)|--expression(?:=(.*))?)$/.exec(word)
+    if (expression !== null) {
+      if ((expression[1] ?? '').includes('n')) isQuiet = true
+      const raw = expression[2] ?? expression[3] ?? ''
+      if (raw === '') {
+        scripts.push(words[i + 1] ?? '')
+        i += 1
+      } else {
+        scripts.push(raw)
+      }
+      continue
+    }
+    if (/^(?:--quiet|--silent)$/.test(word) || /^-[a-zA-Z]*n[a-zA-Z]*$/.test(word)) {
+      isQuiet = true
+      continue
+    }
+    if (/^-l$|^--line-length$/.test(word)) {
+      i += 1
+      continue
+    }
+    if (word.startsWith('-') && word !== '-') continue
+    rest.push(word)
+  }
+  if (scripts.length === 0) scripts.push(rest.shift() ?? '')
+
+  return { isWide: sedIsWide(scripts, isQuiet), files: rest }
+}
+
+// awk's program and files: a program that prints every line as it is (1, {print}, {print $0}) is wide; any other is a filter. null
+// for awk -f (a program file it cannot see).
+function awkOf(words: readonly string[]): { isWide: boolean; files: string[] } {
+  const rest: string[] = []
+  for (let i = 1; i < words.length; i += 1) {
+    const word = words[i] ?? ''
+    if (/^-[Fv]$/.test(word)) {
+      i += 1
+      continue
+    }
+    if (/^-f/.test(word)) return { isWide: false, files: [] }
+    if (word.startsWith('-') && word !== '-') continue
+    rest.push(word)
+  }
+  const program = (rest.shift() ?? '').trim()
+
+  return { isWide: /^(?:1|\{\s*print(?:\s+\$0)?\s*;?\s*\})$/.test(program), files: rest }
+}
+
+// The objects git show or git cat-file prints whole: their REV:path words. A word of another form is a commit, a diff or a search.
+function gitBlobsOf(words: readonly string[]): string[] | null {
+  let i = 1
+  while (i < words.length) {
+    const word = words[i] ?? ''
+    if (/^-[Cc]$|^--(?:git-dir|work-tree|namespace)$/.test(word)) i += 2
+    else if (word.startsWith('-')) i += 1
+    else break
+  }
+  const sub = words[i] ?? ''
+  if (sub !== 'show' && sub !== 'cat-file') return null
+
+  return words
+    .slice(i + 1)
+    .map(word => /^[^:\s-][^:\s]*:(?!\/)(\S+)$|^:(?:[0-3]:)?(?!\/)(\S+)$/.exec(word))
+    .flatMap(found => (found === null ? [] : [found[1] ?? found[2] ?? '']))
+}
+
+// A command that prints files, or a head, tail, sed or awk of them, or text it reads (tee, sort, uniq), or a git object: the files
+// it reads (an input redirect's too), whether it prints more than the debug list's limit, and whether its output goes to a file
+// instead. null for any other command.
 export function printerOf(text: string): Printer | null {
   const all = tokens(text).map(unquoteShell)
   const name = (all[0] ?? '').replace(/^.*\//, '')
-  if (!['cat', 'less', 'more', 'head', 'tail'].includes(name)) return null
+  if (!['cat', 'less', 'more', 'nl', 'tac', 'bat', 'batcat', 'head', 'tail', 'sed', 'awk', 'gawk', 'mawk', 'tee', 'sort', 'uniq', 'git'].includes(name)) return null
   // Redirects first: an output one to a file means nothing is printed, an input one names a file.
   const words: string[] = [name]
   const files: string[] = []
@@ -649,28 +759,83 @@ export function printerOf(text: string): Printer | null {
       isRedirected = true
     }
   }
-  if (name === 'head' || name === 'tail') {
-    const head = headOf(name, words)
+  const named = (more: { isWide: boolean; files: string[] } | null): Printer | null =>
+    more === null ? null : { files: [...files, ...more.files], blobs: [], isWide: more.isWide, isRedirected }
+  const plain = words.slice(1).filter(word => word === '-' || !word.startsWith('-'))
+  switch (name) {
+    case 'head':
+    case 'tail':
+      return named(headOf(name, words))
+    case 'sed':
+      return named(sedOf(words))
+    case 'awk':
+    case 'gawk':
+    case 'mawk':
+      return named(awkOf(words))
+    case 'git': {
+      const blobs = gitBlobsOf(words)
 
-    return { files: [...files, ...head.files], isWide: head.isWide, isRedirected }
+      return blobs === null ? null : { files: [], blobs, isWide: true, isRedirected }
+    }
+    // tee prints what it reads as well as writing its files.
+    case 'tee':
+      return { files: files.length > 0 ? files : ['-'], blobs: [], isWide: true, isRedirected }
+    case 'sort': {
+      const read: string[] = []
+      let isOut = isRedirected
+      for (let i = 1; i < words.length; i += 1) {
+        const word = words[i] ?? ''
+        if (/^-[ktSTo]$|^--(?:key|field-separator|buffer-size|temporary-directory|output)$/.test(word)) {
+          if (/o$|output$/.test(word) && !['/dev/stdout', '-'].includes(words[i + 1] ?? '')) isOut = true
+          i += 1
+          continue
+        }
+        if (/^-o.|^--output=/.test(word)) isOut = true
+        if (word.startsWith('-') && word !== '-') continue
+        read.push(word)
+      }
+
+      return { files: [...files, ...read], blobs: [], isWide: true, isRedirected: isOut }
+    }
+    // uniq IN OUT writes OUT.
+    case 'uniq':
+      return { files: [...files, ...plain.slice(0, 1)], blobs: [], isWide: true, isRedirected: isRedirected || plain.length > 1 }
+    // bat -r A:B prints only those lines.
+    case 'bat':
+    case 'batcat': {
+      const range = words.findIndex(word => /^(?:-r|--line-range)(?:=|$)/.test(word))
+      const spec = range === -1 ? null : (/=(.*)$/.exec(words[range] ?? '')?.[1] ?? words[range + 1] ?? '')
+      const bounds = spec === null ? null : /^(\d+):(\d+)$/.exec(spec)
+      const isWide = spec === null || (bounds !== null && Number(bounds[2]) - Number(bounds[1]) + 1 > MOST_DEBUG_LINES) || /^\d*:$/.test(spec)
+
+      return { files: [...files, ...plain.filter(word => word !== spec)], blobs: [], isWide, isRedirected }
+    }
+    default:
+      return { files: [...files, ...plain], blobs: [], isWide: true, isRedirected }
   }
-
-  return { files: [...files, ...words.slice(1).filter(word => word === '-' || !word.startsWith('-'))], isWide: true, isRedirected }
 }
 
-// Whether a simple command prints the debug list whole to Claude: cat, less or more of it, or a head or tail over the limit, with
-// its output not sent to a file and not piped through anything but more of the same (cat, less, more, a wide head or tail). A
-// filter in the pipe (grep, sed, wc, the lookup) lets it through, as do grep and sed -n on the file itself.
-export function printsDebugListWhole(seg: Segment, primary: string, home: string): boolean {
+// The project's debug list a simple command prints whole to Claude, or null: a printer of it over the limit, with its output not
+// sent to a file and piped through nothing but more of the same (cat, less, tee, sort, a wide head, tail or sed ...). A filter in
+// the pipe (grep, wc, a narrow head, the lookup, a <(...) the command around it reads) lets it through, as do grep and sed -n with
+// a range on the file itself.
+export function printsDebugListWhole(seg: Segment, primary: string, home: string): string | null {
   const printer = printerOf(seg.text)
-  if (printer === null || !printer.isWide || printer.isRedirected) return false
-  if (!printer.files.some(file => file !== '-' && isDebugList(resolvePath(file, seg.dir, home), primary))) return false
-
-  return (seg.into ?? []).every(stage => {
+  if (printer === null || !printer.isWide || printer.isRedirected) return null
+  const tree = worktreeOf(seg.dir, primary)
+  const paths = [
+    ...printer.files.filter(file => file !== '-').map(file => resolvePath(file, seg.dir, home)),
+    ...printer.blobs.map(blob => (/^\.\.?\//.test(blob) ? resolvePath(blob, seg.dir, home) : tree === null ? '?' : resolvePath(blob, tree, home))),
+  ]
+  const list = paths.find(path => isDebugList(path, primary))
+  if (list === undefined) return null
+  const isPrinted = (seg.into ?? []).every(stage => {
     const next = printerOf(stage)
 
-    return next !== null && next.isWide && !next.isRedirected && next.files.every(file => file === '-')
+    return next !== null && next.isWide && !next.isRedirected && next.blobs.length === 0 && next.files.every(file => file === '-')
   })
+
+  return isPrinted ? list : null
 }
 
 export async function judge($: Engine, command: string, settings: Settings): Promise<Verdict | null> {
@@ -687,7 +852,8 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
 
   for (const seg of (await runFiles($, command, segments(command, start, env), env)).segments) {
     // The project's file, wherever the command runs.
-    if (printsDebugListWhole(seg, settings.primary, env.HOME ?? '')) return { rule: 'debug list whole', reason: DEBUG_LIST_NOTE }
+    const list = printsDebugListWhole(seg, settings.primary, env.HOME ?? '')
+    if (list !== null) return { rule: 'debug list whole', reason: await debugListNote($, list) }
     const tree = worktreeOf(seg.dir, settings.primary)
     if (tree === null && !isRootInProject) continue
     const text = seg.text
@@ -859,7 +1025,7 @@ async function status($: Engine): Promise<string> {
     '- the same for the branch guard-trial, which exists to try these rules on: the forge protects it as it does main (no forced push, no delete)',
     '- `pkill -f` or `kill $(pgrep -f …)`, whose pattern also matches the shell running it',
     '- anything that calls GitHub',
-    `- reading ${DEBUG_LIST} whole (a Read with no limit or one over ${MOST_DEBUG_LINES} lines; cat, less, more, or a head or tail over ${MOST_DEBUG_LINES} lines, with no filter after it in a pipe): find the tool with tools/debug_lookup.py and read the rows it names`,
+    `- reading ${DEBUG_LIST} whole (a Read with no limit or one over ${MOST_DEBUG_LINES} lines; cat, less, more, nl, tac, a git show of it, or a head, tail or sed -n range over ${MOST_DEBUG_LINES} lines, with no filter after it in a pipe): find the tool with tools/debug_lookup.py and read the rows it names`,
     'It also warns, without refusing, when PROGRESS.md is written outside tools/progress_fold.py (an Edit, a Write, or a shell sed -i, redirect, tee or Python write): the warning reaches Claude after the write.',
     'It warns too, after the read, when a file tools/fault.py has broken on purpose for a check is read (a Read, or a shell command naming it): what was read is the fault, not the code.',
     'Every ten minutes it also asks tools/ci_due.py whether the full CI is due, and tells the session once when a run becomes due and once when it becomes overdue.',
@@ -960,7 +1126,7 @@ export const register: Register = (on, options) => {
       refusals = [...refusals.slice(-19), { at: await $.clock.now(), rule: 'debug list whole', command: what }]
       $.ui.log(`reclaimer-guard refused (debug list whole): ${what}`)
 
-      return { deny: `reclaimer-guard: ${DEBUG_LIST_NOTE} ${ASIDE}` }
+      return { deny: `reclaimer-guard: ${await debugListNote($, path)} ${ASIDE}` }
     }
     const faulted = await faultedOf($, [e.file_path], settings.primary).catch(() => [] as string[])
     if (faulted.length === 0) return next(e)
