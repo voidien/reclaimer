@@ -5,6 +5,8 @@ description: Write, run or debug a Void Reclaimer GameTest (runGameTestServer, t
 
 The rules for tests are in `CLAUDE.md`, "Testing": every phase adds GameTests, each new one is seen to fail with `tools/fault.py`, and `./gradlew fastTest` runs before each commit. This is how the GameTest harness works and the traps found in it. Unit tests, `fastTest` and CI are in `docs/testing.md`.
 
+**Before a throwaway test or a print to see why a test fails, look for a readout:** `python3 tools/debug_lookup.py <what you want to know>` (such as `why is a body not held` or `which chunks are loaded`) names the commands in `docs/debug-commands.md` that already say it, and a test can read the same lines (`StationsReadout.lines`, `Holds.letGoLines` and the like).
+
 ## The harness
 - **GameTests** (`com.voidreclaimer.gametest`, `@GameTestHolder(MOD_ID)`, template `void_reclaimer:empty`): run in a real headless server with `./gradlew runGameTestServer`.
   - `GameTestServerMixin` makes the GameTest server load datapack dimensions, so tests can use `deep_space`.
