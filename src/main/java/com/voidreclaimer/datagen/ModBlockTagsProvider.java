@@ -117,6 +117,12 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.DATA_MONOLITH.get());
         // Vanilla's rod takes a Thunderstorm's strikes, on the ground and aboard a ship (earth/Lightning).
         tag(ModBlocks.LIGHTNING_RODS).add(net.minecraft.world.level.block.Blocks.LIGHTNING_ROD);
+        // The Control Panel's grid lists every block entity but these: a hull's many small carriers (the owner's answer cp-row-filter).
+        tag(ModBlocks.CONTROL_PANEL_HIDDEN).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_LAMP.get(),
+                        ModBlocks.LIGHT_STRIP.get())
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "shaft"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "cogwheel"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "large_cogwheel"));
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.

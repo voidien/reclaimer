@@ -1,0 +1,20 @@
+{
+  "values": [
+    "void_reclaimer:wired_hull_plate",
+    "void_reclaimer:wired_conduit",
+    "void_reclaimer:hull_lamp",
+    "void_reclaimer:light_strip",
+    {
+      "id": "create:shaft",
+      "required": false
+    },
+    {
+      "id": "create:cogwheel",
+      "required": false
+    },
+    {
+      "id": "create:large_cogwheel",
+      "required": false
+    }
+  ]
+}
