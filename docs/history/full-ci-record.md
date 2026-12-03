@@ -2,6 +2,8 @@
 
 Moved word for word from `docs/testing.md`, "CI", on 2026-11-30 (the owner's answer `n1201a-t-tool-gaps`): the record there keeps the last five runs, and `tools/ci_reset.py` moves the run that falls off its end to the front of this list, so the runs here stay newest first. Each bullet is one run as the record said it, after "the run before, on". The oldest bullet ends with the paragraph that followed the record in `HANDOFF.md` when it moved to `docs/testing.md` (2026-11-16); the rules it states have changed since: `CLAUDE.md`, workflow rule 8. The same runs, with their times and results, are in the run log since 2026-11-27 (`python3 tools/run_log.py read`).
 
+- 065cc0ece, green in 1288 s (2026-12-03, on the Omen, batch order seed 98454454; the run due after ui-inventory-panes (065cc0ece); it covers the UI redo's machines, the Fabricator and the body's inventory)
+- 742324c68, green in 1339 s (2026-12-03, on the Omen, batch order seed 936951252; the run due after ui-cluster-meter (742324c68))
 - ea2c585d9, green in 1340 s (2026-12-02, on Omen, batch order seed 209162631; the run due after debug-section-watch (ea2c585d9, whose readout names LevelChunk); it covers the evening's twelve debug tools)
 - e08bc4509, green in 1307 s (2026-12-02, on Omen, batch order seed 361155080; the rerun in the red run's order (seed 361155080) after the two fixes of the red runs on b6c6f2bc2 and 8cc1c9c97; it covers proto-chunk-sections (cf203a0cd) and L124's restart pairs)
 - 506fe131b, green in 1297 s (2026-12-02, on Omen, batch order seed 810106076; the run due after held-client-tick-cost (8def8ce0f, whose BlockSections reads LevelChunk))

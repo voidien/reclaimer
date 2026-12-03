@@ -31,7 +31,8 @@ class VanillaScreensTest {
             "ShulkerBoxScreenKitMixin", List.of("vanilla_shulker"),
             "DispenserScreenKitMixin", List.of("vanilla_dispenser"),
             "HopperScreenKitMixin", List.of("vanilla_hopper"),
-            "CraftingScreenKitMixin", List.of("vanilla_crafting"));
+            "CraftingScreenKitMixin", List.of("vanilla_crafting"),
+            "CrafterScreenKitMixin", List.of("vanilla_crafter"));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(

@@ -5,6 +5,7 @@ import com.voidreclaimer.link.Relays;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -43,6 +44,14 @@ final class TestGrids {
 
     /** Builds the grid at {@code pos}, unturned. The chunks around it must be loaded (an {@code inEntityTickingArea} body). */
     static Grid build(ServerLevel level, BlockPos pos) {
+        return build(level, pos, (space, top) -> {});
+    }
+
+    /**
+     * As {@link #build(ServerLevel, BlockPos)}, with {@code more} set on the deck before it is assembled (the level and the middle of the
+     * deck's top, as {@link HeldDecks#build}'s {@code extra}); the deck's own blocks are set first.
+     */
+    static Grid build(ServerLevel level, BlockPos pos, BiConsumer<ServerLevel, BlockPos> more) {
         return new Grid(HeldDecks.build(level, pos, HALF, new Quaterniond(), (space, top) -> {
             HeldDecks.generatorOn(space, top.below(), BlockPos.ZERO, FIELD);
             space.setBlock(top.offset(-2, 0, -2), Blocks.AIR.defaultBlockState(), 3);
@@ -54,6 +63,7 @@ final class TestGrids {
             }
             space.setBlock(top.offset(0, 0, HALF), ModBlocks.WIRED_CONDUIT.get().defaultBlockState(), 3);
             space.setBlock(top.offset(2, 0, HALF), ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            more.accept(space, top);
         }));
     }
 }

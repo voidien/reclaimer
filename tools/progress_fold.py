@@ -12,7 +12,11 @@ docs/history/running-decisions-answered.md, always, and, given ANSWERS_DIR, the 
 (one ID.json per answered row; `ArtifactData` with `out_dir`, collection `answers`). A row id is a page's (`n1128d-da-x`,
 `t1123b-y`); a bullet with none stays, and so does one that names any row not answered. Lines between the bullets that are not
 bullets ("Known issues: none.", "Mods row: ...") go too; the paragraph before the first bullet, the list's own intro, stays. Every
-fold does the same move from the archive alone, after folding, so the list cannot drift from the answers again.
+fold does the same move after folding, so the list cannot drift from the answers again: from the archive alone, or with the page's
+answers too given --answers ANSWERS_DIR (python3 tools/progress_fold.py --answers ANSWERS_DIR folds, reading the folder as
+--move-answered does). The page keeps its answers from 2026-12-02 on, not the archive, so a waiting note's bullet answered there
+counts as open without it (n1203s-da-fold-reads-page-answers). tools/ship.sh passes $VR_PAGE_ANSWERS, when it names a folder, as
+--answers to its --near-cap and to the fold of SHIP_FOLD=1.
 
 python3 tools/progress_fold.py --prune-ideas [ANSWERS_DIR] [--built FILE] folds nothing: it moves out of "Ideas for the owner" each
 idea whose short id (its leading bracket, or the id it starts with) the owner has answered, word for word with a line under it
@@ -25,19 +29,29 @@ row and an idea with no id stay. FILE names ideas a person has checked are built
 idea's first line after "- " (it must start exactly one idea, or nothing moves) and why; `python3 tools/ideas_built.py` lists
 the candidates. It prints what went where.
 
-The fold works out first, in memory, the sizes it would leave PROGRESS.md's two lists at (after the move of answered bullets
-below), and refuses, writing and deleting nothing, when either would be over its cap in ContextSizeTest (IDEAS_MOST,
-PENDING_MOST), naming the list, its size and cap, and what to run to make room (--move-answered or --prune-ideas): until then
-the fold wrote it and the failure showed only at a later verify (the owner, 2026-12-03, n1203s-i-fold-refuses). The caps are read
-from src/test/java/com/voidreclaimer/ContextSizeTest.java, the one place they are written, and a cap not found there is refused.
-python3 tools/progress_fold.py --sizes writes nothing and prints, a line each, the two lists' sizes now and after the fold of the
-notes in docs/progress, and CLAUDE.md's and HANDOFF.md's, each with its cap ("PART: N now, M after the fold of K note(s); cap C
-(CONSTANT), L left" or "L OVER"); it exits 1 when the fold would refuse, 2 when the caps or a note can't be read, else 0. Sizes
-are counted as Java counts them, in UTF-16 units. python3 tools/progress_fold.py --room prints the same in a line or two, for
-tools/stretch-status.sh: the characters left under each cap ContextSizeTest checks (CLAUDE.md, HANDOFF.md, the tightest area
-CLAUDE.md under src/ against AREA_MOST, and the two lists after the fold), each marked LOW under 3% left or OVER past its cap, and
-a second line only when one is (the owner, 2026-12-03, n1203s-i-cap-headroom: four capped texts were within 2.2% of their caps
-and nothing showed it until a verify failed). It exits 1 when a part is over its cap, 2 when it can't count, else 0.
+The fold works out first, in memory, the sizes it would leave PROGRESS.md's two lists at (after the move of answered bullets below),
+and refuses, writing and deleting nothing, when either would be over its cap in ContextSizeTest (IDEAS_MOST, PENDING_MOST), naming
+the list, its size and cap, and what to run to make room (--move-answered or --prune-ideas; --answers counts the page's answers in
+that plan too, so the waiting notes' answered bullets do not count against the cap): until then the fold wrote it and the failure
+showed only at a later verify (the owner, 2026-12-03, n1203s-i-fold-refuses). The caps are read from
+src/test/java/com/voidreclaimer/ContextSizeTest.java, the one place they are written, and a cap not found there is refused. python3
+tools/progress_fold.py --sizes [--answers ANSWERS_DIR] writes nothing and prints, a line each, the two lists' sizes now and after
+the fold of the notes in docs/progress (with the page's answers, as the fold given the same folder), and CLAUDE.md's and
+HANDOFF.md's, each with its cap ("PART: N now, M after the fold of K note(s); cap C (CONSTANT), L left" or "L OVER"); it exits 1
+when the fold would refuse, 2 when the caps or a note can't be read, else 0. Sizes are counted as Java counts them, in UTF-16 units.
+python3 tools/progress_fold.py --room prints the same in a line or two, for tools/stretch-status.sh: the characters left under each
+cap ContextSizeTest checks (CLAUDE.md, HANDOFF.md, the tightest area CLAUDE.md under src/ against AREA_MOST, and the two lists after
+the fold), each marked LOW under 3% left or OVER past its cap, and a second line only when one is (the owner, 2026-12-03,
+n1203s-i-cap-headroom: four capped texts were within 2.2% of their caps and nothing showed it until a verify failed). It exits 1
+when a part is over its cap, 2 when it can't count, else 0.
+
+python3 tools/progress_fold.py --near-cap [NOTE...] [--answers ANSWERS_DIR] writes nothing and prints a warning line for each of the
+two lists the fold of the notes in docs/progress would leave within NEAR_CAP (1,000) characters of its cap or over it, naming its
+size after the fold, the cap, the characters the NOTEs (a branch's own notes) add to it, and what clears it (--move-answered or
+--prune-ideas): tools/ship.sh runs it on the branch's notes and shows the line, never stopping (the owner, 2026-12-03,
+n1203s-i-ship-pending-warn: the notes waiting had already put "Decisions pending" about 13,600 characters over its cap, and the cap
+showed only at the fold). It prints nothing and exits 0 when both lists have more room, exits 1 after a warning, and 2 with a line
+when it can't count.
 
 Every fold also moves the entries older than two weeks (by the date in each entry's heading; a "## Known issues" with none goes
 with the entry before it) word for word to docs/history/progress-FIRST-to-LAST.md, and adds a line naming the file under
@@ -838,7 +852,8 @@ CAPPED = (
     (IDEAS, "IDEAS_MOST", "--prune-ideas ANSWERS_DIR (the Running page's answers, saved with ArtifactData), or close built ideas "
                           "with a Closes: line in a note"),
     (PENDING, "PENDING_MOST", "--move-answered ANSWERS_DIR (the Running page's answers, saved with ArtifactData), which moves the "
-                              "answered rows' bullets to docs/history/"),
+                              "answered rows' bullets to docs/history/ (the fold, --sizes and --near-cap "
+                              "take --answers ANSWERS_DIR for the bullets of the notes waiting)"),
     ("CLAUDE.md", "ROOT_MOST", None),
     ("HANDOFF.md", "HANDOFF_MOST", None),
 )
@@ -880,13 +895,13 @@ def list_length(text, heading):
     return java_length(text[start:] if end < 0 else text[start:end + 1])
 
 
-def planned(root, texts, warn=lambda message: None):
-    """(PROGRESS.md's text folded, and that text as the fold leaves it once the bullets of rows the archive answers have moved):
-    what the fold of texts would write, worked out in memory. The entries older than two weeks also move, but from below the two
-    lists, so their sizes are the same."""
+def planned(root, texts, warn=lambda message: None, dump=None):
+    """(PROGRESS.md's text folded, and that text as the fold leaves it once the bullets of answered rows have moved: those the
+    archive answers, and those a folder of the Running page's answers, dump, answers): what the fold of texts would write, worked
+    out in memory. The entries older than two weeks also move, but from below the two lists, so their sizes are the same."""
     folded = fold((pathlib.Path(root) / "PROGRESS.md").read_text(), texts, warn)
     lines = folded.splitlines()
-    move_answered(lines, answered_ids(root))
+    move_answered(lines, answered_ids(root, dump))
     return folded, "\n".join(lines) + "\n"
 
 
@@ -919,9 +934,10 @@ def over(found):
     return said
 
 
-def say_sizes(root):
-    """--sizes: prints each capped part's size now and after the fold of the notes in docs/progress, and its cap, writing
-    nothing; 1 when the fold would refuse (over()), 2 when the caps or a note can't be read, else 0."""
+def say_sizes(root, dump=None):
+    """--sizes: prints each capped part's size now and after the fold of the notes in docs/progress (with the Running page's
+    answers in dump, as the fold given --answers dump), and its cap, writing nothing; 1 when the fold would refuse (over()), 2
+    when the caps or a note can't be read, else 0."""
     files, texts = notes(root)
     for f, text in zip(files, texts):
         try:
@@ -931,7 +947,7 @@ def say_sizes(root):
             return 2
     try:
         before = (pathlib.Path(root) / "PROGRESS.md").read_text()
-        found = sizes(root, before, planned(root, texts)[1])
+        found = sizes(root, before, planned(root, texts, dump=dump)[1])
     except ValueError as e:
         print(f"progress_fold: {e}", file=sys.stderr)
         return 2
@@ -946,6 +962,51 @@ def say_sizes(root):
     for line in refusals:
         print(f"progress_fold: {line}", file=sys.stderr)
     return 1 if refusals else 0
+
+
+# --near-cap (the owner, 2026-12-03, n1203s-i-ship-pending-warn): tools/ship.sh warns a branch whose notes leave a list near its cap,
+# or over it, with the branch's own share, so the cap shows at each landing and not first at the fold, which refuses.
+NEAR_CAP = 1000
+
+
+def near_cap(root, mine, dump=None):
+    """([(list, size after the fold, cap, constant, what to run, the characters the notes in mine add)] for each of the two lists
+    the fold of the notes in docs/progress leaves within NEAR_CAP of its cap or over it, the number of notes): mine names a
+    branch's own notes, paths under root, and its share is the list's size after the fold of every note less its size after the
+    fold of the others. A note in mine that isn't waiting in docs/progress adds nothing. dump is a folder of the Running page's
+    answers, as the fold's --answers. Raises ValueError when the caps or a note can't be read."""
+    root = pathlib.Path(root)
+    files, texts = notes(root)
+    for f, text in zip(files, texts):
+        try:
+            sections(text)
+        except ValueError as e:
+            raise ValueError(f"{f.name}: {e}") from None
+    own = {(root / note).resolve() for note in mine}
+    others = [text for f, text in zip(files, texts) if f.resolve() not in own]
+    before = (root / "PROGRESS.md").read_text()
+    found = sizes(root, before, planned(root, texts, dump=dump)[1])
+    alone = sizes(root, before, planned(root, others, dump=dump)[1]) if len(others) < len(texts) else found
+    near = []
+    for (part, _, after, cap, constant, remedy), (_, _, without, _, _, _) in zip(found, alone):
+        if remedy is not None and after is not None and after >= cap - NEAR_CAP:
+            near.append((part, after, cap, constant, remedy, after - (without or 0)))
+    return near, len(files)
+
+
+def say_near_cap(root, mine, dump=None):
+    """--near-cap: a warning line for each list near_cap() finds, else nothing; 1 after a warning, 2 when it can't count."""
+    try:
+        near, folded = near_cap(root, mine, dump)
+    except (ValueError, OSError) as e:
+        print(f"warning: the lists' sizes after the fold can't be counted: {e} (python3 tools/progress_fold.py --sizes)")
+        return 2
+    for part, after, cap, constant, remedy, share in near:
+        room = f"{after - cap} over" if after > cap else f"{cap - after} under"
+        print(f"warning: the fold of the {folded} note(s) waiting would leave PROGRESS.md's \"{part}\" at {after} characters, {room} "
+              f"its cap of {cap} ({constant}), and this branch's notes add {share} of them. Clear it: python3 tools/progress_fold.py "
+              f"{remedy}")
+    return 1 if near else 0
 
 
 # --room (the owner, 2026-12-03, n1203s-i-cap-headroom): the room left under every cap ContextSizeTest checks, in a line for
@@ -1044,11 +1105,33 @@ def check(paths):
     return bad
 
 
+def answers_option(args):
+    """(args less "--answers ANSWERS_DIR", that folder or None): the fold, --sizes and --near-cap read the Running page's answers
+    there as --move-answered reads its ANSWERS_DIR, in the size plan the fold's refusal checks and in the move after folding,
+    since the page keeps its newer answers and the archive has only the older ones (the owner trimmed it, 2026-12-03). Raises
+    ValueError for --answers with any other command, given twice, with no folder after it or a folder that isn't there."""
+    if "--answers" not in args:
+        return args, None
+    at = args.index("--answers")
+    if at + 1 >= len(args) or args[at + 1].startswith("--"):
+        raise ValueError("--answers takes a folder of the Running page's answers (ArtifactData's out_dir, one ID.json a row)")
+    dump, rest = pathlib.Path(args[at + 1]), args[:at] + args[at + 2:]
+    if "--answers" in rest:
+        raise ValueError("--answers is given once")
+    if not (rest == [] or rest == ["--sizes"] or rest[:1] == ["--near-cap"]):
+        raise ValueError(f"--answers goes with the fold, --sizes or --near-cap (got {' '.join(args)})")
+    if not dump.is_dir():
+        raise ValueError(f"{dump}: no such folder of answers")
+    return rest, dump
+
+
 def main(argv=None, root=None, today=None):
     """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
     NOTE... reads notes without folding (check()), --sizes prints the capped parts' sizes without folding (say_sizes()), --room prints the room left under every cap in a line (say_room()),
+    --near-cap [NOTE...] warns of a list the fold would leave near its cap, with NOTEs' share (say_near_cap()),
     --move-answered [ANSWERS_DIR] moves answered bullets without folding
-    (move_and_say()), and anything else is refused before a file is touched, as a fold run by mistake
+    (move_and_say()), --answers ANSWERS_DIR with the fold, --sizes or --near-cap reads the Running page's answers there too
+    (answers_option()), and anything else is refused before a file is touched, as a fold run by mistake
     rewrites PROGRESS.md and deletes the notes."""
     args = sys.argv[1:] if argv is None else argv
     if args in (["-h"], ["--help"]):
@@ -1058,6 +1141,11 @@ def main(argv=None, root=None, today=None):
         return check(args[1:])
     root = pathlib.Path(__file__).resolve().parent.parent if root is None else pathlib.Path(root)
     today = today or datetime.date.today().isoformat()
+    try:
+        args, page = answers_option(args)
+    except ValueError as e:
+        print(f"progress_fold: {e}", file=sys.stderr)
+        return 2
     if args[:1] == ["--move-answered"] and len(args) <= 2:
         dump = pathlib.Path(args[1]) if len(args) == 2 else None
         if dump is not None and not dump.is_dir():
@@ -1087,11 +1175,14 @@ def main(argv=None, root=None, today=None):
             return 2
         return prune_and_say(root, answers(root, pathlib.Path(rest[0]) if rest else None), built, today)
     if args == ["--sizes"]:
-        return say_sizes(root)
+        return say_sizes(root, page)
     if args == ["--room"]:
         return say_room(root)
+    if args[:1] == ["--near-cap"]:
+        return say_near_cap(root, args[1:], page)
     if args:
-        print(f"progress_fold.py takes no arguments but --check NOTE..., --sizes, --room, --move-answered [ANSWERS_DIR], --prune-ideas "
+        print(f"progress_fold.py takes no arguments but --answers ANSWERS_DIR, --check NOTE..., --sizes [--answers ANSWERS_DIR], --room, "
+              f"--near-cap [NOTE...] [--answers ANSWERS_DIR], --move-answered [ANSWERS_DIR], --prune-ideas "
               f"[ANSWERS_DIR] [--built FILE] or --archive-before YYYY-MM-DD (got {' '.join(args)}); "
               "-h prints how it works", file=sys.stderr)
         return 2
@@ -1114,7 +1205,7 @@ def main(argv=None, root=None, today=None):
     # the fold refuses it here instead (n1203s-i-fold-refuses).
     before = target.read_text()
     try:
-        folded, after = planned(root, texts, lambda message: print(message, file=sys.stderr))
+        folded, after = planned(root, texts, lambda message: print(message, file=sys.stderr), page)
         refusals = over(sizes(root, before, after))
     except ValueError as e:
         print(f"progress_fold: {e}. Nothing was folded.", file=sys.stderr)
@@ -1124,8 +1215,9 @@ def main(argv=None, root=None, today=None):
             print(f"progress_fold: {line}. Nothing was folded.", file=sys.stderr)
         return 1
     target.write_text(folded)
-    # The list cannot drift from the answers again: each fold also moves the bullets whose rows the archive has answered.
-    move_and_say(root, target, answered_ids(root), today)
+    # The list cannot drift from the answers again: each fold also moves the bullets whose rows the archive has answered, and
+    # those the Running page's answers in --answers have (the page keeps its recent answers, n1203s-da-fold-reads-page-answers).
+    move_and_say(root, target, answered_ids(root, page), today)
     # PROGRESS.md grew about 200 KB a day: each fold also moves the entries older than two weeks to docs/history/.
     before = (datetime.date.fromisoformat(today) - datetime.timedelta(days=ARCHIVE_DAYS)).isoformat()
     archive_and_say(root, target, before, today)

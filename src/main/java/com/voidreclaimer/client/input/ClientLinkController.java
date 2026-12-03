@@ -41,6 +41,9 @@ public final class ClientLinkController {
         }
         while (ModKeyMappings.FAR_SCREENS.consumeClick()) {
             if (player != null) {
+                // This ask's answer opens the list, even one the server gives with a closed Control tab's waiting ask (far-ask-limit):
+                // the tab's claim on it ends here.
+                com.voidreclaimer.client.screen.ControlScreen.settle();
                 PacketDistributor.sendToServer(new com.voidreclaimer.network.AskFarScreensPayload());
             }
         }
