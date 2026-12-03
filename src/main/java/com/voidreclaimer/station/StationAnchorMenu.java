@@ -37,9 +37,10 @@ public class StationAnchorMenu extends PagedChestMenu {
     public static final int DATA = 14;
     /** Flips the hold switch. */
     public static final int HOLD = 2;
-    public static final int CHEST_Y = 57;
-    public static final int INVENTORY_Y = 125;
-    public static final int HOTBAR_Y = 183;
+    /** The chest's first row, under its pane's header; the body's inventory 6 px under that pane, as on every machine on the standard. */
+    public static final int CHEST_Y = 76;
+    public static final int INVENTORY_Y = 137;
+    public static final int HOTBAR_Y = 195;
 
     /** On the server, the Anchor it was opened on. */
     @javax.annotation.Nullable

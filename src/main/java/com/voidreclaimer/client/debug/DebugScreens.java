@@ -123,7 +123,7 @@ public final class DebugScreens {
             new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
                     DebugScreens::stationCore),
             new Entry("station_anchor", "the Station Anchor holding, with a nine-digit reserve, a long name and a closed slot that still holds something",
-                    DebugScreens::stationAnchor),
+                    mc -> stationAnchor(mc, DebugScreens.STATION_ANCHOR_NUMBERS), stationAnchorStates()),
             new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
@@ -406,14 +406,16 @@ public final class DebugScreens {
         }
     }
 
-    /** Some stacks into the chest's first {@code count} slots, so the slot frames show with things in them, and one into {@code closed}, a closed slot. */
+    /** Some stacks into the chest's first {@code count} slots, so the slot frames show with things in them, and one into {@code closed}, a closed slot (none for -1). */
     private static void stock(PagedChestMenu menu, int count, int closed) {
         ItemStack[] pool = {new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.COPPER_INGOT, 48), new ItemStack(Items.REDSTONE, 37),
                 new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.OAK_LOG, 7), new ItemStack(Items.BREAD, 1)};
         for (int slot = 0; slot < count; slot++) {
             menu.getSlot(slot).set(pool[slot % pool.length].copy());
         }
-        menu.getSlot(closed).set(new ItemStack(Items.GOLD_INGOT, 5));
+        if (closed >= 0) {
+            menu.getSlot(closed).set(new ItemStack(Items.GOLD_INGOT, 5));
+        }
     }
 
     private static Screen stationCore(Minecraft mc) {
@@ -424,12 +426,47 @@ public final class DebugScreens {
         return new StationCoreScreen(menu, mc.player.getInventory(), Component.literal(STATION_NAME));
     }
 
-    private static Screen stationAnchor(Minecraft mc) {
+    private static Screen stationAnchor(Minecraft mc, int[][] numbers) {
         StationAnchorMenu menu = new StationAnchorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
-        setNumbers(menu, STATION_ANCHOR_NUMBERS);
-        // The last page of 128: 20 slots open, the rest closed.
-        stock(menu, 10, 22);
+        setNumbers(menu, numbers);
+        // The last page of 128: 20 slots open, the rest closed; a chest of one page holds a few things in its open slots.
+        boolean paged = java.util.Arrays.stream(numbers).anyMatch(number -> number[0] == PagedChestMenu.PAGES && number[1] > 1);
+        stock(menu, paged ? 10 : 3, paged ? 22 : -1);
         return new StationAnchorScreen(menu, mc.player.getInventory(), Component.literal(STATION_NAME));
+    }
+
+    /**
+     * The Anchor's other looks (the UI redo's machine standard, {@code ui-station-anchor}): each strip it can show, and a new Anchor's
+     * chest of one page, where the page buttons are gone.
+     */
+    private static List<State> stationAnchorStates() {
+        return List.of(
+                new State("low", "holding with a tenth of its reserve: the strip's ▲ and the bar amber, under the share the server warns at",
+                        mc -> stationAnchor(mc, anchorNumbers(AnchorRules.HOLDING, ANCHOR_CAPACITY / 10, 1))),
+                new State("empty", "its reserve empty: ■ in red, \"No charge: drifting\"", mc -> stationAnchor(mc, anchorNumbers(AnchorRules.EMPTY, 0, 1))),
+                new State("off", "switched off: a dim ■, and the upkeep holding would cost", mc -> stationAnchor(mc, anchorNumbers(AnchorRules.SWITCHED_OFF, ANCHOR_RESERVE, 0))),
+                new State("not_its_station", "aboard a vessel that is not its station: ▲, \"Not its station\"",
+                        mc -> stationAnchor(mc, anchorNumbers(AnchorRules.NOT_ITS_STATION, ANCHOR_RESERVE, 1))),
+                new State("unassembled", "not a station yet: a dim ■", mc -> stationAnchor(mc, anchorNumbers(AnchorRules.NOT_A_STATION, ANCHOR_RESERVE, 1))),
+                new State("small", "a new Anchor's chest: five slots on one page, no page buttons", mc -> stationAnchor(mc, smallAnchorNumbers())));
+    }
+
+    /** The Anchor's numbers in {@code state}, with {@code reserve} FE and its switch at {@code hold}. */
+    static int[][] anchorNumbers(int state, int reserve, int hold) {
+        int[][] numbers = with(STATION_ANCHOR_NUMBERS, StationAnchorMenu.STATE, state);
+        numbers = with(numbers, StationAnchorMenu.RESERVE_LOW, StationAnchorMenu.low(reserve));
+        numbers = with(numbers, StationAnchorMenu.RESERVE_HIGH, StationAnchorMenu.high(reserve));
+        return with(numbers, StationAnchorMenu.SWITCH, hold);
+    }
+
+    /** The open slots of a new Anchor's chest, as its look shows them. */
+    static final int SMALL_ANCHOR_SLOTS = 5;
+
+    /** The Anchor holding with a chest of {@link #SMALL_ANCHOR_SLOTS} on one page. */
+    static int[][] smallAnchorNumbers() {
+        int[][] numbers = with(STATION_ANCHOR_NUMBERS, PagedChestMenu.PAGE, 0);
+        numbers = with(numbers, PagedChestMenu.OPEN, SMALL_ANCHOR_SLOTS);
+        return with(numbers, PagedChestMenu.PAGES, PagedChestMenu.pages(SMALL_ANCHOR_SLOTS, 0));
     }
 
     /** A generator that stands in no world, set the way the picture wants it: the screen is shown it in place of one at the menu's place. */

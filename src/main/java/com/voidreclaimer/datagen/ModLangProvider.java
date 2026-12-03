@@ -227,11 +227,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.station_anchor.state.0", "Not a station yet");
         add("screen.void_reclaimer.station_anchor.state.1", "Holding");
         add("screen.void_reclaimer.station_anchor.state.2", "Hold off: drifting");
-        add("screen.void_reclaimer.station_anchor.state.3", "Reserve empty: drifting");
-        add("screen.void_reclaimer.station_anchor.state.4", "Can't hold: not its station");
+        add("screen.void_reclaimer.station_anchor.state.3", "No charge: drifting");
+        add("screen.void_reclaimer.station_anchor.state.4", "Not its station");
         add("screen.void_reclaimer.station_anchor.use", "%1$s FE/t, %2$s");
         add("screen.void_reclaimer.station_anchor.use_pulled", "%1$s+%2$s FE/t, %3$s");
         add("screen.void_reclaimer.station_anchor.free", "no upkeep");
+        add("screen.void_reclaimer.station_anchor.upkeep", "Upkeep");
+        add("screen.void_reclaimer.station_anchor.upkeep_off", "%1$s FE/t when holding");
+        add("screen.void_reclaimer.chest", "Chest");
+        add("screen.void_reclaimer.chest.paged", "Chest, page %1$s/%2$s");
         add("screen.void_reclaimer.station_anchor.seconds", "%1$s s left");
         add("screen.void_reclaimer.station_anchor.minutes", "%1$s min left");
         add("screen.void_reclaimer.station_anchor.hours", "%1$s h left");
