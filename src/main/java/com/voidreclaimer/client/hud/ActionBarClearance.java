@@ -69,6 +69,10 @@ public final class ActionBarClearance {
         if ((piloting || player != null && HeldDownLayer.shows(player)) && HudSlots.attitudeTop(height, onShip) < bottom) {
             clearLeft = PilotHudLayer.attitudeRight(mc.font, width, onShip);
         }
+        // The body's cluster at the bottom left (the UI redo), drawn earlier this frame or the last: the action bar keeps right of it.
+        if (BodyClusterLayer.top() < bottom) {
+            clearLeft = Math.max(clearLeft, BodyClusterLayer.right());
+        }
         // The stack right of the hotbar, drawn earlier this frame or the last.
         int clearRight = RightOfHotbarLayer.top() < bottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
         Font font = mc.font;

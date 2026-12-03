@@ -23,20 +23,26 @@ class HudSlotsTest {
     /** Width and height of each GUI size checked. */
     private static final int[][] SCREENS = {{320, 240}, {480, 270}, {960, 540}};
     /**
-     * Right of the hotbar at its tallest: a flight warning wrapped onto two rows, the speed to a ship with a long name wrapped as far as a
-     * line wraps, the afterburner, a black hole's row, the gravity felt, the G-force meter, the tether, the tool module (an item icon and
-     * its name), then the orbit camera's line.
+     * Right of the hotbar at its tallest: a black hole's row, the gravity felt, the G-force meter, the tether, then the orbit camera's line.
+     * The flight readout and the tool module moved to the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}).
      */
-    private static final int[] RIGHT_OF_HOTBAR = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
-            GForceHudLine.HEIGHT, HudPiece.ROW, ModuleHudLayer.HEIGHT, HudPiece.ROW};
+    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT, HudPiece.ROW, HudPiece.ROW};
+    /**
+     * The body's cluster at the bottom left at its tallest (the UI redo, {@link BodyClusterLayer}): a flight warning wrapped onto two rows,
+     * the speed to a ship with a long name wrapped as far as a line wraps, the afterburner, then the tool module (an item icon and its name).
+     */
+    private static final int[] BODY_FLYING = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT};
+    /** The body's cluster while piloting: the tool module alone (the Helm's rows say the rest, right of the hotbar). */
+    private static final int[] BODY_PILOTING = {ModuleHudLayer.HEIGHT};
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
      * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
      * place) and the Leave Seat line wrapped into two (or in its place the G-force meter or the gravity felt, each shorter: there is room
-     * for one of the three at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}), then the tether and the tool module.
+     * for one of the three at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}), then the tether (the tool module is in
+     * the body's cluster now, {@link #BODY_PILOTING}).
      */
     private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
-            HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT};
+            HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW};
     /** The top centre at its tallest: the sensor outside a cloud with the hum (clear, signal, its bar), the ore followed, the weather. */
     private static final int[] TOP_CENTRE = {DustSensorLayer.LINE, DustSensorLayer.LINE, DustSensorLayer.BAR_PIECE, HudPiece.ROW, HudPiece.ROW};
     /** The sensor's bar, the narrowest the top centre gets with its tallest pieces showing. */
@@ -152,7 +158,8 @@ class HudSlotsTest {
                     }
                 }
             }
-            assertTrue(HudSlots.rightOfHotbarRoom(screen[0]) >= SPEED_WIDTH, "the speed line is cut at " + screen[0] + " wide");
+            assertTrue(HudSlots.leftOfHotbarRoom(screen[0]) >= SPEED_WIDTH, "the speed line is cut at " + screen[0] + " wide");
+            assertEquals(HudSlots.rightOfHotbarRoom(screen[0]), HudSlots.leftOfHotbarRoom(screen[0]), "the body's cluster has the room the stack right of the hotbar has");
         }
     }
 
@@ -252,6 +259,13 @@ class HudSlotsTest {
         assertFalse(HudSlots.gravityShowsAtHelm(false, true), "the gravity felt gives way to the G-force meter");
         assertFalse(HudSlots.gravityShowsAtHelm(true, false), "the gravity felt gives way to the hull row");
         assertTrue(GForceHudLine.HEIGHT <= 2 * HudPiece.ROW && HudPiece.ROW <= 2 * HudPiece.ROW, "each fits the place the stack above allows");
+    }
+
+    @Test
+    void theBodysClusterSitsAtTheBottomOrOverTheAttitudeIndicator() {
+        assertEquals(240, HudSlots.bodyClusterBottom(240, false, false), "flying: at the screen's bottom, as SE's suit cluster");
+        assertEquals(HudSlots.attitudeTop(240, false) - 1, HudSlots.bodyClusterBottom(240, true, false), "at a Helm: a pixel over the box");
+        assertEquals(HudSlots.attitudeTop(240, true) - 1, HudSlots.bodyClusterBottom(240, true, true), "on a ship: over the box's rows");
     }
 
     @Test
@@ -378,7 +392,18 @@ class HudSlotsTest {
             rects.add(new Rect("right of the hotbar " + i, HudSlots.rightOfHotbarX(width), tops[i], HudSlots.rightOfHotbarRoom(width), right[i]));
         }
 
+        // The body's cluster at the bottom left (the UI redo), its plate a pad wider each side, from the screen's edge.
+        int[] body = pilot > 0 ? BODY_PILOTING : BODY_FLYING;
+        int[] bodyTops = HudSlots.up(HudSlots.bodyClusterBottom(height, pilot > 0, pilot == 2), body);
+        int bodyRoom = HudSlots.leftOfHotbarRoom(width);
+        for (int i = 0; i < body.length; i++) {
+            rects.add(new Rect("body's cluster " + i, HudSlots.EDGE, bodyTops[i], bodyRoom, body[i]));
+        }
+        int bodyTop = bodyTops[bodyTops.length - 1];
+        int bodyRight = HudSlots.EDGE + bodyRoom + HudPlate.PAD;
+
         List<HudSlots.Below> below = new ArrayList<>();
+        below.add(new HudSlots.Below(HudSlots.EDGE, bodyTop));
         below.add(HudSlots.overHotbarLeft(width, height, leftHeight));
         below.add(HudSlots.overHotbarRight(width, height, rightHeight));
         below.add(new HudSlots.Below(HudSlots.rightOfHotbarX(width), tops[tops.length - 1]));
@@ -410,6 +435,9 @@ class HudSlotsTest {
         int barBottom = HudSlots.actionBarBottom(centreY);
         int clearLeft = pilot > 0 && HudSlots.attitudeTop(height, pilot == 2) < barBottom
                 ? PilotHudLayer.attitudeRight(HudSlots.attitudeX(width), pilot == 2 ? TILT_ROW : 0) : Integer.MIN_VALUE / 2;
+        if (bodyTop < barBottom) {
+            clearLeft = Math.max(clearLeft, bodyRight);
+        }
         int clearRight = tops[tops.length - 1] < barBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
         int room = ActionBarClearance.room(width, clearLeft, clearRight);
         int ceiling = pilot == 2 ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
@@ -421,6 +449,9 @@ class HudSlotsTest {
             int overBottom = lastY + TEXT_HEIGHT + HudSlots.ACTION_BAR_PAD;
             int overLeft = HudSlots.attitudeTop(height, true) < overBottom
                     ? PilotHudLayer.attitudeRight(HudSlots.attitudeX(width), TILT_ROW) : Integer.MIN_VALUE / 2;
+            if (bodyTop < overBottom) {
+                overLeft = Math.max(overLeft, bodyRight);
+            }
             int overRight = tops[tops.length - 1] < overBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
             room = ActionBarClearance.room(width, overLeft, overRight);
             rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.ACTION_BAR_ROWS;

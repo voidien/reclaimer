@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * The flight readout. Drawn here: the nose marker of a big body and the falling warning of a walking Mech. The speed and dampener lines go
- * to the stack right of the hotbar ({@link RightOfHotbarLayer}) while thrusters are active.
+ * to the body's cluster at the bottom left ({@link BodyClusterLayer}) while thrusters are active.
  */
 public final class FlightHudLayer {
     private static final int COLOR_NORMAL = Kit.TEXT & 0xFFFFFF;

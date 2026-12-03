@@ -46,6 +46,8 @@ public final class ChatClearance {
         below.add(HudSlots.overHotbarLeft(width, height, gui.leftHeight));
         below.add(HudSlots.overHotbarRight(width, height, gui.rightHeight));
         below.add(new HudSlots.Below(HudSlots.rightOfHotbarX(width), RightOfHotbarLayer.top()));
+        // The body's cluster at the bottom left (the UI redo), which starts at the screen's edge as the chat does.
+        below.add(new HudSlots.Below(HudSlots.EDGE, BodyClusterLayer.top()));
         LocalPlayer player = mc.player;
         if (player != null && ClientPilotController.isPiloting(player)) {
             boolean onShip = ClientPilotController.readout().onShip();
