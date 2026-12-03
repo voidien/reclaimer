@@ -24,4 +24,10 @@ public interface GravityGeneratorSettings {
     boolean isPowered();
 
     int energyPerTick();
+
+    /** Forge Energy it holds now, for the screen's power bar (the UI redo's status strip). */
+    int storedEnergy();
+
+    /** The most Forge Energy it can hold. */
+    int energyCapacity();
 }

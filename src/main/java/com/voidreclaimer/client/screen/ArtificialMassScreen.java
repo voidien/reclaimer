@@ -14,18 +14,31 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * An Artificial Mass block's setting (the owner's answer of 2026-11-10): its mass on one row with a pair of steppers, and under it
  * whether it runs, the gravity where it stands (the goggles' line; the owner's answer of 2026-11-11), its power and what it uses. Laid out as the Gravity Generator's screen is ({@code docs/design/ui.md}). The numbers
- * are the menu's ({@link ArtificialMassReadings}), so a screen opened from afar shows them too.
+ * are the menu's ({@link ArtificialMassReadings}), so a screen opened from afar shows them too. On the machine standard (the UI redo,
+ * plan step 4, {@code ui-artificial-mass}), as the Gravity Generator's: Kit 3's thin panel, the status strip under the title with its
+ * power bar and the generator's words, then the mass's row and the gravity, power and use lines in one pane.
  */
 public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMassMenu> implements Kit.Framed {
-    private static final int WIDTH = 176;
-    private static final int HEIGHT = 95;
-    private static final int LEFT = 8;
-    private static final int TOP = 22;
-    private static final int ROW = 18;
-    private static final int BUTTON_HEIGHT = 16;
-    private static final int LESS_X = 88;
-    private static final int MORE_X = 152;
-    private static final int STEP_WIDTH = 16;
+    static final int WIDTH = 176;
+    static final int TITLE_Y = 5;
+    static final int STRIP_Y = 16;
+    static final int PANES_TOP = 30;
+    static final int PANE_LEFT = 4;
+    static final int PANE_RIGHT = WIDTH - 4;
+    static final int LEFT = 8;
+    /** The mass's row: 3 px into the pane. */
+    static final int TOP = PANES_TOP + 3;
+    static final int ROW = 18;
+    static final int BUTTON_HEIGHT = 16;
+    private static final int LINE = 11;
+    /** The gravity, power and use lines under the mass's row. */
+    static final int FIRST_LINE_Y = TOP + ROW + 4;
+    static final int LINES = 3;
+    static final int PANE_BOTTOM = FIRST_LINE_Y + (LINES - 1) * LINE + 9 + 3;
+    static final int HEIGHT = PANE_BOTTOM + 4;
+    static final int LESS_X = 88;
+    static final int MORE_X = 152;
+    static final int STEP_WIDTH = 16;
     private static final String KEY = "screen.void_reclaimer.artificial_mass.";
     /** The width a line has inside the frame. */
     static final int TEXT_ROOM = WIDTH - 2 * LEFT;
@@ -86,7 +99,7 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
     }
 
     private int margin() {
-        return Kit.margin(imageWidth, imageHeight, width, height);
+        return Kit.thinMargin(imageWidth, imageHeight, width, height);
     }
 
     @Override
@@ -96,29 +109,31 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.panel(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.pane(graphics, leftPos + PANE_LEFT, topPos + PANES_TOP, leftPos + PANE_RIGHT, topPos + PANE_BOTTOM);
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, LEFT, 6, Kit.ACCENT, false);
+        graphics.drawString(font, title, LEFT, TITLE_Y, Kit.ACCENT, false);
         ArtificialMassReadings mass = mass();
+        StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, GravityGeneratorScreen.stripState(mass.isLit(), mass.isPowered()),
+                Component.translatable("screen.void_reclaimer.gravity_generator.strip." + GravityGeneratorScreen.stripWord(mass.isLit(), mass.isPowered())),
+                mass.storedEnergy(), mass.energyCapacity());
         graphics.drawString(font, Component.translatable(KEY + "mass"), LEFT, TOP + 4, Kit.DIM, false);
         Component value = Component.translatable("screen.void_reclaimer.gravity_generator.percent", Math.round(mass.mass() * 100));
         int middle = (LESS_X + STEP_WIDTH + MORE_X) / 2;
         graphics.drawString(font, value, middle - font.width(value) / 2, TOP + 4, Kit.TEXT, false);
-        int y = TOP + ROW + 6;
-        String state = mass.isLit() ? "on" : mass.isPowered() ? "switched_off" : "dark";
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, mass.isLit() ? Kit.OK : Kit.CAUTION, false);
+        int y = FIRST_LINE_Y;
         // Which way it pulls too, as the goggles say it (the owner's answer of 2026-11-11), in shorter words: the frame is 160 px inside.
         net.minecraft.core.Direction face = mass.pullFace();
         Component gravity = face == null ? Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", mass.gravityPercent())
                 : Component.translatable(KEY + "gravity_toward", mass.gravityPercent(),
                         Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()));
-        graphics.drawString(font, gravity, LEFT, y + 11, Kit.DIM, false);
+        graphics.drawString(font, gravity, LEFT, y, Kit.DIM, false);
         // In millions when a big buffer (config massFeBuffer, up to nine digits) would run past the frame.
         Component energy = EnergyText.fitted(font::width, com.voidreclaimer.energy.EnergyLine.KEY, mass.storedEnergy(), mass.energyCapacity(), TEXT_ROOM);
-        graphics.drawString(font, energy, LEFT, y + 22, Kit.DIM, false);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
+        graphics.drawString(font, energy, LEFT, y + LINE, Kit.DIM, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 2 * LINE, Kit.DIM, false);
     }
 }

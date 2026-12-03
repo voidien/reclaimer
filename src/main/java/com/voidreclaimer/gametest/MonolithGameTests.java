@@ -932,6 +932,10 @@ public final class MonolithGameTests {
                             var menu = (com.voidreclaimer.monolith.MonolithMenu) monolith.createMenu(1, player.getInventory(), player);
                             helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST) == monolith.trust(), "the screen's trust reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST));
                             helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER) == 50, "the screen's power reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER));
+                            // The status strip's ✓ or ■: the menu reads the block's lit state, dark and then lit.
+                            helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.LIT) == (monolith.isLit() ? 1 : 0), "the screen's lit reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.LIT));
+                            earth.setBlock(pos, earth.getBlockState(pos).setValue(com.voidreclaimer.monolith.MonolithBlock.LIT, true), 3);
+                            helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.LIT) == 1, "a lit Monolith's screen reads dark");
                             int expected = com.voidreclaimer.monolith.Trust.scale(monolith.trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
                             helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.HOUSES_ALLOWED) == expected, "houses allowed reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.HOUSES_ALLOWED));
                             helper.assertFalse(menu.slots.get(1).mayPlace(new ItemStack(Items.STONE)), "a slot took an item");

@@ -274,6 +274,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.gravity_generator.blocks", "%s blocks");
         add("screen.void_reclaimer.gravity_generator.percent", "%s%%");
         add("screen.void_reclaimer.gravity_generator.use", "Uses %s FE/t");
+        add("screen.void_reclaimer.gravity_generator.strip.on", "Running");
+        add("screen.void_reclaimer.gravity_generator.strip.dark", "Dark: needs FE");
+        add("screen.void_reclaimer.gravity_generator.strip.switched_off", "Off by redstone");
         add("screen.void_reclaimer.gravity_generator.preview.show", "Show field");
         add("screen.void_reclaimer.gravity_generator.preview.hide", "Hide field");
         add("screen.void_reclaimer.gravity_generator.preview.tooltip", "Draws the field's edge in the world as phantom blocks, for you only: violet where it pulls, amber where it pushes");
@@ -661,7 +664,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.shield_thanks.title", "Log: What They Left");
         add("log.void_reclaimer.shield_thanks.text", "Scratched into the Monolith's stone, low down, in a child's careful letters: The rain has stopped. Grandmother says it was you. She says to thank you and to watch you. I am doing both. There was bread left under it. I have no use for bread. I have left it there.");
         add(ModItems.SHIELD_CELL.get(), "Shield Cell");
-        add("screen.void_reclaimer.monolith.power", "Power: %s%%");
+        add("screen.void_reclaimer.monolith.lit", "Online");
+        add("screen.void_reclaimer.monolith.dark", "Dark: no power");
         add("screen.void_reclaimer.monolith.trust", "Trust: %s of %s, %s");
         add("screen.void_reclaimer.monolith.trust.0", "wary");
         add("screen.void_reclaimer.monolith.trust.1", "watchful");
@@ -1800,6 +1804,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.no_logs", "No log entries.");
         add("replicator.void_reclaimer.hint_log", "Hint: %s");
         add("replicator.void_reclaimer.online_log", "Online: %s");
+        add("replicator.void_reclaimer.journal.objectives", "Objectives");
+        add("replicator.void_reclaimer.journal.logs", "Logs (%s)");
+        add("replicator.void_reclaimer.journal.hints", "Hints (%s)");
+        add("replicator.void_reclaimer.journal.systems", "Systems (%s)");
+        add("replicator.void_reclaimer.journal.no_hints", "No hints seen yet.");
+        add("replicator.void_reclaimer.journal.no_systems", "No systems online yet.");
         add("replicator.void_reclaimer.drag_hint", "drag to reorder");
         add("menu.void_reclaimer.inventory", "Inventory");
         add("menu.void_reclaimer.inventory.dust", "Dust reserves");
