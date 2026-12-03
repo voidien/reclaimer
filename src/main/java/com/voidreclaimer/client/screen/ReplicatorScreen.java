@@ -136,6 +136,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     /** Where each category chip starts, and their width, for the new-design dots. */
     private int[] tabLefts = new int[0];
     private int tabWidth;
+    /** Where the one tab bar's tabs sit (AiTabs), set in init: the Replicator tab's dot goes on its corner. */
+    private AiTabs.Bar tabBar;
     /** The category chips under the one tab bar (AiTabs), shown on the Replicator tab only. */
     private final List<KitButton> chips = new ArrayList<>();
     /** The visible recipe rows as widgets, for the keyboard and the narrator; the screen still draws the rows (UI 4.4a). */
@@ -209,7 +211,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         bodyTab = categoryTabs + 1;
         // The one tab bar of the AI's screens, then the Replicator tab's own row: its categories as chips. Five fit at their widest;
         // datapacks may add more, which then share the row.
-        AiTabs.add(this::addRenderableWidget, left, top, this::aiTab, this::openAiTab);
+        tabBar = AiTabs.add(this::addRenderableWidget, font::width, left, top, panelW, this::aiTab, this::openAiTab);
         chips.clear();
         tabWidth = AiTabs.chipWidth(categoryTabs, panelW - 12);
         tabLefts = new int[categoryTabs];
@@ -640,12 +642,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             }
         } else if (!tabsWithNew.isEmpty()) {
             // Away from the recipes, the bar's Replicator tab carries the dot.
-            Kit.newDot(graphics, AiTabs.dotX(left + AiTabs.x(AiTabs.REPLICATOR), AiTabs.WIDTHS[AiTabs.REPLICATOR]), AiTabs.dotY(top + AiTabs.TOP));
-        }
-        if (!Energy.canPowerSystems(player)) {
-            // Right of the tab bar, in the frame's title row.
-            Component paused = Component.translatable("replicator.void_reclaimer.paused");
-            Kit.label(graphics, font, paused, left + panelW - 8 - font.width(paused), top + 6, Kit.CRITICAL);
+            Kit.newDot(graphics, AiTabs.dotX(left + tabBar.x(AiTabs.REPLICATOR), tabBar.width(AiTabs.REPLICATOR)), AiTabs.dotY(top + AiTabs.TOP));
         }
         if (tab == bodyTab) {
             bodyPanel.render(graphics, player, mouseX, mouseY);
@@ -861,7 +858,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int x = left + zones.detailX() + 4;
         int y = top + zones.detailTop() + 3;
         if (selected == null) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.select_hint"), x, y, Kit.DIM, false);
+            // Wrapped to the pane: in the three zones it ran on over the queue's header.
+            for (FormattedCharSequence line : font.split(Component.translatable("replicator.void_reclaimer.select_hint"), zones.detailWidth() - 8)) {
+                graphics.drawString(font, line, x, y, Kit.DIM, false);
+                y += 9;
+            }
             return null;
         }
         ReplicatorData data = minecraft.player.getData(ModAttachments.REPLICATOR);
@@ -1259,8 +1260,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int x = left + zones.rightX() + 4;
         int y = top + 42;
         int width = zones.rightWidth() - 8;
-        PaneHeader.draw(graphics, font, x, y, x + width, Component.translatable("replicator.void_reclaimer.queue"), data.jobs().size(),
-                ReplicatorData.MAX_JOBS);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && !Energy.canPowerSystems(player)) {
+            // The queue is what low power pauses, so its header says so, red, in place of its name (row n1203j-da-room-paused); a
+            // translation too long for the header is cut with "..." and read whole under the mouse.
+            Component paused = Component.translatable("replicator.void_reclaimer.paused");
+            boolean cut = PaneHeader.draw(graphics, font, x, y, x + width, paused, Kit.CRITICAL, data.jobs().size(), ReplicatorData.MAX_JOBS);
+            if (cut && inside(mouseX, mouseY, x, y, width, PaneHeader.HEIGHT)) {
+                setTooltipForNextRenderPass(font.split(paused, 180));
+            }
+        } else {
+            PaneHeader.draw(graphics, font, x, y, x + width, Component.translatable("replicator.void_reclaimer.queue"), data.jobs().size(),
+                    ReplicatorData.MAX_JOBS);
+        }
         y += PaneHeader.HEIGHT;
         // The dragged job where it is now, by its id: a queue that moved on during the drag shades and lifts that job, not the next one.
         int dragAt = dragFrom >= 0 && dragJob != null ? ReplicatorLogic.named(data.jobs(), dragFrom, dragJob.recipe(), dragJob.id()) : -1;
