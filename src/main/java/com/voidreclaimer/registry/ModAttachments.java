@@ -460,6 +460,19 @@ public final class ModAttachments {
                     .build());
 
     /**
+     * While in a shell, whether the main body waiting in the link can't be read (a gone mod's part, a damaged tag): the HUD says so until
+     * it is mended ({@code link.HomeReadout}). Not saved: it is worked out again every second, and synced only to the owning player.
+     */
+    public static final Supplier<AttachmentType<Boolean>> HOME_UNREADABLE = ATTACHMENT_TYPES.register("home_unreadable",
+            () -> AttachmentType.builder(() -> false)
+                    .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.BOOL)
+                    .build());
+
+    /** The main body's tag {@link #HOME_UNREADABLE} was last worked out for, so an unchanged tag is not read again. Not saved, not synced. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.link.HomeReadout.Read>> HOME_READ = ATTACHMENT_TYPES.register("home_read",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.link.HomeReadout.Read.NONE).build());
+
+    /**
      * How many starter bodies the player has been issued since the first: raised each time the main body is wrecked and a new one
      * issued ({@code body.IssuedParts#issueStarter}). An issued part fits only a body of its own issue. Kept on death, and the owner's
      * client hears it, for the tooltip of a part from an old body.
