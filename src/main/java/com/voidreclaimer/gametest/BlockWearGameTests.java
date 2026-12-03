@@ -681,6 +681,12 @@ public final class BlockWearGameTests {
                                 && line.contains(String.format(java.util.Locale.ROOT, "%.2f wears it 2 stages", ladder[1]))
                                 && line.contains(String.format(java.util.Locale.ROOT, "%.2f breaks it", ladder[3])) && line.contains("blocks a second"),
                         "the crash line reads " + line);
+                // and whether the hull random ticks now, as debug randomtick reads it (n1201g-randomtick-in-wear).
+                String ticks = com.voidreclaimer.debug.BlockWearDebug.tickLine(space, hull);
+                var facts = com.voidreclaimer.debug.RandomTickReadout.read(space, hull);
+                helper.assertTrue(facts.x() == hull.getX() && facts.z() == hull.getZ()
+                                && ticks.equals("Weathering wears it only on a random tick; random ticks now: " + com.voidreclaimer.debug.RandomTickReadout.now(facts)),
+                        "the random tick line reads " + ticks + " for " + facts);
                 var source = space.getServer().createCommandSourceStack().withLevel(space).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
                 helper.assertTrue(com.voidreclaimer.debug.BlockWearDebug.hit(source, hull, hardness * 0.5) == 0 && space.getBlockState(hull) == whole,
                         "a crash softer than the hull left it " + space.getBlockState(hull));

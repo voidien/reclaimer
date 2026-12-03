@@ -91,7 +91,14 @@ public final class BlockWearDebug {
                 false);
         String crash = crashLine(source.getLevel(), pos, state);
         source.sendSuccess(() -> Component.literal(crash), false);
+        String ticks = tickLine(source.getLevel(), pos);
+        source.sendSuccess(() -> Component.literal(ticks), false);
         return stage;
+    }
+
+    /** {@code debug blockwear}'s third line: whether the block random ticks now, and if not why, as {@code debug randomtick} reads it. */
+    public static String tickLine(ServerLevel level, BlockPos pos) {
+        return RandomTickReadout.wearLine(RandomTickReadout.read(level, pos));
     }
 
     /**
