@@ -28,8 +28,10 @@ import net.minecraft.world.inventory.Slot;
 public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMenu> implements Kit.Framed {
     static final int WIDTH = 320;
     static final int HEIGHT = 236;
-    private static final int LOCKED = 0xCC05070A;
-    /** A locked slot that still holds items (a give-only slot): a lighter veil so the stack reads, and a dim frame round it. */
+    /**
+     * A locked slot that still holds items (a give-only slot): its well, a light veil so the stack reads, and a dim frame round the well.
+     * An empty locked slot has no well at all ({@link #wellShown}): kit 3's dark well would look the same under a dark veil.
+     */
     private static final int GIVE_ONLY = 0x6605070A;
     private static final int GIVE_ONLY_FRAME = 0xFF6F8A99;
     private static final int ARMED_TICKS = 60;
@@ -89,7 +91,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         Kit.panel(graphics, leftPos, topPos, WIDTH, HEIGHT, margin);
         Kit.pane(graphics, leftPos + PACK_LEFT, topPos + CONTENT_TOP, leftPos + PACK_RIGHT, topPos + HEIGHT - 6);
         for (Slot slot : menu.slots) {
-            Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
+            if (wellShown(menu.isLocked(slot), slot.hasItem())) {
+                Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
+            }
         }
         renderSide(graphics, mouseX, mouseY);
     }
@@ -117,6 +121,14 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
      * The PACK header's count: of the menu's {@code slots}, how many are open (not {@code locked}) and how many of those hold something,
      * as {used, open}. A locked slot that still holds items (give-only) is no room to put anything, so it counts in neither.
      */
+    /**
+     * Whether a slot gets kit 3's well: every open slot, and a locked one only while it still holds something to take out (give-only).
+     * An empty locked slot is bare panel, so it does not read as room (the owner's pick of the rimless well, 2026-12-03).
+     */
+    static boolean wellShown(boolean locked, boolean hasItem) {
+        return !locked || hasItem;
+    }
+
     static int[] pack(int slots, java.util.function.IntPredicate locked, java.util.function.IntPredicate filled) {
         int open = 0;
         int used = 0;
@@ -179,12 +191,10 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             Kit.newDot(graphics, AiTabs.dotX(leftPos + AiTabs.x(AiTabs.REPLICATOR), AiTabs.WIDTHS[AiTabs.REPLICATOR]), AiTabs.dotY(topPos + AiTabs.TOP));
         }
         for (Slot slot : menu.slots) {
-            if (menu.isLocked(slot)) {
-                boolean giveOnly = InventoryLock.giveOnly(true, slot.hasItem());
-                graphics.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, giveOnly ? GIVE_ONLY : LOCKED);
-                if (giveOnly) {
-                    graphics.renderOutline(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18, GIVE_ONLY_FRAME);
-                }
+            if (menu.isLocked(slot) && InventoryLock.giveOnly(true, slot.hasItem())) {
+                // Kit 3's well is the slot's middle 16 px (a 1 px clear margin all round), so the veil and frame keep to it.
+                graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, GIVE_ONLY);
+                graphics.renderOutline(leftPos + slot.x, topPos + slot.y, 16, 16, GIVE_ONLY_FRAME);
             }
         }
         Slot hovered = hoveredSlot;
