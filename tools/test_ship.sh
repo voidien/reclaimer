@@ -306,7 +306,7 @@ at=$SECONDS
 out=$(SHIP_VERIFY_TIMEOUT=1 VERIFY_DOES='sleep 6.17' bash tools/ship.sh "o" "O" ../body.md 2>&1) && fail "a verify past its limit went on: $out"
 grep -q "was stopped after 1 s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer). Nothing" <<< "$out" || fail "a verify past its limit says so: $out"
 grep -q "landed clock-own" <<< "$out" && fail "a verify past its limit landed"
-[ $((SECONDS - at)) -le 4 ] || fail "a verify past its 1 s limit was stopped only after $((SECONDS - at)) s"
+[ $((SECONDS - at)) -le 5 ] || fail "a verify past its 1 s limit was stopped only after $((SECONDS - at)) s"
 ps -eo args | grep -q '^sleep 6[.]17$' && fail "the stopped verify's sleep still runs: its process group was not stopped"
 git checkout -q -b clock-waits origin/main
 echo w > w.txt

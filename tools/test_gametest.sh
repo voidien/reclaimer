@@ -18,6 +18,8 @@ cat > "$tmp/gradlew" <<'G'
 #!/usr/bin/env bash
 root=$(dirname "$0")
 echo "$*" > "$root/args"
+# A test that looks at a run while its server is up has it last as many seconds as the file "hold" says.
+[ ! -e "$root/hold" ] || sleep "$(cat "$root/hold")"
 cat "$root/canned"
 G
 chmod +x "$tmp/gradlew" "$tmp/tools/"*.sh
@@ -118,19 +120,22 @@ hasnt "a green run names no restart test" "restart-test.sh"
 mkdir -p "$tmp/waits"
 printf '%s\n' "$passed" > "$tmp/canned"
 waits() { find "$tmp/waits" -type f | wc -l; }
+echo 3 > "$tmp/hold"
 for held in "$tmp/locks/void-reclaimer-gametest-1.lock" "$tmp/build/gametest-main.lock"; do
-    flock "$held" sleep 2.5 &
+    flock "$held" sleep 2 &
     holder=$!
     sleep 0.5
     (cd "$tmp" && VR_WAIT_DIR=$tmp/waits exec tools/gametest.sh main) > "$tmp/out" 2>&1 &
     runner=$!
     sleep 1
     check "a run waiting for ${held##*/} leaves a file" 1 "$(waits)"
+    sleep 2
+    check "and takes it away once it holds the lock, while its server runs" 0 "$(waits)"
     wait "$runner"
     check "a run that waited for ${held##*/} still runs" 0 $?
-    check "and takes its file away once it holds the lock" 0 "$(waits)"
     wait "$holder"
 done
+rm "$tmp/hold"
 flock "$tmp/locks/void-reclaimer-gametest-1.lock" sleep 2.5 &
 holder=$!
 sleep 0.5
