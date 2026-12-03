@@ -1,0 +1,3 @@
+area: Remote control and helper drones (`link/`, `helper/`)
+
+A seat that a ship only moved (an assembly or disassembly removes and sets down its block) counts as lost until its next check finds it again, up to a second (`SeatCharge.CHECK_TICKS`). A wake in that second, from a seat that stands in a black hole's reach, passes over the start (`Links.mayWakeAtStart` reads `seatEnd != 0` as lost) and goes to a Backup Core or the spawn: a body parked on purpose is moved, never lost. A grace for a young loss, as the seat-lost chat line has (`SeatCharge.toldLost`), would need the loss `BlackHoleShips.take` marks told apart from a move, since a wake in the tick the edge takes the vessel must still go clear. (wake-clear-of-holes, 2026-12-03, the reviewer's nit)
