@@ -1,6 +1,7 @@
 package com.voidreclaimer.debug;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -106,5 +107,38 @@ class TickCostTest {
         tally.countHeld(0, 0, 0, 0);
         tally.endTick(2_000_000L);
         assertEquals(2, tally.lines(List.of("other")).size());
+    }
+
+    @Test
+    void onlyOurBlockEntityTypesGetARowAndEveryEntityTypeDoes() {
+        assertEquals("block entity void_reclaimer:solar_panel", TickCost.blockEntityRowName("void_reclaimer:solar_panel"));
+        assertNull(TickCost.blockEntityRowName("minecraft:furnace"));
+        assertNull(TickCost.blockEntityRowName("create:mechanical_bearing"));
+        assertNull(TickCost.blockEntityRowName("void_reclaimer_test:solar_panel"), "only our own namespace, not one that starts like it");
+        assertEquals("entity minecraft:item", TickCost.entityRowName("minecraft:item"));
+        assertEquals("entity void_reclaimer:body_host", TickCost.entityRowName("void_reclaimer:body_host"));
+    }
+
+    @Test
+    void theRowsByTypeStandInBlocksOfTheirOwnUnderTheHandlersAndOutOfTheirSum() {
+        TickCost.Tally tally = new TickCost.Tally();
+        tally.add("handler", 1_000_000L);
+        tally.add(TickCost.entityRowName("minecraft:item"), 500_000L);
+        tally.add(TickCost.entityRowName("minecraft:item"), 500_000L);
+        tally.add(TickCost.blockEntityRowName("void_reclaimer:solar_panel"), 250_000L);
+        tally.add(TickCost.entityRowName("minecraft:pig"), 3_000_000L);
+        tally.add(TickCost.blockEntityRowName("void_reclaimer:helm"), 2_000_000L);
+        tally.endTick(10_000_000L);
+        List<String> lines = tally.lines(List.of("handler", "idle"));
+        assertEquals(List.of(
+                "Tick cost over 1 ticks: the whole tick 10.000 ms mean, 10.000 ms worst; the 1 handlers timed 1.000 ms mean",
+                "  handler: 1.000 ms mean, 1.000 ms worst, 1.0 calls a tick",
+                "Not run in these ticks: idle",
+                "Our block entities by type, 2 types, 2.250 ms mean (a handler above run inside one is in both):",
+                "  block entity void_reclaimer:helm: 2.000 ms mean, 2.000 ms worst, 1.0 calls a tick",
+                "  block entity void_reclaimer:solar_panel: 0.250 ms mean, 0.250 ms worst, 1.0 calls a tick",
+                "Entities by type, with their passengers, 2 types, 4.000 ms mean (a handler above run inside one is in both):",
+                "  entity minecraft:pig: 3.000 ms mean, 3.000 ms worst, 1.0 calls a tick",
+                "  entity minecraft:item: 1.000 ms mean, 1.000 ms worst, 2.0 calls a tick"), lines);
     }
 }

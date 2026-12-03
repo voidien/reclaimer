@@ -19,7 +19,8 @@ SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stretch-statu
 
 
 def status(lock, ci_tree=None, fault_file=None, proc_locks=None):
-    env = dict(os.environ, VR_HEAVY_LOCK=lock, VR_STATUS_NO_FETCH='1')
+    env = {k: v for k, v in os.environ.items() if k not in ('VR_HEAVY_JOBLOG', 'VR_HEAVY_JOBLOG_LINES')}
+    env.update(VR_HEAVY_LOCK=lock, VR_STATUS_NO_FETCH='1')
     if proc_locks is not None:
         env['VR_HEAVY_PROC_LOCKS'] = proc_locks
     if ci_tree is not None:

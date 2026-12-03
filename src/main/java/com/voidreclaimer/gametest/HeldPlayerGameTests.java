@@ -1842,6 +1842,113 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * {@code debug held} says what a hold brought in and whether the server placed it (n1201d-debug-held-brought,
+     * n1201g-held-placed-readout). A pig coming down at 0.3 blocks a tick is held over a deck: its hold brought that in, all of it down,
+     * and is one of its own; let go and held again three ticks later on the same deck, the new hold went on from the first, as many ticks
+     * after it ended as the test waited, and that the server's mark is not one a pig takes. Of two Mechs come onto the deck, the one
+     * teleported there and taken a tick later says the server placed it, by its move a tick before, and the one put there as its flight
+     * puts it says it did not, its last move by the server the teleport that made it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_placed")
+    public static void debugHeldSaysWhatAHoldBroughtAndWhetherTheServerPlacedIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(349_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            ServerPlayer[] players = new ServerPlayer[2];
+            Vec3[] spots = new Vec3[2];
+            net.minecraft.world.entity.Entity[] pig = new net.minecraft.world.entity.Entity[1];
+            long[] letGo = new long[1];
+            Vec3[] over = new Vec3[1];
+            Vec3[] away = new Vec3[1];
+            String[] lines = new String[5];
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        for (int i = 0; i < players.length; i++) {
+                            spots[i] = deck.world(deck.local(i - 1.5, 0.0, 1.5));
+                            players[i] = playerAt(helper, deck, deck.local(i - 1.5, 20.0, 1.5));
+                            Bodies.store(players[i], Bodies.preset(BuiltinBodies.MECH, true));
+                        }
+                        // Kept out of the field until the test holds it, so the hold rule never takes it on a tick of its own.
+                        pig[0] = net.minecraft.world.entity.EntityType.PIG.create(space);
+                        over[0] = deck.world(deck.local(1.5, 2.0, -1.5));
+                        away[0] = deck.world(deck.local(1.5, 20.0, -1.5));
+                        pig[0].moveTo(away[0].x, away[0].y, away[0].z);
+                        space.addFreshEntity(pig[0]);
+                    })
+                    // Past the window of the teleport that made each test player.
+                    .thenIdle(Holds.SERVER_PLACED_TICKS + 3)
+                    .thenExecute(() -> {
+                        pig[0].setPos(over[0]);
+                        pig[0].setDeltaMovement(0.0, -0.3, 0.0);
+                        Holds.hold(pig[0], deck.ship(), Direction.UP, HeldDecks.PULL);
+                        lines[0] = heldLine(pig[0], "  brought in");
+                        Holds.release(pig[0]);
+                        letGo[0] = space.getGameTime();
+                        pig[0].setPos(away[0]);
+                        pig[0].setDeltaMovement(Vec3.ZERO);
+                        players[0].setPos(spots[0]);
+                        Holds.decide(players[0]);
+                        players[1].teleportTo(spots[1].x, spots[1].y, spots[1].z);
+                    })
+                    .thenIdle(1)
+                    .thenExecute(() -> Holds.decide(players[1]))
+                    .thenIdle(2)
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertTrue(!Holds.isHeld(pig[0]), "the pig was held out of the field");
+                            pig[0].setPos(over[0]);
+                            Holds.hold(pig[0], deck.ship(), Direction.UP, HeldDecks.PULL);
+                            long after = space.getGameTime() - letGo[0];
+                            lines[1] = heldLine(pig[0], "  brought in");
+                            lines[2] = heldLine(players[0], "  placed by the server");
+                            lines[3] = heldLine(players[1], "  placed by the server");
+                            lines[4] = heldLine(pig[0], "  placed by the server");
+                            String facts = String.join(" | ", lines);
+                            VoidReclaimer.LOGGER.info("debug held, brought and placed: {}", facts);
+                            helper.assertTrue(lines[0] != null && lines[0].contains("0.3000 b/t of it down its frame") && lines[0].contains("a hold of its own"),
+                                    "the pig's first hold does not say it brought 0.3 b/t down, of its own: " + facts);
+                            String name = deck.ship().getName() != null ? deck.ship().getName() : deck.ship().getUniqueId().toString();
+                            helper.assertTrue(lines[1] != null && lines[1].contains(String.format(Locale.ROOT, "went on from its hold on %s, %d %s after that one ended",
+                                    name, after, after == 1L ? "tick" : "ticks")), "the pig held again does not say it went on from its first hold, "
+                                    + after + " ticks after: " + facts);
+                            helper.assertTrue(Holds.isHeld(players[0]) && Holds.isHeld(players[1]), "a Mech was not held: " + facts);
+                            // Its last move by the server is the teleport that made it, the test's idle after that before it began.
+                            int sinceMade = Holds.SERVER_PLACED_TICKS + 3;
+                            helper.assertTrue(lines[2] != null && lines[2].startsWith("  placed by the server: no, it began at server tick ")
+                                    && lines[2].contains(String.format(Locale.ROOT, ", %d ticks before it began", sinceMade)),
+                                    "the Mech put there by its flight does not say the server did not place it, its last move " + sinceMade
+                                    + " ticks before: " + facts);
+                            // Teleported on one tick and taken on the next.
+                            helper.assertTrue(lines[3] != null && lines[3].startsWith("  placed by the server: yes, its word went out marked placed")
+                                    && lines[3].contains("; the server's last own move of it at tick ") && lines[3].endsWith(", 1 tick before it began"),
+                                    "the teleported Mech does not say the server placed it, by its move a tick before: " + facts);
+                            helper.assertTrue(com.voidreclaimer.space.hold.HoldReadout.NOT_MARKED.equals(lines[4]),
+                                    "the pig, no player, does not say its hold is not marked: " + facts);
+                            helper.succeed();
+                        } finally {
+                            for (ServerPlayer player : players) {
+                                if (player != null) {
+                                    Holds.release(player);
+                                    TestPlayers.remove(player);
+                                }
+                            }
+                            Holds.release(pig[0]);
+                            pig[0].discard();
+                            deck.remove(space);
+                        }
+                    });
+        });
+    }
+
+    /** The first line of {@code debug held} for {@code entity} that begins {@code start}, or null. */
+    private static String heldLine(net.minecraft.world.entity.Entity entity, String start) {
+        return com.voidreclaimer.space.hold.HoldReadout.lines(entity).stream().filter(line -> line.startsWith(start)).findFirst().orElse(null);
+    }
+
+    /**
      * A held player sneaking on a wall stops at its edge as vanilla's does, with its box still over the wall (plan step 2.8), and not
      * sneaking walks off it.
      */

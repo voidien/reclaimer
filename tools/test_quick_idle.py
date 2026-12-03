@@ -18,7 +18,7 @@ QUICK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'client-test', 
 
 
 def idle(lock, **extra):
-    env = {k: v for k, v in os.environ.items() if k not in ('VR_HEAVY_HELD', 'VR_CLIENT_ANYWAY')}
+    env = {k: v for k, v in os.environ.items() if k not in ('VR_HEAVY_HELD', 'VR_CLIENT_ANYWAY', 'VR_HEAVY_JOBLOG', 'VR_HEAVY_JOBLOG_LINES')}
     env.update(VR_HEAVY_LOCK=lock, **extra)
     return subprocess.run(['bash', QUICK, 'idle'], env=env, capture_output=True, text=True, timeout=60)
 

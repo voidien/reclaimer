@@ -71,6 +71,12 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
 
     @Override
     protected void containerTick() {
+        long started = FrameCost.start();
+        containerTickTimed();
+        FrameCost.end(FrameCost.BODY_INVENTORY_SCREEN_TICK, started);
+    }
+
+    private void containerTickTimed() {
         super.containerTick();
         boolean carrying = com.voidreclaimer.relic.Artifact.of(menu.getCarried()) != null;
         breakDown.active = carrying;

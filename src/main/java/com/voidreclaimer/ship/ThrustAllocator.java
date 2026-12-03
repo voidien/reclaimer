@@ -308,6 +308,16 @@ public final class ThrustAllocator {
         return false;
     }
 
+    /**
+     * {@link #brakes} for a velocity in the ship frame, of any length: whether a working thruster could slow a ship drifting so, as
+     * {@link #turnHold} asks before it holds a turn. A still ship has no drift to brake. Read only by {@code debug helm} (HelmTrace's cap
+     * line); the flight path never calls it.
+     */
+    public static boolean canBrake(List<Thruster> thrusters, Vector3dc velocityShipFrame) {
+        double speed = velocityShipFrame.length();
+        return speed > 0.0 && brakes(thrusters, new Vector3d(velocityShipFrame).div(speed));
+    }
+
     private static boolean isZero(double[] values) {
         for (double value : values) {
             if (value != 0.0) {
