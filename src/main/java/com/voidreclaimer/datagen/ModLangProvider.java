@@ -1772,6 +1772,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("assembly.void_reclaimer.grid_one", "Grid: 1 block");
         add("replicator.void_reclaimer.queue", "Queue");
         add("replicator.void_reclaimer.output", "Output");
+        // The machine standard's status strip and pane names (the UI redo, row n1202k-ui-machine-standard).
+        add("screen.void_reclaimer.status.running", "Running");
+        add("screen.void_reclaimer.status.output_full", "Output full");
+        add("screen.void_reclaimer.status.stopped", "Stopped");
+        add("screen.void_reclaimer.pane.process", "Process");
+        add("screen.void_reclaimer.pane.output", "Output");
         add("replicator.void_reclaimer.paused", "PAUSED: low power");
         add("replicator.void_reclaimer.empty_tab", "No designs in this category yet.");
         add("replicator.void_reclaimer.search", "Search");
