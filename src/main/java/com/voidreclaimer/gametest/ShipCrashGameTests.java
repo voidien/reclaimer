@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -251,17 +252,71 @@ public final class ShipCrashGameTests {
     /**
      * A ship's crash breaks nothing where its pilot may not build (the owner's answer n1201a-g-crash-protect): the crash of {@link
      * #aSlowRealCrashStillBreaks}, with a pilot in adventure mode at a Helm on the deck, leaves the whole wall. With nobody at a Helm the
-     * same crash breaks some of it, as that test shows.
+     * same crash breaks some of it, as that test shows; with a pilot who may build, {@link #aCrashBreaksWhereItsPilotMayBuild}.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
     public static void aCrashBreaksNothingWhereItsPilotMayNotBuild(GameTestHelper helper) {
         setup();
-        byAWall(helper, new BlockPos(5_000, 200, 6_400), new Quaterniond(), 1, dz -> Blocks.GLASS.defaultBlockState(),
-                (level, top) -> level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3), (space, deck, wall) -> {
+        piloted(helper, new BlockPos(5_000, 200, 6_400), GameType.ADVENTURE, false, (space, deck, wall, front) ->
+                end(helper, space, deck, wall, "a crash with its pilot in adventure mode", false));
+    }
+
+    /**
+     * The twin of {@link #aCrashBreaksNothingWhereItsPilotMayNotBuild} (the 12-03 audit, gameplay-1): the same crash with its pilot in
+     * survival mode breaks the wall's glass, and the deck's own front row of glass too. The deck's blocks sit in its plot, about 20 million
+     * blocks out, so this shows the pilot's right to build holds there as well. Most real crashes have someone at the Helm.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aCrashBreaksWhereItsPilotMayBuild(GameTestHelper helper) {
+        setup();
+        piloted(helper, new BlockPos(5_000, 200, 9_000), GameType.SURVIVAL, true, (space, deck, wall, front) -> {
+            long wallBroken = wall.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
+            long frontBroken = front.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
+            String facts = String.format(Locale.ROOT, "a crash with its pilot in survival mode: %d of %d wall glass and %d of %d of the deck's"
+                    + " own glass broke, the deck going %.2f, %.3f short of the wall", wallBroken, wall.size(), frontBroken, front.size(),
+                    speed(deck), gap(deck, wall));
+            VoidReclaimer.LOGGER.info("SHIPCRASH {}", facts);
+            if (!deck.ship().isRemoved()) {
+                deck.remove(space);
+            }
+            helper.assertTrue(front.size() == 9, "the deck's front row of glass is not aboard: " + facts);
+            helper.assertTrue(wallBroken > 0, "a crash whose pilot may build broke none of the wall: " + facts);
+            helper.assertTrue(frontBroken > 0, "a crash whose pilot may build broke none of the deck's own glass: " + facts);
+            helper.succeed();
+        });
+    }
+
+    /** What a piloted crash test checks once the deck has flown into the wall; {@code front} is the deck's glass, in its plot, from before. */
+    private interface Piloted {
+        void run(ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall, List<BlockPos> front);
+    }
+
+    /**
+     * A deck with a Helm on it, by a glass wall a block off (and, with {@code glassFront}, its own +x row is glass, so the ship's side can
+     * break too); a test player in {@code mode} sits at the Helm, holds no key, and the deck is flown at 12 into the wall. Twenty ticks
+     * later the player goes and {@code check} looks.
+     */
+    private static void piloted(GameTestHelper helper, BlockPos pos, GameType mode, boolean glassFront, Piloted check) {
+        byAWall(helper, pos, new Quaterniond(), 1, dz -> Blocks.GLASS.defaultBlockState(), (level, top) -> {
+                    level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3);
+                    if (glassFront) {
+                        for (int dz = -4; dz <= 4; dz++) {
+                            level.setBlock(top.below().offset(4, 0, dz), Blocks.GLASS.defaultBlockState(), 3);
+                        }
+                    }
+                }, (space, deck, wall) -> {
                     com.voidreclaimer.ship.HelmBlockEntity helm = null;
                     for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, deck.ship())) {
                         if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
                             helm = found;
+                        }
+                    }
+                    // The deck's front row in its plot, found from the Helm's place there (the assembly moves the blocks, it doesn't turn them).
+                    List<BlockPos> front = new ArrayList<>();
+                    for (int dz = -4; dz <= 4 && helm != null; dz++) {
+                        BlockPos at = helm.getBlockPos().offset(4, -1, dz);
+                        if (space.getBlockState(at).is(Blocks.GLASS)) {
+                            front.add(at);
                         }
                     }
                     Vec3 seat = deck.world(deck.top());
@@ -277,11 +332,11 @@ public final class ShipCrashGameTests {
                     pilot.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS,
                             com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false));
                     pilot.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.NONE);
-                    pilot.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+                    pilot.setGameMode(mode);
                     ShipSpeed.set(deck.ship(), new Vec3(12, 0, 0));
                     helper.runAfterDelay(20, () -> {
                         TestPlayers.remove(pilot);
-                        end(helper, space, deck, wall, "a crash with its pilot in adventure mode", false);
+                        check.run(space, deck, wall, front);
                     });
                 });
     }
