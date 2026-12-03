@@ -34,6 +34,12 @@ public final class PaneHeader {
         return (int) Math.round(width * Math.max(0, Math.min(used, capacity)) / (double) capacity);
     }
 
+    /** A header with no count: {@code title} in dim capitals over a 1 px andesite rule, {@link #HEIGHT} px tall as the others. */
+    public static void title(GuiGraphics graphics, Font font, int x0, int y, int x1, Component title) {
+        graphics.drawString(font, title.getString().toUpperCase(Locale.ROOT), x0, y, Kit.DIM, false);
+        graphics.fill(x0, y + 10, x1, y + 11, Kit.ANDESITE);
+    }
+
     /** Draws the header across x0 to x1 at y: {@code title} in dim capitals, {@code used}/{@code capacity}, and the bar. */
     public static void draw(GuiGraphics graphics, Font font, int x0, int y, int x1, Component title, int used, int capacity) {
         graphics.drawString(font, title.getString().toUpperCase(Locale.ROOT), x0, y, Kit.DIM, false);

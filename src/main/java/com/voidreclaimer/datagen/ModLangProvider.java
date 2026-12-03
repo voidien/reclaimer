@@ -1788,7 +1788,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
         add("replicator.void_reclaimer.two_prices", "Dust alone, or less dust with these:");
-        add("replicator.void_reclaimer.shift_dust", "Shift-click Replicate to pay dust alone.");
+        add("replicator.void_reclaimer.shift_dust", "Dust only, or Shift-click Replicate, pays dust alone.");
+        add("replicator.void_reclaimer.dust_only", "Dust only");
+        add("replicator.void_reclaimer.dust_only.short", "Dust");
+        add("replicator.void_reclaimer.dust_only.tooltip", "Pay a design with two prices in dust alone, and keep the parts it could use. A Shift-click on Replicate does the same.");
+        add("replicator.void_reclaimer.required", "Required");
         // What the narrator reads for a recipe row (client/screen/RecipeRows).
         add("narrator.void_reclaimer.recipe.locked", "Locked. %s");
         add("narrator.void_reclaimer.recipe.new", "New design");
