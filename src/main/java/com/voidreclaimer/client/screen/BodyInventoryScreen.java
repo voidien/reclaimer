@@ -54,7 +54,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         super.init();
         margin = Kit.margin(WIDTH, HEIGHT, width, height);
         // The one tab bar of the AI's screens (AiTabs), the Inventory lit.
-        tabBar = AiTabs.add(this::addRenderableWidget, font::width, leftPos, topPos, WIDTH, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(new ReplicatorScreen(AiTabs.route(index).start())));
+        tabBar = AiTabs.add(this::addRenderableWidget, font::width, leftPos, topPos, WIDTH, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(AiTabs.screen(AiTabs.route(index))));
         // An action, not a tab: at the foot of the slots' panel.
         breakDown = addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown(),
                 leftPos + 8, topPos + HEIGHT - 8 - 16, 9 * 18, 16));
