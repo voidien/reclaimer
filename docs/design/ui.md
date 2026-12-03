@@ -35,7 +35,7 @@ Client UI lands one step per PR (the owner, 2026-11-07); a menu change is its ow
 4. Kit controls (built, `ui-kit-controls`): the tab, chip, button and text box looks in kit 3 (`ThinLook`, `KitButton.thin()`, `KitTextBox`), on the Replicator.
 5. The pane header (built, `ui-pane-header`: `PaneHeader`, a dim capitals name, a count and a bar that warns near full and when full), on the Replicator's queue and output. The status strip comes with the Matter Extractor's screen (step 8), and the queue keeps its rows (they drag to reorder, cancel and take the keyboard).
 6. The Replicator in the Production layout (built, `ui-production`): three zones from 580 GUI px (`ProductionLayout`), REQUIRED with the price and the parts, the queue and output on the right, and a Dust only switch beside Replicate; the two columns below 580.
-7. The Matter Extractor on the machine standard: its menu first (input and output panes, slots that show what they accept, a GameTest for shift-click order), then its screen.
+7. The Matter Extractor on the machine standard (built, `ui-extractor`, menu and screen in one PR as the owner's answer asks): its grid moved into OUTPUT on the right, the status strip (`StatusStrip`), PROCESS on the left, and a GameTest of the shift-click order. It has no inputs, so the "accepts" icons come with the Probe.
 8. The HUD palette and plates, then the bottom-left body cluster, with `HudSlotsTest` updated.
 
 Then **stop for the owner's look** in the test client, at GUI scale 2 and 3, with JEI on and off.

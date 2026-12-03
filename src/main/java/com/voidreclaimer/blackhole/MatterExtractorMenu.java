@@ -22,9 +22,12 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * doesn't already say, and taking items through a link is not a thing a far screen does.
  */
 public class MatterExtractorMenu extends AbstractContainerMenu {
-    /** The output's grid: three by three, in the middle of the panel, as a dispenser's. */
-    public static final int GRID_X = 62;
-    public static final int GRID_Y = 84;
+    /**
+     * The output's grid: three by three, in the screen's OUTPUT pane on the right, under its header (the UI redo's machine standard, row
+     * n1202k-ui-machine-standard: what a machine makes on the right).
+     */
+    public static final int GRID_X = 116;
+    public static final int GRID_Y = 50;
     public static final int SLOT_X = 8;
     public static final int INVENTORY_Y = 148;
     public static final int HOTBAR_Y = 206;

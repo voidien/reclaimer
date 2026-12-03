@@ -56,6 +56,10 @@ public final class MatterExtractorMenuGameTests {
                 helper.assertTrue(moved.is(Items.DIAMOND) && diamonds == 10 && extractor.inventory().getStackInSlot(0).isEmpty(),
                         "a shift-click on the diamonds moved " + moved + ": the inventory holds " + diamonds + ", the output's slot "
                                 + extractor.inventory().getStackInSlot(0));
+                // The order a shift-click fills the inventory in, kept as the menu moved its grid into the OUTPUT pane (the UI redo's
+                // machine standard, row n1202k-ui-machine-menus): the hotbar from its right end first, as a chest's.
+                helper.assertTrue(player.getInventory().getItem(8).is(Items.DIAMOND),
+                        "a shift-click from the output did not fill the hotbar's right end first: slot 8 holds " + player.getInventory().getItem(8));
 
                 int from = MatterExtractorBlockEntity.OUTPUT_SLOTS;
                 for (; from < menu.slots.size() && !menu.getSlot(from).getItem().is(Items.DIAMOND); from++) {
