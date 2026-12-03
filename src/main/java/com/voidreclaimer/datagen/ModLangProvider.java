@@ -1786,6 +1786,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.no_logs", "No log entries.");
         add("replicator.void_reclaimer.hint_log", "Hint: %s");
         add("replicator.void_reclaimer.online_log", "Online: %s");
+        add("replicator.void_reclaimer.journal.objectives", "Objectives");
+        add("replicator.void_reclaimer.journal.logs", "Logs (%s)");
+        add("replicator.void_reclaimer.journal.hints", "Hints (%s)");
+        add("replicator.void_reclaimer.journal.systems", "Systems (%s)");
+        add("replicator.void_reclaimer.journal.no_hints", "No hints seen yet.");
+        add("replicator.void_reclaimer.journal.no_systems", "No systems online yet.");
         add("replicator.void_reclaimer.drag_hint", "drag to reorder");
         add("menu.void_reclaimer.inventory", "Inventory");
         add("menu.void_reclaimer.inventory.dust", "Dust reserves");
