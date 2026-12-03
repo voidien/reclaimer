@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.body.BodyInventoryMenu;
@@ -58,5 +59,15 @@ class BodyInventoryLayoutTest {
         Set<Integer> locked = Set.of(18, 19, 20, 21, 22, 23, 24, 25, 26);
         assertArrayEquals(new int[] {1, SLOTS - 9}, BodyInventoryScreen.pack(SLOTS, locked::contains, Set.of(4, 20)::contains),
                 "a locked slot's items are not room in the pack, and a locked slot is not an open one");
+    }
+
+    @Test
+    void anEmptyLockedSlotHasNoWellAndAGiveOnlyOneKeepsIt() {
+        // Open slots always show their well; a locked one only while it still holds something (give-only), so an empty locked slot
+        // reads as bare panel, not as room, under kit 3's dark rimless well.
+        assertTrue(BodyInventoryScreen.wellShown(false, false));
+        assertTrue(BodyInventoryScreen.wellShown(false, true));
+        assertFalse(BodyInventoryScreen.wellShown(true, false));
+        assertTrue(BodyInventoryScreen.wellShown(true, true));
     }
 }
