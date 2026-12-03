@@ -40,16 +40,20 @@ public class ProbeMenu extends AbstractContainerMenu implements com.voidreclaime
     public static final int SLOT_X = 8;
     /** The player's inventory and hotbar, centred in the panel: it is 6 px wider than a chest's for the aim boxes (L146). */
     public static final int INVENTORY_X = 11;
-    public static final int PAYLOAD_Y = 20;
-    public static final int COILS_Y = 42;
-    public static final int AIM_Y = 92;
-    public static final int STATUS_Y = 108;
-    public static final int INVENTORY_Y = 124;
-    public static final int HOTBAR_Y = 182;
+    /**
+     * The payload and casing, then the coils' two rows, in INPUT under the screen's status strip (the UI redo's machine standard, plan
+     * step 4: the strip on top, INPUT at the left, the aim under them, the inventory below); only where they stand changed, not their order.
+     */
+    public static final int PAYLOAD_Y = 34;
+    public static final int COILS_Y = 52;
+    /** The X, Y and Z boxes, in the aim pane under the stats. */
+    public static final int AIM_Y = 129;
+    public static final int INVENTORY_Y = 152;
+    public static final int HOTBAR_Y = 210;
     public static final int STEP = 18;
     private static final int COLUMNS = 9;
-    private static final int COIL_ROWS = 2;
-    private static final int COIL_COLUMNS = ProbeLauncherBlockEntity.COIL_SLOTS / COIL_ROWS;
+    public static final int COIL_ROWS = 2;
+    public static final int COIL_COLUMNS = ProbeLauncherBlockEntity.COIL_SLOTS / COIL_ROWS;
     /** Where the menu's slots start: the payload, the casing, then the coils. {@code /vrphoto screen probe} fills them. */
     public static final int PAYLOAD_SLOT = 0;
     public static final int CASING_SLOT = 1;
