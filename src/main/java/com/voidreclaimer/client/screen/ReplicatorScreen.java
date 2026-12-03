@@ -53,14 +53,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * running while it is open.
  */
 public final class ReplicatorScreen extends Screen implements com.voidreclaimer.client.debug.GuiDebug.Regions {
-    private static final int WIDTH = 320;
+    /** The panel's width: {@link ProductionLayout#panelWidth}, 420 in the three-zone layout, else 320. */
+    private int panelW = ProductionLayout.NARROW_WIDTH;
+    /** Where the recipe view puts things (the UI redo, step 6): three zones in a window wide enough, the two columns else. */
+    private ProductionLayout zones = ProductionLayout.twoColumns();
     private final SidePreview preview = new SidePreview();
     /** At most 240 so the panel fits a 720p window at GUI scale 3 (the owner's usual test size). */
     private static final int HEIGHT = 236;
     private static final int LIST_WIDTH = 190;
     private static final int ROW = 22;
     /** The most a recipe's name may take in its row: from the right of its icon to the list's edge, less a margin. */
-    private static final int NAME_WIDTH = LIST_WIDTH - 24 - 4;
     /** The description box under the recipe list. */
     private static final int DETAIL_TOP = 38 + 5 * 22 + 4;
     private static final int DETAIL_LINES = 5;
@@ -72,10 +74,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int INPUT_WIDTH = 44;
     private static final int COST_GAP = 5;
     private static final int TIGHT_COST_GAP = 2;
-    private static final int VISIBLE_ROWS = 5;
     /** The search box, in the bottom row's gap between Replicate (90 wide from 6) and Collect (from the list's width and 14). */
-    private static final int SEARCH_X = 6 + 90 + 5;
-    private static final int SEARCH_WIDTH = LIST_WIDTH + 14 - 5 - SEARCH_X;
     /** The Codex's Journal (the Logs tab before UI 4.2b): its log list in the lower box, under the Objectives, and the chosen log's text in the right column. */
     private static final int LOG_TOP = DETAIL_TOP + 3;
     private static final int LOG_ROWS = 4;
@@ -163,6 +162,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private Button replicateButton;
     private Button collectButton;
     private Button assemblyButton;
+    /** The Dust only switch beside Replicate, and whether it is on (each time the screen opens, off). */
+    private KitButton dustButton;
+    private boolean dustSwitch;
 
     @Override
     public List<com.voidreclaimer.debug.GuiLayout.Rect> debugRegions() {
@@ -188,9 +190,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     protected void init() {
-        left = (width - WIDTH) / 2;
+        zones = ProductionLayout.of(width, height);
+        panelW = zones.panelWidth();
+        left = (width - panelW) / 2;
         top = (height - HEIGHT) / 2;
-        margin = Kit.thinMargin(WIDTH, HEIGHT, width, height);
+        margin = Kit.thinMargin(panelW, HEIGHT, width, height);
         categories = ReplicatorCategories.all(minecraft.level.registryAccess());
         categoryTabs = categories.size();
         logsTab = categoryTabs;
@@ -199,7 +203,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         // datapacks may add more, which then share the row.
         AiTabs.add(this::addRenderableWidget, left, top, this::aiTab, this::openAiTab);
         chips.clear();
-        tabWidth = AiTabs.chipWidth(categoryTabs, WIDTH - 12);
+        tabWidth = AiTabs.chipWidth(categoryTabs, panelW - 12);
         tabLefts = new int[categoryTabs];
         int chipX = left + 6;
         for (int i = 0; i < categoryTabs; i++) {
@@ -211,12 +215,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         // Next in the Tab order, the visible recipe rows (UI 4.4a).
         rows.clear();
-        for (int slot = 0; slot < VISIBLE_ROWS; slot++) {
-            rows.add(addRenderableWidget(new RecipeRow(slot, left + 6, top + 38 + slot * ROW)));
+        for (int slot = 0; slot < zones.rows(); slot++) {
+            rows.add(addRenderableWidget(new RecipeRow(slot, left + zones.listX(), top + zones.listTop() + slot * ROW)));
         }
         // Next in the Tab order, the search over the rows (idea n1121b-replicator-search). What was typed is kept when the screen is laid out again.
         String typed = search == null ? "" : search.getValue();
-        search = new KitTextBox(font, left + SEARCH_X, top + HEIGHT - 21, SEARCH_WIDTH, 12,
+        search = new KitTextBox(font, left + zones.searchX(), top + zones.searchY(), zones.searchWidth(), 12,
                 Component.translatable("replicator.void_reclaimer.search"));
         search.setHint(Component.translatable("replicator.void_reclaimer.search").withColor(Kit.DIM));
         search.setMaxLength(32);
@@ -225,9 +229,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         addRenderableWidget(search);
         // The Codex's own row: its three pages as chips (UI 4.2b).
         codex = new CodexView(font);
-        codex.layout(left + 6, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
+        codex.layout(left + 6, top + 38, left + panelW - 6, top + HEIGHT - 28);
         codexChips.clear();
-        int codexChip = AiTabs.chipWidth(CodexView.Page.values().length, WIDTH - 12);
+        int codexChip = AiTabs.chipWidth(CodexView.Page.values().length, panelW - 12);
         for (CodexView.Page page : CodexView.Page.values()) {
             codexChips.add(addRenderableWidget(new KitButton(left + 6 + page.ordinal() * (codexChip + AiTabs.GAP), top + AiTabs.ROW_TOP,
                     codexChip, AiTabs.ROW_HEIGHT, Component.translatable(page.key), b -> openCodex(page), () -> codexPage == page)));
@@ -258,25 +262,30 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         laidOut = true;
         start = Start.RECIPES;
         BodyPanel lastPanel = bodyPanel;
-        bodyPanel = new BodyPanel(font, left + 6, top + 38, WIDTH - 12);
+        bodyPanel = new BodyPanel(font, left + 6, top + 38, panelW - 12);
         bodyPanel.keepPlace(lastPanel);
         assemblyButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.assembly"),
-                b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
+                b -> minecraft.setScreen(new AssemblyScreen()), left + panelW - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
         // The Body tab's socket tree and part places (UI 4.4e, f), right after its Assembly button in the Tab order.
         bodyPanel.widgets().forEach(this::addRenderableWidget);
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
-                left + 6, top + HEIGHT - 24, 90, 18));
+                left + zones.replicateX(), top + HEIGHT - 24, zones.replicateWidth(), 18));
         // It names the key that does the same from a design in the list, as bound (the owner's call n1118g-ctrl-enter, 2026-11-19).
         replicateButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("replicator.void_reclaimer.replicate.tooltip",
                 Component.keybind(ModKeyMappings.REPLICATE.getName()))));
+        // Pay with dust alone, as a held Shift does, but kept on (the UI redo, row n1202k-ui-production).
+        dustButton = addRenderableWidget(new KitButton(left + zones.dustX(), top + HEIGHT - 24, zones.dustWidth(), 18,
+                Component.translatable(zones.wide() ? "replicator.void_reclaimer.dust_only" : "replicator.void_reclaimer.dust_only.short"),
+                b -> dustSwitch = !dustSwitch, () -> dustSwitch));
+        dustButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("replicator.void_reclaimer.dust_only.tooltip")));
         // Next in the Tab order, the queued jobs (UI 4.4d), then Collect under them.
         jobRows.clear();
         for (int i = 0; i < ReplicatorData.MAX_JOBS; i++) {
-            jobRows.add(addRenderableWidget(new JobRow(i, left + LIST_WIDTH + 16, top + 53 + i * 18, WIDTH - LIST_WIDTH - 26)));
+            jobRows.add(addRenderableWidget(new JobRow(i, left + zones.rightX() + 2, top + 53 + i * 18, zones.rightWidth() - 6)));
         }
-        int collectLeft = left + LIST_WIDTH + 14;
+        int collectLeft = left + zones.rightX();
         collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
-                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), collectLeft, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
+                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), collectLeft, top + HEIGHT - 24, zones.rightWidth(), 18));
         keysButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.change_keys"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)),
                 left + 6, top + HEIGHT - 24, 90, 18));
@@ -335,7 +344,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     public int guiWidth() {
-        return WIDTH + 2 * margin;
+        return panelW + 2 * margin;
     }
 
     public int guiHeight() {
@@ -359,21 +368,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         if (tab < categoryTabs) {
             List<RecipeHolder<ReplicatorRecipe>> recipes = recipesForTab(data);
-            for (int i = scroll; i < Math.min(recipes.size(), scroll + VISIBLE_ROWS); i++) {
+            for (int i = scroll; i < Math.min(recipes.size(), scroll + zones.rows()); i++) {
                 ReplicatorRecipe recipe = recipes.get(i).value();
-                int itemX = left + 6 + 3;
-                int itemY = top + 38 + (i - scroll) * ROW + 3;
+                int itemX = left + zones.listX() + 3;
+                int itemY = top + zones.listTop() + (i - scroll) * ROW + 3;
                 if (data.isUnlocked(recipe.milestone()) && inside(mouseX, mouseY, itemX, itemY, 16, 16)) {
                     return new ItemHit(recipe.result(), itemX, itemY, 16, 16);
                 }
             }
         }
-        int queueX = left + LIST_WIDTH + 18;
+        int queueX = left + zones.rightX() + 4;
         if (selected != null && tab < categoryTabs && data.isUnlocked(selected.value().milestone())) {
-            int inputY = top + DETAIL_TOP + INPUT_ROW_TOP;
             List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = selected.value().inputs();
             for (int i = 0; i < inputs.size(); i++) {
-                int inputX = left + 10 + i * INPUT_WIDTH;
+                int inputX = inputX(i);
+                int inputY = inputY(i);
                 ItemStack[] shown = inputs.get(i).getItems();
                 if (shown.length > 0 && inside(mouseX, mouseY, inputX, inputY, 16, 16)) {
                     return new ItemHit(shown[0], inputX, inputY, 16, 16);
@@ -463,8 +472,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private void replicate() {
         if (selected != null) {
             // A held Shift pays a recipe with two prices in dust alone, and keeps the parts it could have paid with (the owner's answer of 2026-11-16).
-            PacketDistributor.sendToServer(hasShiftDown() ? ReplicatorActionPayload.queueDustOnly(selected.id()) : ReplicatorActionPayload.queue(selected.id()));
+            PacketDistributor.sendToServer(paysDustAlone() ? ReplicatorActionPayload.queueDustOnly(selected.id()) : ReplicatorActionPayload.queue(selected.id()));
         }
+    }
+
+    /** Whether Replicate pays the dust alone now: a held Shift or the Dust only switch ({@link ProductionLayout#paysDustAlone}). */
+    private boolean paysDustAlone() {
+        return ProductionLayout.paysDustAlone(hasShiftDown(), dustSwitch);
     }
 
     /** Whether the chosen design can be queued now: what the Replicate button and the Replicate key both ask. */
@@ -480,9 +494,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      * The price the Replicator would take for {@code recipe} from {@code player} now (the owner's answer of 2026-11-15, "One row with two
      * prices"): the cheaper of its two prices the body can pay, as the server decides it from the same dust and inventory.
      */
-    private static com.voidreclaimer.replicator.ReplicatorPrices.Chosen pricing(ReplicatorRecipe recipe, LocalPlayer player) {
-        // A held Shift is the price Replicate will pay: the dust alone, for a recipe that has it.
-        if (hasShiftDown()) {
+    private com.voidreclaimer.replicator.ReplicatorPrices.Chosen pricing(ReplicatorRecipe recipe, LocalPlayer player) {
+        // A held Shift, or the Dust only switch, is the price Replicate will pay: the dust alone, for a recipe that has it.
+        if (paysDustAlone()) {
             com.voidreclaimer.replicator.ReplicatorPrices.Chosen alone = com.voidreclaimer.replicator.ReplicatorPrices.dustAlone(recipe);
             if (alone != null) {
                 return alone;
@@ -529,6 +543,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         boolean recipeTab = tab < categoryTabs;
         replicateButton.visible = recipeTab;
+        dustButton.visible = recipeTab;
         collectButton.visible = tab != bodyTab;
         keysButton.visible = tab == logsTab && codexPage == CodexView.Page.CONTROLS;
         ponderButton.visible = codexLink(CodexView::ponder).isPresent();
@@ -537,6 +552,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         assemblyButton.visible = tab == bodyTab;
         bodyPanel.show(tab == bodyTab);
         replicateButton.active = recipeTab && canReplicate(player, data);
+        // A design with one price has nothing to switch.
+        dustButton.active = recipeTab && selected != null && selected.value().dustOnly().isPresent();
         // With no room for any of it the button says so, where a press would do nothing and say nothing (n1122b-collect-full-says-so).
         boolean full = noRoomFor(player.getInventory(), data.buffer());
         collectButton.active = !data.buffer().isEmpty() && !full;
@@ -602,7 +619,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (!Energy.canPowerSystems(player)) {
             // Right of the tab bar, in the frame's title row.
             Component paused = Component.translatable("replicator.void_reclaimer.paused");
-            Kit.label(graphics, font, paused, left + WIDTH - 8 - font.width(paused), top + 6, Kit.CRITICAL);
+            Kit.label(graphics, font, paused, left + panelW - 8 - font.width(paused), top + 6, Kit.CRITICAL);
         }
         if (tab == bodyTab) {
             bodyPanel.render(graphics, player, mouseX, mouseY);
@@ -627,20 +644,20 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         long started = FrameCost.start();
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         FrameCost.end(FrameCost.REPLICATOR_BACKGROUND, started);
-        Kit.panel(graphics, left, top, WIDTH, HEIGHT, margin);
+        Kit.panel(graphics, left, top, panelW, HEIGHT, margin);
         if (tab == bodyTab) {
             // The tree column gets a pane too.
             Kit.pane(graphics, left + 4, top + 36, left + 6 + BodyPanel.TREE_WIDTH + 2, top + HEIGHT - 6);
-            Kit.pane(graphics, left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + WIDTH - 6, top + HEIGHT - 6);
+            Kit.pane(graphics, left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + panelW - 6, top + HEIGHT - 6);
             return;
         }
         if (codexView()) {
             codex.renderBackground(graphics, codexPage);
             return;
         }
-        Kit.pane(graphics, left + 6, top + 38, left + LIST_WIDTH + 6, top + 38 + VISIBLE_ROWS * ROW);
-        Kit.pane(graphics, left + 6, top + DETAIL_TOP, left + LIST_WIDTH + 6, top + HEIGHT - 28);
-        Kit.pane(graphics, left + LIST_WIDTH + 14, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
+        Kit.pane(graphics, left + zones.listX(), top + zones.listTop(), left + zones.listX() + zones.listWidth(), top + zones.listBottom());
+        Kit.pane(graphics, left + zones.detailX(), top + zones.detailTop(), left + zones.detailX() + zones.detailWidth(), top + zones.detailBottom());
+        Kit.pane(graphics, left + zones.rightX(), top + 38, left + panelW - 6, top + HEIGHT - 28);
     }
 
     @Override
@@ -660,8 +677,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private void renderRecipes(GuiGraphics graphics, LocalPlayer player, ReplicatorData data, int mouseX, int mouseY) {
         List<RecipeHolder<ReplicatorRecipe>> recipes = recipesForTab(data);
         DustData dust = player.getData(ModAttachments.DUST);
-        int x = left + 6;
-        int y = top + 38;
+        int x = left + zones.listX();
+        int y = top + zones.listTop();
         if (recipes.isEmpty()) {
             graphics.drawString(font, Component.translatable(searching() ? "replicator.void_reclaimer.no_match" : "replicator.void_reclaimer.empty_tab"),
                     x + 6, y + 6, Kit.DIM, false);
@@ -676,28 +693,28 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         Component rowHover = null;
         Component nameHover = null;
         com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
-        for (int i = scroll; i < Math.min(recipes.size(), scroll + VISIBLE_ROWS); i++) {
+        for (int i = scroll; i < Math.min(recipes.size(), scroll + zones.rows()); i++) {
             RecipeHolder<ReplicatorRecipe> holder = recipes.get(i);
             ReplicatorRecipe recipe = holder.value();
             int rowY = y + (i - scroll) * ROW;
             boolean unlocked = data.isUnlocked(recipe.milestone());
             if (holder.equals(selected)) {
-                graphics.fill(x + 1, rowY + 1, x + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW_SELECTED);
-            } else if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
-                graphics.fill(x + 1, rowY + 1, x + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
+                graphics.fill(x + 1, rowY + 1, x + zones.listWidth() - 1, rowY + ROW - 1, Kit.ROW_SELECTED);
+            } else if (inside(mouseX, mouseY, x, rowY, zones.listWidth(), ROW)) {
+                graphics.fill(x + 1, rowY + 1, x + zones.listWidth() - 1, rowY + ROW - 1, Kit.ROW);
             }
             Kit.slot(graphics, x + 2, rowY + 2, holder.equals(selected));
             if (i - scroll < rows.size() && rows.get(i - scroll).ringed()) {
                 // Reached by Tab or the arrows: the AI's cyan round the row, as a kit button lights up.
-                graphics.renderOutline(x, rowY, LIST_WIDTH, ROW, Kit.ACCENT);
+                graphics.renderOutline(x, rowY, zones.listWidth(), ROW, Kit.ACCENT);
             }
             if (unlocked) {
                 // A name wider than its row is cut with an ellipsis, its "+N" kept, and read whole in the tooltip.
                 Component name = recipe.displayName();
                 Component more = recipe.results().size() > 1 ? Component.literal(" +" + (recipe.results().size() - 1)).withColor(Kit.DIM) : null;
                 int moreWidth = more == null ? 0 : font.width(more);
-                boolean cutName = font.width(name) + moreWidth > NAME_WIDTH;
-                if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
+                boolean cutName = font.width(name) + moreWidth > zones.nameWidth();
+                if (inside(mouseX, mouseY, x, rowY, zones.listWidth(), ROW)) {
                     rowHover = description(holder);
                     if (cutName) {
                         nameHover = more == null ? name : name.copy().append(more);
@@ -710,12 +727,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                     Kit.newDot(graphics, x + 1, rowY + 1);
                     shownNew.add(holder.id());
                 }
-                FormattedCharSequence shownName = fit(name, NAME_WIDTH - moreWidth);
+                FormattedCharSequence shownName = fit(name, zones.nameWidth() - moreWidth);
                 graphics.drawString(font, shownName, x + 24, rowY + 2, Kit.TEXT, false);
                 if (more != null) {
                     graphics.drawString(font, more, x + 24 + font.width(shownName), rowY + 2, Kit.TEXT, false);
                 }
-                List<Component> hover = drawCost(graphics, priced(recipe), dust, x + 24, rowY + 12, mouseX, mouseY);
+                List<Component> hover = drawCost(graphics, priced(recipe), dust, x + 24, rowY + 12, mouseX, mouseY, zones.listWidth() - 28);
                 if (hover != null) {
                     costHover = hover;
                 }
@@ -724,14 +741,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 // Two lines at most, where a name and its cost go; a longer hint ends in an ellipsis, is read in full in a tooltip, and
                 // in the box under the list once the row is chosen.
                 Component goal = Milestones.hint(minecraft.level.registryAccess(), recipe.milestone());
-                List<FormattedText> hint = font.getSplitter().splitLines(goal, LIST_WIDTH - 28, Style.EMPTY);
+                List<FormattedText> hint = font.getSplitter().splitLines(goal, zones.listWidth() - 28, Style.EMPTY);
                 for (int line = 0; line < Math.min(hint.size(), 2); line++) {
                     FormattedCharSequence text = line == 1 && hint.size() > 2
-                            ? FormattedCharSequence.forward(withEllipsis(hint.get(line).getString(), LIST_WIDTH - 28), Style.EMPTY)
+                            ? FormattedCharSequence.forward(withEllipsis(hint.get(line).getString(), zones.listWidth() - 28), Style.EMPTY)
                             : Language.getInstance().getVisualOrder(hint.get(line));
                     graphics.drawString(font, text, x + 24, (hint.size() > 1 ? rowY + 2 : rowY + 7) + line * 10, Kit.DIM, false);
                 }
-                if (hint.size() > 2 && inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
+                if (hint.size() > 2 && inside(mouseX, mouseY, x, rowY, zones.listWidth(), ROW)) {
                     rowHover = goal;
                 }
             }
@@ -780,7 +797,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /** How many lines {@code text} wraps to in the detail box. */
     private int lineCount(Component text) {
-        return font.getSplitter().splitLines(text, LIST_WIDTH - 12, Style.EMPTY).size();
+        return font.getSplitter().splitLines(text, zones.detailWidth() - 12, Style.EMPTY).size();
     }
 
     /**
@@ -788,9 +805,28 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      * ({@link CutLines}); returns the whole of the cut text under the mouse, for the tooltip, or null.
      */
     @Nullable
+    /** An input's width under REQUIRED in the three-zone layout: three to a row. */
+    private static final int WIDE_INPUT_WIDTH = 42;
+    /** The dust price's line under REQUIRED. */
+    private static final int COST_LINE = 13;
+
+    /** Where the chosen design's input {@code i} is drawn: in one row low in the detail pane, or under REQUIRED, three to a row. */
+    private int inputX(int i) {
+        return zones.wide() ? left + zones.detailX() + 4 + (i % 3) * WIDE_INPUT_WIDTH : left + 10 + i * INPUT_WIDTH;
+    }
+
+    private int inputY(int i) {
+        return zones.wide() ? top + zones.detailTop() + 3 + PaneHeader.HEIGHT + COST_LINE + (i / 3) * 18 : top + DETAIL_TOP + INPUT_ROW_TOP;
+    }
+
+    /** The detail pane's lines of text from {@code y} down to its bottom, or the two columns' fixed count. */
+    private int detailLines(int y) {
+        return zones.wide() ? Math.max(1, (top + zones.detailBottom() - 3 - y) / 9) : DETAIL_LINES;
+    }
+
     private Component renderDetail(GuiGraphics graphics, int mouseX, int mouseY) {
-        int x = left + 10;
-        int y = top + DETAIL_TOP + 3;
+        int x = left + zones.detailX() + 4;
+        int y = top + zones.detailTop() + 3;
         if (selected == null) {
             graphics.drawString(font, Component.translatable("replicator.void_reclaimer.select_hint"), x, y, Kit.DIM, false);
             return null;
@@ -798,24 +834,36 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = minecraft.player.getData(ModAttachments.REPLICATOR);
         if (!data.isUnlocked(selected.value().milestone())) {
             Component hint = Milestones.hint(minecraft.level.registryAccess(), selected.value().milestone());
-            return over(drawCut(graphics, hint, x, y, DETAIL_LINES, Kit.DIM), x, y, mouseX, mouseY) ? hint : null;
+            return over(drawCut(graphics, hint, x, y, detailLines(y), Kit.DIM), x, y, mouseX, mouseY) ? hint : null;
         }
         Component hover = null;
         List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = selected.value().inputs();
-        int room = inputs.isEmpty() ? DETAIL_LINES : INPUT_DETAIL_LINES;
+        if (zones.wide()) {
+            // REQUIRED first, as SE's Production does: the dust the body pays now, a short amount amber, then the parts with held/needed.
+            int right = left + zones.detailX() + zones.detailWidth() - 4;
+            PaneHeader.title(graphics, font, x, y, right, Component.translatable("replicator.void_reclaimer.required"));
+            List<Component> cost = drawCost(graphics, priced(selected.value()), minecraft.player.getData(ModAttachments.DUST), x, y + PaneHeader.HEIGHT + 2,
+                    mouseX, mouseY, right - x);
+            if (cost != null && !cost.isEmpty()) {
+                hover = cost.get(0);
+            }
+            y += PaneHeader.HEIGHT + COST_LINE + (inputs.isEmpty() ? 0 : ((inputs.size() + 2) / 3) * 18) + 3;
+        }
+        int room = zones.wide() ? detailLines(y) : inputs.isEmpty() ? DETAIL_LINES : INPUT_DETAIL_LINES;
         // Why it can't be queued, first and in caution amber (docs/design/ui.md, "Why not"); the description has the lines left.
         boolean plain = pricing(selected.value(), minecraft.player).dustOnly();
         Component why = whyNot(priced(selected.value()), data);
         if (plain) {
             // The recipe has components that would make it cheaper, and the body pays the dust alone: say so, and show them dim.
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.two_prices"), x, y, Kit.DIM, false);
-            y += 9;
-            room--;
+            // Wrapped to the pane: the three-zone layout's middle is narrower than the two columns' detail.
+            int shown = drawCut(graphics, Component.translatable("replicator.void_reclaimer.two_prices"), x, y, 2, Kit.DIM).shown();
+            y += shown * 9;
+            room -= shown;
         } else if (selected.value().dustOnly().isPresent()) {
             // The body pays with the components: say how to pay the dust alone and keep them.
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.shift_dust"), x, y, Kit.DIM, false);
-            y += 9;
-            room--;
+            int shown = drawCut(graphics, Component.translatable("replicator.void_reclaimer.shift_dust"), x, y, 2, Kit.DIM).shown();
+            y += shown * 9;
+            room -= shown;
         }
         if (why != null) {
             CutLines cut = drawCut(graphics, why, x, y, WHY_LINES, Kit.CAUTION);
@@ -849,13 +897,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             hover = text;
         }
         // What the job takes from the inventory, with how many are held: red when short.
-        int inputY = top + DETAIL_TOP + INPUT_ROW_TOP;
         for (int i = 0; i < inputs.size(); i++) {
             ItemStack[] shown = inputs.get(i).getItems();
             if (shown.length == 0) {
                 continue;
             }
-            int inputX = left + 10 + i * INPUT_WIDTH;
+            int inputX = inputX(i);
+            int inputY = inputY(i);
             int needed = inputs.get(i).count();
             int held = com.voidreclaimer.replicator.RecipeInputs.held(com.voidreclaimer.replicator.RecipeInputs.slots(minecraft.player.getInventory()), inputs.get(i));
             Kit.slot(graphics, inputX - 1, inputY - 1, false);
@@ -870,7 +918,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      * when the text is longer.
      */
     private CutLines drawCut(GuiGraphics graphics, Component text, int x, int y, int room, int colour) {
-        int width = LIST_WIDTH - 12;
+        int width = zones.detailWidth() - 12;
         List<FormattedText> lines = font.getSplitter().splitLines(text, width, Style.EMPTY);
         CutLines cut = CutLines.of(lines.size(), room);
         for (int i = 0; i < cut.shown(); i++) {
@@ -883,8 +931,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     /** Whether the mouse is over the lines of a cut text drawn at (x, y), so its tooltip shows it whole. */
-    private static boolean over(CutLines cut, int x, int y, int mouseX, int mouseY) {
-        return cut.cut() && cut.shown() > 0 && inside(mouseX, mouseY, x, y, LIST_WIDTH - 12, cut.shown() * 9);
+    private boolean over(CutLines cut, int x, int y, int mouseX, int mouseY) {
+        return cut.cut() && cut.shown() > 0 && inside(mouseX, mouseY, x, y, zones.detailWidth() - 12, cut.shown() * 9);
     }
 
     /** Why {@code recipe} can't be queued now, or null when it can ({@link com.voidreclaimer.replicator.WhyNot}). */
@@ -909,7 +957,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      * Returns the tooltip (name, held and needed) for the icon under the mouse, or null.
      */
     @Nullable
-    private List<Component> drawCost(GuiGraphics graphics, ReplicatorRecipe recipe, DustData dust, int x, int y, int mouseX, int mouseY) {
+    private List<Component> drawCost(GuiGraphics graphics, ReplicatorRecipe recipe, DustData dust, int x, int y, int mouseX, int mouseY, int room) {
         var access = minecraft.level.registryAccess();
         List<Component> hover = null;
         int cx = x;
@@ -918,7 +966,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (ResourceLocation kind : recipe.cost().amounts().keySet()) {
             wide += DustIcons.SIZE + 1 + font.width(Integer.toString(Mth.ceil(recipe.cost().get(kind)))) + COST_GAP;
         }
-        boolean tight = wide > LIST_WIDTH - 28;
+        boolean tight = wide > room;
         for (ResourceLocation kind : DustKinds.ordered(access, recipe.cost().amounts().keySet())) {
             float amount = recipe.cost().get(kind);
             boolean affordable = dust.get(kind) + 1.0E-4f >= amount;
@@ -1021,17 +1069,20 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private record LogRow(Component title, Component text) {}
 
     /** The log text's width: the right column less its scroll bar and a gap, so a bar showing never rewraps it. */
-    private static final int LOG_TEXT_WIDTH = WIDTH - LIST_WIDTH - 28 - Kit.SCROLL_BAR - 2;
+    /** The log text's width: the right column less its margins and the text's scroll bar. */
+    private int logTextWidth() {
+        return panelW - LIST_WIDTH - 28 - Kit.SCROLL_BAR - 2;
+    }
 
     /** The open log's text bar: from under its title to the column's foot, a line every 10 px. */
     private ScrollBar logTextBar(LogRow log, int lines) {
-        int textTop = top + 42 + font.split(log.title(), LOG_TEXT_WIDTH).size() * 10 + 3;
+        int textTop = top + 42 + font.split(log.title(), logTextWidth()).size() * 10 + 3;
         int rows = Math.max(1, (top + HEIGHT - 38 - textTop) / 10 + 1);
         return new ScrollBar(textTop, rows * 10, rows, lines);
     }
 
     private int logTextBarX() {
-        return left + LIST_WIDTH + 18 + LOG_TEXT_WIDTH + 2;
+        return left + LIST_WIDTH + 18 + logTextWidth() + 2;
     }
 
     /** The open log and its text's bar, or null with no log open. */
@@ -1042,7 +1093,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return null;
         }
         LogRow log = logs.get(selectedLog);
-        return logTextBar(log, font.split(log.text(), LOG_TEXT_WIDTH).size());
+        return logTextBar(log, font.split(log.text(), logTextWidth()).size());
     }
 
     /**
@@ -1114,12 +1165,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         int textX = left + LIST_WIDTH + 18;
         int textY = top + 42;
-        for (FormattedCharSequence line : font.split(log.title(), LOG_TEXT_WIDTH)) {
+        for (FormattedCharSequence line : font.split(log.title(), logTextWidth())) {
             graphics.drawString(font, line, textX, textY, Kit.ACCENT, false);
             textY += 10;
         }
         // The title stays put and the text under it scrolls, with the wheel or its bar: the first log was cut off mid-sentence.
-        List<FormattedCharSequence> lines = font.split(log.text(), LOG_TEXT_WIDTH);
+        List<FormattedCharSequence> lines = font.split(log.text(), logTextWidth());
         ScrollBar bar = logTextBar(log, lines.size());
         logTextScroll = Mth.clamp(logTextScroll, 0, bar.furthest());
         for (int i = logTextScroll; i < Math.min(lines.size(), logTextScroll + bar.visible()); i++) {
@@ -1139,9 +1190,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     private void renderQueue(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
-        int x = left + LIST_WIDTH + 18;
+        int x = left + zones.rightX() + 4;
         int y = top + 42;
-        int width = WIDTH - LIST_WIDTH - 28;
+        int width = zones.rightWidth() - 8;
         PaneHeader.draw(graphics, font, x, y, x + width, Component.translatable("replicator.void_reclaimer.queue"), data.jobs().size(),
                 ReplicatorData.MAX_JOBS);
         y += PaneHeader.HEIGHT;
@@ -1239,8 +1290,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (codexView()) {
             return codex.mouseClicked(codexPage, data, mouseX, mouseY, button);
         }
-        int x = left + 6;
-        int y = top + 38;
+        int x = left + zones.listX();
+        int y = top + zones.listTop();
         if (pressBar(mouseX, mouseY, data)) {
             return true;
         }
@@ -1254,8 +1305,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 selectTab(line.tab());
                 return true;
             }
-            for (int i = scroll; i < Math.min(recipes.size(), scroll + VISIBLE_ROWS); i++) {
-                if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, LIST_WIDTH, ROW)) {
+            for (int i = scroll; i < Math.min(recipes.size(), scroll + zones.rows()); i++) {
+                if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, zones.listWidth(), ROW)) {
                     selected = recipes.get(i);
                     return true;
                 }
@@ -1277,8 +1328,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             // The Codex shows no queue, so nothing there cancels or moves a job.
             return false;
         }
-        int queueX = left + LIST_WIDTH + 18;
-        int width = WIDTH - LIST_WIDTH - 28;
+        int queueX = left + zones.rightX() + 4;
+        int width = zones.rightWidth() - 8;
         int rowY = top + 54;
         for (int i = 0; i < data.jobs().size(); i++) {
             if (inside(mouseX, mouseY, queueX + width - 10, rowY + 2, 10, 12)) {
@@ -1303,16 +1354,25 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     // ---- scroll bars: the design list's and the log list's, in the gap right of the list (docs/design/ui.md, "Scroll bars") ----
 
     private ScrollBar designBar(int rows) {
-        return new ScrollBar(top + 38, VISIBLE_ROWS * ROW, VISIBLE_ROWS, rows);
+        return new ScrollBar(top + zones.listTop(), zones.rows() * ROW, zones.rows(), rows);
     }
 
     private ScrollBar logBar(int rows) {
         return new ScrollBar(top + LOG_TOP, LOG_ROWS * LOG_ROW, LOG_ROWS, rows);
     }
 
-    /** The bar's left edge, in the middle of the 8 px gap between the list's box and the right column's. */
+    /** The bar's left edge, in the middle of the gap right of the open list (8 px, or 6 in the three-zone layout's design list). */
     private int barX() {
-        return left + LIST_WIDTH + 6 + (8 - Kit.SCROLL_BAR) / 2;
+        return barGapLeft() + (barGap() - Kit.SCROLL_BAR) / 2;
+    }
+
+    /** Where the gap right of the open list starts: the log list keeps the two columns' place in every layout. */
+    private int barGapLeft() {
+        return tab == logsTab ? left + LIST_WIDTH + 6 : left + zones.listX() + zones.listWidth();
+    }
+
+    private int barGap() {
+        return tab == logsTab ? 8 : zones.barGap();
     }
 
     /** A press in the gap beside the open list: on the thumb it holds the thumb where pressed; on the track the thumb's middle jumps there. */
@@ -1322,7 +1382,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         boolean logs = tab == logsTab;
         ScrollBar bar = logs ? logBar(logRows(data).size()) : designBar(recipesForTab(data).size());
-        if (!bar.needed() || !inside(mouseX, mouseY, left + LIST_WIDTH + 6, bar.top(), 8, bar.height())) {
+        if (!bar.needed() || !inside(mouseX, mouseY, barGapLeft(), bar.top(), barGap(), bar.height())) {
             return false;
         }
         int offset = logs ? logScroll : scroll;
@@ -1399,7 +1459,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return preview.scroll(left - margin, top - margin, top + HEIGHT + margin, mouseX, mouseY, scrollY) || bodyPanel.mouseScrolled(player, scrollY);
         }
         if (player != null && tab < categoryTabs) {
-            int max = Math.max(0, recipesForTab(player.getData(ModAttachments.REPLICATOR)).size() - VISIBLE_ROWS);
+            int max = Math.max(0, recipesForTab(player.getData(ModAttachments.REPLICATOR)).size() - zones.rows());
             scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, max);
             return true;
         }
@@ -1466,8 +1526,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         final int slot;
         private final int shown;
 
-        ListRow(int slot, int x, int y, int height, int shown) {
-            super(x, y, LIST_WIDTH, height, Component.empty());
+        ListRow(int slot, int x, int y, int width, int height, int shown) {
+            super(x, y, width, height, Component.empty());
             this.slot = slot;
             this.shown = shown;
         }
@@ -1514,7 +1574,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     /** A visible recipe row (UI 4.4a): Enter or a click chooses its design. */
     private final class RecipeRow extends ListRow {
         RecipeRow(int slot, int x, int y) {
-            super(slot, x, y, ROW, VISIBLE_ROWS);
+            super(slot, x, y, zones.listWidth(), ROW, zones.rows());
         }
 
         @Override
@@ -1607,7 +1667,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      */
     private final class JournalRow extends ListRow {
         JournalRow(int slot, int x, int y) {
-            super(slot, x, y, LOG_ROW, LOG_ROWS);
+            super(slot, x, y, LIST_WIDTH, LOG_ROW, LOG_ROWS);
         }
 
         @Override
@@ -1793,13 +1853,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             countedData = data;
             countedFor = typed;
         }
-        return SearchElsewhere.lines(Math.max(0, Math.min(listed - scroll, VISIBLE_ROWS)), ROW, VISIBLE_ROWS, elsewhereCounts, tab);
+        return SearchElsewhere.lines(Math.max(0, Math.min(listed - scroll, zones.rows())), ROW, zones.rows(), elsewhereCounts, tab);
     }
 
     /** One line's words: "1 more in Parts", cut to the list's width. */
     private Component elsewhereText(SearchElsewhere.Line line) {
         return Component.literal(cut(Component.translatable("replicator.void_reclaimer.more_in", line.count(),
-                ReplicatorCategories.title(categories.get(line.tab()))).getString(), LIST_WIDTH - 12));
+                ReplicatorCategories.title(categories.get(line.tab()))).getString(), zones.listWidth() - 12));
     }
 
     /** How wide each line is drawn, which is as far as a click on it reaches. */

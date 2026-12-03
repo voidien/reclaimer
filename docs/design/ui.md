@@ -34,7 +34,7 @@ Client UI lands one step per PR (the owner, 2026-11-07); a menu change is its ow
 3. Kit 3 (built, `ui-thin-panel`): `Kit.panel`, the thin see-through panel (placeholder art `kit/thin_panel`, the same arguments as `Kit.frame`), and `Kit.pane` for the boxes in it, both as solid as the client config `hud.screenOpacityPercent` says (80 by default); `Kit.Framed.frameAreas()` gives JEI a list of rectangles. On the Replicator.
 4. Kit controls (built, `ui-kit-controls`): the tab, chip, button and text box looks in kit 3 (`ThinLook`, `KitButton.thin()`, `KitTextBox`), on the Replicator.
 5. The pane header (built, `ui-pane-header`: `PaneHeader`, a dim capitals name, a count and a bar that warns near full and when full), on the Replicator's queue and output. The status strip comes with the Matter Extractor's screen (step 8), and the queue keeps its rows (they drag to reorder, cancel and take the keyboard).
-6. The Replicator in the Production layout: three zones, Required and Available, the queue widget, the pay-with-dust switch.
+6. The Replicator in the Production layout (built, `ui-production`): three zones from 580 GUI px (`ProductionLayout`), REQUIRED with the price and the parts, the queue and output on the right, and a Dust only switch beside Replicate; the two columns below 580.
 7. The Matter Extractor on the machine standard: its menu first (input and output panes, slots that show what they accept, a GameTest for shift-click order), then its screen.
 8. The HUD palette and plates, then the bottom-left body cluster, with `HudSlotsTest` updated.
 
