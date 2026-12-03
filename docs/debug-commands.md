@@ -14,7 +14,8 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 |---|---|---|
 | Set up a body of any size, every module on it | `body preset <player> drone\|mech\|ship\|shuttle\|colossus\|titan`, `body preset <player> <chassis> full` | Set up a body |
 | Fit or take off a module or a section | `body fit <player> <module>`, `body remove <player> <socket>` | Set up a body |
-| Fill energy or dust | `energy get <player>`, `dust get <player>` | Fill reserves |
+| Fill energy or dust, charge the machines around you | `energy get <player>`, `dust get <player>`, `debug charge` | Fill reserves, Readouts |
+| All milestones, full dust and energy and a full body at once | `showcase kit` | The showcase world |
 | Grant a milestone, or see why one is still locked | `milestone grant <player> <milestone>`, `milestone why <player> <milestone>` | Move progress |
 | Build a test scene: a ship, a station, a dock, an arena | `scene <name>` | Ready-made setups |
 | A flying ship in two commands, sit at its Helm | `scene <name>`, `debug sit` | Ready-made setups, Readouts |
@@ -22,6 +23,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Assemble blocks into a ship, or remove ships | `sable assemble connected`, `sable remove` | Other mods' commands |
 | Freeze, step or slow time | `vrphoto time freeze\|step\|slow\|normal`, `tick freeze` | Client commands, Other mods' commands |
 | Hold the player still, stop a body settling or drifting | `debug still` | Ready-made setups |
+| Turn thrusters on or off without a key; right-click (use) a block from far away | `debug thrusters on\|off`, `debug use <pos>` | Ready-made setups |
 | Hold, park or let go a body on a ship | `debug hold <targets> [up]` | Ready-made setups |
 | Why a body is or is not held, why a parked body creeps or slips | `debug held`, `debug held letgo` | Ready-made setups |
 | Why thrust or flight speed is what it is | `debug flight`, `debug speedcheck` | Ready-made setups |
@@ -48,6 +50,8 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Is a heavy job running, wait in the queue | `tools/heavy.sh COMMAND [ARGS...]`, `quick.sh idle`, `tools/stretch-status.sh` | Tests and merging, In the running game |
 | Is the full CI due | `python3 tools/ci_due.py [BASE]` | Tests and merging |
 | Search Minecraft's and NeoForge's source | `tools/mcsrc.sh 'text'` | Looking things up |
+| What a survival player can get, what a recipe change opens | `python3 tools/reachability.py` | Looking things up |
+| runData skipped a file, the lang did not change | `python3 tools/datagen_cache.py` | Tests and merging |
 
 ## Server commands
 
@@ -58,10 +62,6 @@ All start with `/void_reclaimer`.
 |---|---|
 | `body preset <player> drone\|mech\|ship\|shuttle\|colossus\|titan` | A complete basic body: every socket filled, Mk I core, thrusters and storage |
 | `body preset <player> <chassis> full` | The same with the rest of the modules on it, to see them all: a Mk II core, both storage pods, the four tools in turn, and one of each sensor in turn across the sensor mounts (Dust Sensor, Ore Prospector, Wreck Finder, Relic Scanner, Gravimeter, Storm Scanner, Signal Mapper, Range Module, Mind's Eye), so a look at one sensor's HUD needs no `body remove` and `give` first |
-| `weather status` | What is coming or here in this level, or how long until the next |
-| `weather start <id>` | Starts a kind of weather now, warning and all. A bare id is ours (`ion_storm`; `command/BareIds`) |
-| `weather lightning` | One strike now from where you stand, storm or not, by the config's numbers (`earth/Lightning`, `debug/LightningDebug`): it hits the highest thing within `earth.lightningSeek` (16) of you, unless a raised Monolith or a lightning rod near it takes it, and says what it hit, where, and on which ship or whose section (also a `[lightning]` line in the log). In survival and in flight you are the highest thing there, so you are struck: a tenth of a section and a quarter of your energy, never below the last tenth. Use it to see a strike's flash and wear, and a rod or a Monolith take one, without waiting for a Thunderstorm |
-| `weather stop` | Ends it |
 | `body separate <player>` | Presses the separation key for a player: a body with a body docked in it undocks, one near a parked frame of its own that takes it docks into the nearest (`Docks.byKey`), a whole Titan comes apart, and one with its half in reach joins it |
 | `body fit <player> <module>`, `body fit <player> <module> <socket> <index>` | Fits a module from nothing in the first mount that takes it, by the Body tab's rules, replacing what is there, or says why it won't go. With a socket and index, in that mount only (of the module's kind), so two modules of one kind go on side by side (a Signal Mapper and a Storm Scanner on the test Mech) |
 | `body remove <player> <socket>` | Takes a section off into the inventory, with its modules and child sections |
@@ -71,6 +71,14 @@ All start with `/void_reclaimer`.
 | `wear <player> <condition>`, `wear <player> <condition> sections\|modules` | Sets every section's and every module's condition, 1 new and 0 spent; with a word, only the sections or only the modules (a module below half loses effect, as its section does) |
 
 Socket names and module kinds tab-complete.
+
+### Weather
+| Command | What it does |
+|---|---|
+| `weather status` | What is coming or here in this level, or how long until the next |
+| `weather start <id>` | Starts a kind of weather now, warning and all. A bare id is ours (`ion_storm`; `command/BareIds`) |
+| `weather lightning` | One strike now from where you stand, storm or not, by the config's numbers (`earth/Lightning`, `debug/LightningDebug`): it hits the highest thing within `earth.lightningSeek` (16) of you, unless a raised Monolith or a lightning rod near it takes it, and says what it hit, where, and on which ship or whose section (also a `[lightning]` line in the log). In survival and in flight you are the highest thing there, so you are struck: a tenth of a section and a quarter of your energy, never below the last tenth. Use it to see a strike's flash and wear, and a rod or a Monolith take one, without waiting for a Thunderstorm |
+| `weather stop` | Ends it |
 
 ### Fill reserves
 | Command | What it does |

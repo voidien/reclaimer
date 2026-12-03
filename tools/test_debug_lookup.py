@@ -68,6 +68,43 @@ QUALITY = [
     ('watch a GameTest in the live client', 'quick.sh test'),
     ('crash the client on purpose', 'quick.sh crash'),
     ('see the hit boxes and chunk borders', 'Debug layer'),
+    # An independent judge's 34 fresh questions (2026-12-02), from the notes and every part of the list; its six misses and two
+    # eighth places were fixed by synonyms, task index rows and keeping a command's own stop words (debug use).
+    ('hot swap my java change into the running client', 'quick.sh swap'),
+    ('diff two screenshots to see what changed', 'quick.sh compare'),
+    ('which tutorial hints has the player already seen', 'hint list'),
+    ('make the hint card come back again', 'hint reset'),
+    ('delay replicator packets to reproduce a race on the screen', 'vrphoto synclag'),
+    ('put an item from an uninstalled mod into a fabricator', 'fabricator unreadable'),
+    ('damage every module on the body to test repair', 'wear'),
+    ('start an ion storm', 'weather start'),
+    ('call down a lightning bolt', 'weather lightning'),
+    ('fill the forge energy of machines around me', 'debug charge'),
+    ('make railgun cargo land instantly', 'debug railguns'),
+    ('which gravity fields did the client receive', 'vrphoto fields'),
+    ('teleport a ship to coordinates', 'sable teleport'),
+    ('give me all milestones and full dust for a quick look', 'showcase kit'),
+    ('right click a block from far away with a command', 'debug use'),
+    ('debug use', 'debug use'),
+    ('turn thrusters on without the X key', 'debug thrusters'),
+    ('change the gui scale of the test client', 'quick.sh scale'),
+    ('check that long translated strings still fit', 'quick.sh pseudo'),
+    ('show debug level logging in a gametest run', '-PdebugLog'),
+    ('gametest server hangs, get a thread dump', './gradlew runGameTestServer -PgametestMaxSeconds=N'),
+    ('run the game without cc tweaked installed', './gradlew runGameTestServer -PwithoutCC'),
+    ('runData did not rewrite en_us.json', 'python3 tools/datagen_cache.py'),
+    ("regenerate a ponder scene's structure after editing its layout", 'python3 tools/ponder_structures.py'),
+    ('can a survival player actually get this item', 'python3 tools/reachability.py'),
+    ('make chunk loading slow to reproduce a flaky test', 'Slow chunks'),
+    ('read a field of the running client jvm', 'probe.sh read'),
+    ('who is calling getChunk on the server', 'debug lookups'),
+    ('what g-force do the blocks of a ship feel', 'debug gforce'),
+    ('spawn a wreck to look at its design', 'relic build'),
+    ('put the body back to the starter drone', 'body reset'),
+    ('show every kind of hud marker at once', 'vrphoto markers'),
+    ('step one tick while frozen in photo mode', 'Time ('),
+    ('list the crash-safe copies of a shell', 'link outboxes'),
+    ('which computers are listening to this block', 'debug listeners'),
 ]
 
 SAMPLE = """# Debug commands
@@ -162,14 +199,28 @@ class ParseTest(unittest.TestCase):
         self.assertEqual('speed', lookup.stem('speed'))
         self.assertEqual('string', lookup.stem('string'))
 
+    def test_a_commands_own_stop_words_are_kept_and_a_questions_count_in_commands_only(self):
+        entries, index = lookup.parse(SAMPLE.replace('`weather status`', '`debug use <pos>`'))
+        ranked = lookup.Index(entries)
+        concepts = lookup.concepts_of('debug use', {})
+        self.assertEqual([('debug', [], False), ('use', [], True)], concepts)
+        best = entries[ranked.rank(concepts)[0][1]]
+        self.assertEqual(['/void_reclaimer debug use <pos>'], best.codes)
+        self.assertEqual(0.0, ranked.term(2, 'the', weak=True), 'a paragraph is prose: its stop words are no command')
+
+    def test_quick_is_only_a_part_of_quick_sh_and_no_word_of_a_question(self):
+        self.assertEqual(['look'], [word for word, synonyms, weak in lookup.concepts_of('a quick look', {}) if not weak])
+        self.assertIn('quick.sh', [word for word, synonyms, weak in lookup.concepts_of('quick.sh shot', {})])
+
     def test_the_synonym_file_widens_a_word(self):
         table = lookup.read_synonyms(lookup.WORDS)
         self.assertIn(lookup.stem('impulse'), table[lookup.stem('move')])
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, 'words.txt')
             with open(path, 'w', encoding='utf-8') as handle:
-                handle.write('# a comment: not a line\ngrip: hold clamp\n')
-            self.assertEqual({'grip': ['hold', 'clamp']}, lookup.read_synonyms(path))
+                handle.write('# a comment: not a line\ngrip: hold clamp\nright-click: use\n')
+            self.assertEqual({'grip': ['hold', 'clamp'], 'right-click': ['use']}, lookup.read_synonyms(path),
+                             'a joined key is that word only, and a synonym keeps a stop word (use, of debug use)')
 
 
 class CommandLineTest(unittest.TestCase):

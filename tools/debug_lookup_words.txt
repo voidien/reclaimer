@@ -89,7 +89,6 @@ fly: flight helm sit
 flight: flight
 helm: helm sit
 sit: sit
-click: gclick gsclick
 press: key
 type: cmd key
 key: key
@@ -112,3 +111,27 @@ every: census
 leave: left leftover
 left: leave leftover
 count: census
+diff: compare differ
+differ: compare
+damage: wear
+repair: wear
+broken: wear
+worn: wear
+translat: pseudo lang locale
+translation: pseudo lang locale
+string: lang pseudo
+locale: pseudo
+rundata: datagen
+datagen: datagen_cache
+lang: datagen pseudo
+survival: reachability
+obtain: reachability
+reachable: reachability
+getchunk: lookups
+right-click: use
+click: gclick gsclick
+delay: synclag
+race: synclag
+uninstall: unreadable gone
+crash-safe: outboxes
+cc: withoutcc computercraft

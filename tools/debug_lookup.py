@@ -18,7 +18,9 @@ entry: each of its rows gives its task's words, as tags, to the rows whose comma
 Ranking: a word of the question found in a row's command or tags counts most, then in its section's names, then in its text (less for a
 long text, and less for a word that many rows have). Words are stemmed lightly (a plural, -ing, -ed, a last e) and widened by the
 synonyms in tools/debug_lookup_words.txt ("word: synonym synonym", one a line; anyone may add to it), a synonym counting less than the
-word. A row that matches more of the question's words ranks higher.
+word. A row that matches more of the question's words ranks higher. A command keeps its own short words (debug use, body get), and
+a question's stop word counts a little, in a row's command only, so `debug use` finds its row; quick is no word of a question (it would
+pull every quick.sh row).
 
 When docs/debug-tools-backlog.md exists (approved tools not built yet), its matching entries follow under their own heading, so an agent
 knows a planned tool before writing throwaway code. Exit status 0, also for no match (a reading aid); 2 for a bad argument.
@@ -54,6 +56,13 @@ STOP = set('''a an the and or of to in on at by for from with without into onto 
 these those i me my we our you your do does did done can could how what which who whom whose when where there here than then so not no
 nor but if any all some each every get got make made want need use using one two let lets just more most much very about over under
 show shows tell tells sh py tools tool python3 void_reclaimer'''.split())
+# A command's own words are never dropped (debug use, body get, hint show, showcase what), only these joins of a script's name.
+COMMAND_STOP = set('sh py tools python3 void_reclaimer'.split())
+# Dropped from a question whatever it holds: quick is only a part of quick.sh, and "a quick look" is no call for every quick.sh row.
+QUESTION_STOP = COMMAND_STOP | {'tool', 'quick', 'quickly'}
+# A question's stop word that a command holds (use in debug use) counts this much of a command word, in a command only, and is not
+# one of the question's words a row must match.
+WEAK = 0.35
 
 TOKEN = re.compile(r'[a-z0-9]+(?:[._-][a-z0-9]+)*')
 CODE = re.compile(r'`([^`]+)`')
@@ -87,17 +96,21 @@ def stem(word):
     return word
 
 
-def words(text):
-    """The stemmed words of a text, a joined word (quick.sh, sub-level, tools/fault.py) kept whole beside its parts."""
+def words(text, stop=STOP):
+    """The stemmed words of a text, a joined word (quick.sh, sub-level, tools/fault.py) kept whole beside its parts, less the stop
+    words (a command's words go with COMMAND_STOP only)."""
     out = []
     for token in TOKEN.findall(text.lower()):
         parts = re.split(r'[._-]', token)
         if len(parts) > 1:
             out.append(token)
         for part in parts:
-            if len(part) > 1 and part not in STOP:
+            if len(part) > 1 and part not in stop:
                 out.append(stem(part))
     return out
+
+
+STOP_STEMS = {stem(word) for word in STOP}
 
 
 def part_of(word, token):
@@ -273,10 +286,11 @@ def read_synonyms(path):
             if ':' not in line:
                 continue
             key, _, rest = line.partition(':')
-            for word in words(key):
+            keys = words(key, COMMAND_STOP)
+            for word in keys[:1] if len(keys) > 1 and keys[0] == key.strip().lower() else keys:
                 table.setdefault(word, [])
                 for synonym in rest.replace(',', ' ').split():
-                    for each in words(synonym):
+                    for each in words(synonym, COMMAND_STOP):
                         if each != word and each not in table[word]:
                             table[word].append(each)
     return table
@@ -288,7 +302,9 @@ class Index:
         self.fields = []
         counts = {}
         for entry in entries:
-            command = set(words(entry.command + ' ' + ' '.join(entry.codes)))
+            # A row's command keeps its own words; a paragraph's lead is prose and drops the stop words.
+            stop = COMMAND_STOP if entry.kind == 'row' else STOP
+            command = set(words(entry.command + ' ' + ' '.join(entry.codes), stop))
             tags = set(words(' '.join(entry.tags)))
             section = set(words(entry.path + ' ' + entry.prefix))
             text = words(entry.text)
@@ -302,9 +318,11 @@ class Index:
         self.idf = {word: math.log(1 + total / count) for word, count in counts.items()}
         self.rare = math.log(1 + total)
 
-    def term(self, i, word, partial=True):
+    def term(self, i, word, partial=True, weak=False):
         command, tags, section, freq, length = self.fields[i]
         idf = self.idf.get(word, self.rare)
+        if weak:
+            return idf * COMMAND_WEIGHT * WEAK if word in command else 0.0
         score = 0.0
         if word in command:
             score += COMMAND_WEIGHT
@@ -320,14 +338,18 @@ class Index:
 
     def matched(self, i, concepts):
         """How many of the question's words (each or one of its synonyms) a row has."""
-        return sum(1 for word, synonyms in concepts
-                   if self.term(i, word) > 0 or any(self.term(i, synonym, partial=False) > 0 for synonym in synonyms))
+        return sum(1 for word, synonyms, weak in concepts if not weak and
+                   (self.term(i, word) > 0 or any(self.term(i, synonym, partial=False) > 0 for synonym in synonyms)))
 
     def rank(self, concepts):
         ranked = []
+        strong = max(1, sum(1 for concept in concepts if not concept[2]))
         for i in range(len(self.entries)):
             total, matched = 0.0, 0
-            for word, synonyms in concepts:
+            for word, synonyms, weak in concepts:
+                if weak:
+                    total += self.term(i, word, weak=True)
+                    continue
                 best = self.term(i, word)
                 for synonym in synonyms:
                     best = max(best, SYNONYM_WEIGHT * self.term(i, synonym, partial=False))
@@ -335,19 +357,21 @@ class Index:
                     matched += 1
                     total += best
             if total > 0:
-                total *= (0.4 + 0.6 * matched / len(concepts))
+                total *= (0.4 + 0.6 * matched / strong)
                 ranked.append((total, i))
         ranked.sort(key=lambda pair: (-pair[0], self.entries[pair[1]].line))
         return ranked
 
 
 def concepts_of(query, synonyms):
+    """The question's words as (word, synonyms, weak): a stop word is weak, looked for in commands only (use in debug use)."""
     out, seen = [], set()
-    for word in words(query):
+    for word in words(query, QUESTION_STOP):
         if word in seen:
             continue
         seen.add(word)
-        out.append((word, synonyms.get(word, [])))
+        weak = word in STOP_STEMS
+        out.append((word, [] if weak else synonyms.get(word, []), weak))
     return out
 
 
@@ -412,7 +436,7 @@ def backlog_matches(path, concepts, top=3):
     if not ranked:
         return []
     floor = max(GOOD_SCORE, BACKLOG_NEAR * ranked[0][0])
-    need = math.ceil(len(concepts) * 2 / 3)
+    need = math.ceil(sum(1 for concept in concepts if not concept[2]) * 2 / 3)
     return [items[i] for score, i in ranked[:top] if score >= floor and index.matched(i, concepts) >= need]
 
 
