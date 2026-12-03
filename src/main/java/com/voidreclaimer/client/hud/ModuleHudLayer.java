@@ -4,6 +4,7 @@ import com.voidreclaimer.asteroid.Drilling;
 import com.voidreclaimer.api.body.ToolModuleType;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -28,10 +29,10 @@ public final class ModuleHudLayer {
     private static final int ICON = 16;
     /** Where the name starts, from the piece's left edge: right of the icon and 2 px on. */
     static final int NAME_LEFT = ICON + 2;
-    private static final int READY = 0x9FE8FF;
-    private static final int BUSY = 0x6F8A99;
+    private static final int READY = Kit.TEXT & 0xFFFFFF;
+    private static final int BUSY = Kit.DIM & 0xFFFFFF;
     /** The caution amber the pilot rows warn in. */
-    private static final int OUT_OF_REACH = 0xFFB040;
+    private static final int OUT_OF_REACH = Kit.CAUTION & 0xFFFFFF;
 
     private ModuleHudLayer() {}
 

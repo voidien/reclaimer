@@ -36,6 +36,11 @@ public final class Kit {
     public static final int CAUTION = 0xFFF2A33A;
     /** The new-design dot ({@link #newDot}). */
     public static final int NEW = 0xFFF4FAFF;
+    /**
+     * The HUD's dark ground: the redo's space iron (docs/design/ui.md, "Redo (2026-12)"), the fill of the plates behind the HUD's
+     * clusters, and what a colour from data is lifted against until it reads ({@link Contrast#readable}).
+     */
+    public static final int HUD_GROUND = 0xFF101820;
 
     // The one set of text colours every screen uses (the style guide in docs/design/ui.md). Each reads at 4.5:1 or better on the kit's plum (KitColoursTest).
     /** Plain text: andesite's light. */

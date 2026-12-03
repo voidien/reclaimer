@@ -28,7 +28,7 @@ public final class PlanetaryGridLayer {
     private static final int RUINED = 0xFF5A4A3A;
     private static final int RESTORED = 0xFF4FA34A;
     private static final int HERE = 0xFFFFFFFF;
-    private static final int TEXT = 0xFFD8E8D0;
+    private static final int TEXT = Kit.TEXT;
     private static final int IN_PROGRESS = Kit.CAUTION;
     private static final int PADDING = 3;
     /** Tower and Monolith glyphs (UI 6.4b): the accent colour (the owner's answer of 2026-11-07), in a cell's lower corners. */

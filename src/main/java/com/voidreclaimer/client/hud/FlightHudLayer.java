@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.flight.AfterburnerState;
 import com.voidreclaimer.flight.FlightPhysics;
@@ -22,9 +23,9 @@ import java.util.List;
  * to the stack right of the hotbar ({@link RightOfHotbarLayer}) while thrusters are active.
  */
 public final class FlightHudLayer {
-    private static final int COLOR_NORMAL = 0x9FE8FF;
-    private static final int COLOR_DIM = 0x6F8A99;
-    private static final int COLOR_WARNING = 0xFF5050;
+    private static final int COLOR_NORMAL = Kit.TEXT & 0xFFFFFF;
+    private static final int COLOR_DIM = Kit.DIM & 0xFFFFFF;
+    private static final int COLOR_WARNING = Kit.CRITICAL & 0xFFFFFF;
     /** Degrees between view and nose below which the marker would only sit on the crosshair. */
     private static final double NOSE_SHOWN_FROM = 1.5;
     private static final int NOSE_SIZE = 4;

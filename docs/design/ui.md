@@ -91,19 +91,23 @@ One set, so a number reads the same wherever it shows. `UnitsInTextTest` fails a
 ## Style guide
 Built on `docs/art/style.json` (its GUI rules: cyan for active, selected and energy; amber for warnings; red only for empty or broken) and the kit 2 sprites (`client/screen/Kit`, `textures/gui/sprites/kit/`).
 
-| Use | Colour | From |
+| Use | Colour | In `Kit` |
 |---|---|---|
-| Panel | `#16181E` | space iron |
-| Inset | `#2C3039` | space iron |
-| Frame | `#5B6166` | andesite |
-| Corners | `#BF8B3A` | brass |
-| Accent | `#2FC0E0`, light `#8BE8F7` | AI cyan |
-| Text, dim text | `#F4F6F7`, `#959A9C` | andesite |
-| Caution ▲ | `#F2A33A` | status |
-| Critical ■ | `#C8363B`, in text too | status |
-| OK ✓ | `#5BD16A` | status |
+| Outline | `#1E182F` | `OUTLINE` |
+| Frame rim | `#556785` | `RIM` |
+| Panel middle (the kit 2 sprite) | `#332934` | in the art |
+| Inset, row, selected row | `#2A2332`, `#2B2E40`, `#2C5D86` | `INSET`, `ROW`, `ROW_SELECTED` |
+| HUD ground (the plates, the contrast floor) | `#101820` | `HUD_GROUND` |
+| Corners | `#BF8B3A` brass | in the art |
+| Accent: bars, rims and marks; light for titles and what the AI can act on | `#43D5EA`, light `#8BE8F7` | `CYAN`, `ACCENT` |
+| Text, dim text | `#F4F6F7`, `#959A9C` | `TEXT`, `DIM` |
+| Caution ▲ | `#F2A33A` | `CAUTION` |
+| Critical ■ | `#C8363B`, in text too | `CRITICAL` |
+| OK ✓ | `#5BD16A` | `OK` |
 
-**Text colours** are one set, in `client/screen/Kit`: `TEXT`, `DIM` (labels, hints, what is not available now), `ACCENT` (the light cyan: titles and what the AI can act on), `OK`, `CAUTION` (a warning the player can act on: too little dust, an overloaded frame, worn parts) and `CRITICAL` (empty or broken: no power, a part worn out, a job that can't be read back; the status red itself, one red for text and marks alike, the owner's answer of 2026-11-07, so it goes on short words). Each but `CRITICAL` reads at 4.5:1 or better on the panel's middle, the inset and a row (`CRITICAL` reads at about 2.7:1 and must not get darker) (`KitColoursTest`, which also fails a screen that keeps its own `TEXT`, `DIM`, `ACCENT` or `WARN`, or the retired purple). Stat changes in the assembly view are `OK` when better, and `DIM` with a down arrow when worse (a trade, not a fault). A held Blueprint's wanted sockets keep their own colour and get a pulsing ring. The Backup Core's sunlight bar is yellow `#FFE08A`, sunlight's own colour, not energy's cyan. The assembly view's blueprint grid is steel blue `#4C7FA8` on its navy. Map and marker colours (the Probe chart's shells and wrecks, the HUD marks) keep their own, matched to the HUD's.
+**One palette, the HUD's too** (the UI redo, 2026-12-02, row `n1202k-ui-palette`): a HUD layer takes its colours from `Kit` and keeps none of its own; its readouts are `TEXT`, its marks and lit bars `CYAN`, and its warnings `CAUTION` and `CRITICAL` (`KitColoursTest` fails a HUD layer that writes one of the HUD's old colours again). A colour from data, such as a space weather's line, is drawn through `Contrast.readable`, which lifts it toward `TEXT` until it reads at 4.5:1 on `HUD_GROUND` (the ion storm's purple read at about 2.9:1).
+
+**Text colours** are one set, in `client/screen/Kit`: `TEXT`, `DIM` (labels, hints, what is not available now), `ACCENT` (the light cyan: titles and what the AI can act on), `OK`, `CAUTION` (a warning the player can act on: too little dust, an overloaded frame, worn parts) and `CRITICAL` (empty or broken: no power, a part worn out, a job that can't be read back; the status red itself, one red for text and marks alike, the owner's answer of 2026-11-07, so it goes on short words). Each but `CRITICAL` reads at 4.5:1 or better on the panel's middle, the inset, a row and the HUD's ground (`CRITICAL` reads at about 2.7:1 on the panel and must not get darker) (`KitColoursTest`, which also fails a screen that keeps its own `TEXT`, `DIM`, `ACCENT` or `WARN`, or the retired purple). Stat changes in the assembly view are `OK` when better, and `DIM` with a down arrow when worse (a trade, not a fault). A held Blueprint's wanted sockets keep their own colour and get a pulsing ring. The Backup Core's sunlight bar is yellow `#FFE08A`, sunlight's own colour, not energy's cyan. The assembly view's blueprint grid is steel blue `#4C7FA8` on its navy. Map and marker colours (the Probe chart's shells and wrecks, the HUD marks) keep their own, matched to the HUD's.
 
 **Screens**
 - Every screen is a kit panel (72 px nine-slice, 24 px border) with 8 px inner margins and its title on a plate at the top left. The AI's screens share the one tab bar.

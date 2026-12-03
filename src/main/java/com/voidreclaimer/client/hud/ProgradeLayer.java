@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientPilotController;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
@@ -27,8 +28,8 @@ import org.joml.Vector3d;
  */
 public final class ProgradeLayer {
     public static final ResourceLocation ID = VoidReclaimer.id("prograde");
-    private static final int COLOR = 0xFF9FE8FF;
-    private static final int COLOR_DIM = 0xFF6F8A99;
+    private static final int COLOR = Kit.CYAN;
+    private static final int COLOR_DIM = Kit.DIM;
     /** Kept from the screen's edges when pinned there, and further from the bottom, clear of the hotbar and the stacks beside it. */
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;

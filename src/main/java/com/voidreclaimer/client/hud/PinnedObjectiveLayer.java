@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
  * Hidden with F1, F3 and while a screen is open. Layout in {@link PinnedObjectiveLayout}.
  */
 public final class PinnedObjectiveLayer {
-    private static final int TEXT = 0xFFDDE6EE;
+    private static final int TEXT = Kit.TEXT;
     private static final int BAR_BACK = 0x90202028;
     /** The objective's title, cut to the width, and the line with the numbers on up to two lines, worked out once a tick. */
     private static final PerTick<List<String>> LINES = new PerTick<>();

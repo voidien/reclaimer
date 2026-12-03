@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.client.input.ClientPilotController;
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.ZeroGravity;
@@ -15,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
  * rock draws the body in, and where its pull ends. At a Helm it takes the Leave Seat line's place, and gives way to the G-force meter.
  */
 public final class GravityHudLine {
-    private static final int COLOR = 0x9FE8FF;
+    private static final int COLOR = Kit.TEXT & 0xFFFFFF;
 
     private GravityHudLine() {}
 
