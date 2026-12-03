@@ -5,7 +5,7 @@ set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
 # Nor did it export an author: GIT_AUTHOR_* and GIT_COMMITTER_* beat the `git -c user.email=t@t` of `g` below, so a shipper that sets them
 # (as the T14's wrapper does) would make the test's "another author" commit the owner's, and the check that refuses it would seem broken.
-unset SHIP_FOLD SHIP_DELETIONS_MEANT GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
+unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR VR_PAGE_ANSWERS GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
 here="$(cd "$(dirname "$0")" && pwd)"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
@@ -16,7 +16,8 @@ cd "$dir/work"
 mkdir tools
 cp "$here/ship.sh" tools/ship.sh
 printf '#!/bin/sh\nexit 0\n' > gradlew
-printf '#!/bin/sh\necho "verify ran"\n' > tools/verify.sh
+# VERIFY_DOES, when a test sets it, is what the stand-in does first: sleeps, and files in $VR_WAIT_DIR as tools/gametest.sh leaves them.
+printf '#!/bin/sh\n[ -z "${VERIFY_DOES:-}" ] || eval "$VERIFY_DOES"\necho "verify ran"\n' > tools/verify.sh
 printf '#!/bin/sh\n[ -f "$3" ] || { echo "no file $3"; exit 2; }\necho "landed $1 with $(cat "$3")"\n' > tools/land.sh
 printf 'print("ok")\n' > tools/progression.py
 cp "$here/progress_fold.py" tools/progress_fold.py
@@ -62,6 +63,42 @@ echo '{"b": "The clamp is on."}' > lang/en_us.json
 printf '## Words\n- Client look: read on the clamp.\n' > docs/progress/looked.md
 out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "player text with a client look: $out"
 grep -q "warning: this branch adds player text" <<< "$out" && fail "player text with a client look was warned about: $out"
+
+# Wording a note says its branch retired, still in a design doc, is named with its file and line, and the branch still lands (owner,
+# 2026-12-03, n1203s-i-ship-old-wording).
+git checkout -q -b oldwords origin/main
+cp "$here/old_wording.py" tools/old_wording.py
+mkdir -p docs/design docs/progress
+printf '# Points\n\nListeners run at the highest priority.\n' > docs/design/points.md
+printf '## Death\n- Moved to HIGH.\n\nOld wording: "highest priority"\n' > docs/progress/oldwords.md
+out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "old wording left in a doc: $out"
+grep -q 'old wording "highest priority" is still in docs/design/points.md:3' <<< "$out" || fail "old wording left in a doc is named: $out"
+grep -q "landed oldwords" <<< "$out" || fail "old wording left in a doc still lands: $out"
+
+# A branch whose notes bring "Decisions pending" within 1,000 characters of its cap, or over it, is warned in a line naming its share,
+# the size after the fold, the cap and what clears it, and still lands; with room to spare it says nothing (owner, 2026-12-03,
+# n1203s-i-ship-pending-warn). SHIP_PROGRESS_MEANT=1: the branch writes this stand-in PROGRESS.md by hand.
+git checkout -q -b nearcap origin/main
+mkdir -p docs/progress src/test/java/com/voidreclaimer
+printf '# P\n\n## Ideas for the owner\n- Old idea.\n\n## Decisions pending (for the owner)\n- Old decision.\n\n## Phases\n1. One.\n' > PROGRESS.md
+caps() { printf 'static final int IDEAS_MOST = 140_000;\nstatic final int PENDING_MOST = %s;\nstatic final int ROOT_MOST = 27_000;\nstatic final int HANDOFF_MOST = 8_000;\n' "$1" > src/test/java/com/voidreclaimer/ContextSizeTest.java; }
+caps 1_085
+printf '## A: done\n- A.\n\n## Decisions pending (for the owner)\n- (n1203z-open) A new default.\n' > docs/progress/nearcap.md
+out=$(SHIP_PROGRESS_MEANT=1 bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a note near the pending cap: $out"
+grep -q 'warning: the fold of the 1 note(s) waiting would leave PROGRESS.md.s "Decisions pending (for the owner)" at 85 characters, 1000 under its cap of 1085 (PENDING_MOST), and this branch.s notes add 31 of them. Clear it: python3 tools/progress_fold.py --move-answered' <<< "$out" \
+    || fail "a note near the pending cap is warned about with its share: $out"
+[ "$(grep -c 'warning: the fold' <<< "$out")" = 1 ] || fail "the ideas list, far from its cap, was warned about too: $out"
+grep -q "landed nearcap" <<< "$out" || fail "a note near the pending cap still lands: $out"
+# The Running page's answers in VR_PAGE_ANSWERS answer the note's row, so its bullet counts as moved out: no warning
+# (n1203s-da-fold-reads-page-answers).
+mkdir -p ../answers && echo '{"picks": ["Keep"]}' > ../answers/n1203z-open.json
+out=$(VR_PAGE_ANSWERS=../answers SHIP_PROGRESS_MEANT=1 bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a note answered on the page: $out"
+grep -q "warning: the fold" <<< "$out" && fail "a note whose row the page answers was warned about: $out"
+grep -q "landed nearcap" <<< "$out" || fail "a note answered on the page lands: $out"
+caps 1_086
+out=$(SHIP_PROGRESS_MEANT=1 bash tools/ship.sh "q" "Q" ../body.md 2>&1) || fail "a note with room under the pending cap: $out"
+grep -q "warning: the fold" <<< "$out" && fail "a note with room under the pending cap was warned about: $out"
+grep -q "landed nearcap" <<< "$out" || fail "a note with room under the pending cap lands: $out"
 
 # A HUD, hold or screen change, or a new action bar line, with no "Client look:" in its note stops the ship (owner, 2026-11-26,
 # t1126a-client-look-first); a look in the note lets it land, and so does SHIP_UNSEEN_MEANT=1 for a change that shows nothing.
@@ -199,7 +236,7 @@ grep -q "landed entry" <<< "$out" || fail "a branch that adds an entry lands: $o
 git checkout -q uncounted
 
 # SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay. The stand-in fold reads no note.
-printf 'import pathlib, sys\nif sys.argv[1:2] == ["--check"]:\n    sys.exit(0)\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
+printf 'import pathlib, sys\nif sys.argv[1:2] in (["--check"], ["--near-cap"]):\n    sys.exit(0)\nopen("../fold-args", "w").write(" ".join(sys.argv[1:]))\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
 mkdir -p docs/progress
 echo "## A note" > docs/progress/one.md
 out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a ship with a note: $out"
@@ -211,11 +248,13 @@ grep -q "landed folds" <<< "$out" || fail "a folding ship lands: $out"
 [ ! -e docs/progress/one.md ] && grep -q "A note" PROGRESS.md || fail "SHIP_FOLD=1 did not fold the note"
 [ "$(git log -1 --format=%s)" = "Fold the progress notes" ] || fail "the fold is its own commit: $(git log -1 --format=%s)"
 [ -z "$(git status --porcelain)" ] || fail "the fold left the tree dirty"
+[ "$(cat ../fold-args)" = "" ] || fail "a fold with no VR_PAGE_ANSWERS was given arguments: $(cat ../fold-args)"
 
 # The body may be one of the notes the fold removes: the landing still gets its text.
 git checkout -q -b folds-body
 echo "## The body note" > docs/progress/two.md
-out=$(SHIP_FOLD=1 bash tools/ship.sh "e" "E" docs/progress/two.md 2>&1) || fail "a folding ship whose body is a note: $out"
+out=$(VR_PAGE_ANSWERS=../answers SHIP_FOLD=1 bash tools/ship.sh "e" "E" docs/progress/two.md 2>&1) || fail "a folding ship whose body is a note: $out"
+[ "$(cat ../fold-args)" = "--answers ../answers" ] || fail "SHIP_FOLD=1 did not pass VR_PAGE_ANSWERS to the fold: $(cat ../fold-args)"
 grep -q "landed folds-body with ## The body note" <<< "$out" || fail "the landing reads the folded note: $out"
 grep -q "unbound variable" <<< "$out" && fail "the copy of the body was not cleaned up: $out"
 [ ! -e docs/progress/two.md ] && grep -q "The body note" PROGRESS.md || fail "the body note was not folded"
@@ -296,6 +335,36 @@ out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) && fail "a ship over a hand ed
 grep -q "merging would lose that change" <<< "$out" || fail "a ship over a hand edit on main says why: $out"
 git checkout -q -b mainfix origin/main
 python3 tools/known_issues.py && g commit -qam "main's list built again" && git push -q origin HEAD:main
+
+# The verify limit counts only verify's own run (n1203s-i-ship-verify-timeout): a second in which a check waits for a lock, a file in
+# $VR_WAIT_DIR, is left out. A run that goes on past the limit is still stopped at it, its whole process group with it, as timeout stops it.
+git checkout -q -b clock-own origin/main
+echo o > o.txt
+at=$SECONDS
+out=$(SHIP_VERIFY_TIMEOUT=1 VERIFY_DOES='sleep 6.17' bash tools/ship.sh "o" "O" ../body.md 2>&1) && fail "a verify past its limit went on: $out"
+grep -q "was stopped after 1 s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer). Nothing" <<< "$out" || fail "a verify past its limit says so: $out"
+grep -q "landed clock-own" <<< "$out" && fail "a verify past its limit landed"
+[ $((SECONDS - at)) -le 5 ] || fail "a verify past its 1 s limit was stopped only after $((SECONDS - at)) s"
+ps -eo args | grep -q '^sleep 6[.]17$' && fail "the stopped verify's sleep still runs: its process group was not stopped"
+git checkout -q -b clock-waits origin/main
+echo w > w.txt
+out=$(SHIP_VERIFY_TIMEOUT=3 VERIFY_DOES='touch "$VR_WAIT_DIR/gametest-main-1"; sleep 2; rm "$VR_WAIT_DIR/gametest-main-1"; sleep 1.5' \
+    bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "2 s waiting and 1.5 s of work were stopped by a 3 s limit: $out"
+grep -q "landed clock-waits" <<< "$out" || fail "a verify that waited for a lock lands: $out"
+[ ! -e build/ship-verify-waits ] || fail "the waits folder outlives the ship: $(ls -A build/ship-verify-waits)"
+git checkout -q -b clock-stuck origin/main
+echo k > k.txt
+out=$(SHIP_VERIFY_TIMEOUT=1 VERIFY_DOES='touch "$VR_WAIT_DIR/gametest-aero-1"; sleep 6.17' bash tools/ship.sh "k" "K" ../body.md 2>&1) \
+    && fail "a wait that never ends went on: $out"
+grep -q "was stopped after waiting 1 s for a GameTest slot or its checkout's suite lock" <<< "$out" || fail "a wait past the limit says so: $out"
+git checkout -q -b clock-unit origin/main
+echo u > u.txt
+out=$(SHIP_VERIFY_TIMEOUT=1m VERIFY_DOES='sleep 1.5' bash tools/ship.sh "u" "U" ../body.md 2>&1) || fail "1m read as less than 2 s: $out"
+grep -q "landed clock-unit" <<< "$out" || fail "a limit in minutes lands: $out"
+git checkout -q -b clock-word origin/main
+echo n > n.txt
+out=$(SHIP_VERIFY_TIMEOUT=soon bash tools/ship.sh "n" "N" ../body.md 2>&1) && fail "a limit that is no number went on: $out"
+grep -q "SHIP_VERIFY_TIMEOUT=soon is not a whole number of seconds" <<< "$out" || fail "a limit that is no number says so: $out"
 
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main

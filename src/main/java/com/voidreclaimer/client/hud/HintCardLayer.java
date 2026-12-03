@@ -20,7 +20,8 @@ import net.minecraft.util.FormattedCharSequence;
  * The hint card (docs/design/ui.md, "Hints"): a kit card centred above the hotbar, or right of the crosshair where centred it would
  * reach it ({@link HintCardLayout#place}), with the hint's title and text, which names the bound keys. The server says when to show it and when the player has done what it teaches; it goes by itself after the hint's seconds times
  * the player's Notification Time. One at a time: a new hint replaces the card on show. It keeps over the hotbar while the stacks beside it
- * reach its height, as at a Helm ({@link HintCardLayout#width}).
+ * reach its height, as at a Helm ({@link HintCardLayout#width}), and over a long action bar line wrapped onto rows that would meet it
+ * ({@link ActionBarClearance#drawn}).
  */
 public final class HintCardLayer {
     private static final int TEXT = 0xFFF4F6F7;
@@ -42,6 +43,9 @@ public final class HintCardLayer {
     @Nullable
     private static HintCardLayout.Place place;
     private static long placedFor = Long.MIN_VALUE;
+    /** The action bar line the card was placed clear of. */
+    @Nullable
+    private static HintCardLayout.Line placedBy;
 
     static {
         // i102, 2026-11-12: leaving a world ends the card. The connection check in render already kept it out of the next world, but
@@ -54,6 +58,7 @@ public final class HintCardLayer {
             splitFor = -1;
             place = null;
             placedFor = Long.MIN_VALUE;
+            placedBy = null;
         });
     }
 
@@ -99,11 +104,14 @@ public final class HintCardLayer {
         ResourceLocation id = showing;
         int besideTop = besideTop(mc, graphics.guiHeight());
         long key = ((long) graphics.guiWidth() << 32) | ((long) graphics.guiHeight() << 1) | (besideTop < graphics.guiHeight() - HintCardLayout.ABOVE ? 1 : 0);
-        if (place == null || key != placedFor) {
-            place = HintCardLayout.place(graphics.guiWidth(), graphics.guiHeight(), besideTop,
+        // The action bar line drawn earlier this frame: while one shows that would meet the card, the card stands over it.
+        HintCardLayout.Line bar = ActionBarClearance.drawn();
+        if (place == null || key != placedFor || !java.util.Objects.equals(bar, placedBy)) {
+            place = HintCardLayout.place(graphics.guiWidth(), graphics.guiHeight(), besideTop, bar,
                     w -> HintCardLayout.height(font.split(hint.title(id), HintCardLayout.textWidth(w)).size(),
                             font.split(hint.text(id), HintCardLayout.textWidth(w)).size()));
             placedFor = key;
+            placedBy = bar;
         }
         int width = place.width();
         if (width != splitFor) {
@@ -113,13 +121,14 @@ public final class HintCardLayer {
             splitFor = width;
         }
         int height = HintCardLayout.height(title.size(), text.size());
-        if (DockingLayer.shows(mc) && HintCardLayout.reaches(graphics.guiHeight(), height, DockingLayer.bottom(graphics.guiHeight()))) {
-            // The docking readout matters more on the way in: the card waits behind it, its time held, and shows once the readout goes.
+        int y = place.bottom() - height;
+        if (HintCardLayout.waits(graphics.guiHeight(), y, DockingLayer.shows(mc))) {
+            // The docking readout matters more on the way in, and the action bar line says what just happened: the card waits behind
+            // them, its time held, and shows once it has room.
             heldMs += frameMs;
             return;
         }
         int x = place.x();
-        int y = HintCardLayout.y(graphics.guiHeight(), height);
         Kit.card(graphics, x, y, width, height);
         int lineY = y + HintCardLayout.TOP;
         for (FormattedCharSequence line : title) {

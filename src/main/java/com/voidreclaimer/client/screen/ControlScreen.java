@@ -152,6 +152,8 @@ public final class ControlScreen extends Screen {
     }
 
     private void open(FarScreenRow row) {
+        // Esc in the machine's screen comes back here (ControlReturn); a refusal ends that.
+        ControlReturn.asked();
         PacketDistributor.sendToServer(new OpenFarScreenPayload(row.place()));
         // The machine's screen takes this one's place when the server opens it; a refusal is said on the action bar, which shows once this
         // screen is gone.
@@ -160,8 +162,8 @@ public final class ControlScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // K closes from any tab; R, the Body's and the Codex's keys open their tabs, and I or E the Inventory (AiTabs).
-        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode)) {
+        // K and Control's own key close it; R, the Body's and the Codex's keys open their tabs, and I or E the Inventory (AiTabs).
+        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode) || ModKeyMappings.CONTROL_TAB.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }
