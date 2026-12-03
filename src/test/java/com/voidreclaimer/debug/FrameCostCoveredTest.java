@@ -1,6 +1,8 @@
 package com.voidreclaimer.debug;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -344,27 +346,31 @@ class FrameCostCoveredTest {
     }
 
     /**
-     * The Replicator's vanilla background (the world's blur and the menu backdrop) is a row of its own: its {@code renderBackground}
-     * times the {@code super.renderBackground} call and only that, under {@link FrameCost#REPLICATOR_BACKGROUND}.
+     * The Replicator's background is a row of its own: its {@code renderBackground} times the {@code super.renderBackground} call and
+     * only that, under {@link FrameCost#REPLICATOR_BACKGROUND}. Inside it Kit's backdrop is timed alone, and there is no blur (the UI
+     * redo, row n1202k-ui-backdrop: the blur was 12.8 of the screen's 15.0 ms a frame).
      */
     @Test
-    void theReplicatorsVanillaBackgroundIsTimedApart() throws IOException {
-        // The background call, and inside it vanilla's blur and backdrop each alone: what the background row has beyond those two is
-        // other mods' ScreenEvent.BackgroundRendered listeners (JEI's overlay), so neither may be missing or swapped.
+    void theReplicatorsBackgroundIsTimedApartAndDrawsNoBlur() throws IOException {
+        // The background call, and inside it Kit's backdrop alone: what the background row has beyond it is other mods'
+        // ScreenEvent.BackgroundRendered listeners (JEI's overlay), so it may be neither missing nor swapped.
         String source = classSource(sources(), "ReplicatorScreen");
         assertProbedAlone(source, "renderBackground", "super.renderBackground(graphics, mouseX, mouseY, partialTick);", "REPLICATOR_BACKGROUND");
-        assertProbedAlone(source, "renderBlurredBackground", "super.renderBlurredBackground(partialTick);", "REPLICATOR_BLUR");
-        assertProbedAlone(source, "renderMenuBackground", "super.renderMenuBackground(graphics);", "REPLICATOR_BACKDROP");
-        List<String> names = List.of(FrameCost.REPLICATOR_SCREEN, FrameCost.REPLICATOR_BACKGROUND, FrameCost.REPLICATOR_BLUR,
-                FrameCost.REPLICATOR_BACKDROP);
-        assertEquals(names.size(), Set.copyOf(names).size(), "the four rows have names of their own: " + names);
+        assertProbedAlone(source, "renderMenuBackground", "Kit.backdrop(graphics, width, height);", "REPLICATOR_BACKDROP");
+        String blur = overridden(source, "renderBlurredBackground");
+        assertNotNull(blur, "the Replicator no longer overrides renderBlurredBackground, so vanilla blurs the world behind it again");
+        assertFalse(blur.contains("super.renderBlurredBackground") || blur.contains("processBlurEffect"),
+                "the Replicator blurs the world again: " + blur);
+        assertFalse(overridden(source, "renderMenuBackground").contains("super.renderMenuBackground"),
+                "the Replicator draws vanilla's dark menu texture under Kit's backdrop");
+        List<String> names = List.of(FrameCost.REPLICATOR_SCREEN, FrameCost.REPLICATOR_BACKGROUND, FrameCost.REPLICATOR_BACKDROP);
+        assertEquals(names.size(), Set.copyOf(names).size(), "the three rows have names of their own: " + names);
         for (String name : names) {
             assertTrue(name.startsWith("screen/ReplicatorScreen ") && FrameCost.COVERED.contains(name), "a covered Replicator row: " + name);
         }
         assertTrue(FrameCost.REPLICATOR_BACKGROUND.contains("BackgroundRendered") && FrameCost.REPLICATOR_BACKGROUND.contains("JEI"),
                 "the background row says other mods' listeners run in it: " + FrameCost.REPLICATOR_BACKGROUND);
-        assertTrue(FrameCost.REPLICATOR_BLUR.contains("blur") && FrameCost.REPLICATOR_BACKDROP.contains("backdrop"),
-                "the blur and backdrop rows say which they are");
+        assertTrue(FrameCost.REPLICATOR_BACKDROP.contains("backdrop"), "the backdrop row says which it is");
     }
 
     /** {@code method}, overridden in {@code source}, calls {@code call} with a probe started right before it and ended as {@code row} right after. */

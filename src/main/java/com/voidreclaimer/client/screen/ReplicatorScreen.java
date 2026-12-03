@@ -617,7 +617,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Vanilla's background call, inside the screen's render row: its blur and backdrop (each timed apart below), then every mod's
+        // Vanilla's background call, inside the screen's render row: no blur, Kit's backdrop (timed apart below), then every mod's
         // ScreenEvent.BackgroundRendered listener (JEI draws its ingredient list there). The frame and boxes below are ours.
         long started = FrameCost.start();
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
@@ -640,17 +640,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     protected void renderBlurredBackground(float partialTick) {
-        // Vanilla's blur of the world alone, inside the background row (CPU time: a hardware GPU blurs later, in the frame's whole time).
-        long started = FrameCost.start();
-        super.renderBlurredBackground(partialTick);
-        FrameCost.end(FrameCost.REPLICATOR_BLUR, started);
+        // No blur behind our screens (the UI redo, row n1202k-ui-backdrop): the world shows through Kit's light tint. Vanilla's blur was
+        // 12.8 of the Replicator's 15.0 ms a frame in the test client (perf row n1202i-replicator-skip-blur).
     }
 
     @Override
     protected void renderMenuBackground(GuiGraphics graphics) {
-        // Vanilla's dark menu backdrop alone, inside the background row.
+        // Kit's backdrop in place of vanilla's dark menu texture, timed alone inside the background row.
         long started = FrameCost.start();
-        super.renderMenuBackground(graphics);
+        Kit.backdrop(graphics, width, height);
         FrameCost.end(FrameCost.REPLICATOR_BACKDROP, started);
     }
 

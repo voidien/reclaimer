@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.debug.BackdropCheck;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -41,6 +42,8 @@ public final class Kit {
      * clusters, and what a colour from data is lifted against until it reads ({@link Contrast#readable}).
      */
     public static final int HUD_GROUND = 0xFF101820;
+    /** The tint over the world behind our screens: black at a quarter, light enough that the world shows through ({@link #backdrop}). */
+    public static final int BACKDROP_TINT = 0x40000000;
 
     // The one set of text colours every screen uses (the style guide in docs/design/ui.md). Each reads at 4.5:1 or better on the kit's plum (KitColoursTest).
     /** Plain text: andesite's light. */
@@ -76,6 +79,16 @@ public final class Kit {
      */
     public static int margin(int contentWidth, int contentHeight, int screenWidth, int screenHeight) {
         return Math.max(0, Math.min(MARGIN, Math.min((screenWidth - contentWidth) / 2, (screenHeight - contentHeight) / 2)));
+    }
+
+    /**
+     * What a screen of ours draws behind itself in place of vanilla's blur and dark menu texture (the UI redo, row n1202k-ui-backdrop):
+     * a light tint, so the world shows through. Under {@code /vrclient backdrop} a stand-in scene goes under the tint
+     * ({@link BackdropCheck}). A screen calls it from {@code renderMenuBackground} and draws no blur.
+     */
+    public static void backdrop(GuiGraphics graphics, int width, int height) {
+        BackdropCheck.draw(graphics, width, height);
+        graphics.fill(0, 0, width, height, BACKDROP_TINT);
     }
 
     /** The panel frame round content at x, y, reaching out by {@code margin}. */

@@ -144,18 +144,15 @@ public final class FrameCost {
     public static final String SHELL_PICKER_SCREEN_TICK = "screen/ShellPickerScreen tick";
     /**
      * The Replicator's background call ({@code Screen.renderBackground}), timed inside {@link #REPLICATOR_SCREEN}'s render, so that row
-     * includes it and "ours" counts it once. It is vanilla's blur of the world and dark menu backdrop, and then NeoForge's
-     * {@code ScreenEvent.BackgroundRendered}, so every mod's listener of that event runs in it: JEI draws its whole ingredient-list overlay
-     * there on the Replicator (our JEI plugin gives it the screen). The one row of ours that is mostly not our code: less
-     * {@link #REPLICATOR_BLUR} and {@link #REPLICATOR_BACKDROP}, what is left is those listeners. CPU time, as every row: on a hardware
-     * GPU the blur's own drawing lands later, in the frame's whole time.
+     * includes it and "ours" counts it once. It is Kit's backdrop (no blur since the UI redo, row n1202k-ui-backdrop), and then
+     * NeoForge's {@code ScreenEvent.BackgroundRendered}, so every mod's listener of that event runs in it: JEI draws its whole
+     * ingredient-list overlay there on the Replicator (our JEI plugin gives it the screen). The one row of ours that is mostly not our
+     * code: less {@link #REPLICATOR_BACKDROP}, what is left is those listeners. CPU time, as every row.
      */
     public static final String REPLICATOR_BACKGROUND =
-            "screen/ReplicatorScreen background (vanilla blur and backdrop, then every mod's BackgroundRendered listener, JEI's overlay)";
-    /** Vanilla's blur of the world behind the Replicator alone ({@code renderBlurredBackground}), inside {@link #REPLICATOR_BACKGROUND}. */
-    public static final String REPLICATOR_BLUR = "screen/ReplicatorScreen vanilla blur";
-    /** Vanilla's dark menu backdrop behind the Replicator alone ({@code renderMenuBackground}), inside {@link #REPLICATOR_BACKGROUND}. */
-    public static final String REPLICATOR_BACKDROP = "screen/ReplicatorScreen vanilla backdrop";
+            "screen/ReplicatorScreen background (Kit's backdrop, no blur, then every mod's BackgroundRendered listener, JEI's overlay)";
+    /** Kit's backdrop behind the Replicator alone ({@code renderMenuBackground}: the light tint), inside {@link #REPLICATOR_BACKGROUND}. */
+    public static final String REPLICATOR_BACKDROP = "screen/ReplicatorScreen backdrop (Kit's tint)";
 
     // Client ticks, and movement input (once a tick).
     public static final String RIDER_TICKS_TICK = "RiderTicks tick";
@@ -241,7 +238,7 @@ public final class FrameCost {
             PROBE_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
             PHOTO_MODE_SCREEN_TICK, BACKUP_CORE_SCREEN_TICK, BODY_INVENTORY_SCREEN_TICK, FABRICATOR_SCREEN_TICK, MODULE_WHEEL_SCREEN_TICK,
             PROBE_SCREEN_TICK, REPLICATOR_SCREEN_TICK, SHELL_PICKER_SCREEN_TICK, REPLICATOR_BACKGROUND,
-            REPLICATOR_BLUR, REPLICATOR_BACKDROP,
+            REPLICATOR_BACKDROP,
             DRILLING_ON_CLIENT, BLACK_HOLE_LOOSE_ON_CLIENT, MATTER_EXTRACTORS_ON_CLIENT, BODY_HARM_BREATHE_ON_CLIENT,
             DUST_SPILLS_LEVEL_START_ON_CLIENT, DUST_SPILLS_LEVEL_END_ON_CLIENT, ENERGY_TICKER_ON_CLIENT, G_FORCE_METER_ON_CLIENT,
             SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, HELD_TRAVEL_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT);
