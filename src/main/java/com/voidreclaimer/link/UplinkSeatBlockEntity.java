@@ -120,9 +120,14 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
         }
     }
 
-    /** The seat block has been removed: whoever is linked from it stops charging. Taken along by a ship, it is found again at its next check. */
-    void lost() {
-        occupant().ifPresent(Links::seatLost);
+    /**
+     * The seat block has been removed: whoever is linked from it stops charging. Taken along by a ship, it is found again at its next check.
+     * Also for a seat aboard a vessel a black hole's edge took, which Sable removes without breaking a block ({@code BlackHoleShips}): its
+     * link then holds nothing in a black hole's reach, and a wake goes clear of it ({@code Links.mayWakeAtStart}). Whether a link was
+     * changed, for a caller that must save it at once.
+     */
+    public boolean lost() {
+        return occupant().map(Links::seatLost).orElse(false);
     }
 
     /**
