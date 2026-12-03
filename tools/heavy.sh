@@ -36,7 +36,8 @@
 #
 # Each job that got the lock leaves one line in the job log (n1201g-heavy-job-log), /tmp/void-reclaimer-heavy-jobs.log beside the
 # machine's lock (the lock's name with "-jobs.log" for ".lock", so a test's own lock has its own log; VR_HEAVY_JOBLOG names another
-# file, an empty value writes none). Its fields, split by tabs: when the job asked (seconds since 1970), when it got the lock, when it
+# file, an empty value writes none). Its fields, split by tabs: when the job asked (seconds since 1970), when it got the lock and could
+# start (after any wait for the Android build, which counts as waited), when it
 # ended, its exit status ("killed" when a TERM, INT or HUP reached the job's shell), the folder it ran in and its command (cut to 200
 # characters, tabs and newlines made spaces). The line is written as the job ends, by a trap in the shell that holds the lock, so it
 # is one printf appended while no other job can append; a job killed with SIGKILL, or killed while it still waited, leaves no line.
@@ -458,16 +459,18 @@ fi
 # The shell under the lock writes the job's line as it ends (its EXIT trap), killed or not: one printf appended, under the lock, so
 # no other job's line can come between, then the log is cut to its last lines when it has grown past them. A TERM, INT or HUP that
 # reaches this shell is acted on once the command has ended (bash runs a trap only between commands), and logged as "killed".
+# "Got the lock" is taken after the wait for the Android build below, so that wait counts as waited, not as run time (the job cannot
+# run yet); a job killed in that wait logs it all as waited, with no run time.
 VR_HEAVY_TICKET="$ticket" VR_HEAVY__ASKED="$asked" VR_HEAVY__JOBTEXT="$jobtext" VR_HEAVY__JOBLOG="$joblog" \
     VR_HEAVY__JOBLOG_LINES="$joblog_lines" exec flock -o "$lock" bash -c '
     [ -z "${VR_HEAVY_TICKET:-}" ] || rm -f "$VR_HEAVY_TICKET"
-    printf -v got "%(%s)T" -1
+    got=""
     asked=$VR_HEAVY__ASKED jobtext=$VR_HEAVY__JOBTEXT joblog=$VR_HEAVY__JOBLOG keep=$VR_HEAVY__JOBLOG_LINES status=killed
     unset VR_HEAVY_TICKET VR_HEAVY__ASKED VR_HEAVY__JOBTEXT VR_HEAVY__JOBLOG VR_HEAVY__JOBLOG_LINES
     logline() {
         local ended lines
         printf -v ended "%(%s)T" -1
-        printf "%s\t%s\t%s\t%s\t%s\n" "$asked" "$got" "$ended" "$status" "$jobtext" >> "$joblog" 2>/dev/null || return 0
+        printf "%s\t%s\t%s\t%s\t%s\n" "$asked" "${got:-$ended}" "$ended" "$status" "$jobtext" >> "$joblog" 2>/dev/null || return 0
         lines=$(wc -l < "$joblog" 2>/dev/null) || return 0
         if [ "$lines" -gt "$keep" ]; then
             tail -n "$keep" "$joblog" > "$joblog.cut.$$" 2>/dev/null && mv -f "$joblog.cut.$$" "$joblog" 2>/dev/null
@@ -485,6 +488,7 @@ VR_HEAVY_TICKET="$ticket" VR_HEAVY__ASKED="$asked" VR_HEAVY__JOBTEXT="$jobtext" 
         echo "heavy.sh: waiting for the Android build" >&2
         sleep 15
     done
+    printf -v got "%(%s)T" -1
     VR_HEAVY_HELD=1 "$@"
     status=$?
     exit "$status"' heavy "$@"

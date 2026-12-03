@@ -11,7 +11,7 @@ fails=0
 check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (expected $2, got $3)"; fails=$((fails + 1)); fi; }
 export VR_HEAVY_LOCK=$tmp/heavy.lock
 export VR_HEAVY_DAEMON_LOGS=""  # never prune the machine's own daemon logs from a test; the prune has its own check below
-unset VR_HEAVY_HELD VR_HEAVY_TICKET
+unset VR_HEAVY_HELD VR_HEAVY_TICKET VR_HEAVY_JOBLOG VR_HEAVY_JOBLOG_LINES  # the job log beside this lock, never the machine's
 
 # A job that holds the lock for a while, and is known to hold it before the others ask.
 hold() { # seconds
@@ -259,6 +259,20 @@ VR_HEAVY_JOBLOG=$log hold 2
 VR_HEAVY_JOBLOG=$log bash "$heavy" true 2>/dev/null
 wait
 check "a job that waited logs when it asked and when it got the lock" yes "$(awk -F'\t' 'NR == 2 && $2 - $1 >= 1 { print "yes" }' "$log")"
+# A wait for the Android build counts as waited, not as run time: "got the lock" is taken once the job can start. A stub pgrep sees the
+# Android build once, and a stub sleep makes its 15 s poll 2 s, for this one job only; any other call goes to the real ones.
+log=$tmp/jobs-android.log
+mkdir -p "$tmp/stub"
+real_pgrep=$(command -v pgrep) real_sleep=$(command -v sleep)
+printf '#!/usr/bin/env bash\ncase "$*" in *nvil/gradle/wrapper*) [ -e "%s" ] && rm -f "%s" && exit 0; exit 1 ;; esac\nexec %s "$@"\n' \
+    "$tmp/android" "$tmp/android" "$real_pgrep" > "$tmp/stub/pgrep"
+printf '#!/usr/bin/env bash\n[ "$*" = 15 ] && exec %s 2\nexec %s "$@"\n' "$real_sleep" "$real_sleep" > "$tmp/stub/sleep"
+chmod +x "$tmp/stub/pgrep" "$tmp/stub/sleep"
+touch "$tmp/android"
+PATH=$tmp/stub:$PATH VR_HEAVY_JOBLOG=$log bash "$heavy" true 2>/dev/null
+check "the stub Android build was seen and waited for" no "$([ -e "$tmp/android" ] && echo yes || echo no)"
+check "a wait for the Android build is logged as waited, not run" yes \
+    "$(awk -F'\t' 'NR == 1 && $2 - $1 >= 2 && $3 - $2 <= 1 { print "yes" }' "$log")"
 # A job killed while it runs still logs, as killed: the TERM reaches the shell under the lock and the command.
 log=$tmp/jobs-killed.log
 rm -f "$tmp/held"
