@@ -620,6 +620,21 @@ function literal(text: string): string | null {
   return found[1] ?? found[2] ?? found[3] ?? found[4] ?? found[5] ?? ''
 }
 
+// Python or JavaScript code as its interpreter runs it, with the text it only holds taken out: a comment goes, and so does the
+// content of a string literal that spans lines or holds a quote, which can only be text the code passes on (a test's source being
+// edited, a note being written), never a path or a mode. Short literals stay as they are, so open('PROGRESS.md', 'w') still reads
+// as the write it is while '(root / "PROGRESS.md").write_text(x)' inside a replacement string no longer does.
+export function codeOutsideStrings(code: string): string {
+  return code.replace(new RegExp(`${STRING}|#[^\\n]*`, 'g'), found => {
+    if (found.startsWith('#')) return ''
+    const value = literal(found)
+    if (value === null || !/['"`\n]/.test(value)) return found
+    const quote = /^[rbfuRBFU]{0,2}(['"`])/.exec(found)?.[1] ?? "'"
+
+    return `${quote}${quote}`
+  })
+}
+
 // The value of an expression that is one or more literals (Python joins "a" "b"), a NAME bound to one, shlex.split(...) of one, or
 // Path(...) of one; null when it is anything else.
 function valueOf(expr: string, vars: ReadonlyMap<string, string>): string | null {

@@ -131,6 +131,61 @@ class VanillaKitLayoutTest {
     }
 
     /**
+     * A menu's own slots at {@code x0 + col x 18, y0 + row x 18} for {@code rows} x {@code cols}, then the player's three rows at
+     * {@code inventoryY} and the hotbar 58 under them, as vanilla's storage menus place them. Every slot full, none locked.
+     */
+    private static List<SlotSpot> storage(int x0, int y0, int rows, int cols, int inventoryY) {
+        List<SlotSpot> slots = new ArrayList<>();
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                slots.add(new SlotSpot(x0 + col * 18, y0 + row * 18, true, false, false, true));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, inventoryY + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, inventoryY + 58, true, true, false, true));
+        }
+        return slots;
+    }
+
+    /** Every slot gets its well one off its item, wholly inside the image: none cut off at the panel's foot or its sides. */
+    private static void everyWellInside(String screen, List<SlotSpot> slots, int width, int height) {
+        List<Rect> wells = VanillaKitLayout.wells(slots, width, height);
+        assertEquals(slots.size(), wells.size(), screen + ": a well for every slot");
+        for (int i = 0; i < slots.size(); i++) {
+            Rect well = wells.get(i);
+            assertEquals(new Rect(slots.get(i).x() - 1, slots.get(i).y() - 1, 18, 18), well, screen + ": slot " + i + "'s well");
+            assertTrue(well.x() >= 0 && well.y() >= 0 && well.x() + well.width() <= width && well.y() + well.height() <= height,
+                    screen + ": slot " + i + "'s well " + well + " runs past the " + width + " x " + height + " image");
+        }
+    }
+
+    @Test
+    void theHoppersShortImageKeepsEveryWellInside() {
+        // HopperMenu: five slots at 44 + col x 18, 20; the player's rows at 51 + row x 18, the hotbar at 109. HopperScreen: 133 tall.
+        List<SlotSpot> hopper = storage(44, 20, 1, 5, 51);
+        everyWellInside("the hopper", hopper, CHEST_WIDTH, 133);
+        assertEquals(new Rect(7, 108, 18, 18), VanillaKitLayout.wells(hopper, CHEST_WIDTH, 133).get(5 + 27),
+                "the first hotbar well, 7 px clear of the hopper's 133 px foot");
+    }
+
+    @Test
+    void theShulkerBoxsTallerImageKeepsEveryWellInside() {
+        // ShulkerBoxMenu: 27 slots at 8 + col x 18, 18 + row x 18; the player's rows at 84, the hotbar at 142. ShulkerBoxScreen: 167 tall.
+        everyWellInside("the shulker box", storage(8, 18, 3, 9, 84), CHEST_WIDTH, 167);
+    }
+
+    @Test
+    void theDispensersGridKeepsEveryWellInside() {
+        // DispenserMenu (the dropper's too): nine slots at 62 + col x 18, 17 + row x 18; the player's rows at 84. DispenserScreen: 166 tall.
+        everyWellInside("the dispenser", storage(62, 17, 3, 3, 84), CHEST_WIDTH, 166);
+    }
+
+    /**
      * Every colour a later kit PR maps a vanilla label to, or keeps (each PR adds its own: enchanting, anvil, merchant, effects), so the
      * funnel never changes a colour a screen chose for the kit: the beacon's 0xE0E0E0, the anvil's green cost 0x80FF20 and its "Too
      * Expensive!" 0xFF6060, the item count's white, and kit 3's own text colours.
