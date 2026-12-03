@@ -6,7 +6,10 @@ import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.CatchUpTides;
 import com.voidreclaimer.blackhole.CrewAway;
+import com.voidreclaimer.compat.cc.CCEventBridge;
+import com.voidreclaimer.compat.cc.ListeningComputers;
 import com.voidreclaimer.network.AddSpeedPayload;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.ship.motion.ShipCatchUp;
@@ -322,8 +325,15 @@ public final class BlackHoleCatchUpGameTests {
         ServerLevel space = flight.space;
         Vec3[] woke = new Vec3[1];
         String[] near = {""};
+        var aboard = new CCPeripheralGameTests.TestComputer("top");
+        BlockPos[] helm = new BlockPos[1];
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenExecute(() -> {
+                    helm[0] = helmOn(space, flight.deck, 1, 1);
+                    ListeningComputers.listen(space, helm[0], aboard);
+                })
+                .thenIdle(5)
                 .thenExecute(() -> {
                     flight.deck.ship().setName(TestEventListeners.SPARED_SHIP + "_catch_up");
                     slowToAFall(flight);
@@ -332,8 +342,13 @@ public final class BlackHoleCatchUpGameTests {
                     ShipCatchUp.wokeAfter(space, flight.deck.ship(), 24_000, false);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never planned"))
+                // The computers are told, if they are, in a task after the catch-up's step.
+                .thenIdle(3)
                 .thenExecute(() -> {
                     ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                    helper.assertTrue(caughtUpHeard(aboard).isEmpty() && !ListeningComputers.holds(space, helm[0], CCEventBridge.SHIP_CAUGHT_UP),
+                            "a deck spared where it woke was told it caught up: " + CCPeripheralGameTests.describe(aboard));
+                    ListeningComputers.stop(space, helm[0], aboard);
                     helper.assertTrue(outcome.moved().isEmpty() && outcome.stayed().equals(Optional.of(ShipCatchUpRules.Reason.SPARED)),
                             "the spared deck's catch-up: " + outcome + near[0]);
                     helper.assertTrue(!flight.deck.ship().isRemoved() && middle(flight.deck).distanceTo(woke[0]) < 5,
@@ -787,6 +802,71 @@ public final class BlackHoleCatchUpGameTests {
                     flight.end();
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A vessel's computers hear of its catch-up (CC {@code vr_ship_caught_up}, the owner's n1129j-catchup-event): from where it woke, to
+     * where it was moved, and the seconds of its orbit, once, only after the move. A Helm nobody listens to yet keeps it for the first
+     * computer that does, as one starting up after the wake.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aMovedDecksComputerHearsFromWhereToWhereEvenIfItListensAfter(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(-2, 0, -1).normalize(), 13);
+        ServerLevel space = flight.space;
+        double step = OrbitMath.circularSpeed(flight.hole.strength(), flight.out * flight.hole.edge()) / 20.0;
+        var early = new CCPeripheralGameTests.TestComputer("top");
+        var late = new CCPeripheralGameTests.TestComputer("back");
+        BlockPos[] helms = new BlockPos[2];
+        Vec3[] woke = new Vec3[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenExecute(() -> {
+                    helms[0] = helmOn(space, flight.deck, 1, 1);
+                    helms[1] = helmOn(space, flight.deck, -1, -1);
+                    ListeningComputers.listen(space, helms[0], early);
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    woke[0] = middle(flight.deck);
+                    ShipCatchUp.wokeAfter(space, flight.deck.ship(), AWAY, false);
+                    helper.assertTrue(caughtUpHeard(early).isEmpty(), "told before the move: " + CCPeripheralGameTests.describe(early));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!caughtUpHeard(early).isEmpty(),
+                        "the listening computer was not told: " + ShipCatchUp.last(space, flight.deck.ship().getUniqueId())))
+                .thenExecute(() -> {
+                    try {
+                        Vec3 now = middle(flight.deck);
+                        ListeningComputers.listen(space, helms[1], late);
+                        helper.assertTrue(caughtUpHeard(early).size() == 1 && caughtUpHeard(late).size() == 1,
+                                "heard " + CCPeripheralGameTests.describe(early) + ", and listening after, " + CCPeripheralGameTests.describe(late));
+                        Object[] told = caughtUpHeard(late).get(0);
+                        helper.assertTrue(told.length == 9, "the event reads " + java.util.Arrays.toString(told));
+                        Vec3 from = new Vec3((double) told[2], (double) told[3], (double) told[4]);
+                        Vec3 to = new Vec3((double) told[5], (double) told[6], (double) told[7]);
+                        // The deck flies on between the wake, the move and this look, a step a tick.
+                        helper.assertTrue(from.distanceTo(woke[0]) < 5 * step + 2, "told from " + from + ", it woke at " + woke[0]);
+                        helper.assertTrue(to.distanceTo(now) < 5 * step + 2 && from.distanceTo(to) > 10 * step + 2,
+                                "told to " + to + " from " + from + ", it is at " + now);
+                        helper.assertTrue(((double) told[8]) == AWAY / 20.0, "told " + told[8] + " s, away " + AWAY / 20.0);
+                    } finally {
+                        ListeningComputers.stop(space, helms[0], early);
+                        ListeningComputers.stop(space, helms[1], late);
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** A Helm set on {@code deck}'s top, {@code x} and {@code z} from its middle: its place in the ship's coordinates. */
+    private static BlockPos helmOn(ServerLevel level, HeldDecks.Deck deck, int x, int z) {
+        BlockPos pos = BlockPos.containing(deck.local(x, 0.5, z));
+        level.setBlock(pos, ModBlocks.HELM.get().defaultBlockState(), 3);
+        return pos;
+    }
+
+    private static List<Object[]> caughtUpHeard(CCPeripheralGameTests.TestComputer computer) {
+        return computer.events.stream().filter(event -> CCEventBridge.SHIP_CAUGHT_UP.equals(event[0])).toList();
     }
 
     /** With {@code ships.catchUpOrbits} off (it is on by default) a deck woken behind is left where it was, as before the catch-up. */
