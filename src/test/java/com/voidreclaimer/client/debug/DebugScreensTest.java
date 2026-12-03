@@ -87,14 +87,14 @@ class DebugScreensTest {
     }
 
     /**
-     * Every method of {@code DebugScreens} that makes a screen is used by an entry of {@code ENTRIES}: the opener scan above reads the
+     * Every method of {@code DebugScreens} that makes a screen is used by an entry of {@code OWN} (vanilla's twins are scanned by {@code VanillaScreensTest}): the opener scan above reads the
      * whole file, so an entry taken out of the list while its method stays would leave a screen with no opener and the scan content.
      */
     @Test
     void everyMethodThatMakesAScreenIsUsedByAnEntry() throws IOException {
         String opener = Files.readString(root().resolve("src/main/java/com/voidreclaimer/client/debug/DebugScreens.java"));
-        Matcher list = Pattern.compile("ENTRIES = List\\.of\\((.*?)\\);\\s*\\n", Pattern.DOTALL).matcher(opener);
-        assertTrue(list.find(), "the scan could not find ENTRIES = List.of(...)");
+        Matcher list = Pattern.compile("OWN = List\\.of\\((.*?)\\);\\s*\\n", Pattern.DOTALL).matcher(opener);
+        assertTrue(list.find(), "the scan could not find OWN = List.of(...)");
         String entries = list.group(1);
         Matcher method = Pattern.compile("static [A-Za-z.]*Screen\\s+(\\w+)\\(").matcher(opener);
         Set<String> makers = new TreeSet<>();
@@ -107,7 +107,7 @@ class DebugScreensTest {
             }
         }
         assertTrue(makers.size() >= 10, "the scan found only " + makers + ", so it has stopped working");
-        assertEquals(Set.of(), unused, "methods that make a screen no entry in DebugScreens.ENTRIES uses");
+        assertEquals(Set.of(), unused, "methods that make a screen no entry in DebugScreens.OWN uses");
     }
 
     @Test
@@ -340,14 +340,14 @@ class DebugScreensTest {
         for (DebugScreens.Entry entry : DebugScreens.ENTRIES) {
             Set<String> seen = new HashSet<>();
             for (DebugScreens.State state : entry.states()) {
-                assertTrue(state.name().matches("[a-z_]+"), entry.name() + " " + state.name() + " is not one lower-case word, which the command takes");
+                assertTrue(state.name().matches("[a-z0-9_]+"), entry.name() + " " + state.name() + " is not one lower-case word or number, which the command takes");
                 assertTrue(seen.add(state.name()), entry.name() + " lists the state " + state.name() + " twice");
                 assertFalse(state.about().isBlank(), entry.name() + " " + state.name() + " says nothing about what it shows");
             }
             assertEquals(entry.states().stream().map(DebugScreens.State::name).toList(), DebugScreens.states(entry.name()), "the words the command suggests for " + entry.name());
-            withStates += entry.states().isEmpty() ? 0 : 1;
+            withStates += entry.states().isEmpty() || !DebugScreens.OWN.contains(entry) ? 0 : 1;
         }
-        assertEquals(8, withStates, "the monolith, the backup core, the probe, the fabricator, its grid, its far screen, the Matter Extractor and the Station Anchor take a state: the four n1118c-vrphoto-state asks for, the empty Grid, the far one set to pay from the body, the full extractor and the Anchor's strips");
+        assertEquals(8, withStates, "the monolith, the backup core, the probe, the fabricator, its grid, its far screen, the Matter Extractor and the Station Anchor take a state (of our own screens; vanilla's twins are not counted here): the four n1118c-vrphoto-state asks for, the empty Grid, the far one set to pay from the body, the full extractor and the Anchor's strips");
         assertEquals(List.of(), DebugScreens.states("no_such_screen"));
     }
 
