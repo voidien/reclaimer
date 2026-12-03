@@ -711,6 +711,24 @@ public final class TestEventListeners {
     }
 
     /**
+     * A player tagged so has every death called off at one health, at the highest priority, as {@code BodyDockEvent} and the
+     * extension-points table tell an addon to stop a docked body's escape (row {@code n1203s-escape-veto}). Registered after the mod's own
+     * listeners, as an addon's are, so it comes first only because ours are at HIGH. Each call-off adds the player's id to
+     * {@link #DEATHS_CALLED_OFF}.
+     */
+    public static final String CALL_OFF_DEATH = "vr_test_call_off_death";
+    static final List<UUID> DEATHS_CALLED_OFF = new CopyOnWriteArrayList<>();
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    static void onDeathCalledOff(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().getTags().contains(CALL_OFF_DEATH)) {
+            event.setCanceled(true);
+            event.getEntity().setHealth(1.0F);
+            DEATHS_CALLED_OFF.add(event.getEntity().getUUID());
+        }
+    }
+
+    /**
      * A black hole's edge leaves the test vessels whose names start with this alone (ShipCrossedBlackHoleEvent cancelled); the name of each test vessel
      * it is told of (those starting {@code vr_test_edge}) goes in {@link #SHIPS_AT_EDGE}.
      */

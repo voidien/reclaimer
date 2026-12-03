@@ -506,6 +506,51 @@ public final class DockingGameTests {
         });
     }
 
+    private static final BlockPos ESCAPE_CALLED_OFF = new BlockPos(399_400, 300, 0);
+
+    /**
+     * An addon stops the escape pod as {@code BodyDockEvent} tells it to: it calls off the death at the highest priority (the test listener,
+     * for a player tagged {@code vr_test_call_off_death}, registered after the mod's own as an addon's is). Ours at HIGH never hear of it,
+     * so nothing of an escape happens: no {@code Undock} or {@code Undocked}, no wreck, and the Drone stays docked in its Mech, alive with
+     * its items where they were (row {@code n1203s-escape-veto}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonAtHighestStopsAnEscape(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, ESCAPE_CALLED_OFF, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, ESCAPE_CALLED_OFF.getX() + 0.5, ESCAPE_CALLED_OFF.getY(), ESCAPE_CALLED_OFF.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BodyData drone = droneMk3();
+            Bodies.store(player, drone);
+            int open = Bodies.preview(drone, player.registryAccess()).stats().inventorySlots();
+            BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            UUID id = mech.getUUID();
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock");
+            BodyData whole = Bodies.data(player);
+            player.getInventory().setItem(open, new ItemStack(Items.GOLD_INGOT, 3));
+            player.addTag(TestEventListeners.CALL_OFF_DEATH);
+            TestEventListeners.DEATHS_CALLED_OFF.remove(player.getUUID());
+            TestEventListeners.ESCAPE_UNDOCKS.remove(player.getUUID());
+
+            TestPlayers.endSpawnProtection(player);
+            player.hurt(level.damageSources().generic(), Float.MAX_VALUE);
+            helper.assertTrue(TestEventListeners.DEATHS_CALLED_OFF.contains(player.getUUID()), "the addon at the highest priority never heard of the death");
+            helper.assertTrue(player.isAlive(), "the death the addon called off went on");
+            helper.assertTrue(TestEventListeners.DOCK_EVENTS.getOrDefault(player.getUUID(), List.of()).equals(List.of("dock " + id, "docked " + id))
+                            && !TestEventListeners.ESCAPE_UNDOCKS.containsKey(player.getUUID()),
+                    "an escape was told though the addon called off the death: " + TestEventListeners.DOCK_EVENTS.get(player.getUUID()));
+            helper.assertTrue(Bodies.data(player).equals(whole), "the body is no longer the two docked: " + Bodies.data(player).docked());
+            LinkState state = Links.state(player);
+            helper.assertTrue(state.docks().size() == 1 && state.docks().get(0).frame().equals(id), "the dock is gone: " + state.docks());
+            helper.assertTrue(level.getEntity(id) == null && state.outbox(id).isEmpty(), "the frame was put back in the world, or a wreck of it");
+            helper.assertTrue(state.known(id).filter(LinkState.KnownShell::wrecked).isEmpty(), "the frame's row reads a wreck: " + state.known(id));
+            helper.assertTrue(player.getInventory().countItem(Items.GOLD_INGOT) == 3, "the frame's row of the inventory left the body");
+            player.removeTag(TestEventListeners.CALL_OFF_DEATH);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     private static final BlockPos MOVING_DECK = new BlockPos(396_600, 230, 6_000);
     private static final BlockPos THROWING_DECK = new BlockPos(396_600, 230, 6_400);
 
