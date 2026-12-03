@@ -1859,6 +1859,8 @@ public final class HeldPlayerGameTests {
             Vec3[] spots = new Vec3[2];
             net.minecraft.world.entity.Entity[] pig = new net.minecraft.world.entity.Entity[1];
             long[] letGo = new long[1];
+            Vec3[] over = new Vec3[1];
+            Vec3[] away = new Vec3[1];
             String[] lines = new String[4];
             helper.startSequence()
                     .thenIdle(5)
@@ -1868,19 +1870,24 @@ public final class HeldPlayerGameTests {
                             players[i] = playerAt(helper, deck, deck.local(i - 1.5, 20.0, 1.5));
                             Bodies.store(players[i], Bodies.preset(BuiltinBodies.MECH, true));
                         }
+                        // Kept out of the field until the test holds it, so the hold rule never takes it on a tick of its own.
                         pig[0] = net.minecraft.world.entity.EntityType.PIG.create(space);
-                        Vec3 at = deck.world(deck.local(1.5, 2.0, -1.5));
-                        pig[0].moveTo(at.x, at.y, at.z);
+                        over[0] = deck.world(deck.local(1.5, 2.0, -1.5));
+                        away[0] = deck.world(deck.local(1.5, 20.0, -1.5));
+                        pig[0].moveTo(away[0].x, away[0].y, away[0].z);
                         space.addFreshEntity(pig[0]);
                     })
                     // Past the window of the teleport that made each test player.
                     .thenIdle(Holds.SERVER_PLACED_TICKS + 3)
                     .thenExecute(() -> {
+                        pig[0].setPos(over[0]);
                         pig[0].setDeltaMovement(0.0, -0.3, 0.0);
                         Holds.hold(pig[0], deck.ship(), Direction.UP, HeldDecks.PULL);
                         lines[0] = heldLine(pig[0], "  brought in");
                         Holds.release(pig[0]);
                         letGo[0] = space.getGameTime();
+                        pig[0].setPos(away[0]);
+                        pig[0].setDeltaMovement(Vec3.ZERO);
                         players[0].setPos(spots[0]);
                         Holds.decide(players[0]);
                         players[1].teleportTo(spots[1].x, spots[1].y, spots[1].z);
@@ -1890,6 +1897,8 @@ public final class HeldPlayerGameTests {
                     .thenIdle(2)
                     .thenExecute(() -> {
                         try {
+                            helper.assertTrue(!Holds.isHeld(pig[0]), "the pig was held out of the field");
+                            pig[0].setPos(over[0]);
                             Holds.hold(pig[0], deck.ship(), Direction.UP, HeldDecks.PULL);
                             long after = space.getGameTime() - letGo[0];
                             lines[1] = heldLine(pig[0], "  brought in");
