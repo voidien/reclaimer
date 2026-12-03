@@ -36,4 +36,11 @@ class BuildStampTest {
     void theStartupLineNamesVersionAndCommit() {
         assertEquals("Void Reclaimer 0.1.0 (commit 0e214ce62)", BuildStamp.startupLine("0.1.0", "0e214ce62"));
     }
+
+    @Test
+    void theCrashReportsLineNamesVersionAndCommit() {
+        assertEquals("Void Reclaimer build", BuildStamp.CRASH_LABEL);
+        assertEquals("0.1.0 (commit 0e214ce62-dirty)", BuildStamp.crashLine("0.1.0", "0e214ce62-dirty"));
+        assertEquals("0.1.0 (commit dev)", BuildStamp.crashLine("0.1.0", BuildStamp.DEV));
+    }
 }
