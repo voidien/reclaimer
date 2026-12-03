@@ -226,6 +226,31 @@ final class BodyPanel {
         return layout.rightWidth();
     }
 
+    /** The lines under a details title start this far under its top: the header's height and 2 px, as on the machines. */
+    static final int TITLE_STEP = PaneHeader.HEIGHT + 2;
+
+    /**
+     * A details title on the machine standard (the UI redo): a pane header's dim capitals over its rule ({@link PaneHeader#title}), in
+     * place of the cyan label, across the details' width; a socket name too long for it is cut with "...".
+     */
+    private void title(GuiGraphics graphics, Component text, int tx, int ty) {
+        int x1 = rightX() + rightWidth() - 2;
+        String upper = text.getString().toUpperCase(Locale.ROOT);
+        PaneHeader.title(graphics, font, tx, ty, x1, Component.literal(cutTitle(upper, font::width, x1 - tx)));
+    }
+
+    /** {@code upper} whole when it fits {@code room}, else as much as fits with "..." after it. */
+    static String cutTitle(String upper, java.util.function.ToIntFunction<String> width, int room) {
+        if (width.applyAsInt(upper) <= room) {
+            return upper;
+        }
+        int keep = upper.length();
+        while (keep > 0 && width.applyAsInt(upper.substring(0, keep) + "...") > room) {
+            keep--;
+        }
+        return upper.substring(0, keep) + "...";
+    }
+
     // ---- rendering ----------------------------------------------------------------------------------------
 
     void render(GuiGraphics graphics, LocalPlayer player, int mouseX, int mouseY) {
@@ -448,8 +473,8 @@ final class BodyPanel {
     private int renderStats(GuiGraphics graphics, LocalPlayer player, BodyStats stats) {
         int tx = rightX() + 2;
         int ty = y + 2;
-        graphics.drawString(font, Component.translatable("body.void_reclaimer.stats"), tx, ty, Kit.ACCENT, false);
-        ty += 12;
+        title(graphics, Component.translatable("body.void_reclaimer.stats"), tx, ty);
+        ty += TITLE_STEP;
         Component size = Component.translatable("body." + stats.size().location().getNamespace() + ".size." + stats.size().location().getPath());
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.size", size, fmt(stats.scale())), Kit.TEXT);
         ty += 10;
@@ -493,8 +518,8 @@ final class BodyPanel {
         String socketId = selectedSocket;
         int tx = rightX() + 2;
         int ty = y + 2;
-        graphics.drawString(font, socketName(socketId), tx, ty, Kit.ACCENT, false);
-        ty += 11;
+        title(graphics, socketName(socketId), tx, ty);
+        ty += TITLE_STEP;
         ItemStack section = view.data().section(socketId);
         if (section.isEmpty()) {
             graphics.drawString(font, Component.translatable("body.void_reclaimer.empty_socket"), tx, ty, Kit.DIM, false);

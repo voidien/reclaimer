@@ -119,12 +119,12 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // The kit's frame round the whole screen; the tree and the details sit on insets that cover its band where it reaches in.
-        Kit.frame(graphics, edge, edge, width - 2 * edge, height - 2 * edge, edge);
-        Kit.inset(graphics, edge + GUTTER - 2, viewTop - 2, edge + GUTTER + TREE_WIDTH + 2, viewBottom);
-        Kit.inset(graphics, viewRight + GUTTER - 2, viewTop - 2, width - edge - GUTTER + 2, viewBottom);
+        // Kit 3's thin panel round the whole screen, as the Body tab's (the UI redo); the tree and the details in its panes.
+        Kit.panel(graphics, edge, edge, width - 2 * edge, height - 2 * edge, edge);
+        Kit.pane(graphics, edge + GUTTER - 2, viewTop - 2, edge + GUTTER + TREE_WIDTH + 2, viewBottom);
+        Kit.pane(graphics, viewRight + GUTTER - 2, viewTop - 2, width - edge - GUTTER + 2, viewBottom);
         graphics.fill(viewLeft, viewTop, viewRight, viewBottom, VIEW);
-        graphics.renderOutline(viewLeft - 1, viewTop - 1, viewRight - viewLeft + 2, viewBottom - viewTop + 2, Kit.RIM);
+        graphics.renderOutline(viewLeft - 1, viewTop - 1, viewRight - viewLeft + 2, viewBottom - viewTop + 2, Kit.ANDESITE);
         LocalPlayer player = minecraft.player;
         if (player != null) {
             renderGrid(graphics, pixelsPerBlock(player));
@@ -222,7 +222,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
                 viewRight - viewLeft - 2 * margin, viewBottom - viewTop - 2 * margin);
         int x = viewRight - margin - box.width();
         int y = viewBottom - margin - box.height();
-        Kit.inset(graphics, x, y, viewRight - margin, viewBottom - margin);
+        Kit.pane(graphics, x, y, viewRight - margin, viewBottom - margin);
         graphics.drawString(font, part, x + ChangeBoxLayout.PAD, y + ChangeBoxLayout.PAD, Kit.ACCENT, false);
         for (int i = 0; i < rows.size(); i++) {
             graphics.drawString(font, labels.get(i), x + ChangeBoxLayout.PAD, y + box.labelY(i), Kit.TEXT, false);
