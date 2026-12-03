@@ -41,6 +41,11 @@ public final class GridRows {
 
     /** {@code seen} without the rows {@code hidden} says, in {@link #ORDER}, cut at {@code cap} rows. */
     public static Rows of(Iterable<Row> seen, Predicate<Row> hidden, int cap) {
+        return cut(sorted(seen, hidden), cap);
+    }
+
+    /** {@code seen} without the rows {@code hidden} says, in {@link #ORDER}, uncut: a new list. */
+    public static List<Row> sorted(Iterable<Row> seen, Predicate<Row> hidden) {
         List<Row> shown = new ArrayList<>();
         for (Row row : seen) {
             if (!hidden.test(row)) {
@@ -48,6 +53,11 @@ public final class GridRows {
             }
         }
         shown.sort(ORDER);
+        return shown;
+    }
+
+    /** The first {@code cap} of {@code shown}, kept in their order, and how many more the cap cut. */
+    public static Rows cut(List<Row> shown, int cap) {
         int kept = Math.min(shown.size(), Math.max(0, cap));
         return new Rows(shown.subList(0, kept), shown.size() - kept);
     }
