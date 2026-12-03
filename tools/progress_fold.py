@@ -39,6 +39,13 @@ CLAUDE.md under src/ against AREA_MOST, and the two lists after the fold), each 
 a second line only when one is (the owner, 2026-12-03, n1203s-i-cap-headroom: four capped texts were within 2.2% of their caps
 and nothing showed it until a verify failed). It exits 1 when a part is over its cap, 2 when it can't count, else 0.
 
+python3 tools/progress_fold.py --near-cap [NOTE...] writes nothing and prints a warning line for each of the two lists the fold of
+the notes in docs/progress would leave within NEAR_CAP (1,000) characters of its cap or over it, naming its size after the fold,
+the cap, the characters the NOTEs (a branch's own notes) add to it, and what clears it (--move-answered or --prune-ideas): tools/
+ship.sh runs it on the branch's notes and shows the line, never stopping (the owner, 2026-12-03, n1203s-i-ship-pending-warn: the
+notes waiting had already put "Decisions pending" about 13,600 characters over its cap, and the cap showed only at the fold). It
+prints nothing and exits 0 when both lists have more room, exits 1 after a warning, and 2 with a line when it can't count.
+
 Every fold also moves the entries older than two weeks (by the date in each entry's heading; a "## Known issues" with none goes
 with the entry before it) word for word to docs/history/progress-FIRST-to-LAST.md, and adds a line naming the file under
 "## Archived entries", the section before the first entry (the owner, 2026-11-30, n1201a-n-progress-growth). python3
@@ -948,6 +955,51 @@ def say_sizes(root):
     return 1 if refusals else 0
 
 
+# --near-cap (the owner, 2026-12-03, n1203s-i-ship-pending-warn): tools/ship.sh warns a branch whose notes leave a list near its cap,
+# or over it, with the branch's own share, so the cap shows at each landing and not first at the fold, which refuses.
+NEAR_CAP = 1000
+
+
+def near_cap(root, mine):
+    """([(list, size after the fold, cap, constant, what to run, the characters the notes in mine add)] for each of the two lists
+    the fold of the notes in docs/progress leaves within NEAR_CAP of its cap or over it, the number of notes): mine names a
+    branch's own notes, paths under root, and its share is the list's size after the fold of every note less its size after the
+    fold of the others. A note in mine that isn't waiting in docs/progress adds nothing. Raises ValueError when the caps or a note
+    can't be read."""
+    root = pathlib.Path(root)
+    files, texts = notes(root)
+    for f, text in zip(files, texts):
+        try:
+            sections(text)
+        except ValueError as e:
+            raise ValueError(f"{f.name}: {e}") from None
+    own = {(root / note).resolve() for note in mine}
+    others = [text for f, text in zip(files, texts) if f.resolve() not in own]
+    before = (root / "PROGRESS.md").read_text()
+    found = sizes(root, before, planned(root, texts)[1])
+    alone = sizes(root, before, planned(root, others)[1]) if len(others) < len(texts) else found
+    near = []
+    for (part, _, after, cap, constant, remedy), (_, _, without, _, _, _) in zip(found, alone):
+        if remedy is not None and after is not None and after >= cap - NEAR_CAP:
+            near.append((part, after, cap, constant, remedy, after - (without or 0)))
+    return near, len(files)
+
+
+def say_near_cap(root, mine):
+    """--near-cap: a warning line for each list near_cap() finds, else nothing; 1 after a warning, 2 when it can't count."""
+    try:
+        near, folded = near_cap(root, mine)
+    except (ValueError, OSError) as e:
+        print(f"warning: the lists' sizes after the fold can't be counted: {e} (python3 tools/progress_fold.py --sizes)")
+        return 2
+    for part, after, cap, constant, remedy, share in near:
+        room = f"{after - cap} over" if after > cap else f"{cap - after} under"
+        print(f"warning: the fold of the {folded} note(s) waiting would leave PROGRESS.md's \"{part}\" at {after} characters, {room} "
+              f"its cap of {cap} ({constant}), and this branch's notes add {share} of them. Clear it: python3 tools/progress_fold.py "
+              f"{remedy}")
+    return 1 if near else 0
+
+
 # --room (the owner, 2026-12-03, n1203s-i-cap-headroom): the room left under every cap ContextSizeTest checks, in a line for
 # tools/stretch-status.sh, so a text nearing its cap shows before a verify fails on it. A part with less than ROOM_LOW of its cap
 # left is marked LOW.
@@ -1047,6 +1099,7 @@ def check(paths):
 def main(argv=None, root=None, today=None):
     """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
     NOTE... reads notes without folding (check()), --sizes prints the capped parts' sizes without folding (say_sizes()), --room prints the room left under every cap in a line (say_room()),
+    --near-cap [NOTE...] warns of a list the fold would leave near its cap, with NOTEs' share (say_near_cap()),
     --move-answered [ANSWERS_DIR] moves answered bullets without folding
     (move_and_say()), and anything else is refused before a file is touched, as a fold run by mistake
     rewrites PROGRESS.md and deletes the notes."""
@@ -1090,8 +1143,10 @@ def main(argv=None, root=None, today=None):
         return say_sizes(root)
     if args == ["--room"]:
         return say_room(root)
+    if args[:1] == ["--near-cap"]:
+        return say_near_cap(root, args[1:])
     if args:
-        print(f"progress_fold.py takes no arguments but --check NOTE..., --sizes, --room, --move-answered [ANSWERS_DIR], --prune-ideas "
+        print(f"progress_fold.py takes no arguments but --check NOTE..., --sizes, --room, --near-cap [NOTE...], --move-answered [ANSWERS_DIR], --prune-ideas "
               f"[ANSWERS_DIR] [--built FILE] or --archive-before YYYY-MM-DD (got {' '.join(args)}); "
               "-h prints how it works", file=sys.stderr)
         return 2

@@ -242,6 +242,14 @@ ship() {
         echo "main has a newer tools/ship.sh: running that one" >&2
         exec bash tools/ship.sh "$subject" "$title" "$body"
     fi
+    # PROGRESS.md's two lists grow note by note, and their caps (ContextSizeTest) showed only at the fold, which then refuses (the
+    # owner, 2026-12-03, n1203s-i-ship-pending-warn). Read after main is merged in, with every note waiting: a list the fold would leave
+    # within 1,000 characters of its cap, or over it, is warned about in a line naming this branch's share and what clears it. Warned,
+    # never stopped: while a list stands over its cap every branch gets the line.
+    if [ -f tools/progress_fold.py ] && [ -f PROGRESS.md ]; then
+        notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
+        python3 tools/progress_fold.py --near-cap $notes >&2 || true
+    fi
     # Whether the full CI is due once this lands (owner, 2026-11-12: only game code counts; a saved-data, chunk or restart-test
     # change makes it due soon). Asked here, after main is merged in; the count is read from git, so nothing is written and a
     # ship run again counts once. The line is said again after the landing.
