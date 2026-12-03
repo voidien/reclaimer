@@ -2,7 +2,9 @@
   "after": "void_reclaimer:awakening",
   "category": "void_reclaimer:making",
   "keys": [
-    "key.void_reclaimer.replicator"
+    "key.void_reclaimer.replicator",
+    "key.void_reclaimer.terminal",
+    "key.void_reclaimer.codex_tab"
   ],
   "order": 40,
   "sprite": "void_reclaimer:icon/ai_core",

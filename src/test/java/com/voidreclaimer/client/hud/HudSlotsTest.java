@@ -32,11 +32,14 @@ class HudSlotsTest {
     /**
      * The body's cluster at the bottom left at its tallest (the UI redo, {@link BodyClusterLayer}): a flight warning wrapped onto two rows,
      * the speed to a ship with a long name wrapped as far as a line wraps, the afterburner, the tool module (an item icon and its name),
-     * then the dust meter.
+     * then the dust meter and the row of the body's toggles.
      */
     private static final int[] BODY_FLYING = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT,
-            DustMeterLayer.height(METER_KINDS)};
-    /** The body's cluster while piloting: the tool module and the dust meter (the Helm's rows say the rest, right of the hotbar). */
+            DustMeterLayer.height(METER_KINDS), ToggleIcons.HEIGHT};
+    /**
+     * The body's cluster while piloting: the tool module and the dust meter (the Helm's rows say the rest, right of the hotbar; the body's
+     * toggles leave while seated).
+     */
     private static final int[] BODY_PILOTING = {ModuleHudLayer.HEIGHT, DustMeterLayer.height(METER_KINDS)};
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,

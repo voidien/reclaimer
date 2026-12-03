@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -31,5 +32,34 @@ class AiTabsTest {
             int width = AiTabs.chipWidth(count, room);
             assertTrue(count * width + (count - 1) * AiTabs.GAP <= room, count + " chips of " + width + " overflow");
         }
+    }
+    @Test
+    void kOpensTheTabLastClosedOnAndIgnoresNoTab() {
+        AiTabs.closedOn(AiTabs.CODEX);
+        assertEquals(AiTabs.CODEX, AiTabs.last());
+        AiTabs.closedOn(AiTabs.INVENTORY);
+        assertEquals(AiTabs.INVENTORY, AiTabs.last());
+        AiTabs.closedOn(AiTabs.BODY);
+        AiTabs.closedOn(-1);
+        AiTabs.closedOn(AiTabs.CODEX + 1);
+        assertEquals(AiTabs.BODY, AiTabs.last(), "a tab that isn't one is not remembered");
+        AiTabs.closedOn(AiTabs.INVENTORY);
+    }
+
+    @Test
+    void aTabsKeyClosesFromItsOwnTabAndOpensFromAnother() {
+        for (int key = AiTabs.INVENTORY; key <= AiTabs.CODEX; key++) {
+            for (int open = AiTabs.INVENTORY; open <= AiTabs.CODEX; open++) {
+                assertEquals(key == open, AiTabs.closes(key, open), "key " + key + " on tab " + open);
+            }
+        }
+        assertFalse(AiTabs.closes(AiTabs.BODY, AiTabs.REPLICATOR));
+    }
+
+    @Test
+    void eachTabStartsTheReplicatorsScreenOnItself() {
+        assertEquals(ReplicatorScreen.Start.BODY, AiTabs.start(AiTabs.BODY));
+        assertEquals(ReplicatorScreen.Start.CODEX, AiTabs.start(AiTabs.CODEX));
+        assertEquals(ReplicatorScreen.Start.RECIPES, AiTabs.start(AiTabs.REPLICATOR));
     }
 }

@@ -28,8 +28,9 @@ import org.slf4j.Logger;
  * Each move runs at most once per game folder: the moves done are lines in {@link #FILE} under {@code config/}, and a move is marked
  * done whether or not it changed anything, so a player who later picks the old key again keeps it.
  *
- * <p>The one move so far: the Module Wheel left Left Alt for the key under Esc on 2026-11-13 (48ba51d2b), because on Left Alt its screen
- * stopped the body's Free Look on any body with tool mounts.
+ * <p>The moves ({@link #MOVES}): the Module Wheel left Left Alt for the key under Esc on 2026-11-13 (48ba51d2b), because on Left Alt its
+ * screen stopped the body's Free Look on any body with tool mounts; and the Ore Prospector's ore key left K for Shift+K on 2026-12-03, when
+ * the terminal took K (the UI redo, n1202k-ui-prospector-key).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class KeyMoves {
@@ -39,6 +40,21 @@ public final class KeyMoves {
     static final String FILE = "void_reclaimer-key-moves.txt";
     /** The Module Wheel's move off Left Alt. */
     static final String WHEEL_OFF_LEFT_ALT = "module_wheel_off_left_alt";
+    /** The Ore Prospector's ore key's move off K, to Shift+K. */
+    static final String PROSPECTOR_OFF_K = "prospector_ore_off_k";
+
+    /**
+     * One saved key to move once: its line in {@link #FILE}, the binding (asked for when it runs, so the class loads without the key
+     * mappings), the key it left with no modifier, and the words for the log. It moves to the binding's own default, modifier and all.
+     */
+    record Move(String id, java.util.function.Supplier<KeyMapping> mapping, int oldKey, String what) {}
+
+    /** Every move, in the order they were made. */
+    static final List<Move> MOVES = List.of(
+            new Move(WHEEL_OFF_LEFT_ALT, () -> ModKeyMappings.MODULE_WHEEL, GLFW.GLFW_KEY_LEFT_ALT,
+                    "the Module Wheel from Left Alt, its key before 2026-11-13,"),
+            new Move(PROSPECTOR_OFF_K, () -> ModKeyMappings.PROSPECTOR_ORE, GLFW.GLFW_KEY_K,
+                    "the Ore Prospector's ore key from K, its key before 2026-12-03, when the terminal took it,"));
 
     private static boolean checked;
 
@@ -86,21 +102,31 @@ public final class KeyMoves {
             LOGGER.warn("Could not read {}; no saved key is moved this time", file, e);
             return;
         }
-        if (done.contains(WHEEL_OFF_LEFT_ALT)) {
-            return;
+        StringBuilder newlyDone = new StringBuilder();
+        boolean moved = false;
+        for (Move move : MOVES) {
+            if (done.contains(move.id())) {
+                continue;
+            }
+            KeyMapping mapping = move.mapping().get();
+            boolean onOldKey = mapping.getKey().equals(InputConstants.Type.KEYSYM.getOrCreate(move.oldKey()));
+            if (due(done, move.id(), onOldKey, mapping.getKeyModifier() != KeyModifier.NONE)) {
+                mapping.setKeyModifierAndCode(mapping.getDefaultKeyModifier(), mapping.getDefaultKey());
+                minecraft.options.setKey(mapping, mapping.getDefaultKey());
+                moved = true;
+                LOGGER.info("Moved {} to {}", move.what(), mapping.getTranslatedKeyMessage().getString());
+            }
+            newlyDone.append(move.id()).append(System.lineSeparator());
         }
-        KeyMapping wheel = ModKeyMappings.MODULE_WHEEL;
-        boolean onLeftAlt = wheel.getKey().equals(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_LEFT_ALT));
-        if (due(done, WHEEL_OFF_LEFT_ALT, onLeftAlt, wheel.getKeyModifier() != KeyModifier.NONE)) {
-            wheel.setKeyModifierAndCode(KeyModifier.NONE, wheel.getDefaultKey());
-            minecraft.options.setKey(wheel, wheel.getDefaultKey());
+        if (moved) {
             KeyMapping.resetMapping();
-            LOGGER.info("Moved the Module Wheel from Left Alt, its key before 2026-11-13, to {}", wheel.getDefaultKey().getName());
+        }
+        if (newlyDone.isEmpty()) {
+            return;
         }
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(file, WHEEL_OFF_LEFT_ALT + System.lineSeparator(), StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            Files.writeString(file, newlyDone.toString(), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             LOGGER.warn("Could not write {}; the saved key check runs again next start", file, e);
         }
