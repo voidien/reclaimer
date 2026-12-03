@@ -152,6 +152,8 @@ public final class ControlScreen extends Screen {
     }
 
     private void open(FarScreenRow row) {
+        // Esc in the machine's screen comes back here (ControlReturn); a refusal ends that.
+        ControlReturn.asked();
         PacketDistributor.sendToServer(new OpenFarScreenPayload(row.place()));
         // The machine's screen takes this one's place when the server opens it; a refusal is said on the action bar, which shows once this
         // screen is gone.
