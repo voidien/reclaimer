@@ -21,6 +21,7 @@ import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.ship.MagClampBlock;
 import com.voidreclaimer.ship.MagClampBlockEntity;
 import com.voidreclaimer.ship.Ships;
@@ -550,7 +551,9 @@ public final class GridGameTests {
      * {@code n1203s-grid-clamped-ship}): the chest on it is one of the clamp's ship's rows, after the holder's own clamp (the holder's own
      * rows first, row {@code n1203s-grid-clamped-ship-cap}; by block id alone the chest would come first), and not one of the ship whose
      * tug let it go; the held ship's own grid does not list the holder's clamp; a player Sable counts on the held ship keeps that ship's own
-     * grid (row {@code n1203s-grid-clamped-ship-stand}); and once the clamp lets go the chest is not listed under the holder.
+     * grid (row {@code n1203s-grid-clamped-ship-stand}); marked a station assembled as a ship, the held ship is not listed (row {@code
+     * n1203s-grid-clamped-ship-direction}); and once the clamp lets go the chest is not listed under the holder, even by the look a write
+     * reads ({@link GridCensus#MAX_AGE}), taken the same tick while it still held (the review: a let-go retakes the look at once).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aShipAClampHoldsIsListedAfterTheHoldersOwnRowsTillLetGo(GameTestHelper helper) {
@@ -579,7 +582,18 @@ public final class GridGameTests {
                 helper.assertTrue(grid != null && grid.ship() == held,
                         "a player on the clamped ship does not keep its own ship's grid: " + (grid == null ? "none" : grid.ship()));
             });
+            CompoundTag data = held.getUserDataTag() == null ? new CompoundTag() : held.getUserDataTag();
+            data.putBoolean("void_reclaimer_station", true);
+            held.setUserDataTag(data);
+            helper.assertTrue(StationAssembly.isStation(held), "the held ship was not marked a station");
+            helper.assertFalse(listsChest(space, holder[0], towed.chest()), "a station assembled as a ship, held by the clamp, is listed under the clamp's ship");
+            data.remove("void_reclaimer_station");
+            held.setUserDataTag(data);
+            helper.assertTrue(listsChest(space, holder[0], towed.chest()), "the held ship, no station again, is not listed under the clamp's ship");
+            helper.assertTrue(GridCensus.of(space, holder[0], GridCensus.MAX_AGE).tick() == space.getGameTime(), "the look a write reads is not this tick's");
             helper.assertTrue(clamp.release() == MagClampBlockEntity.Status.RELEASED, "the clamp did not let go: " + clamp.status());
+            helper.assertFalse(GridCensus.of(space, holder[0], GridCensus.MAX_AGE).rows().rows().stream().anyMatch(row -> row.pos().equals(towed.chest())),
+                    "the chest on the ship the clamp let go is still listed by the look a write reads, taken before the let-go in the same tick");
             helper.assertFalse(listsChest(space, holder[0], towed.chest()), "the chest on the ship the clamp let go is still listed under the clamp's ship");
         });
     }

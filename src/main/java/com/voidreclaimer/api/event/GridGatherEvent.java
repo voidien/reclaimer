@@ -18,6 +18,11 @@ import net.neoforged.bus.api.Event;
  * <p>The grid lists at most 256 rows (the owner's answer {@code cp-grid-cap}), cut once, after every listener has run: rows past 256 as
  * the list stands then are cut and counted, so a row a listener drops makes room for one the cap would have cut, and a listener sees and
  * may drop rows past 256 too. A null in the list is left out.
+ *
+ * <p>A ship grid's rows are not only its own blocks': they include the block entities of the loose rocks it holds (by an Asteroid Tug or
+ * a Mag Clamp) and of the whole ships its Mag Clamps hold (one step, never a station assembled as a ship, loaded ones only), in groups:
+ * the ship's own rows and its rocks' first, then each held ship's rows, the held ships by id. A row does not say which vessel it is on,
+ * so a listener that counts a grid's own machines should not take every row as {@link #getGrid()}'s.
  */
 public class GridGatherEvent extends Event {
     private final ServerPlayer player;
