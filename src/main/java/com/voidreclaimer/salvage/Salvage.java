@@ -29,8 +29,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
- * Breaking a salvageable block with the Salvage Tool module active (empty hand) removes it without drops and refunds a fraction of the dust its
- * Replicator recipe cost (per block, so a recipe making 8 Scaffold refunds 1/8 of its cost per block).
+ * Breaking a salvageable block with the Salvage Tool module active (empty hand) removes it without its own item and refunds a fraction of the
+ * dust its Replicator recipe cost (per block, so a recipe making 8 Scaffold refunds 1/8 of its cost per block). What it kept lets go as a hand
+ * break lets go of it ({@link #letsGoOf}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Salvage {
@@ -51,9 +52,15 @@ public final class Salvage {
             // It keeps what no mod can read now: it breaks as any block, its item carrying them, never into dust.
             return;
         }
+        java.util.List<ItemStack> kept = letsGoOf(level, pos, state, player);
+        if (kept == null) {
+            // Its own item carries what it keeps (a filled shulker box): it breaks as any block, its item carrying them, never into dust.
+            return;
+        }
         event.setCanceled(true);
         ItemStack whole = state.getBlock() instanceof SalvagedWhole salvaged ? salvaged.salvaged(level.getBlockEntity(pos)) : ItemStack.EMPTY;
         level.destroyBlock(pos, false, player);
+        kept.forEach(stack -> putDown(level, pos, stack));
         com.voidreclaimer.body.Wear.onToolUse(player);
         // Inventory.add, which keeps out of the empty hand holding this very tool while another slot is free, and out of locked slots.
         if (!whole.isEmpty() && !player.getInventory().add(whole)) {
@@ -65,6 +72,69 @@ public final class Salvage {
             DustData dust = player.getData(ModAttachments.DUST);
             player.setData(ModAttachments.DUST, refund.giveTo(dust, DustData.capacity(player)));
         }
+    }
+
+    /**
+     * What the block at {@code pos} lets go of as it is taken apart: what its own loot gives beside the block itself, rolled as a player's break
+     * with an empty hand rolls it, so a block that drops what it kept through its loot (an Uplink Seat's or a Relay's ion shields,
+     * {@code IonShields.withUpgrade}) loses none of it to the Salvage Tool or the Salvage Turtle (saves-1, the 12-03 audit). What drops as it
+     * is removed ({@code onRemove}: a container's contents, {@code SavedStacks.dropKept}) drops there as before. Nothing for a block whose loot
+     * does not hold its own item (a Relic Core's shard, an ore's raw ore): that loot is the block itself, which salvage takes as dust or whole.
+     * "The block itself" is as many of its own item as its loot gives with no block entity to read, so a kept stack that happens to be the
+     * same item still lets go. Null when that own item comes out carrying something (a filled shulker box, a machine whose item keeps its
+     * tanks): taken apart, what it keeps would go with the item into dust, so such a block is not salvaged but breaks as any block, as one
+     * keeping what no mod can read does ({@link com.voidreclaimer.registry.KeepsUnread#keepsAny}, which is asked first and never comes here).
+     * Read before the block goes, while its block entity is there.
+     */
+    @Nullable
+    public static java.util.List<ItemStack> letsGoOf(ServerLevel level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.Entity breaker) {
+        Item own = state.getBlock().asItem();
+        java.util.List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(state, level, pos, level.getBlockEntity(pos), breaker, ItemStack.EMPTY);
+        if (drops.stream().noneMatch(stack -> !stack.isEmpty() && stack.is(own))) {
+            return java.util.List.of();
+        }
+        int itself = net.minecraft.world.level.block.Block.getDrops(state, level, pos, null, breaker, ItemStack.EMPTY).stream()
+                .filter(stack -> stack.is(own)).mapToInt(ItemStack::getCount).sum();
+        ItemStack plain = new ItemStack(own);
+        java.util.List<ItemStack> kept = new java.util.ArrayList<>();
+        for (ItemStack stack : drops) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            if (itself > 0 && stack.is(own)) {
+                if (!ItemStack.isSameItemSameComponents(stack, plain)) {
+                    return null;
+                }
+                int taken = Math.min(itself, stack.getCount());
+                itself -= taken;
+                if (stack.getCount() > taken) {
+                    kept.add(stack.copyWithCount(stack.getCount() - taken));
+                }
+            } else {
+                kept.add(stack);
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * Puts down {@code stack}, which a block taken apart at {@code pos} let go of: in zero-G at rest in the middle of where it stood, as a body's
+     * digging tool's drops are (the owner's row {@code n1125d-drops-fly-ten-blocks}: the game's toss of 0.2 blocks a tick carries a drop about
+     * 10 blocks out of the Tractor Beam's reach with no gravity); under gravity tossed as any block's drop.
+     */
+    static void putDown(ServerLevel level, BlockPos pos, ItemStack stack) {
+        if (!com.voidreclaimer.space.ZeroGravity.isZeroG(level, pos)) {
+            net.minecraft.world.level.block.Block.popResource(level, pos, stack);
+            return;
+        }
+        if (stack.isEmpty() || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS) || level.restoringBlockSnapshots) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 middle = net.minecraft.world.phys.Vec3.atCenterOf(pos);
+        net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(level, middle.x, middle.y, middle.z, stack, 0.0, 0.0, 0.0);
+        drop.setPos(middle.x, middle.y - drop.getBbHeight() / 2, middle.z);
+        drop.setDefaultPickUpDelay();
+        level.addFreshEntity(drop);
     }
 
     /** The dust a salvaged {@code state} gives back: its value in the data map if it has one, otherwise the share of the cheapest Replicator recipe that makes its item. */
