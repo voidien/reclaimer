@@ -349,17 +349,35 @@ class FrameCostCoveredTest {
      */
     @Test
     void theReplicatorsVanillaBackgroundIsTimedApart() throws IOException {
-        String body = overridden(classSource(sources(), "ReplicatorScreen"), "renderBackground");
-        assertTrue(body != null, "ReplicatorScreen overrides renderBackground");
+        // The background call, and inside it vanilla's blur and backdrop each alone: what the background row has beyond those two is
+        // other mods' ScreenEvent.BackgroundRendered listeners (JEI's overlay), so neither may be missing or swapped.
+        String source = classSource(sources(), "ReplicatorScreen");
+        assertProbedAlone(source, "renderBackground", "super.renderBackground(graphics, mouseX, mouseY, partialTick);", "REPLICATOR_BACKGROUND");
+        assertProbedAlone(source, "renderBlurredBackground", "super.renderBlurredBackground(partialTick);", "REPLICATOR_BLUR");
+        assertProbedAlone(source, "renderMenuBackground", "super.renderMenuBackground(graphics);", "REPLICATOR_BACKDROP");
+        List<String> names = List.of(FrameCost.REPLICATOR_SCREEN, FrameCost.REPLICATOR_BACKGROUND, FrameCost.REPLICATOR_BLUR,
+                FrameCost.REPLICATOR_BACKDROP);
+        assertEquals(names.size(), Set.copyOf(names).size(), "the four rows have names of their own: " + names);
+        for (String name : names) {
+            assertTrue(name.startsWith("screen/ReplicatorScreen ") && FrameCost.COVERED.contains(name), "a covered Replicator row: " + name);
+        }
+        assertTrue(FrameCost.REPLICATOR_BACKGROUND.contains("BackgroundRendered") && FrameCost.REPLICATOR_BACKGROUND.contains("JEI"),
+                "the background row says other mods' listeners run in it: " + FrameCost.REPLICATOR_BACKGROUND);
+        assertTrue(FrameCost.REPLICATOR_BLUR.contains("blur") && FrameCost.REPLICATOR_BACKDROP.contains("backdrop"),
+                "the blur and backdrop rows say which they are");
+    }
+
+    /** {@code method}, overridden in {@code source}, calls {@code call} with a probe started right before it and ended as {@code row} right after. */
+    private static void assertProbedAlone(String source, String method, String call, String row) {
+        String body = overridden(source, method);
+        assertTrue(body != null, "ReplicatorScreen overrides " + method);
         List<String> lines = body.lines().map(String::trim).filter(line -> !line.isEmpty() && !line.startsWith("//")).toList();
-        int call = lines.indexOf("super.renderBackground(graphics, mouseX, mouseY, partialTick);");
-        assertTrue(call > 0 && call + 1 < lines.size(), "the vanilla call is in ReplicatorScreen.renderBackground: " + lines);
-        Matcher started = FRAME_START.matcher(lines.get(call - 1));
-        assertTrue(started.matches(), "the line before the vanilla call starts a probe: " + lines.get(call - 1));
-        assertEquals("FrameCost.end(FrameCost.REPLICATOR_BACKGROUND, " + started.group(1) + ");", lines.get(call + 1),
-                "the line after the vanilla call ends the background probe");
-        assertTrue(FrameCost.REPLICATOR_BACKGROUND.startsWith("screen/ReplicatorScreen ") && FrameCost.REPLICATOR_BACKGROUND.contains("background")
-                && !FrameCost.REPLICATOR_BACKGROUND.equals(FrameCost.REPLICATOR_SCREEN), "the row's name: " + FrameCost.REPLICATOR_BACKGROUND);
+        int at = lines.indexOf(call);
+        assertTrue(at > 0 && at + 1 < lines.size(), "the vanilla call is in ReplicatorScreen." + method + ": " + lines);
+        Matcher started = FRAME_START.matcher(lines.get(at - 1));
+        assertTrue(started.matches(), "the line before " + call + " starts a probe: " + lines.get(at - 1));
+        assertEquals("FrameCost.end(FrameCost." + row + ", " + started.group(1) + ");", lines.get(at + 1),
+                "the line after " + call + " ends the " + row + " probe");
     }
 
     /** The events a common handler gets once a tick for each entity, player or level, on the client's thread as on the server's. */
