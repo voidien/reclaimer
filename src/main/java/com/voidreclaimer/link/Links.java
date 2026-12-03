@@ -76,9 +76,14 @@ import org.slf4j.Logger;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Links {
-    /** How a move ended. Only {@link #LINKED} (a hop's too) and {@link #WOKEN} changed anything. */
+    /** How a move ended. Only {@link #LINKED} (a hop's too), {@link #WOKEN} and {@link #NEW_SHELL} changed anything. */
     public enum Result {
         LINKED, WOKEN,
+        /**
+         * The body flown was lost while the main body in the link can't be read: it is a wreck (or gone for good), and the player goes on,
+         * still linked, in a new starter shell beside it (the owner's answer on row n1121b-lost-unreadable-home, 2026-12-03).
+         */
+        NEW_SHELL,
         /** Already in a shell: wake first. */
         ALREADY_LINKED,
         NOT_LINKED,
@@ -256,7 +261,8 @@ public final class Links {
      * A body dying around the player is not the player dying: the mind goes home, and the shell becomes a wreck, or is gone for good
      * when what killed it leaves none ({@code #void_reclaimer:leaves_no_wreck}, a black hole's edge). Cancelled before anything else
      * hears of it, so no items fall, no death marker is set and no Backup Core charge is spent. The move waits for the end of the tick,
-     * as every move does, and the health keeps the body standing until then.
+     * as every move does, and the health keeps the body standing until then. With a main body in the link that can't be read, the mind
+     * goes on in a new starter shell instead of home ({@link Result#NEW_SHELL}), so a body is never left standing at 1 health.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onDeath(LivingDeathEvent event) {
@@ -269,6 +275,9 @@ public final class Links {
                 if (result == Result.WOKEN) {
                     LOST_LOGGED.forget(player.getUUID());
                     player.displayClientMessage(Component.translatable(gone ? "message.void_reclaimer.link.gone" : "message.void_reclaimer.link.lost"), false);
+                } else if (result == Result.NEW_SHELL) {
+                    LOST_LOGGED.forget(player.getUUID());
+                    player.displayClientMessage(Component.translatable(gone ? GONE_NEW_SHELL : LOST_NEW_SHELL), false);
                 } else if (result != Result.NOT_LINKED && LOST_LOGGED.first(player.getUUID(), shell)) {
                     // Still in the shell, so whatever killed it kills it again next tick (a black hole's edge): one line for the shell.
                     LOGGER.warn("{} lost shell {} and could not wake: {} (said once for this shell)", player.getScoreboardName(), shell, result);
@@ -962,6 +971,12 @@ public final class Links {
     /**
      * Wakes the main body. A shell lost ({@code BODY_LOST}) becomes a wreck where it was, with what it carried; one lost for good
      * ({@code gone}) is not put back at all, and the list marks it gone, so an old copy of it on the disk is left over too.
+     *
+     * <p>A body lost while the main body in the link can't be read goes the same way, but the mind does not go home: it goes on, still
+     * linked, in a new starter shell ({@link Result#NEW_SHELL}; the owner's answer on row n1121b-lost-unreadable-home, 2026-12-03). Beside
+     * the wreck, where the body was lost; one gone for good leaves no wreck, and what took it would take the new shell too, so that one
+     * starts where a wake would have gone. Before this the death was cancelled and the wake refused, so the body stood at 1 health and
+     * every hit did it again. The main body's tag stays in the link as it was, for a wake once it is mended.
      */
     private static Result wake(ServerPlayer player, ShellLinkEvent.Reason why, boolean gone) {
         boolean lost = why == ShellLinkEvent.Reason.BODY_LOST || gone;
@@ -975,10 +990,14 @@ public final class Links {
         }
         LinkState.Link asked = found.get();
         Optional<BodySnapshot> home = BodySnapshot.load(asked.home(), player.registryAccess());
-        if (home.isEmpty()) {
+        boolean starter = lost && home.isEmpty();
+        if (home.isEmpty() && !starter) {
             return Result.HOME_UNREADABLE;
         }
-        LinkState.Place point = wakePoint(player, asked);
+        LinkState.Place point = starter && !gone ? inWorld(player.serverLevel(), place(player)) : wakePoint(player, asked);
+        if (point == null && starter) {
+            point = inWorld(player.serverLevel(), place(player));
+        }
         if (point == null) {
             return Result.CANNOT_REACH;
         }
@@ -992,7 +1011,8 @@ public final class Links {
         }
         if (!link.home().equals(asked.home())) {
             home = BodySnapshot.load(link.home(), player.registryAccess());
-            if (home.isEmpty()) {
+            // One that can be read now still goes on in the new shell, as asked: the wake is there once that is done.
+            if (home.isEmpty() && !starter) {
                 return Result.HOME_UNREADABLE;
             }
         }
@@ -1035,7 +1055,7 @@ public final class Links {
                 LOGGER.warn("Body {} could not be put back in the world yet: it stays in the outbox", link.shell());
             }
         }
-        BodySnapshot homeBody = charged(player, home.get(), link);
+        BodySnapshot homeBody = starter ? starterShell(player) : charged(player, home.get(), link);
         if (back != null) {
             homeBody = homeBody.withPending(back.home()).withUnreadPending(back.homeUnread());
         }
@@ -1057,21 +1077,34 @@ public final class Links {
         });
         drone.ifPresent(put -> Outboxes.settled(put.getUUID()));
         Replicator.settle(player, queued);
+        LinkState after;
         if (outbox == null) {
             DeathMarker.clear(player, link.shell());
-            player.setData(ModAttachments.LINK, state.withoutOutbox(link.shell()).withoutLink()
-                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, false, true, Optional.empty(), false, false, droneTag.isPresent())));
+            after = state.withoutOutbox(link.shell()).withoutLink()
+                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, false, true, Optional.empty(), false, false, droneTag.isPresent()));
         } else if (back != null) {
-            player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutLink().withKnown(LinkState.KnownShell.drone(link.shell(), link.epoch(), at)));
+            after = state.withOutbox(outbox).withoutLink().withKnown(LinkState.KnownShell.drone(link.shell(), link.epoch(), at));
         } else if (droneTag.isPresent()) {
             // A lost drone body's wreck is a wreck on the list, even one the level would not take yet: the outbox brings it back as one.
-            player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutLink().withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, true, false)));
+            after = state.withOutbox(outbox).withoutLink().withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, true, false));
         } else {
             // A lost shell that the level would not take comes back from the outbox as a shell, not a wreck.
             boolean wrecked = lost && shell.isPresent();
-            player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutLink()
-                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, wrecked, false).withRelays(RangeModule.carries(body))));
+            after = state.withOutbox(outbox).withoutLink()
+                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, wrecked, false).withRelays(RangeModule.carries(body)));
         }
+        if (starter) {
+            // The link goes on from the same seat with the same main body's tag, to the new shell, which is on the list as any shell is.
+            UUID fresh = UUID.randomUUID();
+            player.setData(ModAttachments.LINK, after.withLink(link.withShell(fresh, FIRST_EPOCH, link.home(), Optional.empty()))
+                    .withKnown(new LinkState.KnownShell(fresh, FIRST_EPOCH, place(player), false, false)));
+            settle(player);
+            saveNow(player.server);
+            HomeReadout.refresh(player);
+            tell(new ShellLinkEvent.Hopped(player, fresh, false, link.shell(), link.flyingADrone()));
+            return Result.NEW_SHELL;
+        }
+        player.setData(ModAttachments.LINK, after);
         setHomeDust(player, DustData.NOT_LINKED);
         settle(player);
         saveNow(player.server);
@@ -1108,6 +1141,22 @@ public final class Links {
         double perSecond = seatChargePerSecond(player.server, link);
         long ticks = SeatCharge.ticks(link.since(), link.seatEnd(), player.server.overworld().getGameTime());
         return home.withEnergy(SeatCharge.after(home.energy(), ticks, perSecond));
+    }
+
+    /** The chat lines for a body lost, or gone for good, while the main body in the link can't be read ({@link Result#NEW_SHELL}). */
+    static final String LOST_NEW_SHELL = "message.void_reclaimer.link.lost_new_shell";
+    static final String GONE_NEW_SHELL = "message.void_reclaimer.link.gone_new_shell";
+
+    /**
+     * A new starter shell, for a mind whose body was lost while its main body can't be read: the starter Drone, full health and charge, an
+     * empty hold, no tether. Its parts are issued under the starter issue the player is on now, not a new one: the main body still waiting
+     * in the link is of this issue, and its parts must go on fitting it once it is mended ({@code body.IssuedParts}).
+     */
+    private static BodySnapshot starterShell(ServerPlayer player) {
+        com.voidreclaimer.body.BodyData body = Bodies.starter(com.voidreclaimer.body.IssuedParts.current(player));
+        float capacity = Bodies.preview(body, player.registryAccess()).stats().energyCapacity();
+        return new BodySnapshot(body, new EnergyData(capacity, capacity, false), TetherData.NONE, new net.minecraft.nbt.ListTag(), 0, Float.MAX_VALUE,
+                new net.minecraft.nbt.ListTag());
     }
 
     /** The chat line a wake gives when the link's seat was lost while the mind was away (L125). */

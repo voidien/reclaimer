@@ -75,6 +75,10 @@ public abstract class ShellLinkEvent extends Event {
      * may be a shell or one of the player's helper drones (drone takeover). It is a {@link Started} for the new body, so a listener that
      * follows which body the player is in needs nothing more. No {@link Ended} is fired for the body left behind, because the player did
      * not come back to the main body: that body is back in the world where it was, a shell dormant, a drone at its job again.
+     *
+     * <p>Also fired, since 2026-12-03, when the body flown is lost while the main body in the link can't be read: the player goes on in
+     * a new starter shell ({@link #getShell()}, a new id), and the body left ({@link #getLeft()}) is a wreck, or gone for good, as for an
+     * {@link Ended} with {@link Reason#BODY_LOST}; no Ended is fired, as the player is still linked.
      */
     public static class Hopped extends Started {
         private final UUID left;

@@ -1373,6 +1373,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.link.spawned", "Spawned a %s shell");
         add("message.void_reclaimer.link.lost", "Shell lost. Its contents stay in the wreck, where I can go back for them.");
         add("message.void_reclaimer.link.gone", "Shell gone for good, and all it carried. Nothing is left to salvage, not even a signal to follow.");
+        add("message.void_reclaimer.link.lost_new_shell", "Shell lost, and my main body can't be read, so I go on in a new starter shell beside the wreck. I can't wake until the main body is mended.");
+        add("message.void_reclaimer.link.gone_new_shell", "Shell gone for good, and my main body can't be read, so I go on in a new starter shell where I would have woken. I can't wake until the main body is mended.");
+        add("hud.void_reclaimer.home_unreadable", "MAIN BODY CAN'T BE READ: NO WAKE UNTIL IT IS MENDED");
         add("message.void_reclaimer.link.seat_lost", "My Uplink Seat was lost while I was away. The main body stopped charging when it went.");
         add("death.attack.void_reclaimer.black_hole", "%1$s crossed a black hole's edge");
         add("death.attack.void_reclaimer.black_hole.player", "%1$s crossed a black hole's edge while trying to escape %2$s");
@@ -1712,6 +1715,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.uplink.failed", "The link failed: %s");
         add("link.void_reclaimer.result.linked", "linked");
         add("link.void_reclaimer.result.woken", "woken");
+        add("link.void_reclaimer.result.new_shell", "your main body could not be read, so you went on in a new starter shell");
         add("link.void_reclaimer.result.already_linked", "you are in a shell already, so wake first");
         add("link.void_reclaimer.result.not_linked", "you are not in a shell");
         add("link.void_reclaimer.result.separated", "the body came apart");
