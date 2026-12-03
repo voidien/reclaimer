@@ -135,6 +135,7 @@ jobs:
           - aMagClampHoldsOverARestart
           - aTrackerGivesNoMoreStressAfterARestart
           - aShellsQueuedItemsOutliveACrash
+          - aShellLostWithAnUnreadableHome
           - aMainBodyWreckOutlivesACrash
           - aSeparatedHalfOutlivesACrash
           - aJoinedHalfStaysGoneAfterACrash
