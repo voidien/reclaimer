@@ -287,7 +287,7 @@ public final class Links {
                     player.displayClientMessage(Component.translatable(gone ? "message.void_reclaimer.link.gone" : "message.void_reclaimer.link.lost"), false);
                 } else if (result == Result.NEW_SHELL) {
                     LOST_LOGGED.forget(player.getUUID());
-                    player.displayClientMessage(Component.translatable(gone ? GONE_NEW_SHELL : LOST_NEW_SHELL), false);
+                    player.displayClientMessage(Component.translatable(gone ? GONE_NEW_SHELL : besideWreck(player, shell) ? LOST_NEW_SHELL : LOST_NEW_SHELL_AWAY), false);
                 } else if (result != Result.NOT_LINKED && LOST_LOGGED.first(player.getUUID(), shell)) {
                     // Still in the shell, so whatever killed it kills it again next tick (a black hole's edge): one line for the shell.
                     LOGGER.warn("{} lost shell {} and could not wake: {} (said once for this shell)", player.getScoreboardName(), shell, result);
@@ -985,7 +985,7 @@ public final class Links {
      * <p>A body lost while the main body in the link can't be read goes the same way, but the mind does not go home: it goes on, still
      * linked, in a new starter shell ({@link Result#NEW_SHELL}; the owner's answer on row n1121b-lost-unreadable-home, 2026-12-03). Beside
      * the wreck, where the body was lost; one gone for good leaves no wreck, and what took it would take the new shell too, so that one
-     * starts where a wake would have gone, the first such place outside every black hole's reach ({@link #clearOfBlackHoles}), and a
+     * (and one whose wreck lies in a black hole's reach) starts where a wake would have gone, the first such place outside every black hole's reach ({@link #clearOfBlackHoles}), and a
      * second new shell within a second of the last starts at the spawn: neither can be taken again and again. Before this the death was
      * cancelled and the wake refused, so the body stood at 1 health and every hit did it again. The main body's tag stays in the link as
      * it was, for a wake once it is mended. A loss for a body the player is no longer in ({@code lostShell} at {@code lostEpoch}, from
@@ -1013,10 +1013,12 @@ public final class Links {
         }
         Long lastStarter = STARTERS_MADE.get(player.getUUID());
         boolean again = starter && lastStarter != null && player.server.getTickCount() - lastStarter < STARTER_AGAIN_TICKS;
+        // A starter shell stands beside its wreck unless that spot lies in a black hole's reach, where it could not climb out.
+        LinkState.Place lostAt = starter ? inWorld(player.serverLevel(), place(player)) : null;
         LinkState.Place point = !starter ? wakePoint(player, asked)
                 : again ? reachableSpawn(player)
-                : gone ? clearOfBlackHoles(player, asked)
-                : inWorld(player.serverLevel(), place(player));
+                : gone || !clearOfBlackHoles(player.server, lostAt) ? clearOfBlackHoles(player, asked)
+                : lostAt;
         if (point == null) {
             return Result.CANNOT_REACH;
         }
@@ -1037,7 +1039,7 @@ public final class Links {
         }
         ServerLevel target = player.server.getLevel(point.dimension());
         // A starter shell beside the wreck and the wreck stand together, both raised to the world's bottom if the body fell out of it.
-        LinkState.Place at = starter ? inWorld(player.serverLevel(), place(player)) : place(player);
+        LinkState.Place at = starter ? lostAt : place(player);
         ServerLevel shellLevel = player.serverLevel();
         BodySnapshot taken = BodySnapshot.take(player);
         // A lost shell keeps what it paid into the Replicator queue. They go in its snapshot, so they are in the outbox before the job
@@ -1209,6 +1211,14 @@ public final class Links {
     /** The chat lines for a body lost, or gone for good, while the main body in the link can't be read ({@link Result#NEW_SHELL}). */
     static final String LOST_NEW_SHELL = "message.void_reclaimer.link.lost_new_shell";
     static final String GONE_NEW_SHELL = "message.void_reclaimer.link.gone_new_shell";
+    /** The line for a body lost whose new starter shell starts away from the wreck: its spot lay in a black hole's reach, or a second within a second. */
+    static final String LOST_NEW_SHELL_AWAY = "message.void_reclaimer.link.lost_new_shell_away";
+
+    /** Whether {@code player} stands on the spot of the wreck {@code lost} left, as its list row has it. */
+    static boolean besideWreck(ServerPlayer player, UUID lost) {
+        return state(player).known(lost).map(LinkState.KnownShell::at)
+                .filter(at -> at.dimension().equals(player.level().dimension()) && at.position().distanceTo(player.position()) < 1.0).isPresent();
+    }
 
     /**
      * A new starter shell, for a mind whose body was lost while its main body can't be read: the starter Drone, full health and charge, an

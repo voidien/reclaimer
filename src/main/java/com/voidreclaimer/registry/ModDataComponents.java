@@ -48,7 +48,7 @@ public final class ModDataComponents {
     /**
      * A part a new starter shell was made with, for a body lost while the main body in the link can't be read ({@code link.Links}; the
      * owner's answer of 2026-12-03 on row n1121b-lost-unreadable-home): when that shell is lost, its wreck leaves the parts it is built
-     * from out, as a flown drone body's does, and keeps all else. A scrap keeps them, without the mark ({@code link.Wrecks}).
+     * from out, as a flown drone body's does, and keeps all else. A scrap keeps them; whatever a wreck keeps loses the mark ({@code link.Wrecks}).
      */
     public static final Supplier<DataComponentType<net.minecraft.util.Unit>> STARTER_SHELL = COMPONENTS.registerComponentType("starter_shell",
             builder -> builder.persistent(net.minecraft.util.Unit.CODEC)

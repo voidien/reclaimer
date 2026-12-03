@@ -66,6 +66,34 @@ public final class IssuedParts {
         return stack.has(ModDataComponents.STARTER_SHELL.get());
     }
 
+    /** The mark's id as a saved stack's components name it. */
+    private static final String STARTER_SHELL_KEY = com.voidreclaimer.VoidReclaimer.id("starter_shell").toString();
+
+    /**
+     * {@code items} (saved stacks) with the mark of a new starter shell's part taken off each marked stack, a slot kept; any other entry,
+     * one a mod that has gone left unreadable among them, is kept as saved.
+     */
+    public static ListTag withoutStarterShellMark(ListTag items, HolderLookup.Provider registries) {
+        ListTag kept = new ListTag();
+        for (int i = 0; i < items.size(); i++) {
+            // Only a stack that names the mark is read, so no other (one from a mod that has gone) is parsed and logged for nothing.
+            if (items.get(i) instanceof CompoundTag entry && entry.getCompound("components").contains(STARTER_SHELL_KEY)) {
+                ItemStack stack = ItemStack.parseOptional(registries, entry);
+                if (ofStarterShell(stack)) {
+                    stack.remove(ModDataComponents.STARTER_SHELL.get());
+                    CompoundTag saved = (CompoundTag) stack.save(registries);
+                    if (entry.contains("Slot")) {
+                        saved.putByte("Slot", entry.getByte("Slot"));
+                    }
+                    kept.add(saved);
+                    continue;
+                }
+            }
+            kept.add(items.get(i));
+        }
+        return kept;
+    }
+
     /** The starter body number {@code player} is on now: 0 for the first. */
     public static int current(Player player) {
         return player.getData(ModAttachments.STARTER_ISSUE);

@@ -1374,6 +1374,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.lost", "Shell lost. Its contents stay in the wreck, where I can go back for them.");
         add("message.void_reclaimer.link.gone", "Shell gone for good, and all it carried. Nothing is left to salvage, not even a signal to follow.");
         add("message.void_reclaimer.link.lost_new_shell", "Shell lost, and my main body can't be read, so I go on in a new starter shell beside the wreck. I can't wake until the main body is mended.");
+        add("message.void_reclaimer.link.lost_new_shell_away", "Shell lost, and my main body can't be read, so I go on in a new starter shell where I would have woken, away from the wreck. I can't wake until the main body is mended.");
         add("message.void_reclaimer.link.gone_new_shell", "Shell gone for good, and my main body can't be read, so I go on in a new starter shell where I would have woken. I can't wake until the main body is mended.");
         add("hud.void_reclaimer.home_unreadable", "MAIN BODY CAN'T BE READ: NO WAKE UNTIL IT IS MENDED");
         add("hud.void_reclaimer.home_unreadable.short", "MAIN BODY CAN'T BE READ");

@@ -20,6 +20,7 @@ import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
 import com.voidreclaimer.tether.TetherData;
@@ -31,6 +32,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -127,6 +130,22 @@ public final class LostUnreadableHomeGameTests {
         return count;
     }
 
+    /** A part a new starter shell was made with, as one taken off it into the hold: still marked. */
+    private static ItemStack markedPart(int issue) {
+        return IssuedParts.starterShell(IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), issue));
+    }
+
+    /** The keys of the link's chat lines (not the action bar, nor what every player hears, a join) the recording holds, oldest first. */
+    private static List<String> chatKeys(List<net.minecraft.network.protocol.Packet<?>> said) {
+        return said.stream().filter(packet -> packet instanceof ClientboundSystemChatPacket chat && !chat.overlay())
+                .map(packet -> ((ClientboundSystemChatPacket) packet).content().getContents() instanceof TranslatableContents words ? words.getKey() : "?")
+                .filter(key -> key.startsWith("message.void_reclaimer.link."))
+                .toList();
+    }
+
+    private static final String LOST_LINE = "message.void_reclaimer.link.lost_new_shell";
+    private static final String AWAY_LINE = "message.void_reclaimer.link.lost_new_shell_away";
+
     /** The link events {@code player} was told after the first {@code before}. */
     private static List<String> eventsSince(ServerPlayer player, int before) {
         List<String> all = TestEventListeners.LINK_EVENTS.getOrDefault(player.getUUID(), List.of());
@@ -184,6 +203,7 @@ public final class LostUnreadableHomeGameTests {
             long[] since = {helper.getTick()};
             int heard = eventCount(player);
             UUID[] fresh = new UUID[1];
+            var said = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
             helper.startSequence()
                     // The readout finds the broken main body by itself, once a second, before anything is lost.
                     .thenWaitUntil(() -> helper.assertTrue(player.getData(ModAttachments.HOME_UNREADABLE), "the HUD is never told the main body can't be read"))
@@ -207,6 +227,8 @@ public final class LostUnreadableHomeGameTests {
                                 "the wreck holds " + holds(player, wreck).counts() + ", the shell held " + carried.counts());
                         // A loss told as a hop, saying so: not gone for good (the owner's answer of 2026-12-03).
                         helper.assertTrue(eventsSince(player, heard).equals(List.of("hopped from " + lost + " lost")), "reported " + eventsSince(player, heard));
+                        helper.assertTrue(chatKeys(said).equals(List.of(LOST_LINE)), "the chat said " + chatKeys(said) + ", not that the new shell is beside the wreck");
+                        TestPlayers.stopRecording(player);
 
                         // A hit is a hit again: no death to cancel, so the health drops and stays.
                         float full = player.getHealth();
@@ -218,6 +240,8 @@ public final class LostUnreadableHomeGameTests {
                         helper.assertTrue(player.getHealth() < full && player.getHealth() > 1f, "a hit left " + player.getHealth() + " health of " + full);
 
                         helper.assertTrue(Links.wake(player) == Links.Result.HOME_UNREADABLE, "woke into a main body nobody can read");
+                        // One of the starter shell's parts taken off into its hold: still marked, left in the shell by the wake.
+                        player.getInventory().setItem(1, markedPart(issue));
                         helper.assertTrue(HomeBreak.mendHome(source(player), player) == 1, "mend-home refused");
                         helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "the mended main body did not wake");
                         helper.assertTrue(level.getEntity(fresh[0]) instanceof BodyHost left && left.role() == HostRole.SHELL, "the starter shell was not left in the world");
@@ -229,15 +253,17 @@ public final class LostUnreadableHomeGameTests {
                         helper.assertTrue(helper.getTick() - since[0] <= READOUT_TICKS, "the HUD let go after " + (helper.getTick() - since[0]) + " ticks");
                         // A scrap is not a loss: the starter shell's parts stay in its wreck, without the mark, a spare set of the issue.
                         BodyHost left = (BodyHost) level.getEntity(fresh[0]);
+                        ListTag spare = new ListTag();
+                        spare.add(IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), issue).save(player.registryAccess()));
                         ItemCensus parts = ItemCensus.of(new BodySnapshot(Bodies.starter(IssuedParts.current(player)), EnergyData.createDefault(), TetherData.NONE,
-                                new ListTag(), 0, 1f, new ListTag()), player.registryAccess());
+                                spare, 0, 1f, new ListTag()), player.registryAccess());
                         player.setShiftKeyDown(true);
                         left.interact(player, InteractionHand.MAIN_HAND);
                         player.setShiftKeyDown(false);
                         helper.assertTrue(left.role() == HostRole.WRECK, "the starter shell was not scrapped");
                         helper.assertTrue(holds(player, left).counts().equals(parts.counts()),
-                                "the scrapped starter shell holds " + holds(player, left).counts() + ", not its parts " + parts.counts());
-                        helper.assertTrue(marked(player, left) == 0, "a scrapped starter shell's parts still carry the mark");
+                                "the scrapped starter shell holds " + holds(player, left).counts() + ", not its parts and the one carried, unmarked, " + parts.counts());
+                        helper.assertTrue(marked(player, left) == 0, "a scrapped starter shell's parts, or the one it carried, still carry the mark");
                         finish(helper, player, level, lost, fresh[0]);
                     });
         });
@@ -362,12 +388,14 @@ public final class LostUnreadableHomeGameTests {
             helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
             int heard = eventCount(player);
             UUID[] first = new UUID[1];
+            var said = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
             player.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
             helper.startSequence()
                     .thenWaitUntil(() -> movedOn(helper, player, lost))
                     .thenExecute(() -> {
                         first[0] = Links.state(player).link().orElseThrow().shell();
                         player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 7));
+                        player.getInventory().setItem(1, markedPart(IssuedParts.current(player)));
                         player.hasChangedDimension();
                         player.invulnerableTime = 0;
                         player.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
@@ -377,8 +405,17 @@ public final class LostUnreadableHomeGameTests {
                         UUID next = Links.state(player).link().orElseThrow().shell();
                         helper.assertTrue(level.getEntity(first[0]) instanceof BodyHost wreck && wreck.role() == HostRole.WRECK, "no wreck where the starter shell was lost");
                         BodyHost wreck = (BodyHost) level.getEntity(first[0]);
-                        helper.assertTrue(holds(player, wreck).counts().equals(java.util.Map.of("minecraft:cobblestone", 7)),
-                                "the starter shell's wreck holds " + holds(player, wreck).counts() + ", not only the 7 cobblestone put into it");
+                        ListTag putIn = new ListTag();
+                        putIn.add(new ItemStack(Items.COBBLESTONE, 7).save(player.registryAccess()));
+                        putIn.add(IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), IssuedParts.current(player)).save(player.registryAccess()));
+                        ItemCensus carried = ItemCensus.of(new BodySnapshot(BodyData.EMPTY, EnergyData.createDefault(), TetherData.NONE, putIn, 0, 1f, new ListTag()),
+                                player.registryAccess());
+                        helper.assertTrue(holds(player, wreck).counts().equals(carried.counts()),
+                                "the starter shell's wreck holds " + holds(player, wreck).counts() + ", not only what was put into it, unmarked: " + carried.counts());
+                        helper.assertTrue(marked(player, wreck) == 0, "the starter shell's wreck holds a marked part");
+                        helper.assertTrue(chatKeys(said).equals(List.of(LOST_LINE, AWAY_LINE)),
+                                "the chat said " + chatKeys(said) + ": the second shell, at the spawn, is not beside its wreck");
+                        TestPlayers.stopRecording(player);
                         helper.assertTrue(player.level().dimension() == ModDimensions.DEEP_SPACE && player.position().distanceTo(SpawnHandler.spawnPosition()) < 0.5,
                                 "a second new shell within a second is not at the spawn: " + player.position() + ", the spawn " + SpawnHandler.spawnPosition());
                         helper.assertTrue(eventsSince(player, heard).equals(List.of("hopped from " + lost + " lost", "hopped from " + first[0] + " lost")),
@@ -410,11 +447,12 @@ public final class LostUnreadableHomeGameTests {
                     link.since(), link.shielded(), link.seatEnd(), link.drone(), link.aboard())));
             helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
             int heard = eventCount(player);
+            UUID[] fresh = new UUID[1];
             player.hurt(level.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);
             helper.startSequence()
                     .thenWaitUntil(() -> movedOn(helper, player, lost))
                     .thenExecute(() -> {
-                        UUID fresh = Links.state(player).link().orElseThrow().shell();
+                        fresh[0] = Links.state(player).link().orElseThrow().shell();
                         double out = player.position().distanceTo(hole.centre());
                         helper.assertTrue(out > hole.reach(), "the new shell starts " + out + " blocks from the black hole, within its reach " + hole.reach());
                         helper.assertTrue(player.position().distanceTo(SpawnHandler.spawnPosition()) < 0.5,
@@ -422,12 +460,56 @@ public final class LostUnreadableHomeGameTests {
                         for (int i = 0; i < 3; i++) {
                             player.doTick();
                         }
-                        helper.assertTrue(player.isAlive() && Links.state(player).link().filter(now -> now.shell().equals(fresh)).isPresent(),
+                    })
+                    // A take only queues a move, which runs at the end of the server's tick: after a few whole ticks one would have run.
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        helper.assertTrue(player.isAlive() && Links.state(player).link().filter(now -> now.shell().equals(fresh[0])).isPresent(),
                                 "the new shell was taken too: " + Links.state(player).link());
                         helper.assertTrue(eventsSince(player, heard).equals(List.of("hopped from " + lost + " lost gone")), "reported " + eventsSince(player, heard));
-                        finishAway(helper, player, player.serverLevel(), fresh);
+                        finishAway(helper, player, player.serverLevel(), fresh[0]);
                     });
         });
+    }
+
+    /**
+     * A shell lost (not gone for good) inside a black hole's reach, outside its edge: the wreck stays where the shell was lost, and the new
+     * starter shell starts where a wake would go, clear of the reach, not beside the wreck, where the pull would drag a starter Drone that
+     * cannot climb out to the edge. The chat says it is away from the wreck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellLostInsideABlackHolesReachStartsANewShellClearOfItAwayFromItsWreck(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        Vec3 inReach = hole.centre().add((hole.edge() + hole.reach()) * 0.5, 0.0, 0.0);
+        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(inReach), 1, () -> linked(helper, new BlockPos(738_000, 80, 0), (player, level, lost) -> {
+            LinkState.Place from = Links.state(player).link().orElseThrow().from();
+            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            player.teleportTo(space, inReach.x, inReach.y, inReach.z, 0f, 0f);
+            player.hasChangedDimension();
+            player.invulnerableTime = 0;
+            int heard = eventCount(player);
+            var said = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+            player.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.startSequence()
+                    .thenWaitUntil(() -> movedOn(helper, player, lost))
+                    .thenExecute(() -> {
+                        UUID fresh = Links.state(player).link().orElseThrow().shell();
+                        double out = player.position().distanceTo(hole.centre());
+                        helper.assertTrue(out > hole.reach(), "the new shell starts " + out + " blocks from the black hole, within its reach " + hole.reach());
+                        helper.assertTrue(player.position().distanceTo(from.position()) < 0.5,
+                                "the new shell is not where a wake would go: " + player.position() + ", not " + from.position());
+                        helper.assertTrue(space.getEntity(lost) instanceof BodyHost wreck && wreck.role() == HostRole.WRECK
+                                        && wreck.position().distanceTo(hole.centre()) < hole.reach(),
+                                "no wreck where the shell was lost, in the reach: " + space.getEntity(lost));
+                        helper.assertTrue(eventsSince(player, heard).equals(List.of("hopped from " + lost + " lost")), "reported " + eventsSince(player, heard));
+                        helper.assertTrue(chatKeys(said).equals(List.of(AWAY_LINE)), "the chat said " + chatKeys(said) + ", not that the new shell is away from the wreck");
+                        TestPlayers.stopRecording(player);
+                        space.getEntity(lost).discard();
+                        finish(helper, player, level, fresh);
+                    });
+        }));
     }
 
     private static final UUID RESTART_PLAYER = new UUID(0x7E57L, 0xA123L);
@@ -488,7 +570,6 @@ public final class LostUnreadableHomeGameTests {
                     helper.assertTrue(wreck.role() == HostRole.WRECK, "it came back as a " + wreck.role());
                     int cobblestone = holds(player, wreck).counts().getOrDefault("minecraft:cobblestone", 0);
                     helper.assertTrue(cobblestone == 5, "the wreck holds " + cobblestone + " of 5 cobblestone");
-                    helper.assertTrue(marked(player, wreck) == 0, "the wreck holds a starter shell's part");
                     wreck.discard();
                     player.setData(ModAttachments.LINK, LinkState.NONE);
                     TestPlayers.remove(player);

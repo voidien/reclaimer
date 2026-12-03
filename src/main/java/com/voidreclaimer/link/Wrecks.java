@@ -52,17 +52,20 @@ public final class Wrecks {
 
     /**
      * {@link #make(BodyHost, Predicate)}, for a body {@code lost}, or scrapped: a scrapped new starter shell keeps its own parts, without
-     * their mark, so they are a spare set of the main body's issue as any issued part is.
+     * their mark, so they are a spare set of the main body's issue as any issued part is. Whatever a wreck keeps loses the mark, a marked
+     * part carried in the hold too, so the same part never comes out of it twice in two kinds that will not stack.
      */
     private static void make(BodyHost shell, @javax.annotation.Nullable Predicate<ItemStack> leaveOut, boolean lost) {
         HolderLookup.Provider registries = shell.registryAccess();
-        ListTag contents = leaveOut == null ? shell.items() : IssuedParts.without(shell.items(), leaveOut, registries);
+        // What a wreck keeps is an ordinary item: a new starter shell's part carried in a hold loses its mark too.
+        ListTag contents = IssuedParts.withoutStarterShellMark(leaveOut == null ? shell.items() : IssuedParts.without(shell.items(), leaveOut, registries),
+                registries);
         BodyData body = shell.getData(ModAttachments.BODY);
         // A body docked in the frame (and one docked in it) is in the wreck too.
         for (BodyData each : body.bodies()) {
             each.sections().values().forEach(stack -> addBuilt(contents, stack, leaveOut, lost, registries));
             each.modules().values().forEach(stack -> addBuilt(contents, stack, leaveOut, lost, registries));
-            each.pending().forEach(stack -> add(contents, stack, leaveOut, registries));
+            each.pending().forEach(stack -> add(contents, unmarked(stack), leaveOut, registries));
             // Parts and items from a mod that has gone go in as saved, and salvage leaves them until the mod comes back. The wreck's
             // body is only its look, so it lets them go: kept in both, they would be two once the mod is back. A docked body is the same.
             BodyData.Unread unread = each.unread();
@@ -120,13 +123,19 @@ public final class Wrecks {
     /** A part the body is built from: one of a new starter shell's own is left out of a lost body's wreck, and loses its mark in a scrap. */
     private static void addBuilt(ListTag contents, ItemStack stack, @javax.annotation.Nullable Predicate<ItemStack> leaveOut, boolean lost,
                                  HolderLookup.Provider registries) {
-        if (!IssuedParts.ofStarterShell(stack)) {
-            add(contents, stack, leaveOut, registries);
-        } else if (!lost) {
-            ItemStack kept = stack.copy();
-            kept.remove(com.voidreclaimer.registry.ModDataComponents.STARTER_SHELL.get());
-            add(contents, kept, leaveOut, registries);
+        if (!lost || !IssuedParts.ofStarterShell(stack)) {
+            add(contents, unmarked(stack), leaveOut, registries);
         }
+    }
+
+    /** {@code stack} without a new starter shell's mark: what a wreck keeps is an ordinary item. */
+    private static ItemStack unmarked(ItemStack stack) {
+        if (!IssuedParts.ofStarterShell(stack)) {
+            return stack;
+        }
+        ItemStack kept = stack.copy();
+        kept.remove(com.voidreclaimer.registry.ModDataComponents.STARTER_SHELL.get());
+        return kept;
     }
 
     private static void add(ListTag contents, ItemStack stack, @javax.annotation.Nullable Predicate<ItemStack> leaveOut, HolderLookup.Provider registries) {
