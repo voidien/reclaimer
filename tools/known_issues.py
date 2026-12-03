@@ -6,6 +6,9 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
     python3 tools/known_issues.py --check    fail if docs/known-issues.md is not what the files make (tools/verify.sh runs this)
     python3 tools/known_issues.py --new SLUG "AREA" "TEXT"
                                              write a new issue's file and the list again (the owner's idea n1128f-ki-new)
+    python3 tools/known_issues.py --stale [--names-only] [AREA]
+                                             read-only: the names an issue gives that are gone, and the commits since its date
+                                             that touched the files it names, most-moved first (n1201c, n1130g, t1123b)
 
 --new writes docs/known-issues/SLUG.md (SLUG-2.md and on when that is taken): the area line, a blank line and TEXT ending with
 (`SLUG`, today's date), then builds the list. SLUG is the PR's slug; AREA must be one of the open headings of _layout.md with a
@@ -18,10 +21,22 @@ fixes an issue deletes its file; one that narrows it edits the file. docs/known-
 header, its headings in order and their opening lines, each heading's issues going where its "<!-- issues -->" line is. In an area the
 L files come first by number, then the others by name. Never edit docs/known-issues.md itself: the next build writes over it, and
 tools/ship.sh builds it again after merging main.
+
+--stale builds and writes nothing. For each open issue (those under "Fixed since" are kept records and skipped; AREA, any part of an
+area's heading, narrows it) it takes the issue's date (the newest YYYY-MM-DD in its text: the "(`SLUG`, date)" ending, or a later
+"Checked DATE"; "no date" otherwise) and its backticked names: a path (space/hold/Holds.java, tools/fault.py, space/hold), a class
+(Holds), a member (Holds.holds, Holds#holds, GravityFields.poseOf), a method or test name (holds(), aFieldOnAVessel...), a class by its folder (ship/MagClamps, link/ClipsFreed.freedIn).
+A one-part folder, build/ or run/ and a folded docs/progress/ note are not followed. A folder naming more than 40
+files (client/, docs/) is not followed. A class is ours when a tracked src/ file is named for it; its member is gone when the word is no longer in that file. A class, method or test name
+that is no word of a src/ Java file or a tools/ script is gone (a restart test's NAME is found as NAMEBeforeRestart); a class used in src/ but not ours (vanilla, Create, Sable) is not checked further.
+Slugs, commands, snippets and lower-case words are not names. Then, one "git log --first-parent" per issue (cached by file set): the
+commits on HEAD after the end of the issue's day that touched the files its names resolve to, five shown with the count. The issues
+the code moved under most come first; the untouched ones are summed up in one line. --names-only prints only the gone names.
 """
 import datetime
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -195,6 +210,237 @@ def new(slug, area, text):
     return 0
 
 
+def area_kinds():
+    """{area heading: True when it is under "Fixed since"} from _layout.md."""
+    with open(LAYOUT, encoding='utf-8-sig') as f:
+        layout = f.read().replace('\r\n', '\n').split('\n')
+    out = {}
+    fixed = False
+    for line in layout:
+        heading = HEADING.match(line)
+        if heading:
+            area = heading.group(2).strip()
+            if heading.group(1) == '##':
+                fixed = area.startswith('Fixed since')
+            out[area] = fixed
+    return out
+
+
+DATE = re.compile(r'\b(20\d\d-[01]\d-[0-3]\d)\b')
+TICKED = re.compile(r'`([^`\n]+)`')
+WORD = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
+IDENT = r'[A-Za-z_][A-Za-z0-9_]*'
+CLASS = re.compile(r'^[A-Z][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*$')  # Holds, GravityFields; not AFTER_SKY
+MEMBER = re.compile(rf'^({IDENT}(?:[.#]{IDENT})+)(?:\(.*\))?$')
+CALL = re.compile(rf'^({IDENT})\(.*\)$')
+CAMEL = re.compile(r'^[a-z][a-z0-9]*[A-Z][A-Za-z0-9_]*$')  # poseOf, aFieldOnAVessel...
+NOT_OURS = "not in src/ or tools/: another mod's, or gone"
+UNTRACKED = {'build', 'run', 'runs', '.gradle', 'out'}  # paths in these hold no tracked file
+WIDE = 40  # a path naming more files than this is not followed
+FILE = re.compile(r'^[\w.-]+\.(java|py|sh|json|toml|md|lua|txt|png|mcfunction|nbt|js|kt|gradle)$')
+
+
+def issue_date(text):
+    """The newest date in an issue's text, or None."""
+    found = DATE.findall(text)
+    return max(found) if found else None
+
+
+def names_of(text):
+    """The backticked names of an issue that can be looked for, as (kind, name) in order, each once."""
+    out = []
+    for raw in TICKED.findall(text):
+        token = raw.strip()
+        if not token or ' ' in token or token.startswith(('/', '-', '.')) or '://' in token:
+            continue
+        if '/' in token:
+            token = token.rstrip('/')
+            last = token.rsplit('/', 1)[-1]
+            # A one-part folder (client/, schematics/) is too vague to follow; build/ and run/ hold no tracked file; a progress note is
+            # folded into PROGRESS.md and deleted, so its path is gone by design.
+            if ('/' not in token or not re.match(r'^[\w./#-]+(\(.*\))?$', token) or token.split('/')[0] in UNTRACKED
+                    or token.startswith('docs/progress/')):
+                continue
+            pointed = re.match(rf'^([A-Z][A-Za-z0-9_]*)(?:[.#]({IDENT}))?(?:\(.*\))?$', last)
+            if FILE.match(last) or not pointed:
+                kind = ('path', token)
+            else:  # ship/MagClamps or link/ClipsFreed.freedIn: a class by its folder, and maybe its member
+                folder = token.rsplit('/', 1)[0]
+                kind = ('member' if pointed.group(2) else 'class',
+                        f'{folder}/{pointed.group(1)}' + (f'.{pointed.group(2)}' if pointed.group(2) else ''))
+        elif FILE.match(token):
+            kind = ('file', token)
+        elif MEMBER.match(token) and CLASS.match(re.split(r'[.#]', token)[0]):
+            kind = ('member', MEMBER.match(token).group(1).replace('#', '.'))
+        elif CLASS.match(token):
+            kind = ('class', token)
+        elif CALL.match(token):
+            kind = ('word', CALL.match(token).group(1))
+        elif CAMEL.match(token):
+            kind = ('word', token)
+        else:
+            continue
+        if kind not in out:
+            out.append(kind)
+    return out
+
+
+def git(*args):
+    done = subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise Bad(f'git {" ".join(args)} failed: {done.stderr.strip()}')
+    return done.stdout
+
+
+class Tree:
+    """The tracked files of the work tree, and which src/ Java file holds which of the words asked for."""
+
+    def __init__(self, wanted):
+        self.files = [f for f in git('ls-files', '-z').split('\0') if f]
+        self.java = [f for f in self.files if f.startswith('src/') and f.endswith('.java')]
+        searched = self.java + [f for f in self.files if f.startswith('tools/') and f.endswith(('.py', '.sh', '.js', '.html', '.lua'))]
+        self.by_class = {}
+        for f in self.java:
+            self.by_class.setdefault(os.path.basename(f)[:-5], []).append(f)
+        self.where = {word: [] for word in wanted}
+        self.words = {}
+        for f in searched:
+            try:
+                with open(os.path.join(ROOT, f), encoding='utf-8', errors='replace') as h:
+                    found = set(WORD.findall(h.read()))
+            except OSError:
+                continue
+            # A restart test is a pair, NAMEBeforeRestart and NAMEAfterRestart; an issue names it NAME.
+            found |= {w[:-len(end)] for w in found for end in ('BeforeRestart', 'AfterRestart') if w.endswith(end)}
+            self.words[f] = found
+            for word in found & wanted:
+                self.where[word].append(f)
+
+    def paths(self, token):
+        """Tracked files a path names: the file itself, a file it is the end of, or the files of a folder it names."""
+        token = token.lstrip('./')
+        exact = [f for f in self.files if f == token or f.endswith('/' + token)]
+        if exact:
+            return exact
+        return [f for f in self.files if f.startswith(token + '/') or ('/' + token + '/') in f]
+
+    def resolve(self, kind, name):
+        """(files the name stands for, why it is gone or None). A name not ours but used in src/ gives no files and no why."""
+        if kind in ('path', 'file'):
+            found = self.paths(name) if kind == 'path' else [f for f in self.files if os.path.basename(f) == name]
+            # A wide folder (client/, docs/) names hundreds of files: every merge touches one, which says nothing of the issue.
+            return (found if len(found) <= WIDE else []), (None if found else 'no such file')
+        if kind == 'class':
+            ours = self.classes(name)
+            if ours or '/' in name:
+                return ours, (None if ours else 'no such file')
+            return [], (None if self.where.get(name) else NOT_OURS)
+        if kind == 'member':
+            parts = name.split('.')
+            ours = self.classes(parts[0])
+            if not ours:
+                if '/' in parts[0]:
+                    return [], 'no such file'
+                return [], (None if self.where.get(parts[0]) else NOT_OURS)
+            # The member is the part after the last class part: Holds.Entry.read is read in Holds.java.
+            member = next((p for p in reversed(parts[1:]) if not CLASS.match(p)), parts[-1])
+            if any(member in self.words.get(f, ()) for f in ours):
+                return ours, None
+            return [], f'no {member} in {", ".join(os.path.basename(f) for f in ours)}'
+        held = self.where.get(name, [])
+        # A word in many files (a common method) says little about which ones the issue means.
+        return (held if len(held) <= 3 else []), (None if held else NOT_OURS)
+
+    def classes(self, name):
+        """The src/ Java files of a class: Holds, or space/hold/Holds by its folder."""
+        if '/' not in name:
+            return self.by_class.get(name, [])
+        folder, simple = name.rsplit('/', 1)
+        return [f for f in self.by_class.get(simple, []) if f.endswith(f'/{folder}/{simple}.java')]
+
+
+def wanted_words(names):
+    out = set()
+    for kind, name in names:
+        if kind in ('class', 'word'):
+            out.add(name.rsplit('/', 1)[-1])
+        elif kind == 'member':
+            out.add(name.split('.')[0].rsplit('/', 1)[-1])
+    return out
+
+
+def stale(argv):
+    """--stale [--names-only] [AREA]: prints what moved under each open issue; returns 0, or 2 for a wrong argument."""
+    names_only = '--names-only' in argv
+    rest = [a for a in argv if a != '--names-only']
+    if len(rest) > 1 or any(a.startswith('-') for a in rest):
+        print('known_issues: --stale takes --names-only and one AREA at most', file=sys.stderr)
+        return 2
+    kinds = area_kinds()
+    if rest:
+        wanted_areas = {a for a in open_areas() if rest[0].lower() in a.lower()}
+        if not wanted_areas:
+            print(f'known_issues: no open area has "{rest[0]}" in its heading. The open ones: ' + '; '.join(open_areas()),
+                  file=sys.stderr)
+            return 2
+    read = []
+    for area, listed in issues().items():
+        if kinds.get(area, False) or (rest and area not in wanted_areas):
+            continue
+        for name, text in listed:
+            read.append((name, area, issue_date(text), names_of(text)))
+    tree = Tree(set().union(*(wanted_words(n) for _, _, _, n in read)) if read else set())
+    logs = {}
+    rows = []
+    for name, area, date, names in read:
+        files = []
+        gone = []
+        for kind, token in names:
+            found, why = tree.resolve(kind, token)
+            if why:
+                gone.append(f'`{token}` ({why})')
+            for f in found:
+                if f not in files:
+                    files.append(f)
+        commits = []
+        if not names_only and date and files:
+            key = (date, tuple(sorted(files)))
+            if key not in logs:
+                out = git('log', '--first-parent', '--oneline', f'--since={date}T23:59:59', 'HEAD', '--', *key[1])
+                logs[key] = [line for line in out.split('\n') if line]
+            commits = logs[key]
+        rows.append((name, area, date, names, files, gone, commits))
+    rows.sort(key=lambda r: (-len(r[6]), -len(r[5]), order(r[0] + '.md')))
+    where = f' under "{rest[0]}"' if rest else ''
+    if names_only:
+        shown = [r for r in rows if r[5]]
+        print(f'known issues{where}: {len(rows)} open read, {sum(len(r[5]) for r in rows)} names gone in {len(shown)}')
+        for name, area, date, _, _, gone, _ in shown:
+            print(f'{name} ({area}, {date or "no date"}): ' + '; '.join(gone))
+        return 0
+    moved = [r for r in rows if r[6] or r[5]]
+    print(f'known issues{where}: {len(rows)} open read; {sum(1 for r in rows if r[6])} with commits since their date, '
+          f'{sum(len(r[5]) for r in rows)} names gone')
+    for name, area, date, names, files, gone, commits in moved:
+        head = f'{name} ({area}, {date or "no date"}): {len(commits)} commit{"" if len(commits) == 1 else "s"} since'
+        print(head + (f', {len(files)} file{"" if len(files) == 1 else "s"} named' if files else ''))
+        if gone:
+            print('  gone: ' + '; '.join(gone))
+        for line in commits[:5]:
+            print('  ' + line[:150])
+        if len(commits) > 5:
+            print(f'  ... and {len(commits) - 5} more')
+    quiet = [r for r in rows if not r[6] and not r[5]]
+    if quiet:
+        undated = [r[0] for r in quiet if not r[2]]
+        unnamed = [r[0] for r in quiet if r[2] and not r[4]]
+        still = [r[0] for r in quiet if r[2] and r[4]]
+        print(f'untouched since their date ({len(still)}): ' + (', '.join(still) or '-'))
+        print(f'no file named to follow ({len(unnamed)}): ' + (', '.join(unnamed) or '-'))
+        print(f'no date ({len(undated)}): ' + (', '.join(undated) or '-'))
+    return 0
+
+
 def main(argv):
     if len(argv) > 1 and argv[1] in ('-h', '--help'):
         print((__doc__ or "").strip())
@@ -204,8 +450,14 @@ def main(argv):
             print('known_issues: --new takes SLUG "AREA" "TEXT"', file=sys.stderr)
             return 2
         return new(argv[2], argv[3], argv[4])
+    if len(argv) > 1 and argv[1] == '--stale':
+        try:
+            return stale(argv[2:])
+        except Bad as bad:
+            print(f'known_issues: {bad}', file=sys.stderr)
+            return 1
     if len(argv) > 2 or (len(argv) == 2 and argv[1] != '--check'):
-        print('known_issues: takes no argument but --check or --new (-h says how it works)', file=sys.stderr)
+        print('known_issues: takes no argument but --check, --new or --stale (-h says how it works)', file=sys.stderr)
         return 2
     try:
         text = build()

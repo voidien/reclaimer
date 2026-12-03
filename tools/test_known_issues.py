@@ -197,6 +197,91 @@ class KnownIssuesTest(unittest.TestCase):
         self.assertEqual(2, self.run_tool('--check', 'x')[0])
         self.assertEqual(0, self.run_tool('--help')[0])
 
+class StaleTest(unittest.TestCase):
+    """--stale (n1201c-ki-stale-check, n1130g-ki-name-check, t1123b-ki-stale-lines) in a throwaway git repo: a renamed method is named
+    gone, a commit after an issue's day is listed and one before or on it is not, and an issue under "Fixed since" is not read."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.root, 'tools'))
+        os.makedirs(os.path.join(self.root, 'docs', 'known-issues'))
+        shutil.copy(os.path.join(HERE, 'known_issues.py'), os.path.join(self.root, 'tools', 'known_issues.py'))
+        self.git('init', '-q', '-b', 'main')
+        self.put('docs/known-issues/_layout.md', LAYOUT)
+        self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean holds() { return true; } }\n')
+        self.put('src/main/java/com/x/space/Other.java', 'class Other { void spin() {} }\n')
+        self.put('src/main/java/com/x/gametest/HoldTests.java',
+                 'class HoldTests { void aHeldPigStaysBeforeRestart() {} void aHeldPigStaysAfterRestart() {} }\n')
+        # Issue L1 names Holds by its member, its folder and a restart test; L2 names Other only; L3 is a kept record of a fix.
+        self.put('docs/known-issues/L1.md', 'area: World\n\nHeld pigs slip: `Holds.holds` in `space/hold/Holds.java` '
+                 '(`hold/Holds`, `aHeldPigStays`, vanilla `LevelChunk`, `some-slug`). (`slip`, 2026-11-10)\n')
+        self.put('docs/known-issues/L2.md', 'area: Held bodies\n\n`Other#spin` spins once. Checked 2026-11-10. (spin, 2026-11-02)\n')
+        self.put('docs/known-issues/L3.md', 'area: Ships, fixed\n\n`Gone.vanish` was fixed. (gone, 2026-11-01)\n')
+        self.put('src/main/java/com/x/Uses.java', 'import a.LevelChunk;\n')
+        self.commit('the start', '2026-11-05T10:00:00')
+        self.put('src/main/java/com/x/space/Other.java', 'class Other { void spin() { } }\n')
+        self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean holds() { return false; } }\n')
+        self.commit('same day as the issues', '2026-11-10T15:00:00')
+        self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean heldNow() { return true; } }\n')
+        self.commit('holds renamed heldNow', '2026-11-12T09:00:00')
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def git(self, *args, env=None):
+        return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', *args],
+                              cwd=self.root, capture_output=True, text=True, check=True, env=env).stdout
+
+    def put(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def commit(self, subject, when):
+        self.git('add', '-A')
+        self.git('commit', '-q', '--no-verify', '-m', subject,
+                 env=dict(os.environ, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when))
+
+    def run_stale(self, *args):
+        done = subprocess.run([sys.executable, '-I', os.path.join(self.root, 'tools', 'known_issues.py'), '--stale', *args],
+                              capture_output=True, text=True)
+        return done.returncode, done.stdout, done.stderr
+
+    def test_a_renamed_method_is_named_gone_and_the_rest_resolve(self):
+        code, out, err = self.run_stale('--names-only')
+        self.assertEqual((0, ''), (code, err))
+        self.assertIn('2 open read, 1 names gone in 1', out)
+        self.assertIn('L1 (World, 2026-11-10): `Holds.holds` (no holds in Holds.java)\n', out)
+        self.assertNotIn('L2', out, 'Other#spin is still there')
+        self.assertNotIn('aHeldPigStays', out, "a restart test's pair is found by its name")
+        self.assertNotIn('LevelChunk', out, 'a name src/ uses but is not ours')
+        self.assertNotIn('L3', out, 'a record under "Fixed since"')
+
+    def test_a_commit_after_the_issues_day_is_listed_and_one_before_or_on_it_is_not(self):
+        code, out, err = self.run_stale()
+        self.assertEqual((0, ''), (code, err))
+        self.assertIn('L1 (World, 2026-11-10): 1 commit since, 2 files named\n', out)
+        self.assertIn('holds renamed heldNow', out)
+        self.assertNotIn('same day as the issues', out)
+        self.assertNotIn('the start', out)
+        # L2's date is its newest, the "Checked" one: Other was touched on that day only, so it is untouched since.
+        self.assertIn('untouched since their date (1): L2\n', out)
+        self.assertNotIn('L3', out)
+        self.assertNotIn('Gone', out)
+        self.assertEqual('', self.git('status', '--porcelain'), '--stale writes nothing')
+
+    def test_an_area_narrows_it_and_a_wrong_one_is_refused(self):
+        code, out, err = self.run_stale('held')
+        self.assertEqual(0, code, err)
+        self.assertIn('under "held": 1 open read', out)
+        self.assertNotIn('L1', out)
+        code, out, err = self.run_stale('fixed')
+        self.assertEqual(2, code, 'a "Fixed since" area is no open one')
+        self.assertIn('The open ones: World; Held bodies', err)
+        self.assertEqual(2, self.run_stale('a', 'b')[0])
+
+
 
 class FullCiChecksTheListTest(unittest.TestCase):
     """The full CI (tools/ci-local.sh) runs the check on main, as tools/verify.sh does on a branch (the owner's idea n1128f-ki-ci-check):
