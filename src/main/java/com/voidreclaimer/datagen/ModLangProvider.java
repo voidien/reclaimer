@@ -1520,7 +1520,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.output", "Output");
         add("screen.void_reclaimer.fabricator.full", "Done, but the output is full");
         add("screen.void_reclaimer.fabricator.pack_full", "Pack full: the output waits");
-        add("screen.void_reclaimer.fabricator.working", "Working: %s%%");
+        add("screen.void_reclaimer.fabricator.strip.working", "Working");
         add("screen.void_reclaimer.fabricator.powered", "%sx faster");
         add("goggles.void_reclaimer.fabricator.powered", "On Forge Energy: %sx as fast");
         add("screen.void_reclaimer.fabricator.job", "Each job: %s energy, %s s");
@@ -1798,6 +1798,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.status.stopped", "Stopped");
         add("screen.void_reclaimer.pane.process", "Process");
         add("screen.void_reclaimer.pane.output", "Output");
+        add("screen.void_reclaimer.pane.queue", "Queue");
         add("replicator.void_reclaimer.paused", "PAUSED: low power");
         add("replicator.void_reclaimer.empty_tab", "No designs in this category yet.");
         add("replicator.void_reclaimer.search", "Search");

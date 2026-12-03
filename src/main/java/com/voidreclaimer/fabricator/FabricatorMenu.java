@@ -40,8 +40,8 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
     public static final int STEP = 18;
     public static final int OUTPUT_X = 184;
     public static final int INVENTORY_X = 8;
-    public static final int INVENTORY_Y = 144;
-    public static final int HOTBAR_Y = 202;
+    public static final int INVENTORY_Y = 156;
+    public static final int HOTBAR_Y = 214;
     private static final int COLUMNS = 9;
     private static final int OUTPUT_COLUMNS = 3;
     private static final int INVENTORY_START = FabricatorBlockEntity.OUTPUT_SLOTS;
