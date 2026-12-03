@@ -315,4 +315,42 @@ public final class CCSalvageTurtleGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A turtle passes by a filled shulker box (salvageable in the GameTest pack only): its own item carries what it holds, so taken apart its
+     * contents would go into dust with it. The dig says why and changes nothing, as for a block keeping what no mod can read.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
+    public static void aTurtleNeverTakesApartABoxWhoseItemCarriesWhatItHolds(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(476_300, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
+            helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool: the datapack entry is not loaded");
+            ITurtleAccess turtle;
+            try {
+                turtle = CCTurtleGameTests.turtle(level, pos);
+            } catch (ReflectiveOperationException e) {
+                helper.fail("no CC turtle to test with: " + e);
+                return;
+            }
+            turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(salvage));
+            turtle.setFuelLevel(5 * Config.SALVAGE_TURTLE_FUEL.get());
+            BlockPos box = pos.north();
+            level.setBlock(box, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(box, Blocks.SHULKER_BOX.defaultBlockState(), 3);
+            ((net.minecraft.world.Container) level.getBlockEntity(box)).setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+            int fuel = turtle.getFuelLevel();
+            refusedWith(helper, "Its item carries what it keeps", use(turtle, TurtleVerb.DIG, Direction.NORTH), "a filled shulker box");
+            helper.assertTrue(level.getBlockState(box).is(Blocks.SHULKER_BOX) && turtle.getFuelLevel() == fuel
+                            && ((net.minecraft.world.Container) level.getBlockEntity(box)).getItem(0).getCount() == 3,
+                    "a refused dig changed the box or the fuel");
+            ((net.minecraft.world.Container) level.getBlockEntity(box)).clearContent();
+            level.removeBlock(box, false);
+            level.removeBlock(pos, false);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4.0))
+                    .forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
 }

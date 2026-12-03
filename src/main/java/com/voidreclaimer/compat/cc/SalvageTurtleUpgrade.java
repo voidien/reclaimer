@@ -72,6 +72,11 @@ public final class SalvageTurtleUpgrade extends AbstractTurtleUpgrade {
             // Taken apart, what it keeps that no mod can read now would be lost with no item to carry it.
             return TurtleCommandResult.failure("It keeps items no mod can read");
         }
+        java.util.List<ItemStack> kept = Salvage.letsGoOf(level, at, state, null);
+        if (kept == null) {
+            // Its own item carries what it keeps (a filled shulker box): taken apart, that would go into dust with the item.
+            return TurtleCommandResult.failure("Its item carries what it keeps");
+        }
         BlockEvent.BreakEvent veto = new BlockEvent.BreakEvent(level, at, state, FakePlayerFactory.getMinecraft(level));
         if (NeoForge.EVENT_BUS.post(veto).isCanceled()) {
             return TurtleCommandResult.failure("Unbreakable block detected");
@@ -86,9 +91,9 @@ public final class SalvageTurtleUpgrade extends AbstractTurtleUpgrade {
             return TurtleCommandResult.failure("Out of fuel");
         }
         ItemStack whole = state.getBlock() instanceof SalvagedWhole salvaged ? salvaged.salvaged(level.getBlockEntity(at)) : ItemStack.EMPTY;
-        java.util.List<ItemStack> kept = Salvage.letsGoOf(level, at, state, null);
         level.destroyBlock(at, false);
-        // What it kept drops where it stood, as a hand break drops it; the turtle takes only the whole.
+        // What it kept drops where it stood, tossed as a hand break drops it (a turtle is no body: n1125d's rest is a body's tool's); the
+        // turtle takes only the whole.
         kept.forEach(stack -> Block.popResource(level, at, stack));
         if (tank != null) {
             tank.give(refund.amounts(), false);

@@ -2262,7 +2262,7 @@
   "replicator.void_reclaimer.description.rotor_arm_mk2": "A better Drone rotor arm: lighter, tougher and turns the Drone faster.",
   "replicator.void_reclaimer.description.runaway_thruster": "Pushes 40% harder than a Mk II and weighs 60% more.",
   "replicator.void_reclaimer.description.running_lights": "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.",
-  "replicator.void_reclaimer.description.salvage_tool": "Breaks salvageable blocks without drops and gives back half of their dust.",
+  "replicator.void_reclaimer.description.salvage_tool": "Takes salvageable blocks apart for half of their dust; what they held still drops.",
   "replicator.void_reclaimer.description.scaffold": "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm.",
   "replicator.void_reclaimer.description.seed_vault": "Heavy. Spires near you work twice as fast while you carry it.",
   "replicator.void_reclaimer.description.sensor_card": "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.",

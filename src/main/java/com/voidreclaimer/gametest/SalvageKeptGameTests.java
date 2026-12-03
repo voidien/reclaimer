@@ -65,21 +65,29 @@ public final class SalvageKeptGameTests {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 dropped(level, pos).forEach(Entity::discard);
 
-                // Every shield it keeps can be read: taken apart, the fitted one and the kept one both drop, and no item of its own.
+                // Every shield it keeps can be read: taken apart, the fitted one and the kept ones all drop, a kept one of its own item too,
+                // and no item of its own beside them (the block itself is as many of its own item as its loot gives with no block entity).
                 level.setBlock(pos, state, 3);
                 noteRelay(level, pos, relays);
                 ListTag readable = new ListTag();
                 readable.add(new ItemStack(Items.EMERALD).save(registries));
+                readable.add(new ItemStack(own).save(registries));
                 level.getBlockEntity(pos).loadCustomOnly(shields(new ItemStack(Items.DIAMOND).save(registries), readable), registries);
-                helper.assertTrue(level.getBlockEntity(pos).saveCustomOnly(registries).getList("kept_ion_shields", 10).size() == 1,
+                helper.assertTrue(level.getBlockEntity(pos).saveCustomOnly(registries).getList("kept_ion_shields", 10).size() == 2,
                         "the test's block kept " + level.getBlockEntity(pos).saveCustomOnly(registries));
                 helper.assertTrue(!KeepsUnread.keepsAny(level.getBlockEntity(pos)), "a block keeping only shields it can read is never salvaged");
                 player.gameMode.destroyBlock(pos);
                 List<ItemEntity> taken = dropped(level, pos);
-                helper.assertTrue(level.getBlockState(pos).isAir() && count(taken, own) == 0,
+                helper.assertTrue(level.getBlockState(pos).isAir() && count(taken, own) <= 1,
                         "it was not taken apart: " + level.getBlockState(pos) + ", dropped " + names(taken));
-                helper.assertTrue(count(taken, Items.DIAMOND) == 1 && count(taken, Items.EMERALD) == 1,
+                helper.assertTrue(count(taken, Items.DIAMOND) == 1 && count(taken, Items.EMERALD) == 1 && count(taken, own) == 1,
                         "taken apart, it lost what it kept: dropped " + names(taken));
+                // In zero-G they lie at rest where it stood, as a body's digging tool's drops do (n1125d): tossed, they drift out of reach.
+                net.minecraft.world.phys.Vec3 middle = net.minecraft.world.phys.Vec3.atCenterOf(pos);
+                helper.assertTrue(taken.stream().allMatch(item -> item.getDeltaMovement().lengthSqr() < 1.0E-12
+                                && item.getBoundingBox().getCenter().distanceTo(middle) < 0.5),
+                        "what it let go of was tossed: " + taken.stream().map(item -> item.getItem() + " moving " + item.getDeltaMovement()
+                                + " at " + item.position()).toList());
                 taken.forEach(Entity::discard);
 
                 // It keeps a shield no mod can read: broken as any block, its own item carrying that shield whole; the fitted one drops.
@@ -104,6 +112,53 @@ public final class SalvageKeptGameTests {
                 TestPlayers.remove(player);
                 // A Relay's row outlives the test's area (the gametest skill): take it off the list.
                 relays.forEach(id -> level.setData(ModAttachments.RELAYS, com.voidreclaimer.link.Relays.of(level).without(id)));
+            }
+        });
+    }
+
+    /**
+     * A block whose own item carries what it keeps (a vanilla shulker box, salvageable in the GameTest pack only) is never taken apart: its
+     * contents would go into dust with the item. With the Salvage Tool active it breaks as any block, its item carrying them, and gives no dust;
+     * an empty one is taken apart as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFilledShulkerBoxIsNeverSalvagedIntoNothing(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(475_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockState state = Blocks.SHULKER_BOX.defaultBlockState();
+            helper.assertTrue(state.is(ModBlocks.SALVAGEABLE), "the GameTest pack does not tag the shulker box salvageable");
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2.0, pos.getZ() + 0.5);
+            try {
+                player.getInventory().clearContent();
+                TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.SALVAGE_TOOL.get()));
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                dropped(level, pos).forEach(Entity::discard);
+
+                level.setBlock(pos, state, 3);
+                ((net.minecraft.world.Container) level.getBlockEntity(pos)).setItem(4, new ItemStack(Items.DIAMOND, 3));
+                DustData before = player.getData(ModAttachments.DUST);
+                helper.assertTrue(player.gameMode.destroyBlock(pos) && level.getBlockState(pos).isAir(), "the player did not break it");
+                List<ItemEntity> broken = dropped(level, pos);
+                List<ItemStack> box = broken.stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.SHULKER_BOX)).toList();
+                helper.assertTrue(box.size() == 1 && box.get(0).getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
+                                net.minecraft.world.item.component.ItemContainerContents.EMPTY).nonEmptyStream().mapToInt(ItemStack::getCount).sum() == 3,
+                        "salvaged, the box lost what it held: dropped " + names(broken));
+                helper.assertTrue(player.getData(ModAttachments.DUST).equals(before), "a box whose item carries what it holds was taken into dust");
+                broken.forEach(Entity::discard);
+
+                // Empty, its item carries nothing: it is taken apart with no drop, as any salvageable block.
+                level.setBlock(pos, state, 3);
+                // Salvage cancels the break it takes over, so destroyBlock answers false: what counts is that the box is gone.
+                player.gameMode.destroyBlock(pos);
+                helper.assertTrue(level.getBlockState(pos).isAir(), "the player did not take the empty box apart");
+                List<ItemEntity> empty = dropped(level, pos);
+                helper.assertTrue(count(empty, Items.SHULKER_BOX) == 0, "an empty box was not salvaged: dropped " + names(empty));
+                empty.forEach(Entity::discard);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
             }
         });
     }
