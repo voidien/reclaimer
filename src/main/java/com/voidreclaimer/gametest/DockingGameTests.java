@@ -243,6 +243,7 @@ public final class DockingGameTests {
             helper.assertTrue(TestEventListeners.DOCK_EVENTS.getOrDefault(player.getUUID(), List.of())
                     .equals(List.of("dock " + id, "docked " + id, "undock " + id, "undocked " + id)), "the events: " + TestEventListeners.DOCK_EVENTS.get(player.getUUID()));
             back.discard();
+            TestPlayers.remove(player); // not left online for later batches (n1201d-docking-tests-leave-players)
             helper.succeed();
         });
     }
@@ -338,6 +339,7 @@ public final class DockingGameTests {
             if (player.serverLevel().getEntity(mech.getUUID()) instanceof BodyHost back) {
                 back.discard();
             }
+            TestPlayers.remove(player); // not left online for later batches (n1201d-docking-tests-leave-players)
             helper.succeed();
         });
     }
@@ -376,6 +378,7 @@ public final class DockingGameTests {
             far.discard();
             small.discard();
             mech.discard();
+            TestPlayers.remove(player); // not left online for later batches (n1201d-docking-tests-leave-players)
             helper.succeed();
         });
     }
@@ -416,6 +419,7 @@ public final class DockingGameTests {
                 back.discard();
             }
             small.discard();
+            TestPlayers.remove(player); // not left online for later batches (n1201d-docking-tests-leave-players)
             helper.succeed();
         });
     }
