@@ -40,12 +40,23 @@ public final class PaneHeader {
         graphics.fill(x0, y + 10, x1, y + 11, Kit.ANDESITE);
     }
 
+    /** Whether the count fits right of the name with a gap; in a pane too narrow for both, the bar alone says how full it is. */
+    static boolean showsCount(int nameWidth, int countWidth, int width) {
+        return nameWidth + GAP + countWidth <= width;
+    }
+
+    /** The least room between the name and the count. */
+    static final int GAP = 4;
+
     /** Draws the header across x0 to x1 at y: {@code title} in dim capitals, {@code used}/{@code capacity}, and the bar. */
     public static void draw(GuiGraphics graphics, Font font, int x0, int y, int x1, Component title, int used, int capacity) {
         graphics.drawString(font, title.getString().toUpperCase(Locale.ROOT), x0, y, Kit.DIM, false);
         String count = used + "/" + capacity;
         int colour = colour(used, capacity);
-        graphics.drawString(font, count, x1 - font.width(count), y, colour == Kit.CYAN ? Kit.TEXT : colour, false);
+        String name = title.getString().toUpperCase(Locale.ROOT);
+        if (showsCount(font.width(name), font.width(count), x1 - x0)) {
+            graphics.drawString(font, count, x1 - font.width(count), y, colour == Kit.CYAN ? Kit.TEXT : colour, false);
+        }
         graphics.fill(x0, y + 10, x1, y + 12, Kit.OUTLINE);
         graphics.fill(x0, y + 10, x0 + filled(used, capacity, x1 - x0), y + 12, colour);
     }
