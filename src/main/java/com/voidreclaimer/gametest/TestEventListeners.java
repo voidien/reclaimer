@@ -987,7 +987,8 @@ public final class TestEventListeners {
     static void onLinkStarted(com.voidreclaimer.api.event.ShellLinkEvent.Started event) {
         // A hop is a start too, heard here: a listener on Started must hear it.
         LINK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
-                .add(event instanceof com.voidreclaimer.api.event.ShellLinkEvent.Hopped hop ? "hopped from " + hop.getLeft() : "started");
+                .add(event instanceof com.voidreclaimer.api.event.ShellLinkEvent.Hopped hop
+                        ? "hopped from " + hop.getLeft() + (hop.isLost() ? " lost" : "") + (hop.isLeftGone() ? " gone" : "") : "started");
         linkDrone(event, event instanceof com.voidreclaimer.api.event.ShellLinkEvent.Hopped hop
                 ? "hopped " + body(hop.isDrone()) + " from " + body(hop.isLeftDrone()) : "started " + body(event.isDrone()));
         if (event.getPlayer().getTags().contains(THROW_AFTER_LINK)) {

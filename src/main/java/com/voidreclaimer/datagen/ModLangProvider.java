@@ -1376,6 +1376,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.lost_new_shell", "Shell lost, and my main body can't be read, so I go on in a new starter shell beside the wreck. I can't wake until the main body is mended.");
         add("message.void_reclaimer.link.gone_new_shell", "Shell gone for good, and my main body can't be read, so I go on in a new starter shell where I would have woken. I can't wake until the main body is mended.");
         add("hud.void_reclaimer.home_unreadable", "MAIN BODY CAN'T BE READ: NO WAKE UNTIL IT IS MENDED");
+        add("hud.void_reclaimer.home_unreadable.short", "MAIN BODY CAN'T BE READ");
         add("message.void_reclaimer.link.seat_lost", "My Uplink Seat was lost while I was away. The main body stopped charging when it went.");
         add("death.attack.void_reclaimer.black_hole", "%1$s crossed a black hole's edge");
         add("death.attack.void_reclaimer.black_hole.player", "%1$s crossed a black hole's edge while trying to escape %2$s");

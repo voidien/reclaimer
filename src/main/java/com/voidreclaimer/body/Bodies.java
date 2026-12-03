@@ -80,11 +80,23 @@ public final class Bodies {
 
     /** {@link #starter()}, its parts issued under starter body number {@code issue} ({@link IssuedParts#issueStarter}). */
     public static BodyData starter(int issue) {
+        return starter(stack -> IssuedParts.issue(stack, issue));
+    }
+
+    /**
+     * A new starter shell's body, for a body lost while the main body in the link can't be read ({@code link.Links}): {@link
+     * #starter(int)}, each part also marked as the shell's own ({@link IssuedParts#starterShell}), so a lost one's wreck leaves them out.
+     */
+    public static BodyData starterShell(int issue) {
+        return starter(stack -> IssuedParts.starterShell(IssuedParts.issue(stack, issue)));
+    }
+
+    private static BodyData starter(java.util.function.UnaryOperator<ItemStack> mark) {
         Map<String, ItemStack> sections = BodyMigration.basicSections(BuiltinBodies.DRONE);
-        sections.replaceAll((socket, stack) -> IssuedParts.issue(stack, issue));
+        sections.replaceAll((socket, stack) -> mark.apply(stack));
         return new BodyData("hull", sections, Map.of(
-                new BodyData.Mount("hull", ModuleKind.CORE, 0), IssuedParts.issue(new ItemStack(ModItems.CORE_MK1.get()), issue),
-                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), issue)),
+                new BodyData.Mount("hull", ModuleKind.CORE, 0), mark.apply(new ItemStack(ModItems.CORE_MK1.get())),
+                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), mark.apply(new ItemStack(ModItems.THRUSTER_MK1.get()))),
                 0, Cosmetics.DEFAULT, List.of());
     }
 

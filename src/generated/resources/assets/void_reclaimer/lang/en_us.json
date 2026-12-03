@@ -876,6 +876,7 @@
   "hud.void_reclaimer.helper.wants": "for %s",
   "hud.void_reclaimer.helper.wants_dust": "for %s dust",
   "hud.void_reclaimer.home_unreadable": "MAIN BODY CAN'T BE READ: NO WAKE UNTIL IT IS MENDED",
+  "hud.void_reclaimer.home_unreadable.short": "MAIN BODY CAN'T BE READ",
   "hud.void_reclaimer.hover": "HOVER",
   "hud.void_reclaimer.link.losing": "SIGNAL LOST: RETURNING IN %s",
   "hud.void_reclaimer.link.weak": "SIGNAL WEAK: %s%%",

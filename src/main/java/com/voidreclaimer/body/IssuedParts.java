@@ -50,6 +50,22 @@ public final class IssuedParts {
         return issue != null && issue == DRONE_BODY;
     }
 
+    /** {@code stack} marked as a part of a new starter shell ({@link ModDataComponents#STARTER_SHELL}). */
+    public static ItemStack starterShell(ItemStack stack) {
+        if (!stack.isEmpty()) {
+            stack.set(ModDataComponents.STARTER_SHELL.get(), net.minecraft.util.Unit.INSTANCE);
+        }
+        return stack;
+    }
+
+    /**
+     * Whether {@code stack} is one of the parts a new starter shell was made with: a lost one's wreck leaves them out ({@link
+     * ModDataComponents#STARTER_SHELL}).
+     */
+    public static boolean ofStarterShell(ItemStack stack) {
+        return stack.has(ModDataComponents.STARTER_SHELL.get());
+    }
+
     /** The starter body number {@code player} is on now: 0 for the first. */
     public static int current(Player player) {
         return player.getData(ModAttachments.STARTER_ISSUE);

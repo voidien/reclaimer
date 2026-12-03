@@ -33,6 +33,7 @@ import com.voidreclaimer.replicator.ReplicatorLogic;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
@@ -159,10 +160,16 @@ public final class Links {
 
     /**
      * A link or a wake to make at the end of the tick. No shell means a wake, and {@code end} says why; {@code gone} for a shell lost for
-     * good, which leaves no wreck. {@code hop} goes to the shell from the one the player is in ({@link #hop}).
+     * good, which leaves no wreck. {@code hop} goes to the shell from the one the player is in ({@link #hop}). A loss names the body it
+     * is for ({@code lostShell} at link number {@code lostEpoch}): one that finds the player in another body by then does nothing.
      */
     private record Move(UUID player, @Nullable ResourceKey<Level> shellLevel, @Nullable UUID shell, @Nullable UUID seat, ShellLinkEvent.Reason end, boolean gone, boolean hop,
-                        Consumer<Result> then) {}
+                        @Nullable UUID lostShell, long lostEpoch, Consumer<Result> then) {
+        Move(UUID player, @Nullable ResourceKey<Level> shellLevel, @Nullable UUID shell, @Nullable UUID seat, ShellLinkEvent.Reason end, boolean gone, boolean hop,
+             Consumer<Result> then) {
+            this(player, shellLevel, shell, seat, end, gone, hop, null, 0L, then);
+        }
+    }
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Queue<Move> MOVES = new ArrayDeque<>();
@@ -270,8 +277,11 @@ public final class Links {
             event.setCanceled(true);
             player.setHealth(1f);
             boolean gone = event.getSource().is(ModTags.LEAVES_NO_WRECK);
-            UUID shell = state(player).link().map(LinkState.Link::shell).orElse(player.getUUID());
-            MOVES.add(new Move(player.getUUID(), null, null, null, ShellLinkEvent.Reason.BODY_LOST, gone, false, result -> {
+            LinkState.Link flown = state(player).link().orElseThrow();
+            UUID shell = flown.shell();
+            // For the body hit now: a second loss queued this tick (two lethal hits, or a black hole's damage, which passes the cooldown)
+            // finds the player gone on in a new starter shell, and must not lose that one too.
+            MOVES.add(new Move(player.getUUID(), null, null, null, ShellLinkEvent.Reason.BODY_LOST, gone, false, shell, flown.epoch(), result -> {
                 if (result == Result.WOKEN) {
                     LOST_LOGGED.forget(player.getUUID());
                     player.displayClientMessage(Component.translatable(gone ? "message.void_reclaimer.link.gone" : "message.void_reclaimer.link.lost"), false);
@@ -612,7 +622,7 @@ public final class Links {
             return Result.PLAYER_GONE;
         }
         if (move.shell() == null) {
-            return wake(player, move.end(), move.gone());
+            return wake(player, move.end(), move.gone(), move.lostShell(), move.lostEpoch());
         }
         ServerLevel level = server.getLevel(move.shellLevel());
         Entity body = level == null ? null : level.getEntity(move.shell());
@@ -965,7 +975,7 @@ public final class Links {
 
     /** Brings {@code player} back to the main body, and puts the shell back in the world where they were. */
     public static Result wake(ServerPlayer player) {
-        return wake(player, ShellLinkEvent.Reason.LEFT, false);
+        return wake(player, ShellLinkEvent.Reason.LEFT, false, null, 0L);
     }
 
     /**
@@ -975,10 +985,13 @@ public final class Links {
      * <p>A body lost while the main body in the link can't be read goes the same way, but the mind does not go home: it goes on, still
      * linked, in a new starter shell ({@link Result#NEW_SHELL}; the owner's answer on row n1121b-lost-unreadable-home, 2026-12-03). Beside
      * the wreck, where the body was lost; one gone for good leaves no wreck, and what took it would take the new shell too, so that one
-     * starts where a wake would have gone. Before this the death was cancelled and the wake refused, so the body stood at 1 health and
-     * every hit did it again. The main body's tag stays in the link as it was, for a wake once it is mended.
+     * starts where a wake would have gone, the first such place outside every black hole's reach ({@link #clearOfBlackHoles}), and a
+     * second new shell within a second of the last starts at the spawn: neither can be taken again and again. Before this the death was
+     * cancelled and the wake refused, so the body stood at 1 health and every hit did it again. The main body's tag stays in the link as
+     * it was, for a wake once it is mended. A loss for a body the player is no longer in ({@code lostShell} at {@code lostEpoch}, from
+     * {@link #onDeath}) does nothing.
      */
-    private static Result wake(ServerPlayer player, ShellLinkEvent.Reason why, boolean gone) {
+    private static Result wake(ServerPlayer player, ShellLinkEvent.Reason why, boolean gone, @Nullable UUID lostShell, long lostEpoch) {
         boolean lost = why == ShellLinkEvent.Reason.BODY_LOST || gone;
         LinkState state = state(player);
         if (!present(player)) {
@@ -989,15 +1002,21 @@ public final class Links {
             return Result.NOT_LINKED;
         }
         LinkState.Link asked = found.get();
+        if (lostShell != null && (!asked.shell().equals(lostShell) || asked.epoch() != lostEpoch)) {
+            // Lost already: the player went on in another body (a new starter shell), or home, by an earlier move this tick.
+            return Result.NOT_LINKED;
+        }
         Optional<BodySnapshot> home = BodySnapshot.load(asked.home(), player.registryAccess());
         boolean starter = lost && home.isEmpty();
         if (home.isEmpty() && !starter) {
             return Result.HOME_UNREADABLE;
         }
-        LinkState.Place point = starter && !gone ? inWorld(player.serverLevel(), place(player)) : wakePoint(player, asked);
-        if (point == null && starter) {
-            point = inWorld(player.serverLevel(), place(player));
-        }
+        Long lastStarter = STARTERS_MADE.get(player.getUUID());
+        boolean again = starter && lastStarter != null && player.server.getTickCount() - lastStarter < STARTER_AGAIN_TICKS;
+        LinkState.Place point = !starter ? wakePoint(player, asked)
+                : again ? reachableSpawn(player)
+                : gone ? clearOfBlackHoles(player, asked)
+                : inWorld(player.serverLevel(), place(player));
         if (point == null) {
             return Result.CANNOT_REACH;
         }
@@ -1017,7 +1036,8 @@ public final class Links {
             }
         }
         ServerLevel target = player.server.getLevel(point.dimension());
-        LinkState.Place at = place(player);
+        // A starter shell beside the wreck and the wreck stand together, both raised to the world's bottom if the body fell out of it.
+        LinkState.Place at = starter ? inWorld(player.serverLevel(), place(player)) : place(player);
         ServerLevel shellLevel = player.serverLevel();
         BodySnapshot taken = BodySnapshot.take(player);
         // A lost shell keeps what it paid into the Replicator queue. They go in its snapshot, so they are in the outbox before the job
@@ -1070,7 +1090,8 @@ public final class Links {
         shell.ifPresent(host -> {
             Outboxes.settled(host.getUUID());
             if (lost) {
-                // A drone body's own parts are only its look: its wreck leaves them out, and keeps all it held.
+                // A drone body's own parts are only its look: its wreck leaves them out, and keeps all it held. A new starter shell's
+                // own parts go too, whatever the body: Wrecks.make leaves out what is built of IssuedParts.ofStarterShell.
                 java.util.function.Predicate<net.minecraft.world.item.ItemStack> leaveOut = droneTag.isPresent() ? DroneBodies::own : null;
                 Wrecks.make(host, leaveOut);
             }
@@ -1100,8 +1121,9 @@ public final class Links {
                     .withKnown(new LinkState.KnownShell(fresh, FIRST_EPOCH, place(player), false, false)));
             settle(player);
             saveNow(player.server);
+            STARTERS_MADE.put(player.getUUID(), (long) player.server.getTickCount());
             HomeReadout.refresh(player);
-            tell(new ShellLinkEvent.Hopped(player, fresh, false, link.shell(), link.flyingADrone()));
+            tell(new ShellLinkEvent.Hopped(player, fresh, false, link.shell(), link.flyingADrone(), true, gone));
             return Result.NEW_SHELL;
         }
         player.setData(ModAttachments.LINK, after);
@@ -1129,8 +1151,7 @@ public final class Links {
                 return core;
             }
         }
-        LinkState.Place spawn = new LinkState.Place(ModDimensions.DEEP_SPACE, SpawnHandler.spawnPosition(), 0f, 0f);
-        return reachable(player, spawn) ? spawn : null;
+        return reachableSpawn(player);
     }
 
     /** The main body after its time in a seat. It is not in the world to tick, so this is worked out from the time it took. */
@@ -1143,6 +1164,48 @@ public final class Links {
         return home.withEnergy(SeatCharge.after(home.energy(), ticks, perSecond));
     }
 
+    /**
+     * When each player last went on in a new starter shell, in server ticks: a second within {@link #STARTER_AGAIN_TICKS} starts at the
+     * spawn, so what took the last one (a hazard where it stood) cannot take a new one every tick.
+     */
+    private static final com.voidreclaimer.network.PlayerCache<Long> STARTERS_MADE = com.voidreclaimer.network.PlayerCache.create("new starter shell");
+    /** About a second. */
+    static final int STARTER_AGAIN_TICKS = 20;
+
+    /** The spawn, where a wake ends when nothing else can be reached, or null when even that can't be. */
+    @Nullable
+    private static LinkState.Place reachableSpawn(ServerPlayer player) {
+        LinkState.Place spawn = new LinkState.Place(ModDimensions.DEEP_SPACE, SpawnHandler.spawnPosition(), 0f, 0f);
+        return reachable(player, spawn) ? spawn : null;
+    }
+
+    /**
+     * Where a new starter shell starts for a body gone for good: the first place a wake would go (the link's start, a listed Backup Core,
+     * the spawn) that lies outside every black hole's reach, or null. What took the body may stand at the start (a seat aboard a ship a
+     * black hole took), and would take the new shell there at once, and the next, with no end.
+     */
+    @Nullable
+    private static LinkState.Place clearOfBlackHoles(ServerPlayer player, LinkState.Link link) {
+        List<LinkState.Place> places = new ArrayList<>();
+        places.add(link.from());
+        places.addAll(BackupCores.wakePlaces(player));
+        places.add(new LinkState.Place(ModDimensions.DEEP_SPACE, SpawnHandler.spawnPosition(), 0f, 0f));
+        for (LinkState.Place place : places) {
+            if (reachable(player, place) && clearOfBlackHoles(player.server, place)) {
+                return place;
+            }
+        }
+        return null;
+    }
+
+    /** Whether {@code place} lies outside the reach of the black hole nearest it, or there is none. */
+    static boolean clearOfBlackHoles(MinecraftServer server, LinkState.Place place) {
+        ServerLevel level = server.getLevel(place.dimension());
+        Vec3 at = place.position();
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = level == null ? null : com.voidreclaimer.blackhole.BlackHolePull.nearest(level, at.x, at.z);
+        return hole == null || hole.centre().distanceTo(at) > hole.reach();
+    }
+
     /** The chat lines for a body lost, or gone for good, while the main body in the link can't be read ({@link Result#NEW_SHELL}). */
     static final String LOST_NEW_SHELL = "message.void_reclaimer.link.lost_new_shell";
     static final String GONE_NEW_SHELL = "message.void_reclaimer.link.gone_new_shell";
@@ -1150,10 +1213,11 @@ public final class Links {
     /**
      * A new starter shell, for a mind whose body was lost while its main body can't be read: the starter Drone, full health and charge, an
      * empty hold, no tether. Its parts are issued under the starter issue the player is on now, not a new one: the main body still waiting
-     * in the link is of this issue, and its parts must go on fitting it once it is mended ({@code body.IssuedParts}).
+     * in the link is of this issue, and its parts must go on fitting it once it is mended ({@code body.IssuedParts}). Each is marked the
+     * shell's own ({@link Bodies#starterShell}): when it is lost, they go with it (the owner, 2026-12-03).
      */
     private static BodySnapshot starterShell(ServerPlayer player) {
-        com.voidreclaimer.body.BodyData body = Bodies.starter(com.voidreclaimer.body.IssuedParts.current(player));
+        com.voidreclaimer.body.BodyData body = Bodies.starterShell(com.voidreclaimer.body.IssuedParts.current(player));
         float capacity = Bodies.preview(body, player.registryAccess()).stats().energyCapacity();
         return new BodySnapshot(body, new EnergyData(capacity, capacity, false), TetherData.NONE, new net.minecraft.nbt.ListTag(), 0, Float.MAX_VALUE,
                 new net.minecraft.nbt.ListTag());

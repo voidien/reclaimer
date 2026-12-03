@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 
 /**
  * The stack at the top centre (docs/design/ui.md, "HUD slots"), top first: the alert that the main body in the link can't be read
- * ({@link HomeUnreadableLine}), the Dust Sensor's lines, the ore the Ore Prospector follows,
+ * ({@link HomeUnreadableLine}, one row, in the ore line's place), the Dust Sensor's lines, the ore the Ore Prospector follows,
  * then the weather. It starts under any boss bars, each piece sits under the one before whatever shows, and it moves right of the dust
  * meter at the top left, and left of the signal bars and the map at the top right, where its widest line would reach them
  * ({@link HudSlots#topCentreBand}); a text line wider than its band wraps onto up to three rows, and past that is cut. It notes
@@ -69,12 +69,16 @@ public final class TopCentreLayer {
         int most = HudSlots.topCentreBand(graphics.guiWidth(), graphics.guiWidth(), meterRight, cornerLeft).room();
         List<HudPiece> pieces = PIECES.get(camera, most, () -> {
             List<HudPiece> out = new ArrayList<>(6);
-            // Alerts first: a main body in the link that can't be read.
+            // Alerts first: a main body in the link that can't be read. It takes the ore line's place: the stack at its tallest has no
+            // room for another row on a small screen (HudSlotsTest).
+            boolean alert = HomeUnreadableLine.shown(mc);
             HomeUnreadableLine.piece(mc, most, out);
             if (camera instanceof Player player) {
                 DustSensorLayer.pieces(mc, player, out);
             }
-            OreProspectorLayer.piece(mc, most, out);
+            if (!alert) {
+                OreProspectorLayer.piece(mc, most, out);
+            }
             WeatherLayer.piece(mc, most, out);
             return out;
         });

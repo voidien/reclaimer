@@ -78,20 +78,51 @@ public abstract class ShellLinkEvent extends Event {
      *
      * <p>Also fired, since 2026-12-03, when the body flown is lost while the main body in the link can't be read: the player goes on in
      * a new starter shell ({@link #getShell()}, a new id), and the body left ({@link #getLeft()}) is a wreck, or gone for good, as for an
-     * {@link Ended} with {@link Reason#BODY_LOST}; no Ended is fired, as the player is still linked.
+     * {@link Ended} with {@link Reason#BODY_LOST}; no Ended is fired, as the player is still linked. {@link #isLost()} says it is this
+     * move, and {@link #isLeftGone()} whether the body left is gone for good. No {@link Pre} is fired for it: a loss can't be refused.
      */
     public static class Hopped extends Started {
         private final UUID left;
         private final boolean leftDrone;
+        private final boolean lost;
+        private final boolean leftGone;
 
         public Hopped(ServerPlayer player, UUID shell, UUID left) {
             this(player, shell, false, left, false);
         }
 
         public Hopped(ServerPlayer player, UUID shell, boolean drone, UUID left, boolean leftDrone) {
+            this(player, shell, drone, left, leftDrone, false, false);
+        }
+
+        /**
+         * With {@code lost}: the body left was lost while the main body in the link can't be read, and the new shell is a new starter
+         * shell; {@code leftGone}: that body is gone for good, not a wreck. Since 2026-12-03.
+         */
+        public Hopped(ServerPlayer player, UUID shell, boolean drone, UUID left, boolean leftDrone, boolean lost, boolean leftGone) {
             super(player, shell, drone);
             this.left = left;
             this.leftDrone = leftDrone;
+            this.lost = lost;
+            this.leftGone = leftGone;
+        }
+
+        /**
+         * Whether the body left was lost, not hopped from: the main body in the link can't be read, so the player went on in a new starter
+         * shell, and the body left is a wreck or gone for good ({@link #isLeftGone()}). False for a hop, and for an event made with a
+         * constructor without it (since 2026-12-03).
+         */
+        public boolean isLost() {
+            return lost;
+        }
+
+        /**
+         * Whether the body left is gone for good, with no wreck and nothing it carried left ({@link #isLost()} by what is in
+         * {@code #void_reclaimer:leaves_no_wreck}, a black hole's edge), as {@link Ended#isGone()} says for an end. False for a hop, and for
+         * an event made with a constructor without it (since 2026-12-03).
+         */
+        public boolean isLeftGone() {
+            return leftGone;
         }
 
         /** The shell or drone the player left, the same id as ever. */

@@ -42,15 +42,26 @@ public final class Wrecks {
      * {@link #make(BodyHost, boolean)} leaving out what {@code leaveOut} names: a flown drone body's wreck leaves out only the body's own
      * parts ({@code DroneBodies.own}), so a main body's issued part it held is kept, as leaving it would have taken that part home. With
      * none ({@code null}), a shell's wreck, everything is kept.
+     *
+     * <p>A new starter shell's own parts ({@link IssuedParts#ofStarterShell}), those it is built from, are left out of any lost body's
+     * wreck, whatever {@code leaveOut} says; what it carries is kept (the owner's answer of 2026-12-03, row n1121b-lost-unreadable-home).
      */
     static void make(BodyHost shell, @javax.annotation.Nullable Predicate<ItemStack> leaveOut) {
+        make(shell, leaveOut, true);
+    }
+
+    /**
+     * {@link #make(BodyHost, Predicate)}, for a body {@code lost}, or scrapped: a scrapped new starter shell keeps its own parts, without
+     * their mark, so they are a spare set of the main body's issue as any issued part is.
+     */
+    private static void make(BodyHost shell, @javax.annotation.Nullable Predicate<ItemStack> leaveOut, boolean lost) {
         HolderLookup.Provider registries = shell.registryAccess();
         ListTag contents = leaveOut == null ? shell.items() : IssuedParts.without(shell.items(), leaveOut, registries);
         BodyData body = shell.getData(ModAttachments.BODY);
         // A body docked in the frame (and one docked in it) is in the wreck too.
         for (BodyData each : body.bodies()) {
-            each.sections().values().forEach(stack -> add(contents, stack, leaveOut, registries));
-            each.modules().values().forEach(stack -> add(contents, stack, leaveOut, registries));
+            each.sections().values().forEach(stack -> addBuilt(contents, stack, leaveOut, lost, registries));
+            each.modules().values().forEach(stack -> addBuilt(contents, stack, leaveOut, lost, registries));
             each.pending().forEach(stack -> add(contents, stack, leaveOut, registries));
             // Parts and items from a mod that has gone go in as saved, and salvage leaves them until the mod comes back. The wreck's
             // body is only its look, so it lets them go: kept in both, they would be two once the mod is back. A docked body is the same.
@@ -87,7 +98,7 @@ public final class Wrecks {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.not_yours"), true);
             return;
         }
-        make(shell);
+        make(shell, null, false);
         // The list is saved now and the shell's chunk is not: a crash would bring the chunk's shell back whole under a list that
         // says wreck. So the wreck is a new generation with its copy in the outbox, as after a salvage: the chunk's shell is then an old copy,
         // and goes when the wreck is rebuilt (BodyHost.restore) or at its own next check (Links.replaced).
@@ -103,6 +114,18 @@ public final class Wrecks {
             if (!item.isEmpty()) {
                 contents.add(item.copy());
             }
+        }
+    }
+
+    /** A part the body is built from: one of a new starter shell's own is left out of a lost body's wreck, and loses its mark in a scrap. */
+    private static void addBuilt(ListTag contents, ItemStack stack, @javax.annotation.Nullable Predicate<ItemStack> leaveOut, boolean lost,
+                                 HolderLookup.Provider registries) {
+        if (!IssuedParts.ofStarterShell(stack)) {
+            add(contents, stack, leaveOut, registries);
+        } else if (!lost) {
+            ItemStack kept = stack.copy();
+            kept.remove(com.voidreclaimer.registry.ModDataComponents.STARTER_SHELL.get());
+            add(contents, kept, leaveOut, registries);
         }
     }
 
