@@ -613,6 +613,9 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (n1203b-da-terminal-key-names) **The new keys' names in Controls: "Open Terminal (last tab)", "Open Body Tab", "Open Codex Tab".** I decided this alone (wording). Why: they sit beside "Open Inventory" and "Open Replicator".
 - (n1202k-da-thin-pane-look) **A pane on a kit 3 panel is the same dark ground again at the screen opacity, in a 1 px andesite edge, with no colour of its own.** I decided this alone (screen look, the decide-and-log trial). Why: two layers of the same see-through ground make a darker well where text sits, which keeps every text colour readable over a sun at the default opacity, with no new colour in the palette.
 - (n1203c-da-body-tab-titles) **The Body tab's details titles ("STATS", the chosen socket's name) as pane headers, dim capitals over a rule, in place of cyan labels; a socket name too long for the details cut with "..."; the assembly view on the thin panel with panes.** Decided alone (screen layout, the trial to 12-04), on the Running page as row `n1203c-da-body-tab-titles`: Keep, or Undo it.
+- (n1203e-da-crash-report-commit) Decided alone (a debug aid): a crash report's system details carry "Void Reclaimer build: VERSION (commit HASH)", built from an idea answered Later under the standing yes for read-only debug aids. Why: a crash report sent alone then names its build; it reads only the jar's manifest, already read at startup.
+- (n1203e-da-link-status-facing) Decided alone (a debug aid): `link status` gains the facing line, built from an idea answered Later under the standing yes for read-only debug aids, since the next redo step waits on its calls. Why: it is read-only and touches no save; the ride's GameTest now checks the facing it names.
+- (n1203e-da-lookups-thread) Decided alone (a debug aid): `debug lookups` marks each caller "(main)" or "(other thread)", built from an idea answered Later under the standing yes for read-only debug aids. Why: read-only, touches no save; the same caller from two threads shows as two lines, so a worker's lookup is never folded into the tick's count.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -14037,6 +14040,35 @@ From row(s): n1202k-ui-art-kit (a new thin "kit 3": a 1 px andesite rim, brass c
 - **What changed:** nothing in the code; a client look after `ui-inventory-panes` landed. Its own look had a body with no locked slot.
 - **Client look:** in the test client at GUI scale 3, a survival player with `/void_reclaimer body preset @s drone` (`/vrphoto screen body_inventory`): "PACK 2/27" over the slots, the third main row veiled as locked and in neither number, so the header counts what really fits. (A complete Mech opens all 36, and a creative player has nothing locked.) The test player was put back as it was (`body preset @s mech full`, creative).
 - **Placeholder art:** none.
+
+## Debug: a crash report names the build's commit (2026-12-03, crash-report-commit)
+- From row(s): n1201c-debug-commit (answered Later; built under the standing yes for read-only debug aids when a stretch runs out of approved work, owner 2026-11-16: the UI redo's next step, the Control Panel, waits on its calls `n1203d-cp-*`)
+- Closes: n1201c-debug-commit
+- **Why:** the shown version stays 0.1.0 for a long time, and only the startup log line named the commit (`BuildStamp`, 2026-12-01), so a crash report sent on its own did not say which build crashed.
+- **What changed:** `VoidReclaimer`'s constructor registers one line with FML's `CrashReportCallables`, which the crash report's system details read: `Void Reclaimer build: 0.1.0 (commit 0e214ce62)` (`BuildStamp.CRASH_LABEL`, `BuildStamp.crashLine`); a dev run says `(commit dev)`. `docs/toolchain.md`'s build stamp paragraph says so. The idea's "a debug readout too" is the startup log line, already there; no new command.
+- **Tests:** `BuildStampTest.theCrashReportsLineNamesVersionAndCommit`; `DebugReadoutGameTests.aCrashReportNamesTheBuild` finds exactly one crash callable under the label, active, saying the mod's version and "dev".
+- **Seen to fail:** 2 of 2 faults caught, each failure read (`tools/fault.py`): the line's commit always "dev" (the unit test), and the registration taken out (the GameTest: "a crash report has 0 lines labelled Void Reclaimer build").
+- Not seen in a client: a crash report's text, read through the GameTest.
+
+## Debug: `link status` names the facing kept on the vessel (2026-12-03, link-status-facing)
+- From row(s): n1128o-link-status-facing (answered Later; built under the standing yes for read-only debug aids when a stretch runs out of approved work, owner 2026-11-16: the UI redo's next step, the Control Panel, waits on its calls `n1203d-cp-*`)
+- Closes: n1128o-link-status-facing
+- **Why:** a main body left through its own Uplink on a vessel keeps its facing in the vessel's frame since 2026-11-28 (aboard-facing), so it turns with the ship; until now only the player file held that facing, and checking the ride by hand meant reading it there.
+- **What changed:**
+  - `debug/UplinkRideReadout.lines(player)` (was `line`) gives, for a body left on a vessel, a second line after "Rides vessel": "Facing kept on the vessel: X Y Z in its own frame (yaw A, pitch B in it), on the vessel as it lies now yaw C, pitch D in the world." The yaw and pitch are the game's, read with `AboardFacing.world`; a vessel not loaded says the body keeps the facing it was last carried with, and a link with no facing (left before 2026-11-28, or one that couldn't be read) says the body keeps its facing in the world. Values a hair from zero read 0.0, not -0.0.
+  - `link status` in `ModCommands` sends every line; its row in `docs/debug-commands.md` names the new one.
+- **Tests:** `UplinkRideReadoutTest`, two new tests (five in all): a facing along the vessel's +z on a vessel turned a quarter about y reads yaw -90 in the world, a half-down look reads pitch 45, a vessel not loaded and a link with no facing each say so. `UplinkModuleGameTests.aBodyLeftOnAParkedShipRidesItWhenItMoves` now also reads the facing line after the deck's quarter turn and checks its world yaw against the link's.
+- **Seen to fail:** 4 of 4 faults caught, each failure read (`tools/fault.py`): the world yaw read on an unturned vessel (the turned-vessel test), the near-zero angles left as they are ("-0.0"), the not-loaded wording changed, and the vessel's orientation dropped from the command's line (the ride's GameTest: "the vessel isn't loaded" where it looks along yaw 30).
+- Not seen in a client: a server command's text, read through the GameTest.
+
+## Debug: `debug lookups` says which thread asked (2026-12-03, lookups-thread)
+- From row(s): n1201d-lookups-thread (answered Later; built under the standing yes for read-only debug aids when a stretch runs out of approved work, owner 2026-11-16: the UI redo's next step, the Control Panel, waits on its calls `n1203d-cp-*`)
+- Closes: n1201d-lookups-thread
+- **Why:** a lookup of a Sable plot chunk made off the server's main thread (a CC computer's, a mod's worker, the client's) is the kind most likely to race a plot's change, and the trap's list named only the method.
+- **What changed:** `debug/LookupTrap.asked(caller, main)` marks each caller with the thread that asked, read on that thread: " (main)" for the server's main thread, " (other thread)" for any other. A lookup through the chunk's future that another thread asked is marked when it asks, not when the main thread answers. The same caller asking from both threads is two lines. Its row in `docs/debug-commands.md` says so.
+- **Tests:** `LookupTrapTest.aCallerIsMarkedWithTheThreadThatAsked` (the two marks, and after "the game alone"); `LookupTrapGameTests.aLookupThroughTheChunksFutureIsCaughtFromEitherThread` now checks the main thread's lookup is marked (main) and the other thread's (other thread), once.
+- **Seen to fail:** 3 of 3 faults caught, each failure read (`tools/fault.py`): every caller marked (main) (the unit test), the future's other-thread asker marked as the main thread (the GameTest: "the other thread's lookup was not marked (other thread)"), and a direct lookup left unmarked (the GameTest: "the main thread's lookup was not marked (main)").
+- Not seen in a client: a server command's text, read through the GameTest.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

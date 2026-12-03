@@ -418,4 +418,20 @@ public final class DebugReadoutGameTests {
         com.voidreclaimer.space.hold.Holds.release(entity);
         return line;
     }
+
+    /**
+     * A crash report names the build (n1201c-debug-commit): the mod adds one line to FML's crash report callables, read by the crash
+     * report's system details; a GameTest run, from the classes folders, says "dev" as its commit.
+     */
+    @GameTest(template = "empty")
+    public static void aCrashReportNamesTheBuild(GameTestHelper helper) {
+        List<net.neoforged.fml.ISystemReportExtender> lines = net.neoforged.fml.CrashReportCallables.allCrashCallables().stream()
+                .filter(one -> com.voidreclaimer.BuildStamp.CRASH_LABEL.equals(one.getLabel())).toList();
+        helper.assertTrue(lines.size() == 1, "a crash report has " + lines.size() + " lines labelled " + com.voidreclaimer.BuildStamp.CRASH_LABEL);
+        String version = net.neoforged.fml.ModList.get().getModContainerById(VoidReclaimer.MOD_ID).orElseThrow().getModInfo().getVersion().toString();
+        String said = lines.get(0).get();
+        helper.assertTrue(lines.get(0).isActive() && said.equals(com.voidreclaimer.BuildStamp.crashLine(version, com.voidreclaimer.BuildStamp.DEV)),
+                "a crash report's build line says \"" + said + "\", not version " + version + " and commit " + com.voidreclaimer.BuildStamp.DEV);
+        helper.succeed();
+    }
 }

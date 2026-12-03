@@ -27,6 +27,17 @@ public final class BuildStamp {
         return value == null || value.isBlank() ? DEV : value.trim();
     }
 
+    /** The label of the line this mod adds to a crash report's system details (registered in {@link VoidReclaimer}). */
+    public static final String CRASH_LABEL = "Void Reclaimer build";
+
+    /**
+     * The crash report's line under {@link #CRASH_LABEL}, for example "0.1.0 (commit 0e214ce62)", so a bug report names its build without
+     * anyone reading the log (the owner's idea n1201c-debug-commit).
+     */
+    public static String crashLine(String version, String commit) {
+        return version + " (commit " + commit + ")";
+    }
+
     /** The startup log line, for example "Void Reclaimer 0.1.0 (commit 0e214ce62)". */
     public static String startupLine(String version, String commit) {
         return "Void Reclaimer " + version + " (commit " + commit + ")";

@@ -30,7 +30,10 @@ public final class VoidReclaimer {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public VoidReclaimer(IEventBus modBus, ModContainer container) {
-        LOGGER.info(BuildStamp.startupLine(container.getModInfo().getVersion().toString(), buildCommit(container)));
+        String version = container.getModInfo().getVersion().toString();
+        String commit = buildCommit(container);
+        LOGGER.info(BuildStamp.startupLine(version, commit));
+        net.neoforged.fml.CrashReportCallables.registerCrashCallable(BuildStamp.CRASH_LABEL, () -> BuildStamp.crashLine(version, commit));
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         ModRegistries.register(modBus);
         ModAttachments.ATTACHMENT_TYPES.register(modBus);
