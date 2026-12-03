@@ -72,6 +72,10 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(long_lines|test_long_lines)'; then
     run long-lines python3 tools/test_long_lines.py
 fi
+# The lookup reads the list's task index as tags, so a renamed command in the list can leave an index row naming nothing.
+if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
+    run debug-lookup python3 tools/test_debug_lookup.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
