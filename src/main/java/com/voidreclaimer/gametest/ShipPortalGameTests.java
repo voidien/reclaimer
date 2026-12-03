@@ -122,6 +122,7 @@ public final class ShipPortalGameTests {
                     helper.assertTrue(diamonds == 7, "the chest's 7 diamonds came through as " + diamonds + ": " + report);
                     helper.assertTrue(cameOutMoving[0], "the ship came out without its speed: " + report);
                     helper.assertTrue(pilotAboard, "the pilot did not come along seated: " + report);
+                    takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                     helper.succeed();
                 });
             });
@@ -186,6 +187,7 @@ public final class ShipPortalGameTests {
                     // Whether it arrived whole or as loose blocks is the other tests' business; this one is whether the place was written down.
                     helper.assertTrue(left == null, "the vessel did not leave deep space");
                     helper.assertTrue(written.contains(place[0]), "the crossing did not write the core's place " + place[0] + " down for its absent owner: " + written);
+                    takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                     helper.succeed();
                 });
             });
@@ -257,6 +259,7 @@ public final class ShipPortalGameTests {
                     helper.assertTrue(onEarth, "the pilot stayed behind: " + report);
                     helper.assertTrue(stones == 3 && helms == 1 && diamonds == 7, "the hull did not come through whole: " + report);
                     helper.assertTrue(withTheHull, "the pilot is not at the loose Helm: " + report);
+                    takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                     helper.succeed();
                 });
             });
@@ -347,6 +350,7 @@ public final class ShipPortalGameTests {
                     command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
                     helper.assertTrue(lit && crew, "no pane, or the body ahead of the bow is no crew: " + facts);
                     helper.assertTrue(!sent, "the pane sent a crew member out ahead of its ship's bow on alone, the hull two blocks off: " + facts);
+                    takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                     helper.succeed();
                 });
             });
@@ -416,6 +420,7 @@ public final class ShipPortalGameTests {
         helper.assertTrue(whyAfield.stream().anyMatch(line -> line.endsWith(": not crew"))
                 && whyAfield.stream().noneMatch(line -> line.contains("to it: yes")), "debug portal why calls the far one crew: " + whyAfield);
         helper.assertTrue(whyFree.stream().anyMatch(line -> line.contains("aboard no ship")), "debug portal why for a free body: " + whyFree);
+        takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
         helper.succeed();
     }
 
@@ -452,12 +457,12 @@ public final class ShipPortalGameTests {
                 // test player nobody moves, falls behind the wall it is held on.
                 var start = body.logicalPose().position();
                 RigidBodyHandle.of(body).teleport(new Vector3d(start.x(), start.y(), start.z() + 2.5), new org.joml.Quaterniond(body.logicalPose().orientation()));
-                helper.runAfterDelay(3, () -> heldOnTheWall(helper, server, space, earth, ship, name, body));
+                helper.runAfterDelay(3, () -> heldOnTheWall(helper, server, space, earth, origin, ship, name, body));
             });
         });
     }
 
-    private static void heldOnTheWall(GameTestHelper helper, MinecraftServer server, ServerLevel space, ServerLevel earth, BlockPos built, String name,
+    private static void heldOnTheWall(GameTestHelper helper, MinecraftServer server, ServerLevel space, ServerLevel earth, BlockPos origin, BlockPos built, String name,
             ServerSubLevel body) {
         int x = built.getX(), y = built.getY();
         double z = built.getZ() + 2.5;
@@ -494,6 +499,7 @@ public final class ShipPortalGameTests {
             helper.assertTrue(spot.x > x + 1.25, "the clear spot is not lifted off the wall's face: " + report);
             helper.assertTrue(onEarth, "the body held on the wall stayed behind: " + report);
             helper.assertTrue(clear, "the body held on the wall landed with its box in the loose hull: " + report);
+            takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
             helper.succeed();
         });
     }
@@ -564,6 +570,7 @@ public final class ShipPortalGameTests {
                         helper.assertTrue(spot.y <= y - 1.8 + 1e-6, "the body hung under the deck is not set down below it: " + report);
                         helper.assertTrue(onEarth, "the body hung under the deck stayed behind: " + report);
                         helper.assertTrue(clear, "the body hung under the deck landed in the ground or the hull: " + report);
+                        takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                         helper.succeed();
                     });
                 });
@@ -1156,6 +1163,7 @@ public final class ShipPortalGameTests {
                     var exit = earth.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_LINKS).exit();
                     helper.assertFalse(exit.isPresent() && exit.get().base().distanceTo(Vec3.atCenterOf(origin)) < 32,
                             "a ship turned back moved Earth's way home to its portal: " + exit);
+                    takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                     helper.succeed();
                 });
             });
@@ -1280,6 +1288,7 @@ public final class ShipPortalGameTests {
                         command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
                     }
                     helper.assertTrue(left != null && arrived == null, "a ship too wide for the gate crossed: left=" + (left != null) + " arrived=" + (arrived != null));
+                    takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                     helper.succeed();
                 });
             });
