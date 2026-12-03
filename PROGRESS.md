@@ -618,6 +618,7 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (n1203e-da-lookups-thread) Decided alone (a debug aid): `debug lookups` marks each caller "(main)" or "(other thread)", built from an idea answered Later under the standing yes for read-only debug aids. Why: read-only, touches no save; the same caller from two threads shows as two lines, so a worker's lookup is never folded into the tick's count.
 - (n1203e-da-ideas-built-dates) Decided alone (a tool): `tools/ideas_built.py` reads an undated idea's day from its short id, this year or the last when the day is still to come. Why: ids carry no year, and the tool only ever looks back.
 - (n1203e-da-blockwear-random-tick) Decided alone (a debug aid): `debug blockwear` gains the random tick line, built from an idea answered Later under the standing yes for read-only debug aids. Why: read-only, touches no save; it reuses `debug randomtick`'s own verdict.
+- (n1203e-da-docking-tests-remove-players) Decided alone (a test fix): four docking GameTests take their players offline at the end, from an idea answered Later, under the standing yes for test helpers. Why: test code only; it stops four players riding through later batches.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -14090,6 +14091,15 @@ From row(s): n1202k-ui-art-kit (a new thin "kit 3": a 1 px andesite rim, brass c
 - **Tests:** `RandomTickReadoutTest.blockwearsLineSaysWhetherTheBlockRandomTicksAndWhyNot` (yes with how often, no with the reason); `BlockWearGameTests.debugBlockwearSaysHowHardACrashWearsABlockAndTriesOne` also reads the line for its vessel's hull and checks it against `debug randomtick`'s verdict for the same block.
 - **Seen to fail:** 2 of 2 faults caught, each failure read (`tools/fault.py`): the verdict cut to a bare yes or no (the unit test), and the line without its weathering words (the GameTest: "the random tick line reads Random ticks now: no: the game rule randomTickSpeed is 0; ...").
 - Not seen in a client: a server command's text, read through the GameTest.
+
+## Tests: four docking GameTests take their players offline at the end (2026-12-03, docking-tests-remove-players)
+- From row(s): n1201d-docking-tests-leave-players (answered Later; built under the standing yes for test helpers when a stretch runs out of approved work, owner 2026-11-16: the UI redo's next step, the Control Panel, waits on its calls `n1203d-cp-*`)
+- Closes: n1201d-docking-tests-leave-players
+- **Why:** `aDroneDocksIntoItsMechAndLeavesWithNothingLost`, `aDockIsRefusedUnlessEveryRuleHolds`, `theSeparationKeyDocksIntoTheNearestFrameAndUndocks` and `aRightClickOnAParkedFrameDocksIntoIt` left their test players online, named by `VR_LEFT_PLAYERS` after their batch, riding through every later batch of the run.
+- **What changed:** each calls `TestPlayers.remove(player)` just before `helper.succeed()`, as the escape and lost-body tests already did. Test code only.
+- **Checked:** `tools/gametest.sh main` with the four: all 4 passed, and the run printed no `VR_LEFT_PLAYERS` line (`LeftPlayers` prints one only when a player is left).
+- **Seen to fail:** not fault-checked: no test asserts the leftovers; the run's own `VR_LEFT_PLAYERS` report is the check.
+- Not seen in a client: test code only.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
