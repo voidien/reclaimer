@@ -57,10 +57,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int panelW = ProductionLayout.NARROW_WIDTH;
     /** Where the recipe view puts things (the UI redo, step 6): three zones in a window wide enough, the two columns else. */
     private ProductionLayout zones = ProductionLayout.twoColumns();
+    /** Where the Codex's Journal puts things: its own two zones in the wide panel, the two columns it always had in the narrow. */
+    private JournalLayout journal = JournalLayout.twoColumns(ProductionLayout.NARROW_WIDTH);
+    /** The kind the wide Journal's list shows, and whether the player chose it with its chip. */
+    private JournalKind journalKind = JournalKind.LOGS;
+    private boolean journalKindPicked;
+    private final List<KitButton> kindChips = new ArrayList<>();
     private final SidePreview preview = new SidePreview();
     /** At most 240 so the panel fits a 720p window at GUI scale 3 (the owner's usual test size). */
     private static final int HEIGHT = 236;
-    private static final int LIST_WIDTH = 190;
     private static final int ROW = 22;
     /** The most a recipe's name may take in its row: from the right of its icon to the list's edge, less a margin. */
     /** The description box under the recipe list. */
@@ -75,10 +80,6 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int COST_GAP = 5;
     private static final int TIGHT_COST_GAP = 2;
     /** The search box, in the bottom row's gap between Replicate (90 wide from 6) and Collect (from the list's width and 14). */
-    /** The Codex's Journal (the Logs tab before UI 4.2b): its log list in the lower box, under the Objectives, and the chosen log's text in the right column. */
-    private static final int LOG_TOP = DETAIL_TOP + 3;
-    private static final int LOG_ROWS = 4;
-    private static final int LOG_ROW = 12;
 
     /** Tabs: the registered recipe categories, then the log, then the body. Set in {@link #init()}. */
     private List<OrderedRegistry.Entry<ReplicatorCategory>> categories = List.of();
@@ -191,6 +192,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     @Override
     protected void init() {
         zones = ProductionLayout.of(width, height);
+        JournalLayout nextJournal = JournalLayout.of(zones);
+        if (nextJournal.wide() != journal.wide()) {
+            // The wide list shows one kind and the narrow all three: an index into the one is not one into the other.
+            selectedLog = -1;
+            logScroll = 0;
+        }
+        journal = nextJournal;
         panelW = zones.panelWidth();
         left = (width - panelW) / 2;
         top = (height - HEIGHT) / 2;
@@ -236,10 +244,17 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             codexChips.add(addRenderableWidget(new KitButton(left + 6 + page.ordinal() * (codexChip + AiTabs.GAP), top + AiTabs.ROW_TOP,
                     codexChip, AiTabs.ROW_HEIGHT, Component.translatable(page.key), b -> openCodex(page), () -> codexPage == page)));
         }
-        // Next in the Tab order, the Journal's visible log rows (UI 4.4b).
+        // The wide Journal's kind chips, each with its count (the UI redo, plan step 3), then its visible log rows (UI 4.4b).
+        kindChips.clear();
+        // The three share the row: at the tab bar's widest (56) "Systems (12)" was squeezed.
+        int kindChip = JournalLayout.chipWidth(journal.chipsWidth(), JournalKind.ALL.size());
+        for (JournalKind kind : JournalKind.ALL) {
+            kindChips.add(addRenderableWidget(new KitButton(left + journal.chipsX() + kind.index * (kindChip + AiTabs.GAP), top + journal.chipsY(),
+                    kindChip, JournalLayout.CHIP, Component.translatable(kind.chip, 0), b -> selectKind(kind), () -> journalKind == kind)));
+        }
         journalRows.clear();
-        for (int slot = 0; slot < LOG_ROWS; slot++) {
-            journalRows.add(addRenderableWidget(new JournalRow(slot, left + 6, top + LOG_TOP + slot * LOG_ROW)));
+        for (int slot = 0; slot < journal.rows(); slot++) {
+            journalRows.add(addRenderableWidget(new JournalRow(slot, left + journal.listX(), top + journal.listTop() + slot * JournalLayout.ROW)));
         }
         if (start == Start.JOURNAL) {
             // Opened to read a new log: the Journal, kept when the screen is laid out again (a resize, back from Change Keys).
@@ -466,6 +481,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     @Override
     public void removed() {
         sendSeen();
+        AiTabs.closedOn(aiTab());
         super.removed();
     }
 
@@ -573,10 +589,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (KitButton chip : codexChips) {
             chip.visible = tab == logsTab;
         }
-        boolean journal = tab == logsTab && !codexView();
-        int logCount = journal ? logRows(data).size() : 0;
+        boolean onJournal = tab == logsTab && !codexView();
+        List<LogRow> allLogs = onJournal ? logRows(data) : List.of();
+        for (int i = 0; i < kindChips.size(); i++) {
+            KitButton chip = kindChips.get(i);
+            chip.visible = onJournal && journal.wide();
+            if (chip.visible) {
+                JournalKind kind = JournalKind.ALL.get(i);
+                chip.setMessage(Component.translatable(kind.chip, JournalKind.count(allLogs, LogRow::kind, kind)));
+            }
+        }
+        int logCount = onJournal ? JournalKind.shown(allLogs, LogRow::kind, journalKind, journal.wide()).size() : 0;
         for (JournalRow row : journalRows) {
-            row.visible = journal && logScroll + row.slot < logCount;
+            row.visible = onJournal && logScroll + row.slot < logCount;
         }
         int jobCount = recipeTab ? data.jobs().size() : 0;
         for (JobRow row : jobRows) {
@@ -653,6 +678,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         if (codexView()) {
             codex.renderBackground(graphics, codexPage);
+            return;
+        }
+        if (tab == logsTab) {
+            // The Journal's own panes: in the wide panel they were the Production's three, which its text did not line up with.
+            for (int[] pane : journal.panes(panelW)) {
+                Kit.pane(graphics, left + pane[0], top + pane[1], left + pane[2], top + pane[3]);
+            }
             return;
         }
         Kit.pane(graphics, left + zones.listX(), top + zones.listTop(), left + zones.listX() + zones.listWidth(), top + zones.listBottom());
@@ -994,9 +1026,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      * numbers, its hint (whole in a tooltip), and a bar. The server works them out and sends them ({@link ClientObjectives}).
      */
     private void renderObjectives(GuiGraphics graphics, int mouseX, int mouseY) {
-        int x = left + 10;
-        int y = top + 42;
-        int width = LIST_WIDTH - 8;
+        int x = left + journal.objectivesX();
+        int y = top + journal.objectivesTop();
+        int width = journal.objectivesWidth();
+        if (journal.headerY() >= 0) {
+            PaneHeader.title(graphics, font, x, top + journal.headerY(), x + width, Component.translatable("replicator.void_reclaimer.journal.objectives"));
+        }
         var objectives = ClientObjectives.current();
         if (objectives.isEmpty()) {
             // Wrapped to the box: one line ran on into the details beside it.
@@ -1007,14 +1042,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return;
         }
         List<FormattedCharSequence> tooltip = null;
-        ObjectiveRows rows = ObjectiveRows.of(objectives.size(), 1);
+        ObjectiveRows rows = ObjectiveRows.of(objectives.size(), 1, journal.wide());
         for (int i = 0; i < objectives.size(); i++) {
             var objective = objectives.get(i);
             // The first objective, the one being worked on, has its hint on two lines where one cuts it (the owner's answer of
             // 2026-11-24, n1124d-journal-hint-cut); the box is no taller, so the last row then gives up its hint (ObjectiveRows).
             List<FormattedText> firstHint = i == 0 ? font.getSplitter().splitLines(objective.hint(), width, Style.EMPTY) : List.of();
             if (i == 0) {
-                rows = ObjectiveRows.of(objectives.size(), firstHint.size());
+                rows = ObjectiveRows.of(objectives.size(), firstHint.size(), journal.wide());
             }
             int rowY = y + rows.top(i);
             String percent = Math.round(Mth.clamp(objective.share(), 0f, 1f) * 100f) + "%";
@@ -1064,31 +1099,45 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /**
      * A row of the Logs list: a milestone's log, a hint the player has seen (docs/design/ui.md, "Hints"), or a system that came online
-     * ("Systems online"), kept to read again.
+     * ("Systems online"), kept to read again. Its {@code title} says which ("Hint: ..."), for the reader and the narrow list of all three;
+     * its {@code name} is the bare name, for the wide list, whose chip already says the kind.
      */
-    private record LogRow(Component title, Component text) {}
+    private record LogRow(Component title, Component name, Component text, JournalKind kind) {}
 
-    /** The log text's width: the right column less its scroll bar and a gap, so a bar showing never rewraps it. */
-    /** The log text's width: the right column less its margins and the text's scroll bar. */
+    /** The log text's width: its column less the text's scroll bar and a gap, so a bar showing never rewraps it. */
     private int logTextWidth() {
-        return panelW - LIST_WIDTH - 28 - Kit.SCROLL_BAR - 2;
+        return journal.textWidth();
     }
 
-    /** The open log's text bar: from under its title to the column's foot, a line every 10 px. */
+    /** The open log's text bar: from under its title to the text's foot, a line every 10 px. */
     private ScrollBar logTextBar(LogRow log, int lines) {
-        int textTop = top + 42 + font.split(log.title(), logTextWidth()).size() * 10 + 3;
-        int rows = Math.max(1, (top + HEIGHT - 38 - textTop) / 10 + 1);
+        int textTop = top + journal.textTop() + font.split(log.title(), logTextWidth()).size() * 10 + 3;
+        int rows = Math.max(1, (top + journal.textBottom() - 10 - textTop) / 10 + 1);
         return new ScrollBar(textTop, rows * 10, rows, lines);
     }
 
     private int logTextBarX() {
-        return left + LIST_WIDTH + 18 + logTextWidth() + 2;
+        return left + journal.textBarX();
+    }
+
+    /** The rows the Journal's list shows: one kind in the wide panel, all of them in the narrow one. */
+    private List<LogRow> shownLogs(ReplicatorData data) {
+        return JournalKind.shown(logRows(data), LogRow::kind, journalKind, journal.wide());
+    }
+
+    /** A kind chip pressed: its rows, the newest open. */
+    private void selectKind(JournalKind kind) {
+        journalKind = kind;
+        journalKindPicked = true;
+        selectedLog = -1;
+        logScroll = 0;
+        logTextOf = -1;
     }
 
     /** The open log and its text's bar, or null with no log open. */
     @Nullable
     private ScrollBar openLogTextBar(ReplicatorData data) {
-        List<LogRow> logs = logRows(data);
+        List<LogRow> logs = shownLogs(data);
         if (selectedLog < 0 || selectedLog >= logs.size()) {
             return null;
         }
@@ -1104,7 +1153,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         var access = minecraft.level.registryAccess();
         List<LogRow> rows = new ArrayList<>();
         for (ResourceKey<Milestone> log : data.unlocked()) {
-            rows.add(new LogRow(Milestones.logTitle(access, log), Milestones.logText(access, log)));
+            Component title = Milestones.logTitle(access, log);
+            rows.add(new LogRow(title, title, Milestones.logText(access, log), JournalKind.LOGS));
         }
         record Timed(long time, LogRow row) {}
         List<Timed> timed = new ArrayList<>();
@@ -1114,7 +1164,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             for (ResourceLocation id : seen.seen()) {
                 com.voidreclaimer.api.hint.Hint hint = hints.get(id);
                 if (hint != null) {
-                    timed.add(new Timed(seen.time(id), new LogRow(Component.translatable("replicator.void_reclaimer.hint_log", hint.title(id)), hint.text(id))));
+                    timed.add(new Timed(seen.time(id), new LogRow(Component.translatable("replicator.void_reclaimer.hint_log", hint.title(id)), hint.title(id),
+                            hint.text(id), JournalKind.HINTS)));
                 }
             }
         }
@@ -1122,7 +1173,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             for (com.voidreclaimer.body.OnlineSystems.Entry entry : minecraft.player.getData(ModAttachments.ONLINE_SYSTEMS).online()) {
                 com.voidreclaimer.client.hud.BootLayer.Row online = com.voidreclaimer.client.hud.BootLayer.row(access, entry);
                 if (online != null) {
-                    timed.add(new Timed(entry.time(), new LogRow(Component.translatable("replicator.void_reclaimer.online_log", online.name()), online.text())));
+                    timed.add(new Timed(entry.time(), new LogRow(Component.translatable("replicator.void_reclaimer.online_log", online.name()), online.name(),
+                            online.text(), JournalKind.SYSTEMS)));
                 }
             }
         }
@@ -1134,28 +1186,41 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /** The logs reached so far and the hints seen, in the lower box, and the chosen one's text in the right column. */
     private void renderLogs(GuiGraphics graphics, ReplicatorData data) {
-        int x = left + 6;
-        int y = top + LOG_TOP;
-        List<LogRow> logs = logRows(data);
+        int x = left + journal.listX();
+        int y = top + journal.listTop();
+        int rowsShown = journal.rows();
+        int rowWidth = journal.listWidth();
+        if (selectedLog < 0 && journal.wide()) {
+            // Opened on a kind with nothing yet (a new player has hints before any log): the first kind that has entries.
+            journalKind = JournalKind.opening(logRows(data), LogRow::kind, journalKind, journalKindPicked);
+        }
+        List<LogRow> logs = shownLogs(data);
         if (logs.isEmpty()) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_logs"), x + 6, y + 3, Kit.DIM, false);
+            String empty = journal.wide() ? journalKind.empty : "replicator.void_reclaimer.no_logs";
+            List<FormattedCharSequence> lines = font.split(Component.translatable(empty), rowWidth - 12);
+            for (int i = 0; i < lines.size(); i++) {
+                graphics.drawString(font, lines.get(i), x + 6, y + 3 + i * 10, Kit.DIM, false);
+            }
             return;
         }
-        int furthest = Math.max(0, logs.size() - LOG_ROWS);
+        int furthest = Math.max(0, logs.size() - rowsShown);
         if (selectedLog < 0) {
-            // The newest milestone's log, which a toast sends the player to read; the hints seen are below it.
-            selectedLog = data.unlocked().isEmpty() ? logs.size() - 1 : data.unlocked().size() - 1;
-            logScroll = selectedLog - LOG_ROWS + 1;
+            // The newest milestone's log, which a toast sends the player to read; in the narrow list the hints seen are below it. Each
+            // wide list is one kind, its newest last.
+            selectedLog = journal.wide() || data.unlocked().isEmpty() ? logs.size() - 1 : data.unlocked().size() - 1;
+            logScroll = selectedLog - rowsShown + 1;
         }
         selectedLog = Mth.clamp(selectedLog, 0, logs.size() - 1);
         logScroll = Mth.clamp(logScroll, 0, furthest);
-        for (int i = logScroll; i < Math.min(logs.size(), logScroll + LOG_ROWS); i++) {
-            int rowY = y + (i - logScroll) * LOG_ROW;
+        for (int i = logScroll; i < Math.min(logs.size(), logScroll + rowsShown); i++) {
+            int rowY = y + (i - logScroll) * JournalLayout.ROW;
             if (i - logScroll < journalRows.size() && journalRows.get(i - logScroll).ringed()) {
                 // Reached by Tab or the arrows, as a recipe row is.
-                graphics.renderOutline(x, rowY, LIST_WIDTH, LOG_ROW, Kit.ACCENT);
+                graphics.renderOutline(x, rowY, rowWidth, JournalLayout.ROW, Kit.ACCENT);
             }
-            graphics.drawString(font, cut(logs.get(i).title().getString(), LIST_WIDTH - 8), x + 4, rowY + 2, i == selectedLog ? Kit.ACCENT : Kit.TEXT, false);
+            // The wide list is one kind, named on its chip, so its rows drop the "Hint:" and "Online:" the narrow list needs.
+            Component label = journal.wide() ? logs.get(i).name() : logs.get(i).title();
+            graphics.drawString(font, cut(label.getString(), rowWidth - 8), x + 4, rowY + 2, i == selectedLog ? Kit.ACCENT : Kit.TEXT, false);
         }
         Kit.scrollBar(graphics, barX(), logBar(logs.size()), logScroll, draggingBar);
         LogRow log = logs.get(selectedLog);
@@ -1163,8 +1228,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             logTextOf = selectedLog;
             logTextScroll = 0;
         }
-        int textX = left + LIST_WIDTH + 18;
-        int textY = top + 42;
+        int textX = left + journal.textX();
+        int textY = top + journal.textTop();
         for (FormattedCharSequence line : font.split(log.title(), logTextWidth())) {
             graphics.drawString(font, line, textX, textY, Kit.ACCENT, false);
             textY += 10;
@@ -1319,8 +1384,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 logTextScroll = textBar.offsetAt(mouseY, grab);
                 return true;
             }
-            for (int i = logScroll; i < Math.min(logRows(data).size(), logScroll + LOG_ROWS); i++) {
-                if (inside(mouseX, mouseY, x, top + LOG_TOP + (i - logScroll) * LOG_ROW, LIST_WIDTH, LOG_ROW)) {
+            for (int i = logScroll; i < Math.min(shownLogs(data).size(), logScroll + journal.rows()); i++) {
+                if (inside(mouseX, mouseY, left + journal.listX(), top + journal.listTop() + (i - logScroll) * JournalLayout.ROW, journal.listWidth(),
+                        JournalLayout.ROW)) {
                     selectedLog = i;
                     return true;
                 }
@@ -1358,7 +1424,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     private ScrollBar logBar(int rows) {
-        return new ScrollBar(top + LOG_TOP, LOG_ROWS * LOG_ROW, LOG_ROWS, rows);
+        return new ScrollBar(top + journal.listTop(), journal.rows() * JournalLayout.ROW, journal.rows(), rows);
     }
 
     /** The bar's left edge, in the middle of the gap right of the open list (8 px, or 6 in the three-zone layout's design list). */
@@ -1366,13 +1432,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return barGapLeft() + (barGap() - Kit.SCROLL_BAR) / 2;
     }
 
-    /** Where the gap right of the open list starts: the log list keeps the two columns' place in every layout. */
+    /** Where the gap right of the open list starts: the Journal's list as its own layout puts it, else the design list. */
     private int barGapLeft() {
-        return tab == logsTab ? left + LIST_WIDTH + 6 : left + zones.listX() + zones.listWidth();
+        return tab == logsTab ? left + journal.listX() + journal.listWidth() : left + zones.listX() + zones.listWidth();
     }
 
     private int barGap() {
-        return tab == logsTab ? 8 : zones.barGap();
+        return tab == logsTab ? journal.barGap() : zones.barGap();
     }
 
     /** A press in the gap beside the open list: on the thumb it holds the thumb where pressed; on the track the thumb's middle jumps there. */
@@ -1381,7 +1447,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return false;
         }
         boolean logs = tab == logsTab;
-        ScrollBar bar = logs ? logBar(logRows(data).size()) : designBar(recipesForTab(data).size());
+        ScrollBar bar = logs ? logBar(shownLogs(data).size()) : designBar(recipesForTab(data).size());
         if (!bar.needed() || !inside(mouseX, mouseY, barGapLeft(), bar.top(), barGap(), bar.height())) {
             return false;
         }
@@ -1394,7 +1460,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     private void dragBar(double mouseY, ReplicatorData data) {
         if (tab == logsTab) {
-            logScroll = logBar(logRows(data).size()).offsetAt(mouseY, grab);
+            logScroll = logBar(shownLogs(data).size()).offsetAt(mouseY, grab);
         } else {
             scroll = designBar(recipesForTab(data).size()).offsetAt(mouseY, grab);
         }
@@ -1466,8 +1532,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (player != null && codexView()) {
             return codex.mouseScrolled(codexPage, player.getData(ModAttachments.REPLICATOR), mouseX, mouseY, scrollY);
         }
-        if (player != null && tab == logsTab && mouseX >= left + LIST_WIDTH + 12) {
-            // Over the right column: the open log's text.
+        if (player != null && tab == logsTab && journal.overText(mouseX - left, mouseY - top)) {
+            // Over the open log's text: right of the list, or under it in the wide panel.
             ScrollBar textBar = openLogTextBar(player.getData(ModAttachments.REPLICATOR));
             if (textBar != null) {
                 logTextScroll = Mth.clamp(logTextScroll - (int) Math.signum(scrollY), 0, textBar.furthest());
@@ -1475,7 +1541,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return true;
         }
         if (player != null && tab == logsTab) {
-            int max = Math.max(0, logRows(player.getData(ModAttachments.REPLICATOR)).size() - LOG_ROWS);
+            int max = Math.max(0, shownLogs(player.getData(ModAttachments.REPLICATOR)).size() - journal.rows());
             logScroll = Mth.clamp(logScroll - (int) Math.signum(scrollY), 0, max);
             return true;
         }
@@ -1493,11 +1559,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return search.keyPressed(keyCode, scanCode, modifiers) || search.canConsumeInput();
         }
         // R opens the Replicator tab from the bar's other tabs and closes from its own; E opens the Inventory (AiTabs).
-        if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
-            if (aiTab() == AiTabs.REPLICATOR) {
+        // K closes from any tab; the Body and Codex tabs' keys open their tabs, or close from their own (AiTabs.closes).
+        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode)) {
+            onClose();
+            return true;
+        }
+        int keyTab = ModKeyMappings.REPLICATOR.matches(keyCode, scanCode) ? AiTabs.REPLICATOR
+                : ModKeyMappings.BODY_TAB.matches(keyCode, scanCode) ? AiTabs.BODY
+                : ModKeyMappings.CODEX_TAB.matches(keyCode, scanCode) ? AiTabs.CODEX : -1;
+        if (keyTab >= 0) {
+            if (AiTabs.closes(keyTab, aiTab())) {
                 onClose();
             } else {
-                openAiTab(AiTabs.REPLICATOR);
+                openAiTab(keyTab);
             }
             return true;
         }
@@ -1667,7 +1741,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      */
     private final class JournalRow extends ListRow {
         JournalRow(int slot, int x, int y) {
-            super(slot, x, y, LIST_WIDTH, LOG_ROW, LOG_ROWS);
+            super(slot, x, y, journal.listWidth(), JournalLayout.ROW, journal.rows());
         }
 
         @Override
@@ -1683,7 +1757,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         @Override
         int count() {
             LocalPlayer player = Minecraft.getInstance().player;
-            return player == null ? -1 : logRows(player.getData(ModAttachments.REPLICATOR)).size();
+            return player == null ? -1 : shownLogs(player.getData(ModAttachments.REPLICATOR)).size();
         }
 
         @Override
@@ -1700,7 +1774,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             if (player == null || minecraft.level == null) {
                 return;
             }
-            List<LogRow> logs = logRows(player.getData(ModAttachments.REPLICATOR));
+            List<LogRow> logs = shownLogs(player.getData(ModAttachments.REPLICATOR));
             int index = logScroll + slot;
             if (index >= logs.size()) {
                 return;
