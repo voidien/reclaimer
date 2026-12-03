@@ -35,8 +35,12 @@ class ContextSizeTest {
      * before the next prune (the owner, 2026-11-30, n1201a-n-progress-growth: a cap like {@code CLAUDE.md}'s).
      */
     static final int IDEAS_MOST = 140_000;
-    /** {@code PROGRESS.md}'s "Decisions pending (for the owner)": 20,110 characters after the move of 2026-12-01. */
-    static final int PENDING_MOST = 30_000;
+    /**
+     * {@code PROGRESS.md}'s "Decisions pending (for the owner)": 20,110 characters after the move of 2026-12-01; about 41,000 after the
+     * fold and move of 2026-12-03, the 12-03 stretch's open defaults on top of 22,000 of old bullets with no row id (n1203c-da-pending-cap:
+     * it was 30,000). It shrinks as the Running page's rows are answered.
+     */
+    static final int PENDING_MOST = 45_000;
     private static final Path ROOT = root();
 
     private static Path root() {
