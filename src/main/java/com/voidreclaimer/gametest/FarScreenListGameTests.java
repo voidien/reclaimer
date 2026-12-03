@@ -121,8 +121,8 @@ public final class FarScreenListGameTests {
 
     /**
      * The server answers one player's asks at most once in {@link AskFarScreensPayload#ANSWER_TICKS} ticks and drops none: two asks in one
-     * tick get one answer, an ask inside the window gets its answer as the window ends, and one after the window is answered at once. A
-     * player who logs out is let go at once.
+     * tick get one answer and nothing more as the window ends; an ask after the window is answered at once, and asks inside the next window
+     * get one answer as it ends. A player who logs out is let go at once.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void asksAreAnsweredAtMostOnceInTenTicksAndNoneIsDropped(GameTestHelper helper) {
@@ -131,28 +131,59 @@ public final class FarScreenListGameTests {
         FarScreenPlaces.note(player, nowhere());
         List<CustomPacketPayload> got = TestPlayers.record(player, FarScreenListPayload.TYPE);
         int window = AskFarScreensPayload.ANSWER_TICKS;
-        AskFarScreensPayload.ask(player);
-        AskFarScreensPayload.ask(player);
-        helper.assertTrue(got.size() == 1 && ((FarScreenListPayload) got.get(0)).rows().size() == 1,
-                "two asks in one tick were answered " + got);
-        helper.runAfterDelay(3, () -> {
+        // Phase 1, two asks in one tick: one answer, and no second one as the window ends.
+        step(player, () -> {
             AskFarScreensPayload.ask(player);
             AskFarScreensPayload.ask(player);
-            helper.assertTrue(got.size() == 1, "an ask 3 ticks after an answer was answered at once: " + got.size() + " answers");
-        });
-        helper.runAfterDelay(window - 2, () -> helper.assertTrue(got.size() == 1, "an ask inside the window was answered before it ended"));
-        helper.runAfterDelay(window + 2, () -> helper.assertTrue(got.size() == 2,
-                "the asks inside the window got " + (got.size() - 1) + " answers as it ended, not one"));
-        helper.runAfterDelay(3 * window, () -> {
-            helper.assertTrue(got.size() == 2, "the asks inside the window were answered twice");
+            helper.assertTrue(got.size() == 1 && ((FarScreenListPayload) got.get(0)).rows().size() == 1,
+                    "two asks in one tick were answered " + got);
+        }).run();
+        helper.runAfterDelay(window + 2, step(player, () -> helper.assertTrue(got.size() == 1,
+                "the second ask of an answer's tick got " + (got.size() - 1) + " answers of its own as the window ended, not none")));
+        // Phase 2, from a closed window: an ask is answered at once, and two asks 3 ticks later get one answer as that window ends.
+        int second = window + 4;
+        helper.runAfterDelay(second, step(player, () -> {
             AskFarScreensPayload.ask(player);
-            helper.assertTrue(got.size() == 3, "an ask after the window was not answered at once");
+            helper.assertTrue(got.size() == 2, "an ask after the window was not answered at once: " + got.size() + " answers");
+        }));
+        helper.runAfterDelay(second + 3, step(player, () -> {
+            AskFarScreensPayload.ask(player);
+            AskFarScreensPayload.ask(player);
+            helper.assertTrue(got.size() == 2, "an ask 3 ticks after an answer was answered at once: " + got.size() + " answers");
+        }));
+        helper.runAfterDelay(second + window - 2, step(player, () -> helper.assertTrue(got.size() == 2,
+                "an ask inside the window was answered before it ended")));
+        helper.runAfterDelay(second + window + 2, step(player, () -> helper.assertTrue(got.size() == 3,
+                "the asks inside the window got " + (got.size() - 2) + " answers as it ended, not one")));
+        helper.runAfterDelay(second + 3 * window, step(player, () -> {
+            helper.assertTrue(got.size() == 3, "the asks inside the window were answered twice");
+            AskFarScreensPayload.ask(player);
+            helper.assertTrue(got.size() == 4, "an ask after the window was not answered at once");
             helper.assertTrue(AskFarScreensPayload.held(player.getUUID()), "the limit forgot an open window");
-            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
-            TestPlayers.remove(player);
+            leave(player);
             helper.assertTrue(!AskFarScreensPayload.held(player.getUUID()), "the limit still holds a player who logged out");
             helper.succeed();
-        });
+        }));
+    }
+
+    /** {@code body} as a test step that, should it fail, lets {@code player} go before the failure goes on, so no later test meets it. */
+    private static Runnable step(ServerPlayer player, Runnable body) {
+        return () -> {
+            try {
+                body.run();
+            } catch (RuntimeException | Error failed) {
+                leave(player);
+                throw failed;
+            }
+        };
+    }
+
+    /** {@code player} logs out with no far screens left on it. */
+    private static void leave(ServerPlayer player) {
+        if (player.getServer().getPlayerList().getPlayer(player.getUUID()) == player) {
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            TestPlayers.remove(player);
+        }
     }
 
     /** A spectator is answered an empty list, so a screen that asked is not left waiting, and it shows none of the player's machines. */

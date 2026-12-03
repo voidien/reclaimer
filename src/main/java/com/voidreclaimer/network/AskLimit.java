@@ -11,7 +11,9 @@ import java.util.UUID;
  * At most one answer per player in any {@code window} ticks, for a client that may ask often (the far screens list, which the Control
  * tab asks for again every 2 s while open, the owner's answer {@code cp-live-rows}). An ask is never dropped: one inside the window is
  * answered as the window ends ({@link #due}), and every other ask before then shares that one answer. An ask in the very tick an answer
- * went out is that answer's: the rows read in one tick are the same rows.
+ * went out is that answer's: the world has not ticked since, so it reads the same rows. "The tick" is the server's tick count, which
+ * goes up only as a tick starts, so it takes in the packets handled after that tick's end too: one of them that changed the rows before
+ * such an ask (no client sends that pair today) shows at the player's next ask, not in this answer.
  *
  * <p>Pure: players are UUIDs and time is the server's tick count, so it is unit tested ({@code AskLimitTest}). A player is held only
  * while its window is open or an answer waits; {@link #forget} drops one at once (at logout), and {@link #clear} all (at a server's stop).
