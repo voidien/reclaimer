@@ -5,7 +5,7 @@ set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
 # Nor did it export an author: GIT_AUTHOR_* and GIT_COMMITTER_* beat the `git -c user.email=t@t` of `g` below, so a shipper that sets them
 # (as the T14's wrapper does) would make the test's "another author" commit the owner's, and the check that refuses it would seem broken.
-unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
+unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR VR_PAGE_ANSWERS GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
 here="$(cd "$(dirname "$0")" && pwd)"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
@@ -89,6 +89,12 @@ grep -q 'warning: the fold of the 1 note(s) waiting would leave PROGRESS.md.s "D
     || fail "a note near the pending cap is warned about with its share: $out"
 [ "$(grep -c 'warning: the fold' <<< "$out")" = 1 ] || fail "the ideas list, far from its cap, was warned about too: $out"
 grep -q "landed nearcap" <<< "$out" || fail "a note near the pending cap still lands: $out"
+# The Running page's answers in VR_PAGE_ANSWERS answer the note's row, so its bullet counts as moved out: no warning
+# (n1203s-da-fold-reads-page-answers).
+mkdir -p ../answers && echo '{"picks": ["Keep"]}' > ../answers/n1203z-open.json
+out=$(VR_PAGE_ANSWERS=../answers SHIP_PROGRESS_MEANT=1 bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a note answered on the page: $out"
+grep -q "warning: the fold" <<< "$out" && fail "a note whose row the page answers was warned about: $out"
+grep -q "landed nearcap" <<< "$out" || fail "a note answered on the page lands: $out"
 caps 1_086
 out=$(SHIP_PROGRESS_MEANT=1 bash tools/ship.sh "q" "Q" ../body.md 2>&1) || fail "a note with room under the pending cap: $out"
 grep -q "warning: the fold" <<< "$out" && fail "a note with room under the pending cap was warned about: $out"
@@ -230,7 +236,7 @@ grep -q "landed entry" <<< "$out" || fail "a branch that adds an entry lands: $o
 git checkout -q uncounted
 
 # SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay. The stand-in fold reads no note.
-printf 'import pathlib, sys\nif sys.argv[1:2] in (["--check"], ["--near-cap"]):\n    sys.exit(0)\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
+printf 'import pathlib, sys\nif sys.argv[1:2] in (["--check"], ["--near-cap"]):\n    sys.exit(0)\nopen("../fold-args", "w").write(" ".join(sys.argv[1:]))\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
 mkdir -p docs/progress
 echo "## A note" > docs/progress/one.md
 out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a ship with a note: $out"
@@ -242,11 +248,13 @@ grep -q "landed folds" <<< "$out" || fail "a folding ship lands: $out"
 [ ! -e docs/progress/one.md ] && grep -q "A note" PROGRESS.md || fail "SHIP_FOLD=1 did not fold the note"
 [ "$(git log -1 --format=%s)" = "Fold the progress notes" ] || fail "the fold is its own commit: $(git log -1 --format=%s)"
 [ -z "$(git status --porcelain)" ] || fail "the fold left the tree dirty"
+[ "$(cat ../fold-args)" = "" ] || fail "a fold with no VR_PAGE_ANSWERS was given arguments: $(cat ../fold-args)"
 
 # The body may be one of the notes the fold removes: the landing still gets its text.
 git checkout -q -b folds-body
 echo "## The body note" > docs/progress/two.md
-out=$(SHIP_FOLD=1 bash tools/ship.sh "e" "E" docs/progress/two.md 2>&1) || fail "a folding ship whose body is a note: $out"
+out=$(VR_PAGE_ANSWERS=../answers SHIP_FOLD=1 bash tools/ship.sh "e" "E" docs/progress/two.md 2>&1) || fail "a folding ship whose body is a note: $out"
+[ "$(cat ../fold-args)" = "--answers ../answers" ] || fail "SHIP_FOLD=1 did not pass VR_PAGE_ANSWERS to the fold: $(cat ../fold-args)"
 grep -q "landed folds-body with ## The body note" <<< "$out" || fail "the landing reads the folded note: $out"
 grep -q "unbound variable" <<< "$out" && fail "the copy of the body was not cleaned up: $out"
 [ ! -e docs/progress/two.md ] && grep -q "The body note" PROGRESS.md || fail "the body note was not folded"
