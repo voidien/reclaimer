@@ -59,6 +59,7 @@ jobs:
           python3 tools/test_known_issues.py
           python3 tools/test_debug_lookup.py
           python3 tools/test_long_lines.py
+          python3 tools/test_old_wording.py
           python3 tools/test_mods_refusals.py
           python3 tools/test_perf_diff.py
           python3 tools/test_progression.py
