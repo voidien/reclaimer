@@ -183,6 +183,24 @@ public final class BodyUplink {
     }
 
     /**
+     * The vessel {@code ship} is gone for good (a black hole's edge took it, {@code BlackHoleShips}): a body left aboard it through its own
+     * Uplink has lost what held it, as a seat aboard has ({@link Links#seatLost}), so a wake goes clear of the black hole's reach
+     * ({@link Links#mayWakeAtStart}) and the body stops charging. Only online players: one away has no link loaded to tell. Whether a link
+     * was changed, for a caller that must save it at once.
+     */
+    public static boolean vesselGone(ServerLevel level, UUID ship) {
+        boolean changed = false;
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+            UUID id = player.getUUID();
+            if (Links.state(player).link().filter(link -> link.seat().filter(id::equals).isPresent()
+                    && link.aboard().filter(aboard -> aboard.ship().equals(ship)).isPresent()).isPresent()) {
+                changed |= Links.seatLost(player);
+            }
+        }
+        return changed;
+    }
+
+    /**
      * Whether {@code at} is within the pull of a black hole, which may take a ship there whole: a body left aboard waits outside it, since
      * where the edge took the ship it would be lost on waking ({@link #ride}; Running page row {@code n1119n-uplink-black-hole}).
      */

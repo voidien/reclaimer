@@ -65,8 +65,13 @@ mkdir -p build
 # One server per world, and no more servers across every checkout than this machine runs at once (tools/test-slots.sh). Waits its
 # turn. Gradle gets these locks closed below: a daemon it starts would hold them for hours. VR_SLOT_LOCK_DIR puts the slot locks in
 # another folder than /tmp, for tools/test_gametest.sh, whose stand-in runs must not take a real run's slot.
+# While it waits for either lock it leaves a file in $VR_WAIT_DIR, when that is set: tools/ship.sh sets it, and leaves those seconds
+# out of the limit it gives tools/verify.sh, which counts only verify's own run (n1203s-i-ship-verify-timeout).
+waiting() { [ -z "${VR_WAIT_DIR:-}" ] || : 2>/dev/null > "$VR_WAIT_DIR/gametest-$suite-$$" || true; }
+waited() { [ -z "${VR_WAIT_DIR:-}" ] || rm -f "$VR_WAIT_DIR/gametest-$suite-$$"; }
+trap waited EXIT
 exec 8>"build/gametest-$suite.lock"
-flock 8
+flock -n 8 || { waiting; flock 8; }
 slots=$(tools/test-slots.sh)
 slot() {
   while :; do
@@ -74,10 +79,12 @@ slot() {
       exec 9>"${VR_SLOT_LOCK_DIR:-/tmp}/void-reclaimer-gametest-$n.lock"
       if flock -n 9; then return; fi
     done
+    waiting
     sleep 1
   done
 }
 slot
+waited
 
 # The JVM and nothing else: a pattern like `grep gameTest` also matches the shell running this script.
 # Only this checkout's and this suite's: another worktree or the other suite may be running at the same time.

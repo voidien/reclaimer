@@ -1,0 +1,3 @@
+area: Remote control and helper drones (`link/`, `helper/`)
+
+A player away when a black hole's edge takes a vessel (a LAN guest logged out while linked from an Uplink Seat aboard it, or with a body left aboard it through its own Uplink) is not told the seat or vessel is gone: only online players' links are loaded, so `BlackHoleShips.take` marks only theirs lost. That player's later wake goes to the link's start, the seat's last place: inside the edge it is passed over (`Links.mayWakeAtStart`), but a start just outside the edge, in the pull, is kept, where the body wakes at rest and can fall in. A fix would write the lost seat down for the player's next login, as `CrewAway` and `CoresGone` do for crew and cores. (wake-clear-of-holes, 2026-12-03)
