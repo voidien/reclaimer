@@ -9,6 +9,8 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from known_issues import WIDE  # noqa: E402
 
 LAYOUT = """# Known issues
 
@@ -196,6 +198,155 @@ class KnownIssuesTest(unittest.TestCase):
         self.assertEqual(2, self.run_tool('--write')[0])
         self.assertEqual(2, self.run_tool('--check', 'x')[0])
         self.assertEqual(0, self.run_tool('--help')[0])
+
+class StaleTest(unittest.TestCase):
+    """--stale (n1201c-ki-stale-check, n1130g-ki-name-check, t1123b-ki-stale-lines) in a throwaway git repo: a renamed method is named
+    gone, a commit after an issue's day is listed and one before or on it is not, and an issue under "Fixed since" is not read."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.root, 'tools'))
+        os.makedirs(os.path.join(self.root, 'docs', 'known-issues'))
+        shutil.copy(os.path.join(HERE, 'known_issues.py'), os.path.join(self.root, 'tools', 'known_issues.py'))
+        self.git('init', '-q', '-b', 'main')
+        self.put('docs/known-issues/_layout.md', LAYOUT)
+        self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean holds() { return true; } }\n')
+        self.put('src/main/java/com/x/space/Other.java', 'class Other { void spin() {} }\n')
+        self.put('src/main/java/com/x/gametest/HoldTests.java',
+                 'class HoldTests { void aHeldPigStaysBeforeRestart() {} void aHeldPigStaysAfterRestart() {} }\n')
+        # Issue L1 names Holds by its member, its folder and a restart test; L2 names Other only; L3 is a kept record of a fix.
+        self.put('docs/known-issues/L1.md', 'area: World\n\nHeld pigs slip: `Holds.holds` in `space/hold/Holds.java` '
+                 '(`hold/Holds`, `aHeldPigStays`, vanilla `LevelChunk`, a Sable `ForeignPlot`, `some-slug`). (`slip`, 2026-11-10)\n')
+        self.put('docs/known-issues/L2.md', 'area: Held bodies\n\n`Other#spin` spins once. Checked 2026-11-12. (spin, 2026-11-02)\n')
+        self.put('docs/known-issues/L3.md', 'area: Ships, fixed\n\n`Gone.vanish` was fixed. (gone, 2026-11-01)\n')
+        self.put('src/main/java/com/x/Uses.java', 'import a.LevelChunk;\n')
+        self.commit('the start', '2026-11-05T10:00:00')
+        self.put('src/main/java/com/x/space/Other.java', 'class Other { void spin() { } }\n')
+        self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean holds() { return false; } }\n')
+        self.commit('same day as the issues', '2026-11-10T15:00:00')
+        self.put('src/main/java/com/x/space/hold/Holds.java', 'class Holds { boolean heldNow() { return true; } }\n')
+        self.put('src/main/java/com/x/space/Other.java', 'class Other { void spin() { return; } }\n')
+        self.commit('holds renamed heldNow', '2026-11-12T09:00:00')
+        self.put('src/main/java/com/x/gametest/HoldTests.java',
+                 'class HoldTests { void aHeldPigStaysBeforeRestart() {} void aHeldPigStaysAfterRestart() {} }\n// a note\n')
+        self.commit('a note in the tests', '2026-11-13T09:00:00')
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def git(self, *args, env=None):
+        return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', *args],
+                              cwd=self.root, capture_output=True, text=True, check=True, env=env).stdout
+
+    def put(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def commit(self, subject, when):
+        self.git('add', '-A')
+        self.git('commit', '-q', '--no-verify', '-m', subject,
+                 env=dict(os.environ, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when))
+
+    def run_stale(self, *args):
+        done = subprocess.run([sys.executable, '-I', os.path.join(self.root, 'tools', 'known_issues.py'), '--stale', *args],
+                              capture_output=True, text=True)
+        return done.returncode, done.stdout, done.stderr
+
+    def test_a_renamed_method_is_named_gone_and_the_rest_resolve(self):
+        code, out, err = self.run_stale('--names-only')
+        self.assertEqual((0, ''), (code, err))
+        # A name in no src/ or tools/ file is counted apart from the names of ours that are gone.
+        self.assertIn("2 open read; 1 names of ours gone, 1 not in src/ or tools/ (another mod's, or gone); in 1 issue\n", out)
+        self.assertIn("L1 (World, 2026-11-10): `Holds.holds` (no holds in Holds.java); "
+                      "`ForeignPlot` (not in src/ or tools/: another mod's, or gone)\n", out)
+        self.assertNotIn('L2', out, 'Other#spin is still there')
+        self.assertNotIn('aHeldPigStays', out, "a restart test's pair is found by its name")
+        self.assertNotIn('LevelChunk', out, 'a name src/ uses but is not ours')
+        self.assertNotIn('L3', out, 'a record under "Fixed since"')
+
+    def test_a_commit_after_the_issues_day_is_listed_and_one_before_or_on_it_is_not(self):
+        code, out, err = self.run_stale()
+        self.assertEqual((0, ''), (code, err))
+        self.assertIn('2 open read; 1 with commits since their date, 1 of them changing lines that name it; '
+                      "1 names of ours gone, 1 not in src/ or tools/ (another mod's, or gone)\n", out)
+        self.assertIn('L1 (World, 2026-11-10): 1 naming it, of 2 commits since on its 2 files\n', out)
+        # The commit that renamed a named method changed a line naming it: marked and first; one that only touched a file, after it.
+        self.assertRegex(out, r'\n  gone: `Holds.holds` \(no holds in Holds.java\)\n'
+                              r"  not in src/ or tools/ \(another mod's, or gone\): `ForeignPlot`\n"
+                              r'  \* \w+ holds renamed heldNow\n    \w+ a note in the tests\n')
+        self.assertNotIn('same day as the issues', out)
+        self.assertNotIn('the start', out)
+        # L2's date is its newest, the "Checked" one, two days after L1's: Other was touched after L1's day but on L2's, so L2 is
+        # untouched since.
+        self.assertIn('untouched since their date (1): L2\n', out)
+        self.assertNotIn('L3', out)
+        self.assertNotIn('Gone', out)
+        self.assertEqual('', self.git('status', '--porcelain'), '--stale writes nothing')
+
+    def test_an_area_narrows_it_and_a_wrong_one_is_refused(self):
+        code, out, err = self.run_stale('held')
+        self.assertEqual(0, code, err)
+        self.assertIn('under "held": 1 open read', out)
+        self.assertNotIn('L1', out)
+        code, out, err = self.run_stale('fixed')
+        self.assertEqual(2, code, 'a "Fixed since" area is no open one')
+        self.assertIn('The open ones: World; Held bodies', err)
+        self.assertEqual(2, self.run_stale('a', 'b')[0])
+
+    def test_wide_names_datagen_skipped_paths_and_bare_files(self):
+        wide = WIDE + 1
+        for i in range(wide):
+            self.put(f'assets/wide/f{i}.txt', 'x\n')
+        for i in range(4):
+            self.put(f'src/main/java/com/x/s/S{i}.java', 'class S { void spreadOut() {} }\n')
+        self.put('src/main/java/com/x/datagen/ModLang.java', 'class ModLang { String fizzLang = "a"; }\n')
+        self.put('src/main/java/com/x/Fizz.java', 'class Fizz { String k = fizzLang; }\n')
+        self.put('src/main/java/com/x/Gizmo.java', 'class Gizmo {}\n')
+        self.put('docs/known-issues/L4.md', 'area: World\n\nThe wide folder `assets/wide` and `spreadOut()`. (wide, 2026-11-14)\n')
+        self.put('docs/known-issues/L5.md', 'area: World\n\n`fizzLang` shows raw. (fizz, 2026-11-14)\n')
+        self.put('docs/known-issues/L6.md', 'area: World\n\nSee `docs/progress/old-note.md`, `build/out/x.txt`, `run/logs/latest.log`, '
+                 '`Gizmo.java` and `Nope.java`. (gizmo, 2026-11-14)\n')
+        self.commit('the follow cases', '2026-11-14T10:00:00')
+        self.put('assets/wide/f0.txt', 'y\n')
+        self.put('src/main/java/com/x/s/S0.java', 'class S { void spreadOut() { } }\n')
+        self.put('src/main/java/com/x/datagen/ModLang.java', 'class ModLang { String fizzLang = "b"; }\n')
+        self.commit('the provider and the wide ones', '2026-11-15T10:00:00')
+        self.put('src/main/java/com/x/Fizz.java', 'class Fizz { String k = fizzLang + ""; }\n')
+        self.put('src/main/java/com/x/Gizmo.java', 'class Gizmo { }\n')
+        self.commit('fizz and gizmo', '2026-11-16T10:00:00')
+        code, out, err = self.run_stale('--names-only')
+        self.assertEqual((0, ''), (code, err))
+        # A folded progress note, build/ and run/ are no names; a bare file name resolves by its base name, or is gone.
+        self.assertIn('L6 (World, 2026-11-14): `Nope.java` (no such file)\n', out)
+        self.assertNotIn('progress', out)
+        self.assertNotIn('latest.log', out)
+        self.assertNotIn('build/', out)
+        self.assertNotIn('Gizmo', out)
+        self.assertNotIn('L4', out, 'a wide name is not gone')
+        self.assertNotIn('L5', out)
+        code, out, err = self.run_stale()
+        self.assertEqual((0, ''), (code, err))
+        # The provider and the folder of WIDE + 1 files are touched by the 11-15 commit, but neither is followed.
+        self.assertNotIn('the provider and the wide ones', out)
+        self.assertIn('L5 (World, 2026-11-14): 1 naming it, of 1 commit since on its 1 file\n', out)
+        self.assertIn('L6 (World, 2026-11-14): 0 naming it, of 1 commit since on its 1 file\n', out)
+        self.assertIn(f'named only names too wide to follow (1): L4 (`assets/wide` {wide} files, `spreadOut` 4 files)\n', out)
+        self.assertNotIn('no file named to follow (1)', out)
+
+    def test_a_removed_lua_comment_naming_it_marks_the_commit(self):
+        # In a hunk a removed "-- pingNow" line reads "--- pingNow"; only a file's header has the ---/+++ lines to skip.
+        self.put('tools/cc/prog.lua', '-- pingNow first\nlocal pingNow = 1\n')
+        self.put('docs/known-issues/L4.md', 'area: World\n\n`pingNow` pings twice. (ping, 2026-11-14)\n')
+        self.commit('the program', '2026-11-14T10:00:00')
+        self.put('tools/cc/prog.lua', 'local pingNow = 1\n')
+        self.commit('the comment goes', '2026-11-15T10:00:00')
+        code, out, err = self.run_stale()
+        self.assertEqual((0, ''), (code, err))
+        self.assertIn('L4 (World, 2026-11-14): 1 naming it, of 1 commit since on its 1 file\n', out)
+        self.assertRegex(out, r'\n  \* \w+ the comment goes\n')
+
 
 
 class FullCiChecksTheListTest(unittest.TestCase):
