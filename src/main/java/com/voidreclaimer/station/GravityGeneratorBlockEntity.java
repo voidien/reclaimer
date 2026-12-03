@@ -166,10 +166,12 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return strength;
     }
 
+    @Override
     public int storedEnergy() {
         return stored;
     }
 
+    @Override
     public int energyCapacity() {
         return Config.GRAVITY_FE_BUFFER.get();
     }

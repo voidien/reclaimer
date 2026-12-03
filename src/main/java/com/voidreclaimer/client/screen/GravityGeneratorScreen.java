@@ -19,22 +19,33 @@ import net.minecraft.world.entity.player.Inventory;
  * sides, and its strength, each on a row with a button or a pair of steppers; under them, what it uses and whether it runs, and a button that
  * shows the field in the world as phantom blocks ({@link GravityPreviewRenderer}). The numbers are the menu's
  * ({@link GravityGeneratorSettings}), so a screen opened from afar shows them too; the field button needs the client's own copy of
- * the block, so it shows only at the block.
+ * the block, so it shows only at the block. On the machine standard (the UI redo, plan step 4, {@code ui-gravity-generator}): Kit 3's
+ * thin panel, the status strip under the title (✓ running, ■ dark in red, a dim ■ switched off by redstone) with its power bar, and the
+ * rows in one settings pane, what it uses beside the field button at its foot.
  */
 public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGeneratorMenu> implements Kit.Framed {
-    private static final int WIDTH = 176;
-    private static final int HEIGHT = 162;
-    private static final int LEFT = 8;
-    private static final int TOP = 22;
-    private static final int ROW = 18;
-    private static final int BUTTON_HEIGHT = 16;
+    static final int WIDTH = 176;
+    static final int TITLE_Y = 5;
+    static final int STRIP_Y = 16;
+    static final int PANES_TOP = 30;
+    static final int PANE_LEFT = 4;
+    static final int PANE_RIGHT = WIDTH - 4;
+    static final int LEFT = 8;
+    /** The first row's top: 3 px into the settings pane. */
+    static final int TOP = PANES_TOP + 3;
+    static final int ROW = 18;
+    static final int BUTTON_HEIGHT = 16;
+    /** The settings rows (mode, shape, three sides, strength), then the row of what it uses and the field button. */
+    static final int ROWS = 7;
+    static final int PANE_BOTTOM = TOP + (ROWS - 1) * ROW + BUTTON_HEIGHT + 3;
+    static final int HEIGHT = PANE_BOTTOM + 4;
     /** A stepper's two buttons, and the choice buttons of the first two rows, which span both. */
-    private static final int LESS_X = 88;
-    private static final int MORE_X = 152;
-    private static final int STEP_WIDTH = 16;
+    static final int LESS_X = 88;
+    static final int MORE_X = 152;
+    static final int STEP_WIDTH = 16;
     /** The field preview's button, right of the line that says what the generator uses. */
-    private static final int PREVIEW_X = 104;
-    private static final int PREVIEW_Y = TOP + 6 * ROW + 13;
+    static final int PREVIEW_X = 104;
+    static final int PREVIEW_Y = TOP + (ROWS - 1) * ROW;
     private static final String KEY = "screen.void_reclaimer.gravity_generator.";
 
     private Button mode;
@@ -169,7 +180,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     }
 
     private int margin() {
-        return Kit.margin(imageWidth, imageHeight, width, height);
+        return Kit.thinMargin(imageWidth, imageHeight, width, height);
     }
 
     @Override
@@ -179,7 +190,18 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.panel(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+        Kit.pane(graphics, leftPos + PANE_LEFT, topPos + PANES_TOP, leftPos + PANE_RIGHT, topPos + PANE_BOTTOM);
+    }
+
+    /** The strip's mark: ✓ while it runs, ■ red when dark for want of power, a dim ■ when redstone switched it off (the player's choice). */
+    static StatusStrip.State stripState(boolean lit, boolean powered) {
+        return lit ? StatusStrip.RUNNING : powered ? StatusStrip.OFF : StatusStrip.STOPPED;
+    }
+
+    /** The strip's word key, after {@code screen.void_reclaimer.gravity_generator.strip.}: "on", "switched_off" or "dark", as the goggles' lines are named. */
+    static String stripWord(boolean lit, boolean powered) {
+        return lit ? "on" : powered ? "switched_off" : "dark";
     }
 
     private void row(GuiGraphics graphics, int row, String key) {
@@ -193,8 +215,10 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, LEFT, 6, Kit.ACCENT, false);
+        graphics.drawString(font, title, LEFT, TITLE_Y, Kit.ACCENT, false);
         GravityGeneratorSettings generator = settings();
+        StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, stripState(generator.isLit(), generator.isPowered()),
+                Component.translatable(KEY + "strip." + stripWord(generator.isLit(), generator.isPowered())), generator.storedEnergy(), generator.energyCapacity());
         row(graphics, 0, "mode");
         row(graphics, 1, "shape");
         IntSupplier[] sizes = {generator::radius, generator::width, generator::height, generator::depth};
@@ -206,11 +230,8 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         }
         row(graphics, row(GravityGeneratorMenu.STRENGTH), "strength");
         value(graphics, GravityGeneratorMenu.STRENGTH, Component.translatable(KEY + "percent", Math.round(generator.strength() * 100)));
-        int y = TOP + 6 * ROW + 4;
-        String state = generator.isLit() ? "on" : generator.isPowered() ? "switched_off" : "dark";
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, generator.isLit() ? Kit.OK : Kit.CAUTION, false);
         // "FE/t", not the goggles' "FE a tick": the line stands left of the field button, and four digits of use ran under it.
         Component use = Component.translatable(KEY + "use", generator.energyPerTick());
-        graphics.drawString(font, use, LEFT, y + 11, Kit.DIM, false);
+        graphics.drawString(font, use, LEFT, PREVIEW_Y + 4, Kit.DIM, false);
     }
 }
