@@ -31,6 +31,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
     public static final ModConfigSpec.IntValue HUD_SCALE;
     public static final ModConfigSpec.IntValue BACKGROUND_OPACITY;
+    public static final ModConfigSpec.IntValue SCREEN_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
     public static final ModConfigSpec.BooleanValue GOGGLES_AT_HELM;
     public static final ModConfigSpec.BooleanValue BLACK_HOLE_FULL_LOOK;
@@ -97,6 +98,10 @@ public final class ClientConfig {
                 .comment("How solid the HUD's backgrounds are, in percent from 0 (clear) to 100 (solid): the bars' empty tracks (dust, health, the Dust Sensor, the pinned"
                         + " objective), the box behind the signal map and the planetary grid's backdrop. The bars' fill, the text and the marks stay solid.")
                 .defineInRange("backgroundOpacityPercent", 100, 0, 100);
+        SCREEN_OPACITY = BUILDER
+                .comment("How solid our screens' panels are, in percent from 0 (clear) to 100 (solid): the world shows through them, with no blur. The"
+                        + " items, the text and the selection stay solid. Screens move to the see-through panels one at a time; the Replicator is the first.")
+                .defineInRange("screenOpacityPercent", com.voidreclaimer.client.screen.ScreenOpacity.DEFAULT_PERCENT, 0, 100);
         HIDDEN_LAYERS = BUILDER
                 .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the"
                         + " Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows),"

@@ -182,7 +182,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
                 new mezz.jei.api.gui.handlers.IGuiContainerHandler<net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>>() {
                     @Override
                     public java.util.List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
-                        return screen instanceof com.voidreclaimer.client.screen.Kit.Framed framed ? java.util.List.of(framed.frameArea()) : java.util.List.of();
+                        return screen instanceof com.voidreclaimer.client.screen.Kit.Framed framed ? framed.frameAreas() : java.util.List.of();
                     }
                 });
         // The Fabricator's list, Grid and queue draw items that are no slots, so JEI is told which is under the mouse (UI 4.6c).

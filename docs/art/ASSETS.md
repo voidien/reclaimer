@@ -91,7 +91,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
 | Blocks | 166 | 155 | 0 | 3 | 8 | 0 |
-| HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
+| HUD & GUI | 17 | 6 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
@@ -471,7 +471,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | atmospheric_portal | `block/atmospheric_portal.png` | 16x16 | no | placeholder | swirling pale-blue atmosphere, translucent | The portal pane: drawn translucent on a thin plate. Still static; an animated strip (like the Nether portal) can come later. |
 | terraforming_spire | `block/terraforming_spire.png` | 16x16 | no | placeholder | terraforming machine face: green-lit brass column with a glowing emitter | The single-block Spire of the Act III slice; the multiblock with its 3D model is a future row. |
 
-### HUD & GUI (16)
+### HUD & GUI (17)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -487,6 +487,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | kit_button | `gui/sprites/kit/button.png` | 70x20 | no | owner art | pixel art GUI button bar, rounded steel ends, cyan studs top and bottom, dark circuit middle | Kit 2, nine-slice (6 px ends, 4 px top and bottom); hover and disabled are tints of it. |
 | kit_slot | `gui/sprites/kit/slot.png` | 18x18 | no | owner art | pixel art item slot, steel rim, plain dark plum inside | Kit 2. |
 | kit_slot_lit | `gui/sprites/kit/slot_lit.png` | 18x18 | no | owner art | pixel art item slot, steel rim, lit blue inside | Kit 2: a selected slot. |
+| kit3_thin_panel | `gui/sprites/kit/thin_panel.png` | 12x12 | no | placeholder | pixel art thin GUI frame, 1px dark outline, 1px andesite grey rim, small brass rivet in each corner, fully transparent middle, 9-slice friendly | Kit 3 of the UI redo (2026-12-02, row n1202k-ui-art-kit), nine-slice with a 4 px border; the middle stays transparent (the code fills it, see-through). Placeholder drawn to the style guide. |
 | module_wheel | `gui/sprites/hud/module_wheel.png` | 128x128 | no | missing (future) | pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight | Same: code change needed. |
 | milestone_toast_icon | `gui/sprites/toast/milestone.png` | 16x16 | no | missing (future) | pixel art icon of a glowing AI core with a data spark | Toast shows no icon now; code change needed. |
 | ai_core_glyph | `gui/sprites/icon/ai_core.png` | 16x16 | no | placeholder | pixel art glyph of a glowing AI core, cyan ring round a bright eye, brass mounting ticks | The Replicator's mark: its Codex page (the page's sprite) and its JEI category. Placeholder drawn by script until RD art. |

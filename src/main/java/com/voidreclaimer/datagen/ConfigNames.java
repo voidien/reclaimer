@@ -42,6 +42,7 @@ public final class ConfigNames {
             Map.entry("reduceFlashing", "Reduce flashing"),
             Map.entry("hudScale", "HUD corner size"),
             Map.entry("backgroundOpacityPercent", "HUD background opacity"),
+            Map.entry("screenOpacityPercent", "Screen opacity"),
             Map.entry("hiddenLayers", "Hidden HUD layers"),
             Map.entry("gogglesAtHelm", "Goggles readout at the Helm"),
             Map.entry("camera", "Cameras"),
