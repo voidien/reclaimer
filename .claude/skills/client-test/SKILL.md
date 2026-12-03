@@ -25,6 +25,7 @@ tools/client-test/quick.sh gclick 160 12   # GUI coordinates as `quick.sh gui` p
 tools/client-test/quick.sh stop
 ```
 - **Run it in the branch's own worktree, before the merge** (owner, 2026-11-11): `start` copies the world and `options.txt` from a checkout that has them when the worktree has none, and refuses while another checkout's test client is up (they share display :99 and port 5005).
+- **A tooltip in a screen's shot:** a screen opened by `/vrphoto screen` puts the mouse at the window's centre, often over a list row, whose tooltip then covers the panel. Once the screen is up (in a call after the one that opened it), `quick.sh ghover` to a spot off the panel (620 340 at GUI scale 2, the bottom right) and then `python3 tools/client-test/xt.py move -5 -5` move it off; a `ghover` alone, or in the same call as the command, did not (2026-12-03).
 - `swap` changes what methods do. A new, removed or renamed method or field, or a mixin change, needs `stop` and `start`: it says so. Classes the game has not loaded yet need nothing. Assets and lang need a restart.
 - So while tuning, keep helper methods and fields added in the first version, and iterate on method bodies.
 - The Gradle properties behind it replace editing `build.gradle`: `-PquickPlay=<world>`, `-PclientSize=<w>x<h>`, `-PhotSwap` (debug port 5005). Do not edit `build.gradle` for a client run any more.
