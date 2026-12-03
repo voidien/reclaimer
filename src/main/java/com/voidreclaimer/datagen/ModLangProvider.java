@@ -1234,7 +1234,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.core.rename", "Rename");
         add("screen.void_reclaimer.core.charge", "Charge (M%s S%s)");
         add("screen.void_reclaimer.core.charges", "Charges");
-        add("screen.void_reclaimer.core.sunlight", "Sunlight");
+        add("screen.void_reclaimer.core.strip.charging", "Charging in sunlight: %1$s of %2$s");
+        add("screen.void_reclaimer.core.strip.dark", "No sunlight: %1$s of %2$s");
+        add("screen.void_reclaimer.core.strip.full", "Full: %1$s of %2$s");
         // UI 4.7a: why the core can't charge, under its sunlight bar. Both fit the 200 px inside the panel (CoreChargingTest).
         add("screen.void_reclaimer.core.full", "All %s charges are full.");
         add("screen.void_reclaimer.core.dark", "No sunlight: the sky above is blocked.");
