@@ -6,8 +6,9 @@ a person to check at a prune: it closes nothing itself.
         IDEAS_FILE is PROGRESS.md by default; any Markdown with that section. DIR is the Running page's answers as ArtifactData
         saves them (one ID.json per answered row).
 
-An idea counts by its backticked names, and only from the days after the date it carries (the first 2026-MM-DD in its line; an
-idea with no date is left out, as an old name would match it at once; the day itself is left out because the PR that wrote the
+An idea counts by its backticked names, and only from the days after the date it carries (the first 2026-MM-DD in its line, else
+the day its short id holds, n1121b-x being 2026-11-21, in this year or, for a day still to come, the last (the owner's idea
+n1116z-ideas-built-dates); an idea with neither is left out, as an old name would match it at once; the day itself is left out because the PR that wrote the
 idea down names its classes too, so today's ideas are read from tomorrow):
   - a command, `debug issued <player>` or `scene ship`, counts when `literal("issued")` (its second word) was added to
     src/main/java after that day. Only the second word is matched, so `scene propulsion` matches `debug propulsion`'s word;
@@ -23,6 +24,7 @@ when given (the owner, 2026-11-30, n1201a-n-ideas-prune). One line per such idea
 archive says Built), otherwise (Keep and the like) or a note with no pick, which stays. That prune moves them; this only lists them.
 Exit status 0 always: it is a reading aid.
 """
+import datetime
 import pathlib
 import re
 import subprocess
@@ -33,10 +35,31 @@ import progress_fold  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATE = re.compile(r"\b(20\d\d-\d\d-\d\d)\b")
+SHORT_DAY = re.compile(r"^[a-z](\d\d)(\d\d)[a-z]?-")
 TICKED = re.compile(r"`([^`\n]+)`")
 COMMAND = re.compile(r"^([a-z]+) ([a-z_]+)\b")
 NAME = re.compile(r"^[A-Za-z_][\w.]*\(?\)?$")
 LITERAL = re.compile(r'literal\("([a-z_]+)"\)')
+
+
+def day(line, today=None):
+    """The day an idea carries, as YYYY-MM-DD: the first date in its line, else the day of its short id (n1121b-x: 11-21, this year,
+    or last year when that day is still to come), else None."""
+    m = DATE.search(line)
+    if m:
+        return m.group(1)
+    ident = progress_fold.idea_id(line)
+    s = SHORT_DAY.match(ident) if ident else None
+    if not s:
+        return None
+    today = today or datetime.date.today()
+    try:
+        when = datetime.date(today.year, int(s.group(1)), int(s.group(2)))
+        if when > today:
+            when = datetime.date(today.year - 1, int(s.group(1)), int(s.group(2)))
+    except ValueError:
+        return None
+    return when.isoformat()
 
 
 def ideas(text):
@@ -97,7 +120,7 @@ def messages(since, cwd):
 
 def built(lines, cwd):
     """[(idea, [(name, how)])] for each dated idea with a name that matched."""
-    dated = [(line, m.group(1)) for line in lines if (m := DATE.search(line))]
+    dated = [(line, when) for line in lines if (when := day(line))]
     if not dated:
         return []
     first = min(date for _, date in dated)
@@ -158,7 +181,7 @@ def main(argv=None, cwd=ROOT):
         kinds[kind] = kinds.get(kind, 0) + 1
         print("(%s) answered %s: %s" % (ident, kind, answer[:120]))
     ids = {ident for _, ident, _, _ in replies}
-    left = sum(1 for line in lines if not DATE.search(line) and progress_fold.idea_id(line) not in ids)
+    left = sum(1 for line in lines if not day(line) and progress_fold.idea_id(line) not in ids)
     print("%d of %d ideas look built; %d carry an answered row id (%s); %d have no date and no answered id and were left out."
           % (len(found), len(lines), len(replies), ", ".join("%d %s" % (n, k) for k, n in sorted(kinds.items())) or "none", left))
     return 0

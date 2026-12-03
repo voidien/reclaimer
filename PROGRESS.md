@@ -616,6 +616,7 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - (n1203e-da-crash-report-commit) Decided alone (a debug aid): a crash report's system details carry "Void Reclaimer build: VERSION (commit HASH)", built from an idea answered Later under the standing yes for read-only debug aids. Why: a crash report sent alone then names its build; it reads only the jar's manifest, already read at startup.
 - (n1203e-da-link-status-facing) Decided alone (a debug aid): `link status` gains the facing line, built from an idea answered Later under the standing yes for read-only debug aids, since the next redo step waits on its calls. Why: it is read-only and touches no save; the ride's GameTest now checks the facing it names.
 - (n1203e-da-lookups-thread) Decided alone (a debug aid): `debug lookups` marks each caller "(main)" or "(other thread)", built from an idea answered Later under the standing yes for read-only debug aids. Why: read-only, touches no save; the same caller from two threads shows as two lines, so a worker's lookup is never folded into the tick's count.
+- (n1203e-da-ideas-built-dates) Decided alone (a tool): `tools/ideas_built.py` reads an undated idea's day from its short id, this year or the last when the day is still to come. Why: ids carry no year, and the tool only ever looks back.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -14069,6 +14070,16 @@ From row(s): n1202k-ui-art-kit (a new thin "kit 3": a 1 px andesite rim, brass c
 - **Tests:** `LookupTrapTest.aCallerIsMarkedWithTheThreadThatAsked` (the two marks, and after "the game alone"); `LookupTrapGameTests.aLookupThroughTheChunksFutureIsCaughtFromEitherThread` now checks the main thread's lookup is marked (main) and the other thread's (other thread), once.
 - **Seen to fail:** 3 of 3 faults caught, each failure read (`tools/fault.py`): every caller marked (main) (the unit test), the future's other-thread asker marked as the main thread (the GameTest: "the other thread's lookup was not marked (other thread)"), and a direct lookup left unmarked (the GameTest: "the main thread's lookup was not marked (main)").
 - Not seen in a client: a server command's text, read through the GameTest.
+
+## Tools: `tools/ideas_built.py` dates an idea by its short id (2026-12-03, ideas-built-dates)
+- From row(s): n1116z-ideas-built-dates (answered Later; built under the standing yes for test helpers and debug aids when a stretch runs out of approved work, owner 2026-11-16: the UI redo's next step, the Control Panel, waits on its calls `n1203d-cp-*`)
+- Closes: n1116z-ideas-built-dates
+- **Why:** the ideas checker matched only ideas that carry a written date, and new ideas start with a short id that holds the day instead (n1121b-x), so most new ideas were left out of a prune's check.
+- **What changed:** `ideas_built.day(line)`: the first date in the line, else the day of its short id (`progress_fold.idea_id`; `n1121b-x` is 11-21), in this year or, for a day still to come, the last; an id with no such day (an i-number, month 13) gives none. The name match and the "left out" count both use it. The module docstring and its row in `docs/debug-commands.md` say so.
+- **On the real list (main d1de2380b):** 44 of 453 ideas look built, against 12 by dates alone; 323 have neither date nor id and stay left out (404 before). A reading aid for the next prune: it closes nothing.
+- **Tests:** `python3 tools/test_ideas_built.py`, two new tests (6 in all): an id-dated idea counts a command added after its day, its own day does not count, an idea with neither stays out; the year rolls back for a day still to come, a written date wins, an i-number and a month 13 give none.
+- **Seen to fail:** 3 of 3 faults caught, each failure read (`tools/fault.py "tool python3 tools/test_ideas_built.py"`): the short id ignored, the year never rolled back, the "left out" count by dates alone.
+- Not seen in a client: a script only, no game change.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
