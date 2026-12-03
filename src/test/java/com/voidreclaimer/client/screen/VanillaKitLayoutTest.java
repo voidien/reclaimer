@@ -133,4 +133,64 @@ class VanillaKitLayoutTest {
         assertTrue(Contrast.ratio(lifted, Kit.HUD_GROUND) >= Contrast.READABLE, "and reads on the panel: " + Integer.toHexString(lifted));
         assertEquals(0, lifted >>> 24, "its alpha (none, which the font draws opaque) is kept");
     }
+
+    /** The switch (the owner's q1): only a container screen, and only while {@code hud.kitVanillaScreens} is on, is the kit's to draw. */
+    @Test
+    void theSwitchDecidesWhetherTheKitClaimsAScreen() {
+        assertTrue(VanillaKitLayout.claims(true, true));
+        assertFalse(VanillaKitLayout.claims(true, false), "with the switch off every vanilla screen keeps its own art");
+        assertFalse(VanillaKitLayout.claims(false, true), "a screen that is not a container screen is never the kit's");
+    }
+
+    /** {@code /vrclient vanillakit}'s reasons: drawn, the switch off, a foreign texture declined, and no wrap ran at all. */
+    @Test
+    void eachVerdictGivesItsOwnReason() {
+        assertEquals(VanillaKitLayout.RESTYLED, VanillaKitLayout.verdictWhy(true, false, true, true));
+        assertEquals(VanillaKitLayout.SWITCH_OFF, VanillaKitLayout.verdictWhy(false, false, true, false));
+        assertEquals(VanillaKitLayout.OWN_TEXTURE, VanillaKitLayout.verdictWhy(false, true, true, true));
+        assertEquals(VanillaKitLayout.OWN_BACKGROUND, VanillaKitLayout.verdictWhy(false, false, false, true));
+        // No wrap asked (Create's screen, ours): its class draws its own background, the switch on or off.
+        assertEquals(VanillaKitLayout.OWN_BACKGROUND, VanillaKitLayout.verdictWhy(false, false, false, false));
+        assertEquals(4, new HashSet<>(List.of(VanillaKitLayout.RESTYLED, VanillaKitLayout.SWITCH_OFF, VanillaKitLayout.OWN_TEXTURE,
+                VanillaKitLayout.OWN_BACKGROUND)).size(), "four reasons, each its own line");
+        assertTrue(VanillaKitLayout.SWITCH_OFF.contains("hud.kitVanillaScreens"), "the switch's reason names the config key to turn it on");
+    }
+
+    /** A verdict is written when it changes, not every frame; the newest comes first, each class once, at most 16. */
+    @Test
+    void verdictsAreKeptNewestFirstOncePerClassAndCapped() {
+        List<VanillaKitLayout.Verdict> kept = new ArrayList<>();
+        assertTrue(VanillaKitLayout.remember(kept, "a.Chest", true, VanillaKitLayout.RESTYLED));
+        assertFalse(VanillaKitLayout.remember(kept, "a.Chest", true, VanillaKitLayout.RESTYLED), "the same frame again writes nothing");
+        assertTrue(VanillaKitLayout.remember(kept, "b.Create", false, VanillaKitLayout.OWN_BACKGROUND));
+        assertTrue(VanillaKitLayout.remember(kept, "a.Chest", false, VanillaKitLayout.SWITCH_OFF), "a changed verdict is written");
+        assertEquals(2, kept.size(), "each class once");
+        assertEquals(new VanillaKitLayout.Verdict("a.Chest", false, VanillaKitLayout.SWITCH_OFF), kept.get(0), "the newest first");
+        for (int i = 0; i < 30; i++) {
+            VanillaKitLayout.remember(kept, "c.Screen" + i, false, VanillaKitLayout.OWN_BACKGROUND);
+        }
+        assertEquals(VanillaKitLayout.VERDICTS_KEPT, kept.size());
+        assertEquals("c.Screen29", kept.get(0).screenClass());
+        assertEquals("c.Screen14", kept.get(kept.size() - 1).screenClass(), "the oldest are dropped");
+    }
+
+    /** {@code /vrclient vanillakit}'s lines: the switch, the open screen's verdict, then every class kept. */
+    @Test
+    void theCheckSaysTheSwitchTheOpenScreenAndEachClass() {
+        List<VanillaKitLayout.Verdict> kept = List.of(
+                new VanillaKitLayout.Verdict("net.minecraft.client.gui.screens.inventory.ContainerScreen", true, VanillaKitLayout.RESTYLED),
+                new VanillaKitLayout.Verdict("com.simibubi.create.Some$Screen", false, VanillaKitLayout.OWN_BACKGROUND));
+        List<String> lines = VanillaKitLayout.checkLines(true, "net.minecraft.client.gui.screens.inventory.ContainerScreen", true, kept, false);
+        assertEquals("Kit look on vanilla screens: on (client config hud.kitVanillaScreens).", lines.get(0));
+        assertEquals("Open screen: ContainerScreen, restyled.", lines.get(1));
+        assertEquals("- ContainerScreen: restyled", lines.get(3));
+        assertEquals("- Some$Screen: " + VanillaKitLayout.OWN_BACKGROUND, lines.get(4));
+        List<String> full = VanillaKitLayout.checkLines(false, "x.ChatScreen", false, kept, true);
+        assertTrue(full.get(0).contains("off"));
+        assertEquals("Open screen: x.ChatScreen, not a container screen, so the kit never draws it.", full.get(1));
+        assertEquals("- com.simibubi.create.Some$Screen: " + VanillaKitLayout.OWN_BACKGROUND, full.get(4), "the log gets full names");
+        assertEquals(List.of("Kit look on vanilla screens: on (client config hud.kitVanillaScreens).", "Open screen: none.",
+                "No container screen seen in this world yet."), VanillaKitLayout.checkLines(true, null, false, List.of(), false));
+        assertEquals("Open screen: New, not drawn yet.", VanillaKitLayout.checkLines(true, "a.New", true, kept, false).get(1));
+    }
 }
