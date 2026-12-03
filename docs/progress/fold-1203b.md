@@ -1,7 +1,7 @@
 ## The 12-03 fold: answered bullets moved, the pending cap raised (2026-12-03)
 
 - **What changed:** the stretch's progress notes folded into `PROGRESS.md` (`python3 tools/progress_fold.py`), and every bullet of "Decisions pending" whose rows the Running page has answered moved word for word to `docs/history/decisions-pending-answered.md` (`--move-answered` with the page's answers, 58 bullets).
-  - `ContextSizeTest.PENDING_MOST` 30,000 to 45,000. `SHIP_FOLD=1` on the Fabricator's PR stopped on it: the fold made the section 62,293 characters, and 40,810 after the move. What is left is 22,000 of old bullets with no row id (they stay, by `docs/progress/README.md`) and this stretch's open defaults, each a row on the Running page; the section shrinks as those rows are answered.
+  - `ContextSizeTest.PENDING_MOST` 30,000 to 45,000. `SHIP_FOLD=1` on the Fabricator's PR stopped on it: the fold made the section about 62,000 characters, and 41,549 after the move. What is left is 22,000 of old bullets with no row id (they stay, by `docs/progress/README.md`) and this stretch's open defaults, each a row on the Running page; the section shrinks as those rows are answered.
 - **Tests:** `ContextSizeTest` passes at the new cap.
 - **Faults:** none: a cap's number, the check itself unchanged.
 - **Placeholder art:** none.
