@@ -269,6 +269,8 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1201f-holo-sort-every-few-degrees`): **Later (recommended)**
 - (n1202e-l178-drop-on-letgo) **Drop a place's kept events when its vessel is let go.** It would end L178's stale re-dock case (an old `vr_autopilot_done` serial heard on a quick re-dock) without touching the "handed over once" rule. Small, CC only.
   - *Moved 2026-12-02 from "Ideas for the owner":* the owner's answer on the Running page (`n1202e-l178-drop-on-letgo`): **Later (recommended)**
+- (n1202k-ui-item-transport) **Our own conveyor: an SE-style item pipe for ships and stations**, moving items between machines on one grid. The owner's note on the UI redo's terminal (2026-12-02): "maybe we make some kind of item transport". For now the Control Panel lists Create's transport and the drones' ferry routes. A feature of its own, with its own decisions page first.
+  - *2026-12-02:* the owner's answer on the "UI Redo Calls" page (`n1202k-ui-item-transport`): **Later (recommended)**
 
 ### Tests and CI
 
