@@ -114,21 +114,30 @@ public final class VanillaKit {
     }
 
     /**
-     * Kit 3's panel over the image at x, y of w x h (the wrapped blit's own place and the screen's image size), then a well at every slot
-     * {@link VanillaKitLayout#wells} gives ({@link Kit#slot}'s sprite), and marks the screen as drawn. Timed under {@link FrameCost#VANILLA_KIT}.
+     * {@link #draw(GuiGraphics, AbstractContainerScreen, int, int, int, int)} with the slots given, for a screen whose marks change which
+     * slots get a well ({@link KitMarks#crafterSpots}: the crafter's disabled slots are bare panel).
      */
-    public static void draw(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y, int width, int height) {
+    public static void draw(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y, int width, int height,
+            List<VanillaKitLayout.SlotSpot> spots) {
         long started = FrameCost.start();
         drawnBy = screen;
         VanillaKitLayout.Rect panel = VanillaKitLayout.panelRect(width, height);
         Kit.panel(graphics, x + panel.x(), y + panel.y(), panel.width(), panel.height(), 0);
         // Kit.slot's sprite, with blending on once for every well rather than on and off round each (a chest has up to 90).
         RenderSystem.enableBlend();
-        for (VanillaKitLayout.Rect well : VanillaKitLayout.wells(spots(screen), width, height)) {
+        for (VanillaKitLayout.Rect well : VanillaKitLayout.wells(spots, width, height)) {
             graphics.blitSprite(Kit.SLOT, x + well.x(), y + well.y(), well.width(), well.height());
         }
         RenderSystem.disableBlend();
         FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * Kit 3's panel over the image at x, y of w x h (the wrapped blit's own place and the screen's image size), then a well at every slot
+     * {@link VanillaKitLayout#wells} gives ({@link Kit#slot}'s sprite), and marks the screen as drawn. Timed under {@link FrameCost#VANILLA_KIT}.
+     */
+    public static void draw(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y, int width, int height) {
+        draw(graphics, screen, x, y, width, height, spots(screen));
     }
 
     /** The menu's slots as the layout reads them; the body's lock is asked only of the player's own inventory slots. */

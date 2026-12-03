@@ -95,7 +95,8 @@
     "ShulkerBoxScreenKitMixin",
     "DispenserScreenKitMixin",
     "HopperScreenKitMixin",
-    "CraftingScreenKitMixin"
+    "CraftingScreenKitMixin",
+    "CrafterScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1
