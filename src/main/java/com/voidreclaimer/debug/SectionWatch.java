@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -187,12 +188,22 @@ public final class SectionWatch {
             source.sendFailure(Component.literal("No section watch is armed"));
             return 0;
         }
-        Watch watch = current;
-        List<String> lines = stop();
-        if (watch.source != source) {
-            lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
-        }
+        stop(source);
         return 1;
+    }
+
+    /**
+     * Whether two command stacks reach the same reader: the same entity when either has one, else the same name (the console). Every
+     * command a player types gets a new stack, so the one that armed a watch and the one that stops it are never the same object.
+     */
+    public static boolean sameReceiver(@Nullable CommandSourceStack one, @Nullable CommandSourceStack other) {
+        if (one == null || other == null) {
+            return one == other;
+        }
+        if (one.getEntity() != null || other.getEntity() != null) {
+            return Objects.equals(one.getEntity(), other.getEntity());
+        }
+        return one.getTextName().equals(other.getTextName());
     }
 
     /**
@@ -227,6 +238,14 @@ public final class SectionWatch {
 
     /** Ends the armed watch, sending its summary to its source and the log; the summary's lines (empty when none was armed). */
     public static List<String> stop() {
+        return stop(null);
+    }
+
+    /**
+     * Ends the armed watch as {@link #stop()} does, and also sends its summary to {@code stopper}, once: not again to the one who armed
+     * it when that is the same reader ({@link #sameReceiver}).
+     */
+    public static List<String> stop(@Nullable CommandSourceStack stopper) {
         Watch watch;
         List<Spot> spots = new ArrayList<>();
         int sets;
@@ -249,8 +268,11 @@ public final class SectionWatch {
         boolean gone = SectionReadout.section(watch.level, watch.at.origin()) != watch.section;
         List<String> lines = summary(SectionReadout.head(watch.at.x(), watch.at.y(), watch.at.z()) + ", " + watch.where, ran, sets, logged, spots, gone);
         lines.forEach(line -> VoidReclaimer.LOGGER.info("{} {}", LOG_TAG, line));
-        if (watch.source != null) {
+        if (watch.source != null && !sameReceiver(watch.source, stopper)) {
             lines.forEach(line -> watch.source.sendSuccess(() -> Component.literal(line), false));
+        }
+        if (stopper != null) {
+            lines.forEach(line -> stopper.sendSuccess(() -> Component.literal(line), false));
         }
         return lines;
     }

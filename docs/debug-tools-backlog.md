@@ -17,7 +17,6 @@ The approved debug and development-speed tools that are not built yet, ranked fo
 - (t1120e-hud-state-word) **quick.sh hud warns when NAME is a known state and no state was given.** Branch `hud-state-word`. HUD looks come with every HUD or layout PR, and one wrong word order costs a three-minute client run that shows nothing lit.
 - (n1201d-tickcost-per-blockentity + n1201f-entity-tick-cost) **debug tickcost rows for our block-entity ticks by type and for entity ticks by type.** Branch `tickcost-per-type`. Every perf ask starts with debug tickcost, but block and loose-entity costs are measured only through benches whose noise is near the saving; per-type rows answer 'which is worth working on' in a real save in one run.
 - (n1201d-debug-held-brought + n1201g-held-placed-readout + n1124e-debug-held-jammed) **debug held: what a hold brought in and from where, whether the server placed it, and 'jammed (no face)'.** Branch `held-readout-lines`. Held bodies are the largest bug area (124 of 285 open known issues) and debug held is the most used readout; each line replaces a code reading or replay to tell a gap carry-over, a missing placed mark or a jam apart.
-- (n1201g-section-watch) **debug section watch: log each block set that changes the watched section, for a few hundred ticks.** Branch `debug-section-watch`. Rest wakes of parked bodies (the 12-01/12-02 held perf work) are read today by calling debug section twice and comparing counts; the watch names the block and machine that woke it.
 - (n1201d-debug-helm-cap + n1201d-debug-helm-turn-held) **debug helm says what the speed cap does this tick: the keys' share, the turn's cut, turn held or let through.** Branch `debug-helm-cap`. helm-turn-cap rewrote ThrustAllocator by 248 lines and the Helm is in 17 open known issues; a ship that will not turn or slow at its cap is otherwise read from code.
 
 ## Next (the selector's order)
@@ -31,7 +30,7 @@ The approved debug and development-speed tools that are not built yet, ranked fo
 - n1201g-held-rest-all + n1201g-held-rest-sections (lines 483, 493), n1127d-debug-held-outside-push (416), n1128f-debug-held-ships-near (425): same HoldReadout as the held-readout pick; stack after it
 - n1201c-bench-tickcost-preset (line 449): a bench reading TickCost per handler; same TickCost.java as the per-type pick
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
-- n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands (taken by section watch)
+- n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands
 - n1201c-debug-commit (line 443): crash-report detail with the build's commit; small, but low frequency
 - n1201d-lookups-thread (469), n1201g-randomtick-in-wear (491), t1128a-far-held-debug (423), t1128a-spire-claims-debug (429), n1128o-link-status-facing (198): small read-only readout lines, lower frequency; good filler for the next batch
 - n1201g-restart-hint-from-game (line 336): VR_FILTER_RESTART from the filter-check mixin; small, but gametest.sh's source grep already works
@@ -132,6 +131,7 @@ Each: what it does, the task it speeds, its size and risk, what it touches, and 
 ## Already built, or not a tool (found by the review)
 
 - n1201e-perf-held-client-tick (line 671): struck through, built 2026-12-02 in held-client-tick-cost
+- n1201g-section-watch: built 2026-12-02 in debug-section-watch (`debug section watch`; its note's Closes line strikes it at the fold)
 - Base of n1201g-gametest-prev-ring: gametest.sh already keeps one .prev and a scratch mark (99fde256b); only the ring is open
 - Base of n1201g-fault-full-on-differ: fault.py --full exists (775e6ccb0); only the automatic switch is open
 - Base of n1201g-syncs-initial/holder: debug syncs exists (ff649acb0, SyncCount + AttachmentSyncCountMixin)
