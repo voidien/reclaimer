@@ -8,9 +8,12 @@ import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.MagClampBlockEntity;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.AssemblyCells;
 import com.voidreclaimer.station.StationAssembly;
+import com.voidreclaimer.station.StationHeart;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -21,12 +24,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -38,19 +47,27 @@ import net.neoforged.neoforge.common.NeoForge;
  * ({@code blockwear/WearCensus}), so a big station is walked once a second however many players and screens ask. {@link #gather} gives
  * one player every row the look lists, uncut, as api rows through {@link GridGatherEvent}, on a copy, so one player's listeners never
  * change the shared look, and cuts at the cap only after the listeners.
+ *
+ * <p>A station still standing in the world (Grid part 1b, the owner's answer {@code cp-no-ship}) has no plot: its blocks are the ones a
+ * fill from its heart reaches ({@link AssemblyCells#flood}, the 18 face-and-edge neighbours, the same cells its assembly would take), at
+ * most {@link StationHeart#maxBlocks()}, through loaded chunks only: a cell whose chunk is not loaded now is not solid to the fill, so the
+ * fill stops there and loads nothing ({@link #worldCells}). Its block entities then go the ship's way, and the look is kept per heart for
+ * {@link #MAX_AGE} ticks as a ship's is.
  */
 public final class GridCensus {
     /** The oldest look an ask is given, in ticks. */
     public static final int MAX_AGE = 20;
     private static final Map<ServerSubLevel, Look> LOOKS = new WeakHashMap<>();
+    private static final Map<StationHeart, Look> HEART_LOOKS = new WeakHashMap<>();
 
     private GridCensus() {}
 
     /**
-     * One look through a grid: when, how many block entities it walked, the rows it lists (cut at {@link GridRows#CAP}), and every row it
-     * would list without the cap, in the same order, as api rows for {@link #gather}.
+     * One look through a grid: when, how many block entities it walked, the rows it lists (cut at {@link GridRows#CAP}), every row it
+     * would list without the cap, in the same order, as api rows for {@link #gather}, and how many blocks the fill from a world station's
+     * heart reached ({@code 0} for a ship, whose block entities are read from its plot without walking its blocks).
      */
-    public record Look(long tick, int seen, GridRows.Rows rows, List<GridRow> listed) {
+    public record Look(long tick, int seen, GridRows.Rows rows, List<GridRow> listed, int reached) {
         public Look {
             listed = List.copyOf(listed);
         }
@@ -70,9 +87,9 @@ public final class GridCensus {
      */
     public static Gathered gather(ServerPlayer player, Grids.GridRef grid) {
         Look look = of(grid);
-        String name = grid.ship().getName();
-        GridInfo info = new GridInfo(StationAssembly.isStation(grid.ship()) ? GridInfo.STATION : GridInfo.SHIP,
-                name == null || name.isBlank() ? Optional.empty() : Optional.of(name), grid.level().dimension());
+        String name = grid.ship() != null ? grid.ship().getName() : grid.heart().stationName();
+        ResourceLocation kind = grid.ship() == null ? GridInfo.WORLD_STATION : StationAssembly.isStation(grid.ship()) ? GridInfo.STATION : GridInfo.SHIP;
+        GridInfo info = new GridInfo(kind, name == null || name.isBlank() ? Optional.empty() : Optional.of(name), grid.level().dimension());
         List<GridRow> listed = NeoForge.EVENT_BUS.post(new GridGatherEvent(player, info, look.listed())).getRows().stream()
                 .filter(Objects::nonNull).toList();
         int kept = Math.min(listed.size(), GridRows.CAP);
@@ -81,7 +98,55 @@ public final class GridCensus {
 
     /** {@code grid}'s look, taken now unless the last one is younger than {@link #MAX_AGE} ticks. Server thread only. */
     public static Look of(Grids.GridRef grid) {
-        return of(grid.level(), grid.ship(), MAX_AGE);
+        return grid.ship() != null ? of(grid.level(), grid.ship(), MAX_AGE) : of(grid.level(), grid.heart(), MAX_AGE);
+    }
+
+    /** A world-standing station's look, from its heart, taken now unless the last one is younger than {@code maxAge} ticks. Server thread only. */
+    public static Look of(ServerLevel level, StationHeart heart, int maxAge) {
+        long now = level.getGameTime();
+        Look look = HEART_LOOKS.get(heart);
+        if (look == null || now - look.tick() >= maxAge || now < look.tick()) {
+            Set<BlockPos> cells = worldCells(level, heart.getBlockPos(), heart.maxBlocks());
+            List<BlockEntity> entities = new ArrayList<>();
+            for (BlockPos cell : cells) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(cell.getX()), SectionPos.blockToSectionCoord(cell.getZ()));
+                BlockEntity entity = chunk == null ? null : chunk.getBlockEntity(cell);
+                if (entity != null && !entity.isRemoved()) {
+                    entities.add(entity);
+                }
+            }
+            look = look(level, entities, now, cells.size());
+            HEART_LOOKS.put(heart, look);
+        }
+        return look;
+    }
+
+    /**
+     * The cells a fill from {@code heart} reaches through blocks that are not air, at most {@code max}, as {@link AssemblyCells#flood} gives
+     * them: a cell in a chunk that is not loaded now ({@code getChunkNow}, which never loads or waits for one) counts as empty, so the fill
+     * stops at the loaded area's edge. Server thread only.
+     */
+    public static Set<BlockPos> worldCells(ServerLevel level, BlockPos heart, int max) {
+        Long2ObjectOpenHashMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
+        Predicate<BlockPos> solid = at -> {
+            if (level.isOutsideBuildHeight(at)) {
+                return false;
+            }
+            int x = SectionPos.blockToSectionCoord(at.getX());
+            int z = SectionPos.blockToSectionCoord(at.getZ());
+            long key = ChunkPos.asLong(x, z);
+            LevelChunk chunk = chunks.get(key);
+            if (chunk == null && !chunks.containsKey(key)) {
+                chunk = level.getChunkSource().getChunkNow(x, z);
+                chunks.put(key, chunk);
+            }
+            if (chunk == null) {
+                return false;
+            }
+            BlockState state = chunk.getBlockState(at);
+            return !state.isAir();
+        };
+        return AssemblyCells.flood(heart, max, solid);
     }
 
     /** {@code ship}'s look, taken now unless the last one is younger than {@code maxAge} ticks. Server thread only. */
@@ -89,17 +154,17 @@ public final class GridCensus {
         long now = level.getGameTime();
         Look look = LOOKS.get(ship);
         if (look == null || now - look.tick() >= maxAge || now < look.tick()) {
-            look = look(level, ship, now);
+            List<BlockEntity> entities = new ArrayList<>(Ships.entitiesOf(level, ship));
+            for (ServerSubLevel rock : heldRocks(level, ship, entities)) {
+                entities.addAll(Ships.entitiesOf(level, rock));
+            }
+            look = look(level, entities, now, 0);
             LOOKS.put(ship, look);
         }
         return look;
     }
 
-    private static Look look(ServerLevel level, ServerSubLevel ship, long now) {
-        List<BlockEntity> entities = new ArrayList<>(Ships.entitiesOf(level, ship));
-        for (ServerSubLevel rock : heldRocks(level, ship, entities)) {
-            entities.addAll(Ships.entitiesOf(level, rock));
-        }
+    private static Look look(ServerLevel level, List<BlockEntity> entities, long now, int reached) {
         List<GridRows.Row> seen = new ArrayList<>(entities.size());
         Set<BlockPos> hidden = new HashSet<>();
         for (BlockEntity entity : entities) {
@@ -114,7 +179,7 @@ public final class GridCensus {
         for (GridRows.Row row : shown) {
             listed.add(GridRow.block(GlobalPos.of(level.dimension(), row.pos()), row.block()));
         }
-        return new Look(now, seen.size(), GridRows.cut(shown, GridRows.CAP), listed);
+        return new Look(now, seen.size(), GridRows.cut(shown, GridRows.CAP), listed, reached);
     }
 
     /**
