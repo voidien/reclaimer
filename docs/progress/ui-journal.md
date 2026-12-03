@@ -1,0 +1,20 @@
+## UI redo, step 3's second half: the Journal in two zones of its own (2026-12-03)
+
+- **What changed:** the Codex's Journal gets its own layout (`client/screen/JournalLayout`), so its text and its panes line up in the wide panel. Before, the wide Replicator (580 GUI px and up) drew the Production's three panes behind a Journal still laid out for the narrow two columns.
+  - Wide panel: the objectives down the whole left under an OBJECTIVES header (`PaneHeader.title`), where the third keeps its hint (`ObjectiveRows` roomy). On the right, three chips with their counts, Logs, Hints and Systems (`JournalKind`), over the list of the chosen kind (five rows of 12, its bar in the gap right of it) and the open entry's title and text under it. List rows drop "Hint:" and "Online:", since the chip names the kind; the reader's title keeps them.
+  - The wide Journal opens on Logs, or on the first kind with entries when Logs has none (a new player has hints before any log), until a chip is chosen; a chip opens its newest entry. Going from narrow to wide (a resize) opens the newest again, as the two lists count differently.
+  - Narrow panel: the same numbers as before, now from `JournalLayout.twoColumns`, and the same unfiltered list.
+  - `ReplicatorScreen`: the list rows, the scroll bars, clicks, the wheel (over the text: `JournalLayout.overText`) and the panes behind it all read the layout; the old `LOG_*` and `LIST_WIDTH` constants are gone.
+  - Lang (runData): `replicator.void_reclaimer.journal.objectives`, `.logs`, `.hints`, `.systems`, `.no_hints`, `.no_systems`.
+- **Tests:** `JournalLayoutTest` (new, 4): the narrow layout keeps the old places, the wide gives the objectives the left and the list more rows, every box inside its pane with nothing overlapping, the wheel's text/list split. `JournalKindTest` (new, 4): one kind in order in the wide list, every row in the narrow, the chips' counts add up, the opening kind. `ObjectiveRowsTest` (+1): a roomy box keeps the last hint and fits the wide left zone.
+- **Faults: 4 of 4 caught** (`tools/fault.py` on the light lane, each failure read): the wide and narrow filters swapped; a chosen chip overridden by the opening rule; the roomy box dropping the last hint; the wide list back to four rows.
+- **Client look:** before (`journal-old`, in w16 at GUI 2): the wide Journal's list, bar and text ran across the Production's three panes. After, at GUI 2 (640 GUI px, wide; `jn1`, `jn2`): OBJECTIVES over the three objectives on the left, each with its hint line; Logs (1), Hints (1), Systems (1) chips on the right, the chosen kind's list under them ("Thrusters online" under Hints, its reader's title "Hint: Thrusters online"), the text under the list in its own pane. The chips first had the tab bar's 56 px and squeezed "Systems (1)"; they now share the row (68 px each, `JournalLayout.chipWidth`, tested). At GUI 3 (427 GUI px, narrow; `jn3`): the two columns as before, the list of all three with their prefixes, no chips.
+- **Placeholder art:** none.
+
+## Ideas for the owner
+- None.
+
+## Decisions pending (for the owner)
+- (n1203c-da-journal-two-zones) **The wide Journal is two zones of its own: the objectives down the left, the list over the open entry on the right.** I decided this alone (screen layout). Why: in the wide panel its text did not line up with the Production's panes behind it, and the left zone gives three objectives room for every hint.
+- (n1203c-da-journal-kind-chips) **The wide Journal's list shows one kind at a time under Logs / Hints / Systems chips with counts, and its rows drop "Hint:" and "Online:"; the narrow list stays one list of all three.** I decided this alone (screen layout and wording). Why: SE's terminal filters a list by chips; the narrow panel has no room for a chip row over four rows.
+- (n1203c-da-journal-opens-on-entries) **The wide Journal opens on Logs, or on the first kind that has entries when Logs has none.** I decided this alone (screen behaviour). Why: a new player has hints before any log, and an empty first view hides them.
