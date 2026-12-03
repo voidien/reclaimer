@@ -103,6 +103,44 @@ public final class AboardGameTests {
     }
 
     /**
+     * The Uplink asks the same rule ({@code BodyUplink.onMovingShip}; the owner's answer of 2026-12-03, row {@code n1203g-cp2-uplink-aboard}):
+     * a Helm seat's rider is on the Helm's ship, so a moving one counts as moving under it, though Sable counts the rider as on none. (A
+     * rider is refused by the Uplink as a rider anyway; this is the rule the refusal and the Control Panel's grid read alike.)
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theUplinkCountsAHelmSeatsRiderAsOnTheHelmsMovingShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(675_000, 200, 13_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = space(helper);
+        AeronauticsGameTests.helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            AeronauticsGameTests.nameShip(server, space, pos);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            ServerPlayer player = AeronauticsGameTests.pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            Runnable tidy = () -> {
+                player.stopRiding();
+                TestPlayers.remove(player);
+                AeronauticsGameTests.removeShip(server, space, pos);
+            };
+            helper.assertTrue(player.getVehicle() instanceof HelmSeat, "the pilot rides " + player.getVehicle() + ", not a Helm's seat");
+            com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(0.0, 0.0, -1.0));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(ship, player.position()).length() > 0.5,
+                            "the Helm's ship did not get going"))
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertTrue(player.getVehicle() instanceof HelmSeat, "the pilot left the Helm's seat as the ship got going");
+                            withSable(player, null, () -> helper.assertTrue(com.voidreclaimer.link.BodyUplink.onMovingShip(player),
+                                    "a Helm seat's rider on a ship going " + com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(ship, player.position()).length()
+                                            + " b/s did not count as on a moving ship"));
+                        } finally {
+                            tidy.run();
+                        }
+                    })
+                    .thenSucceed();
+        }));
+    }
+
+    /**
      * The ship Sable counts a body as on is its ship within {@code flight.shipFrameRange} of it, and not beyond, however long Sable goes on
      * counting (replay finding 69, 2026-11-26: a rock that had brushed the body, sixty blocks off and tumbling).
      */

@@ -8,12 +8,12 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import com.voidreclaimer.ship.motion.ShipKinematics;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
-import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -91,16 +90,18 @@ public final class BodyUplink {
 
     /**
      * Whether {@code player} rides a ship: a passenger (a seat, or anything else ridden), held to a ship's deck by its pull or Mag Boots
-     * (i046; a hold among the world's own blocks doesn't move, so it doesn't count), or carried by Sable as it stands on one.
+     * (i046; a hold among the world's own blocks doesn't move, so it doesn't count), or on a ship by flight's own rule ({@link Aboard#shipOf}:
+     * carried by Sable as it stands on one, within {@code flight.shipFrameRange} of it).
      */
     public static boolean aboard(ServerPlayer player) {
         Hold hold = Holds.of(player);
-        return player.isPassenger() || hold != null && !Holds.WORLD.equals(hold.ship) || Sable.HELPER.getTrackingSubLevel(player) != null;
+        return player.isPassenger() || hold != null && !Holds.WORLD.equals(hold.ship) || Aboard.shipOf(player) != null;
     }
 
     /**
-     * Whether {@code player} stands aboard a ship that moves (held to its deck, or carried by Sable as it stands on one): the ship's speed
-     * where the body stands, its turning included ({@link ShipHistory#pointVelocity}), is at least {@link #PARKED_SPEED}. A hold on a
+     * Whether {@code player} stands aboard a ship that moves (held to its deck, or on one by flight's own rule, {@link Aboard#shipOf}, which
+     * takes a Helm seat's ship and leaves out one Sable still counts the body as on from past {@code flight.shipFrameRange}): the ship's
+     * speed where the body stands, its turning included ({@link ShipHistory#pointVelocity}), is at least {@link #PARKED_SPEED}. A hold on a
      * ship that can't be found counts as moving, so a body is never left behind on a guess.
      */
     public static boolean onMovingShip(ServerPlayer player) {
@@ -114,7 +115,7 @@ public final class BodyUplink {
             }
         }
         if (ship == null) {
-            ship = Sable.HELPER.getTrackingSubLevel(player);
+            ship = Aboard.shipOf(player);
         }
         return ship instanceof ServerSubLevel server && ShipHistory.pointVelocity(server, player.position()).length() >= PARKED_SPEED;
     }
@@ -137,7 +138,7 @@ public final class BodyUplink {
         if (!free(player)) {
             return false;
         }
-        SubLevel under = shipUnder(player);
+        SubLevel under = Aboard.shipOf(player);
         UUID ship = under == null ? null : under.getUniqueId();
         Links.requestLink(player, shell, player.getUUID(), result -> {
             if (result != Links.Result.LINKED) {
@@ -147,16 +148,6 @@ public final class BodyUplink {
             }
         });
         return true;
-    }
-
-    /** The ship {@code player} stands on: the one held to (a hold among the world's own blocks is on none), else the one Sable carries it on. */
-    @Nullable
-    private static SubLevel shipUnder(ServerPlayer player) {
-        Hold hold = Holds.of(player);
-        if (hold != null && !Holds.WORLD.equals(hold.ship)) {
-            return Holds.ship(player.serverLevel(), hold.ship);
-        }
-        return Sable.HELPER.getTrackingSubLevel(player);
     }
 
     /**
