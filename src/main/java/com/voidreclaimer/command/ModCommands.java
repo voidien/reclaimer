@@ -410,7 +410,6 @@ public final class ModCommands {
         return lines.size();
     }
 
-    /** {@code debug held letgo [targets]}, read only: what letting each go now would lift it by ({@code Holds.letGoLines}). */
     /** {@code debug portal why [player]}: whether the player would cross an Atmospheric Portal with a ship or alone, and why (read only). */
     private static int portalWhy(CommandSourceStack source, ServerPlayer player) {
         var lines = com.voidreclaimer.earth.ShipPortalTravel.whyLines(player.serverLevel(), player);
@@ -418,6 +417,14 @@ public final class ModCommands {
         return lines.size();
     }
 
+    /** {@code debug relief [player]}: read only, whether relief would move the player out of blocks and where to ({@code BodyHarm.reliefLines}). */
+    private static int relief(CommandSourceStack source, ServerPlayer player) {
+        var lines = com.voidreclaimer.body.BodyHarm.reliefLines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
+    /** {@code debug held letgo [targets]}, read only: what letting each go now would lift it by ({@code Holds.letGoLines}). */
     private static int heldLetGo(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
         for (net.minecraft.world.entity.Entity entity : targets) {
             com.voidreclaimer.space.hold.Holds.letGoLines(entity).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -591,6 +598,13 @@ public final class ModCommands {
                 + " at " + target.pos().toShortString() : target.entity() != null ? target.entity().getName().getString() : "nothing";
         source.sendFailure(Component.literal("Look at an Asteroid Tug or Mag Clamp (within " + (int) com.voidreclaimer.debug.DebugReadout.REACH + " blocks): you look at " + seen));
         return 0;
+    }
+
+    /** {@code debug grid [player]}: what the Control Panel's grid walk finds for a player ({@link com.voidreclaimer.debug.GridReadout}). Returns how many lines. */
+    private static int gridReadout(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        java.util.List<String> lines = com.voidreclaimer.debug.GridReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
     }
 
     /** {@code debug tether [player]} (idea n1130a-debug-tether): a player's tether from the clip's side ({@link com.voidreclaimer.debug.TetherReadout}). */
@@ -1348,6 +1362,10 @@ public final class ModCommands {
                                                     }
                                                     return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up, false);
                                                 }))))
+                        .then(Commands.literal("relief")
+                                .executes(ctx -> relief(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> relief(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("portal")
                                 .then(Commands.literal("why")
                                         .executes(ctx -> portalWhy(ctx.getSource(), ctx.getSource().getPlayerOrException()))
@@ -1437,6 +1455,10 @@ public final class ModCommands {
                                 .then(Commands.argument("row", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
                                         .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.open(ctx.getSource(),
                                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "row")))))
+                        .then(Commands.literal("grid")
+                                .executes(ctx -> gridReadout(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> gridReadout(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("ghosts")
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")

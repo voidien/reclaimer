@@ -38,6 +38,8 @@ public class HelmBlock extends BaseEntityBlock {
     public static final com.mojang.serialization.MapCodec<HelmBlock> CODEC = simpleCodec(HelmBlock::new);
     /** What stops a body. */
     private static final VoxelShape BASE = Block.box(2, 0, 2, 14, 20, 14);
+    /** How high the base's top is over the Helm's bottom, in blocks (1.25): where a pilot getting up stands ({@link HelmSeat#dismountSpot}). */
+    public static final double BASE_TOP = BASE.max(Direction.Axis.Y);
     /** What a look finds. */
     private static final VoxelShape CHAIR = Block.box(0, 0, 0, 16, 30.5, 16);
 

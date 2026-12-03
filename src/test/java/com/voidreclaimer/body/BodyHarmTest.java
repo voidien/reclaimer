@@ -59,4 +59,51 @@ class BodyHarmTest {
         assertEquals(5, looks, "once a second for five seconds");
         assertEquals(1, wide, "one of them wide");
     }
+    @Test
+    void aSpotTheBodyCanLeaveBeatsANearerOneItCannot() {
+        BlockPos pocket = new BlockPos(0, 1, 0);
+        BlockPos open = new BlockPos(0, 2, 0);
+        var pick = BodyHarm.pick(BodyHarm.offsets(BodyHarm.RELIEF_RADIUS), offset -> offset.equals(pocket) || offset.equals(open), offset -> offset.equals(open));
+        assertEquals(Optional.of(new BodyHarm.Pick(open, true)), pick);
+    }
+
+    @Test
+    void withNoSpotItCanLeaveTheNearestClearOneIsTaken() {
+        BlockPos pocket = new BlockPos(0, 1, 0);
+        BlockPos far = new BlockPos(0, 5, 0);
+        var pick = BodyHarm.pick(BodyHarm.offsets(BodyHarm.RELIEF_RADIUS), offset -> offset.equals(pocket) || offset.equals(far), offset -> false);
+        assertEquals(Optional.of(new BodyHarm.Pick(pocket, false)), pick);
+    }
+
+    @Test
+    void aSpotThatIsNotClearIsNeverPickedHoweverOpenBeyond() {
+        assertTrue(BodyHarm.pick(BodyHarm.offsets(BodyHarm.RELIEF_RADIUS), offset -> false, offset -> true).isEmpty());
+    }
+
+    @Test
+    void aNearLookThatFindsOnlyAPocketLooksOutToTheWideRadiusAtOnce() {
+        // L32's shaft: a pocket a block off, and the open shaft four blocks off, past the near look's three.
+        BlockPos pocket = new BlockPos(1, 0, 0);
+        BlockPos shaft = new BlockPos(0, 4, 0);
+        assertEquals(Optional.of(new BodyHarm.Pick(shaft, true)), BodyHarm.look(false, offset -> offset.equals(pocket) || offset.equals(shaft), offset -> offset.equals(shaft)));
+        assertEquals(Optional.of(new BodyHarm.Pick(shaft, true)), BodyHarm.look(true, offset -> offset.equals(pocket) || offset.equals(shaft), offset -> offset.equals(shaft)));
+    }
+
+    @Test
+    void aNearLookThatFindsNothingClearWaitsForTheWideLook() {
+        // The wide search is paid once a body has a spot to go to, not every second for a body deep in rock.
+        BlockPos far = new BlockPos(0, 5, 0);
+        assertTrue(BodyHarm.look(false, offset -> offset.equals(far), offset -> true).isEmpty());
+        assertEquals(Optional.of(new BodyHarm.Pick(far, true)), BodyHarm.look(true, offset -> offset.equals(far), offset -> true));
+    }
+
+    @Test
+    void aSpotIsLeftAlongTwentySixDirectionsStraightUpFirst() {
+        assertEquals(26, BodyHarm.DIRECTIONS.size());
+        assertEquals(26, new java.util.HashSet<>(BodyHarm.DIRECTIONS).size(), "each direction once");
+        assertEquals(new net.minecraft.world.phys.Vec3(0.0, 1.0, 0.0), BodyHarm.DIRECTIONS.get(0));
+        for (var direction : BodyHarm.DIRECTIONS) {
+            assertEquals(1.0, direction.length(), 1.0E-9, "a unit vector: " + direction);
+        }
+    }
 }

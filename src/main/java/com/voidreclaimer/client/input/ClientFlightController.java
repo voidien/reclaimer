@@ -36,6 +36,8 @@ public final class ClientFlightController {
     private static com.voidreclaimer.body.BodyHeading sentHeading;
     /** Whether the last word sent was a lagging heading rather than a caught-up view's roll. */
     private static boolean sentLagging;
+    /** Whether Shift is thrust down or a Shift+key binding's modifier (the Ore Prospector's Shift+K), stepped each flight tick. */
+    private static ShiftThrust shiftThrust = ShiftThrust.IDLE;
 
     /** The last speed the server added (a catch-up's kick, blocks a tick) and the client level's tick it came at, for the photo facts. */
     private static net.minecraft.world.phys.Vec3 lastAdded;
@@ -80,11 +82,13 @@ public final class ClientFlightController {
                 input.jumping = false;
                 return;
             }
+            shiftThrust = ShiftThrust.IDLE;
             setInput(player, FlightInput.NONE);
             return;
         }
         boolean engaged = ThrusterFlight.engagedNext(player, input.jumping);
-        setInput(player, FlightInput.of(input.up, input.down, input.left, input.right, input.jumping, input.shiftKeyDown)
+        shiftThrust = shiftThrust.next(input.shiftKeyDown, input.shiftKeyDown && shiftKeyBindingDown());
+        setInput(player, FlightInput.of(input.up, input.down, input.left, input.right, input.jumping, shiftThrust.down())
                 .withEngaged(engaged).withBoost(net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown()));
 
         input.forwardImpulse = 0f;
@@ -96,6 +100,19 @@ public final class ClientFlightController {
         input.jumping = false;
         input.shiftKeyDown = false;
         player.setSprinting(false);
+    }
+
+    /**
+     * Whether a bound key mapping whose modifier is Shift has its key down, such as the Ore Prospector's Shift+K: then Shift is that
+     * binding's modifier, not thrust down ({@link ShiftThrust}). Any mod's mapping counts; {@code isDown} is false outside its context.
+     */
+    private static boolean shiftKeyBindingDown() {
+        for (net.minecraft.client.KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
+            if (mapping.getKeyModifier() == net.neoforged.neoforge.client.settings.KeyModifier.SHIFT && !mapping.isUnbound() && mapping.isDown()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Installed as {@link ThrusterFlight#crashed}. It waits for the end of the tick: the move that reached the wall goes to the server first. */

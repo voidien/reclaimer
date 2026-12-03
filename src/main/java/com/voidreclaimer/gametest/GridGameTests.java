@@ -19,6 +19,7 @@ import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.ship.MagClampBlock;
 import com.voidreclaimer.ship.MagClampBlockEntity;
 import com.voidreclaimer.ship.Ships;
@@ -434,6 +435,84 @@ public final class GridGameTests {
         });
     }
 
+    /** Runs {@code void_reclaimer debug grid} as {@code player} and returns its plain lines. */
+    private static List<String> debugGrid(ServerPlayer player) {
+        List<String> lines = new ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                if (message.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents line) {
+                    lines.add(line.text());
+                }
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer debug grid");
+        return lines;
+    }
+
+    /**
+     * {@code debug grid} (debug-grid) on the {@link TestGrids} deck says what the grid walk found: the deck's ship and that the player is
+     * held in its frame, as many block entities seen and hidden as the deck carries, its rows kept and none cut, as many listed after
+     * {@code GridGatherEvent} (and 256 with 47 cut once a listener adds 300 rows), and the kept rows by block (the generator, chest and
+     * relay, no wired plate and no Jukebox). Let go and counted on no ship by Sable, the player has no grid and
+     * the readout says why.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugGridSaysWhatTheGridWalkFound(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(749_000, 230, 3_000), (space, grid, player) -> {
+            ServerSubLevel ship = grid.deck().ship();
+            List<net.minecraft.world.level.block.entity.BlockEntity> entities = Ships.entitiesOf(space, ship);
+            long hidden = entities.stream().filter(entity -> entity.getBlockState().is(ModBlocks.CONTROL_PANEL_HIDDEN)).count();
+            helper.assertTrue(hidden >= 10, "the deck carries " + hidden + " hidden block entities, not its 7 plates, conduit, lamp and Jukebox");
+            List<String> lines = debugGrid(player);
+            helper.assertTrue(lines.size() == 5, "debug grid on the deck wrote " + lines);
+            String name = player.getGameProfile().getName();
+            helper.assertTrue(lines.get(0).startsWith(name + "'s grid: ship " + ship.getUniqueId().toString().substring(0, 8))
+                    && lines.get(0).endsWith(", held in its frame"), "the grid line does not name the deck held in its frame: " + lines.get(0));
+            java.util.regex.Matcher walk = java.util.regex.Pattern.compile("Walked now in [0-9.]+ ms: (\\d+) block entities seen .*, (\\d+) hidden").matcher(lines.get(1));
+            helper.assertTrue(walk.matches() && Integer.parseInt(walk.group(1)) == entities.size() && Integer.parseInt(walk.group(2)) == hidden,
+                    "the walk line does not say " + entities.size() + " seen and " + hidden + " hidden: " + lines.get(1));
+            helper.assertTrue(lines.get(2).equals("Rows: " + (entities.size() - hidden) + " kept, 0 cut (at most 256)"),
+                    "the rows line does not say " + (entities.size() - hidden) + " kept and none cut: " + lines.get(2));
+            long kept = entities.size() - hidden;
+            helper.assertTrue(lines.get(3).equals("After GridGatherEvent: " + kept + " rows listed to " + name + " (" + kept + " before its listeners), 0 cut"),
+                    "the gather line does not say " + kept + " rows listed and none cut: " + lines.get(3));
+            for (var block : List.of(ModBlocks.GRAVITY_GENERATOR.get(), Blocks.CHEST, ModBlocks.RELAY.get())) {
+                helper.assertTrue(lines.get(4).contains("1 " + id(block)), "the kept rows do not count one " + id(block) + ": " + lines.get(4));
+            }
+            for (var block : List.of(ModBlocks.WIRED_HULL_PLATE.get(), Blocks.JUKEBOX)) {
+                helper.assertFalse(lines.get(4).contains(id(block).toString()), "the kept rows name a hidden " + id(block) + ": " + lines.get(4));
+            }
+            player.addTag(TestEventListeners.GRID_FLOOD);
+            String flooded = debugGrid(player).get(3);
+            player.removeTag(TestEventListeners.GRID_FLOOD);
+            long all = kept + TestEventListeners.GRID_FLOOD_ROWS;
+            helper.assertTrue(flooded.equals("After GridGatherEvent: " + GridRows.CAP + " rows listed to " + name + " (" + kept + " before its listeners), "
+                    + (all - GridRows.CAP) + " cut"), "with a listener's 300 rows added the gather line does not say 256 listed and " + (all - GridRows.CAP)
+                    + " cut: " + flooded);
+            Holds.release(player);
+            List<String> none = debugGrid(player);
+            helper.assertTrue(none.equals(List.of(name + "'s grid: none, held in no frame, at no Helm, Sable counts it as on no ship, and no station stands"
+                    + " in the world within 8.0 blocks")),
+                    "a player let go and on no ship is not told why it has no grid: " + none);
+        });
+    }
 
     private static Set<ResourceLocation> blocks(List<GridRow> rows) {
         Set<ResourceLocation> blocks = new TreeSet<>();
@@ -587,6 +666,173 @@ public final class GridGameTests {
                     deck.remove(space);
                 }
                 helper.succeed();
+            });
+        });
+    }
+
+    /** Places a Station Anchor named {@code name} standing in the world at {@code pos}, nothing assembled. */
+    private static StationAnchorBlockEntity worldAnchor(ServerLevel space, BlockPos pos, String name) {
+        space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+        StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) space.getBlockEntity(pos);
+        anchor.setStationName(name);
+        return anchor;
+    }
+
+    private static boolean lists(GridCensus.Look look, BlockPos pos) {
+        return look.rows().rows().stream().anyMatch(row -> row.pos().equals(pos));
+    }
+
+    /**
+     * Off any ship, a player within {@code station.range} (8) of a Station Anchor standing in the world has its station as the grid
+     * (grid-world-station, the owner's answer {@code cp-no-ship}): the rows are the block entities a fill from the heart reaches, the
+     * anchor, a chest and a Gravity Generator, not a wired plate (hidden) nor a chest one air block apart; the grid is a world station by
+     * its name; {@code debug grid} gives the heart line and the walk's count. A player 8.5 blocks off has no grid.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWorldStandingAnchorsMachinesAreListed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(750_000, 230, 3_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 5, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            StationAnchorBlockEntity anchor = worldAnchor(space, pos, "Waystone");
+            space.setBlock(pos.east(), Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(pos.east(2), ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
+            space.setBlock(pos.west(), ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+            BlockPos apart = pos.east(4);
+            space.setBlock(apart, Blocks.CHEST.defaultBlockState(), 3);
+            ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 6.5);
+            ServerPlayer far = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 9.0);
+            // A block entity placed now loads (and the anchor joins the station hearts) as the level next ticks its block entities.
+            helper.runAfterDelay(2, () -> {
+                try {
+                    withSable(near, null, () -> withSable(far, null, () -> {
+                        Grids.GridRef ref = Grids.of(near);
+                        helper.assertTrue(ref != null && ref.heart() == anchor && ref.ship() == null,
+                                "a player 6 blocks from a world-standing anchor has the grid " + ref + ", not the anchor's (hearts loaded here: "
+                                        + com.voidreclaimer.station.Stations.hearts(space).size() + ")");
+                        helper.assertTrue(Grids.of(far) == null, "a player 8.5 blocks from the anchor has the grid " + Grids.of(far));
+                        GridCensus.Look look = GridCensus.of(space, anchor, 0);
+                        helper.assertTrue(lists(look, pos) && lists(look, pos.east()) && lists(look, pos.east(2)),
+                                "the station's anchor, chest and generator are not all listed: " + look);
+                        helper.assertFalse(lists(look, pos.west()), "the wired plate, hidden, is listed: " + look);
+                        helper.assertFalse(lists(look, apart), "the chest an air block apart is listed: " + look);
+                        helper.assertTrue(look.reached() == 4 && look.seen() == 4, "the fill reached " + look.reached() + " blocks and saw "
+                                + look.seen() + " block entities, not the anchor, chest, generator and plate: " + look);
+                        GridCensus.Gathered gathered = GridCensus.gather(near, ref);
+                        helper.assertTrue(gathered.grid().kind().equals(GridInfo.WORLD_STATION) && gathered.grid().name().equals(java.util.Optional.of("Waystone")),
+                                "the grid is not the world station Waystone: " + gathered.grid());
+                        String name = near.getGameProfile().getName();
+                        List<String> lines = debugGrid(near);
+                        helper.assertTrue(lines.size() == 5 && lines.get(0).equals(name + "'s grid: station \"Waystone\" standing in the world, its heart a "
+                                + id(ModBlocks.STATION_ANCHOR.get()) + " at 750000 230 3000, 6.0 blocks off (a station's range is 8.0)"),
+                                "debug grid's heart line is wrong: " + lines);
+                        helper.assertTrue(lines.get(1).matches("Walked now in [0-9.]+ ms: 4 block entities seen \\(in 4 blocks reached from its heart, at most "
+                                + anchor.maxBlocks() + ", loaded chunks only\\), 1 hidden"), "debug grid's walk line is wrong: " + lines.get(1));
+                    }));
+                    helper.succeed();
+                } finally {
+                    TestPlayers.remove(near);
+                    TestPlayers.remove(far);
+                    for (BlockPos at : List.of(pos.west(), pos, pos.east(), pos.east(2), apart)) {
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
+            });
+        });
+    }
+
+    /**
+     * The fill from a world station's heart stops at a chunk that is not loaded, and loads nothing: a line of blocks from the anchor to
+     * the last block of the loaded area lists the chest at its end, and the chunk past it is still not loaded after the walk.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWorldStationsFillStopsAtAnUnloadedChunk(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(751_000, 230, 3_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            int cz = pos.getZ() >> 4;
+            int edge = (pos.getX() >> 4) + 1;
+            while (edge <= (pos.getX() >> 4) + 8 && space.getChunkSource().getChunkNow(edge, cz) != null) {
+                edge++;
+            }
+            int unloaded = edge;
+            helper.assertTrue(space.getChunkSource().getChunkNow(unloaded, cz) == null, "no chunk within 8 east of the test is unloaded");
+            int endX = (unloaded << 4) - 1;
+            BlockPos chest = new BlockPos(endX, pos.getY(), pos.getZ());
+            StationAnchorBlockEntity anchor = worldAnchor(space, pos, "Edgeward");
+            // No neighbour or shape updates (2 | 16): those read the next block over, which past the line would load its chunk.
+            int quiet = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+            for (int x = pos.getX() + 1; x <= endX; x++) {
+                BlockPos at = new BlockPos(x, pos.getY(), pos.getZ());
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), quiet);
+                space.setBlock(at, x == endX ? Blocks.CHEST.defaultBlockState() : Blocks.IRON_BLOCK.defaultBlockState(), quiet);
+            }
+            Runnable tidy = () -> {
+                for (int x = pos.getX() + 1; x <= endX; x++) {
+                    space.setBlock(new BlockPos(x, pos.getY(), pos.getZ()), Blocks.AIR.defaultBlockState(), quiet);
+                }
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            };
+            // Whatever placing the line touched past it is let go first: the walk starts with the chunk past the line not loaded.
+            fillPastTheEdge(helper, space, anchor, unloaded, cz, chest, endX - pos.getX() + 1, tidy, 100);
+        });
+    }
+
+    /** Waits (at most {@code left} ticks) for chunk {@code unloaded} to be let go, then walks the station and checks the fill stopped there. */
+    private static void fillPastTheEdge(GameTestHelper helper, ServerLevel space, StationAnchorBlockEntity anchor, int unloaded, int cz, BlockPos chest,
+            int line, Runnable tidy, int left) {
+        if (space.getChunkSource().getChunkNow(unloaded, cz) != null || space.getChunkSource().hasChunk(unloaded, cz)) {
+            if (left <= 0) {
+                tidy.run();
+                helper.fail("the chunk past the line stayed loaded for 100 ticks after the line was placed");
+                return;
+            }
+            helper.runAfterDelay(1, () -> fillPastTheEdge(helper, space, anchor, unloaded, cz, chest, line, tidy, left - 1));
+            return;
+        }
+        try {
+            GridCensus.Look look = GridCensus.of(space, anchor, 0);
+            helper.assertFalse(space.getChunkSource().hasChunk(unloaded, cz) || space.getChunkSource().getChunkNow(unloaded, cz) != null,
+                    "the station's fill loaded the chunk past the loaded area");
+            helper.assertTrue(lists(look, chest), "the chest at the loaded area's edge is not listed: " + look);
+            helper.assertTrue(look.reached() >= line, "the fill reached " + look.reached() + " blocks, short of the line's " + line);
+            helper.succeed();
+        } finally {
+            tidy.run();
+        }
+    }
+
+    /**
+     * Two asks within {@link GridCensus#MAX_AGE} share one fill of a world station: the second, through a fresh grid, is the same look,
+     * which does not list a chest placed in between; a look taken now does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void twoAsksOfAWorldStationShareOneFill(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(752_000, 230, 3_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            StationAnchorBlockEntity anchor = worldAnchor(space, pos, "Twice");
+            space.setBlock(pos.east(), Blocks.CHEST.defaultBlockState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 3.5);
+            helper.runAfterDelay(2, () -> {
+                try {
+                    withSable(player, null, () -> {
+                        helper.assertTrue(Grids.of(player) != null, "a player 3 blocks from a world-standing anchor has no grid");
+                        GridCensus.Look first = GridCensus.of(Grids.of(player));
+                        space.setBlock(pos.west(), Blocks.CHEST.defaultBlockState(), 3);
+                        GridCensus.Look second = GridCensus.of(Grids.of(player));
+                        helper.assertTrue(second == first, "a second ask in the same tick filled the station again: " + first + " then " + second);
+                        helper.assertFalse(lists(second, pos.west()), "the shared look lists a chest placed after it was taken");
+                        GridCensus.Look now = GridCensus.of(space, anchor, 0);
+                        helper.assertTrue(now != first && lists(now, pos.west()), "a look taken now does not list the chest placed since: " + now);
+                    });
+                    helper.succeed();
+                } finally {
+                    TestPlayers.remove(player);
+                    for (BlockPos at : List.of(pos.west(), pos, pos.east())) {
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
             });
         });
     }

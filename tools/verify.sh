@@ -189,6 +189,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(test_)?(ideas_built|progress_fold)'; then
     run ideas-built python3 tools/test_ideas_built.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(test_)?plan_progress'; then
+    run plan-progress python3 tools/test_plan_progress.py
+fi
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).
 python3 tools/run_log.py append verify all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))"

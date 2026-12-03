@@ -49,6 +49,7 @@ jobs:
           python3 tools/test_quick_idle.py
           python3 tools/test_quick_hud.py
           python3 tools/test_ideas_built.py
+          python3 tools/test_plan_progress.py
           python3 tools/test_stretch_status.py
           python3 tools/test_ci_due.py
           python3 tools/test_ci_reset.py
@@ -135,6 +136,7 @@ jobs:
           - aMagClampHoldsOverARestart
           - aTrackerGivesNoMoreStressAfterARestart
           - aShellsQueuedItemsOutliveACrash
+          - aShellLostWithAnUnreadableHome
           - aMainBodyWreckOutlivesACrash
           - aSeparatedHalfOutlivesACrash
           - aJoinedHalfStaysGoneAfterACrash

@@ -176,11 +176,15 @@ public final class Docks {
      * The escape pod (the Modular Body page, {@code n1119k-body-*}; modular body PR 2c): a main body with a body docked in it dies, and the
      * docked body gets out alive while the frame is left a wreck, with the inventory rows the docked body does not open. Not when the player
      * flies a shell ({@link Links#onDeath} has that), keeps its inventory by the game rule (the whole body is kept then), or dies the way a
-     * black hole's edge kills ({@code #void_reclaimer:leaves_no_wreck}: everything is gone). First in line, with {@link Links#onDeath}, so
-     * the death is called off before anything else hears of it: no items fall, no death marker is set and no Backup Core charge is spent.
-     * If the frame can't be saved, the death goes on as one: the two are one wreck.
+     * black hole's edge kills ({@code #void_reclaimer:leaves_no_wreck}: everything is gone). At HIGH, with {@link Links#onDeath}, so the
+     * death is called off before any listener of ours at NORMAL or below hears of it: no items fall, no death marker is set and no Backup
+     * Core charge is spent. Not HIGHEST, which is left to addons: one that calls off the death there stops the escape, and nothing of it
+     * happens (row {@code n1203s-escape-veto}; {@code DockingGameTests.anAddonAtHighestStopsAnEscape}). The two at HIGH never both act on
+     * one death (this one only for a player not flying a shell, that one only for one who is, and either cancels when it acts), so the
+     * order between them, the order they register in, changes nothing. If the frame can't be saved, the death goes on as one: the two are
+     * one wreck.
      */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.HIGH)
     static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator() && !player.isRemoved() && !player.hasDisconnected()
                 && !Links.state(player).linked() && Bodies.data(player).docked() != null

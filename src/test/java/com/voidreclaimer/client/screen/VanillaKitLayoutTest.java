@@ -97,10 +97,126 @@ class VanillaKitLayoutTest {
     }
 
     @Test
+    void aLockedInventorySlotThatStillHoldsItemsIsVeiledAsInTheBodysInventory() {
+        assertTrue(VanillaKitLayout.veiled(true, true, true), "a locked slot of the player's inventory with items is give-only: veiled");
+        assertFalse(VanillaKitLayout.veiled(true, true, false), "an empty locked slot is bare panel, no veil");
+        assertFalse(VanillaKitLayout.veiled(true, false, true), "an open slot with items is not veiled");
+        assertFalse(VanillaKitLayout.veiled(true, false, false), "an open empty slot is not veiled");
+    }
+
+    @Test
+    void aChestSlotIsNeverVeiledWhateverTheBody() {
+        // A chest slot at container index 20 holding items, which on a drone's body would be a locked inventory place: it is the chest's.
+        assertFalse(VanillaKitLayout.veiled(false, true, true), "a chest's own slot with items is never veiled");
+        assertFalse(VanillaKitLayout.veiled(false, false, true), "nor an open chest slot");
+    }
+
+    @Test
+    void theDarkSquareIsOnlyOnAScreenWithItsOwnArtAndTheVeilOnlyOnAKittedOne() {
+        assertTrue(VanillaKitLayout.darkensLockedSlots(false, false), "a mod's own grey art keeps the dark square over locked slots");
+        assertFalse(VanillaKitLayout.darkensLockedSlots(false, true), "a kitted vanilla screen shows bare panel, no dark square");
+        assertFalse(VanillaKitLayout.darkensLockedSlots(true, false), "the body's inventory draws its own locked slots");
+        assertTrue(VanillaKitLayout.veilsLockedSlots(false, true), "a kitted vanilla screen veils give-only slots");
+        assertFalse(VanillaKitLayout.veilsLockedSlots(false, false), "a screen with its own art gets no veil, only the dark square");
+        assertFalse(VanillaKitLayout.veilsLockedSlots(true, false), "the body's inventory veils its own, so not twice");
+        assertFalse(VanillaKitLayout.veilsLockedSlots(true, true), "nor twice were it ever kitted");
+    }
+
+    @Test
     void thePanelIsTheImageItselfSoAClickOnItsRimIsNotOutside() {
         for (int rows = 1; rows <= 6; rows++) {
             assertEquals(new Rect(0, 0, CHEST_WIDTH, chestHeight(rows)), VanillaKitLayout.panelRect(CHEST_WIDTH, chestHeight(rows)),
                     rows + " rows: the panel is vanilla's image rect, which hasClickedOutside and JEI read");
         }
+    }
+
+    /**
+     * Every colour a later kit PR maps a vanilla label to, or keeps (each PR adds its own: enchanting, anvil, merchant, effects), so the
+     * funnel never changes a colour a screen chose for the kit: the beacon's 0xE0E0E0, the anvil's green cost 0x80FF20 and its "Too
+     * Expensive!" 0xFF6060, the item count's white, and kit 3's own text colours.
+     */
+    private static final List<Integer> MAPPED = List.of(0xE0E0E0, 0x80FF20, 0xFF6060, 0xFFFFFF, Kit.TEXT, Kit.DIM);
+
+    @Test
+    void vanillasGreyLabelsBecomeKitText() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(0x404040), "vanilla's title and \"Inventory\" grey");
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(0xFF404040), "the same grey with full alpha");
+        assertTrue(Contrast.ratio(0x404040, Kit.HUD_GROUND) < Contrast.READABLE, "vanilla's grey would not read on the panel");
+    }
+
+    @Test
+    void aColourThatReadsIsKept() {
+        for (int colour : MAPPED) {
+            assertEquals(colour, VanillaKitLayout.labelColour(colour), Integer.toHexString(colour) + " passes the funnel unchanged");
+            assertTrue(Contrast.ratio(colour, Kit.HUD_GROUND) >= Contrast.READABLE, Integer.toHexString(colour) + " reads on the panel");
+        }
+    }
+
+    @Test
+    void aModsDarkLabelIsLiftedUntilItReads() {
+        int lifted = VanillaKitLayout.labelColour(0x303030);
+        assertTrue(lifted != 0x303030, "a mod's own dark grey is changed");
+        assertTrue(Contrast.ratio(lifted, Kit.HUD_GROUND) >= Contrast.READABLE, "and reads on the panel: " + Integer.toHexString(lifted));
+        assertEquals(0, lifted >>> 24, "its alpha (none, which the font draws opaque) is kept");
+    }
+
+    /** The switch (the owner's q1): only a container screen, and only while {@code hud.kitVanillaScreens} is on, is the kit's to draw. */
+    @Test
+    void theSwitchDecidesWhetherTheKitClaimsAScreen() {
+        assertTrue(VanillaKitLayout.claims(true, true));
+        assertFalse(VanillaKitLayout.claims(true, false), "with the switch off every vanilla screen keeps its own art");
+        assertFalse(VanillaKitLayout.claims(false, true), "a screen that is not a container screen is never the kit's");
+    }
+
+    /** {@code /vrclient vanillakit}'s reasons: drawn, the switch off, a foreign texture declined, and no wrap ran at all. */
+    @Test
+    void eachVerdictGivesItsOwnReason() {
+        assertEquals(VanillaKitLayout.RESTYLED, VanillaKitLayout.verdictWhy(true, false, true, true));
+        assertEquals(VanillaKitLayout.SWITCH_OFF, VanillaKitLayout.verdictWhy(false, false, true, false));
+        assertEquals(VanillaKitLayout.OWN_TEXTURE, VanillaKitLayout.verdictWhy(false, true, true, true));
+        assertEquals(VanillaKitLayout.OWN_BACKGROUND, VanillaKitLayout.verdictWhy(false, false, false, true));
+        // No wrap asked (Create's screen, ours): its class draws its own background, the switch on or off.
+        assertEquals(VanillaKitLayout.OWN_BACKGROUND, VanillaKitLayout.verdictWhy(false, false, false, false));
+        assertEquals(4, new HashSet<>(List.of(VanillaKitLayout.RESTYLED, VanillaKitLayout.SWITCH_OFF, VanillaKitLayout.OWN_TEXTURE,
+                VanillaKitLayout.OWN_BACKGROUND)).size(), "four reasons, each its own line");
+        assertTrue(VanillaKitLayout.SWITCH_OFF.contains("hud.kitVanillaScreens"), "the switch's reason names the config key to turn it on");
+    }
+
+    /** A verdict is written when it changes, not every frame; the newest comes first, each class once, at most 16. */
+    @Test
+    void verdictsAreKeptNewestFirstOncePerClassAndCapped() {
+        List<VanillaKitLayout.Verdict> kept = new ArrayList<>();
+        assertTrue(VanillaKitLayout.remember(kept, "a.Chest", true, VanillaKitLayout.RESTYLED));
+        assertFalse(VanillaKitLayout.remember(kept, "a.Chest", true, VanillaKitLayout.RESTYLED), "the same frame again writes nothing");
+        assertTrue(VanillaKitLayout.remember(kept, "b.Create", false, VanillaKitLayout.OWN_BACKGROUND));
+        assertTrue(VanillaKitLayout.remember(kept, "a.Chest", false, VanillaKitLayout.SWITCH_OFF), "a changed verdict is written");
+        assertEquals(2, kept.size(), "each class once");
+        assertEquals(new VanillaKitLayout.Verdict("a.Chest", false, VanillaKitLayout.SWITCH_OFF), kept.get(0), "the newest first");
+        for (int i = 0; i < 30; i++) {
+            VanillaKitLayout.remember(kept, "c.Screen" + i, false, VanillaKitLayout.OWN_BACKGROUND);
+        }
+        assertEquals(VanillaKitLayout.VERDICTS_KEPT, kept.size());
+        assertEquals("c.Screen29", kept.get(0).screenClass());
+        assertEquals("c.Screen14", kept.get(kept.size() - 1).screenClass(), "the oldest are dropped");
+    }
+
+    /** {@code /vrclient vanillakit}'s lines: the switch, the open screen's verdict, then every class kept. */
+    @Test
+    void theCheckSaysTheSwitchTheOpenScreenAndEachClass() {
+        List<VanillaKitLayout.Verdict> kept = List.of(
+                new VanillaKitLayout.Verdict("net.minecraft.client.gui.screens.inventory.ContainerScreen", true, VanillaKitLayout.RESTYLED),
+                new VanillaKitLayout.Verdict("com.simibubi.create.Some$Screen", false, VanillaKitLayout.OWN_BACKGROUND));
+        List<String> lines = VanillaKitLayout.checkLines(true, "net.minecraft.client.gui.screens.inventory.ContainerScreen", true, kept, false);
+        assertEquals("Kit look on vanilla screens: on (client config hud.kitVanillaScreens).", lines.get(0));
+        assertEquals("Open screen: ContainerScreen, restyled.", lines.get(1));
+        assertEquals("- ContainerScreen: restyled", lines.get(3));
+        assertEquals("- Some$Screen: " + VanillaKitLayout.OWN_BACKGROUND, lines.get(4));
+        List<String> full = VanillaKitLayout.checkLines(false, "x.ChatScreen", false, kept, true);
+        assertTrue(full.get(0).contains("off"));
+        assertEquals("Open screen: x.ChatScreen, not a container screen, so the kit never draws it.", full.get(1));
+        assertEquals("- com.simibubi.create.Some$Screen: " + VanillaKitLayout.OWN_BACKGROUND, full.get(4), "the log gets full names");
+        assertEquals(List.of("Kit look on vanilla screens: on (client config hud.kitVanillaScreens).", "Open screen: none.",
+                "No container screen seen in this world yet."), VanillaKitLayout.checkLines(true, null, false, List.of(), false));
+        assertEquals("Open screen: New, not drawn yet.", VanillaKitLayout.checkLines(true, "a.New", true, kept, false).get(1));
     }
 }
