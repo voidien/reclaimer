@@ -496,7 +496,7 @@ public final class ModCommands {
     /** Who flies the Helm, then the last two seconds of its steering. */
     private static void helmLines(CommandSourceStack source, com.voidreclaimer.ship.HelmBlockEntity helm) {
         java.util.List<String> lines = new java.util.ArrayList<>(helm.flyerLines(source.getLevel().getGameTime()));
-        lines.addAll(helm.trace().lines());
+        lines.addAll(helm.trace().lines((helm.getLevel() != null ? helm.getLevel() : source.getLevel()).getGameTime()));
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
     }
 
