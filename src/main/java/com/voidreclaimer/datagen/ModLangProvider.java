@@ -1797,6 +1797,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.status.output_full", "Output full");
         add("screen.void_reclaimer.status.stopped", "Stopped");
         add("screen.void_reclaimer.pane.process", "Process");
+        add("screen.void_reclaimer.pane.pack", "Pack");
         add("screen.void_reclaimer.pane.output", "Output");
         add("screen.void_reclaimer.pane.queue", "Queue");
         add("replicator.void_reclaimer.paused", "PAUSED: low power");

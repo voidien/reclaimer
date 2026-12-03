@@ -22,8 +22,11 @@ public class BodyInventoryMenu extends AbstractContainerMenu {
     public static final int HOTBAR_SLOTS = 9;
     /** Where the slot grid starts inside the panel, and the gap between the main rows and the hotbar. */
     public static final int GRID_X = 8;
-    /** Just under the AI screens' tab bar (UI 4.3): the band where the inventory's own tabs were is gone. */
-    public static final int GRID_Y = 24;
+    /**
+     * Under the PACK pane's header, which stands 3 px inside the pane that starts under the AI screens' tab bar (the UI redo's machine
+     * standard: 20 + 3 + 12 + 2; it was 24, just under the tab bar, before the panes).
+     */
+    public static final int GRID_Y = 37;
     public static final int HOTBAR_GAP = 6;
 
     private final Player owner;
