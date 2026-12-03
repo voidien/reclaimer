@@ -13,14 +13,15 @@
       }
     },
     "omen-cachyos": {
-      "note": "The Omen, 2026-11-30: the median of the bench reports of its eight full CI runs that day (tools/ci-local.sh on main at a61b56a0c, 0aa049409, 6519f4691, 63abacd4b, a36bc86cf, 4d59f5380, 40fce9a9d and ca5082a40), read from the saved CI output. A report prints only the means, so the maxima are not here: they are only printed, never compared.",
+      "note": "The Omen, 2026-11-30: the median of the bench reports of its eight full CI runs that day (tools/ci-local.sh on main at a61b56a0c, 0aa049409, 6519f4691, 63abacd4b, a36bc86cf, 4d59f5380, 40fce9a9d and ca5082a40), read from the saved CI output. A report prints only the means, so the maxima are not here: they are only printed, never compared. The parked case (TickCostBench.parkedBigBodiesBench, n1201d-bench-parked-baseline) was added 2026-12-02: the median of three runs of tools/bench.sh on main at 37b3eff95 with the branch bench-parked-baseline's bench.sh and report (dc2f620fe), the bench itself unchanged; held is its bodies' held ticks, ms a tick for all eight. The T14 has no parked numbers yet: its report prints the case marked (no baseline) until the T14 adds its own median here.",
       "cases": {
         "quiet":     {"ships": 0, "blocks": 0, "tick_mean": 0.22, "physics_mean": 0.09, "layer_mean": 0.006},
         "station":   {"ships": 1, "blocks": 5736, "tick_mean": 0.35, "physics_mean": 0.09, "layer_mean": 0.027},
         "shuttle":   {"ships": 1, "blocks": 176, "tick_mean": 0.50, "physics_mean": 0.13, "layer_mean": 0.031},
         "machines":  {"ships": 1, "blocks": 173, "tick_mean": 0.74, "physics_mean": 0.14, "layer_mean": 0.044},
         "rocks":     {"ships": 40, "blocks": 1080, "tick_mean": 1.39, "physics_mean": 0.71, "layer_mean": 0.226},
-        "all":       {"ships": 43, "blocks": 7165, "tick_mean": 2.09, "physics_mean": 0.82, "layer_mean": 0.352}
+        "all":       {"ships": 43, "blocks": 7165, "tick_mean": 2.09, "physics_mean": 0.82, "layer_mean": 0.352},
+        "parked":    {"ships": 8, "blocks": 13816, "tick_mean": 1.17, "physics_mean": 0.18, "layer_mean": 0.051, "held_mean": 0.154}
       }
     }
   }

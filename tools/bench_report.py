@@ -4,7 +4,8 @@
     python3 tools/bench_report.py [LOG] [--record]     LOG is build/gametest-main.log by default
     python3 tools/bench_report.py --history [N] [--machine NAME]
 
-Reads the "BENCH <case>:" lines the bench logs, and tools/bench-baseline.json, which holds one baseline for each machine, under the
+Reads the "BENCH <case>:" lines the bench logs (TickCostBench's parked big bodies as the case "parked", with its bodies' held ticks,
+ms a tick for all of them, as "held"), and tools/bench-baseline.json, which holds one baseline for each machine, under the
 machine's host name as the run log names it (tools/run_log.py): the T14's numbers say nothing about the Omen's. A machine with no baseline
 gets its numbers printed alone, and a line saying so. A mean that is more than a third above the baseline's (and by more than a floor, so a
 tiny number's noise does not count) is marked "look": that is the rule the baseline's note gives for a second look. A maximum is one tick
@@ -31,28 +32,45 @@ BASELINE = os.path.join(HERE, "bench-baseline.json")
 FLOOR_MS = 0.05
 RISE = 1.0 / 3.0
 
+# A case whose bench name is more than a word, under the short name the report and the baseline give it: TickCostBench's parked big
+# bodies (n1201d-bench-parked-baseline), whose lines come through the same readout as ShipCostBench's, under the name it logs them by.
+NAMED = {"parked big bodies": "parked"}
+CASE = r"BENCH (?P<case>" + "|".join(re.escape(name) for name in NAMED) + r"|\w+):"
 COST = re.compile(
-    r"BENCH (?P<case>\w+): Ship cost over the last \d+ ticks: tick (?P<tick_mean>[\d.]+) ms mean, (?P<tick_max>[\d.]+) max; "
+    CASE + r" Ship cost over the last \d+ ticks: tick (?P<tick_mean>[\d.]+) ms mean, (?P<tick_max>[\d.]+) max; "
     r"Sable physics (?P<physics_mean>[\d.]+) ms mean, (?P<physics_max>[\d.]+) max.*?the ship layer (?P<layer_mean>[\d.]+) ms mean")
-LOADED = re.compile(r"BENCH (?P<case>\w+): Ships loaded: (?P<ships>\d+), (?P<blocks>\d+) blocks in all")
-MEANS = ("tick_mean", "physics_mean", "layer_mean")
-NUMBERS = ("ships", "blocks", "tick_mean", "tick_max", "physics_mean", "physics_max", "layer_mean")
+LOADED = re.compile(CASE + r" Ships loaded: (?P<ships>\d+), (?P<blocks>\d+) blocks in all")
+# The parked bench's own number: its bodies' held ticks (Holds.travel), ms a tick for all of them, the cost the bench is there for.
+HELD = re.compile(CASE + r" held ticks: .*?; (?P<held_mean>[\d.]+) ms a tick for all")
+MEANS = ("tick_mean", "physics_mean", "layer_mean", "held_mean")
+NUMBERS = ("ships", "blocks", "tick_mean", "tick_max", "physics_mean", "physics_max", "layer_mean", "held_mean")
 
 
 def parse(text):
     """The cases in a log: each a dict of its numbers. A case logged twice keeps its last run."""
     cases = {}
     for line in text.splitlines():
-        found = COST.search(line)
-        if found:
-            numbers = found.groupdict()
-            case = numbers.pop("case")
-            cases.setdefault(case, {}).update({key: float(value) for key, value in numbers.items()})
-            continue
-        found = LOADED.search(line)
-        if found:
-            cases.setdefault(found["case"], {}).update(ships=int(found["ships"]), blocks=int(found["blocks"]))
+        for pattern in (COST, HELD):
+            found = pattern.search(line)
+            if found:
+                numbers = found.groupdict()
+                case = NAMED.get(numbers.pop("case"), found["case"])
+                cases.setdefault(case, {}).update({key: float(value) for key, value in numbers.items()})
+                break
+        else:
+            found = LOADED.search(line)
+            if found:
+                cases.setdefault(NAMED.get(found["case"], found["case"]), {}).update(ships=int(found["ships"]), blocks=int(found["blocks"]))
     return cases
+
+
+def held(now, base=None):
+    """The held ticks' part of a report line, when the case logs them (the parked bench), with the baseline's beside it when it has one."""
+    if "held_mean" not in now:
+        return ""
+    if base is None or "held_mean" not in base:
+        return " | held {:.3f}".format(now["held_mean"])
+    return " | held {:.3f} ({:.3f})".format(now["held_mean"], base["held_mean"])
 
 
 def machine():
@@ -80,14 +98,15 @@ def lines(cases, baseline):
             out.append(f"bench {name:9} not run")
             continue
         if base is None:
-            out.append("bench {:9} {:>2} ships {:>5} blocks | tick {:.2f} | physics {:.2f} | layer {:.3f}  (no baseline)".format(
+            out.append("bench {:9} {:>2} ships {:>5} blocks | tick {:.2f} | physics {:.2f} | layer {:.3f}{}  (no baseline)".format(
                 name, int(now.get("ships", 0)), int(now.get("blocks", 0)), now.get("tick_mean", 0), now.get("physics_mean", 0),
-                now.get("layer_mean", 0)))
+                now.get("layer_mean", 0), held(now)))
             continue
         flagged = looks(now, base)
-        out.append("bench {:9} {:>2} ships {:>5} blocks | tick {:.2f} ({:.2f}) | physics {:.2f} ({:.2f}) | layer {:.3f} ({:.3f}){}".format(
+        out.append("bench {:9} {:>2} ships {:>5} blocks | tick {:.2f} ({:.2f}) | physics {:.2f} ({:.2f}) | layer {:.3f} ({:.3f}){}{}".format(
             name, int(now.get("ships", 0)), int(now.get("blocks", 0)), now.get("tick_mean", 0), base["tick_mean"], now.get("physics_mean", 0),
-            base["physics_mean"], now.get("layer_mean", 0), base["layer_mean"], "  look: " + ", ".join(flagged) if flagged else ""))
+            base["physics_mean"], now.get("layer_mean", 0), base["layer_mean"], held(now, base),
+            "  look: " + ", ".join(flagged) if flagged else ""))
     return out
 
 
@@ -147,13 +166,13 @@ def history_lines(rows, baseline, count):
     for case in list(baseline) + sorted(name for name in cases if name not in baseline):
         runs = cases.get(case, [])[-count:]
         base = baseline.get(case)
-        out.append(f"{case}: {len(runs)} runs" + (" (baseline tick {tick_mean:.2f} | physics {physics_mean:.2f} | layer {layer_mean:.3f})"
-                                                   .format(**base) if base else " (no baseline)"))
+        out.append(f"{case}: {len(runs)} runs" + (" (baseline tick {tick_mean:.2f} | physics {physics_mean:.2f} | layer {layer_mean:.3f}"
+                                                   .format(**base) + held(base) + ")" if base else " (no baseline)"))
         for run in runs:
             flagged = looks(run, base) if base else []
-            out.append("  {} {:10}{} | tick {:.2f} | physics {:.2f} | layer {:.3f}{}".format(
+            out.append("  {} {:10}{} | tick {:.2f} | physics {:.2f} | layer {:.3f}{}{}".format(
                 run["time"][:16].replace("T", " "), run["sha"], "" if run.get("branch") in (None, "HEAD", "main") else " " + run["branch"],
-                run.get("tick_mean", 0), run.get("physics_mean", 0), run.get("layer_mean", 0),
+                run.get("tick_mean", 0), run.get("physics_mean", 0), run.get("layer_mean", 0), held(run),
                 "  look: " + ", ".join(flagged) if flagged else ""))
     return out
 
