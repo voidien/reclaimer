@@ -38,6 +38,8 @@ Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`
 The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFast**. They are `localRuntime` dependencies, so `./gradlew runClient` always launches with them. They are never declared in `neoforge.mods.toml` and never published. Iris is intentionally not supported or tested. Rules:
 - **Sodium:** never mixin into or replace chunk/level rendering. Custom skies go through `DimensionSpecialEffects` / NeoForge render events. World content (asteroids, stations) is ordinary blocks and block entities. Biome changes resend chunks with the normal packets so Sodium rebuilds them.
 - **ImmediatelyFast:** draw all HUD and screens through `GuiGraphics` and NeoForge GUI layers (`RegisterGuiLayersEvent`). No raw `Tesselator` drawing in the HUD, and restore any render state you change.
+  The kit 3 restyle of vanilla's container screens (`docs/design/ui.md`, "Vanilla screens in kit 3") draws only through `GuiGraphics`, inside vanilla's own `renderBg`, and its screens are looked at with ImmediatelyFast loaded, as every dev run has it.
+- **Mixins:** every mixin of ours keeps `defaultRequire` 1 (`void_reclaimer.mixins.json`), the kit 3 screen mixins included (row `n1203i-da-vkit-require`): a hook that no longer applies fails at launch rather than leaving a half-styled screen.
 - **ModernFix:** don't cache baked models or resources at startup outside the normal reload listeners. Don't depend on class-loading or registry-event order beyond what NeoForge guarantees.
 - **FerriteCore:** treat `BlockState`s, their property maps, and baked model quads as immutable and shared.
 - Every phase's in-game test checklist is run with these four mods loaded.

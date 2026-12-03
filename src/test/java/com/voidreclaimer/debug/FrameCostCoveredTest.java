@@ -550,6 +550,38 @@ class FrameCostCoveredTest {
                 && !FrameCost.HELD_TRAVEL_ON_CLIENT.equals(TickCost.HELD_TRAVEL), "the row's name: " + FrameCost.HELD_TRAVEL_ON_CLIENT);
     }
 
+    /**
+     * Kit 3's drawing on vanilla's container screens is timed under its own row ({@code client/screen/VanillaKit.draw}), and a kit mixin
+     * draws Kit's pieces only through that method or under that row itself, so no kit drawing goes untimed; no kit mixin extends a Screen class, so
+     * {@link #everyScreenOfOursIsTimed} never reads one as a screen of ours ({@code VanillaScreensTest} checks that too).
+     */
+    @Test
+    void theVanillaKitIsTimedUnderItsOwnRow() throws IOException {
+        Map<Path, String> sources = sources();
+        String kit = classSource(sources, "VanillaKit");
+        Matcher draw = Pattern.compile("public static void draw\\(").matcher(kit);
+        assertTrue(draw.find(), "VanillaKit has no draw method");
+        String body = block(kit, kit.indexOf('{', draw.end()));
+        assertTrue(timed(body), "VanillaKit.draw has no FrameCost probe");
+        assertEquals(List.of(), namedElsewhere(body, "VanillaKit"), "VanillaKit.draw's probe ends under another row");
+        assertTrue(body.contains("FrameCost.end(FrameCost.VANILLA_KIT,"), "VanillaKit.draw is timed under VANILLA_KIT");
+        assertTrue(FrameCost.COVERED.contains(FrameCost.VANILLA_KIT), "VANILLA_KIT is a covered row");
+        Set<String> kitMixins = new TreeSet<>();
+        Set<String> drawingOutside = new TreeSet<>();
+        Pattern drawsItself = Pattern.compile("\\bKit\\.(?:panel|slot|pane|thin|frame)\\(");
+        sources.forEach((file, text) -> {
+            String name = simpleName(file);
+            if (name.endsWith("KitMixin")) {
+                kitMixins.add(name);
+                if (drawsItself.matcher(text).find() && !text.contains("FrameCost.end(FrameCost.VANILLA_KIT")) {
+                    drawingOutside.add(name);
+                }
+            }
+        });
+        assertTrue(kitMixins.contains("ContainerScreenKitMixin"), "the scan found only " + kitMixins + ", so it has stopped working");
+        assertEquals(Set.of(), drawingOutside, "kit mixins drawing Kit's pieces themselves without timing them under FrameCost.VANILLA_KIT");
+    }
+
     @Test
     void everyNameAProbeUsesIsCoveredAndEveryCoveredNameIsUsed() throws IOException, ReflectiveOperationException {
         Set<String> used = new TreeSet<>();

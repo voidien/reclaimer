@@ -1,0 +1,106 @@
+package com.voidreclaimer.client.screen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.client.screen.VanillaKitLayout.Rect;
+import com.voidreclaimer.client.screen.VanillaKitLayout.SlotSpot;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Where kit 3 draws on a vanilla container screen: the panel and the wells ({@link VanillaKitLayout}). */
+class VanillaKitLayoutTest {
+    /** A chest screen's image width, and its height for {@code rows} rows ({@code ContainerScreen}: 114 + rows x 18). */
+    private static final int CHEST_WIDTH = 176;
+
+    private static int chestHeight(int rows) {
+        return 114 + rows * 18;
+    }
+
+    /**
+     * {@code ChestMenu}'s slots for {@code rows} rows, the numbers written in as vanilla places them: the chest's at 8 + col x 18,
+     * 18 + row x 18; the player's three rows at 103 + row x 18 + (rows - 4) x 18; the hotbar at 161 + (rows - 4) x 18. Every slot full,
+     * none locked.
+     */
+    private static List<SlotSpot> chest(int rows) {
+        List<SlotSpot> slots = new ArrayList<>();
+        int shift = (rows - 4) * 18;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 18 + row * 18, true, false, false, true));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 103 + row * 18 + shift, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 161 + shift, true, true, false, true));
+        }
+        return slots;
+    }
+
+    @Test
+    void aLargeChestGetsAWellAtEverySlotOneOffItsItem() {
+        List<SlotSpot> slots = chest(6);
+        List<Rect> wells = VanillaKitLayout.wells(slots, CHEST_WIDTH, chestHeight(6));
+        assertEquals(54 + 36, wells.size(), "a well for each of the chest's 54 slots and the player's 36");
+        for (int i = 0; i < slots.size(); i++) {
+            assertEquals(new Rect(slots.get(i).x() - 1, slots.get(i).y() - 1, 18, 18), wells.get(i), "slot " + i + "'s well");
+        }
+        assertEquals(new Rect(7, 17, 18, 18), wells.get(0), "the first chest slot's well");
+        assertEquals(new Rect(151, 196, 18, 18), wells.get(89), "the last hotbar slot's well, at 161 + 36 - 1");
+        assertEquals(90, new HashSet<>(wells).size(), "no two wells in one place");
+    }
+
+    @Test
+    void aSevenRowChestStillGetsEveryWell() {
+        assertEquals(63 + 36, VanillaKitLayout.wells(chest(7), CHEST_WIDTH, chestHeight(7)).size(), "a mod's 7-row chest");
+        assertEquals(9 + 36, VanillaKitLayout.wells(chest(1), CHEST_WIDTH, chestHeight(1)).size(), "a mod's 1-row chest");
+    }
+
+    @Test
+    void anInactiveOrOffscreenSlotGetsNoWell() {
+        List<SlotSpot> slots = List.of(
+                new SlotSpot(8, 18, false, false, false, true),
+                new SlotSpot(-2000, -2000, true, false, false, false),
+                new SlotSpot(8, 1000, true, false, false, false),
+                new SlotSpot(177, 18, true, false, false, false),
+                new SlotSpot(8, 36, true, false, false, false));
+        assertEquals(List.of(new Rect(7, 35, 18, 18)), VanillaKitLayout.wells(slots, CHEST_WIDTH, chestHeight(3)),
+                "only the active slot inside the image: not the inactive one, the creative wrapper at -2000, or two past the image's edges");
+        assertEquals(1, VanillaKitLayout.wells(List.of(new SlotSpot(0, 0, true, false, false, false)), CHEST_WIDTH, chestHeight(3)).size(),
+                "a slot at the image's corner, its well 1 px over the edge, still gets one");
+    }
+
+    @Test
+    void anEmptyLockedInventorySlotShowsBarePanelAndAFullOneKeepsItsWell() {
+        SlotSpot emptyLocked = new SlotSpot(8, 84, true, true, true, false);
+        SlotSpot fullLocked = new SlotSpot(26, 84, true, true, true, true);
+        SlotSpot emptyOpen = new SlotSpot(44, 84, true, true, false, false);
+        assertEquals(List.of(new Rect(25, 83, 18, 18), new Rect(43, 83, 18, 18)),
+                VanillaKitLayout.wells(List.of(emptyLocked, fullLocked, emptyOpen), CHEST_WIDTH, chestHeight(3)),
+                "the empty locked slot has no well; the locked one with items (give-only) and the open empty one do");
+    }
+
+    @Test
+    void aChestSlotIsNeverLockedWhateverTheBody() {
+        // A chest slot at container index 20, which on a drone's body would be a locked inventory place: it is the chest's, so never.
+        SlotSpot chestSlot = new SlotSpot(8 + 2 * 18, 18 + 2 * 18, true, false, true, false);
+        assertFalse(VanillaKitLayout.locked(chestSlot), "a chest's own slot is never one of the body's locked places");
+        assertEquals(1, VanillaKitLayout.wells(List.of(chestSlot), CHEST_WIDTH, chestHeight(3)).size(), "so its empty well shows");
+        assertTrue(VanillaKitLayout.locked(new SlotSpot(8, 84, true, true, true, false)), "the player's own locked slot is");
+    }
+
+    @Test
+    void thePanelIsTheImageItselfSoAClickOnItsRimIsNotOutside() {
+        for (int rows = 1; rows <= 6; rows++) {
+            assertEquals(new Rect(0, 0, CHEST_WIDTH, chestHeight(rows)), VanillaKitLayout.panelRect(CHEST_WIDTH, chestHeight(rows)),
+                    rows + " rows: the panel is vanilla's image rect, which hasClickedOutside and JEI read");
+        }
+    }
+}
