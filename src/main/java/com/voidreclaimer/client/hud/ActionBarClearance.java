@@ -45,7 +45,9 @@ public final class ActionBarClearance {
 
     @SubscribeEvent
     static void onFrame(RenderGuiEvent.Pre event) {
+        long started = FrameCost.start();
         drawn = null;
+        FrameCost.end(FrameCost.ACTION_BAR_HUD_START, started);
     }
 
     /** The action bar line as drawn this frame, or null while none shows. */
