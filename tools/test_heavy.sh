@@ -136,6 +136,37 @@ check "it lists the waiting jobs in the order they asked" "1 waiter-one 2 waiter
     "$(sed -nE 's/^ +([0-9]+)\. pid [0-9]+ waiting, .*(waiter-[a-z]+).*/\1 \2/p' <<< "$out" | tr '\n' ' ' | sed 's/ $//')"
 check "and counts them" 1 "$(grep -c '^total: *2 jobs waiting$' <<< "$out")"
 check "it adds no ticket" "$before" "$(ls "$tmp/heavy.lock.queue")"
+# From the job log it guesses when the holder ends and each waiting job starts (n1201g-heavy-job-log): the median run of the last
+# jobs of the same kind, not counting a killed one, and a line that is not a job's passed over. Made-up past runs: "touch" (the
+# holder's kind) ran 100, 100 and 400 s, and once 1,000 s before it was killed; "echo" (both waiters') ran 60 s twice.
+now=$(date +%s)
+printf '%s\n' "$((now - 9000))	$((now - 9000))	$((now - 8900))	0	/x	bash -c touch /a; sleep 9" \
+    "$((now - 8000))	$((now - 8000))	$((now - 7900))	3	/x	bash -c touch /b" \
+    "$((now - 7000))	$((now - 7000))	$((now - 6600))	0	/x	bash -c touch /c" \
+    "$((now - 6000))	$((now - 6000))	$((now - 5000))	killed	/x	bash -c touch /d" \
+    "not a job's line" > "$tmp/past.log"
+printf '%s\n' "$((now - 5000))	$((now - 5000))	$((now - 4940))	0	/x	bash -c echo one" \
+    "$((now - 4000))	$((now - 4000))	$((now - 3940))	0	/y	bash -c echo two" > "$tmp/past-echo.log"
+cat "$tmp/past-echo.log" >> "$tmp/past.log"
+out=$(VR_HEAVY_JOBLOG=$tmp/past.log bash "$heavy" --queue 2>&1)
+check "it guesses when the holder ends, from its kind's median less the time it has held the lock" 1 \
+    "$(grep -cE "^        guess: ends about [0-9]{2}:[0-9]{2} \(in 1m[0-9]{2}s\), runs about 1m40s \(guess from 3 runs of 'touch'\)$" <<< "$out")"
+check "and when the first waiting job starts, and how long it runs" 1 \
+    "$(grep -cE "^      guess: starts about [0-9]{2}:[0-9]{2} \(in 1m[0-9]{2}s\), runs about 1m00s \(guess from 2 runs of 'echo'\)$" <<< "$out")"
+check "and the second one a run after it" 1 \
+    "$(grep -cE "^      guess: starts about [0-9]{2}:[0-9]{2} \(in 2m[0-9]{2}s\), runs about 1m00s" <<< "$out")"
+check "each guess line comes under its job's line" "lock guess 1 guess 2 guess" \
+    "$(grep -oE '^(lock|        guess|      guess|  [0-9]\.)' <<< "$out" | tr -d ' .' | paste -sd' ')"
+# With no past runs of the holder's kind, it says so, and a start behind it is only the earliest it can be.
+out=$(VR_HEAVY_JOBLOG=$tmp/past-echo.log bash "$heavy" --queue 2>&1)
+check "a holder with no past runs is said to have none" 1 "$(grep -cx "        guess: no past runs of 'touch', so no guess when it ends" <<< "$out")"
+check "and a job behind it starts no sooner than now" 1 \
+    "$(grep -cx "      guess: starts no sooner than now, a job ahead having no past runs, runs about 1m00s (guess from 2 runs of 'echo')" <<< "$out")"
+check "and the next no sooner than a run after it" 1 \
+    "$(grep -cE "^      guess: starts no sooner than [0-9]{2}:[0-9]{2} \(in 1m00s\), a job ahead having no past runs, runs about 1m00s" <<< "$out")"
+check "with no job log at all, no past runs" 3 "$(VR_HEAVY_JOBLOG=$tmp/no-such.log bash "$heavy" --queue 2>&1 | grep -c 'no past runs')"
+check "and the guesses took no ticket and let no job run" "$before" "$(ls "$tmp/heavy.lock.queue")"
+check "while the lock was still held" "" "$(cat "$tmp/order")"
 wait
 check "the jobs behind it then run in their order" "waiter-one waiter-two" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
 # Each waiting job's own line names the job it waits on, as --queue does, not by a raw ticket (n1201d-wait-line-names-job): the first
@@ -201,6 +232,72 @@ check "a dead ticket is listed as dead" 1 "$(grep -c '^ *1\. DEAD .*no process 9
 check "and is not counted as waiting" 1 "$(grep -c '^total: *no jobs waiting; 1 dead' <<< "$out")"
 check "and is still there afterwards" "yes" "$([ -e "$dead" ] && echo yes || echo no)"
 rm -f "$dead"
+
+# The job log (n1201g-heavy-job-log). Beside the lock by default: the jobs above wrote to this test's own, not the machine's.
+check "the job log is beside the lock" yes "$([ -s "$tmp/heavy-jobs.log" ] && echo yes || echo no)"
+# Each job that got the lock leaves one line: when it asked, got the lock and ended, its status, its folder and its command.
+log=$tmp/jobs.log
+VR_HEAVY_JOBLOG=$log bash "$heavy" bash -c 'exit 7' 2>/dev/null; check "a job that is logged keeps its own exit status" 7 $?
+VR_HEAVY_JOBLOG=$log bash "$heavy" bash -c $'echo "a\ttab\nand a line"; sleep 1' >/dev/null 2>&1
+check "each job logs one line" 2 "$(wc -l < "$log")"
+IFS=$'\t' read -r asked got ended status folder command < "$log"
+check "a failed job logs its status" 7 "$status"
+check "and its folder" "$PWD" "$folder"
+check "and its command" "bash -c exit 7" "$command"
+check "asked, got the lock and ended, in that order" yes "$([ "$asked" -le "$got" ] && [ "$got" -le "$ended" ] && echo yes || echo no)"
+check "a tab or a newline in the command is made a space, so the line keeps six fields" 1 \
+    "$(awk -F'\t' 'NR == 2 && NF == 6 && $4 == "0" && $6 ~ /a tab and a line/ && $3 - $2 >= 1' "$log" | wc -l)"
+# A job that waited logs the wait: it asked before the job ahead of it let the lock go.
+log=$tmp/jobs-wait.log
+VR_HEAVY_JOBLOG=$log hold 2
+VR_HEAVY_JOBLOG=$log bash "$heavy" true 2>/dev/null
+wait
+check "a job that waited logs when it asked and when it got the lock" yes "$(awk -F'\t' 'NR == 2 && $2 - $1 >= 1 { print "yes" }' "$log")"
+# A job killed while it runs still logs, as killed: the TERM reaches the shell under the lock and the command.
+log=$tmp/jobs-killed.log
+rm -f "$tmp/held"
+VR_HEAVY_JOBLOG=$log bash "$heavy" bash -c "touch '$tmp/held'; exec sleep 30" 2>/dev/null &
+killed=$!
+for _ in $(seq 1 100); do [ -e "$tmp/held" ] && break; sleep 0.1; done
+shell=$(pgrep -o -P "$killed")
+kill -TERM "$shell"; pkill -TERM -P "$shell"
+wait "$killed"
+check "a killed job ends as one would" 143 $?
+check "and still logs a line, as killed" killed "$(cut -f4 "$log" 2>/dev/null)"
+# The log keeps its last lines only (VR_HEAVY_JOBLOG_LINES, 2,000 on the machine).
+log=$tmp/jobs-cut.log
+for n in 1 2 3 4 5; do VR_HEAVY_JOBLOG=$log VR_HEAVY_JOBLOG_LINES=3 bash "$heavy" echo "$n" >/dev/null 2>&1; done
+check "the log is cut to its last lines" "echo 3 echo 4 echo 5" "$(cut -f6 "$log" | tr '\n' ' ' | sed 's/ $//')"
+check "and leaves no part file" "" "$(ls "$tmp" | grep -F 'jobs-cut.log.')"
+# An empty VR_HEAVY_JOBLOG writes no log at all.
+mkdir -p "$tmp/nolog"
+VR_HEAVY_LOCK=$tmp/nolog/heavy.lock VR_HEAVY_JOBLOG= bash "$heavy" true 2>/dev/null
+check "an empty VR_HEAVY_JOBLOG logs nothing" "" "$(ls "$tmp/nolog" | grep -v '^heavy.lock')"
+
+# --log sums the log: the jobs, minutes run and waited, the longest waits first, the kinds that ran longest; --since keeps the jobs
+# that asked on or after a day. A job's kind is its command without wrappers, paths, filters and options.
+log=$tmp/jobs-sum.log
+printf '%s\n' "1000000000	1000000060	1000000660	0	$HOME/a	VR_X=1 timeout 900 ./gradlew build --tests *FooTest* -Pa=b" \
+    "1000000100	1000000660	1000000720	1	/b	tools/ship.sh" \
+    "1000000700	1000000720	1000000750	killed	/c	python3 -I tools/fault.py main X F a b" \
+    "1000000750	1000000750	1000000762	0	/d	bash tools/gametest.sh main SomeFilter" \
+    "half a line	1000000000" > "$log"
+out=$(VR_HEAVY_JOBLOG=$log bash "$heavy" --log 2>&1); check "--log exits 0" 0 $?
+check "it counts the jobs, passed, failed and killed" 1 "$(grep -cE '^jobs: +4 from .*: 2 passed, 1 failed, 1 killed$' <<< "$out")"
+check "it sums the minutes run" 1 "$(grep -cx 'run:     11.7 minutes' <<< "$out")"
+check "and the minutes waited" 1 "$(grep -cx 'waited:  10.7 minutes, 2m40s a job on average' <<< "$out")"
+check "the longest waits come first, and a job that waited for nothing is not one" "9m20s 1m00s 20s" \
+    "$(sed -n '/^longest waits:/,/^kinds/p' <<< "$out" | grep -oE '^ +[0-9][0-9ms]+' | tr -d ' ' | tr '\n' ' ' | sed 's/ $//')"
+check "a wait names its job, its folder from home as ~" 1 "$(grep -cE '^ +1m00s +asked .*, in ~/a: VR_X=1 timeout 900 ./gradlew build' <<< "$out")"
+check "the kinds, most time run first" "gradlew build|ship.sh|fault.py|gametest.sh main" \
+    "$(sed -n '/^kinds/,$p' <<< "$out" | sed -n 's/^  \(.*[^ ]\) \+[0-9.]\+ minutes in .*/\1/p' | paste -sd'|')"
+check "--since a later day keeps none" 1 "$(VR_HEAVY_JOBLOG=$log bash "$heavy" --log --since 2001-09-11 | grep -c '^jobs: *none since')"
+check "--since an earlier day keeps all" 1 "$(VR_HEAVY_JOBLOG=$log bash "$heavy" --log --since 2001-09-07 | grep -c '^jobs: *4 from')"
+VR_HEAVY_JOBLOG=$log bash "$heavy" --log --since yesterday 2>/dev/null; check "--since that is not a date is refused" 2 $?
+VR_HEAVY_JOBLOG=$log bash "$heavy" --log extra 2>/dev/null; check "--log with something else after it is refused" 2 $?
+check "--log with no log says so" 1 "$(VR_HEAVY_JOBLOG=$tmp/no-such.log bash "$heavy" --log | grep -c '^jobs: *none yet')"
+VR_HEAVY_LOCK=$tmp/fresh/heavy.lock VR_HEAVY_JOBLOG=$log bash "$heavy" --log >/dev/null 2>&1
+check "and --log makes no ticket or lock file" "" "$(ls -A "$tmp/fresh")"
 
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
