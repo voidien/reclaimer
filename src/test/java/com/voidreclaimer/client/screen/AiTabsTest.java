@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class AiTabsTest {
     /** Both AI screens are 320 wide, with 6 px inside the frame on each side. */
     private static final int PANEL = 320;
-    /** The terminal's six planned tabs in en_us; "Control" and "Info/GPS" are not built yet (docs/design/ui.md, "The terminal"). */
+    /** The terminal's six planned tabs in en_us; "Info/GPS" is not built yet (docs/design/ui.md, "The terminal"). */
     private static final List<String> SIX = List.of("Inventory", "Replicator", "Body", "Codex", "Control", "Info/GPS");
     /** The room the bar has in the narrow panel: 6 px kept each side. */
     private static final int ROOM = PANEL - 2 * AiTabs.SIDE;
@@ -168,15 +169,18 @@ class AiTabsTest {
         assertEquals(AiTabs.INVENTORY, AiTabs.last());
         AiTabs.closedOn(AiTabs.BODY);
         AiTabs.closedOn(-1);
-        AiTabs.closedOn(AiTabs.CODEX + 1);
+        AiTabs.closedOn(AiTabs.CONTROL + 1);
         assertEquals(AiTabs.BODY, AiTabs.last(), "a tab that isn't one is not remembered");
+        AiTabs.closedOn(AiTabs.CONTROL);
+        assertEquals(AiTabs.CONTROL, AiTabs.last(), "K opens the terminal on Control after it closed there");
+        assertEquals(AiTabs.Target.CONTROL, AiTabs.route(AiTabs.last()));
         AiTabs.closedOn(AiTabs.INVENTORY);
     }
 
     @Test
     void aTabsKeyClosesFromItsOwnTabAndOpensFromAnother() {
-        for (int key = AiTabs.INVENTORY; key <= AiTabs.CODEX; key++) {
-            for (int open = AiTabs.INVENTORY; open <= AiTabs.CODEX; open++) {
+        for (int key = AiTabs.INVENTORY; key <= AiTabs.CONTROL; key++) {
+            for (int open = AiTabs.INVENTORY; open <= AiTabs.CONTROL; open++) {
                 assertEquals(key == open, AiTabs.closes(key, open), "key " + key + " on tab " + open);
             }
         }
@@ -189,12 +193,20 @@ class AiTabsTest {
         assertEquals(AiTabs.Target.REPLICATOR, AiTabs.route(AiTabs.REPLICATOR));
         assertEquals(AiTabs.Target.BODY, AiTabs.route(AiTabs.BODY));
         assertEquals(AiTabs.Target.CODEX, AiTabs.route(AiTabs.CODEX));
+        assertEquals(AiTabs.Target.CONTROL, AiTabs.route(AiTabs.CONTROL));
+    }
+
+    @Test
+    void theControlTabOpensItsOwnScreenAndIsNoReplicatorTab() {
+        assertInstanceOf(ControlScreen.class, AiTabs.screen(AiTabs.Target.CONTROL));
+        assertThrows(IllegalStateException.class, () -> AiTabs.Target.CONTROL.start(), "Control is no Replicator tab");
+        assertThrows(IllegalStateException.class, () -> AiTabs.screen(AiTabs.Target.INVENTORY), "each caller opens the Inventory its own way");
     }
 
     @Test
     void aNumberThatIsNoTabThrowsInsteadOfOpeningTheReplicator() {
         assertThrows(IllegalArgumentException.class, () -> AiTabs.route(-1));
-        assertThrows(IllegalArgumentException.class, () -> AiTabs.route(AiTabs.CODEX + 1));
+        assertThrows(IllegalArgumentException.class, () -> AiTabs.route(AiTabs.CONTROL + 1));
     }
 
     @Test

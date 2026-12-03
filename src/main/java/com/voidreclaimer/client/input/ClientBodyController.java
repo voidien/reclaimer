@@ -8,7 +8,10 @@ import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.registry.OrderedRegistry;
 import com.voidreclaimer.body.InventoryLock;
+import com.voidreclaimer.client.screen.BodyInventoryScreen;
 import com.voidreclaimer.client.screen.ModuleWheelScreen;
+import com.voidreclaimer.client.screen.VanillaKit;
+import com.voidreclaimer.client.screen.VanillaKitLayout;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
@@ -27,7 +30,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import org.joml.Vector3f;
 
-/** Client side of the body: the module wheel key, greyed-out locked inventory slots, and thruster trails. */
+/** Client side of the body: the module wheel key, greyed-out (or, on a kitted screen, give-only veiled) locked inventory slots, and thruster trails. */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientBodyController {
     private static final int LOCKED_OVERLAY = 0xC0101418;
@@ -100,10 +103,15 @@ public final class ClientBodyController {
         FrameCost.end(FrameCost.BODY_CONTAINER_BACKGROUND, started);
     }
 
+    /**
+     * The dark square over each locked slot of the player's own inventory, on a container screen that draws its own art (a mod's, on its
+     * grey). Not on a vanilla screen the kit drew ({@link VanillaKit#drawnBy}: an empty locked slot is bare panel there, and a full one is
+     * veiled in the foreground) nor on the body's inventory, which draws its own locked slots.
+     */
     private static void containerBackground(ContainerScreenEvent.Render.Background event) {
         AbstractContainerScreen<?> screen = event.getContainerScreen();
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
+        if (player == null || !VanillaKitLayout.darkensLockedSlots(screen instanceof BodyInventoryScreen, VanillaKit.drawnBy(screen))) {
             return;
         }
         for (Slot slot : screen.getMenu().slots) {
@@ -111,6 +119,32 @@ public final class ClientBodyController {
                 int x = screen.getGuiLeft() + slot.x;
                 int y = screen.getGuiTop() + slot.y;
                 event.getGuiGraphics().fill(x, y, x + 16, y + 16, LOCKED_OVERLAY);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onContainerForeground(ContainerScreenEvent.Render.Foreground event) {
+        long started = FrameCost.start();
+        containerForeground(event);
+        FrameCost.end(FrameCost.BODY_CONTAINER_FOREGROUND, started);
+    }
+
+    /**
+     * On a vanilla screen the kit drew, the body's give-only veil ({@link BodyInventoryScreen#giveOnlyVeil}) over each locked slot of the
+     * player's own inventory that still holds items, over the item as the body's inventory draws it. The event comes inside the screen's
+     * leftPos, topPos pose, so a slot's own x and y are its place.
+     */
+    private static void containerForeground(ContainerScreenEvent.Render.Foreground event) {
+        AbstractContainerScreen<?> screen = event.getContainerScreen();
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !VanillaKitLayout.veilsLockedSlots(screen instanceof BodyInventoryScreen, VanillaKit.drawnBy(screen))) {
+            return;
+        }
+        for (Slot slot : screen.getMenu().slots) {
+            boolean inInventory = slot.container instanceof Inventory;
+            if (slot.isActive() && VanillaKitLayout.veiled(inInventory, inInventory && InventoryLock.isLocked(player, slot.getContainerSlot()), slot.hasItem())) {
+                BodyInventoryScreen.giveOnlyVeil(event.getGuiGraphics(), slot.x, slot.y);
             }
         }
     }

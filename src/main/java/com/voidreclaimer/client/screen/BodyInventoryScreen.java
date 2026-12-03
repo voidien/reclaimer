@@ -32,8 +32,8 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
      * A locked slot that still holds items (a give-only slot): its well, a light veil so the stack reads, and a dim frame round the well.
      * An empty locked slot has no well at all ({@link #wellShown}): kit 3's dark well would look the same under a dark veil.
      */
-    private static final int GIVE_ONLY = 0x6605070A;
-    private static final int GIVE_ONLY_FRAME = 0xFF6F8A99;
+    public static final int GIVE_ONLY = 0x6605070A;
+    public static final int GIVE_ONLY_FRAME = 0xFF6F8A99;
     private static final int ARMED_TICKS = 60;
 
     private Button breakDown;
@@ -54,7 +54,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         super.init();
         margin = Kit.margin(WIDTH, HEIGHT, width, height);
         // The one tab bar of the AI's screens (AiTabs), the Inventory lit.
-        tabBar = AiTabs.add(this::addRenderableWidget, font::width, leftPos, topPos, WIDTH, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(new ReplicatorScreen(AiTabs.route(index).start())));
+        tabBar = AiTabs.add(this::addRenderableWidget, font::width, leftPos, topPos, WIDTH, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(AiTabs.screen(AiTabs.route(index))));
         // An action, not a tab: at the foot of the slots' panel.
         breakDown = addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown(),
                 leftPos + 8, topPos + HEIGHT - 8 - 16, 9 * 18, 16));
@@ -194,9 +194,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         }
         for (Slot slot : menu.slots) {
             if (menu.isLocked(slot) && InventoryLock.giveOnly(true, slot.hasItem())) {
-                // Kit 3's well is the slot's middle 16 px (a 1 px clear margin all round), so the veil and frame keep to it.
-                graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, GIVE_ONLY);
-                graphics.renderOutline(leftPos + slot.x, topPos + slot.y, 16, 16, GIVE_ONLY_FRAME);
+                giveOnlyVeil(graphics, leftPos + slot.x, topPos + slot.y);
             }
         }
         Slot hovered = hoveredSlot;
@@ -205,6 +203,16 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         } else {
             renderTooltip(graphics, mouseX, mouseY);
         }
+    }
+
+    /**
+     * A give-only slot's veil and frame over its item at x, y ({@link #GIVE_ONLY}, {@link #GIVE_ONLY_FRAME}): drawn here and, on a vanilla
+     * screen in kit 3, by {@code ClientBodyController}, so a locked slot that still holds items reads the same on both. Kit 3's well is the
+     * slot's middle 16 px (a 1 px clear margin all round), so the veil and frame keep to it.
+     */
+    public static void giveOnlyVeil(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x, y, x + 16, y + 16, GIVE_ONLY);
+        graphics.renderOutline(x, y, 16, 16, GIVE_ONLY_FRAME);
     }
 
     /** A locked slot's stack says why it can only be taken out ({@link InventoryLock#giveOnly}): the body has fewer slots than it had. */

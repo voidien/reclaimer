@@ -97,6 +97,32 @@ class VanillaKitLayoutTest {
     }
 
     @Test
+    void aLockedInventorySlotThatStillHoldsItemsIsVeiledAsInTheBodysInventory() {
+        assertTrue(VanillaKitLayout.veiled(true, true, true), "a locked slot of the player's inventory with items is give-only: veiled");
+        assertFalse(VanillaKitLayout.veiled(true, true, false), "an empty locked slot is bare panel, no veil");
+        assertFalse(VanillaKitLayout.veiled(true, false, true), "an open slot with items is not veiled");
+        assertFalse(VanillaKitLayout.veiled(true, false, false), "an open empty slot is not veiled");
+    }
+
+    @Test
+    void aChestSlotIsNeverVeiledWhateverTheBody() {
+        // A chest slot at container index 20 holding items, which on a drone's body would be a locked inventory place: it is the chest's.
+        assertFalse(VanillaKitLayout.veiled(false, true, true), "a chest's own slot with items is never veiled");
+        assertFalse(VanillaKitLayout.veiled(false, false, true), "nor an open chest slot");
+    }
+
+    @Test
+    void theDarkSquareIsOnlyOnAScreenWithItsOwnArtAndTheVeilOnlyOnAKittedOne() {
+        assertTrue(VanillaKitLayout.darkensLockedSlots(false, false), "a mod's own grey art keeps the dark square over locked slots");
+        assertFalse(VanillaKitLayout.darkensLockedSlots(false, true), "a kitted vanilla screen shows bare panel, no dark square");
+        assertFalse(VanillaKitLayout.darkensLockedSlots(true, false), "the body's inventory draws its own locked slots");
+        assertTrue(VanillaKitLayout.veilsLockedSlots(false, true), "a kitted vanilla screen veils give-only slots");
+        assertFalse(VanillaKitLayout.veilsLockedSlots(false, false), "a screen with its own art gets no veil, only the dark square");
+        assertFalse(VanillaKitLayout.veilsLockedSlots(true, false), "the body's inventory veils its own, so not twice");
+        assertFalse(VanillaKitLayout.veilsLockedSlots(true, true), "nor twice were it ever kitted");
+    }
+
+    @Test
     void thePanelIsTheImageItselfSoAClickOnItsRimIsNotOutside() {
         for (int rows = 1; rows <= 6; rows++) {
             assertEquals(new Rect(0, 0, CHEST_WIDTH, chestHeight(rows)), VanillaKitLayout.panelRect(CHEST_WIDTH, chestHeight(rows)),
