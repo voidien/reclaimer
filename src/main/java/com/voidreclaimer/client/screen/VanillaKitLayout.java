@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.body.InventoryLock;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +42,30 @@ public final class VanillaKitLayout {
      */
     public static boolean locked(SlotSpot slot) {
         return slot.inPlayerInventory() && slot.locked();
+    }
+
+    /**
+     * Whether a screen gets {@code ClientBodyController}'s old dark square over the body's locked inventory slots: only one that draws its
+     * own art (a mod's, on its grey). Not the body's inventory, which draws its locked slots itself, nor a vanilla screen whose background
+     * the kit drew, where an empty locked slot is bare panel and a full one is veiled ({@link #veilsLockedSlots}).
+     */
+    public static boolean darkensLockedSlots(boolean bodyInventory, boolean kitDrawn) {
+        return !bodyInventory && !kitDrawn;
+    }
+
+    /** Whether a screen gets the give-only veil ({@link #veiled}) in its foreground: a vanilla screen whose background the kit drew. */
+    public static boolean veilsLockedSlots(boolean bodyInventory, boolean kitDrawn) {
+        return !bodyInventory && kitDrawn;
+    }
+
+    /**
+     * Whether a slot gets the give-only veil on a kitted screen ({@code ClientBodyController}'s foreground, {@code docs/design/ui.md},
+     * "Vanilla screens in kit 3"): a slot of the player's own inventory that the body locks and that still holds a stack
+     * ({@link InventoryLock#giveOnly}), as the body's inventory veils it. Never a chest's slot, whatever the body; never an empty locked
+     * slot, which shows bare panel ({@link #wells}).
+     */
+    public static boolean veiled(boolean inPlayerInventory, boolean locked, boolean hasItem) {
+        return inPlayerInventory && InventoryLock.giveOnly(locked, hasItem);
     }
 
     /**
