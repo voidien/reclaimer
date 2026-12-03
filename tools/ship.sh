@@ -7,6 +7,8 @@
 #   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s); the limit counts
 #                                     only verify's own run, not a GameTest's wait for a slot or its checkout's suite lock (0: no limit)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
+#   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (ArtifactData's out_dir, one ID.json a row): the near-cap warning
+#                                     and the fold of SHIP_FOLD=1 count the bullets of rows answered there as answered (progress_fold.py --answers)
 #                                     (the body may be one of those notes: it is copied before the fold removes it)
 #   SHIP_PROGRESS_MEANT=1 tools/ship.sh ...   says a hand edit of PROGRESS.md is meant: a branch that edits it and removes no note and adds no
 #                                     entry is not a fold, and is refused without this
@@ -246,9 +248,19 @@ ship() {
     # owner, 2026-12-03, n1203s-i-ship-pending-warn). Read after main is merged in, with every note waiting: a list the fold would leave
     # within 1,000 characters of its cap, or over it, is warned about in a line naming this branch's share and what clears it. Warned,
     # never stopped: while a list stands over its cap every branch gets the line.
+    # The Running page keeps its newer answers, not docs/history: given them in VR_PAGE_ANSWERS, the warning and the fold below count
+    # the bullets of rows answered there as moved out (n1203s-da-fold-reads-page-answers).
+    local page=()
+    if [ -n "${VR_PAGE_ANSWERS:-}" ]; then
+        if [ -d "$VR_PAGE_ANSWERS" ]; then
+            page=(--answers "$VR_PAGE_ANSWERS")
+        else
+            echo "warning: VR_PAGE_ANSWERS=$VR_PAGE_ANSWERS is not a folder: the fold's sizes count the archive's answers alone" >&2
+        fi
+    fi
     if [ -f tools/progress_fold.py ] && [ -f PROGRESS.md ]; then
         notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
-        python3 tools/progress_fold.py --near-cap $notes >&2 || true
+        python3 tools/progress_fold.py --near-cap $notes ${page[@]+"${page[@]}"} >&2 || true
     fi
     # Whether the full CI is due once this lands (owner, 2026-11-12: only game code counts; a saved-data, chunk or restart-test
     # change makes it due soon). Asked here, after main is merged in; the count is read from git, so nothing is written and a
@@ -266,7 +278,7 @@ ship() {
         # The path is written into the trap now: kept is local, and gone by the time the script exits.
         trap "rm -f '$kept'" EXIT
         body=$kept
-        python3 tools/progress_fold.py >/dev/null || { echo "the fold failed: run python3 tools/progress_fold.py to see it. Nothing was pushed." >&2; exit 1; }
+        python3 tools/progress_fold.py ${page[@]+"${page[@]}"} >/dev/null || { echo "the fold failed: run python3 tools/progress_fold.py to see it. Nothing was pushed." >&2; exit 1; }
         git add -A
         if [ -n "$(git diff --cached --name-only)" ]; then
             commit "Fold the progress notes" || exit 1
