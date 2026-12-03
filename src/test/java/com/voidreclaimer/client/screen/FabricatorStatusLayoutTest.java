@@ -3,6 +3,7 @@ package com.voidreclaimer.client.screen;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.client.hud.HudShortFormsTest;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import org.junit.jupiter.api.Test;
 
@@ -46,6 +47,16 @@ class FabricatorStatusLayoutTest {
         assertTrue(FabricatorScreen.OUTPUT_BOTTOM >= FabricatorMenu.INVENTORY_Y + 3 * FabricatorMenu.STEP - 1, "the output's last row leaves its pane");
         assertTrue(FabricatorScreen.OUTPUT_BOTTOM < FabricatorMenu.HOTBAR_Y - 1, "the output's pane runs into the hotbar's row");
         assertTrue(FabricatorMenu.OUTPUT_X + 3 * FabricatorMenu.STEP < FabricatorScreen.RIGHT_RIGHT, "the output's slots leave the pane at its right");
+    }
+
+    @Test
+    void bothHeadersHaveRoomForTheirCounts() {
+        int room = FabricatorScreen.HEADER_RIGHT - FabricatorScreen.HEADER_LEFT;
+        // The queue holds at most nine jobs (its config's ceiling) and the output nine slots, so "9/9" is the widest count.
+        assertTrue(PaneHeader.showsCount(HudShortFormsTest.width("OUTPUT"), HudShortFormsTest.width("9/9"), room), "OUTPUT's count in " + room + " px");
+        assertTrue(PaneHeader.showsCount(HudShortFormsTest.width("QUEUE"), HudShortFormsTest.width("9/9"), room), "QUEUE's count in " + room + " px");
+        assertTrue(FabricatorScreen.HEADER_LEFT > FabricatorScreen.RIGHT_LEFT && FabricatorScreen.HEADER_RIGHT < FabricatorScreen.RIGHT_RIGHT,
+                "the headers stay inside the pane's edges");
     }
 
     @Test

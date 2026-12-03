@@ -80,6 +80,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The right column's two panes: the queue's, then OUTPUT round the nine output slots with a header counting the filled ones. */
     static final int RIGHT_LEFT = FabricatorMenu.OUTPUT_X - 3;
     static final int RIGHT_RIGHT = WIDTH - 4;
+    /** Where the two headers run: 2 px inside the pane each side, so "OUTPUT 9/9" fits its 59 px (it lost its count at 3 px, 57). */
+    static final int HEADER_LEFT = RIGHT_LEFT + 2;
+    static final int HEADER_RIGHT = RIGHT_RIGHT - 2;
     static final int OUTPUT_TOP = FabricatorMenu.INVENTORY_Y - 2 - PaneHeader.HEIGHT - 3;
     static final int OUTPUT_HEADER_Y = OUTPUT_TOP + 3;
     static final int OUTPUT_BOTTOM = FabricatorMenu.INVENTORY_Y + 3 * FabricatorMenu.STEP + 1;
@@ -1233,7 +1236,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         Kit.label(graphics, font, title, LIST_X, TITLE_Y, Kit.ACCENT);
         // The panes' headers: the queue's count and the output's filled slots, each with its bar. The "Inventory" label is gone, as on the
         // other machines on the standard.
-        PaneHeader.draw(graphics, font, RIGHT_LEFT + 3, QUEUE_HEADER_Y, RIGHT_RIGHT - 3, Component.translatable("screen.void_reclaimer.pane.queue"),
+        PaneHeader.draw(graphics, font, HEADER_LEFT, QUEUE_HEADER_Y, HEADER_RIGHT, Component.translatable("screen.void_reclaimer.pane.queue"),
                 frameJobs.size(), Config.FABRICATOR_QUEUE.get());
         int filled = 0;
         for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
@@ -1241,7 +1244,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 filled++;
             }
         }
-        PaneHeader.draw(graphics, font, RIGHT_LEFT + 3, OUTPUT_HEADER_Y, RIGHT_RIGHT - 3, Component.translatable("screen.void_reclaimer.pane.output"),
+        PaneHeader.draw(graphics, font, HEADER_LEFT, OUTPUT_HEADER_Y, HEADER_RIGHT, Component.translatable("screen.void_reclaimer.pane.output"),
                 filled, FabricatorBlockEntity.OUTPUT_SLOTS);
         List<FabricatorJob> jobs = frameJobs;
         int kept = jobs.isEmpty() && menu.far() == null ? firstKeptOut(FabricatorBlockEntity.OUTPUT_SLOTS, slot -> menu.getSlot(slot).hasItem(),
