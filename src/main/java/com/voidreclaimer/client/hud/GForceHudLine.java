@@ -122,7 +122,7 @@ public final class GForceHudLine {
             text.drawer().draw(graphics, x, y, slotRoom);
             int barY = y + text.height();
             int width = Math.min(BAR_WIDTH, slotRoom);
-            graphics.fill(x, barY, x + width, barY + BAR_HEIGHT, HudBackground.of(DustMeterLayer.TRACK));
+            graphics.fill(x, barY, x + width, barY + BAR_HEIGHT, DustMeterLayer.TRACK);
             int filled = (int) Math.round(width * fill);
             if (filled > 0) {
                 graphics.fill(x, barY, x + filled, barY + BAR_HEIGHT, 0xFF000000 | colour);
