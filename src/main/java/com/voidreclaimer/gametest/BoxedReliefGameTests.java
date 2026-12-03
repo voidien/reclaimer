@@ -1,0 +1,250 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyHarm;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.space.hold.HoldRule;
+import com.voidreclaimer.space.hold.Holds;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Relief when boxed (the owner's answers in chat of 2026-12-03 on known issue L32): a body whose box is deep in the world's blocks is moved out
+ * with its eyes clear too, and relief puts a stuck body where it can move a block along one of the 26 directions, where there is such a spot
+ * within eight blocks. A body that only touches its blocks (a deck, a wall, a narrow hole) or a moving ship's is not moved.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class BoxedReliefGameTests {
+    private BoxedReliefGameTests() {}
+
+    /** A Mech: scale 1.2, a box 0.72 by 2.16, its eyes 1.94 up. */
+    private static ServerPlayer mech(GameTestHelper helper, Vec3 feet) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, feet.x, feet.y, feet.z);
+        Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+        TestPlayers.endSpawnProtection(player);
+        player.refreshDimensions();
+        return player;
+    }
+
+    /**
+     * L32's probe of 2026-11-24, at every feet offset: a Mech held to the world's rock with its up 45 degrees off vertical, in a shaft of radius
+     * 0.9 cut along that up, is let go; its box and eyes are in the rock, and relief's looks, a second apart, move it. Then
+     * forty quarter-block moves along the up (vanilla's move, as thrust gives) take it out, at least five blocks. Before, at 14 of the 64 offsets,
+     * relief set it one block off in a pocket its upright box fits and cannot leave, and the moves took it 0.07 to 0.69 blocks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMechLetGoInASlantedShaftIsFreedAtEveryOffset(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_100, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Vec3 up = new Vec3(1.0, 1.0, 0.0).normalize();
+            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-4, -3, -3), pos.offset(10, 6, 3));
+            List<String> wedged = new ArrayList<>();
+            int stuckAtLetGo = 0;
+            try {
+                for (int i = 0; i < 8; i++) {
+                    for (int j = 0; j < 8; j++) {
+                        Vec3 feet = new Vec3(pos.getX() + i / 8.0, pos.getY() + j / 8.0, pos.getZ() + 0.5);
+                        ServerPlayer player = mech(helper, feet);
+                        try {
+                            rock.forEach(p -> {
+                                Vec3 centre = Vec3.atCenterOf(p).subtract(feet);
+                                double along = centre.dot(up);
+                                boolean shaft = along >= -1.0 && centre.subtract(up.scale(along)).length() <= 0.9;
+                                level.setBlock(p, shaft ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3);
+                            });
+                            Holds.holdInWorld(player, Direction.UP, 0.08, up);
+                            player.setPos(player.position());
+                            Holds.release(player);
+                            stuckAtLetGo += level.noCollision(player) ? 0 : 1;
+                            // Relief's looks, a second apart, until one moves it: the near ones, then the wide one of the fifth second.
+                            Vec3 letGo = player.position();
+                            for (int look = 1; look <= 5 && player.position().equals(letGo); look++) {
+                                player.tickCount = look * BodyHarm.RELIEF_TICKS;
+                                BodyHarm.relieve(player);
+                            }
+                            Vec3 from = player.position();
+                            for (int move = 0; move < 40; move++) {
+                                player.move(MoverType.SELF, up.scale(0.25));
+                            }
+                            double along = player.position().subtract(from).dot(up);
+                            if (along < 5.0) {
+                                wedged.add(String.format(Locale.ROOT, "feet +%.3f +%.3f: %.2f blocks out", i / 8.0, j / 8.0, along));
+                            }
+                        } finally {
+                            TestPlayers.remove(player);
+                        }
+                    }
+                }
+            } finally {
+                rock.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            }
+            helper.assertTrue(stuckAtLetGo == 64, "the shaft should leave every let-go Mech in the rock, as the probe found: " + stuckAtLetGo + " of 64");
+            helper.assertTrue(wedged.isEmpty(), wedged.size() + " of 64 Mechs were left wedged: " + String.join("; ", wedged));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A Mech whose feet are half a block deep in a stone floor, its eyes well clear of it, is stuck: relief moves it out, to where it can move on. Before,
+     * only a body with its eyes in a block was moved. {@code debug relief} reads the same.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBoxDeepInRockWithItsEyesClearIsMovedOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = mech(helper, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5));
+            Iterable<BlockPos> floor = BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 0, 2));
+            try {
+                floor.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                helper.assertTrue(!player.isInWall() && !level.noCollision(player), "the Mech's feet should be in the floor and its eyes clear");
+                List<String> lines = BodyHarm.reliefLines(player);
+                helper.assertTrue(lines.get(0).contains("box deeper than 0.001 in them yes") && lines.get(0).endsWith("so stuck")
+                        && lines.get(2).contains("a spot it can leave"), "debug relief should say it is stuck and has a spot it can leave: " + lines);
+                Vec3 at = player.position();
+                player.tickCount = BodyHarm.RELIEF_TICKS;
+                BodyHarm.relieve(player);
+                helper.assertTrue(level.noCollision(player) && player.position().distanceTo(at) > 0.5, "the Mech was not moved out of the floor: "
+                        + at + " to " + player.position());
+                helper.assertTrue(player.position().distanceTo(at) < 1.01, "the nearest spot it can leave is a block up: " + at + " to " + player.position());
+            } finally {
+                floor.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A Mech standing on a deck with its side against a wall, each a ten-thousandth of a block into its box (deeper than a floating-point touch, under
+     * the 0.001 that counts), is not moved, on a near look or a wide one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyOnADeckAgainstAWallIsNotMoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_300, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Iterable<BlockPos> deck = BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, -1, 2));
+            Iterable<BlockPos> wall = BlockPos.betweenClosed(pos.offset(1, 0, -2), pos.offset(1, 3, 2));
+            notMoved(helper, pos, "a Mech on a deck against a wall", () -> {
+                deck.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                wall.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+            }, player -> player.setPos(pos.getX() + 1.0 - player.getBbWidth() / 2.0 + 1.0E-4, pos.getY() - 1.0E-4, pos.getZ() + 0.5), () -> {
+                deck.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                wall.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            });
+        });
+    }
+
+    /** A Mech in a hole one block wide and three deep, standing on its floor, only touches the rock round it: it is not moved. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyInAOneWideHoleIsNotMoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, 2, 2));
+            notMoved(helper, pos, "a Mech in a one-wide hole", () -> rock.forEach(p -> level.setBlock(p,
+                    p.getX() == pos.getX() && p.getZ() == pos.getZ() && p.getY() >= pos.getY() ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3)),
+                    player -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5),
+                    () -> rock.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3)));
+        });
+    }
+
+    /** A Mech held on a wall of rock, its upright box in the rock, is the hold's to move: relief leaves it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyHeldOnAWallIsNotMoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Iterable<BlockPos> wall = BlockPos.betweenClosed(pos.offset(-1, -2, -2), pos.offset(-1, 3, 2));
+            notMoved(helper, pos, "a Mech held on a wall", () -> wall.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3)), player -> {
+                player.setPos(pos.getX() - 0.1, pos.getY(), pos.getZ() + 0.5);
+                Holds.holdInWorld(player, Direction.EAST, 0.08, HoldRule.axis(Direction.EAST));
+                player.setPos(player.position());
+                helper.assertTrue(Holds.isHeld(player), "the Mech should be held on the wall");
+            }, () -> {
+                wall.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            });
+        });
+    }
+
+    /**
+     * A Mech on a deck that rises into it at 3 blocks a second, the deck's top up to most of a block into its box with its eyes clear, is not moved:
+     * a vessel's blocks count only at its eyes, as before, so relief never shoves a body a ship moves against.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyOnAMovingShipIsNotMoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_600, 230, 3_300);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 feet = deck.world(deck.local(0.0, 0.0, 0.0));
+                ServerPlayer player = mech(helper, feet);
+                Runnable tidy = () -> {
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                HeldDecks.setMoving(deck, 0.0, new Vec3(0.0, 3.0, 0.0));
+                rising(helper, player, deck, feet, 6, tidy);
+            });
+        });
+    }
+
+    /** Looks at {@code player} once a tick as the deck rises, {@code ticks} times, then checks how far the deck came into its box. */
+    private static void rising(GameTestHelper helper, ServerPlayer player, HeldDecks.Deck deck, Vec3 feet, int ticks, Runnable tidy) {
+        helper.runAfterDelay(1, () -> {
+            player.tickCount = ticks % 2 == 0 ? 0 : BodyHarm.RELIEF_TICKS;
+            BodyHarm.relieve(player);
+            if (player.position().distanceToSqr(feet) > 1.0E-6) {
+                tidy.run();
+                helper.fail("relief moved a Mech a ship's deck rose into: " + feet + " to " + player.position());
+                return;
+            }
+            if (ticks > 1) {
+                rising(helper, player, deck, feet, ticks - 1, tidy);
+                return;
+            }
+            double into = deck.world(deck.local(0.0, 0.0, 0.0)).y - feet.y;
+            tidy.run();
+            helper.assertTrue(into > 0.3 && into < 1.5, String.format(Locale.ROOT, "the deck should have risen into the Mech's feet, not past its eyes: %.2f", into));
+            helper.succeed();
+        });
+    }
+
+    /** Builds a scene, places a Mech in it, and checks that relief's looks, a near one and a wide one, leave it where it is. */
+    private static void notMoved(GameTestHelper helper, BlockPos pos, String what, Runnable build, Consumer<ServerPlayer> place, Runnable clear) {
+        ServerPlayer player = mech(helper, Vec3.atBottomCenterOf(pos));
+        try {
+            build.run();
+            place.accept(player);
+            Vec3 at = player.position();
+            for (int look : new int[] {BodyHarm.RELIEF_TICKS, 0}) {
+                player.tickCount = look;
+                BodyHarm.relieve(player);
+            }
+            helper.assertTrue(player.position().distanceToSqr(at) < 1.0E-9, what + " was moved: " + at + " to " + player.position() + "; " + BodyHarm.reliefLines(player));
+        } finally {
+            clear.run();
+            Holds.release(player);
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+}

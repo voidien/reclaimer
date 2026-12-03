@@ -412,6 +412,13 @@ public final class ModCommands {
 
     /** {@code debug held letgo [targets]}, read only: what letting each go now would lift it by ({@code Holds.letGoLines}). */
     /** {@code debug portal why [player]}: whether the player would cross an Atmospheric Portal with a ship or alone, and why (read only). */
+    /** {@code debug relief}: read only, whether relief would move the player out of blocks and where to ({@code BodyHarm.reliefLines}). */
+    private static int relief(CommandSourceStack source, ServerPlayer player) {
+        var lines = com.voidreclaimer.body.BodyHarm.reliefLines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     private static int portalWhy(CommandSourceStack source, ServerPlayer player) {
         var lines = com.voidreclaimer.earth.ShipPortalTravel.whyLines(player.serverLevel(), player);
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1348,6 +1355,10 @@ public final class ModCommands {
                                                     }
                                                     return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up, false);
                                                 }))))
+                        .then(Commands.literal("relief")
+                                .executes(ctx -> relief(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> relief(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("portal")
                                 .then(Commands.literal("why")
                                         .executes(ctx -> portalWhy(ctx.getSource(), ctx.getSource().getPlayerOrException()))

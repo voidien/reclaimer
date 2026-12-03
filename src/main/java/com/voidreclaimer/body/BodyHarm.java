@@ -8,14 +8,17 @@ import com.voidreclaimer.space.hold.Holds;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
@@ -35,7 +38,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * air bar back with the damage.
  *
  * <p>A body that is stuck in blocks, and so would suffocate, is moved to the nearest free spot instead, looked for once a second nearby and every fifth second
- * further out. It is left where it is when something else is moving it: carried, seated, held in a ship's frame ({@code space/hold}, whose rules lift a body
+ * further out. Stuck is its eyes in blocks or, since the owner's answer in chat of 2026-12-03 on L32 ("relief when boxed"), its box deep in the world's
+ * blocks with its eyes clear; and the spot is one it can leave, a block along one of the 26 directions, where there is one within eight blocks, so a
+ * Mech let go in a slanted shaft is not set in a pocket its upright box fits and cannot leave. It is left where it is when something else is moving it: carried, seated, held in a ship's frame ({@code space/hold}, whose rules lift a body
  * clear first), creative or spectating, or when it is a big body with hit boxes, which the flight rules ({@code ServerFlightHandler}) send back to where it was
  * clear, or, where that spot is stuck too (a block put on the body), to the nearest spot its boxes are clear at ({@link BoxCollision#nearestClear}).
  */
@@ -50,6 +55,15 @@ public final class BodyHarm {
     private static final int FAR_EVERY = 5;
     /** How deep in a vessel's blocks, in blocks, counts as in them, and not only touching. */
     private static final double IN_VESSEL = 1.0E-3;
+    /** How deep in the world's blocks a body's box must be, in blocks on every axis, to count as in them with its eyes clear: a floating-point touch is not. */
+    static final double IN_BLOCKS = 1.0E-3;
+    /**
+     * How far a body must be able to move from a spot relief picks, in blocks, along one of the 26 directions (the owner's answer in chat of
+     * 2026-12-03 on L32): a spot it cannot leave is taken only when there is no other within {@link #RELIEF_RADIUS}.
+     */
+    public static final double LEAVE = 1.0;
+    /** The 26 directions a spot is left along, up first (a let-go's way out, most often), each a unit vector. */
+    static final List<Vec3> DIRECTIONS = directions();
 
     /** The offsets to look at, nearest first, worked out once: they depend on nothing but the radius. */
     private static final List<BlockPos> NEAR = offsets(NEAR_RADIUS);
@@ -96,29 +110,151 @@ public final class BodyHarm {
     }
 
     /**
-     * Moves a body that is stuck in blocks to the nearest spot where it fits and holds no liquid; where there is none it stays, unharmed. Only when suffocation is
-     * harmless to bodies (the tag still says so), the body is not creative, spectating, seated, carried or held in a ship's frame, and it really is stuck: in
-     * the world's blocks, or with its eyes in a vessel's ({@link #inVessel}). A spot it is moved to is clear of both.
+     * Moves a body that is stuck in blocks to the nearest spot where it fits, holds no liquid and that it can leave ({@link #spot}); where there is
+     * none it stays, unharmed. Only when suffocation is harmless to bodies (the tag still says so), the body is not creative, spectating, seated,
+     * carried or held in a ship's frame, and it really is stuck ({@link #stuck}). A spot it is moved to is clear of the world's blocks and vessels'.
      */
     public static void relieve(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (!level.damageSources().inWall().is(ModTags.HARMLESS_TO_BODIES) || player.isCreative() || player.isSpectator() || player.isPassenger()
-                || Holds.isHeld(player) || CarriedEntities.isCarried(player) || isBig(player)) {
+        if (skipped(player) != null) {
             return;
         }
         AABB box = player.getBoundingBox();
-        if (!(player.isInWall() && !level.noCollision(player, box)) && !inVessel(level, eyes(player))) {
+        if (!stuck(level, player, box)) {
             return;
         }
-        List<BlockPos> offsets = wide(player.tickCount) ? FAR : NEAR;
-        firstFree(offsets, offset -> {
-            AABB moved = box.move(offset.getX(), offset.getY(), offset.getZ());
-            return level.noCollision(player, moved) && !level.containsAnyLiquid(moved) && !inVessel(level, moved);
-        }).ifPresent(offset -> {
+        spot(level, player, box, wide(player.tickCount)).ifPresent(pick -> {
+            BlockPos offset = pick.offset();
             player.teleportTo(level, player.getX() + offset.getX(), player.getY() + offset.getY(), player.getZ() + offset.getZ(), player.getYRot(), player.getXRot());
             // A move the server made is no flight: the speed check would otherwise pull the body back to where it was stuck.
             player.getData(ModAttachments.FLIGHT_TRACKER).clear();
         });
+    }
+
+    /** Why relief leaves {@code player} alone whatever it is in, or null when it looks: the rules {@link #relieve} lists, in its order. */
+    @javax.annotation.Nullable
+    static String skipped(ServerPlayer player) {
+        if (!player.serverLevel().damageSources().inWall().is(ModTags.HARMLESS_TO_BODIES)) {
+            return "suffocation is not in #void_reclaimer:harmless_to_bodies";
+        }
+        if (player.isCreative() || player.isSpectator()) {
+            return "creative or spectating";
+        }
+        if (player.isPassenger()) {
+            return "seated";
+        }
+        if (Holds.isHeld(player)) {
+            return "held in a frame, whose rules lift it clear";
+        }
+        if (CarriedEntities.isCarried(player)) {
+            return "carried";
+        }
+        return isBig(player) ? "a big body, which the flight rules send back to where it was clear" : null;
+    }
+
+    /**
+     * Whether a body is stuck: its eyes in the world's blocks, its box deeper in them than {@link #IN_BLOCKS} with its eyes clear (the owner's answer
+     * in chat of 2026-12-03 on L32, "relief when boxed"), or its eyes in a vessel's ({@link #inVessel}). A box resting on a deck, against a wall or in a
+     * hole only touches its blocks, which vanilla's move never takes it past, so only something else (a let-go a lift could not clear, a block put on
+     * it, a body grown bigger) puts it deeper.
+     */
+    static boolean stuck(Level level, Player player, AABB box) {
+        return (player.isInWall() && !level.noCollision(player, box)) || inWorldBlocks(level, player, box) || inVessel(level, eyes(player));
+    }
+
+    /** Whether {@code box} is deeper than {@link #IN_BLOCKS} in the world's blocks: a floating-point touch is not in them. */
+    static boolean inWorldBlocks(Level level, Player player, AABB box) {
+        return !level.noCollision(player, box.deflate(IN_BLOCKS));
+    }
+
+    /**
+     * Where relief would move a body stuck at {@code box}, as an offset: the nearest spot that is clear (of the world's blocks, liquid and vessels)
+     * and that its box can leave ({@link #canLeave}), else the nearest clear spot, or empty when there is none. The near look ({@code wide} false)
+     * that finds clear spots but none the body can leave looks out to {@link #RELIEF_RADIUS} at once: the body is moved this look, as before, and
+     * the wide search is paid once, since a body moved is clear. The nearest clear spot of a slanted shaft let L32's Mech fall into a pocket its
+     * upright box fits but cannot leave (the probe of 2026-12-03: 14 of 64 feet offsets, each moved one block and then wedged within 0.81 blocks).
+     */
+    static Optional<Pick> spot(Level level, Player player, AABB box, boolean wide) {
+        Predicate<BlockPos> clear = offset -> {
+            AABB moved = box.move(offset.getX(), offset.getY(), offset.getZ());
+            return level.noCollision(player, moved) && !level.containsAnyLiquid(moved) && !inVessel(level, moved);
+        };
+        Predicate<BlockPos> leaves = offset -> canLeave(level, player, box.move(offset.getX(), offset.getY(), offset.getZ()));
+        return look(wide, clear, leaves);
+    }
+
+    /** A spot relief picked, as an offset from where the body is, and whether the body can leave it ({@link #canLeave}). */
+    public record Pick(BlockPos offset, boolean leaves) {}
+
+    /** {@link #spot} on the offsets of the look: the near one, which goes on to the wide one when it finds only spots the body cannot leave. Pure. */
+    static Optional<Pick> look(boolean wide, Predicate<BlockPos> clear, Predicate<BlockPos> leaves) {
+        Optional<Pick> found = pick(wide ? FAR : NEAR, clear, leaves);
+        if (!wide && found.isPresent() && !found.get().leaves()) {
+            return pick(FAR, clear, leaves);
+        }
+        return found;
+    }
+
+    /** Of {@code offsets}, in their order, the first that is clear and can be left, else the first that is clear, else empty. Pure. */
+    static Optional<Pick> pick(List<BlockPos> offsets, Predicate<BlockPos> clear, Predicate<BlockPos> leaves) {
+        BlockPos fallback = null;
+        for (BlockPos offset : offsets) {
+            if (clear.test(offset)) {
+                if (leaves.test(offset)) {
+                    return Optional.of(new Pick(offset, true));
+                }
+                if (fallback == null) {
+                    fallback = offset;
+                }
+            }
+        }
+        return fallback == null ? Optional.empty() : Optional.of(new Pick(fallback, false));
+    }
+
+    /** Whether {@code box} can move {@link #LEAVE} blocks along one of the 26 directions ({@link #DIRECTIONS}), by vanilla's own collision against blocks. */
+    static boolean canLeave(Level level, Player player, AABB box) {
+        double most = LEAVE * LEAVE - 1.0E-6;
+        for (Vec3 direction : DIRECTIONS) {
+            if (Entity.collideBoundingBox(player, direction.scale(LEAVE), box, level, List.of()).lengthSqr() >= most) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The farthest {@code box} can move, up to {@code most} blocks, along any of the 26 directions: for {@code debug relief}. */
+    static double farthest(Level level, Player player, AABB box, double most) {
+        double far = 0.0;
+        for (Vec3 direction : DIRECTIONS) {
+            far = Math.max(far, Entity.collideBoundingBox(player, direction.scale(most), box, level, List.of()).length());
+        }
+        return far;
+    }
+
+    /** For {@code debug relief}, read only: whether relief looks at {@code player}, whether it is stuck and why, how far it can move, and where relief would put it. */
+    public static List<String> reliefLines(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        AABB box = player.getBoundingBox();
+        String name = player.getName().getString();
+        List<String> lines = new ArrayList<>();
+        String skipped = skipped(player);
+        boolean eyesInBlocks = player.isInWall() && !level.noCollision(player, box);
+        boolean boxInBlocks = inWorldBlocks(level, player, box);
+        boolean eyesInVessel = inVessel(level, eyes(player));
+        lines.add(String.format(Locale.ROOT, "%s: %s; eyes in the world's blocks %s, box deeper than %.3f in them %s, eyes in a vessel's %s, so %s",
+                name, skipped == null ? "relief looks at it" : "relief leaves it alone: " + skipped, yes(eyesInBlocks), IN_BLOCKS, yes(boxInBlocks),
+                yes(eyesInVessel), eyesInBlocks || boxInBlocks || eyesInVessel ? "stuck" : "not stuck"));
+        lines.add(String.format(Locale.ROOT, "  from here it can move %.2f blocks at most along the 26 directions (it can leave a spot from %.2f)",
+                farthest(level, player, box, 2.0 * LEAVE), LEAVE));
+        Optional<Pick> pick = spot(level, player, box, true);
+        lines.add(pick.map(found -> String.format(Locale.ROOT, "  relief's spot, out to %d blocks: %d %d %d off, %s", RELIEF_RADIUS, found.offset().getX(),
+                found.offset().getY(), found.offset().getZ(), found.leaves() ? "a spot it can leave" : "the nearest clear spot (none it can leave)"))
+                .orElse(String.format(Locale.ROOT, "  relief's spot: no clear spot within %d blocks", RELIEF_RADIUS)));
+        return lines;
+    }
+
+    private static String yes(boolean yes) {
+        return yes ? "yes" : "no";
     }
 
     /**
@@ -158,6 +294,22 @@ public final class BodyHarm {
     /** The offsets of the wide look, out to {@link #RELIEF_RADIUS}, nearest first: a big body's search for room ({@link BoxCollision#nearestClear}) walks them too. */
     static List<BlockPos> wideOffsets() {
         return FAR;
+    }
+
+    private static List<Vec3> directions() {
+        List<Vec3> directions = new ArrayList<>();
+        for (int y = 1; y >= -1; y--) {
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    if (x != 0 || y != 0 || z != 0) {
+                        directions.add(new Vec3(x, y, z).normalize());
+                    }
+                }
+            }
+        }
+        // Straight up first, then the rest from the top down.
+        directions.sort(Comparator.comparingDouble((Vec3 direction) -> -direction.y).thenComparingDouble(direction -> Math.abs(direction.x) + Math.abs(direction.z)));
+        return List.copyOf(directions);
     }
 
     /** Every offset within {@code radius} blocks each way but the origin, nearest first, in the order {@link #nearest} says. */
