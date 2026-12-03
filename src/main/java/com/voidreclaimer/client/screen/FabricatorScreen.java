@@ -649,6 +649,12 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     @Override
     protected void containerTick() {
+        long started = FrameCost.start();
+        containerTickTimed();
+        FrameCost.end(FrameCost.FABRICATOR_SCREEN_TICK, started);
+    }
+
+    private void containerTickTimed() {
         super.containerTick();
         if (menu.patterns() != patternsSeen) {
             // The server sent another list of saved patterns: the stars, and the Patterns tab's rows, follow it.

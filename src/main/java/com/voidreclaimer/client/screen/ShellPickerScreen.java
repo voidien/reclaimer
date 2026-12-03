@@ -131,6 +131,12 @@ public final class ShellPickerScreen extends Screen {
 
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.SHELL_PICKER_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
         if (minecraft == null || minecraft.player == null || seat.filter(found -> !SeatReach.inReach(minecraft.player, found)).isPresent()) {
             onClose();
         }
