@@ -25,6 +25,12 @@ public final class ModBlocks {
     public static final TagKey<Block> LIGHTNING_RODS = BlockTags.create(VoidReclaimer.id("lightning_rods"));
     /** Machines whose screens open from afar, over the network (far machine screens, the Antenna page's `ar1116-screens-which`). */
     public static final TagKey<Block> FAR_SCREENS = BlockTags.create(VoidReclaimer.id("far_screens"));
+    /**
+     * Block entities the Control Panel never lists as a row of a grid ({@code control/GridCensus}): the many small carriers a hull is made
+     * of, our wired plates and conduit, our ship lights, Create's shafts and cogwheels, so they never take a row a machine needs. Every
+     * other block entity takes one (the owner's answer {@code cp-row-filter}); a datapack adds any block to hide it.
+     */
+    public static final TagKey<Block> CONTROL_PANEL_HIDDEN = BlockTags.create(VoidReclaimer.id("control_panel_hidden"));
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
