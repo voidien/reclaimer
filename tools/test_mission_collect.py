@@ -171,7 +171,20 @@ class Journal(unittest.TestCase):
         summary = collect.result_summary({"merged": True, "mergeHash": "abc123", "problems": ["one", "two"]})
         self.assertEqual((summary["merged"], summary["mergeHash"], summary["first_problem"]), (True, "abc123", "one"))
         self.assertIsNone(collect.result_summary({"problems": []})["first_problem"])
-        self.assertIsNone(collect.result_summary("text"))
+        self.assertEqual(collect.result_summary("  a plain\n answer ")["summary"], "a plain answer")
+        self.assertIsNone(collect.result_summary("  "))
+        self.assertIsNone(collect.result_summary(None))
+
+    def test_a_plain_text_result_is_an_answer_and_an_empty_one_fails(self):
+        parsed = collect.parse_journal(self.lines(
+            {"type": "started", "agentId": "t1", "label": "read:x", "phase": "Read"},
+            {"type": "started", "agentId": "t2", "label": "read:y", "phase": "Read"},
+            {"type": "started", "agentId": "t3", "label": "read:z", "phase": "Read"},
+            {"type": "result", "agentId": "t1", "result": "## Item 6, the per-section view"},
+            {"type": "result", "agentId": "t2", "result": "   "},
+            {"type": "result", "agentId": "t3", "result": None}))
+        self.assertEqual((parsed["t1"]["state"], parsed["t1"]["error"]), ("finished", None))
+        self.assertEqual((parsed["t2"]["state"], parsed["t3"]["state"]), ("failed", "failed"))
 
 
 class Edges(unittest.TestCase):
@@ -230,6 +243,22 @@ class Edges(unittest.TestCase):
         self.assertEqual(card["state"], "finished")
         self.assertEqual((card["result"]["merged"], card["result"]["mergeHash"], card["result"]["first_problem"]), (True, "deadbeef1", "p1"))
         self.assertEqual(card["idle_s"], 1800)
+
+    def test_a_plain_text_answer_finishes_the_card_and_is_not_a_failure_anywhere(self):
+        # A workflow agent with no schema hands back text; the journal keeps it as the result (seen 2026-12-04 on merged builders).
+        self.journal({"type": "started", "agentId": "p1", "label": "build[sonnet-high]:slug-p", "phase": "Build"},
+                     {"type": "result", "agentId": "p1", "result": "slug-p merged as e1ac09f51 with two tests"})
+        self.agent("p1", "build[sonnet-high]:slug-p", [assistant("2026-12-04T02:30:00Z", "m1", usage())])
+        card = self.cards()["p1"]
+        self.assertEqual((card["state"], card["error"]), ("finished", None))
+        self.assertEqual(card["result"]["summary"], "slug-p merged as e1ac09f51 with two tests")
+        glance = glance_of(gsnap([card]))
+        self.assertEqual([item for item in glance["needs_you"] if item["kind"] == "failed"], [])
+        self.assertEqual(glance["last_12h"]["failed"], 0)
+        events = collect.agent_events([card])
+        report = collect.overnight_report({"generated": "2026-12-04T03:00:00Z", "hours": 24.0,
+                                           "timeline": sorted(events, key=lambda e: -e["ts"])}, "12h")
+        self.assertEqual((report["counts"]["agents_failed"], report["failed"]), (0, []))
 
     def test_a_failed_agent(self):
         self.journal({"type": "started", "agentId": "x1", "label": "build:slug-c", "phase": "Build"},
