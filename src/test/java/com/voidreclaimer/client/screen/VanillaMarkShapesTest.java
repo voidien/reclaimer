@@ -879,6 +879,163 @@ class VanillaMarkShapesTest {
         }
     }
 
+    /** JEI's grindstone recipe area on the grindstone's screen (JEI 19's vanilla plugin: 92, 31, 28 x 21). */
+    private static final Rect JEI_GRINDSTONE_AREA = new Rect(92, 31, 28, 21);
+    /** {@code GrindstoneMenu}'s and {@code CartographyTableMenu}'s own slots, as vanilla places them, the result last. */
+    private static final int[][] GRINDSTONE_SLOTS = {{49, 19}, {49, 40}, {129, 34}};
+    private static final int[][] CARTOGRAPHY_SLOTS = {{15, 15}, {15, 52}, {145, 39}};
+    /** Where the titles' row ends: {@code titleLabelY} 6 (the cartography table's 4) and the font's 9 px line. */
+    private static final int TITLE_BOTTOM = 15;
+
+    @Test
+    void theGrindstoneMarksKeepToVanillasPlacesClearOfEveryWell() {
+        assertEquals(JEI_GRINDSTONE_AREA, VanillaMarkShapes.GRINDSTONE_ERROR, "GrindstoneScreen.renderBg's error box, which is JEI's recipe area");
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.GRINDSTONE_ARROW, JEI_GRINDSTONE_AREA), "the arrow lies in JEI's grindstone area");
+        Rect error = VanillaMarkShapes.GRINDSTONE_ERROR;
+        List<Rect> refused = VanillaMarkShapes.refused(error.x(), error.y(), error.width(), error.height());
+        for (Rect part : refused) {
+            assertTrue(VanillaMarkShapes.within(part, JEI_GRINDSTONE_AREA), "the refused arrow " + part + " lies inside JEI's grindstone area");
+        }
+        assertTrue(pixels(refused).stream().anyMatch(pixels(VanillaMarkShapes.arrowRight(VanillaMarkShapes.GRINDSTONE_ARROW))::contains),
+                "the refused cross lies over the arrow");
+        List<Rect> wells = combinerWells(GRINDSTONE_SLOTS);
+        List<Rect> housing = VanillaMarkShapes.grindstoneHousing();
+        Set<Integer> outline = pixels(housing);
+        for (Rect part : housing) {
+            assertTrue(VanillaMarkShapes.within(part, COMBINER_IMAGE), "the housing's " + part + " lies inside the image");
+            assertTrue(VanillaMarkShapes.clear(part, wells), "the housing's " + part + " overlaps no well");
+            assertFalse(VanillaMarkShapes.overlaps(part, error), "the housing's " + part + " clears the error box and the arrow");
+            assertTrue(part.y() >= TITLE_BOTTOM, "the housing's " + part + " stays below the title");
+        }
+        for (int[] input : new int[][] {GRINDSTONE_SLOTS[0], GRINDSTONE_SLOTS[1]}) {
+            Rect well = new Rect(input[0] - 1, input[1] - 1, 18, 18);
+            assertTrue(VanillaMarkShapes.within(well, inner(VanillaMarkShapes.GRINDSTONE_BODY)), "the body holds the input well " + well);
+        }
+        // Each leg's inner side runs on from the body's side below it, so the legs stand on the body and the outline has no break.
+        for (int x : new int[] {VanillaMarkShapes.GRINDSTONE_BODY.x(), VanillaMarkShapes.GRINDSTONE_BODY.x() + VanillaMarkShapes.GRINDSTONE_BODY.width() - 1}) {
+            for (int y = VanillaMarkShapes.GRINDSTONE_BODY.y(); y < VanillaMarkShapes.GRINDSTONE_LEFT_LEG.y() + VanillaMarkShapes.GRINDSTONE_LEFT_LEG.height(); y++) {
+                assertTrue(outline.contains(x * 1000 + y), "the side at " + x + " runs unbroken through " + y);
+            }
+        }
+        for (Rect leg : List.of(VanillaMarkShapes.GRINDSTONE_LEFT_LEG, VanillaMarkShapes.GRINDSTONE_RIGHT_LEG)) {
+            assertTrue(outline.containsAll(pixels(VanillaMarkShapes.edge(leg))), "the leg " + leg + " has its whole edge");
+            assertFalse(outline.contains((leg.x() + leg.width() / 2) * 1000 + leg.y() + leg.height() / 2), "the leg " + leg + " is an outline, not a fill");
+        }
+    }
+
+    @Test
+    void theCartographyMarksAndCardsKeepClearOfEveryWell() {
+        List<Rect> wells = combinerWells(CARTOGRAPHY_SLOTS);
+        assertEquals(new Rect(140, 34, 26, 26), wells.get(wells.size() - 1), "the result well stands where vanilla's result frame does");
+        Rect error = VanillaMarkShapes.CARTOGRAPHY_ERROR;
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.CARTOGRAPHY_ARROW, error), "the arrow lies in its error box");
+        List<List<Rect>> marks = List.of(VanillaMarkShapes.plus(VanillaMarkShapes.CARTOGRAPHY_PLUS), VanillaMarkShapes.arrowRight(VanillaMarkShapes.CARTOGRAPHY_ARROW),
+                VanillaMarkShapes.refused(error.x(), error.y(), error.width(), error.height()));
+        for (List<Rect> mark : marks) {
+            for (Rect part : mark) {
+                assertTrue(VanillaMarkShapes.within(part, COMBINER_IMAGE), "the mark " + part + " lies inside the image");
+                assertTrue(VanillaMarkShapes.clear(part, wells), "the mark " + part + " overlaps no well");
+            }
+        }
+        assertTrue(pixels(marks.get(2)).stream().anyMatch(pixels(marks.get(1))::contains), "the refused cross lies over the arrow");
+        for (Rect box : List.of(VanillaMarkShapes.MAP_CARD, VanillaMarkShapes.COPY_BACK_CARD, VanillaMarkShapes.COPY_FRONT_CARD)) {
+            Rect card = VanillaMarkShapes.mapCard(box);
+            assertTrue(VanillaMarkShapes.within(card, COMBINER_IMAGE), "the card " + card + " lies inside the image");
+            assertTrue(VanillaMarkShapes.clear(card, wells), "the card " + card + " overlaps no well: not the result's, not the inventory's");
+            assertFalse(VanillaMarkShapes.overlaps(card, error), "the card " + card + " clears the arrow's error box");
+            assertTrue(card.y() >= TITLE_BOTTOM - 2, "the card " + card + " stays below the title");
+        }
+    }
+
+    @Test
+    void theCardsKeepTheMapsInsetAndHideWhatLiesBehind() {
+        Rect card = VanillaMarkShapes.mapCard(VanillaMarkShapes.MAP_CARD);
+        assertEquals(VanillaMarkShapes.MAP_CARD, card, "the map's card fills vanilla's 66 x 66 box");
+        Rect art = VanillaMarkShapes.MAP_ART;
+        assertEquals(List.of(4, 4, 4, 4), List.of(art.x() - card.x(), art.y() - card.y(), card.x() + card.width() - art.x() - art.width(),
+                card.y() + card.height() - art.y() - art.height()), "the map lies 4 px in from the card's sides, as on vanilla's sprite");
+        assertTrue(VanillaMarkShapes.within(art, VanillaMarkShapes.cardFace(card)), "the map lies on the card's face, inside its edge");
+        Rect back = VanillaMarkShapes.mapCard(VanillaMarkShapes.COPY_BACK_CARD);
+        Rect front = VanillaMarkShapes.mapCard(VanillaMarkShapes.COPY_FRONT_CARD);
+        for (Rect[] pair : new Rect[][] {{back, VanillaMarkShapes.COPY_BACK_ART}, {front, VanillaMarkShapes.COPY_FRONT_ART}}) {
+            Rect copy = pair[0];
+            Rect map = pair[1];
+            assertEquals(List.of(50, 50), List.of(copy.width(), copy.height()), "a copy's card is the 50 x 50 vanilla's sprite fills");
+            assertEquals(List.of(3, 3, 3, 3), List.of(map.x() - copy.x(), map.y() - copy.y(), copy.x() + copy.width() - map.x() - map.width(),
+                    copy.y() + copy.height() - map.y() - map.height()), "a copy's map lies 3 px in from its card's sides, as on vanilla's sprite");
+        }
+        assertTrue(VanillaMarkShapes.overlaps(front, VanillaMarkShapes.COPY_BACK_ART), "the front copy lies over the back one's map");
+        assertEquals(0xFF, KitMarks.CARD_FACE >>> 24, "the card's face is solid, so the front copy hides the back one's map");
+        Rect scaled = VanillaMarkShapes.mapCard(VanillaMarkShapes.MAP_CARD);
+        Rect face = VanillaMarkShapes.cardFace(scaled);
+        List<Rect> dashes = VanillaMarkShapes.scaledDashes(scaled);
+        Set<Integer> dashed = pixels(dashes);
+        Set<Integer> frame = pixels(VanillaMarkShapes.scaledFrame(scaled));
+        Rect smaller = VanillaMarkShapes.SCALED_MAP_ART;
+        assertEquals(pixels(VanillaMarkShapes.edge(new Rect(smaller.x() - 1, smaller.y() - 1, smaller.width() + 2, smaller.height() + 2))), frame,
+                "the frame stands 1 px round the smaller map");
+        Rect line = new Rect(scaled.x() + VanillaMarkShapes.SCALED_DASH_INSET, scaled.y() + VanillaMarkShapes.SCALED_DASH_INSET,
+                scaled.width() - 2 * VanillaMarkShapes.SCALED_DASH_INSET, scaled.height() - 2 * VanillaMarkShapes.SCALED_DASH_INSET);
+        Set<Integer> square = pixels(VanillaMarkShapes.edge(line));
+        assertTrue(square.containsAll(dashed), "the dashes lie on the square 4 px in");
+        assertTrue(dashed.size() * 5 > square.size() * 2 && dashed.size() * 5 < square.size() * 4, "a dashed line: about three in five pixels lit");
+        for (Rect dash : dashes) {
+            assertTrue(VanillaMarkShapes.within(dash, face), "the dash " + dash + " lies on the face, inside the edge");
+            assertTrue(Math.max(dash.width(), dash.height()) <= VanillaMarkShapes.DASH, "the dash " + dash + " is no longer than a dash");
+            assertFalse(VanillaMarkShapes.overlaps(dash, new Rect(smaller.x() - 1, smaller.y() - 1, smaller.width() + 2, smaller.height() + 2)),
+                    "the dashes clear the smaller map's frame");
+        }
+    }
+
+    @Test
+    void thePadlockStandsInVanillasBoxOnTheMapsCardInADarkRim() {
+        Rect box = VanillaMarkShapes.PADLOCK;
+        List<Rect> face = VanillaMarkShapes.padlockFace(box.x(), box.y());
+        List<Rect> rim = VanillaMarkShapes.padlockRim(box.x(), box.y());
+        List<Rect> all = new ArrayList<>(face);
+        all.addAll(rim);
+        pixels(all);
+        Set<Integer> lit = pixels(face);
+        Set<Integer> dark = pixels(rim);
+        for (Rect part : all) {
+            assertTrue(VanillaMarkShapes.within(part, box), part + " lies inside the padlock's box");
+        }
+        assertTrue(VanillaMarkShapes.within(box, VanillaMarkShapes.cardFace(VanillaMarkShapes.MAP_CARD)), "the padlock stands on the map's card");
+        // The only bare pixels the face touches are the shackle's opening (2 x 2, over the body): everywhere else a dark rim keeps it off
+        // the map's pixels.
+        Rect opening = new Rect(box.x() + 4, box.y() + 3, 2, 2);
+        int faceBottom = 0;
+        for (int pixel : lit) {
+            int x = pixel / 1000;
+            int y = pixel % 1000;
+            faceBottom = Math.max(faceBottom, y);
+            for (int[] step : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int next = (x + step[0]) * 1000 + y + step[1];
+                if (!lit.contains(next) && !dark.contains(next)) {
+                    assertTrue(VanillaMarkShapes.within(new Rect(x + step[0], y + step[1], 1, 1), opening), "the face is rimmed at " + x + ", " + y);
+                }
+            }
+        }
+        assertFalse(lit.contains(opening.x() * 1000 + opening.y()) || dark.contains(opening.x() * 1000 + opening.y()), "the shackle is open");
+        int keyholeX = box.x() + box.width() / 2;
+        int keyholeY = box.y() + 9;
+        assertTrue(dark.contains(keyholeX * 1000 + keyholeY) && dark.contains((keyholeX - 1) * 1000 + keyholeY), "a dark keyhole in the body's middle");
+        assertTrue(lit.contains((keyholeX - 2) * 1000 + keyholeY) && lit.contains((keyholeX + 1) * 1000 + keyholeY), "the face either side of it");
+        assertTrue(dark.contains(box.x() * 1000 + box.y() + box.height() - 1) && faceBottom < box.y() + box.height() - 1, "the rim closes under the body");
+        assertFalse(lit.contains(box.x() * 1000 + box.y()) || dark.contains(box.x() * 1000 + box.y()), "the box's top corners are bare: an arch, not a block");
+    }
+
+    @Test
+    void onlyVanillasCardSpritesBecomeCards() {
+        assertTrue(VanillaKitLayout.mapCardSprite("minecraft:container/cartography_table/map"));
+        assertTrue(VanillaKitLayout.mapCardSprite("minecraft:container/cartography_table/duplicated_map"));
+        assertTrue(VanillaKitLayout.mapCardSprite("minecraft:container/cartography_table/scaled_map"));
+        assertFalse(VanillaKitLayout.mapCardSprite(VanillaKitLayout.LOCKED_SPRITE), "the padlock is drawn as a padlock, not a card");
+        assertFalse(VanillaKitLayout.mapCardSprite("somemod:container/atlas/map"), "a mod's sprite keeps its art");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/grindstone.png", VanillaKitLayout.GRINDSTONE_TEXTURES));
+        assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/cartography_table.png", VanillaKitLayout.CARTOGRAPHY_TEXTURES));
+    }
+
     /** A pane less its 1 px edge: what lies inside it. */
     private static Rect inner(Rect pane) {
         return new Rect(pane.x() + 1, pane.y() + 1, pane.width() - 2, pane.height() - 2);

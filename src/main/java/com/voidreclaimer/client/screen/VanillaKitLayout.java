@@ -192,6 +192,28 @@ public final class VanillaKitLayout {
         };
     }
 
+    /** The grindstone's background texture ({@code GrindstoneScreen} names its own; any other id keeps its art, {@link #ownTexture}). */
+    public static final Set<String> GRINDSTONE_TEXTURES = Set.of("minecraft:textures/gui/container/grindstone.png");
+    /** The cartography table's background texture ({@code CartographyTableScreen} names its own; any other keeps its art). */
+    public static final Set<String> CARTOGRAPHY_TEXTURES = Set.of("minecraft:textures/gui/container/cartography_table.png");
+    /** The grindstone's error sprite and the cartography table's: only these give way to the kit's refused mark. */
+    public static final Set<String> GRINDSTONE_ERRORS = Set.of("minecraft:container/grindstone/error");
+    public static final Set<String> CARTOGRAPHY_ERRORS = Set.of("minecraft:container/cartography_table/error");
+    /** The cartography table's preview sprites: the map's card (alone or with a pane), the copies' card and the scaled map's. */
+    public static final String MAP_SPRITE = "minecraft:container/cartography_table/map";
+    public static final String COPY_SPRITE = "minecraft:container/cartography_table/duplicated_map";
+    public static final String SCALED_SPRITE = "minecraft:container/cartography_table/scaled_map";
+    /** The padlock vanilla draws on the map's card while a glass pane would lock it. */
+    public static final String LOCKED_SPRITE = "minecraft:container/cartography_table/locked";
+
+    /**
+     * Whether a sprite of the cartography table's preview gives way to a kit card ({@code KitMarks.mapCard}): its three card sprites, by
+     * vanilla's own ids; any other id keeps its art.
+     */
+    public static boolean mapCardSprite(String sprite) {
+        return MAP_SPRITE.equals(sprite) || COPY_SPRITE.equals(sprite) || SCALED_SPRITE.equals(sprite);
+    }
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.
