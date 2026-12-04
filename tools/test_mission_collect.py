@@ -109,12 +109,31 @@ class Prompt(unittest.TestCase):
         text = 'The builder said: "checkout -B NAME first, else on branch BRANCH". START: you are on branch mission-collect.'
         self.assertEqual(collect.worktree_and_branch("build:x", text), (None, "mission-collect"))
 
-    def test_a_card_with_no_named_branch_takes_its_worktrees(self):
-        cards = [{"worktree": "reclaimer-w5", "branch": None}, {"worktree": "reclaimer-w4", "branch": "own"},
-                 {"worktree": None, "branch": None}]
+    def test_a_working_card_with_no_named_branch_takes_its_worktrees(self):
+        cards = [{"worktree": "reclaimer-w5", "branch": None, "state": "started"}, {"worktree": "reclaimer-w4", "branch": "own", "state": "started"},
+                 {"worktree": None, "branch": None, "state": "started"}]
         collect.fill_branches(cards, {"reclaimer-w5": "vkit-merchant", "reclaimer-w4": "other"})
         self.assertEqual([(card["branch"], card["branch_from"]) for card in cards],
                          [("vkit-merchant", "worktree"), ("own", "prompt"), (None, None)])
+
+    def test_a_finished_card_takes_its_slugs_merge_never_its_worktrees_branch_now(self):
+        # The vanilla kit 3 lane's cards all read "control-back-to-tab": the branch reclaimer-w5 had checked out hours later.
+        cards = [{"worktree": "reclaimer-w5", "branch": None, "state": "finished", "slug": "vkit-creative"},
+                 {"worktree": "reclaimer-w5", "branch": None, "state": "failed", "slug": "vkit-gone"},
+                 {"worktree": "reclaimer-w5", "branch": None, "state": "started", "slug": "vkit-live"}]
+        collect.fill_branches(cards, {"reclaimer-w5": "control-back-to-tab"}, {"vkit-creative"})
+        self.assertEqual([(card["branch"], card["branch_from"]) for card in cards],
+                         [("vkit-creative", "merge"), (None, None), ("control-back-to-tab", "worktree")])
+
+    def test_a_prompt_that_names_other_lanes_worktrees_finds_its_own(self):
+        text = ("PARALLEL WORK: two workflows build in reclaimer-w5/-w6/-w9 and fix agents work in reclaimer-w4/-w8.\n"
+                "WORKTREE: work only in /home/void/Projects/reclaimer-w11. Start with: cd /home/void/Projects/reclaimer-w11 && "
+                "git checkout -q -B vkit-merchant origin/main.")
+        self.assertEqual(collect.worktree_and_branch("build:vkit-merchant", text), ("reclaimer-w11", "vkit-merchant"))
+        # Several named and none as its own: none rather than a wrong one.
+        self.assertEqual(collect.worktree_and_branch("build:x", "lanes run in reclaimer-w5 and reclaimer-w6"), (None, None))
+        self.assertEqual(collect.worktree_and_branch("build:x", "Work ONLY in /home/void/Projects/reclaimer-w4. Not reclaimer-w5."),
+                         ("reclaimer-w4", None))
 
 
 class Journal(unittest.TestCase):
@@ -300,6 +319,7 @@ class Edges(unittest.TestCase):
         before = self.tree(self.projects, repo)
         snap = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull, joblog=os.devnull)
         self.assertEqual([card["id"] for card in snap["agents"]], ["w1"])
+        self.assertEqual([lane["name"] for lane in snap["glance"]["lanes"]], ["the-flow"])
         self.assertEqual(self.tree(self.projects, repo), before)
 
     def test_an_odd_but_valid_line_does_not_stop_the_card(self):
@@ -381,6 +401,144 @@ class Pipeline(unittest.TestCase):
         text = collect.render(snap)
         for word in ("AGENTS (0)", "SESSIONS (0)", "PIPELINE", "QUEUE", "lock free", "Full CI: not due"):
             self.assertIn(word, text)
+
+
+def gcard(label, state="finished", run="wf_a", workflow="lane-a", ended="2026-12-04T02:00:00Z", source="workflow", **result):
+    """A card as the collector makes it, for the glance."""
+    parts = collect.parse_label(label)
+    return {"id": label + "@" + str(run), "label": label, "kind": parts["kind"], "slug": parts["slug"], "source": source, "run": run,
+            "workflow": workflow, "state": state, "started": "2026-12-04T01:00:00Z", "last_activity": ended,
+            "idle_s": result.pop("idle_s", 60), "last_tool": "Bash", "error": result.pop("error", None),
+            "result": collect.result_summary(result) if result else None}
+
+
+def gsnap(agents, merges=(), timeline=(), last_ci=None, ci_due="Full CI: not due: 2 of 10 game-code merges, no saved-data change.",
+          holder=None):
+    return {"generated": "2026-12-04T03:00:00Z", "hours": 24.0, "agents": list(agents), "timeline": list(timeline),
+            "pipeline": {"merges": list(merges), "last_ci": last_ci or {"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "ok"},
+                         "ci_due": ci_due, "plans": []},
+            "queue": {"holder": holder, "free": holder is None, "waiters": []}}
+
+
+def merge(slug, title, sha="5331cb82f", when="2026-12-04T02:30:00Z"):
+    return {"sha": sha, "time": when, "subject": "Merge %s: %s: %s" % (slug, slug, title)}
+
+
+def glance_of(snap):
+    return collect.glance.glance(snap, collect.parse_time)
+
+
+class Glance(unittest.TestCase):
+    """The page's summary: agents grouped into PR lines by slug and into lanes by workflow run, what needs the owner, the routine notes."""
+
+    def test_the_agents_of_one_slug_are_one_pr_line_with_its_stages_and_its_merge_title(self):
+        agents = [gcard("land[opus-medium]:vkit-creative", merged=True, mergeHash="ceebeca68"), gcard("build[sonnet-high]:vkit-creative"),
+                  gcard("check[opus-high]:vkit-creative"), gcard("build:vkit-lectern", merged=False, commit="abc1234")]
+        lanes = glance_of(gsnap(agents, [merge("vkit-creative", "UI redo, step 20: the creative inventory", "ceebeca68")]))["lanes"]
+        self.assertEqual(len(lanes), 1)
+        lines = {line["slug"]: line for line in lanes[0]["prs"]}
+        self.assertEqual(set(lines), {"vkit-creative", "vkit-lectern"})
+        creative = lines["vkit-creative"]
+        self.assertEqual(creative["title"], "UI redo, step 20: the creative inventory")
+        self.assertEqual([stage["stage"] for stage in creative["stages"]], ["build", "check", "land"])
+        self.assertEqual((creative["landed"], creative["hash"]), (True, "ceebeca"))
+        self.assertEqual(len(creative["agents"]), 3)
+        self.assertEqual((lines["vkit-lectern"]["title"], lines["vkit-lectern"]["landed"]), ("vkit-lectern", False))
+        self.assertEqual((lanes[0]["name"], lanes[0]["landed"], lanes[0]["total"]), ("lane-a", 1, 2))
+
+    def test_lanes_are_workflow_runs_newest_first_and_a_lone_agent_is_its_own(self):
+        agents = [gcard("build:a", run="wf_1", workflow="older", ended="2026-12-04T01:00:00Z"),
+                  gcard("build:b", run="wf_2", workflow="newer", ended="2026-12-04T02:00:00Z"),
+                  gcard("build:c", run="wf_2", workflow="newer", ended="2026-12-04T02:10:00Z"),
+                  gcard("land[opus-medium]:solo", run=None, workflow=None, source="subagent", ended="2026-12-04T02:20:00Z"),
+                  gcard("Review L32 diff", run=None, workflow=None, source="subagent", ended="2026-12-04T00:20:00Z")]
+        lanes = glance_of(gsnap(agents))["lanes"]
+        self.assertEqual([lane["name"] for lane in lanes], ["Helper agent: solo", "newer", "older", "Helper agent: Review L32 diff"])
+        self.assertEqual([len(lane["prs"]) for lane in lanes], [1, 2, 1, 1])
+
+    def test_a_running_lane_comes_first_and_says_what_it_does(self):
+        agents = [gcard("build:done", ended="2026-12-04T02:59:00Z", run="wf_1", workflow="finished-lane"),
+                  gcard("check:live", state="started", run="wf_2", workflow="busy-lane", ended="2026-12-04T02:00:00Z", idle_s=300)]
+        glance = glance_of(gsnap(agents))
+        self.assertEqual([lane["name"] for lane in glance["lanes"]], ["busy-lane", "finished-lane"])
+        self.assertEqual(glance["right_now"]["lanes"], [{"lane": "busy-lane", "text": "checking live, running a command, quiet for 5 min"}])
+        self.assertIn("is free", glance["right_now"]["lock"])
+
+    def test_only_agents_that_merge_say_landed_or_not(self):
+        agents = [gcard("check:read-only", merged=False), gcard("probe:look", merged=False), gcard("build:made", merged=False, commit="abc1234")]
+        lines = {line["slug"]: line for line in glance_of(gsnap(agents))["lanes"][0]["prs"]}
+        self.assertEqual((lines["read-only"]["landed"], lines["look"]["landed"], lines["made"]["landed"]), (None, None, False))
+        self.assertFalse(collect.glance.is_shipper(agents[0]))
+        self.assertTrue(collect.glance.is_shipper(agents[2]))
+        snap = dict(gsnap(agents), sessions=[], hours=24.0, queue={"holder": None, "free": True, "waiters": []})
+        snap["pipeline"].update(worktrees=[], handoffs=[], last_ci=None)
+        for card in snap["agents"]:
+            card.update(model="m", context_tokens=1, output_tokens=1, output_partial=False, worktree=None, last_tool=None)
+        text = collect.render(snap)
+        self.assertEqual(text.count("merged="), 1)
+
+    def test_needs_you_names_failures_unshipped_work_a_red_or_overdue_ci_and_a_stuck_lock(self):
+        failed = gcard("build[sonnet-high]:broke", state="failed", error="agent crashed")
+        made = gcard("build:made", merged=False, commit="abc1234567")
+        timeline = [{"kind": "agent-finished", "ts": collect.parse_time("2026-12-04T02:00:00Z"),
+                     "agent": {"label": "build:made", "slug": "made", "unshipped": True, "commit": "abc1234567"}}]
+        holder = {"pid": 1, "held_for": "1h40m", "folder": "~/Projects/reclaimer-w4", "command": 'tools/ship.sh "x: y" "x: y" body.md'}
+        glance = glance_of(gsnap([failed, made], timeline=timeline, holder=holder,
+                                 last_ci={"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "failed", "failing": ["RestartSuite"]},
+                                 ci_due="Full CI: overdue: 12 of 10 game-code merges. Due since 17:47"))
+        kinds = [item["kind"] for item in glance["needs_you"]]
+        self.assertEqual(kinds, ["ci", "ci", "lock", "failed", "unshipped"])
+        texts = " | ".join(item["text"] for item in glance["needs_you"])
+        for words in ("failed: RestartSuite", "overdue", "shipping x for 1.7 h", "The build agent of broke failed: agent crashed",
+                      "The build agent of made handed back commit abc1234"):
+            self.assertIn(words, texts)
+        self.assertEqual(glance["last_12h"]["failed"], 1)
+        self.assertEqual(glance["last_12h"]["stuck"], 1)
+
+    def test_needs_you_leaves_out_what_landed_what_its_lane_still_works_on_and_routine_states(self):
+        landed_later = gcard("build:fixed", state="failed", error="x")
+        relanded = gcard("land:fixed", merged=True, mergeHash="abc")
+        handed = gcard("build:handed", merged=False, commit="abc1234567", run="wf_live")
+        checker = gcard("check:handed", state="started", run="wf_live")
+        old = gcard("build:ancient", state="failed", error="x", ended="2026-12-03T10:00:00Z")
+        timeline = [{"kind": "agent-finished", "ts": collect.parse_time("2026-12-04T02:00:00Z"),
+                     "agent": {"label": "build:handed", "slug": "handed", "unshipped": True, "commit": "abc1234567"}}]
+        holder = {"pid": 1, "held_for": "20m05s", "folder": "~/x", "command": "tools/verify.sh"}
+        glance = glance_of(gsnap([landed_later, relanded, handed, checker, old], timeline=timeline, holder=holder,
+                                 ci_due="Full CI: due now: 10 of 10 game-code merges."))
+        self.assertEqual(glance["needs_you"], [])
+        self.assertIn("busy: a verify", glance["right_now"]["lock"])
+        self.assertEqual(glance["health"]["ci"]["text_due"], "due now")
+
+    def test_routine_notes_are_out_of_the_problem_count(self):
+        agents = [gcard("build:open", merged=False, commit="abc1234", problems=[
+            "Not shipped, as asked: an Opus check reads it first.", "The page was not seen in a real browser.",
+            "ship.sh reports that the full CI is due now (10 of 10 game-code merges).",
+            "ship.sh warned that folding the 56 notes would leave Decisions pending 50,860 characters over its 45,000 cap.",
+            "The spec named VanillaKit.kitted, which does not exist."]),
+            gcard("build:shipped", merged=True, mergeHash="abc", problems=["The spec was wrong about Create's tabs.",
+                                                                            "The main session should run tools/install-mods.sh now."])]
+        problems = glance_of(gsnap(agents))["problems"]
+        worth = [item["text"] for item in problems["items"] if not item["routine"]]
+        self.assertEqual(worth, ["The spec named VanillaKit.kitted, which does not exist.",
+                                 "The main session should run tools/install-mods.sh now."])
+        self.assertEqual((problems["worth"], problems["routine"]), (2, 5))
+
+    def test_a_reviewers_issue_reads_as_its_text(self):
+        summary = collect.result_summary({"problems": [{"issue": "The base is too large.", "severity": "high"}]})
+        self.assertEqual(summary["problems"], ["The base is too large."])
+        self.assertEqual(summary["first_problem"], "The base is too large.")
+
+    def test_health_in_words(self):
+        ci = collect.glance.ci_health
+        self.assertEqual(ci(None, "Full CI: not due: 2 of 10 game-code merges, no saved-data change.")["text_due"],
+                         "next due after 8 more game-code merges")
+        self.assertEqual(ci(None, "Full CI: due soon: a saved-data change: a run is due in 3 more game-code merges")["more"], 3)
+        self.assertEqual(ci(None, "Full CI: overdue: 12 of 10")["due"], "overdue")
+        self.assertEqual(ci({"result": "ok", "sha": "b17d6417bc", "time": "t"}, "")["sha"], "b17d641")
+        self.assertEqual([collect.glance.held_seconds(text) for text in ("45s", "12m30s", "1h02m", "2d03h", "", None, "soon")],
+                         [45, 750, 3720, 183600, None, None, None])
+        self.assertEqual(collect.glance.plan_name({"file": "/a/control-panel-plan-1203/cp-plan-final.json"}), "Control panel plan")
 
 
 if __name__ == "__main__":

@@ -27,8 +27,9 @@ import collect  # noqa: E402
 import server  # noqa: E402
 
 PAGE = os.path.join(HERE, "mission", "index.html")
-REQUIRED_IDS = ("clock", "ci", "plans", "queue-len", "refreshed", "status", "count-running", "count-waiting", "count-finished",
-                "agents-running", "agents-waiting", "agents-finished", "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
+REQUIRED_IDS = ("refreshed", "status", "now-lanes", "now-lock", "needs", "box-needs", "health-ci", "health-plans", "last12", "lanes",
+                "lanes-older", "older-count", "older-lanes", "problems", "problems-count", "problems-routine", "routine-count", "ov-quick",
+                "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
                 "timeline-count", "view-now", "view-overnight", "nav-now", "nav-overnight", "ov-since", "ov-links", "ov-counts",
                 "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count")
 
@@ -50,7 +51,7 @@ FIXTURE = {
     "pipeline": {"merges": [{"sha": "7f7d47fcc", "time": "2026-12-03T21:11:53-06:00", "subject": "Merge x: y"}],
                  "worktrees": [{"path": "/home/void/Projects/reclaimer-w11", "branch": "vkit-merchant", "head": "3ae7", "ahead": 2,
                                 "dirty_files": 1}],
-                 "ci_due": "Full CI: not due: 5 of 10", "last_ci": {"time": "2026-12-03T18:49:30-0600", "sha": "b8631bc598", "result": "ok"},
+                 "ci_due": "Full CI: not due: 5 of 10 game-code merges", "last_ci": {"time": "2026-12-03T18:49:30-0600", "sha": "b8631bc598", "result": "ok"},
                  "plans": [{"name": "cp-plan-final", "landed": 15, "total": 64}], "handoffs": []},
     "queue": {"held": True, "free": False, "holder": {"pid": 7, "held_for": "30s", "folder": "~/w11", "command": "tools/ship.sh x"},
               "waiters": [{"pid": 8, "asked_ago": "2m", "folder": "~/w4", "command": "tools/verify.sh"}], "lines": []},
@@ -60,6 +61,15 @@ FIXTURE = {
         {"time": "2026-12-04T02:57:00Z", "ts": collect.parse_time("2026-12-04T02:57:00Z"), "kind": "heavy", "tone": "ok", "text": "heavy job exit 0 after 6m", "machine": None, "hash": None},
         {"time": "2026-12-04T02:56:00Z", "ts": collect.parse_time("2026-12-04T02:56:00Z"), "kind": "inbox", "tone": "info", "text": "[note] <b>hello</b>", "machine": "t14", "hash": None}],
 }
+
+
+def with_glance(snap):
+    """The snapshot with the glance the collector would add (the page draws its summary and lanes from it)."""
+    snap = {key: value for key, value in snap.items() if key != "glance"}
+    return dict(snap, glance=collect.glance.glance(snap, collect.parse_time))
+
+
+FIXTURE = with_glance(FIXTURE)
 
 
 class Live:
@@ -114,7 +124,7 @@ class Snapshot(unittest.TestCase):
         self.assertTrue(headers["content-type"].startswith("application/json"))
         data = json.loads(body)
         self.assertEqual(data["agents"][0]["label"], "running one")
-        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline"})
+        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline", "glance"})
 
     def test_the_real_collector_answers_with_its_keys(self):
         tmp = tempfile.mkdtemp()
@@ -123,7 +133,7 @@ class Snapshot(unittest.TestCase):
         status, _, body = live.ask("GET", "/api/snapshot")
         self.assertEqual(status, 200)
         data = json.loads(body)
-        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline"})
+        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline", "glance"})
         self.assertEqual(data["agents"], [])
         self.assertEqual(data["hours"], 1)
 
@@ -485,13 +495,10 @@ setTimeout(() => {
     out.after_click = nodes.timeline.textContent;
     out.kinds_after = nodes['timeline-kinds'].children.map(c => c.className + '|' + c.textContent);
   }
-  out.cards = {};
-  ['running', 'waiting', 'finished'].forEach(g => { out.cards[g] = nodes['agents-' + g].children.map(c => c.className); });
   const walk = n => [n].concat(...n.children.map(walk));
-  out.idle = {};
-  ['running', 'waiting', 'finished'].forEach(g => nodes['agents-' + g].children.forEach(c => {
-    const idle = walk(c).find(n => /^idle /.test(n._text));
-    if (c.children.length) out.idle[c.children[0].textContent] = idle ? idle.className : null; }));
+  out.lanes = nodes.lanes.children.map(c => ({cls: c.className, open: !!c.open, text: c.textContent,
+    ticks: walk(c).filter(n => /^tick /.test(n.className)).map(n => n.className.slice(5) + '|' + n.textContent)}));
+  out.needs_class = nodes['box-needs'].className;
   console.log(JSON.stringify(out));
 }, 100);
 """
@@ -525,47 +532,72 @@ class PageRuns(unittest.TestCase):
         run = subprocess.run(["node", "--check", os.path.join(self.tmp, "page.js")], capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
 
-    def test_it_renders_the_groups_the_header_and_the_pipeline(self):
+    def test_it_renders_the_summary_the_lanes_and_the_folds(self):
         out = self.run_page()
         self.assertEqual(out["asked"], ["/api/snapshot"])
         self.assertFalse(out["status_shown"], out["status"])
-        self.assertEqual((out["count-running"], out["count-waiting"], out["count-finished"]), ("1", "1", "2"))
-        self.assertIn("running one", out["agents-running"])
-        self.assertIn("waiting one", out["agents-waiting"])
-        self.assertIn("merged abc123", out["agents-finished"])
-        self.assertIn("ok b8631bc59", out["ci"])
-        self.assertIn("cp 15/64", out["plans"].replace("-plan-final", ""))
-        self.assertEqual(out["queue-len"], "1 running, 1 waiting")
-        self.assertIn("7f7d47fcc", out["merges"])
+        self.assertIn("running one", out["now-lanes"])
+        self.assertIn("busy: a ship in w11, for 30 s", out["now-lock"])
+        self.assertIn("1 job is waiting", out["now-lock"])
+        self.assertIn("failed: Boom", out["needs"])
+        self.assertEqual(out["needs_class"], "box alert")
+        self.assertIn("Full CI passed", out["health-ci"])
+        self.assertIn("(on b8631bc)", out["health-ci"])
+        self.assertIn("next due after 5 more game-code merges", out["health-ci"])
+        self.assertIn("15 of 64 PRs landed", out["health-plans"])
+        self.assertIn("landed", out["last12"])
+        self.assertIn("7f7d47f", out["merges"])
+        self.assertNotIn("7f7d47fc", out["merges"])  # hashes cut to 7
         self.assertIn("vkit-merchant", out["branches"])
         self.assertIn("tools/ship.sh x", out["queue"])
         self.assertIn("tools/verify.sh", out["queue"])
-        self.assertIn("ctx 800k", out["sessions"])
-        self.assertTrue(out["refreshed"].startswith("refreshed"))
+        self.assertIn("context 800k", out["sessions"])
+        self.assertTrue(out["refreshed"].startswith("updated"))
 
-    def test_an_idle_queue_and_no_agents_render(self):
-        quiet = dict(FIXTURE, agents=[], queue={"held": False, "free": True, "holder": None, "waiters": [], "lines": []})
+    def test_a_quiet_day_says_nothing_runs_and_nothing_needs_you(self):
+        quiet = with_glance(dict(FIXTURE, agents=[], queue={"held": False, "free": True, "holder": None, "waiters": [], "lines": []}))
         out = self.run_page(snapshot=quiet)
-        self.assertEqual(out["queue-len"], "empty")
-        self.assertEqual((out["count-running"], out["count-waiting"], out["count-finished"]), ("0", "0", "0"))
-        self.assertIn("lock free", out["queue"])
+        self.assertEqual(out["now-lanes"], "Nothing is running.")
+        self.assertIn("The heavy lock (one big job at a time) is free.", out["now-lock"])
+        self.assertEqual(out["needs"], "Nothing needs you.")
+        self.assertEqual(out["needs_class"], "box calm")
+        self.assertIn("The lock is free.", out["queue"])
+        self.assertIn("No agent ran", out["lanes"][0]["text"])
         self.assertFalse(out["status_shown"], out["status"])
 
-    def test_idle_colors_and_card_kinds(self):
-        out = self.run_page()
-        self.assertEqual(out["cards"]["running"], ["card running"])
-        self.assertEqual(out["cards"]["waiting"], ["card waiting"])
-        self.assertIn("card bad", out["cards"]["finished"])
+    def test_a_pr_line_shows_its_stages_its_merge_and_hides_the_technical_part(self):
+        def agent(label, state="finished", **extra):
+            parts = collect.parse_label(label)
+            return card(label, state, 60, kind=parts["kind"], slug=parts["slug"], source="workflow", run="wf_1", workflow="vkit3-lane",
+                        last_activity="2026-12-04T02:00:00Z", started="2026-12-04T01:00:00Z", **extra)
+        agents = [agent("build[sonnet-high]:vkit-creative"), agent("check[opus-high]:vkit-creative", result={"merged": False, "problems": []}),
+                  agent("land[opus-medium]:vkit-creative", result={"merged": True, "mergeHash": "ceebeca68"}),
+                  agent("build[sonnet-high]:vkit-horse", "started")]
+        merges = [{"sha": "ceebeca68", "time": "2026-12-04T02:00:00Z", "subject": "Merge vkit-creative: vkit-creative: the creative inventory"}]
+        snap = with_glance(dict(FIXTURE, agents=agents, pipeline=dict(FIXTURE["pipeline"], merges=merges)))
+        out = self.run_page(snapshot=snap)
+        self.assertEqual(len(out["lanes"]), 1)
+        lane = out["lanes"][0]
+        self.assertEqual((lane["cls"], lane["open"]), ("lane running", True))
+        self.assertIn("vkit3-lane", lane["text"])
+        self.assertIn("running, 1 PR in hand, 1/2 landed so far", lane["text"])
+        self.assertIn("the creative inventory", lane["text"])
+        self.assertIn("landed ceebeca", lane["text"])
+        # the PR in hand first, then the landed one with its three stages in order
+        self.assertEqual(lane["ticks"], ["running|\u2026 build", "done|\u2713 build", "done|\u2713 check", "done|\u2713 land"])
+        self.assertIn("Now running a command.", lane["text"])
+        self.assertNotIn("not merged", lane["text"])  # a check never merges, and the PR line carries the merge
+        self.assertIn("Details (3 agents)", lane["text"])
+        self.assertIn("worktree reclaimer-w4", lane["text"])  # one tap away, inside the details
+        self.assertIn("building vkit-horse, running a command", out["now-lanes"])
 
-    def test_idle_turns_amber_at_four_minutes_and_red_at_fifteen(self):
-        cards = [card("fresh", "started", 60), card("quiet", "started", 200), card("amber", "started", 300),
-                 card("red", "started", 1000), collect.unreadable_card("workflow", "x", "/p/agent-x.jsonl", ValueError("bad"), 1000.0)]
-        out = self.run_page(snapshot=dict(FIXTURE, agents=cards))
-        self.assertEqual(out["idle"], {"fresh": "", "quiet": "", "amber": "amber", "red": "red", "agent-x.jsonl": None})
-        self.assertEqual(out["cards"]["waiting"], ["card waiting"] * 3)
-        self.assertEqual(out["cards"]["finished"], ["card bad"])
-        self.assertIn("ValueError: bad", out["agents-finished"])
-        self.assertFalse(out["status_shown"], out["status"])
+    def test_problems_worth_a_look_leave_routine_notes_out_of_the_count(self):
+        agents = [card("build:open", "finished", 60, kind="build", slug="open",
+                       result={"merged": False, "problems": ["Not shipped, as asked: a check reads it first.", "The spec is wrong about X."]})]
+        out = self.run_page(snapshot=with_glance(dict(FIXTURE, agents=agents)))
+        self.assertEqual((out["problems-count"], out["routine-count"]), ("1", "1"))
+        self.assertIn("The spec is wrong about X.", out["problems"])
+        self.assertIn("Not shipped, as asked", out["problems-routine"])
 
     def test_a_first_failure_says_never_refreshed(self):
         out = self.run_page(fail=True)
@@ -575,7 +607,8 @@ class PageRuns(unittest.TestCase):
 
     def test_a_label_with_markup_stays_text(self):
         out = self.run_page()
-        self.assertIn("<img src=x onerror=alert(1)>", out["agents-finished"])
+        self.assertIn("<img src=x onerror=alert(1)>", out["needs"])
+        self.assertIn("<script>alert(2)</script>", out["needs"])
 
     REPORT = {"generated": "2026-12-04T03:00:00Z", "since": "2026-12-03T20:00:00Z", "since_source": "handoff",
               "since_label": "the newest handoff, night.md", "clamped": False,
@@ -616,7 +649,14 @@ class PageRuns(unittest.TestCase):
         quiet = {key: value for key, value in FIXTURE.items() if key != "timeline"}
         out = self.run_page(snapshot=quiet)
         self.assertFalse(out["status_shown"], out["status"])
-        self.assertEqual(out["count-running"], "1")
+        self.assertIn("running one", out["now-lanes"])
+
+    def test_a_snapshot_without_a_glance_still_renders(self):
+        old = {key: value for key, value in FIXTURE.items() if key != "glance"}
+        out = self.run_page(snapshot=old)
+        self.assertFalse(out["status_shown"], out["status"])
+        self.assertEqual(out["now-lanes"], "Nothing is running.")
+        self.assertIn("7f7d47f", out["merges"])
 
     def test_the_default_view_is_now_and_asks_only_for_the_snapshot(self):
         out = self.run_page()

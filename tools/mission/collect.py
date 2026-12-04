@@ -18,6 +18,8 @@ The snapshot is a dict printed as JSON (--json) or as a short text table:
   timeline  events newest first, each with time, kind and one line (workflow and agent started or finished, a handoff written, a merge on
             main, a full CI run, a heavy job's end with its exit, and the events another machine posted to the inbox, inbox.py); and
             overnight_report(), the counts and lists of what happened since a time (the server's /api/overnight).
+  glance    what the page shows first (tools/mission/glance.py, 2026-12-04): right now, needs you, health, the last 12 hours, the work
+            by lane with one line per PR, and the problems worth a look apart from the routine ones.
 
 Transcripts are large, so only files changed in the window are opened, and a big one only at its tail (its output-token count is
 then a lower bound: "output_partial"). The file reading is at the edges (collect_*), everything else is a pure function of lines.
@@ -42,6 +44,9 @@ PROJECTS = os.path.expanduser("~/.claude/projects/-home-void-Projects-reclaimer"
 AUDIT = os.path.expanduser("~/Projects/reclaimer-audit")
 if os.path.join(ROOT, "tools") not in sys.path:
     sys.path.insert(0, os.path.join(ROOT, "tools"))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import glance  # noqa: E402  (pure functions over a snapshot: the page's summary and lanes)
 
 FULL_MAX = 1_500_000      # a transcript up to this size is read whole (exact output tokens)
 TAIL_BYTES = 262_144      # else only this much of its end
@@ -50,7 +55,10 @@ ASSISTANT = re.compile(rb'"type"\s*:\s*"assistant"')
 TIER_LABEL = re.compile(r"^(?P<kind>[^\[:]*)\[(?P<tag>[^\]]*)\]:?(?P<slug>.*)$")
 FIRST_STAMP = re.compile(r'"timestamp"\s*:\s*"([^"]+)"')
 WORKTREE = re.compile(r"reclaimer-w\d+")
-CHECKOUT = re.compile(r"checkout -B ([A-Za-z0-9][A-Za-z0-9._/-]*)")
+CHECKOUT = re.compile(r"checkout(?:\s+-[A-Za-z]+)*?\s+-B\s+([A-Za-z0-9][A-Za-z0-9._/-]*)")  # "checkout -q -B x" too
+# Where a prompt says the agent works: "work only in .../reclaimer-w11", "cd .../reclaimer-w11", "git -C .../reclaimer-w11". A prompt
+# also names other lanes' worktrees ("two workflows build in reclaimer-w5/-w6"), so a bare mention is only a fallback.
+WORKTREE_HOME = re.compile(r"(?i)(?:\bwork(?:s|ing)?\s+only\s+in|\bcd|\s-C)\s+[`'\"]?[^\s`'\"]*?(reclaimer-w\d+)\b")
 BRANCH = re.compile(r"on branch[ `\\\"']*([A-Za-z0-9][A-Za-z0-9._/-]*)")
 SCRIPT = re.compile(r"^(?P<name>.*)-(?P<run>wf_[A-Za-z0-9-]+)\.js$")
 SCRIPT_NAME = re.compile(r"""\bname\s*:\s*['"]([^'"]+)['"]""")
@@ -221,13 +229,13 @@ def result_summary(result):
     problems = result.get("problems")
     first = None
     if isinstance(problems, list) and problems:
-        first = str(problems[0])[:200]
+        first = glance.problem_text(problems[0])[:200]
     elif isinstance(problems, str) and problems:
         first = problems[:200]
     text = result.get("summary") or result.get("message") or result.get("verdict")
     lines = [problems] if isinstance(problems, str) else problems if isinstance(problems, list) else []
     return {"merged": result.get("merged"), "mergeHash": result.get("mergeHash"), "commit": result.get("commit"),
-            "first_problem": first, "problems": [str(line)[:300] for line in lines if line][:10], "summary": " ".join(text.split())[:160] if isinstance(text, str) else None,
+            "first_problem": first, "problems": [glance.problem_text(line)[:300] for line in lines if line][:10], "summary": " ".join(text.split())[:160] if isinstance(text, str) else None,
             "keys": sorted(result)[:12]}
 
 
@@ -243,23 +251,32 @@ def named_branch(text):
 
 def worktree_and_branch(*texts):
     """The reclaimer-wN folder and the branch named by the label or the head of the prompt (None for what they do not name)."""
-    worktree = branch = None
+    branch = None
+    homes, mentions = [], []
     for text in texts:
         if not isinstance(text, str):
             continue
-        worktree = worktree or (WORKTREE.search(text) or [None])[0]
+        homes += [found.group(1) for found in WORKTREE_HOME.finditer(text)]
+        mentions.append(sorted(set(WORKTREE.findall(text))))
         branch = branch or named_branch(text)
+    # The first worktree the text says the agent works in; else the one a text names alone (a prompt that names several, none as
+    # the agent's own, names none: a wrong worktree is worse than none).
+    worktree = homes[0] if homes else next((found[0] for found in mentions if len(found) == 1), None)
     return worktree, branch
 
 
-def fill_branches(cards, worktree_branches):
-    """A card whose prompt names no branch gets the branch now checked out in its worktree ({"reclaimer-w4": "x"}), marked as such
-    in branch_from ("prompt", "worktree" or None): it is today's branch there, which a finished agent may have left since."""
+def fill_branches(cards, worktree_branches, landed=()):
+    """A card whose prompt names no branch: a working agent gets the branch now checked out in its worktree ({"reclaimer-w4": "x"});
+    a finished one the branch of its slug's merge on main (`landed` names the slugs merged), else none, since its worktree has
+    moved on to other work (the vanilla kit 3 lane's cards once all read "control-back-to-tab"). branch_from says which: "prompt",
+    "worktree", "merge" or None."""
     for card in cards:
         if card.get("branch"):
             card["branch_from"] = "prompt"
-        elif card.get("worktree") and worktree_branches.get(card["worktree"]):
+        elif card.get("state") == "started" and card.get("worktree") and worktree_branches.get(card["worktree"]):
             card["branch"], card["branch_from"] = worktree_branches[card["worktree"]], "worktree"
+        elif card.get("state") != "started" and card.get("slug") in landed:
+            card["branch"], card["branch_from"] = card["slug"], "merge"
         else:
             card["branch_from"] = None
     return cards
@@ -973,12 +990,17 @@ def landed_commits(repo, cards):
     return found
 
 
-def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None):
+def main_history(repo):
+    """main's last 300 first-parent merges, newest first ([{sha, time, subject}])."""
+    return parse_merges(git(repo, "log", "origin/main", "--first-parent", "-300", "--format=%h%x09%cI%x09%s"))
+
+
+def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None, history=None):
     """The timeline events of the window from the agent cards and the files and commands around them (read only)."""
     cutoff = now - hours * 3600
     common = common_dir(repo)
     base = os.path.dirname(common) if common.endswith(".git") else repo
-    merges = parse_merges(git(repo, "log", "origin/main", "--first-parent", "-300", "--format=%h%x09%cI%x09%s"))
+    merges = main_history(repo) if history is None else history
     landed = landed_slugs(merges) | landed_commits(repo, cards)
     merges = [merge for merge in merges if (parse_time(merge["time"]) or 0) >= cutoff]
     handoffs = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), now, hours)
@@ -1012,12 +1034,17 @@ def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, in
         pipeline = pool.submit(collect_pipeline, repo, audit)
         queue = pool.submit(collect_queue, repo)
         trees = pool.submit(git, repo, "worktree", "list", "--porcelain")
+        history = pool.submit(main_history, repo)
         agents = collect_agents(projects, now, hours)
         sessions = collect_sessions(projects, now, hours)
-        fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(trees.result())})
-        timeline = collect_timeline(repo, projects, now, hours, agents, inbox, joblog)
-        return {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
+        merges = history.result()
+        fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(trees.result())},
+                      landed_slugs(merges))
+        timeline = collect_timeline(repo, projects, now, hours, agents, inbox, joblog, merges)
+        snap = {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
                 "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline}
+        snap["glance"] = glance.glance(snap, parse_time, merges)
+        return snap
 
 
 # ---- text table ---------------------------------------------------------------------------------------------------------------
@@ -1043,7 +1070,9 @@ def render(snap):
         result = card["result"] or {}
         tail = ""
         if card["state"] == "finished" and result:
-            tail = " merged=%s %s%s" % (result.get("merged"), result.get("mergeHash") or "", " problem: " + result["first_problem"][:60] if result.get("first_problem") else "")
+            # Only an agent that merges says merged or not: a check or a probe never merges (it read "not merged" on the page).
+            merged = " merged=%s %s" % (result.get("merged"), result.get("mergeHash") or "") if glance.is_shipper(card) else ""
+            tail = merged + (" problem: " + result["first_problem"][:60] if result.get("first_problem") else "")
         elif card["state"] in ("failed", "unreadable"):
             tail = " " + (card["error"] or "")
         out.append("  %-8s %-34s %-24s idle %-5s ctx %-5s out %s%s%s%s" % (
