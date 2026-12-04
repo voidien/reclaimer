@@ -240,6 +240,66 @@ class Merges(unittest.TestCase):
         self.assertEqual((after["primary"], after["how"]), ("world", "paths"))
 
 
+
+# Merges an alias once moved out of the section their files place them in (review r3 of ship-area-word): the title, then one game path
+# per file of the real merge's game code (from git).
+MOVED_BY_AN_ALIAS = [
+    ("Merge blueprint-gone-core-skip: blueprint-gone-core-skip: Queue missing skips a design whose core is from a gone mod, and says why",
+     ["body/Blueprint.java", "body/Blueprints.java", "gametest/SectionCareGameTests.java"], "body"),
+    ("Merge held-client-tick-cost: held-client-tick-cost: a parked body's boxes kept between ticks, a sweep's blocks read from each chunk once",
+     ["space/hold/BlockSections.java", "space/hold/Hold.java", "space/hold/Holds.java", "gametest/HeldPartsGameTests.java"], "held"),
+    ("Merge crash-may-build: crash-may-build: crashes break no block where the player may not build (n1201a-g-crash-protect)",
+     ["body/BodyCrash.java", "body/MayBuild.java", "body/ToolModules.java", "gametest/CrashGameTests.java"], "body"),
+    ("Merge tilted-crew-view: tilted-crew-view: a crossing crew's view turns with its tilted hull, pitch and roll too",
+     ["earth/ShipGate.java", "earth/ShipPortalTravel.java", "flight/FlightAttitude.java"], "earth"),
+    ("Merge bh-inner-band-word: bh-inner-band-word: a flying body's black hole row warns of the inner band's wear (narrows L163)",
+     ["client/hud/BlackHoleHudLine.java", "client/hud/PilotHudLayer.java", "client/camera/PhotoScript.java"], "ui"),
+    ("Merge wreck-drift-after-crash: wreck-drift-after-crash: a wreck rebuilt after a crash moves as its old copy did (L124 narrowed)",
+     ["link/BodyHost.java", "link/Docks.java", "helper/HelperDrone.java"], "control"),
+]
+
+
+class TitleOpenings(unittest.TestCase):
+    """Words a title may open with that keep tools/ship.sh quiet but place nothing (title_openings in sections.json)."""
+
+    def test_a_merge_an_alias_once_moved_goes_where_its_files_say(self):
+        for subject, files, want in MOVED_BY_AN_ALIAS:
+            got = merge(subject, *[JAVA + path for path in files])
+            self.assertEqual((got["primary"], got["how"]), (want, "paths"), subject)
+
+    def test_a_title_opening_is_quiet_for_ship_and_names_no_section(self):
+        self.assertTrue(SMAP.openings)
+        for word in SMAP.data["title_openings"]:
+            self.assertFalse(sections.needs_area_word("%s, a thing" % word, SMAP), word)
+            self.assertEqual(sections.area_word(word, SMAP)[0], "opening", word)
+        self.assertFalse(sections.needs_area_word("a parked frame undocked on a moving deck stays", SMAP))
+        self.assertEqual(sections.area_word("the owner's answers on the Control Panel", SMAP)[0], "opening")
+        self.assertTrue(sections.needs_area_word("parkedness rules", SMAP))
+
+    def test_a_word_that_is_both_an_alias_and_a_title_opening_is_reported(self):
+        data = json.loads(json.dumps(SMAP.data))
+        data["aliases"]["parked"] = "ships"
+        data["title_openings"] = ["parked"]
+        smap = sections.SectionMap(data)
+        self.assertFalse(smap.ok)
+        self.assertTrue(any("'parked' is also an area word of ships" in error for error in smap.errors), smap.errors)
+        data["title_openings"] = "parked"
+        self.assertIn("title_openings must be a list", sections.SectionMap(data).errors)
+
+    def test_moves_lists_what_a_widened_map_would_move(self):
+        data = json.loads(json.dumps(SMAP.data))
+        for word in ("parked", "queue", "wreck"):
+            data["title_openings"].remove(word)
+        data["aliases"].update({"parked": "ships", "queue": "tooling", "wreck": "ships"})
+        wide = sections.SectionMap(data)
+        self.assertTrue(wide.ok, wide.errors)
+        merges = [("h%d" % n, subject, [("M", JAVA + path) for path in files]) for n, (subject, files, _want) in enumerate(MOVED_BY_AN_ALIAS)]
+        moved = sections.moves(merges, SMAP, wide)
+        self.assertEqual([(short, was, now) for short, was, now, _title in moved],
+                         [("h0", ("body", "paths"), ("tooling", "area")), ("h1", ("held", "paths"), ("ships", "area")),
+                          ("h5", ("control", "paths"), ("ships", "area"))])
+        self.assertEqual(sections.moves(merges, SMAP, SMAP), [])
+
 class Issues(unittest.TestCase):
     def test_an_area_line_a_section_lists_is_exact(self):
         for line, want in (("area: Ships and stations (Sable, Aeronautics, the ship layer)", "ships"),
@@ -482,6 +542,20 @@ class CommandLine(unittest.TestCase):
         code, out, _err = self.run_main("--area-word", "/void_reclaimer debug grid [player]")
         self.assertEqual(out.splitlines()[0], "none")
         self.assertEqual(len(out.splitlines()[1].split(": ")[1].split(", ")), 3)
+
+    def test_moves_from_prints_what_another_map_places_elsewhere(self):
+        code, out, _err = self.run_main("--merges", "50", "--moves-from", os.path.join(HERE, "mission", "sections.json"))
+        self.assertEqual(code, 0)
+        self.assertRegex(out.splitlines()[0], r"^0 of (50|0) merges move$")  # 0 of 0 with no origin/main (a shallow clone)
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, "map.json")
+            open(path, "w").write("{oops")
+            code, _out, err = self.run_main("--merges", "5", "--moves-from", path)
+            self.assertEqual(code, 1)
+            self.assertIn("cannot read", err)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_a_broken_map_is_refused_with_its_error(self):
         tmp = tempfile.mkdtemp()

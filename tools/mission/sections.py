@@ -68,6 +68,7 @@ class SectionMap:
         self.rules = []             # (pattern, section id, length) longest first, java roots expanded
         self.ignore = []
         self.words_longest_first = []
+        self.openings = []          # normalised title openings: quiet for ship.sh's warning, never a section
         self.any_area = []
         self.data = data or {}
         if isinstance(data, dict):
@@ -162,6 +163,16 @@ class SectionMap:
                 self._err("kind word %r names the unknown section %r" % (word, target))
             else:
                 self.kind_words[norm(word)] = (word, target)
+        openings = data.get("title_openings", [])
+        if not isinstance(openings, list):
+            self._err("title_openings must be a list")
+            openings = []
+        for word in openings:
+            key = norm(word) if isinstance(word, str) else ""
+            if key in self.words:
+                self._err("the title opening %r is also an area word of %s" % (word, self.words[key]))
+            elif key:
+                self.openings.append(key)
         ignore = data.get("ignore_paths", [])
         self.ignore = [p for p in ignore if isinstance(p, str)] if isinstance(ignore, list) else []
         any_area = data.get("any_area_issue_areas", [])
@@ -372,8 +383,17 @@ def _lookup(smap, text):
     return None, None
 
 
+def is_title_opening(smap, text):
+    """True when the text is or opens with one of the map's title_openings ('queue', 'a parked ...'): words a title may start with that keep
+    tools/ship.sh quiet but place nothing, so a merge so titled goes where its files say (review r3 of ship-area-word)."""
+    key = norm(NUMBERED.sub(" ", str(text)))
+    stripped = re.sub(r"^(?:the|a|an) ", "", key)
+    return any(candidate == word or candidate.startswith(word + " ") for candidate in (key, stripped) for word in smap.openings if candidate)
+
+
 def area_word(text, smap=None):
-    """What a title's opening words name: (id, suggestions). `id` is a section id, 'kind' (Docs, Tools, Tests, a CI record ...) or None;
+    """What a title's opening words name: (id, suggestions). `id` is a section id, 'kind' (Docs, Tools, Tests, a CI record ...), 'opening'
+    (a title opening that names no section, is_title_opening) or None;
     `suggestions` are the three nearest area words, whatever the answer. 'PR 6', 'Phase 5', 'part 2', 'step 10' and 'item 2' are ignored."""
     smap = smap or load_map()
     kind, sid = _lookup(smap, text)
@@ -387,15 +407,17 @@ def area_word(text, smap=None):
         return sid, suggestions
     if kind == "kind":
         return "kind", suggestions
+    if is_title_opening(smap, text):
+        return "opening", suggestions
     return None, suggestions
 
 
 def needs_area_word(title, smap):
-    """True when a merge title opens with a word no section and no kind knows (the warning of tools/ship.sh's area-word check). A title
-    with no words at all is quiet."""
+    """True when a merge title opens with a word no section, no kind and no title opening knows (the warning of tools/ship.sh's area-word
+    check). A title with no words at all is quiet."""
     if not title.strip():
         return False
-    return _lookup(smap, opening(title))[0] is None
+    return _lookup(smap, opening(title))[0] is None and not is_title_opening(smap, opening(title))
 
 
 # -- placing things -------------------------------------------------------------------------------------------------------------------
@@ -637,6 +659,17 @@ def _print_merges(merges, smap, counts_only, out):
         out.write("other share: %.1f%%\n" % (100.0 * by_primary.get("other", 0) / total))
 
 
+def moves(merges, old, smap):
+    """The merges the map `old` places in another section than `smap`: [(short, (old section, how), (new section, how), title)]. What a
+    change to the map moves, to read before it lands (review r3 of ship-area-word: 70 aliases moved 26 of 300 merges, some plainly wrong)."""
+    moved = []
+    for short, subject, files in merges:
+        before, after = classify_merge(subject, files, old), classify_merge(subject, files, smap)
+        if before["primary"] != after["primary"]:
+            moved.append((short, (before["primary"], before["how"]), (after["primary"], after["how"]), strip_subject(subject)))
+    return moved
+
+
 def replay_titles(merges, smap):
     """(titles with words, how many of them open with a word nobody knows, those titles)."""
     asked, unknown = 0, []
@@ -656,6 +689,7 @@ def main(argv=None):
     parser.add_argument("--map", help="the section map to read (default: sections.json beside this file)")
     parser.add_argument("--merges", type=int, metavar="N", help="list the last N merges of origin/main with their section")
     parser.add_argument("--counts", action="store_true", help="with --merges: only the counts by section and by how they were placed")
+    parser.add_argument("--moves-from", metavar="OLD_MAP", help="with --merges: only the merges OLD_MAP places in another section than this map")
     parser.add_argument("--why", metavar="SLUG", help="say how the merge of that slug was placed")
     parser.add_argument("--area-word", metavar="TEXT", help="what a title's opening names, and the three nearest area words")
     parser.add_argument("--replay-titles", type=int, metavar="N", help="the share of the last N merge titles whose opening no section knows")
@@ -672,7 +706,18 @@ def main(argv=None):
         found, near = area_word(args.area_word, smap)
         out.write("%s\nnearest: %s\n" % (found or "none", ", ".join(near)))
         done = True
-    if args.merges:
+    if args.merges and args.moves_from:
+        old = load_map(args.moves_from)
+        if not old.sections:
+            sys.stderr.write("map %s: %s\n" % (args.moves_from, "; ".join(old.errors) or "no sections"))
+            return 1
+        merges = git_merges(args.merges)
+        moved = moves(merges, old, smap)
+        out.write("%d of %d merges move\n" % (len(moved), len(merges)))
+        for short, (was, was_how), (now, now_how), title in moved:
+            out.write("%s  %s (%s) -> %s (%s)  %s\n" % (short, was, was_how, now, now_how, _short(title)))
+        done = True
+    elif args.merges:
         _print_merges(git_merges(args.merges), smap, args.counts, out)
         done = True
     if args.why:
