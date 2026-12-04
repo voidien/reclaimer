@@ -13,8 +13,10 @@ The snapshot is a dict printed as JSON (--json) or as a short text table:
             idle seconds, the context size (the last turn's input + cache read + cache creation), output tokens so far, and for a
             finished agent the result's merged, mergeHash and first problem.
   sessions  one line for each main-session transcript changed in the window: model, context size, last activity.
-  pipeline  the last 15 first-parent merges of origin/main, worktrees on a branch not yet on main, tools/ci_due.py's line, the last
-            full CI run, the progress of each PR plan found, the newest handoff files.
+  pipeline  the last 15 first-parent merges of origin/main, worktrees holding work (commits not on main or changed files, each with its
+            changed files, also a tree on main with changed tracked files), tools/ci_due.py's line, the last full CI run, the progress
+            of each PR plan found, the newest handoff files.
+  live_work the trees that hold work, each with its changed files, the agents working in it, whether it is live now and a plain label.
   queue     the heavy lock's holder and the waiters, from tools/heavy.sh --queue.
   timeline  events newest first, each with time, kind and one line (workflow and agent started or finished, a handoff written, a merge on
             main, a full CI run, a heavy job's end with its exit, and the events another machine posted to the inbox, inbox.py); and
@@ -1292,21 +1294,56 @@ def git(repo, *args):
     return git_checked(repo, *args)[0]
 
 
+FILES_CAP = 200          # the changed files one tree lists; the rest are counted in files_more
+_COMMITTED = {}          # (head, origin/main's sha) -> the committed files; both fix the answer, so it is read once
+
+
+def porcelain_paths(text):
+    """The paths of `git status --porcelain` lines ("R  old -> new" is its new path; a quoted path loses its quotes)."""
+    out = []
+    for line in text.splitlines():
+        path = line[3:].split(" -> ")[-1].strip()
+        if len(path) >= 2 and path[0] == path[-1] == '"':
+            path = path[1:-1]
+        if path:
+            out.append(path)
+    return out
+
+
+def committed_files(path, head, origin):
+    """The files a tree's commits change against main (git diff origin/main...HEAD), cached by (head, origin sha)."""
+    key = (head, origin)
+    if key not in _COMMITTED:
+        if len(_COMMITTED) > 500:
+            _COMMITTED.clear()
+        _COMMITTED[key] = [name for name in git(path, "diff", "--name-only", "origin/main...HEAD").splitlines() if name]
+    return _COMMITTED[key]
+
+
 def collect_worktrees(repo):
+    """The worktrees that hold work: those with commits not on main or changed files, and those on main with changed tracked files
+    (a session editing in the main checkout; untracked files are only counted off main). Each lists its changed files (`files`, at most
+    FILES_CAP, `files_more` for the rest): its commits' part is cached, its working part is read on every call."""
+    origin = git(repo, "rev-parse", "origin/main").strip()
     off_main = []
     for entry in parse_worktrees(git(repo, "worktree", "list", "--porcelain")):
         if not entry["head"]:
             continue
         ref = entry["branch"] or "HEAD"
         probe = subprocess.run(["git", "-C", entry["path"], "merge-base", "--is-ancestor", ref, "origin/main"], capture_output=True)
-        if probe.returncode == 0:
+        on_main = probe.returncode == 0
+        changed = porcelain_paths(git(entry["path"], "status", "--porcelain", *(["-uno"] if on_main else [])))
+        if on_main and not changed:
             continue
-        ahead = git(entry["path"], "rev-list", "--count", "origin/main..HEAD").strip()
-        dirty = len(git(entry["path"], "status", "--porcelain").splitlines())
+        ahead = "0" if on_main else git(entry["path"], "rev-list", "--count", "origin/main..HEAD").strip()
         newest = git(entry["path"], "log", "-1", "--format=%ct").strip()  # when its newest commit was made: an old parked branch is not news
+        committed = [] if on_main else committed_files(entry["path"], entry["head"], origin)
+        seen = set(committed)
+        files = committed + [name for name in changed if name not in seen]
         off_main.append({"path": entry["path"], "branch": entry["branch"] or "(detached)", "head": entry["head"],
-                         "ahead": int(ahead) if ahead.isdigit() else None, "dirty_files": dirty,
-                         "last_commit_ts": int(newest) if newest.isdigit() else None})
+                         "ahead": int(ahead) if ahead.isdigit() else None, "dirty_files": len(changed), "on_main": on_main,
+                         "last_commit_ts": int(newest) if newest.isdigit() else None,
+                         "files": files[:FILES_CAP], "files_more": max(0, len(files) - FILES_CAP)})
     return off_main
 
 
@@ -1342,6 +1379,18 @@ def collect_checkout(path, sources, now, limits=None):
                  branch=branch, on_main=on_main)
 
 
+def plan_titles(path):
+    """{slug: title} of a plan file's PRs (read_plan has checked the file; an odd entry is skipped)."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    prs = data.get("prs") if isinstance(data, dict) else data
+    return {pr["slug"]: pr["title"].strip() for pr in prs or [] if isinstance(pr, dict) and isinstance(pr.get("slug"), str)
+            and isinstance(pr.get("title"), str) and pr["title"].strip()}
+
+
 def collect_plans(repo, audit, sources=None):
     sources = sources if sources is not None else Sources()
     try:
@@ -1368,7 +1417,8 @@ def collect_plans(repo, audit, sources=None):
         except plan_progress.PlanError as error:
             sources.bad(key, label, "the plan file is broken or could not be read", mtime_of(path), str(error)[:200])  # the path stays in the detail
             continue
-        plans.append({"name": name, "file": path, "landed": sum(1 for slug in slugs if slug in done), "total": len(slugs)})
+        plans.append({"name": name, "file": path, "landed": sum(1 for slug in slugs if slug in done), "total": len(slugs),
+                      "titles": plan_titles(path)})
         sources.good(key, label, mtime_of(path),
                      "%d of %d PRs landed" % (plans[-1]["landed"], len(slugs)))
     return plans
@@ -1585,6 +1635,9 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         snap = {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
                 "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline, "sources": sources.as_dict()}
         snap["glance"] = glance.glance(snap, parse_time, merges, limits, limits_errors)
+        snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
+                                             {slug: title for plan in snap["pipeline"]["plans"] for slug, title in (plan.get("titles") or {}).items()},
+                                             now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
         return snap
 

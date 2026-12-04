@@ -1703,5 +1703,145 @@ class ReadersHoldNoTree(Edges):
         self.assertIn("reading, no worktree", collect.render(snap))
 
 
+class LiveWork(unittest.TestCase):
+    """The trees that hold work, with their changed files (mission-live-work): dirty trees on main too, the status read on every collect."""
+
+    ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.repo = os.path.join(self.tmp, "repo")
+        os.makedirs(self.repo)
+        self.git(self.repo, "init", "-q", "-b", "main")
+        self.write(self.repo, "a.txt", "a\n")
+        self.git(self.repo, "add", "a.txt")
+        self.git(self.repo, "commit", "-q", "-m", "base")
+        self.git(self.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+        collect._COMMITTED.clear()
+
+    def git(self, where, *args):
+        return subprocess.run(["git", "-C", where, *args], check=True, env=self.ENV, capture_output=True, text=True).stdout
+
+    def write(self, where, name, text):
+        with open(os.path.join(where, name), "w") as handle:
+            handle.write(text)
+
+    def tree(self, name, branch):
+        path = os.path.join(self.tmp, name)
+        self.git(self.repo, "worktree", "add", "-q", "-b", branch, path, "main")
+        return path
+
+    def listed(self):
+        return {os.path.basename(t["path"]): t for t in collect.collect_worktrees(self.repo)}
+
+    def test_a_dirty_tree_on_main_is_listed_with_its_files_and_a_clean_one_is_not(self):
+        path = self.tree("w1", "idle")
+        self.tree("w2", "clean")
+        self.write(path, "a.txt", "changed\n")
+        self.write(path, "new.txt", "untracked\n")
+        found = self.listed()
+        self.assertEqual(set(found), {"w1"})
+        self.assertEqual((found["w1"]["files"], found["w1"]["dirty_files"], found["w1"]["on_main"], found["w1"]["ahead"]),
+                         (["a.txt"], 1, True, 0), "on main only tracked changes count, so the untracked file is left out")
+
+    def test_untracked_files_count_off_main(self):
+        path = self.tree("w3", "work")
+        self.write(path, "mine.txt", "x\n")
+        self.git(path, "add", "mine.txt")
+        self.git(path, "commit", "-q", "-m", "ahead")
+        self.write(path, "loose.txt", "y\n")
+        tree = self.listed()["w3"]
+        self.assertEqual((tree["files"], tree["dirty_files"], tree["ahead"], tree["on_main"]), (["mine.txt", "loose.txt"], 1, 1, False))
+
+    def test_an_edit_after_a_collect_shows_on_the_next_one_with_the_head_unchanged(self):
+        path = self.tree("w4", "again")
+        self.write(path, "a.txt", "one\n")
+        first = self.listed()["w4"]
+        self.write(path, "b.txt", "two\n")
+        self.git(path, "add", "b.txt")  # a second change between the two collects, no commit
+        second = self.listed()["w4"]
+        self.assertEqual(first["head"], second["head"])
+        self.assertEqual(first["files"], ["a.txt"])
+        self.assertEqual(sorted(second["files"]), ["a.txt", "b.txt"])
+
+    def test_the_committed_part_is_read_once_per_head_and_origin(self):
+        path = self.tree("w5", "cached")
+        self.write(path, "c.txt", "c\n")
+        self.git(path, "add", "c.txt")
+        self.git(path, "commit", "-q", "-m", "c")
+        self.listed()
+        reads = []
+        real = collect.git
+        collect.git = lambda repo, *args: (reads.append(args) if args[:1] == ("diff",) else None) or real(repo, *args)
+        try:
+            self.assertEqual(self.listed()["w5"]["files"], ["c.txt"])
+        finally:
+            collect.git = real
+        self.assertEqual(reads, [], "the same head and origin read no diff again")
+
+    def test_the_files_are_capped_and_the_rest_counted(self):
+        path = self.tree("w6", "many")
+        for number in range(collect.FILES_CAP + 5):
+            self.write(path, "f%d.txt" % number, "x\n")
+            self.git(path, "add", "f%d.txt" % number)
+        self.git(path, "commit", "-q", "-m", "many")
+        tree = self.listed()["w6"]
+        self.assertEqual((len(tree["files"]), tree["files_more"]), (collect.FILES_CAP, 5))
+
+    def started(self, label, worktree, **more):
+        card = gcard(label, state="started")
+        card.update(dict(dict(worktree=worktree, reader=False, branch=None), **more))
+        return card
+
+    def test_a_started_shipper_makes_a_tree_live_and_a_reader_does_not(self):
+        old = int(NOW - 5 * 86400)
+        tree = {"path": "/p/reclaimer-w4", "branch": "mission-x", "head": "a", "ahead": 1, "dirty_files": 0, "last_commit_ts": old,
+                "files": ["tools/x.py"], "files_more": 0}
+        reader = self.started("read[sonnet-medium]:look", None, read_tree="reclaimer-w4", reader=True, branch="mission-x")
+        looked = collect.glance.live_work([tree], [reader], [], {}, NOW)[0]
+        self.assertEqual((looked["live"], looked["agents"]), (False, []))
+        builder = self.started("build[sonnet-high]:mission-x", "reclaimer-w4")
+        lanes = collect.glance.build_lanes([builder], {})
+        found = collect.glance.live_work([tree], [builder], lanes, {}, NOW)[0]
+        self.assertEqual((found["live"], found["slug"], found["agents"], found["files"]), (True, "mission-x", [builder["id"]], ["tools/x.py"]))
+        self.assertEqual(found["label"], "lane-a", "no plan PR of that slug, so the lane's name")
+        self.assertEqual(collect.glance.live_work([tree], [builder], lanes, {"mission-x": "Tools: the page lists live work"}, NOW)[0]["label"],
+                         "Tools: the page lists live work")
+        self.assertFalse(collect.glance.live_work([tree], [], [], {}, NOW)[0]["live"], "an old parked branch with no change is not live")
+        recent = dict(tree, last_commit_ts=int(NOW - 3600))
+        self.assertTrue(collect.glance.live_work([recent], [], [], {}, NOW)[0]["live"])
+        dirty = dict(tree, dirty_files=2)
+        self.assertTrue(collect.glance.live_work([dirty], [], [], {}, NOW)[0]["live"])
+
+    def test_a_run_with_no_name_and_a_stale_card_still_give_the_branch_its_label(self):
+        tree = {"path": "/p/reclaimer-w4", "branch": "mission-live-work", "ahead": 0, "dirty_files": 1, "files": ["a"], "files_more": 0}
+        stale = self.started("build[sonnet-high]:mission-old", "reclaimer-w4", workflow=None, run="wf_1")
+        mine = self.started("build[sonnet-high]:mission-live-work", "reclaimer-w4", workflow=None, run="wf_2")
+        lanes = collect.glance.build_lanes([stale, mine], {})
+        found = collect.glance.live_work([tree], [stale, mine], lanes, {}, NOW)[0]
+        self.assertEqual((found["slug"], found["label"]), ("mission-live-work", "mission live work"))
+
+    def test_the_worktree_alert_fires_for_a_dirty_tree_on_main_with_no_shipper_and_not_with_one(self):
+        path = self.tree("reclaimer-w4", "idle2")
+        self.write(path, "a.txt", "edited\n")
+        trees = collect.collect_worktrees(self.repo)
+        found = [item for item in glance_of(gsnap([], worktrees=trees))["needs_you"] if item["kind"] == "worktree"]
+        self.assertEqual(len(found), 1)
+        self.assertIn("reclaimer-w4 (idle2, 1 changed file)", found[0]["text"])
+        builder = self.started("build[sonnet-high]:idle2", "reclaimer-w4")
+        shipped = [item for item in glance_of(gsnap([builder], worktrees=trees))["needs_you"] if item["kind"] == "worktree"]
+        self.assertEqual(shipped, [])
+
+    def test_the_snapshot_carries_live_work(self):
+        path = self.tree("w7", "snapped")
+        self.write(path, "a.txt", "edited\n")
+        with tempfile.TemporaryDirectory() as empty:
+            snap = collect.snapshot(now=NOW, projects=[empty], repo=self.repo, audit=empty, inbox=os.path.join(empty, "i"),
+                                    joblog=os.path.join(empty, "j"))
+        mine = [item for item in snap["live_work"] if item["tree"] == "w7"]
+        self.assertEqual([(item["files"], item["live"], item["agents"]) for item in mine], [(["a.txt"], True, [])])
+
+
 if __name__ == "__main__":
     unittest.main()

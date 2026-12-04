@@ -23,6 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+import sections  # noqa: E402  (title_plain: a title as the owner reads it)
 import cost  # noqa: E402  (its pure sums over the cards' own cost: no file is read here)
 
 LOOK_HOURS = 12.0            # the "last 12 hours" counts, and how far back a failure or unshipped work still needs the owner
@@ -379,6 +380,41 @@ def unshipped_worktrees(worktrees, cards, now, limits=None):
         recent = isinstance(newest, (int, float)) and newest >= now - limits["worktree_hours"] * 3600
         if dirty or (ahead and recent):
             out.append({"name": name, "branch": tree.get("branch"), "ahead": ahead, "dirty": dirty})
+    return out
+
+
+def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
+    """The trees that hold work, each as [{tree, branch, slug, files, files_more, agents, live, label}] (a tree is a worktree's folder name).
+    `agents` are the ids of the agents working in it (a reader never works in a tree: its worktree is None). A tree is live when a started
+    shipper works in it, it has changed files, or its newest commit is under worktree_hours old. The label is the plan PR's title when the
+    slug is a plan PR, else the name of the lane working in it, else the branch in words; it goes through sections.title_plain."""
+    limits = limits or DEFAULTS
+    lane_of = lanes_by_agent(lanes or [])
+    out = []
+    for tree in worktrees or []:
+        if not isinstance(tree, dict):
+            continue
+        name = os.path.basename(str(tree.get("path") or "").rstrip("/")) or "a worktree"
+        branch = tree.get("branch") if tree.get("branch") not in (None, "main", "(detached)") else None
+        working = [card for card in cards or [] if card.get("state") == "started" and not card.get("reader")
+                   and (card.get("worktree") == name or (branch and card.get("branch") == branch))]
+        shippers = [card for card in working if is_shipper(card)]
+        newest = tree.get("last_commit_ts")
+        recent = isinstance(newest, (int, float)) and newest >= now - limits["worktree_hours"] * 3600
+        slugs = [card.get("slug") for card in shippers if card.get("slug")]
+        slug = branch if branch in slugs else (slugs[0] if slugs else branch)  # a finished run may leave a stale started card in the same folder
+        lane = next((lane_of[card.get("id")][0] for card in shippers + working if card.get("id") in lane_of
+                     and not str(lane_of[card.get("id")][0]["name"]).startswith("wf_")), None)  # a run with no workflow name is only its id
+        if slug in (plan_titles or {}):
+            label = plan_titles[slug]
+        elif lane:
+            label = lane["name"]
+        else:
+            label = (branch or name).replace("-", " ").replace("_", " ")
+        out.append({"tree": name, "branch": tree.get("branch"), "slug": slug, "files": list(tree.get("files") or []),
+                    "files_more": tree.get("files_more") or 0, "agents": [card.get("id") for card in working],
+                    "live": bool(shippers or tree.get("dirty_files") or recent),
+                    "label": sections.title_plain(label)[0] or label})
     return out
 
 
