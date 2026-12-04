@@ -2,6 +2,51 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-04: 42 answers
+
+- `n1203s-da-agent-tiers-rule-lean` Lean agent types list ToolSearch and StructuredOutput: **Keep (recommended)** Kept as built.
+- `n1203s-da-agent-tiers-rule-tags` Tier tags in agent labels: **Keep (recommended)** Kept as built.
+- `n1203s-da-agent-tiers-rule-wording` Wording and placement of the owner's tiered agent rule: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-skip-verified-always` SHIP_VERIFY_ALWAYS=1: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-skip-verified-strict` Skip rule is strict: **Keep (recommended)** Kept as built.
+- `n1203s-da-heavy-wait-warm-record` a finished job leaves LOCK.done/PID so --wait can say its exit status: **Keep (recommended)** Kept as built.
+- `n1203s-da-heavy-wait-warm-inheavy` --wait is a mode of tools/heavy.sh, not a new script: **Keep (recommended)** Kept as built.
+- `n1204a-idea-mission-tagged-problems` Agents tag each problem line "for the owner" or "for the log", and a stuck agent's card names the command to stop or restart it: **Later (recommended)** Later: it waits in the ideas list.
+- `n1204a-idea-mission-needs-tap` Mission Control: tapping a Needs you item jumps to its lane and PR with Details open: **Later (recommended)** Later: it waits in the ideas list.
+- `n1204a-idea-mission-new-since` Mission Control: "N new since you last looked" per lane, remembered on the phone: **Later (recommended)** Later: it waits in the ideas list.
+- `n1204a-idea-mission-lane-names` Mission Control: real lane names (a title in each workflow script) instead of run ids: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-parallel-merge` Fewer merge conflicts in parallel UI runs: one bullet per step in ui.md's run line and debug-commands.md's screen row, Map.ofEntries for test maps from the start, and a "theirs, then ours before an anchor" merge helper: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-crafter-reach` The Crafter is not reachable in this mod's survival (not in docs/reachability.md): **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-test-gaps` Close three test gaps: FrameCostCoveredTest checks only the first draw( method; fault.py could refuse a fault that leaves a trailing comma in a JSON list; a made-up mod creative tab with its own background for the creative look: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-ship-wait-time` ship.sh, when queued behind a long job such as the full CI, prints how long that job usually takes: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-vanillakit-says` /vrclient vanillakit says whether the recipe book is hidden on the open screen and why, and its list reads "Screens the kit covers": **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-effects-pane` With more than 5 effects, draw the effect column as one pane with thin dividers: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-lectern-done` Fix the lectern's Done button in adventure mode, which stays vanilla: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-framecost` Measure the kit's frame cost on your own GPU (/vrclient framecost 300 with a large chest open), and a test-client tool that times vanilla's background against the kit's on the same screen: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-see-through` What shows through the 80% kit panel: hide the crosshair and chat behind an open container screen, or make the panel more solid: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-backdrop-all` Kit's light backdrop on our other container screens (Station Core, Station Anchor, Gravity Generator, Probe, Artificial Mass, Monolith, Body Inventory, Fabricator), with a test that requires it: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-vk-twin-sheet` /vrphoto twins: a sheet mode that tiles every vanilla twin into one picture, and twin options for a filled player inventory, the recipe book open, a chosen trade, a ridden horse, an anvil's name and map art: **Build it** Build it: being built next.
+- `n1203u-idea-vk-look-lib` One shared look-script library for client checks: a list of /vrphoto shots at GUI 2 and 3 joined into one sheet, a panel crop, a save copied aside and put back, a per-PR shot prefix, select-all in a text field, a no-JEI start word and a window size: **Build it** Build it: being built next.
+- `n1203u-idea-test-hygiene` Two test helpers: a shared one for the tool servers' socket edge cases, and a test that land.sh keeps its merge subject form (the timeline's "landed later" depends on it): **Build it** Build it: being built next.
+- `n1203u-idea-agent-detail` Mission Control: a per-agent detail view (its last 10 tool calls), still read only: **Build it** Build it: being built next.
+- `n1203u-idea-verify-kind` Mission Control: verify results as a timeline kind: **Build it** Build it: being built next.
+- `n1203u-idea-inbox` Mission Control's inbox: a rate limit, and the T14 posting its heavy jobs and verifies: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-always-up` Mission Control always up: a systemd user unit on the Omen: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203u-idea-phone` Mission Control on the phone: keep the --lan token after the first visit, print the URL as a QR code, a slim snapshot and a faster collector: **Build it** Build it: being built now (mission-phone-key, mission-phone-slim).
+- `n1203u-idea-attention` Mission Control: an attention strip at the top (red CI, unshipped work, a failed agent, a stuck heavy job): **Build it** Build it: being built next.
+- `n1203u-idea-overnight` Mission Control's overnight report: as text at a session's start (collect.py --overnight), with the page's open-row count, and routine problem lines hidden: **Build it** Build it: being built next.
+- `n1203u-idea-run-cost` Mission Control: a cost line per workflow run (output tokens, largest context, by model): **Build it** Build it: being built with cost per lane.
+- `n1203u-idea-light-list` Put the Mission Control tests on tools/light.sh's list of light tool tests: **Build it** Build it: being built next.
+- `n1203u-idea-fault-no-pyc` Fault runs never leave a stale .pyc (python3 -B, or clear __pycache__ on restore): **Build it** Build it: being built next.
+- `n1204c-mcc-held` Where does the list of builds waiting for your go come from?: **The session keeps a small list the page shows (recommended)** Being built first: the session keeps a small held-work list the page shows.
+- `n1204c-mcc-never` What must never become a button?: **That whole list, for good (recommended)** Being built: that list never becomes a button.
+- `n1204c-mcc-weight` How much does a button press count for?: **Treated like a message you typed** Being built: a press counts as a message you typed (the CLAUDE.md line says so); the guard and the never-list still apply.
+- `n1204c-mcc-confirm` How hard is a button to press by mistake?: **A confirm sheet naming the target, one use, rate limited (recommended)** Being built: a confirm sheet naming the target, one use, rate limited, logged.
+- `n1204c-mcc-network` Where do the buttons work?: **This computer and Tailscale only; the home Wi-Fi address stays look-only (recommended)** Being built: buttons on this computer and Tailscale only.
+- `n1204c-mcc-carrier` How does a button press reach the session?: **A small new mod in the repo reads the request list (recommended)** Being built: a small new mod in tools/claude-mods/ (with its Mods row).
+- `n1204c-mcc-first` Which buttons come first?: **All at once: also ship a handed-back branch, re-run a red check, pause the heavy queue** Being built: all of them, each its own PR after the ping (Go on held work, Stop a lane, ship a handed-back branch, re-run a red check, pause the heavy queue).
+- `n1204c-mcc-mechanism` When you press a button on Mission Control, who actually does the thing?: **The page sends a request; the main session does it and reports back (recommended)** Being built: the page only sends a request; the main session acts and reports.
+
 ## Moved 2026-12-03: 519 answers
 
 - `n1203s-i-joint-break-hook` A test hook that breaks a clamp's joint while it still names its target: **Later (recommended)** Later: it waits in the ideas list.
