@@ -126,6 +126,12 @@ a.secchip .sub { display: block; font-size: 13px; color: var(--dim); }
 #sec-panel p.row { margin: 2px 0 2px 14px; text-indent: -10px; font-size: 14px; }
 #sec-panel p.row::before { content: "\2022  "; color: var(--dim); }
 #sec-panel .notetext { font-size: 13px; margin: 4px 0; }
+#sec-panel details.earlier > summary, #sec-panel details.period > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+#sec-panel details.earlier > summary { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-top: 8px; }
+#sec-panel details.period { margin-left: 4px; }
+#sec-panel details.period > summary { color: var(--accent); }
+#sec-panel p.merge { margin: 2px 0 6px 14px; font-size: 14px; }
+#sec-panel p.merge .meta { display: block; font-size: 12px; }
 footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: center; }
 </style>
 </head>
@@ -229,7 +235,8 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
   <h2 class="sect">Sections <details class="what"><summary>What is this?</summary>The parts of the mod, each with what landed in the
     last 7 days, a green dot when a lane is working on it now, its open known problems ("-" where they are not tracked) and its ideas
     waiting for later (both only those placed in it for sure). Tap one to read
-    where it stands, in sentences built from the records; the titles, hashes and paths are behind "Details".</details></h2>
+    where it stands, in sentences built from the records, and under "Earlier" how many changes it had in each week and month before this
+    one (a tap lists their titles); the titles, hashes and paths are behind "Details".</details></h2>
   <div class="secchips" id="sec-chips"></div>
   <details class="panel" id="sec-any-box" style="display: none"><summary id="sec-any-title">Problems in any part</summary><ul class="list" id="sec-any"></ul></details>
   <details class="panel" id="sec-next-box" style="display: none"><summary id="sec-next-title">Next, as the handoff says</summary><ul class="list" id="sec-next"></ul></details>
@@ -261,7 +268,7 @@ var lastGenerated = null, sourcesFailed = 0;  // when the shown snapshot was col
 var STALE_FETCH_HOURS = 6;  // the age of the last fetch of main shown amber; glance.limits.stale_fetch_hours sets it
 var LATE_REFRESH_S = 20;  // the "updated" line turns red past this; the snapshot's glance.limits.late_refresh_s (thresholds.json) sets it
 var TOOLS_STALE_MS = 10000;  // a running agent's open list is fetched again at a refresh when it is this old
-var sectionPanel = {id: null, rev: null, data: null, error: null, loading: false, retryAt: 0, scrolled: false};  // the open section's panel (/api/section), fetched once for each sections_rev
+var sectionPanel = {id: null, rev: null, data: null, error: null, loading: false, retryAt: 0, scrolled: false, periods: {}};  // the open section's panel (/api/section), fetched once for each sections_rev
 var SECTION_RETRY_MS = 30000;  // a panel whose fetch failed is asked for again at the first refresh this long after
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
@@ -992,6 +999,55 @@ function sectionDetails(details) {
   remember(box, "section-details", false);
   return box;
 }
+// ---- Earlier: the section's changes before this week, one sentence per week and then per month; a tap fetches that period's titles once ----
+function periodKey(item) { return item.kind + ":" + item.key; }
+function loadPeriod(state, item) {
+  var key = periodKey(item), slot = state.periods[key];
+  if (slot && (slot.data || slot.loading)) return;
+  slot = state.periods[key] = {data: null, error: null, loading: true};
+  fetch("/api/section?id=" + encodeURIComponent(state.id) + "&" + item.kind + "=" + encodeURIComponent(item.key) + (token ? "&t=" + encodeURIComponent(token) : ""),
+        {cache: "no-store"}).then(function (response) {
+    if (!response.ok) throw new Error(response.status === 404 ? "that period is no longer listed" : "HTTP " + response.status);
+    return response.json();
+  }).then(function (data) { slot.data = data; }).catch(function (error) {
+    slot.error = String(error && error.message || error);  // a later tap asks again
+  }).then(function () {
+    slot.loading = false;
+    if (state === sectionPanel) drawSection();
+  });
+}
+function periodBody(slot) {
+  if (!slot || slot.loading) return [el("p", "empty", "Loading...")];
+  if (slot.error) return [el("p", "red", "Could not load it (" + slot.error + "). Close and tap it again to retry.")];
+  var nodes = slot.data.merges.map(function (row) {
+    return add(el("p", "merge"), text(row.title), el("span", "meta", row.day + (row.ci === "green" ? ", \u2713 in a full test run that passed" : "")));
+  });
+  if (slot.data.more_text) nodes.push(el("p", "meta", slot.data.more_text));
+  return nodes;
+}
+function earlierFold(state, list) {
+  var fold = el("details", "earlier");
+  add(fold, el("summary", "", "Earlier"));
+  fold.appendChild(el("p", "meta", "Its changes before this week, by week and then by month. Tap one for the titles."));
+  list.forEach(function (item) {
+    var one = el("details", "period"), key = periodKey(item), slot = state.periods[key];
+    add(one, el("summary", "", item.text));
+    remember(one, "period-" + state.id + "-" + key, false);
+    if (one.open) {
+      periodBody(slot).forEach(function (node) { one.appendChild(node); });
+      if (!slot) loadPeriod(state, item);  // open across a new rev: its titles are asked for again
+    }
+    var kept = one.ontoggle;
+    one.ontoggle = function () {
+      kept();
+      if (one.open) loadPeriod(state, item);
+      if (state === sectionPanel) drawSection();
+    };
+    fold.appendChild(one);
+  });
+  remember(fold, "section-earlier-" + state.id, false);
+  return fold;
+}
 function drawSection() {
   var box = $("sec-panel"), state = sectionPanel, data = state.data;
   if (!state.id) { box.style.display = "none"; return; }
@@ -1007,6 +1063,7 @@ function drawSection() {
     nodes.push(el("h3", "", group.title));
     (group.lines || []).forEach(function (item) { nodes.push(el("p", item.row ? "row" : "say", fillAges(item.text, item.ages))); });
   });
+  if ((data.earlier || []).length) nodes.push(earlierFold(state, data.earlier));
   if (data.details) nodes.push(sectionDetails(data.details));
   box.replaceChildren.apply(box, nodes);
 }
@@ -1014,14 +1071,14 @@ function renderSections(glance) {
   renderSectionChips(glance);
   if (currentView() !== "sections") return;
   var id = sectionId(), rev = glance.sections_rev || null;
-  if (id !== sectionPanel.id) sectionPanel = {id: id, rev: null, data: null, error: null, loading: false, retryAt: 0, scrolled: false};
+  if (id !== sectionPanel.id) sectionPanel = {id: id, rev: null, data: null, error: null, loading: false, retryAt: 0, scrolled: false, periods: {}};
   if (id && !sectionPanel.loading && Date.now() >= sectionPanel.retryAt && (sectionPanel.rev !== rev || (!sectionPanel.data && !sectionPanel.error))) {
     sectionPanel.loading = true;
     var asked = sectionPanel;
     fetch("/api/section?id=" + encodeURIComponent(id) + (token ? "&t=" + encodeURIComponent(token) : ""), {cache: "no-store"}).then(function (response) {
       if (!response.ok) throw new Error(response.status === 404 ? "no section is called that" : "HTTP " + response.status);
       return response.json();
-    }).then(function (data) { asked.data = data; asked.error = null; asked.rev = rev; asked.retryAt = 0; }).catch(function (error) {
+    }).then(function (data) { asked.data = data; asked.error = null; asked.rev = rev; asked.retryAt = 0; asked.periods = {}; }).catch(function (error) {
       asked.error = String(error && error.message || error);  // the rev stays old, so a refresh after the back-off asks again
       asked.retryAt = Date.now() + SECTION_RETRY_MS;
     }).then(function () {

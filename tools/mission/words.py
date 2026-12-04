@@ -370,6 +370,59 @@ def doc_stale(entry):
     return {"tone": "amber", "text": text} if text else None
 
 
+# ---- Earlier: the section's changes before this week, by week and then by month (mission-section-history) ---------------------------
+def period_words(kind, key, today=None):
+    """A period of the Earlier fold as the owner reads it: 'Week of 24 November' (its Monday; the year added when it is not this one) or
+    'October 2026'; None for a key that is no period."""
+    today = today or datetime.date.today()
+    try:
+        if kind == "week":
+            monday = datetime.date.fromisoformat(key)
+            return "Week of %d %s" % (monday.day, monday.strftime("%B")) + ("" if monday.year == today.year else " %d" % monday.year)
+        if kind == "month":
+            first = datetime.date.fromisoformat(key + "-01")
+            return "%s %d" % (first.strftime("%B"), first.year)
+    except (TypeError, ValueError):
+        return None
+    return None
+
+
+def earlier_lines(history, today=None):
+    """One sentence for each period of a section's history (collect.history_counts), the weeks newest first and then the months:
+    [{kind, key, count, text}] such as 'Week of 24 November: 12 changes.' or 'October 2026: 164 changes.'; [] with no history."""
+    out = []
+    for kind, many in (("week", "weeks"), ("month", "months")):
+        for item in (history or {}).get(many) or []:
+            name = period_words(kind, item.get("key"), today)
+            if name and item.get("count"):
+                out.append({"kind": kind, "key": item["key"], "count": item["count"], "text": "%s: %s." % (name, count(item["count"], "change"))})
+    return out
+
+
+def merge_day(value):
+    """A merge's time as the period's list shows it: 'Monday 24 November' (local), or '' when it cannot be read."""
+    ts = parse_time(value)
+    if ts is None:
+        return ""
+    when = datetime.datetime.fromtimestamp(ts)
+    return "%s %d %s" % (when.strftime("%A"), when.day, when.strftime("%B"))
+
+
+def upper_first(text):
+    """A title as a line of its own starts: its first letter made upper case ('the look for a hull' to 'The look for a hull')."""
+    return text[:1].upper() + text[1:] if text else text
+
+
+def period_answer(found, today=None):
+    """collect.section_period's answer as the page draws it: {id, kind, key, title, count, merges: [{title, day, ci}], more, more_text}."""
+    shown = [{"title": upper_first(quote(row.get("title"))) or "A change", "day": merge_day(row.get("time")), "ci": row.get("ci")}
+             for row in found["merges"]]
+    more = found.get("more", 0)
+    return {"id": found["id"], "kind": found["kind"], "key": found["key"], "title": period_words(found["kind"], found["key"], today),
+            "count": found["count"], "merges": shown, "more": more,
+            "more_text": "%d more %s not listed." % (more, verb(more, "change is", "changes are")) if more else ""}
+
+
 def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
     """The whole panel of one section: {id, header, marks, groups: [{key, title, lines}], details}. Broken and Ideas are left out of an
     entry with no notes (an older snapshot); a line with `row` is one problem or idea of a list. The page draws the groups it is given in this
@@ -401,7 +454,7 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
                "doc_check": entry.get("doc_check")}
     return {"id": sec["id"], "header": header, "marks": marks(sec, entry, checked),
             "groups": [{"key": key, "title": title, "lines": groups[key]} for key, title in GROUPS if key in groups],
-            "details": details}
+            "earlier": earlier_lines(entry.get("history")), "details": details}
 
 
 def all_lines(found):
@@ -547,6 +600,10 @@ def main(argv=None):
         print("\n%s" % group["title"])
         for item in group["lines"]:
             print("  " + fill_ages(item["text"], item["ages"], now))
+    if found.get("earlier"):
+        print("\nEarlier")
+        for item in found["earlier"]:
+            print("  " + item["text"])
     return 0
 
 

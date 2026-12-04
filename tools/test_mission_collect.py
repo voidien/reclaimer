@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "mission"))
@@ -2876,6 +2877,125 @@ NOTE_HANDOFF = """# Handoff
 
 **Full CI** last ran.
 """
+
+
+class SectionHistory(TempRepo):
+    """Each section's Earlier fold (mission-section-history): its merges before this week by week and then by month, in the local time zone,
+    and one period's merges fetched on a tap."""
+
+    NOW = collect.parse_time("2026-12-03T12:00:00Z")   # a Thursday: this week began on Monday 30 November
+
+    def setUp(self):
+        super().setUp()
+        self.zone("UTC")
+        collect._SECTION_LOG.pop(self.repo, None)
+        collect._SECTION_HISTORY.pop(self.repo, None)
+
+    def zone(self, name):
+        old = os.environ.get("TZ")
+        os.environ["TZ"] = name
+        time.tzset()
+        collect._SECTION_HISTORY.pop(self.repo, None)
+
+        def back():
+            if old is None:
+                os.environ.pop("TZ", None)
+            else:
+                os.environ["TZ"] = old
+            time.tzset()
+        self.addCleanup(back)
+
+    def at(self, text):
+        return collect.parse_time(text)
+
+    def history(self, sid="body", now=None):
+        found = collect.collect_sections(self.repo, {"green": None, "plans": []}, [], now or self.NOW, collect.Sources())
+        self.assertTrue(found["ok"], found["error"])
+        return found["by_id"][sid]["history"]
+
+    def snap(self, now=None):
+        return {"sections": collect.collect_sections(self.repo, {"green": None, "plans": []}, [], now or self.NOW, collect.Sources()),
+                "pipeline": {"green": None}}
+
+    def test_weeks_then_whole_months_and_never_this_week_or_this_month(self):
+        self.land("this-week", "Added a hull this week", {BODY + "W.java": "w"}, when=self.at("2026-12-02T09:00:00Z"))
+        self.land("last-sunday", "Added a hull on Sunday", {BODY + "S.java": "s"}, when=self.at("2026-11-29T20:00:00Z"))
+        self.land("cross", "Added a hull in a week that crosses months", {BODY + "C.java": "c"}, when=self.at("2026-10-03T10:00:00Z"))
+        self.land("august", "Added a hull in August", {BODY + "A.java": "a"}, when=self.at("2026-08-15T10:00:00Z"))
+        self.land("ships", "Added the helm", {SHIP + "H.java": "h"}, when=self.at("2026-11-25T10:00:00Z"))
+        found = self.history()
+        self.assertEqual(found["weeks"], [{"key": "2026-11-23", "count": 1}], "this week's merge is no row; Sunday's is last week's")
+        self.assertEqual(found["months"], [{"key": "2026-09", "count": 1}, {"key": "2026-08", "count": 1}],
+                         "3 October falls in the week of Monday 28 September, so it counts in September")
+        self.assertEqual(self.history("ships")["weeks"], [{"key": "2026-11-23", "count": 1}])
+        later = self.history(now=self.at("2026-12-17T12:00:00Z"))
+        self.assertEqual(later["weeks"][0], {"key": "2026-11-30", "count": 1}, "the week of 30 November is a week once it has ended")
+        self.assertNotIn("2026-12", [item["key"] for item in later["months"]], "the current month is never a month")
+        self.assertNotIn("2026-11", [item["key"] for item in later["months"]], "nor one the weeks still cover")
+
+    def test_the_bounds_keep_every_month_whole(self):
+        current, first = collect.history_bounds(self.at("2026-12-17T12:00:00Z"))
+        self.assertEqual((current.isoformat(), first.isoformat()), ("2026-12-14", "2026-10-05"),
+                         "8 weeks back is 19 October; the weeks reach back to October's first Monday so October is never a part month")
+        current, first = collect.history_bounds(self.NOW)
+        self.assertEqual((current.isoformat(), first.isoformat()), ("2026-11-30", "2026-10-05"))
+
+    def test_a_move_is_no_change_in_the_history(self):
+        self.land("body-a", "Added a hull", {BODY + "M.java": "text of the hull\n" * 5}, when=self.at("2026-11-24T10:00:00Z"))
+        SectionsCollect.rename(self, "body-move", BODY + "M.java", BODY + "m/M.java", "Moved the hull")
+        self.assertEqual(self.history(now=self.at("2026-12-10T12:00:00Z"))["weeks"], [{"key": "2026-11-23", "count": 1}])
+
+    def test_the_local_time_zone_is_used(self):
+        self.land("late", "Added a hull late on Sunday", {BODY + "L.java": "l"}, when=self.at("2026-11-22T23:30:00Z"))
+        self.assertEqual(self.history()["weeks"], [{"key": "2026-11-16", "count": 1}], "Sunday 22 November in UTC")
+        self.zone("Asia/Tokyo")
+        self.assertEqual(self.history()["weeks"], [{"key": "2026-11-23", "count": 1}], "Monday 23 November, 08:30 in Tokyo")
+
+    def test_a_period_lists_its_merges_newest_first_capped_at_50(self):
+        self.clock = self.at("2026-11-24T00:00:00Z")
+        SectionsCollect.bulk(self, 53)
+        found = collect.section_period(self.repo, self.snap(), "body", "week", "2026-11-23", self.NOW)
+        self.assertEqual((found["count"], len(found["merges"]), found["more"]), (53, collect.HISTORY_SHOWN, 3))
+        self.assertEqual(found["merges"][0]["title"], "Body part 52")
+        self.assertEqual(found["merges"][0]["ci"], "unknown")
+        for kind, key in (("week", "2026-11-16"), ("week", "2026-11-24"), ("month", "2026-11"), ("week", "bad"), ("year", "2026")):
+            self.assertIsNone(collect.section_period(self.repo, self.snap(), "body", kind, key, self.NOW), (kind, key))
+        self.assertIsNone(collect.section_period(self.repo, self.snap(), "nope", "week", "2026-11-23", self.NOW))
+
+    def test_the_server_answers_a_period_in_plain_words_and_404_for_a_bad_one(self):
+        import server
+        import words
+        self.land("body-a", "added a hull", {BODY + "A.java": "a"}, when=self.at("2026-11-24T10:00:00Z"))
+        snap, memo = self.snap(), {}
+        status, body = server.period_answer(snap, "body", {"week": ["2026-11-23"]}, memo, repo=self.repo, now=self.NOW)
+        data = json.loads(body)
+        self.assertEqual((status, data["title"], data["count"], data["more_text"]), (200, "Week of 23 November", 1, ""))
+        self.assertEqual(data["merges"], [{"title": "Added a hull", "day": "Tuesday 24 November", "ci": "unknown"}], "a title starts upper case")
+        self.assertEqual(words.plain_problems(data["title"]), [])
+        for query in ({"week": ["2026-11-16"]}, {"week": [""]}, {"month": ["2026-11-23"]}, {"week": ["2026-11-23"], "month": ["2026-10"]}, {}):
+            self.assertEqual(server.period_answer(snap, "body", query, memo, repo=self.repo, now=self.NOW)[0], 404, query)
+        self.assertEqual(server.period_answer(snap, "nope", {"week": ["2026-11-23"]}, memo, repo=self.repo, now=self.NOW)[0], 404)
+
+    def test_the_same_sha_reads_no_history_and_a_new_one_only_what_came_after(self):
+        self.land("body-a", "Added a hull", {BODY + "A.java": "a"}, when=self.at("2026-11-24T10:00:00Z"))
+        calls = []
+        real = collect.git_checked
+
+        def spy(repo, *args):
+            if "--name-status" in args:
+                calls.append(args)
+            return real(repo, *args)
+        collect.git_checked = spy
+        self.addCleanup(setattr, collect, "git_checked", real)
+        snap = self.snap()
+        self.history()
+        collect.section_period(self.repo, snap, "body", "week", "2026-11-23", self.NOW)
+        self.assertEqual(len(calls), 1, "the whole history is read once for a sha of origin/main")
+        self.assertNotIn("--since", " ".join(calls[0]))
+        self.land("body-b", "Added a limb", {BODY + "B.java": "b"}, when=self.at("2026-11-25T10:00:00Z"))
+        self.assertEqual(self.history()["weeks"], [{"key": "2026-11-23", "count": 2}])
+        self.assertEqual(len(calls), 2)
+        self.assertIn("..", calls[1][1], "only the merges after the held sha are read")
 
 
 class SectionNotes(TempRepo):
