@@ -258,6 +258,25 @@ class Browser(unittest.TestCase):
     def look(self, **options):
         return look.Look(self.url, out=self.out, prefix="test-look", timeout=30, **options)
 
+    def test_a_section_panel_fits_a_phone_with_a_305_character_title(self):
+        """The Sections tab at 390 px (mission-section-page): busy_day_sections, whose Ships panel quotes a 305-character title."""
+        inbox_dir = tempfile.mkdtemp()  # a second server beside setUp's (its cleanup stops both)
+        self.addCleanup(shutil.rmtree, inbox_dir, True)
+        self.server = server.make_server("127.0.0.1", 0, token=TOKEN, lan=True, collect_fn=fixtures.busy_day_sections, repo="/nonexistent",
+                                         inbox_file=os.path.join(inbox_dir, "events.jsonl"))
+        self.server.RequestHandlerClass.log_message = lambda *args: None
+        nettest.start(self, self.server)
+        self.url = "http://127.0.0.1:%d/?t=%s#sections/ships" % (self.server.server_address[1], TOKEN)
+        with self.look() as page:
+            page.until('document.getElementById("sec-panel").textContent.indexOf("Planned") >= 0')
+            self.assertEqual(page.eval("document.documentElement.scrollWidth"), 390, "nothing runs off the side")
+            chip = page.box("#sec-chips a")
+            self.assertLess(chip["w"], 195, "two chips to a row")
+            self.assertIn("Helm keeps its target", page.eval('document.getElementById("sec-panel").textContent'))
+            page.shot("sections-ships", full=True)
+            page.tap("text=Tooling")
+            page.until('document.getElementById("sec-panel").textContent.indexOf("does not check Tooling") >= 0')
+
     def test_a_shot_is_a_phone_wide_png_named_after_the_prefix(self):
         with self.look() as page:
             path = page.shot("first")
