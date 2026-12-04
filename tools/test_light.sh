@@ -84,7 +84,7 @@ missing=""
 for name in $listed; do [ -f "tools/$name" ] || missing="$missing $name"; done
 check "every test on the list is a file in tools/" "" "$missing"
 check "no test is on the list twice" "" "$(tr ' ' '\n' <<< "$listed" | grep . | sort | uniq -d | paste -sd' ')"
-for name in test_mission_collect.py test_mission_server.py test_mission_timeline.py test_mission_look.py; do
+for name in test_mission_collect.py test_mission_server.py test_mission_timeline.py test_mission_look.py test_ci_post.py; do
     check "$name is on the list" 1 "$(tr ' ' '\n' <<< "$listed" | grep -cx "$name")"
 done
 
