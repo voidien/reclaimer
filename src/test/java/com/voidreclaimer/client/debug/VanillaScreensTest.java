@@ -26,21 +26,40 @@ class VanillaScreensTest {
      * the screen it draws, so a restyle can be looked at with {@code /vrphoto screen}. A PR that adds a kit mixin adds its row here, or one
      * in {@link #EXEMPT}.
      */
-    private static final Map<String, List<String>> COVERS = Map.of(
-            "ContainerScreenKitMixin", List.of("vanilla_chest"),
-            "ShulkerBoxScreenKitMixin", List.of("vanilla_shulker"),
-            "DispenserScreenKitMixin", List.of("vanilla_dispenser"),
-            "HopperScreenKitMixin", List.of("vanilla_hopper"),
-            "CraftingScreenKitMixin", List.of("vanilla_crafting"),
-            "CrafterScreenKitMixin", List.of("vanilla_crafter"),
-            "AbstractFurnaceScreenKitMixin", List.of("vanilla_furnace", "vanilla_blast_furnace", "vanilla_smoker"),
-            "BrewingStandScreenKitMixin", List.of("vanilla_brewing"),
-            "EnchantmentScreenKitMixin", List.of("vanilla_enchanting"));
+    private static final Map<String, List<String>> COVERS = Map.ofEntries(
+            Map.entry("ContainerScreenKitMixin", List.of("vanilla_chest")),
+            Map.entry("ShulkerBoxScreenKitMixin", List.of("vanilla_shulker")),
+            Map.entry("DispenserScreenKitMixin", List.of("vanilla_dispenser")),
+            Map.entry("HopperScreenKitMixin", List.of("vanilla_hopper")),
+            Map.entry("CraftingScreenKitMixin", List.of("vanilla_crafting")),
+            Map.entry("CrafterScreenKitMixin", List.of("vanilla_crafter")),
+            Map.entry("AbstractFurnaceScreenKitMixin", List.of("vanilla_furnace", "vanilla_blast_furnace", "vanilla_smoker")),
+            Map.entry("BrewingStandScreenKitMixin", List.of("vanilla_brewing")),
+            Map.entry("EnchantmentScreenKitMixin", List.of("vanilla_enchanting")),
+            Map.entry("BeaconScreenKitMixin", List.of("vanilla_beacon")),
+            Map.entry("AnvilScreenKitMixin", List.of("vanilla_anvil")),
+            Map.entry("SmithingScreenKitMixin", List.of("vanilla_smithing")),
+            Map.entry("GrindstoneScreenKitMixin", List.of("vanilla_grindstone")),
+            Map.entry("CartographyTableScreenKitMixin", List.of("vanilla_cartography")),
+            Map.entry("StonecutterScreenKitMixin", List.of("vanilla_stonecutter")),
+            Map.entry("LoomScreenKitMixin", List.of("vanilla_loom")),
+            Map.entry("MerchantScreenKitMixin", List.of("vanilla_merchant")),
+            Map.entry("HorseInventoryScreenKitMixin", List.of("vanilla_horse", "vanilla_donkey", "vanilla_llama")),
+            Map.entry("InventoryScreenKitMixin", List.of("vanilla_inventory")),
+            Map.entry("BookViewScreenKitMixin", List.of("vanilla_lectern")),
+            Map.entry("LecternScreenKitMixin", List.of("vanilla_lectern")),
+            Map.entry("CreativeInventoryKitMixin", List.of("vanilla_creative")));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
             "AbstractContainerScreenKitMixin", "the abstract base of every container screen: every twin shows it",
-            "GuiGraphicsLabelKitMixin", "GuiGraphics, not a screen: the label funnel every kitted screen's labels go through");
+            "GuiGraphicsLabelKitMixin", "GuiGraphics, not a screen: the label funnel every kitted screen's labels go through",
+            "BeaconButtonKitMixin", "a widget, the beacon's buttons' faces: vanilla_beacon shows them",
+            "BeaconSpriteButtonKitMixin", "a widget, the beacon's confirm and cancel icons: vanilla_beacon shows them",
+            "ItemCombinerScreenKitMixin", "abstract, the anvil's and the smithing table's base: vanilla_anvil and vanilla_smithing show it",
+            "TradeOfferButtonKitMixin", "a widget, the trade screen's trade buttons' faces: vanilla_merchant shows them",
+            "EffectColumnKitMixin", "abstract, the effect column of EffectRenderingInventoryScreen: vanilla_inventory and vanilla_creative show it",
+            "PageButtonKitMixin", "a widget, the lectern book's page arrows: vanilla_lectern shows them");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -142,6 +161,37 @@ class VanillaScreensTest {
         assertEquals(9, VanillaScreens.CRAFTER_POWERED_DATA, "the crafter's powered flag follows its nine slot flags");
     }
 
+    /**
+     * The made-up trader shows every mark of the trade screen: more trades than the list's seven rows (so its thumb is live), each marked
+     * trade a different one within the list, its discount leaving a price to pay, and its experience between its level's (an apprentice's
+     * 10) and the next's (70), so the bar shows part full, with the first trade's experience to come still fitting on it.
+     */
+    @Test
+    void theMadeUpTraderScrollsAndShowsEachMark() {
+        assertTrue(VanillaScreens.MERCHANT_OFFERS > 7, "more trades than the seven rows, so the list scrolls");
+        Set<Integer> marked = Set.of(VanillaScreens.MERCHANT_TWO_COSTS, VanillaScreens.MERCHANT_DISCOUNTED, VanillaScreens.MERCHANT_SOLD_OUT);
+        assertEquals(3, marked.size(), "each mark on a trade of its own");
+        for (int trade : marked) {
+            assertTrue(trade > 0 && trade < 7, "trade " + trade + " shows without a scroll, and is not the first, which is chosen");
+        }
+        assertTrue(VanillaScreens.MERCHANT_DISCOUNT > 0 && VanillaScreens.MERCHANT_DISCOUNT < VanillaScreens.MERCHANT_DISCOUNT_PRICE,
+                "the discount leaves a price to pay, so both counts show");
+        assertEquals(2, VanillaScreens.MERCHANT_LEVEL, "an apprentice, whose level runs from 10 to 70 experience");
+        assertTrue(VanillaScreens.MERCHANT_XP > 10 && VanillaScreens.MERCHANT_XP + VanillaScreens.MERCHANT_TRADE_XP < 70,
+                "the bar part full, with the trade's experience to come on it too");
+    }
+
+    /**
+     * The made-up donkey's chest is the widest a donkey or mule carries (five columns), and the made-up llama's a llama's real width for its
+     * strength (1 to 5) and narrower, so the two twins show the chest pane at two widths.
+     */
+    @Test
+    void theMadeUpChestsShowTwoWidths() {
+        assertEquals(5, VanillaScreens.DONKEY_COLUMNS, "AbstractChestedHorse.getInventoryColumns: five while it carries a chest");
+        assertTrue(VanillaScreens.LLAMA_COLUMNS >= 1 && VanillaScreens.LLAMA_COLUMNS < VanillaScreens.DONKEY_COLUMNS,
+                "a llama's columns are its strength, 1 to 5, here narrower than the donkey's");
+    }
+
     /** The made-up furnaces' data as {@code AbstractFurnaceMenu} reads it: the fuel's left over its whole, the cook's over its whole. */
     @Test
     void theMadeUpFurnacesBurnAt60PercentCookHalfwayAndIdleCold() {
@@ -184,6 +234,56 @@ class VanillaScreensTest {
             assertTrue(VanillaScreens.ENCHANTING_CLUE_LEVELS[option] >= 1, "and a clue level");
         }
         assertEquals(30, VanillaScreens.ENCHANTING_COSTS[2], "the third costs vanilla's highest");
+    }
+
+    /** The made-up beacons' levels as {@code BeaconScreen} reads them: a button is live while its tier is below the levels. */
+    @Test
+    void theMadeUpBeaconsAreFullAndOnOneLayer() {
+        assertEquals(4, VanillaScreens.BEACON_FULL, "a full pyramid's four levels make every row live, the secondary's (tier 3) too");
+        assertTrue(0 < VanillaScreens.BEACON_ONE_LAYER && 1 >= VanillaScreens.BEACON_ONE_LAYER,
+                "one layer makes only the first primary row (tier 0) live");
+    }
+
+    /**
+     * The twins over the player's real menu rather than a made-up one, whose clicks move real items: each says LIVE first in its about text,
+     * so whoever lists the twins knows to look in a copy of the save (row n1203i-da-vkit-live-twins).
+     */
+    @Test
+    void theLiveTwinsSaySoFirst() {
+        for (String name : List.of("vanilla_inventory", "vanilla_creative")) {
+            DebugScreens.Entry live = VanillaScreens.ENTRIES.stream().filter(entry -> entry.name().equals(name)).findFirst().orElseThrow();
+            assertTrue(live.about().startsWith("LIVE: "), name + " acts on the real inventory, and its about text should say so first: "
+                    + live.about());
+            assertTrue(live.about().contains("copy of the save"), name + " should say where to look at it");
+        }
+    }
+
+    /**
+     * The creative twin opens only in creative, where vanilla's creative screen stays (outside it {@code init} swaps it for the survival
+     * inventory), and its about text and its chat line say so; its states open the search tab, the survival inventory tab and ours.
+     */
+    @Test
+    void theCreativeTwinSaysItIsCreativeOnlyAndOpensEachTab() {
+        DebugScreens.Entry creative = VanillaScreens.ENTRIES.stream().filter(entry -> entry.name().equals("vanilla_creative")).findFirst()
+                .orElseThrow();
+        assertTrue(creative.about().contains("in creative only"), "the about text should say it opens only in creative: " + creative.about());
+        assertTrue(VanillaScreens.CREATIVE_ONLY.startsWith("vanilla_creative opens only in creative"), VanillaScreens.CREATIVE_ONLY);
+        assertTrue(VanillaScreens.CREATIVE_ONLY.contains("copy of the save"), "the chat line should say where to look too");
+        assertEquals(List.of("search", "inventory", "ours"), creative.states().stream().map(DebugScreens.State::name).toList());
+        assertEquals(Set.of("minecraft:building_blocks", "minecraft:search", "minecraft:inventory", "void_reclaimer:main"),
+                Set.of(VanillaScreens.CREATIVE_ITEMS_TAB, VanillaScreens.CREATIVE_SEARCH_TAB, VanillaScreens.CREATIVE_INVENTORY_TAB,
+                        VanillaScreens.CREATIVE_OUR_TAB), "the four tabs, by their registry ids");
+    }
+
+    /**
+     * The made-up lectern's pages as {@code BookViewScreen.updateButtonVisibility} reads them: forward shows below the last page, back above
+     * the first; so the first page shows only forward and the middle state both.
+     */
+    @Test
+    void theMadeUpLecternShowsOneArrowThenBoth() {
+        int last = VanillaScreens.LECTERN_PAGES - 1;
+        assertTrue(VanillaScreens.LECTERN_FIRST == 0 && VanillaScreens.LECTERN_FIRST < last, "the first page: forward only");
+        assertTrue(VanillaScreens.LECTERN_MIDDLE > 0 && VanillaScreens.LECTERN_MIDDLE < last, "the middle page: both arrows");
     }
 
     @Test

@@ -13,6 +13,10 @@ flock -n 8 || { echo "another tools/verify.sh is running in this checkout" >&2; 
 [ ! -e .fault-backup.json ] && [ ! -e .fault-generated ] || { echo "a tools/fault.py fault may still be in this checkout: run python3 tools/fault.py --restore" >&2; exit 2; }
 git fetch -q origin 2>/dev/null
 base=$(git merge-base origin/main HEAD)
+# The tree this run checks, taken now and only from a clean work tree: tools/verified_tree.sh records it as passed only if it is still the
+# tree at the end with nothing written in between (a commit made during the run is not what was checked; n1203s-ship-skip-verified).
+started=$(date +%s%N) tree=
+[ -n "$(git status --porcelain)" ] || tree=$(git rev-parse 'HEAD^{tree}')
 changed=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
 mkdir -p build
 start=$SECONDS
@@ -205,11 +209,18 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(test_)?plan_progress'; then
     run plan-progress python3 tools/test_plan_progress.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(mission/|test_mission)'; then
+    run mission-collect python3 tools/test_mission_collect.py
+    run mission-server python3 tools/test_mission_server.py
+    run mission-timeline python3 tools/test_mission_timeline.py
+fi
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).
 python3 tools/run_log.py append verify all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))"
 # What tools/land.sh asks about. Only a clean tree counts: a passing run of uncommitted work says nothing about a commit.
 if [ "$failed" = 0 ] && [ -z "$(git status --porcelain -- src tools .github build.gradle gradle.properties docs/known-issues docs/known-issues.md)" ]; then
     git rev-parse HEAD >> "$(git rev-parse --git-common-dir)/void-reclaimer-verified"
+    # The passing tree too, so tools/ship.sh skips a second run of the same tree (tools/verified_tree.sh; n1203s-ship-skip-verified).
+    [ -z "$tree" ] || [ -z "$base" ] || bash tools/verified_tree.sh record "$([ "${1:-}" = "all" ] && echo all || echo branch)" "$base" "$tree" "$started"
 fi
 exit $failed

@@ -215,6 +215,29 @@ class VanillaKitLayoutTest {
         assertEquals(0, lifted >>> 24, "its alpha (none, which the font draws opaque) is kept");
     }
 
+    /**
+     * The lectern's page text (row n1203i-da-vkit-lectern): vanilla's black, which would not read on the panel, becomes kit 3's text colour,
+     * which does; any other colour passed is kept.
+     */
+    @Test
+    void theLecternsPageTextIsKitTextAndReads() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.bookText(0), "vanilla's black (0, drawn opaque)");
+        assertEquals(Kit.TEXT, VanillaKitLayout.bookText(0xFF000000), "the same black with full alpha");
+        assertTrue(Contrast.ratio(0x000000, Kit.HUD_GROUND) < Contrast.READABLE, "vanilla's black would not read on the panel");
+        assertTrue(Contrast.ratio(Kit.TEXT, Kit.HUD_GROUND) >= Contrast.READABLE, "Kit.TEXT reads on the panel");
+        assertEquals(0xFF8BE8F7, VanillaKitLayout.bookText(0xFF8BE8F7), "a colour a mod passed is kept");
+    }
+
+    /** The page arrows: vanilla's four sprites, each its way and lit or not; any other id keeps its art. */
+    @Test
+    void eachPageSpriteIsItsArrow() {
+        assertEquals(new VanillaKitLayout.PageArrow(true, false), VanillaKitLayout.pageArrow("minecraft:widget/page_forward"));
+        assertEquals(new VanillaKitLayout.PageArrow(true, true), VanillaKitLayout.pageArrow("minecraft:widget/page_forward_highlighted"));
+        assertEquals(new VanillaKitLayout.PageArrow(false, false), VanillaKitLayout.pageArrow("minecraft:widget/page_backward"));
+        assertEquals(new VanillaKitLayout.PageArrow(false, true), VanillaKitLayout.pageArrow("minecraft:widget/page_backward_highlighted"));
+        assertEquals(null, VanillaKitLayout.pageArrow("somemod:widget/page_forward"), "a mod's sprite keeps its art");
+    }
+
     /** The switch (the owner's q1): only a container screen, and only while {@code hud.kitVanillaScreens} is on, is the kit's to draw. */
     @Test
     void theSwitchDecidesWhetherTheKitClaimsAScreen() {
@@ -387,5 +410,209 @@ class VanillaKitLayoutTest {
         assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/enchanting_table.png", VanillaKitLayout.ENCHANTING_TEXTURES),
                 "vanilla's enchanting table texture is restyled");
         assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/altar.png", VanillaKitLayout.ENCHANTING_TEXTURES), "another texture keeps its art");
+    }
+
+    /**
+     * The beacon's ids are vanilla's own files, and each button sprite maps to the kit look of the state vanilla picks it for
+     * ({@code BeaconScreenButton.renderWidget}: not active, then selected, then hovered or focused), the order {@link ThinLook#of} keeps.
+     */
+    @Test
+    void theBeaconIdsAreVanillasOwnFilesAndEachButtonSpriteHasItsStatesLook() {
+        for (String texture : VanillaKitLayout.BEACON_TEXTURES) {
+            String path = "assets/minecraft/" + texture.substring("minecraft:".length());
+            assertTrue(texture.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, texture + " is not one of vanilla's files");
+        }
+        java.util.Map<String, ThinLook> buttons = java.util.Map.of(
+                "minecraft:container/beacon/button_disabled", ThinLook.of(false, false, false),
+                "minecraft:container/beacon/button_selected", ThinLook.of(true, true, false),
+                "minecraft:container/beacon/button_highlighted", ThinLook.of(true, false, true),
+                "minecraft:container/beacon/button", ThinLook.of(true, false, false));
+        List<String> sprites = new ArrayList<>(buttons.keySet());
+        sprites.add(VanillaKitLayout.BEACON_CONFIRM);
+        sprites.add(VanillaKitLayout.BEACON_CANCEL);
+        for (String sprite : sprites) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        buttons.forEach((sprite, look) -> assertEquals(look, VanillaKitLayout.beaconLook(sprite), sprite + "'s look"));
+        assertEquals(4, new HashSet<>(buttons.values()).size(), "four different looks for the four states");
+        assertEquals(null, VanillaKitLayout.beaconLook("somemod:container/beacon/button"), "another mod's sprite keeps its art");
+        assertEquals(null, VanillaKitLayout.beaconLook(VanillaKitLayout.BEACON_CONFIRM), "an icon sprite is not a button face");
+        assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/beacon.png", VanillaKitLayout.BEACON_TEXTURES), "vanilla's beacon is restyled");
+    }
+
+    /**
+     * The anvil's cost line keeps vanilla's colours on the kit's panel (row n1203i-da-vkit-anvil): "Too Expensive!" and a cost the player
+     * cannot pay in 0xFF6060, a cost they can in 0x80FF20 ({@code AnvilScreen.renderLabels}); both pass the label funnel unchanged and read
+     * on {@link Kit#HUD_GROUND}. The first plan's {@link Kit#CRITICAL} would not have read there.
+     */
+    @Test
+    void theAnvilsTooExpensiveRedStaysVanillasAndReads() {
+        int tooExpensive = 16736352;
+        int affordable = 8453920;
+        assertEquals(0xFF6060, tooExpensive, "AnvilScreen's red, as it writes it");
+        for (int colour : List.of(tooExpensive, affordable)) {
+            assertEquals(colour, VanillaKitLayout.labelColour(colour), Integer.toHexString(colour) + " passes the funnel unchanged");
+            assertTrue(Contrast.ratio(colour, Kit.HUD_GROUND) >= Contrast.READABLE, Integer.toHexString(colour) + " reads on the panel");
+        }
+        assertTrue(Contrast.ratio(Kit.CRITICAL, Kit.HUD_GROUND) < Contrast.READABLE, "the kit's CRITICAL would not read as a label there");
+    }
+
+    /**
+     * The anvil's and the smithing table's ids are vanilla's own files, a mod's own texture on {@code ItemCombinerScreen} keeps its art,
+     * and the rename field's two sprites map to the typing look and to the dim-edged off look.
+     */
+    @Test
+    void theAnvilAndSmithingIdsAreVanillasOwnFilesAndTheFieldHasALookForEachSprite() {
+        for (String texture : VanillaKitLayout.COMBINER_TEXTURES) {
+            String path = "assets/minecraft/" + texture.substring("minecraft:".length());
+            assertTrue(texture.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, texture + " is not one of vanilla's files");
+            assertFalse(VanillaKitLayout.ownTexture(texture, VanillaKitLayout.COMBINER_TEXTURES), texture + " is restyled");
+        }
+        List<String> sprites = new ArrayList<>(VanillaKitLayout.COMBINER_ERRORS);
+        sprites.add(VanillaKitLayout.ANVIL_FIELD);
+        sprites.add(VanillaKitLayout.ANVIL_FIELD_OFF);
+        for (String sprite : sprites) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        assertEquals(2, VanillaKitLayout.COMBINER_ERRORS.size(), "the anvil's error and the smithing table's");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/press.png", VanillaKitLayout.COMBINER_TEXTURES),
+                "a mod's own texture on ItemCombinerScreen keeps its art");
+        assertEquals(ThinLook.TYPING, VanillaKitLayout.fieldLook(VanillaKitLayout.ANVIL_FIELD), "a name can be typed: the typing look");
+        ThinLook off = VanillaKitLayout.fieldLook(VanillaKitLayout.ANVIL_FIELD_OFF);
+        assertEquals(VanillaKitLayout.FIELD_OFF, off, "nothing to rename: the off look");
+        assertEquals(Kit.DIM, off.edge(), "the off field is edged in DIM");
+        assertTrue(off.edge() != ThinLook.TYPING.edge() && off.fill() == ThinLook.TYPING.fill(), "the two differ by their edge only");
+        assertTrue(Contrast.ratio(off.edge(), Kit.HUD_GROUND) >= Contrast.READABLE, "the off field's edge still shows where the name goes");
+        assertEquals(null, VanillaKitLayout.fieldLook("somemod:container/anvil/text_field"), "another mod's field sprite keeps its art");
+    }
+
+    /**
+     * The trade screen (row n1203i-da-vkit-merchant): its labels' grey ({@code MerchantScreen.renderLabels}: 4210752, the title, "Trades"
+     * and "Inventory") becomes {@link Kit#TEXT}; {@link Kit#CRITICAL} is the colour of its three marks of a trade that cannot be had, or not
+     * at its old price (a sold-out row's arrow, the cross over the big arrow, the stroke through a discounted price), and never of text: no
+     * colour passes the label funnel as it, and it would not read as a label on the panel. Its ids are vanilla's own files, each restyled,
+     * and a mod's keep their art.
+     */
+    @Test
+    void theTradeScreensLabelsReadAndItsRedIsForMarksOnly() {
+        assertEquals(0x404040, 4210752, "MerchantScreen's label grey, as it writes it");
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(4210752), "the trade screen's labels become kit text");
+        for (int colour : List.of(4210752, 0xFF404040, 0x303030, 0x000000, 0xFF0000, Kit.CRITICAL, Kit.CRITICAL & 0xFFFFFF)) {
+            assertTrue(VanillaKitLayout.labelColour(colour) != Kit.CRITICAL, Integer.toHexString(colour) + " never becomes CRITICAL text");
+        }
+        assertTrue(Contrast.ratio(Kit.CRITICAL, Kit.HUD_GROUND) < Contrast.READABLE, "CRITICAL would not read as text on the panel");
+        List<String> red = List.of(VanillaKitLayout.MERCHANT_TRADE_ARROW_OUT, VanillaKitLayout.MERCHANT_OUT_OF_STOCK, VanillaKitLayout.MERCHANT_DISCOUNT);
+        for (String sprite : VanillaKitLayout.MERCHANT_SPRITES) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+            boolean thumb = VanillaKitLayout.thumbLive(sprite) >= 0;
+            int colour = VanillaKitLayout.merchantColour(sprite);
+            assertTrue(thumb != (colour != 0), sprite + " is drawn either as the thumb or in a colour of its own");
+            assertEquals(red.contains(sprite), colour == Kit.CRITICAL, sprite + (red.contains(sprite) ? " is a refusal: CRITICAL" : " is not a refusal"));
+        }
+        assertEquals(Kit.OUTLINE, VanillaKitLayout.merchantColour(VanillaKitLayout.MERCHANT_XP_BACKGROUND), "the level bar's track");
+        assertEquals(Kit.OK, VanillaKitLayout.merchantColour(VanillaKitLayout.MERCHANT_XP_CURRENT), "the level so far");
+        assertEquals(VanillaKitLayout.XP_TO_COME, VanillaKitLayout.merchantColour(VanillaKitLayout.MERCHANT_XP_RESULT), "the level the trade adds");
+        assertTrue(Contrast.ratio(VanillaKitLayout.XP_TO_COME, Kit.OUTLINE) > 1.5 && Contrast.ratio(Kit.OK, VanillaKitLayout.XP_TO_COME) > 1.5,
+                "the part to come reads apart from the track and from the level so far");
+        assertEquals(1, VanillaKitLayout.thumbLive(VanillaKitLayout.MERCHANT_SCROLLER));
+        assertEquals(0, VanillaKitLayout.thumbLive(VanillaKitLayout.MERCHANT_SCROLLER_OFF));
+        assertEquals(0, VanillaKitLayout.merchantColour("somemod:container/villager/trade_arrow"), "a mod's sprite keeps its art");
+        String texture = VanillaKitLayout.MERCHANT_TEXTURES.iterator().next();
+        assertTrue(getClass().getClassLoader().getResource("assets/minecraft/" + texture.substring("minecraft:".length())) != null, texture);
+        assertFalse(VanillaKitLayout.ownTexture(texture, VanillaKitLayout.MERCHANT_TEXTURES), "vanilla's trade texture is restyled");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/trader.png", VanillaKitLayout.MERCHANT_TEXTURES),
+                "a mod's own texture keeps its art");
+    }
+
+    /**
+     * {@code HorseInventoryMenu}'s slots as vanilla places them: the saddle at 8, 18 (shown while {@code isSaddleable}), the armour or carpet
+     * at 8, 36 (shown while {@code canUseSlot(BODY)}), the chest's 3 rows of {@code columns} from 80, 18, then the player's 36 from 8, 84.
+     * The saddle and armour slots hold what {@code saddled} says; every other slot is full.
+     */
+    static List<SlotSpot> horseSlots(boolean saddle, boolean armour, int columns, boolean saddled) {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(8, 18, saddle, false, false, saddled));
+        slots.add(new SlotSpot(8, 36, armour, false, false, saddled));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < columns; col++) {
+                slots.add(new SlotSpot(80 + col * 18, 18 + row * 18, true, false, false, true));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, true));
+        }
+        return slots;
+    }
+
+    /**
+     * The horse screen's wells follow {@code Slot.isActive} (row n1203i-da-vkit-horse): a horse shows the saddle's and the armour's wells, a
+     * donkey or mule the saddle's only, a llama the carpet's only (a llama is never saddleable), and the chest's wells only while it carries
+     * one, so no well stands where the animal has no slot.
+     */
+    @Test
+    void theHorseScreensWellsFollowIsActive() {
+        Rect saddle = new Rect(7, 17, 18, 18);
+        Rect armour = new Rect(7, 35, 18, 18);
+        List<Rect> horse = VanillaKitLayout.wells(horseSlots(true, true, 0, false), 176, 166);
+        assertTrue(horse.contains(saddle) && horse.contains(armour), "a horse shows its saddle and armour wells");
+        assertEquals(38, horse.size(), "a horse: the saddle, the armour and the player's 36");
+        List<Rect> donkey = VanillaKitLayout.wells(horseSlots(true, false, 5, false), 176, 166);
+        assertTrue(donkey.contains(saddle) && !donkey.contains(armour), "a donkey shows its saddle well and no armour well");
+        assertEquals(1 + 15 + 36, donkey.size(), "a donkey with a chest: the saddle, five columns of three and the player's 36");
+        List<Rect> llama = VanillaKitLayout.wells(horseSlots(false, true, 3, false), 176, 166);
+        assertFalse(llama.contains(saddle), "no saddle well on a llama");
+        assertTrue(llama.contains(armour), "a llama shows its carpet well");
+        assertEquals(1 + 9 + 36, llama.size(), "a llama of strength 3 with a chest: the carpet, three columns of three and the player's 36");
+        for (Rect well : llama) {
+            assertTrue(well.x() >= 0 && well.y() >= 0 && well.x() + well.width() <= 176 && well.y() + well.height() <= 166, well + " lies in the image");
+        }
+    }
+
+    /**
+     * A horse screen hint stands only on a shown slot's empty well: over the empty saddle well, not once the saddle is in, not where a
+     * llama has no saddle slot (bare panel), and not where no slot stands.
+     */
+    @Test
+    void aHorseHintStandsOnlyOnAShownEmptyWell() {
+        assertTrue(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, false), 7, 17), "the horse's empty saddle well takes its hint");
+        assertTrue(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, false), 7, 35), "the horse's empty armour well takes its hint");
+        assertFalse(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, true), 7, 17), "a saddle in its slot hides the hint");
+        assertFalse(VanillaKitLayout.emptyWellAt(horseSlots(false, true, 3, false), 7, 17), "no hint where a llama has no saddle slot");
+        assertFalse(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, false), 30, 30), "no hint where no slot stands");
+    }
+
+    /** The horse screen's texture and slot sprites are vanilla's own files, each restyled; a mod's keep their art. */
+    @Test
+    void theHorseScreensIdsAreVanillasAndAModsKeepTheirArt() {
+        String texture = VanillaKitLayout.HORSE_TEXTURES.iterator().next();
+        assertTrue(getClass().getClassLoader().getResource("assets/minecraft/" + texture.substring("minecraft:".length())) != null, texture);
+        assertFalse(VanillaKitLayout.ownTexture(texture, VanillaKitLayout.HORSE_TEXTURES), "vanilla's horse texture is restyled");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/camel.png", VanillaKitLayout.HORSE_TEXTURES), "a mod's keeps its art");
+        List<String> sprites = new ArrayList<>(VanillaKitLayout.HORSE_HINTS);
+        sprites.add(VanillaKitLayout.HORSE_CHEST_SLOTS);
+        for (String sprite : sprites) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        assertEquals(3, VanillaKitLayout.HORSE_HINTS.size(), "the saddle's, the armour's and the carpet's");
+    }
+
+    /**
+     * The effect column's names and times are drawn in {@link Kit#TEXT} and {@link Kit#DIM} ({@code EffectColumnKitMixin}); were the label
+     * funnel ever on round them, it would pass both unchanged, so the name stays brighter than the time.
+     */
+    @Test
+    void theEffectColumnsColoursPassTheFunnelUnchanged() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(Kit.TEXT), "the effect's name");
+        assertEquals(Kit.DIM, VanillaKitLayout.labelColour(Kit.DIM), "the effect's time left");
+        assertTrue(Contrast.ratio(Kit.DIM, Kit.HUD_GROUND) >= Contrast.READABLE, "the time left reads on the effect box's face");
     }
 }

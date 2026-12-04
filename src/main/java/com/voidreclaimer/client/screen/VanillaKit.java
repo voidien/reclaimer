@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -19,6 +20,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Vanilla's container screens drawn in kit 3 (the owner, 2026-12-03; {@code docs/design/ui.md}, "Vanilla screens in kit 3"): each kit mixin
@@ -54,11 +56,19 @@ public final class VanillaKit {
      * {@code hud.kitVanillaScreens} is off, read every frame, so a screen open at the change follows it at once.
      */
     public static boolean claim(Screen screen) {
-        boolean container = screen instanceof AbstractContainerScreen<?>;
-        if (container) {
+        boolean covered = covers(screen);
+        if (covered) {
             askedBy = screen;
         }
-        return VanillaKitLayout.claims(container, switchOn());
+        return VanillaKitLayout.claims(covered, switchOn());
+    }
+
+    /**
+     * Whether the screen is one the kit may draw at all: a container screen, or the lectern's ({@code LecternScreen}, a book screen over a
+     * menu, not a container screen; {@code BookViewScreenKitMixin}). A book read from the hand stays vanilla (row n1203i-da-vkit-lectern).
+     */
+    public static boolean covers(Screen screen) {
+        return screen instanceof AbstractContainerScreen<?> || screen instanceof LecternScreen;
     }
 
     /** The client config's switch, {@code hud.kitVanillaScreens} (the owner's q1, 2026-12-03; on by default). */
@@ -76,8 +86,9 @@ public final class VanillaKit {
 
     /**
      * Writes this frame's verdict on the screen's class, once its background is drawn and before its labels (called from
-     * {@code AbstractContainerScreenKitMixin}'s label wrap): restyled, or left alone and why ({@link VanillaKitLayout#verdictWhy}). It
-     * writes only when the class's verdict changes ({@link VanillaKitLayout#remember}), not every frame.
+     * {@code AbstractContainerScreenKitMixin}'s label wrap, and for the lectern from {@code BookViewScreenKitMixin}'s book wrap): restyled,
+     * or left alone and why ({@link VanillaKitLayout#verdictWhy}). It writes only when the class's verdict changes
+     * ({@link VanillaKitLayout#remember}), not every frame.
      */
     public static void noteVerdict(Screen screen) {
         boolean drawn = drawnBy(screen);
@@ -91,9 +102,22 @@ public final class VanillaKit {
         return List.copyOf(VERDICTS);
     }
 
+    /** Marks the screen as drawn by the kit this frame: for a kit drawing that is not {@link #draw}'s panel and wells (the lectern's book). */
+    static void markDrawn(Screen screen) {
+        drawnBy = screen;
+    }
+
     /** Whether the kit drew this screen's background this frame, so its other background blits draw nothing. */
     public static boolean drawnBy(Screen screen) {
         return screen != null && drawnBy == screen;
+    }
+
+    /**
+     * Whether the left mouse button is down now, read from GLFW: {@code MouseHandler.isLeftPressed} is only kept while no screen is open,
+     * so a screen's drag cannot be read there. For a list's thumb, cyan while it is dragged ({@link KitMarks#listThumb}).
+     */
+    public static boolean leftButtonDown() {
+        return GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
     }
 
     /** Whether the label funnel is on: a kitted screen is drawing its labels. */
@@ -106,7 +130,7 @@ public final class VanillaKit {
         lightLabels = on;
     }
 
-    /** Forgets the screen drawn: at the start of every container screen's render, and as a screen closes. */
+    /** Forgets the screen drawn: at the start of every container screen's render, as the lectern's book is drawn, and as a screen closes. */
     public static void clear() {
         drawnBy = null;
         askedBy = null;

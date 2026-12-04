@@ -207,6 +207,276 @@ public final class VanillaKitLayout {
         };
     }
 
+    /** The beacon's background texture ({@code BeaconScreen} names its own; any other id keeps its art, {@link #ownTexture}). */
+    public static final Set<String> BEACON_TEXTURES = Set.of("minecraft:textures/gui/container/beacon.png");
+    /** The beacon's confirm button's icon sprite: only this gives way to the kit's tick. */
+    public static final String BEACON_CONFIRM = "minecraft:container/beacon/confirm";
+    /** The beacon's cancel button's icon sprite: only this gives way to the kit's cross. */
+    public static final String BEACON_CANCEL = "minecraft:container/beacon/cancel";
+
+    /**
+     * The kit 3 control look for a beacon button's face, by the sprite vanilla picked for it ({@code BeaconScreenButton.renderWidget}: it
+     * picks disabled, then selected, then highlighted, then the plain button, as {@link ThinLook#of} does): the inactive, chosen, lit and
+     * resting looks. Null for any other sprite id, which then keeps its art.
+     */
+    public static ThinLook beaconLook(String sprite) {
+        return switch (sprite) {
+            case "minecraft:container/beacon/button_disabled" -> ThinLook.INACTIVE;
+            case "minecraft:container/beacon/button_selected" -> ThinLook.CHOSEN;
+            case "minecraft:container/beacon/button_highlighted" -> ThinLook.LIT;
+            case "minecraft:container/beacon/button" -> ThinLook.REST;
+            default -> null;
+        };
+    }
+
+    /** The anvil's background texture, which {@code AnvilScreen} passes to {@code ItemCombinerScreen}. */
+    public static final String ANVIL_TEXTURE = "minecraft:textures/gui/container/anvil.png";
+    /** The smithing table's background texture, which {@code SmithingScreen} passes to {@code ItemCombinerScreen}. */
+    public static final String SMITHING_TEXTURE = "minecraft:textures/gui/container/smithing.png";
+    /**
+     * The textures an {@code ItemCombinerScreen} is restyled for: the anvil's and the smithing table's; a mod's screen that passes any other
+     * keeps its art (the owner's q2, {@link #ownTexture}).
+     */
+    public static final Set<String> COMBINER_TEXTURES = Set.of(ANVIL_TEXTURE, SMITHING_TEXTURE);
+    /** The anvil's error sprite and the smithing table's: only these give way to the kit's refused mark. */
+    public static final Set<String> COMBINER_ERRORS = Set.of("minecraft:container/anvil/error", "minecraft:container/smithing/error");
+    /** The anvil's rename field sprite while an item is in its first slot (the name can be typed). */
+    public static final String ANVIL_FIELD = "minecraft:container/anvil/text_field";
+    /** The same while the first slot is empty (nothing to rename). */
+    public static final String ANVIL_FIELD_OFF = "minecraft:container/anvil/text_field_disabled";
+    /**
+     * The rename field's face while nothing can be typed: sunk into the ground as {@link ThinLook#INACTIVE}, in a {@link Kit#DIM} edge, so
+     * the empty field still shows where the name goes.
+     */
+    public static final ThinLook FIELD_OFF = new ThinLook(Kit.HUD_GROUND, Kit.DIM, Kit.DIM);
+
+    /**
+     * The kit 3 look for the anvil's rename field, by the sprite vanilla picked for it: {@link ThinLook#TYPING} while a name can be typed
+     * (the field holds the keyboard's focus whenever it can be typed in: {@code AnvilScreen} never lets it go), {@link #FIELD_OFF} while
+     * not. Null for any other sprite id, which then keeps its art.
+     */
+    public static ThinLook fieldLook(String sprite) {
+        return switch (sprite) {
+            case ANVIL_FIELD -> ThinLook.TYPING;
+            case ANVIL_FIELD_OFF -> FIELD_OFF;
+            default -> null;
+        };
+    }
+
+    /** The grindstone's background texture ({@code GrindstoneScreen} names its own; any other id keeps its art, {@link #ownTexture}). */
+    public static final Set<String> GRINDSTONE_TEXTURES = Set.of("minecraft:textures/gui/container/grindstone.png");
+    /** The cartography table's background texture ({@code CartographyTableScreen} names its own; any other keeps its art). */
+    public static final Set<String> CARTOGRAPHY_TEXTURES = Set.of("minecraft:textures/gui/container/cartography_table.png");
+    /** The grindstone's error sprite and the cartography table's: only these give way to the kit's refused mark. */
+    public static final Set<String> GRINDSTONE_ERRORS = Set.of("minecraft:container/grindstone/error");
+    public static final Set<String> CARTOGRAPHY_ERRORS = Set.of("minecraft:container/cartography_table/error");
+    /** The cartography table's preview sprites: the map's card (alone or with a pane), the copies' card and the scaled map's. */
+    public static final String MAP_SPRITE = "minecraft:container/cartography_table/map";
+    public static final String COPY_SPRITE = "minecraft:container/cartography_table/duplicated_map";
+    public static final String SCALED_SPRITE = "minecraft:container/cartography_table/scaled_map";
+    /** The padlock vanilla draws on the map's card while a glass pane would lock it. */
+    public static final String LOCKED_SPRITE = "minecraft:container/cartography_table/locked";
+
+    /**
+     * Whether a sprite of the cartography table's preview gives way to a kit card ({@code KitMarks.mapCard}): its three card sprites, by
+     * vanilla's own ids; any other id keeps its art.
+     */
+    public static boolean mapCardSprite(String sprite) {
+        return MAP_SPRITE.equals(sprite) || COPY_SPRITE.equals(sprite) || SCALED_SPRITE.equals(sprite);
+    }
+
+    /** The stonecutter's background texture and the loom's ({@code StonecutterScreen}, {@code LoomScreen}; any other keeps its art). */
+    public static final Set<String> STONECUTTER_TEXTURES = Set.of("minecraft:textures/gui/container/stonecutter.png");
+    public static final Set<String> LOOM_TEXTURES = Set.of("minecraft:textures/gui/container/loom.png");
+    /** The two screens' scroll thumbs: live while the list can scroll (the stonecutter) or shows (the loom), and the disabled one. */
+    public static final String STONECUTTER_SCROLLER = "minecraft:container/stonecutter/scroller";
+    public static final String STONECUTTER_SCROLLER_OFF = "minecraft:container/stonecutter/scroller_disabled";
+    public static final String LOOM_SCROLLER = "minecraft:container/loom/scroller";
+    public static final String LOOM_SCROLLER_OFF = "minecraft:container/loom/scroller_disabled";
+    /** The stonecutter's recipe cells: chosen, under the mouse, and plain. */
+    public static final String RECIPE_SELECTED = "minecraft:container/stonecutter/recipe_selected";
+    public static final String RECIPE_HIGHLIGHTED = "minecraft:container/stonecutter/recipe_highlighted";
+    public static final String RECIPE = "minecraft:container/stonecutter/recipe";
+    /** The loom's pattern cells: chosen, under the mouse, and plain. */
+    public static final String PATTERN_SELECTED = "minecraft:container/loom/pattern_selected";
+    public static final String PATTERN_HIGHLIGHTED = "minecraft:container/loom/pattern_highlighted";
+    public static final String PATTERN = "minecraft:container/loom/pattern";
+    /** The loom's three opaque ghost sprites over its empty input slots, and its error over the result (a banner with six layers). */
+    public static final String LOOM_BANNER_GHOST = "minecraft:container/loom/banner_slot";
+    public static final String LOOM_DYE_GHOST = "minecraft:container/loom/dye_slot";
+    public static final String LOOM_PATTERN_GHOST = "minecraft:container/loom/pattern_slot";
+    public static final String LOOM_ERROR = "minecraft:container/loom/error";
+
+    /** A list cell's look ({@code KitMarks.listCell}): the plain cell, the one under the mouse, the chosen one. Ints, not an enum. */
+    public static final int CELL_PLAIN = 0;
+    public static final int CELL_HIGHLIGHTED = 1;
+    public static final int CELL_SELECTED = 2;
+
+    /**
+     * The look of a stonecutter recipe cell or a loom pattern cell by vanilla's sprite id ({@link #CELL_PLAIN}, {@link #CELL_HIGHLIGHTED},
+     * {@link #CELL_SELECTED}), or -1 for an id that is not one of vanilla's cell sprites, which then keeps its art.
+     */
+    public static int cellLook(String sprite) {
+        return switch (sprite) {
+            case RECIPE, PATTERN -> CELL_PLAIN;
+            case RECIPE_HIGHLIGHTED, PATTERN_HIGHLIGHTED -> CELL_HIGHLIGHTED;
+            case RECIPE_SELECTED, PATTERN_SELECTED -> CELL_SELECTED;
+            default -> -1;
+        };
+    }
+
+    /**
+     * Whether a sprite is one of the stonecutter's, the loom's, the trade screen's or the creative inventory's live scroll thumbs (1), a disabled one (0), or neither
+     * (-1, which keeps its art).
+     */
+    public static int thumbLive(String sprite) {
+        return switch (sprite) {
+            case STONECUTTER_SCROLLER, LOOM_SCROLLER, MERCHANT_SCROLLER, CREATIVE_SCROLLER -> 1;
+            case STONECUTTER_SCROLLER_OFF, LOOM_SCROLLER_OFF, MERCHANT_SCROLLER_OFF, CREATIVE_SCROLLER_OFF -> 0;
+            default -> -1;
+        };
+    }
+
+    /** The villager trade screen's background texture ({@code MerchantScreen}; any other keeps its art). */
+    public static final Set<String> MERCHANT_TEXTURES = Set.of("minecraft:textures/gui/container/villager.png");
+    /** The trade screen's sprites: the cross over the arrow when the chosen trade is sold out, and the level bar's three parts. */
+    public static final String MERCHANT_OUT_OF_STOCK = "minecraft:container/villager/out_of_stock";
+    public static final String MERCHANT_XP_BACKGROUND = "minecraft:container/villager/experience_bar_background";
+    public static final String MERCHANT_XP_CURRENT = "minecraft:container/villager/experience_bar_current";
+    public static final String MERCHANT_XP_RESULT = "minecraft:container/villager/experience_bar_result";
+    /** The trade list's scroll thumb: live while there are more trades than its seven rows, and the disabled one. */
+    public static final String MERCHANT_SCROLLER = "minecraft:container/villager/scroller";
+    public static final String MERCHANT_SCROLLER_OFF = "minecraft:container/villager/scroller_disabled";
+    /** Each trade row's small arrow, sold out or not, and the stroke through a discounted price. */
+    public static final String MERCHANT_TRADE_ARROW = "minecraft:container/villager/trade_arrow";
+    public static final String MERCHANT_TRADE_ARROW_OUT = "minecraft:container/villager/trade_arrow_out_of_stock";
+    public static final String MERCHANT_DISCOUNT = "minecraft:container/villager/discount_strikethrough";
+    /** Every sprite id the trade screen's kit mixin reads; any other keeps its art. */
+    public static final Set<String> MERCHANT_SPRITES = Set.of(MERCHANT_OUT_OF_STOCK, MERCHANT_XP_BACKGROUND, MERCHANT_XP_CURRENT,
+            MERCHANT_XP_RESULT, MERCHANT_SCROLLER, MERCHANT_SCROLLER_OFF, MERCHANT_TRADE_ARROW, MERCHANT_TRADE_ARROW_OUT, MERCHANT_DISCOUNT);
+    /**
+     * The part of the level bar a trade in the wells would add: {@link Kit#OK} at half its brightness, so it reads as the same green, still
+     * to come (row n1203i-da-vkit-merchant).
+     */
+    public static final int XP_TO_COME = 0xFF2D6835;
+
+    /**
+     * The colour the trade screen's kit draws a vanilla sprite's place in, or 0 for an id it does not restyle this way (which then keeps its
+     * art; the scroll thumb is {@link #thumbLive}'s): the level bar's track {@link Kit#OUTLINE}, its filled part {@link Kit#OK} and the part a
+     * trade would add {@link #XP_TO_COME}; a trade row's arrow {@link Kit#DIM}; and {@link Kit#CRITICAL} for the three marks of a trade that
+     * cannot be had, or not at its old price: a sold-out row's arrow, the cross over the big arrow and the stroke through a discounted
+     * price. Marks only: no text is drawn in {@link Kit#CRITICAL}, which would not read on the panel.
+     */
+    public static int merchantColour(String sprite) {
+        return switch (sprite) {
+            case MERCHANT_XP_BACKGROUND -> Kit.OUTLINE;
+            case MERCHANT_XP_CURRENT -> Kit.OK;
+            case MERCHANT_XP_RESULT -> XP_TO_COME;
+            case MERCHANT_TRADE_ARROW -> Kit.DIM;
+            case MERCHANT_TRADE_ARROW_OUT, MERCHANT_OUT_OF_STOCK, MERCHANT_DISCOUNT -> Kit.CRITICAL;
+            default -> 0;
+        };
+    }
+
+    /** The lectern book's page arrows ({@code PageButton}'s four sprites): forward and back, each at rest and under the mouse. */
+    public static final String PAGE_FORWARD = "minecraft:widget/page_forward";
+    public static final String PAGE_FORWARD_LIT = "minecraft:widget/page_forward_highlighted";
+    public static final String PAGE_BACKWARD = "minecraft:widget/page_backward";
+    public static final String PAGE_BACKWARD_LIT = "minecraft:widget/page_backward_highlighted";
+
+    /** A page arrow as the kit draws it: which way it points, and whether it is lit (under the mouse or the keyboard's focus). */
+    public record PageArrow(boolean forward, boolean lit) {}
+
+    /** The page arrow one of vanilla's four page sprites shows, or null for any other id (which keeps its art). */
+    public static PageArrow pageArrow(String sprite) {
+        return switch (sprite) {
+            case PAGE_FORWARD -> new PageArrow(true, false);
+            case PAGE_FORWARD_LIT -> new PageArrow(true, true);
+            case PAGE_BACKWARD -> new PageArrow(false, false);
+            case PAGE_BACKWARD_LIT -> new PageArrow(false, true);
+            default -> null;
+        };
+    }
+
+    /**
+     * The colour the lectern's book draws its page indicator and its page's lines in on the kit's panel: vanilla's black (0, which the font
+     * draws opaque) becomes {@link Kit#TEXT}; any other colour a mod passed is kept. A word the book's own text colours keeps its colour,
+     * since it never passes through here (row n1203i-da-vkit-lectern).
+     */
+    public static int bookText(int colour) {
+        return (colour & 0xFFFFFF) == 0 ? Kit.TEXT : colour;
+    }
+
+    /**
+     * The creative inventory's three backgrounds ({@code CreativeModeTab.getBackgroundTexture}: the item tabs', the search tab's and the
+     * survival inventory tab's). A tab whose background is any other (a mod's, as Create's) keeps its art, its tab strip too.
+     */
+    public static final Set<String> CREATIVE_TEXTURES = Set.of("minecraft:textures/gui/container/creative_inventory/tab_items.png",
+            "minecraft:textures/gui/container/creative_inventory/tab_item_search.png",
+            "minecraft:textures/gui/container/creative_inventory/tab_inventory.png");
+    /** The creative inventory's scroll thumbs ({@code CreativeModeTab.getScrollerSprite} unless a tab names its own): live and disabled. */
+    public static final String CREATIVE_SCROLLER = "minecraft:container/creative_inventory/scroller";
+    public static final String CREATIVE_SCROLLER_OFF = "minecraft:container/creative_inventory/scroller_disabled";
+    /** The start of vanilla's creative tab sprites' ids: {@code tab_top_selected_1} to {@code tab_bottom_unselected_7}. */
+    private static final String CREATIVE_TAB = "minecraft:container/creative_inventory/tab_";
+    /** A creative tab's look ({@link #creativeTabLook}): bit set when it stands on the panel's top edge, else its bottom edge. */
+    public static final int TAB_TOP = 1;
+    /** A creative tab's look: bit set for the open tab ({@code selectedTab}), which joins the panel. */
+    public static final int TAB_SELECTED = 2;
+
+    /**
+     * The look of a creative tab by vanilla's sprite id ({@code CreativeModeInventoryScreen.renderTabButton}): {@link #TAB_TOP} and
+     * {@link #TAB_SELECTED} bits read from the id ({@code tab_top_selected_3}, {@code tab_bottom_unselected_1}, ...), or -1 for an id that
+     * is not one of vanilla's 28 tab sprites, which keeps its art.
+     */
+    public static int creativeTabLook(String sprite) {
+        if (!sprite.startsWith(CREATIVE_TAB)) {
+            return -1;
+        }
+        String[] parts = sprite.substring(CREATIVE_TAB.length()).split("_");
+        if (parts.length != 3 || !parts[2].matches("[1-7]")) {
+            return -1;
+        }
+        int side = switch (parts[0]) {
+            case "top" -> TAB_TOP;
+            case "bottom" -> 0;
+            default -> -1;
+        };
+        if (side < 0) {
+            return -1;
+        }
+        return switch (parts[1]) {
+            case "selected" -> side | TAB_SELECTED;
+            case "unselected" -> side;
+            default -> -1;
+        };
+    }
+
+    /** The horse, donkey, mule and llama screen's background texture ({@code HorseInventoryScreen}; any other keeps its art). */
+    public static final Set<String> HORSE_TEXTURES = Set.of("minecraft:textures/gui/container/horse.png");
+    /** The chest's slot grid vanilla draws over its texture when the animal carries one: the kit's wells stand there instead. */
+    public static final String HORSE_CHEST_SLOTS = "minecraft:container/horse/chest_slots";
+    /** The saddle's, the horse armour's and the llama's carpet's slot sprites, each a slot frame with its hint on it. */
+    public static final String HORSE_SADDLE = "minecraft:container/horse/saddle_slot";
+    public static final String HORSE_ARMOR = "minecraft:container/horse/armor_slot";
+    public static final String HORSE_LLAMA_ARMOR = "minecraft:container/horse/llama_armor_slot";
+    /** The three slot sprites the kit draws as hints; any other id keeps its art. */
+    public static final Set<String> HORSE_HINTS = Set.of(HORSE_SADDLE, HORSE_ARMOR, HORSE_LLAMA_ARMOR);
+
+    /**
+     * Whether the slot whose 18 x 18 well stands at x, y in the image is shown and holds nothing, so a hint may be drawn on its well (the
+     * horse screen's saddle, armour and carpet glyphs, row n1203i-da-vkit-horse). False where no shown slot stands, so a hint never lies on
+     * bare panel.
+     */
+    public static boolean emptyWellAt(List<SlotSpot> slots, int x, int y) {
+        for (SlotSpot slot : slots) {
+            if (slot.active() && slot.x() - 1 == x && slot.y() - 1 == y) {
+                return !slot.hasItem();
+            }
+        }
+        return false;
+    }
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.
@@ -222,8 +492,8 @@ public final class VanillaKitLayout {
     public record Verdict(String screenClass, boolean restyled, String why) {}
 
     /**
-     * Whether a kit wrap may draw a screen ({@code VanillaKit.claim}): a container screen, while the client config's
-     * {@code hud.kitVanillaScreens} is on. Read every frame, so a screen open at the change follows it at once.
+     * Whether a kit wrap may draw a screen ({@code VanillaKit.claim}): a container screen or the lectern's ({@code VanillaKit.covers}),
+     * while the client config's {@code hud.kitVanillaScreens} is on. Read every frame, so a screen open at the change follows it at once.
      */
     public static boolean claims(boolean containerScreen, boolean switchOn) {
         return containerScreen && switchOn;

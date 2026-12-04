@@ -2,6 +2,528 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-03: 519 answers
+
+- `n1203s-i-joint-break-hook` A test hook that breaks a clamp's joint while it still names its target: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-row-counts` debug grid counts rows by source: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-clamp-share-switch` A "shares its grid" switch on the Mag Clamp: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-docked-heading` A "Docked: &lt;name&gt;" heading per docked ship in the Control tab: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-ui-md-split-control` Split ui.md's Control Panel bullet: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-test-ship-bounds-wait` A GameTest helper that waits for a new ship's bounds: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-two-holder-hysteresis` Stop the grid flickering between two holders: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-holder-index` One map from each rock to the ship holding it: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-reach-tests` Reach tests for each new way onto a grid: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-watch` debug grid watch [ticks]: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-one-answer` One grid lookup returning the ship and how it was found: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-busiest-blocks` debug grid names the five most-listed blocks: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-grid-addon-carriers` Hide the other addons' plain power parts too: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-far-refuse` A test switch that refuses the next far open: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-control-return` A read-only line saying whether a Control return is waiting: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-return-helper` One shared "return to" helper for screens: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-jump-ask-limit` The jump list ask goes through the same limit: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-control-rows-keyboard` Keyboard and narrator support for Control rows: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-replicator-i-key` The I key opens the Inventory from the Replicator screen: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-body-tabbar-kit3` The body inventory's tab bar in kit 3 too: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-energy-hold-zero` A debug switch that holds the body's energy at 0: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-quick-samepixels` quick.sh samepixels A B CROP: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-quick-gui-tab` quick.sh gui names the open terminal tab: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-quick-bind` quick.sh bind &lt;key id&gt; &lt;key&gt;: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-quick-live-scale` quick.sh clicks at the game's live GUI scale: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-card-wait-one-place` One placement function for the card, the line and the docking readout: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-hud-keepout-card-line` World marks and labels keep off the hint card and the action bar line: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-vrphoto-actionbar` /vrphoto actionbar &lt;text&gt; &lt;seconds&gt; holds a line up: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-hud-actionbar-state` A test-client HUD state that keeps an action bar line up at every size: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-guard-strings-elsewhere` The guard's new string-stripping serves its forge and kill checks too: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-guard-check-tool` A helper that shows what the guard does with a command, without running it: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-guard-py-files` The guard reads a .py the command runs for a PROGRESS.md write: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-pending-warn-own-share` ship.sh warns about pending only for a large share while it is over: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-pending-one-line` A pending bullet stays one line, its reasoning on the page row: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-pending-share-in-status` stretch-status.sh shows what the waiting notes add to pending: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-ki-files-on-main` List notes on main whose known issue has no file: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-verify-skip-gradle-python` verify.sh skips the Gradle build for a Python-only tool change: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-ship-skip-verified` ship.sh skips its verify when the merged head is already verified: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-new-tool-checklist` One check for a new tool's three listings: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-old-wording-from-reviewer` The reviewer fills in a note's Old wording line: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-old-wording-skills` Look for old wording in the skills and area CLAUDE.md files too: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-old-wording-in-verify` verify.sh also looks for old wording: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-sable-box-note` Note Sable's empty world box in a new vessel's first tick: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-l157-refresh` Recheck known issue L157 since L123: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-wake-point` A read-only debug link wakepoint &lt;player&gt;: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-safe-wake-radius` One safe wake radius in each black hole kind's data: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-seat-in-pull-follow` A seat's start stops following a doomed ship: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-held-state-on-link` The seat writes on the link that its vessel is unheld in the reach: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-away-seat-ledger` Tell an away player their seat's vessel is gone: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-uplink-gone-line` A body's own Uplink gets its own lost line: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-wake-told-why` Say why a wake went elsewhere: **Build it (recommended)** Build it: being built next.
+- `n1203s-i-shift-chord-lookahead` Wait 2 ticks before Shift starts moving down: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-helm-shift-leave-gate` With Leave Seat unbound, Shift gets the pilot up only after a short hold: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-write-rate-limit` Limit each player's writes from afar per tick: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-control-write-event` A cancellable ControlWriteEvent for addons: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-shared-reach-core` One shared reach check for far opens and Control Panel writes: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-shift-state` Print the Shift state in /vrclient or the photo facts: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-keyclash-axis` A test that no default key uses Shift as its modifier: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-push-rate-readout` The push-rate gate gets a readout: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-crash-border-test` A crash test past a shrunk world border or in spawn protection: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-blocksof-name` Rename Ships.blocksOf to say it lists block entities: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-shipblocks` A way to list a ship's plain blocks of one kind: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-skill-destroyblock-note` A line in the gametest skill: destroyBlock returns false when salvage cancels the break: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-salvage-every-tagged` Salvage every tagged block entity, filled, in one GameTest: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-keeps-unread-scan` A source scan that every block that keeps stacks drops them: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-salvage-why-hint` The Salvage Tool says why a block came out whole: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-drops` A read-only debug drops &lt;pos&gt;: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-da-grid-clamped-ship-readout` debug grid's walk line names the ships the Mag Clamps hold: **Keep (recommended)** Kept as built.
+- `n1203s-da-grid-towed-rock-readout` debug grid's wording for a grid found through a held rock: **Keep (recommended)** Kept as built.
+- `n1203j-da-control-back-only-esc` Only Esc goes back to Control; E, the server shutting the menu, or a button that closes the screen goes back to the game: **Keep (recommended)** Kept as built.
+- `n1203j-da-control-back-k` K or Control's own key in a machine's screen opened from Control closes it and everything; while one of the screen's text boxes has focus, K types: **Keep (recommended)** Kept as built.
+- `n1203j-da-control-back-esc` Esc in a machine's screen opened from a Control row goes back to the Control tab (opened fresh, rows read again), as SE's terminal does: **Keep (recommended)** Kept as built.
+- `n1203j-da-farask-specnolist` A spectator's empty far list answer opens no list; for a spectator the key does nothing, as before this PR.: **Keep (recommended)** Kept as built.
+- `n1203j-da-farask-keyclaim` The Far Screens key's ask ends a closed Control tab's claim on the next answer, so one answer to both asks opens the list.: **Keep (recommended)** Kept as built.
+- `n1203j-da-farask-letgo` The limit lets a player go as soon as its window ends with nothing waiting, as well as at logout and at server stop.: **Keep (recommended)** Kept as built.
+- `n1203j-da-farask-sametick` An ask in the very tick an answer went out counts as answered by it and gets no late answer of its own.: **Keep (recommended)** Kept as built.
+- `n1203l-da-vkit-switch-comment` The "Kit look on vanilla screens" tooltip names no screen family: a dark panel, a well at every slot and light labels; off keeps vanilla's art; an open screen follows at once: **Keep (recommended)** Kept as built.
+- `n1203l-da-vkit-switch-reasons` <code>/vrclient vanillakit</code> gives one of four reasons: restyled; left alone, the kit look is off; left alone, it passes its own texture; left alone, its class draws its own background: **Keep (recommended)** Kept as built.
+- `n1203l-da-vkit-labels-gate` The light-label gate, which no unit test can see, is fault-checked in the client look by swapping in a stuck-on gate and shooting a Create screen: **Keep (recommended)** Kept as built.
+- `n1203l-da-vkit-crafting-twin` The crafting table's debug twin (<code>vanilla_crafting</code>) shows a stone pickaxe recipe on its grid with the pickaxe in its result: **Keep (recommended)** Kept as built.
+- `n1203s-da-status-cap-headroom-tree` The room line measures this worktree's files and notes, not origin/main's as the rest of the status does: **Keep (recommended)** Kept as built.
+- `n1203s-da-status-cap-headroom-low` A capped text is LOW when under 3% of its cap is left (90 of 3,000 is not LOW); a second line saying what to do comes only when LOW or OVER: **Keep (recommended)** Kept as built.
+- `n1203s-da-status-cap-headroom-areas` The room line shows only the tightest area CLAUDE.md by its folder, plus a count of the other areas LOW or OVER: **Keep (recommended)** Kept as built.
+- `n1203s-da-status-cap-headroom-where` The room left under each cap comes from a new <code>--room</code> flag of the fold tool, not a separate script: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-verify-clock-words` Verify's stop lines: the old line word for word when nothing waited; a wait stop names the tools that show the lock; a bad <code>SHIP_VERIFY_TIMEOUT</code> says what it should be: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-verify-clock-alarm` The verify limit stops a run by sending <code>timeout</code> its own alarm, so the exit status (124) and the kill of the whole group stay as before: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-verify-clock-marker` A verify's wait for a GameTest slot or lock is marked by a file gametest.sh leaves in a wait folder, not read from /proc or the lock table: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-pending-warn-where` ship.sh gives the near-cap warning after merging main in, before the fold, fastTest and verify: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-pending-warn-both-lists` ship.sh's near-cap warning covers "Ideas for the owner" too, not only "Decisions pending": **Keep (recommended)** Kept as built.
+- `n1203s-da-hint-over-actionbar-card-moves` While a long action bar line would meet the hint card, the card stands 2 px over the line's top row and goes back when the line fades: **Keep (recommended)** Kept as built.
+- `n1203s-da-grid-world-frame-deck-readout` <code>debug grid</code> says when a player rides a ship's deck in the world's frame, and names a loose rock Sable counts it on: **Keep (recommended)** Kept as built.
+- `n1203s-da-grid-hide-create-power-deck` The test adds its gearbox, belt and clutch through a new test-deck builder, not to the shared test deck: **Keep (recommended)** Kept as built.
+- `n1203s-da-grid-hide-create-power-list` Create's hidden power parts sit in one list the GameTest reads, so an id added later is checked against Create without changing the test: **Keep (recommended)** Kept as built.
+- `n1203s-da-fold-reads-page-answers-room` stretch-status's room line (<code>--room</code>) still reads only the archive's answers, not the page's: **Keep (recommended)** Kept as built.
+- `n1203s-da-fold-reads-page-answers-env` ship.sh passes the page's answers when <code>VR_PAGE_ANSWERS</code> names a folder; a wrong value only warns and the ship goes on: **Keep (recommended)** Kept as built.
+- `n1203s-da-fold-reads-page-answers-flag` The fold reads the Running page's answers through a flag, <code>--answers FOLDER</code>, not a bare folder argument: **Keep (recommended)** Kept as built.
+- `n1203j-da-control-tab-key-codex` The Codex's Replicator page lists the new key after K and the Codex tab's key, not on a page of its own: **Keep (recommended)** Kept as built.
+- `n1203j-da-control-tab-key-name` The Control tab gets its own key, named "Open Control Tab", unbound at first: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-keys` In the Control tab, I and E open the Inventory, the Replicator, Body and Codex keys open their tabs, and K or Esc close it: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-late` A machine list the Control tab asked for but that arrives after you closed it is dropped, not opened as the far screens list over the game: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-photo` A debug photo of the Control tab: <code>/vrphoto screen control</code>, plus <code>control empty</code> and <code>control reading</code>: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-nojei` No JEI ingredient list beside the Control tab, so the list comes and goes as you switch tabs: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-order` Control tab rows sort ready-to-open first, then the nearest, then those in another dimension or not loaded: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-header` The Control tab's header reads "REMOTE n/256" with a fill bar (amber from 205, red at 256), and just "REMOTE" while it reads your network: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-scroll` The Control tab's list scrolls with the wheel and a scroll bar, nine rows at once, instead of the far list's More button: **Keep (recommended)** Kept as built.
+- `n1203j-da-controltab-screen` The Control tab is its own plain screen at the Inventory's size (320 x 236), not a tab inside the Replicator's screen: **Keep (recommended)** Kept as built.
+- `n1203s-da-guard-progress-false-alarm-bound-name` Mods: the PROGRESS.md warning also covers a name bound to its path and then written, .write_bytes, Path(...).open('a'), and the x, + and mode= modes: **Keep (recommended)** Kept as built.
+- `n1203s-da-guard-progress-false-alarm-code` Mods: the guard (0.7.1) reads a Python write of PROGRESS.md only from the code an interpreter runs, with comments and quoted multi-line or quote-holding text taken out: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-old-wording-warn` Warn, never refuse, before the merge: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-old-wording-hint` What counts as rewording a rule, for the hint: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-old-wording-scope` Where old wording is looked for: **Keep (recommended)** Kept as built.
+- `n1203s-da-ship-old-wording-line` How ship.sh learns the old words: **Keep (recommended)** Kept as built.
+- `n1203s-da-verify-ki-file-check-every-run` The note check runs on every verify.sh with a changed note: **Keep (recommended)** Kept as built.
+- `n1203s-da-verify-ki-file-check-warn` verify.sh's note check warns and never fails: **Keep (recommended)** Kept as built.
+- `n1203s-da-wake-clear-of-holes-tests` How the wake tests are set up: **Keep (recommended)** Kept as built.
+- `n1203s-da-helm-shift-heave-test` The Helm's axes are a pure method with a unit test beside flight's: **Keep (recommended)** Kept as built.
+- `n1203s-da-helm-shift-heave-rule` The Helm's Shift-down follows flight's Shift rule, so Shift+K no longer moves a piloted ship down: **Keep (recommended)** Kept as built.
+- `n1203s-da-control-reach-review-fixes-tests` The grid test waits one census age to see a swapped block refused: **Keep (recommended)** Kept as built.
+- `n1203s-da-control-reach-review-fixes-thread` A reach check run off the server thread throws: **Keep (recommended)** Kept as built.
+- `n1203s-da-salvage-keeps-kept-testtag` The salvage tests make the two blocks salvageable through the GameTest pack's tag: **Keep (recommended)** Kept as built.
+- `n1203s-da-salvage-keeps-kept-desc` The Salvage Tool's description: "Takes salvageable blocks apart for half of their dust; what they held still drops.": **Keep (recommended)** Kept as built.
+- `n1203s-da-salvage-keeps-kept-turtle` A turtle's salvage drops what the block kept where it stood: **Keep (recommended)** Kept as built.
+- `n1203s-da-salvage-keeps-kept-atrest` What a salvaged block lets go of lies at rest where it stood: **Keep (recommended)** Kept as built.
+- `n1203s-da-prospector-shift-thrust` Flight ignores Shift as thrust-down while a Shift-modified key mapping is held: **Keep (recommended)** Kept as built.
+- `n1203s-da-crash-survival-pilot-hull` The crash test with a survival pilot lays the deck's front row in glass: **Keep (recommended)** Kept as built.
+- `n1203s-da-crash-survival-pilot-kiname` The push-rate known issue is named by slug (push-rate.md), not a new L number: **Keep (recommended)** Kept as built.
+- `t1203a-found-script-wrap` Wrap the found scripts' comments to a computer's screen: **Later (recommended)** Later: it waits in the ideas list.
+- `t1203a-caught-up-told` What a ship's computer is told about an orbit catch-up: **Keep: only a ship that moved is told (recommended)** Kept as built (b81adcf6b, the T14).
+- `n1203s-salvage-carried` A block whose own item carries what it keeps is not salvaged: **Keep: it breaks as any block, no dust (recommended)** Kept as built.
+- `n1203s-salvage-ownitem` What counts as "the block itself" when salvage takes a block apart: **Keep: what the loot gives with no block entity (recommended)** Kept as built.
+- `n1203s-salvage-seat-relay-onremove` An Uplink Seat or a Relay keeps its shields through any removal: **Build it (recommended)** Build it: being built next (saved data, reviewed, with a ship test).
+- `n1203s-creach-ship-on-row` A far-list row aboard a ship remembers which ship it was on: **Keep: the ship's id on the row (recommended)** Kept as built.
+- `n1203s-creach-addon-rows` Which grid rows let a Control Panel write through: **Keep: only block rows naming that block (recommended)** Kept as built.
+- `n1203s-wake-vessel-seat-lost` A seat aboard a vessel the edge took counts as lost, as a broken seat does: **Keep: the seat counts as lost (recommended)** Kept as built.
+- `n1203s-wake-cores` Does a wake pass over a Backup Core inside a black hole's reach?: **Keep: only inside the edge (recommended)** Kept as built.
+- `n1203s-wake-reach` When does a wake keep its start inside a black hole's reach (outside the edge)?: **Keep: only a standing seat on something held still (recommended)** Kept as built.
+- `n1203s-grid-clamped-ship-cap` Order and cap when a grid lists docked ships: **Keep: holder first, one shared cap (recommended)** Kept as built.
+- `n1203s-grid-clamped-ship-chain` How far is a chain of clamp holds followed?: **Keep: one step (recommended)** Kept as built.
+- `n1203s-grid-clamped-ship-stand` A player standing on a docked (clamped) ship: whose grid?: **Keep: its own ship's grid (recommended)** Kept as built.
+- `n1203s-grid-clamped-ship-direction` Which side of a Mag Clamp hold counts as the holder?: **Keep: a station is never the held side (recommended)** Kept as built.
+- `n1203s-grid-towed-rock-before-station` On a held rock beside a world station: which grid comes first?: **Keep: the holding ship first (recommended)** Kept as built.
+- `n1203s-grid-towed-rock-two-holders` Two ships hold the same rock at once: whose grid does a player on it get?: **Keep: the nearest holder (recommended)** Kept as built.
+- `n1203s-grid-world-frame-deck-order` A deck rider in the world's frame near a world station: which is its grid, the deck's ship or the station?: **Keep: the deck first (recommended)** Kept as built.
+- `n1203s-grid-world-frame-deck-gap` Does a deck rider in the world's frame keep its ship as its grid through a jump, a step down or a lagging tick?: **Keep: the flicker for now (recommended)** Kept as built.
+- `n1203s-grid-hide-create-power-left` Should the gantry shaft and the chain conveyor stay listed on the grid?: **Keep: both listed (recommended)** Kept as built.
+- `n1203s-grid-hide-create-power-extra` Should the grid also hide the metal girder encased shaft, the powered shaft and the four encased cogwheels?: **Keep: hide them too (recommended)** Kept as built.
+- `n1203s-ship-verify-clock-wait-cap` How long may a ship's verify wait for a GameTest slot or lock before it is stopped?: **Keep: waits held to the same limit, with the backstop (recommended)** Kept as built.
+- `n1203s-creative-inventory-tab` In creative, what should the terminal's Inventory tab open?: **Open vanilla's creative inventory, as the keys do (recommended)** Being built next.
+- `n1203s-agent-tiers-rule-census` Save the audit's census and quality scripts before the trial ends: **Yes: save them in ~/Projects/reclaimer-audit/token-audit-1203/ before 2026-12-05 (recommended)** Being built: the census scripts saved before 12-05.
+- `n1203s-i-plan-out-of-order` Flag a PR that landed before one it depends on: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-plan-next` plan_progress.py --next: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-status-plan-line` stretch-status.sh prints the plan line: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-plan-titles` The two plans get short titles: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-sizes-json` --sizes --json for scripts: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-rows-that-free-most` Which open rows, once answered, free the most pending text: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-escape-event` A cancellable escape event, apart from the death: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-kubejs-death-priority` Check KubeJS's death event priority before promising it the veto: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-addon-advice-tests` A tagged-listener GameTest for every "listen at priority X" advice: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-death-priority-test` A test that pins our death listeners' priorities: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-da-plan-progress-list` plan_progress.py --list layout: **Keep (recommended)** Kept as built.
+- `n1203s-da-plan-progress-ref` plan_progress.py: which main it reads: **Keep (recommended)** Kept as built.
+- `n1203s-da-plan-progress-name` plan_progress.py: how a plan is named: **Keep (recommended)** Kept as built.
+- `n1203s-da-fold-refuses-over-cap-strict` A cap that can't be read: **Keep (recommended)** Kept as built.
+- `n1203s-da-fold-refuses-over-cap-lists` What the fold refuses over: **Keep (recommended)** Kept as built.
+- `n1203s-da-fold-refuses-over-cap-sizes` Name of the fold's size check: **Keep (recommended)** Kept as built.
+- `n1203s-da-escape-veto-high-test-tag` Test listener for an addon calling off a death: **Keep (recommended)** Kept as built.
+- `n1203s-l123-mark-component` The starter-shell mark is saved as its own data component: **Keep: its own data component (recommended)** Kept as built (dc8d4aa4e).
+- `n1203s-l123-reach-not-beside` A shell lost inside a black hole's reach starts its new shell away from the wreck: **Keep: clear of the reach, away from the wreck (recommended)** Kept as built (dc8d4aa4e).
+- `n1203s-l123-second-shell-spawn` A second new starter shell within a second starts at the spawn: **Keep: at the spawn after one second (recommended)** Kept as built (dc8d4aa4e).
+- `n1203s-l123-scrap-keeps-parts` A scrapped starter shell keeps its parts: **Keep: a scrap keeps the parts (recommended)** Kept as built (dc8d4aa4e).
+- `n1203s-escape-veto-high-links-priority` Should a shell's death listener move to HIGH with the escape's?: **Keep: both at HIGH (recommended)** Kept as built (ff533c758).
+- `n1203s-i-guard-test-files` The guard stops calling an edit of a test file a PROGRESS.md write: **Build it** Built (76cd8b178).
+- `n1203s-i-ship-pending-warn` ship.sh warns when a PR's note nears the pending cap: **Build it** Asked for in chat (2026-12-03): being built now; the hash follows when it lands.
+- `n1203s-i-ship-old-wording` ship.sh greps the design docs for an addon rule's old wording: **Build it** Built (ef6a478dd).
+- `n1203s-i-ki-file-check-in-verify` The known-issue-file check runs in verify, not only in ship: **Build it** Built (96fce9210).
+- `n1203s-i-grid-one-list` The grid keeps one list per look, not two: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-station-fill-cache` Cache a world station's fill: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-far-gate-split` debug far says why a removed ship's machine is refused: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-sable-test-seam` One test seam and helper for Sable's "on a ship" answer: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-test-x-ranges` Catch two GameTests built on the same spot: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-ci-overdue-warn` ship.sh warns once the full CI is overdue: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-ship-verify-timeout` ship.sh's verify limit counts only verify's own run: **Build it (recommended)** Built (4f4431b06).
+- `n1203s-i-debug-grid-rows` debug grid rows: every kept row with its place: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-reach` A read-only debug reach &lt;x y z&gt;: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-aboard` A read-only debug aboard &lt;player&gt;: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-alert-names-mod` The HUD alert names the missing mod: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-link-home-why` A read-only /void_reclaimer link home-why &lt;player&gt;: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-alert-short-form` Drop the HUD alert's short form: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-starter-tooltip` A tooltip on starter-shell parts: "vanishes if this shell is lost": **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-plan-progress` A plan progress counter: **Build it** Built: tools/plan_progress.py (9fb268d22); today it reads Control Panel 11/64, kit 3 6/22.
+- `n1203s-i-fold-refuses` The fold refuses when pending would burst its cap: **Build it** Built: progress_fold.py refuses a fold over a cap and gains --sizes (1c6c52ce2).
+- `n1203s-i-cap-headroom` A cap-headroom line in stretch-status.sh: **Build it** Built (de5437a04).
+- `n1203k-da-creach-spectator` A spectator's write says 'No signal reaches that block from here'; a lingering plot's says 'not loaded': **Keep (recommended)** Kept as built.
+- `n1203k-da-creach-words` Four refusal lines in the far screens' voice, with 'block' for 'machine': 'No signal reaches that block from here', 'That block is not there to reach: its vessel or its world is not loaded', 'That block is gone', 'That block is not on my grid or my list of far screens': **Keep (recommended)** Kept as built.
+- `n1203k-da-creach-plot-first` The lingering-plot gate comes before the chunk-loaded gate: **Keep (recommended)** Kept as built.
+- `n1203k-da-creach-same-first` The 'same block' gate comes before the 'listed' gate: **Keep (recommended)** Kept as built.
+- `n1203k-da-creach-gates` A refusal from a write from afar names the gate it stopped at (ControlReach.GATES, Reached.stoppedAt and gate()), as FarMenus.GATES does for a far open: **Keep (recommended)** Kept as built.
+- `n1203k-da-gridworld-readout` debug grid gives a world station's heart line (name, heart block and place, distance vs station.range), the blocks its fill reached vs the heart's limit, and ends its 'none' line with 'and no station stands in the world within 8.0 blocks': **Keep (recommended)** Kept as built.
+- `n1203k-da-debuggrid-lines` debug grid [player] prints five lines: the grid and how the player is on it (or none and why), one timed walk with block entities seen and hidden, rows kept and cut, what the player is listed after GridGatherEvent's listeners, and the kept rows counted by block (12 ids named): **Keep (recommended)** Kept as built.
+- `n1203m-da-l123-away-wording` The chat line when the new starter shell starts away from its wreck: **Keep (recommended)** Kept as built.
+- `n1203m-da-l123-wording` The chat and HUD words for a body lost while the main body can't be read, and the alert taking the ore line's row while it shows: **Keep (recommended)** Kept as built.
+- `n1203r-debug-relief` A read-only debug command, <code>debug relief [player]</code>, that says why relief does or does not move a body: **Keep (recommended)** Kept as built.
+- `n1203s-grid-cap-config` The grid's 256-row cap becomes a config value: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-grid-near-assembled-station` Standing near an assembled station counts as on its grid: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-grid-station-held-rocks` A world station's Tug or Mag Clamp lists the rock it holds: **Build it** Build it: being built now; the hash follows when it lands.
+- `n1203s-grid-clamped-ship` A ship held by a Mag Clamp is listed under the holding ship's grid: **Build it** Build it: being built now; the hash follows when it lands.
+- `n1203s-grid-towed-rock` Standing on a rock your ship tows keeps your ship's grid: **Build it** Build it: being built now; the hash follows when it lands.
+- `n1203s-grid-world-frame-deck` A player walking a ship's deck in the world's frame gets that ship's grid: **Build it** Build it: being built now; the hash follows when it lands.
+- `n1203s-grid-hide-create-power` Hide Create's plain power parts from the grid: **Build it (recommended)** Build it: being built now; the hash follows when it lands.
+- `n1203r-helm-dismount-beside` Where should a pilot stand after getting up from a Helm?: **Base top, else beside the chair, else 1 block up (recommended)** Kept as built (a6434e9bc).
+- `n1203r-relief-wide-at-once` When relief's nearby search finds only pockets a stuck body cannot climb out of, what should it do?: **Search out to 8 blocks at once (recommended)** Kept as built (a6434e9bc).
+- `n1203r-relief-box-world-only` Should relief count only the world's own blocks when it checks whether a body's box is sunk in, and not a ship's blocks?: **World's blocks only; a ship's blocks count at the eyes only (recommended)** Kept as built (a6434e9bc).
+- `n1203s-escape-veto` How should an addon stop a docked body's escape?: **Move our listener to HIGH, with a test (recommended)** Built: Docks.onDeath and Links.onDeath at HIGH, so an addon at HIGHEST hears a death first; two GameTests, reviewed (ff533c758).
+- `n1203s-i-relief-photo-fact` A debug relief line in photo mode facts: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-set-down-helper` One shared "set a body down clear" helper: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-relief-log` A log of relief's moves in debug relief: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-lectern-colours` Vanilla kit 3 idea 11: Lift a written book's dark colours on the kitted lectern: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-inventory-stub` Vanilla kit 3 idea 10: A non-live inventory twin that needs no save copy: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-opt-out-api` Vanilla kit 3 idea 9: An opt-out for mod screens left alone (a new extension point): **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-twin-sweep` Vanilla kit 3 idea 8: One quick.sh sweep photographs every vanilla twin: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-twins-jei` Vanilla kit 3 idea 7: The debug twins feed the JEI recipe screenshot tooling: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-empty-glyphs` Vanilla kit 3 idea 6: Kit glyphs for the empty armour, shield and lapis icons: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-mark-table-api` Vanilla kit 3 idea 5: Addons register their own screen's mark table (a new extension point): **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-guitex` Vanilla kit 3 idea 4: A read-only /vrclient guitex: vanilla art an open screen still draws: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-loom-refused` Vanilla kit 3 idea 3: A refused mark in the loom's result when a banner is full: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-furnace-flames` Vanilla kit 3 idea 2: Three kit flames for the three furnaces: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-vk-effects-column` Vanilla kit 3 idea 1: An effect column in the body inventory: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-entities-memo` One ship walk per tick, shared: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-restsweep-note` Note which dependency versions RestSweep was checked against: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-mixin-profile` Profile the every-tick mixins once: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-energy-resend` Drop the full-charge energy resend: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-mixin-require` Debug-only mixins do not stop the game: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-thruster-identity` ThrusterFlight maps keyed by identity: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-hold-enter-helper` One helper for entering a hold: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-energy` NeighbourEnergy state in a debug readout: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-held-rebuilds` KeptBoxes rebuild count in debug held: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-events` debug events <event class>: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-debug-unreadable-area` debug unreadable area <radius>: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-api-advice-test` API advice to use a vanilla event needs a test listener: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-keepsunread-scan` A test that every KeepsUnread block drops its readable kept stacks: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-joined-keys` TranslationKeysTest covers joined keys: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203s-i-client-config-test` A test that client screens do not read COMMON config: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203c-idea-hud-under-panels` Keep the HUD's clusters from showing through a see-through AI screen: at the default screen opacity (80%) the bottom-left cluster's dust rows show faintly behind the Body tab's and the assembly view's tree summary: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203b-idea-free-look-create-alt` Check Free Look (Left Alt) against Create's Left Alt in flight: Codex Controls now marks it amber, as Create's tool menu, toolbelt and alt modifier share the key: **Later (recommended)** Later: it waits in the ideas list.
+- `n1203i-da-extractor-backdrop` The Matter Extractor gets the light tint (Kit.backdrop) its code meant to draw: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-creative` Creative inventory: the selected tab is ThinLook CHOSEN and joins the panel edge; the bin is a CRITICAL cross; a mod tab with its own background stays vanilla: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-lectern` Lectern: kit panel over the book, page text Kit.TEXT, Done and Take Book as kit thin buttons, kit page arrows; a book read from the hand stays vanilla: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-recipe-book-hide` While JEI is loaded the recipe book button is gone from vanilla's inventory, crafting table and furnaces, whatever the kit switch says; the book's saved open state is left as it was: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-effects-look` The effect column is looked at with /effect give in a copy of the save, not with made-up effects on the client player: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-inventory` Vanilla inventory: a model pane and a static arrow; the effect column's boxes are solid kit boxes, names Kit.TEXT and durations DIM: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-horse` Horse, donkey and llama: the chest pane only when the animal carries a chest; saddle, armour and carpet hints are DIM glyphs over empty wells: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-merchant` Villager trades: the chosen trade shows ThinLook CHOSEN; out of stock is a CRITICAL cross; the XP bar is OUTLINE, OK and a dim OK: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-list-thumb` Stonecutter and loom: the scroll thumb always shows (DIM when the list fits); list cells sit edge to edge: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-cartography` Grindstone and cartography table: solid preview cards (the dashed CYAN_DIM outline for a scaled map), the grindstone housing a thin outline: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-anvil` Anvil and smithing table: a code-drawn kit hammer at vanilla's hammer rect; "Too Expensive!" keeps vanilla's 0xFF6060: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-beacon-labels` Beacon: its already light labels keep their colour and shadow: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-enchanting` Enchanting table: level chips show 1 to 3 pips; the glyph text is DIM (ACCENT when hovered) and an unaffordable cost DIM: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-brewing-hints` Brewing stand: empty potion and fuel wells show a DIM code-drawn bottle and blaze: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-one-flame` Furnace, blast furnace and smoker share one flame colour (CAUTION): **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-crafter-marks` Crafter: a disabled slot is bare panel with a DIM cross; the redstone mark is a signal pip (solid OK powered, DIM outline unpowered): **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-crafting-marks` Crafting table: a static DIM arrow and a 26x26 result well with a thin ANDESITE edge: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-switch-wording` The switch's config name "Kit look on vanilla screens" and /vrclient vanillakit listing the open screen and the last 16 screens seen: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-labels` Vanilla screens' titles and "Inventory" labels are Kit.TEXT, no shadow, as vanilla draws them: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-highlight` Vanilla's white slot highlight and the empty-slot icons (armour, shield, lapis) stay: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-gradient` Vanilla screens keep vanilla's dark gradient behind them (no Kit.backdrop): **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-margin` Vanilla screens: the kit panel is exactly vanilla's image rect (margin 0): **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-require` The kit mixins keep defaultRequire 1: a hook that does not apply fails at launch, as every mixin of ours does: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-live-twins` vanilla_inventory and vanilla_creative are live screens, looked at in a copy of the save: **Keep (recommended)** Kept as built.
+- `n1203i-da-vkit-twins` Vanilla twins: /vrphoto screen opens every vanilla container screen with made-up contents (vanilla_chest, vanilla_furnace and so on): **Keep (recommended)** Kept as built.
+- `n1203n-da-ui-md-split-labels` ui.md's long lines split into labelled sub-bullets, word for word: **Keep (recommended)** Kept as built.
+- `n1203l-da-vkit-base-timed` FrameCostCoveredTest: a kit mixin draws Kit's pieces only through VanillaKit.draw, or itself under FrameCost.VANILLA_KIT: **Keep (recommended)** Kept as built.
+- `n1203l-da-vkit-base-offscreen` Vanilla screens: a slot gets no kit well when its well lies wholly outside the screen's image (covers the creative wrappers at -2000 and any slot a screen parks off its panel): **Keep (recommended)** Kept as built.
+- `n1203k-da-gridship-testgrids` Added a TestGrids GameTest helper that builds the Control Panel's test deck in one call (powered Gravity Generator, chest, Relay, Jukebox, wired plates, conduit, Hull Lamp).: **Keep (recommended)** Kept as built.
+- `n1203k-da-gridship-order` A grid's rows are ordered by block id, then by place (bottom up, north to south, west to east), before the 256 cap.: **Keep (recommended)** Kept as built.
+- `n1203k-da-gridgather-testtags` Test aid: two GameTest-only listener tags (vr_test_grid_edit drops the chest rows and adds one row; vr_test_grid_flood adds 300 rows with a null first) stand in for an addon's GridGatherEvent listener: **Keep (recommended)** Kept as built.
+- `n1203k-da-gridgather-recap` Listeners see every row the census lists, past 256 too; the 256 cap cuts once, after them; a null is dropped: **Keep (recommended)** Kept as built.
+- `n1203k-da-gridgather-name` GridInfo.name is an Optional<String>, empty for a ship with no name or a blank one: **Keep (recommended)** Kept as built.
+- `n1203k-da-gridgather-kinds` A row's kind and a grid's kind are ResourceLocation ids with constants on the records, not enums: **Keep (recommended)** Kept as built.
+- `n1203k-da-gridgather-answer` GridCensus.gather answers with the api records (Gathered(GridInfo, List<GridRow>, cut)), not GridRows.Row: **Keep (recommended)** Kept as built.
+- `n1203k-da-aboard-seams` Aboard.trackedBy and Jumps.trackedBy stay two test seams over the same Sable call (getTrackingOrVehicleSubLevel): **Keep (recommended)** Kept as built.
+- `n1203j-da-room-width` A terminal tab is its label's width plus 8 px, 2 px apart: **Keep (recommended)** Kept as built.
+- `n1203j-da-room-test` The width test measures with a table of vanilla's ASCII advance widths and a 1.4x case built as pseudo_locale.py builds it: **Keep (recommended)** Kept as built.
+- `n1203j-da-room-paused` 'PAUSED: low power' moves from the title row to the Replicator queue's header, red, in place of 'QUEUE' and its count: **Keep (recommended)** Kept as built.
+- `n1203j-da-room-overflow` On overflow: the space around the labels shrinks from 8 to 4 px, then the longest tabs are narrowed to one width and their labels shrunk or cut with '...', whole under the mouse: **Keep (recommended)** Kept as built.
+- `n1203j-da-room-hint` The Replicator's 'Select a recipe to read what it does.' wraps inside its pane: **Keep (recommended)** Kept as built.
+- `n1203h-da-locked-slot-bare` With kit 3's rimless slot (your pick B in chat, 12894930f), an empty locked slot in the body inventory shows no well, only the panel; a give-only slot keeps its well under a light veil and a dim frame: **Keep (recommended)** Kept as built.
+- `n1203f-da-portal-frames-down` Nine ship-portal GameTests take their deep space frames down at the end (your idea n1201d-portal-frames-left-lit, answered Later; built under the standing yes for test helpers while the Control Panel's plan was written); the Earth side's shared gate stays lit: **Keep (recommended)** Kept as built.
+- `n1203e-da-docking-tests-remove-players` Four docking GameTests take their players offline at the end (your idea n1201d-docking-tests-leave-players, answered Later; built under the standing yes for test helpers, while the Control Panel waits on its calls): **Keep (recommended)** Kept as built.
+- `n1203e-da-blockwear-random-tick` <code>debug blockwear</code> adds a third line: whether the block random ticks now, and if not why, as <code>debug randomtick</code> reads it (your idea n1201g-randomtick-in-wear, answered Later; built under the standing yes for read-only debug aids, while the Control Panel waits on its calls): **Keep (recommended)** Kept as built.
+- `n1203e-da-ideas-built-dates` <code>tools/ideas_built.py</code> dates an idea with no written date by its short id (n1121b-x is 2026-11-21; this year, or the last for a day still to come) (your idea n1116z-ideas-built-dates, answered Later; built under the standing yes for test helpers, while the Control Panel waits on its calls): **Keep (recommended)** Kept as built.
+- `n1203e-da-crash-report-commit` A crash report's system details name the build: "Void Reclaimer build: 0.1.0 (commit 0e214ce62)" (your idea n1201c-debug-commit, answered Later; built under the standing yes for read-only debug aids, while the Control Panel waits on its calls): **Keep (recommended)** Kept as built.
+- `n1203e-da-lookups-thread` <code>debug lookups</code> marks each caller with the thread that asked, "(main)" or "(other thread)" (your idea n1201d-lookups-thread, answered Later; built under the standing yes for read-only debug aids, while the Control Panel waits on its calls): **Keep (recommended)** Kept as built.
+- `n1203e-da-link-status-facing` <code>link status</code> gains a line for the facing kept on the vessel (your idea n1128o-link-status-facing, answered Later; built under the standing yes for read-only debug aids, since the redo's next step, the Control Panel, waits on its calls): the facing in the vessel's own frame, with its yaw and pitch there, and where it looks in the world as the vessel lies now: **Keep (recommended)** Kept as built.
+- `n1203c-da-body-tab-titles` UI redo step 5: the Body tab's details titles ("STATS", the chosen socket's name) as pane headers, dim capitals over a rule, in place of cyan labels; a socket name too long for the details cut with "..."; the assembly view on the thin panel, its tree, details and change box in panes: **Keep (recommended)** Kept as built.
+- `n1203c-da-inventory-panes` UI redo step 5: the body's inventory on the standard: the thin panel; a PACK pane round the slots whose header counts the open slots that hold something over the open slots (locked slots, give-only or empty, in neither); the body's pane; the dust rows under a "DUST RESERVES" header; the grid 13 px lower: **Keep (recommended)** Kept as built.
+- `n1203c-da-pending-cap` Tests: PROGRESS.md's "Decisions pending" may hold 45,000 characters (was 30,000), so the 12-03 fold could land: **Keep (recommended)** Kept as built.
+- `n1203c-da-fabricator-strip` UI redo step 4: the Fabricator's status in the standard's strip under the title row ("Pack full: the output waits" and "Done, but the output is full" amber, "Idle" a dim square, "Working" with the front job's progress as the bar); toggle and search in the title row; three panes (the view, QUEUE and OUTPUT with counting headers), the Inventory label gone; the panel 236 tall: **Keep (recommended)** Kept as built.
+- `n1203c-da-backup-core-standard-layout` UI redo step 4: the Backup Core's screen on the machine standard: the strip's bar is the sunlight's way to the next charge (full when the charges are), with "Charging in sunlight: 2 of 3", amber "No sunlight: 1 of 3" or "Full: 3 of 3"; the name and Rename in one pane, the charge pips and reason lines in the next: **Keep (recommended)** Kept as built.
+- `n1203c-da-mass-standard-layout` UI redo step 4: the Artificial Mass's screen on the machine standard, as the Gravity Generator's: the strip with its power bar and the generator's words, the mass's row and its gravity, power and use lines in one pane: **Keep (recommended)** Kept as built.
+- `n1203c-da-generator-standard-layout` UI redo step 4: the Gravity Generator's screen on the machine standard: the strip with its power bar (Running / Dark: needs FE in red / Off by redstone dim), the setting rows in one pane, the use line beside the field button: **Keep (recommended)** Kept as built.
+- `n1203c-da-core-standard-no-strip` UI redo step 4: the Station Core's screen on the machine standard: thin panel, the name with the whole title row, the chest in the Anchor's chest pane (page buttons by its header); no status strip: **Keep (recommended)** Kept as built.
+- `n1203c-da-chest-pane` UI redo step 4: a station chest's pane (Anchor now, Core next): header "CHEST" or "CHEST, PAGE 2/19" with filled/open slots on the page and a bar, page buttons at its right, the old slots line under the mouse: **Keep (recommended)** Kept as built.
+- `n1203c-da-anchor-strip-words` UI redo step 4: two Anchor state words shortened to fit the narrow strip whole: "No charge: drifting" (was "Reserve empty: drifting") and "Not its station" (was "Can't hold: not its station"); the goggles keep the long forms; switched off and not a station yet show a dim square, not red: **Keep (recommended)** Kept as built.
+- `n1203c-da-anchor-standard-layout` UI redo step 4: the Station Anchor's screen on the machine standard: name and Hold switch in the title row, the strip saying what it does with the reserve as its bar, a pane with the reserve and the upkeep (dim "10 FE/t when holding" while it does not hold), then the chest in its own pane: **Keep (recommended)** Kept as built.
+- `n1203c-da-monolith-standard-layout` UI redo step 4: the Data Monolith's screen on the machine standard: strip on top (Online / Dark: no power, power bar), trust, houses, the archive and shard slot and the Shield's row in one pane, the tributes as OUTPUT under a counting header: **Keep (recommended)** Kept as built.
+- `n1203c-da-slot-ghosts` UI redo step 4: an empty machine slot shows a veiled ghost of what it takes (the tag's items a second each), "What this slot takes" under the mouse: **Keep (recommended)** Kept as built.
+- `n1203c-da-probe-ready-in-strip` UI redo step 4: the Probe's "Ready: N s away" and why-not reasons move into the status strip; the strip's percent gives way to a long word: **Keep (recommended)** Kept as built.
+- `n1203c-da-probe-standard-layout` UI redo step 4: the Probe Launcher's screen on the machine standard: strip on top, INPUT at the left, Map/Aim/Fire beside it, the stats and X/Y/Z boxes under both, Blind in the title row: **Keep (recommended)** Kept as built.
+- `n1203c-da-journal-opens-on-entries` UI redo step 3: the wide Journal opens on Logs, or on the first kind with entries when Logs has none: **Keep (recommended)** Kept as built.
+- `n1203c-da-journal-kind-chips` UI redo step 3: the wide Journal's list shows one kind at a time under Logs / Hints / Systems chips with counts, its rows without "Hint:"/"Online:"; the narrow list stays one list: **Keep (recommended)** Kept as built.
+- `n1203c-da-journal-two-zones` UI redo step 3: the wide Journal is two zones of its own: the objectives down the left (each keeping its hint), the list over the open entry on the right: **Keep (recommended)** Kept as built.
+- `n1203b-da-controls-right-click-reset` UI redo step 3: right-click on a key row in Codex Controls puts it back to its default, the tooltip saying so: **Keep (recommended)** Kept as built.
+- `n1203b-da-controls-clash-mark` UI redo step 3: a clashing key is drawn amber and its tooltip names the other key; our own and vanilla's shipped defaults are not marked (a test vets them): **Keep (recommended)** Kept as built.
+- `n1203b-da-controls-where-tag` UI redo step 3: Codex Controls tags keys that act only at a Helm or only away from one (cyan Helm / Body), the tooltip saying so: **Keep (recommended)** Kept as built.
+- `n1203b-da-terminal-key-names` UI redo step 2: the new keys' names: "Open Terminal (last tab)", "Open Body Tab", "Open Codex Tab" (Body and Codex unbound): **Keep (recommended)** Kept as built.
+- `n1203b-da-terminal-closes-any-tab` UI redo step 2: K closes the terminal from any tab, not only the one it opened on: **Keep (recommended)** Kept as built.
+- `n1203b-da-terminal-last-tab-session` UI redo step 2: K's "last tab" is kept for this game only, not saved: after a restart K opens the Inventory first: **Keep (recommended)** Kept as built.
+- `n1203b-da-toggle-icons-id` UI redo step 12: the icon row has its own hidden-layer id, toggle_icons, besides bottom_left: **Keep (recommended)** Kept as built.
+- `n1203b-da-toggle-words-kept` UI redo step 12: the dampener's words stay beside its icon for now: **Keep (recommended)** Kept as built.
+- `n1203b-da-toggle-row` UI redo step 12: the body's toggles (thrusters, dampener, orbit camera, black hole marks) as a row of small icons on top of the bottom-left cluster, lit cyan when on, dim when off; none while seated: **Keep (recommended)** Kept as built.
+- `n1203a-da-meter-kit-colours` UI redo step 11: the meter's amounts and names take the kit's text and dim colours, in the inventory too: **Keep (recommended)** Kept as built.
+- `n1203a-da-dust-meter-id-kept` UI redo step 11: <code>dust_meter</code> in the hidden layers still hides the meter, though it is no layer of its own any more: **Keep (recommended)** Kept as built.
+- `n1203a-da-cluster-under-objective` UI redo step 11: where the body's cluster would reach the pinned objective, its top pieces wait, the dust meter first: **Keep (recommended)** Kept as built.
+- `n1203a-da-meter-in-cluster-top` UI redo step 11: the dust meter is the top of the body's cluster, over the tool and the flight lines, its bars narrowing to the room (as little as 12 px on the smallest GUI): **Keep (recommended)** Kept as built.
+- `n1202k-da-cluster-over-attitude` UI redo step 10: at a Helm the body's cluster stands over the attitude indicator, which sits where the cluster starts: **Keep (recommended)** Kept as built.
+- `n1202k-da-meter-stays-top-left` UI redo step 10: for the first look the body's cluster holds the flight readout and the tool; the dust meter stays top left and the toggle icons come later: **Keep (recommended)** Kept as built.
+- `n1202k-da-plate-widths` UI redo step 9: right of the hotbar the plate is the slot's whole width; at the top centre it is the widest line's, centred: **Keep (recommended)** Kept as built.
+- `n1202k-da-narrow-pane-count` UI redo: a pane too narrow for its name and count shows the name and the bar alone: **Keep (recommended)** Kept as built.
+- `n1202k-da-status-words` UI redo: the status strip says "Running", "Output full" or "Stopped" with ✓, ▲ or ■, and its power as a bar and a share, amber under a fifth: **Keep (recommended)** Kept as built.
+- `n1202k-da-extractor-one-pr` UI redo steps 7 and 8: the Matter Extractor's menu and screen landed as one PR, with no "accepts" icons (it has no inputs): **Keep (recommended)** Kept as built.
+- `n1202k-da-dust-switch` UI redo step 6: the Dust only switch sits right of Replicate, says "Dust" in the two columns, is dim for a design with one price, and is off each time the screen opens: **Keep (recommended)** Kept as built.
+- `n1202k-da-production-sizes` UI redo step 6: the three zones from 580 GUI px, in a 420 x 236 panel (list 150 with seven rows, middle 130, right 116); below that the two columns as before: **Keep (recommended)** Kept as built.
+- `n1202k-da-widgets-where-used` UI redo step 5: the shared widgets come with the screens that first use them (the pane header on the Replicator, the status strip with the Matter Extractor), and the queue keeps its rows: **Keep (recommended)** Kept as built.
+- `n1202k-da-thin-control-states` UI redo step 4: kit 3's control states: a raised face in an andesite edge; the mouse lights the edge cyan; chosen is a deep cyan face in a cyan edge; can't be pressed is sunk with dim text; a text box's edge lights cyan while typing: **Keep (recommended)** Kept as built.
+- `n1202k-da-thin-pane-look` UI redo step 3: a pane on a kit 3 panel is the same dark ground again at the screen opacity, in a 1 px andesite edge: **Keep (recommended)** Kept as built.
+- `n1202k-da-opacity-slider-step3` UI redo: the screen opacity slider came with step 3's see-through panel, not step 2: **Keep (recommended)** Kept as built.
+- `n1202k-da-backdrop-under-vrclient` UI redo step 2: the backdrop check is <code>/vrclient backdrop space|sky|sun|off</code>, not a <code>/vrphoto</code> option: **Keep (recommended)** Kept as built.
+- `n1202k-da-hud-palette-roles` UI redo step 1: which of Kit's colours each HUD colour took: readouts white, marks and lit bars cyan, the pilot's horizon line white, the health bar keeps its own red fill: **Keep (recommended)** Kept as built.
+- `n1203d-cp-tab-name` The tab's word in the strip: **Control (recommended)** Written into docs/design/ui.md's Control Panel bullet (6f0cd4981); the PR plan goes to you for a go before any code.
+- `n1203d-cp-grid-reach` What the grid takes in, and in which PRs: **One PR for each part, the ship or station first (recommended)** Written into docs/design/ui.md's Control Panel bullet (6f0cd4981); the PR plan goes to you for a go before any code.
+- `n1203d-cp-hud-mark` How "show on HUD" is kept and drawn: **Per player, at most 16, drawn by the marker layers (recommended)** Written into docs/design/ui.md's Control Panel bullet (6f0cd4981); the PR plan goes to you for a go before any code.
+- `n1203d-cp-names` Where a block's name (the Control Panel's rename) is saved: **On the block entity, kept on the item (recommended)** Written into docs/design/ui.md's Control Panel bullet (6f0cd4981); the PR plan goes to you for a go before any code.
+- `n1203d-cp-settings` How a row's few main settings (on/off, a mode, a limit) are declared: **A registered control-setting type in api (recommended)** Written into docs/design/ui.md's Control Panel bullet (6f0cd4981); the PR plan goes to you for a go before any code.
+- `n1203d-cp-row-state` Where a Control Panel row's name and state come from: **The Holo readout kinds (recommended)** Written into docs/design/ui.md's Control Panel bullet (6f0cd4981); the PR plan goes to you for a go before any code.
+- `n1203d-cp-first-pr` What the Control Panel's first PR is: **A fifth tab with the far screens list's rows first (recommended)** Written into docs/design/ui.md's Control Panel bullet (6f0cd4981); the PR plan goes to you for a go before any code.
+- `n1202i-da-tickcost-be-ours-only` Block entity rows are for our own types only, as the idea said; entity rows for every type: **Keep (recommended)** Kept as built.
+- `n1202i-da-tickcost-entity-with-passengers` An entity type's row times the whole tickNonPassenger: **Keep (recommended)** Kept as built.
+- `n1202i-da-tickcost-type-blocks` The rows by type stand in two blocks after the handlers and their "Not run" line, each with a heading that gives its count of types and its own sum and says a handler run inside one is in both; the header's handler count and sum leave them out: **Keep (recommended)** Kept as built.
+- `n1202i-da-perf-sweep-shot-in-run` The shot is copied into the run's folder as well as build/client-shots/perf-<scene>.png: **Keep (recommended)** Kept as built.
+- `n1202i-da-perf-sweep-keeps-runs` Every run's folder stays in build/perf-sweep/ until ./gradlew clean, with last and prev as links: **Keep (recommended)** Kept as built.
+- `n1202i-da-perf-sweep-first-person` The sweep takes the arena in third person by pressing F5 once and twice more after, so it assumes first person when it starts: **Keep (recommended)** Kept as built.
+- `n1202i-da-light-rerun-fasttest-only` Light.sh lets --rerun through only with fastTest as the one task: **Keep (recommended)** Kept as built.
+- `n1202i-da-light-unit-fasttest` A unit fault in the light lane runs on fastTest, and --lane calls heavy any unit filter that may match a class on fastTest's exclude list (read from build.gradle), so light.sh refuses it up front: **Keep (recommended)** Kept as built.
+- `n1202i-da-light-tool-list` Light.sh's tool-test list holds all 31 tool tests of today, and a new one is refused until added: **Keep (recommended)** Kept as built.
+- `n1202i-da-ki-stale-gone-label` A name in no src/ or tools/ file is labelled "not in src/ or tools/: **Keep (recommended)** Kept as built.
+- `n1202i-da-ki-stale-follow` A folder of over 100 files, a method or test name in over 3 files, a one-part folder, build/ or run/ paths and folded docs/progress/ notes are not followed, and a word found in a datagen provider and elsewhere follows only the elsewhere: **Keep (recommended)** Kept as built.
+- `n1202i-da-ki-stale-naming` A commit "names" an issue when a line it changed in the issue's files holds one of its member, method or test names (a bare class name does not count); those are marked *, shown first and rank the list: **Keep (recommended)** Kept as built.
+- `n1202i-da-ki-stale-date` An issue's date is the newest date in its text, not only its ending's, and commits count from the end of that day: **Keep (recommended)** Kept as built.
+- `n1202i-da-held-readout-wording` The two lines read "brought in ..." and "placed by the server: **Keep (recommended)** Kept as built.
+- `n1202i-da-held-start-fields` The placed line needs when a hold began and what its word said, which nothing kept, so Hold keeps five private fields set at a hold's start and resume and where a parked twin's brought-in speed is taken (Hold.started, Hold.broughtAs; not saved, not sent, read only by the readout through package-private getters); the brief's "existing fields only" could not give a start whose server move was later overwritten by a pull-back: **Keep (recommended)** Kept as built.
+- `n1202i-da-task-row-waits` A task index row "How long heavy jobs waited and ran, idle minutes in a stretch, when a queued job starts" for tools/heavy.sh --log, rather than synonym lines, since the row brought the wait and idle questions to the top and the synonyms did not: **Keep (recommended)** Kept as built.
+- `n1202i-da-index-range` The lookup's test allows 25 to 60 task index rows (it was 25 to 40), since the range checks that the table was read, not how big it may grow, and this branch's row is the 41st: **Keep (recommended)** Kept as built.
+- `n1202i-da-guess-wording` --queue's guesses are a guess: **Keep (recommended)** Kept as built.
+- `n1202i-da-command-a-child` The command runs as a child of the shell that holds the lock, no longer in its place (exec), the only way to write its line with its status after it ends and still under the lock; a TERM sent to that shell alone now waits for the command to end, which no tool does (they stop a job by its command or its process group): **Keep (recommended)** Kept as built.
+- `n1202i-da-guess-median` A guess is the median of the last 15 runs of the same kind, failed runs counted and killed ones not, since a kind's times drift as the code grows, a fast failure is part of how long a kind really takes, and a killed run's length says nothing about it; a job of no past runs makes every start behind it "no sooner than": **Keep (recommended)** Kept as built.
+- `n1202i-da-joblog-epoch` The log's three times are seconds since 1970, so the waits and runs are plain subtraction in awk; --log prints them as dates and times: **Keep (recommended)** Kept as built.
+- `n1202i-da-joblog-beside-lock` The job log's default path comes from the lock's, /tmp/void-reclaimer-heavy-jobs.log for the machine's lock, so the five tool tests that run tools/heavy.sh on a lock of their own never write test jobs into the machine's log; VR_HEAVY_JOBLOG still overrides it: **Keep (recommended)** Kept as built.
+- `n1202i-da-probe-shape` The tick probes call a tickTimed method rather than wrapping the body in try/finally, as the screens' render probes already do: **Keep (recommended)** Kept as built.
+- `n1202i-da-background-name` The background row is named screen/ReplicatorScreen background (vanilla blur and backdrop, then every mod's BackgroundRendered listener, JEI's overlay), with screen/ReplicatorScreen vanilla blur and screen/ReplicatorScreen vanilla backdrop inside it, in the screens' screen/ form beside screen/ReplicatorScreen render rather than the brief's client/screen/: **Keep (recommended)** Kept as built.
+- `n1202i-da-container-ticks` The container screens' containerTick is timed too, not only the five screens' tick: **Keep (recommended)** Kept as built.
+- `n1202i-da-section-watch-syntax` debug section watch <ticks> and debug section watch <pos> [ticks] share the node after watch (a lone number is the ticks; three are a position), with stop as a word: **Keep (recommended)** Kept as built.
+- `n1202i-da-section-watch-shape` A watch is one at a time (arming another ends the first with its summary), 200 ticks unless told and at most 1,200, the log capped at 500 lines a watch, a ring of 64, the summary's top 3 with each one's first and last state and the block entity there at the end: **Keep (recommended)** Kept as built.
+- `n1202j-da-weather-heading` The four weather rows under their own "### Weather" heading, out of "Set up a body": **Keep (recommended)** Kept as built.
+- `n1202j-da-weak-stopwords` A question's stop word (use, get, show, on) counts 0.35 of a command word, in a row's command only, and a row need not match it; a command's own words are never dropped; quick is never a question's word: **Keep (recommended)** Kept as built.
+- `n1202j-da-verify-trigger` tools/verify.sh runs the lookup's test when docs/debug-commands.md changes, not only the tool: **Keep (recommended)** Kept as built.
+- `n1202j-da-backlog-shape` A backlog entry is a bullet or table row holding an id (n1202j-x, i084), its title the bold lead or the words after the ids, "being built" under that heading, the "Already built" and "Left out" sections skipped; at most 3 shown, each at 0.75 of the best score and with two thirds of the question's words: **Keep (recommended)** Kept as built.
+- `n1202j-da-names-format` --names packs each section's names into lines of about 150 characters (about 11 KB in all), and --section gives one a line: **Keep (recommended)** Kept as built.
+- `n1202j-da-other-mods` "Other mods' commands we use" as its own section before "How the tools work", with a third column "Where we use it", holding also sable teleport and /tick sprint, which tests and notes use beside the asked ones: **Keep (recommended)** Kept as built.
+- `n1202j-da-task-index` The 40 rows of "Find a tool by task", in a Task / Tools / Where table, a row's command matching a list row exactly or as its start: **Keep (recommended)** Kept as built.
+- `n1202j-da-words-file` Synonyms in tools/debug_lookup_words.txt, "word: **Keep (recommended)** Kept as built.
+- `n1202j-da-lookup-ranking` The ranking's weights (command and task words 4, section 1.5, text 1 shrinking with length, synonyms 0.6, a word inside a joined command word 0.5, a row matching more of the question higher) and "no good match" below 2.5: **Keep (recommended)** Kept as built.
+- `n1202i-da-helm-cap-kept` A held turn is read as the share of its turn the working thruster pushing most along the drift keeps (TurnHold.kept, 0 to 1, three places), not the raw cut factor (0.001 to 10,000, unitless, printed in e-notation at the top): **Keep (recommended)** Kept as built.
+- `n1202i-da-helm-cap-age` The cap line names its sample's age after the cap, this tick / last tick while the ship flies and stale, N ticks ago after, rather than a bare Last cap tick: **Keep (recommended)** Kept as built.
+- `n1202i-da-helm-cap-no-turn-words` Beyond the brief's three outcomes, the line says turn not held: **Keep (recommended)** Kept as built.
+- `n1202i-da-helm-cap-line-last` The cap line is the last line of debug helm, printed also when nothing has steered yet, since the cap runs on ticks with no steering sample (an idle ship with the RCS lock off): **Keep (recommended)** Kept as built.
+- `n1202i-da-helm-cap-keys-share` The keys' share is the length of the keys' force after the cap over its length as asked, so the easing up to the cap (underCap) counts too: **Keep (recommended)** Kept as built.
+- `n1202i-da-jfr-read` Jfr.sh --read FILE.jfr [TOP] [THREAD] summarizes a recording already made: **Keep (recommended)** Kept as built.
+- `n1202i-da-jfr-recursion-caller` A method's caller is the first frame below it with another class or method name, whatever the parameters: **Keep (recommended)** Kept as built.
+- `n1202i-da-jfr-mixin-ours` A mixin handler of ours ($void_reclaimer$ in its name) counts as one of our frames: **Keep (recommended)** Kept as built.
+- `n1202i-da-jfr-thread-arg` An optional THREAD argument ("Render thread", "Server thread"), not in the brief: **Keep (recommended)** Kept as built.
+- `n1202i-da-parked-baseline-branch` The Omen's parked baseline is from three runs on this branch (main at 37b3eff95 plus this PR's script and report), not on main after the merge: **Keep (recommended)** Kept as built.
+- `n1202i-da-parked-held-number` The parked case is reported as parked, and its compared number is the bench's own "held ticks : **Keep (recommended)** Kept as built.
+- `n1202j-da-guard-debug-lookup` Mods row: the guard (0.7.0) refuses reading docs/debug-commands.md whole and names the lookup: **Keep (recommended)** Kept as built.
+- `n1202h-da-held-line-no-items` A held loose item or XP orb is left out of the line, not given a figure of its own: **Keep (recommended)** Kept as built.
+- `n1202h-da-held-line-where` The line stands right under the held travel row, indented under it; with only players held it stands after the rows; with none held there is no line, so the report reads as before: **Keep (recommended)** Kept as built.
+- `n1202h-da-held-count-tick-end` The bodies are counted from the held lists once at each measured tick's end, players too, not at each held travel call, so a player held on a deck shows although its travel is not timed here, and the count is outside the whole tick's time: **Keep (recommended)** Kept as built.
+- `n1202h-da-held-line-format` The line gives means a tick, one decimal, as the rows' calls a tick do: **Keep (recommended)** Kept as built.
+- `n1202h-da-held-travel-frame-probe-inside` The frame probe is nested inside the tick probe round the one call, so neither tool's time holds the other's probe, and a check pins it to that call (a new call of Holds.travel in game code fails FrameCostCoveredTest until it is timed the same way): **Keep (recommended)** Kept as built.
+- `n1202h-da-held-travel-frame-name` The row is named space/hold/Holds.travel on the client, the tick cost's name with the frame cost's "on the client" ending its common handlers carry, and is a name of its own rather than TickCost.HELD_TRAVEL shared (as n1201g-da-framecost-common-guard kept the two tools' names apart): **Keep (recommended)** Kept as built.
+- `n1202h-da-flywheel-line-start-end` The backend is read at the run's start and its end, and a switch names both: **Keep (recommended)** Kept as built.
+- `n1202h-da-flywheel-line-wording` The Flywheel line's wording says whether the rotors are timed under the backend, not just the backend's id: **Keep (recommended)** Kept as built.
+- `n1202h-da-flywheel-line-file-only` The Flywheel backend line goes in the report file's head only, not in chat: **Keep (recommended)** Kept as built.
+- `n1202j-lookup-shot-margin` Give the screenshot task its own row in the lookup's task index: after the perf sweep's row, 'take a screenshot in the client' finds quick.sh shot only third, so the next tool row that names the client could push it out of the lookup's top three and fail its quality test (seen 2026-12-02, top34): **Later (recommended)** Left for later, as recommended.
+- `n1202i-tickcost-other-be-flag` debug tickcost <ticks> all: **Later (recommended)** Left for later, as recommended.
+- `n1202i-tickcost-entity-count` Give each entity type row its count: **Later (recommended)** Left for later, as recommended.
+- `n1202i-tickcost-per-block-spot` Name the worst single block entity of a type: **Later (recommended)** Left for later, as recommended.
+- `n1202i-lane-for-gametest-warm` Let --lane call a --warm GameTest fault light when the warm server is up: **Later (recommended)** Left for later, as recommended.
+- `n1202i-light-lane-in-verify` Have tools/verify.sh's tool-test step and tools/ship.sh's fault reruns use the light lane for their tool tests: **Later (recommended)** Left for later, as recommended.
+- `n1202i-fault-backup-per-root` Let tools/fault.py take its backup path from an environment variable: **Later (recommended)** Left for later, as recommended.
+- `n1202i-ki-checked-stamp` Known_issues.py --checked SLUG: **Later (recommended)** Left for later, as recommended.
+- `n1202i-ki-stale-other-mods` --stale reads other mods' names from their jars' class lists: **Later (recommended)** Left for later, as recommended.
+- `n1202i-ki-stale-sweep-order` A known-issue sweep starts from --stale's top rows: **Later (recommended)** Left for later, as recommended.
+- `n1202i-hud-unknown-state-suggest` "no state [X] in hud_setup.txt" names the nearest state and the list: **Later (recommended)** Left for later, as recommended.
+- `n1202i-hud-list-states` quick.sh hud with no words, or quick.sh hud --states, lists the states in hud_setup.txt with each one's first note line: **Later (recommended)** Left for later, as recommended.
+- `n1202i-held-placed-client` The client's half of the placed line: **Later (recommended)** Left for later, as recommended.
+- `n1202i-held-jam-bit` A jam bit on TurnedSweep.Swept, then "jammed (no face) for N ticks" in debug held: **Later (recommended)** Left for later, as recommended.
+- `n1202i-queue-guess-own-folder` tools/heavy.sh --queue --mine: **Later (recommended)** Left for later, as recommended.
+- `n1202i-log-abandoned-waits` Log a job killed while it still waits: **Later (recommended)** Left for later, as recommended.
+- `n1202i-status-waits-today` tools/stretch-status.sh prints today's waited minutes from heavy.sh --log --since TODAY: **Later (recommended)** Left for later, as recommended.
+- `n1202j-guard-piped-subshell-to-bash` A subshell piped to a shell ((echo git push origin main) | bash): **Later (recommended)** Left for later, as recommended.
+- `n1202j-guard-grep-tool-whole` The Grep tool's whole-file forms: **Later (recommended)** Left for later, as recommended.
+- `n1202j-guard-progress-whole` The same refusal for PROGRESS.md (2.6 MB): **Later (recommended)** Left for later, as recommended.
+- `n1202i-replicator-skip-blur` Weigh the Replicator's blur on the owner's machine by whole frames, then decide whether our screens blur at all: **Later (recommended)** Left for later, as recommended.
+- `n1202i-framecost-gpu-timer` A GPU timer for the blur: an OpenGL GL_TIME_ELAPSED query round renderBlurredBackground, read a frame later: **Later (recommended)** Left for later, as recommended.
+- `n1202i-framecost-every-background` Time every screen's background, blur and backdrop, not only the Replicator's: **Later (recommended)** Left for later, as recommended.
+- `n1202i-framecost-own-time` A "self" column in the framecost report: a row's time minus the rows timed inside it: **Later (recommended)** Left for later, as recommended.
+- `n1202i-index-section-watch` The task index row "Read a chunk's ticket and load state, or a chunk section" could name debug section watch: **Later (recommended)** Left for later, as recommended.
+- `n1202i-held-watch` debug held watch: **Later (recommended)** Left for later, as recommended.
+- `n1202i-section-watch-who` The watch names who set the block: **Later (recommended)** Left for later, as recommended.
+- `n1202j-long-rows-list` tools/long_lines.py over docs/debug-commands.md too: **Later (recommended)** Left for later, as recommended.
+- `n1202j-lookup-misses` The lookup keeps its misses: **Later (recommended)** Left for later, as recommended.
+- `n1202j-actionbar-facts` quick.sh shot's facts name the action bar's line: **Later (recommended)** Left for later, as recommended.
+- `n1202j-guard-whole-list` The guard notes a whole read of docs/debug-commands.md: **Later (recommended)** Left for later, as recommended.
+- `n1202i-helm-cap-one-path` One path for the cap and its line: **Later (recommended)** Left for later, as recommended.
+- `n1202i-helm-cap-throttles` The cap's throttles beside the line: **Later (recommended)** Left for later, as recommended.
+- `n1202i-jfr-compare` Jfr_top.py --compare A.txt B.txt: the same table for two recordings side by side, with the change in share: **Later (recommended)** Left for later, as recommended.
+- `n1202i-jfr-allocations` The same summary for allocations (jdk.ObjectAllocationSample), as jfr.sh --alloc: **Later (recommended)** Left for later, as recommended.
+- `n1202i-bench-history-per-case` tools/bench_report.py --history --case parked: **Later (recommended)** Left for later, as recommended.
+- `n1202i-parked-shuttles-not-resting` Look at why two parked Shuttles sometimes never rest: **Later (recommended)** Left for later, as recommended.
+- `n1202i-bench-ci-six-cases` Say "seven cases" in tools/ci-local.sh's bench step comment: **Later (recommended)** Left for later, as recommended.
+- `n1202h-tickcost-loose-count` A loose items and orbs count beside space/ZeroGravity: **Later (recommended)** Left for later, as recommended.
+- `n1202h-held-count-command` A debug held count line on its own: **Later (recommended)** Left for later, as recommended.
+- `n1202h-tickcost-big-travel-row` Time the parked big bodies' travel apart: **Later (recommended)** Left for later, as recommended.
+- `n1202f-verify-harness-restart` Run the restart batches when the GameTest harness changes: **Later (recommended)** Left for later, as recommended.
+- `n1202h-framecost-on-deck-scene` A perf scene with the player held on a spinning deck: **Later (recommended)** Left for later, as recommended.
+- `n1202h-framecost-held-travel-split` Split the held player's travel row into its sweep and its move: **Later (recommended)** Left for later, as recommended.
+- `n1202h-framecost-sodium-by-class` Tell the performance mods in the framecost header by a class of theirs, not by the mod list: **Later (recommended)** Left for later, as recommended.
+- `n1202g-look-phrase-from-note` A workflow that hands a look its phrase to find should copy it from the note's own text: **Later (recommended)** Left for later, as recommended.
+- `n1202g-bh-row-inputs` A /vrclient line that prints the black hole row's inputs: **Later (recommended)** Left for later, as recommended.
+- `n1202g-vrphoto-thrust` An optional thrust argument on /vrphoto blackhole, or a debug command that sets a body's thrust: **Later (recommended)** Left for later, as recommended.
+- `n1202g-photo-held-speed` The photo's "Client: flies ... moving X b/s in it" line should print a held body's speed in its frame: **Later (recommended)** Left for later, as recommended.
+- `n1202g-orbit-shell-take-race` Backing for n1201s-scene-orbit-shell-take (scene orbit shell take): **Later (recommended)** Left for later, as recommended.
+- `n1202g-held-why-not-park` A debug held line naming which box of a big body is in a block or outside the field: **Later (recommended)** Left for later, as recommended.
+- `n1202g-attractor-pause` debug attractor pause and resume, which keep the black hole's place: **Later (recommended)** Left for later, as recommended.
+- `n1202g-debug-orbit-why-slow` debug orbit (or debug speeds) should print each vessel's dust density and drag, and anything else slowing it (a catch-up, the remembered-speed restore): **Later (recommended)** Left for later, as recommended.
+- `n1202g-orbit-scene-no-drag` scene orbit should take its decks out of ship dust drag, or build where no cloud is, and say so in chat: **Later (recommended)** Left for later, as recommended.
+- `n1202g-scene-orbit-wake` The shape for n1201f-orbit-aboard-wake: scene orbit wake [30|60|120]: **Later (recommended)** Left for later, as recommended.
+- `n1202g-actionbar-log` Log action-bar lines to latest.log in the test client, or add a switch that holds the last one: **Later (recommended)** Left for later, as recommended.
+- `n1202g-sable-impulse-listed` List the Sable push in docs/debug-commands.md and the client-test skill: **Later (recommended)** Left for later, as recommended.
+- `n1202g-scene-portal-tug` A scene portal_tug (and maybe portal_kept, with a Docking Clamp keeping a rock): **Later (recommended)** Left for later, as recommended.
+- `n1202g-portal-refusal-stops` A vessel the Atmospheric Portal refuses (a tug or clamp holding, too big, docked) is not stopped: it drifts on through the lit pane with its crew and stays in deep space; the refusal is the line and the cooldown: **Keep: it drifts on, refused (recommended)** Kept as built.
+- `n1202k-plate-opacity-key` The HUD plates' slider is a new key, <code>hud.plateOpacityPercent</code> (50 by default), in place of <code>hud.backgroundOpacityPercent</code> (100): **Keep: a new key at 50% (recommended)** Kept as built.
+- `n1202k-screen-opacity-key` The screen opacity slider is the client config's <code>hud.screenOpacityPercent</code> (0 to 100, 80 by default), "Screen opacity": **Keep: hud.screenOpacityPercent, beside the HUD's slider (recommended)** Kept as built.
+- `n1202e-seat-lost-window` How old an Uplink Seat's loss must be before the wake tells it (a seat a ship carries is found again within 20 ticks): **40 ticks, two seat checks (recommended)** Kept as built: 40 ticks, two seat checks.
+- `n1202e-da-test-entries` Two small public entries for tests, Outboxes.lookNow(player) and BodyHost.goIfReplaced(): **Keep (recommended)** Kept as built.
+- `n1202e-da-drone-test-entry` HelperDrone.goIfReplaced() is public, as BodyHost.goIfReplaced() is: **Keep (recommended)** Kept as built.
+- `n1202e-da-drift-memory` The old copy's drift is remembered for the session, not only read in the rebuild: **Keep (recommended)** Kept as built.
+- `n1202e-da-seat-lost-line` The seat-lost wake line's words and place: in chat, in the AI's first person, at the wake: **Keep (recommended)** Kept as built.
+- `n1202d-da-hear-as-own` Holds.hearAsOwn, a public method for GameTests, runs a marks-only word through applySync's own-player code on a test player's server hold, so the client half is tested (it refuses a whole word, which would touch the client's waiting word): **Keep (recommended)** Kept as built.
+- `n1202a-da-bench-battery-case` The bench's battery case is a 40 x 50 sheet of full Hull Batteries over Hull Lamps, the same size and receiver as the plates' case: **Keep (recommended)** Kept as built.
+- `n1202c-da-hold-claude-md-room` The room came from dropping the "physics runs before entities tick" bullet, which the design doc's held-bodies notes hold, and folding "lift a standing body clear" into the let-go bullet: **Keep (recommended)** Kept as built.
+- `n1202b-da-bench-real-builds` The bench's "box builds" counts only boxes really built, so it reads 0 for bodies at rest: **Keep (recommended)** Kept as built.
+- `n1202b-da-twin-builds-boxes` A test's twin (Hold.neverRests) also builds its boxes every time, so the twin tests set kept boxes beside built ones as they already set rests beside sweeps: **Keep (recommended)** Kept as built.
+- `n1202b-da-accent-fallback` A part whose base pass writes any vertex piecemeal draws its accent through GeckoLib again rather than replay part of it: **Keep (recommended)** Kept as built.
+- `n1202a-da-bench-receiver-cases` The bench's two cases are Solar Panels over Charging Pads (16 x 16) and full Wired Hull Plates over Hull Lamps (40 x 50), one receiver under each block, with the per-look timing done through a NeighbourEnergy of the bench's own beside a straight getCapability: **Keep (recommended)** Kept as built.
+- `n1202e-outbox-saved-place` Keep the saved copy's place in a salvaged wreck's outbox: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202e-outbox-made-why` Say why an outbox is made: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202e-outbox-drift-readout` Show the remembered drift in /void_reclaimer link outboxes: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202e-seat-lost-at-hop` Tell a seat's loss at a hop too: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202c-debug-crossingroll` A /vr debug crossingroll readout on the client: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202d-settle-hold-debug` A debug switch that holds up a crossing's settle task for N ticks: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202d-debug-hold-lookfrom` debug hold could print a hold's waiting lookFrom: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-earth-empty-sections` Ruined Earth's air sections could get i026's rule too: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-early-chunks-disk` The disk side is not won by this change: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-region-stats-tool` A read-only tools/region_stats.py SAVE [dimension]: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202e-seat-readout-end` debug seat readout shows seatEnd and whether the seat block is still there: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202e-l178-drop-on-letgo` Drop a place's kept events when its vessel is let go: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202a-battery-bank-even` Skip a battery's even-out with a neighbour battery that is exactly as full: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202a-energy-cache-readout` A read-only /void_reclaimer debug energycache <pos>: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202a-framecost-ab-swap` An A/B mode for /vrclient framecost: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-deck-parts-kept` Keep a deck's parts between sweeps: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-client-jfr-tool` A JFR tool for the test client: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-perf-body-host-render` The body host's renderer is now the cost in perf_parked: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202c-scene-portal-flyer` scene portal flyer: the portal scene with you on thrusters, rolled, aboard: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202c-roll-dimension-change` Keep a flyer's roll through any change of dimension: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-framecost-ab-swap-script` The before/after swap as a script: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-dyson-lattice-once` Work the shell's lattice out once too: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-dyson-sky-own-line` A /vrclient framecost line for DysonSky alone: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-held-hosts-after-scene` The client still listed the perf_parked shells as held "in a ship it can't see" after moving to the arena 60,000 blocks away: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-framecost-photo-slow` Photo mode roughly doubled the whole frame in the arena here (11 to 19-21 ms, the sky 294 to 435 µs), with nothing else running: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202b-accent-share-buffer` Draw the accent in the same batch for every body, not one batch switch a part: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202a-bench-time-warmup` Warm TickCostBench.time longer, or drop its first round in every energy bench: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202a-panel-tick-round3` Find out why a layer of panels' tick grows by a quarter after about 110 timed runs: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202d-applysync-ship-frame` A ship-frame twin of these tests, on a real turned and moving test ship: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202d-pending-hold-stub-test` The same stub could test a marked word kept by PendingHold for a ship the client has not got yet: **Later (recommended)** Later: it waits in the ideas list.
+- `n1202e-drift-out-of-look` A main body's drifting wreck, salvaged in part after its saved copy drifted out of the look's chunks, gets a new way after a crash: **Keep it in L124 (recommended)** Kept as built.
+- `n1202e-lost-linked-still` A shell that died while linked, rebuilt after a crash, stays still when its copy from before the link is loaded, and drifts otherwise: **Keep it (recommended)** Kept as built.
+- `n1202e-undock-old-shell` An undocked wrecked frame rebuilt after a crash while its shell copy from before the dock is loaded stands still instead of drifting: **Keep it, recorded in L124 (recommended)** Kept as built.
+- `n1202d-reheld-look-take-tick` A re-held crew member's crossing look is taken at its hold's next tick, measured by the turn's start (or at its mouse's turn, if that comes first): **Keep: at the hold's next tick (recommended)** Kept as built.
+- `n1202c-roll-first-flag` The crossing payload marks its first turn; a client takes the exact turn only after taking that crossing's first (else the gate's turn alone, roll 0): **Keep: a first-turn flag on the wire (recommended)** Kept as built.
+- `n1202c-roll-vertical-keep` A flyer a crossing leaves looking straight down or up keeps its roll and turns its yaw instead: **Keep: the roll stays, the yaw turns (recommended)** Kept as built.
+- `n1202c-roll-numbers` Two numbers for a flyer's roll at a crossing: within 0.01° of level counts as level, and a told turn waits 100 client ticks for its teleport: **Keep both: 0.01° and 100 ticks (recommended)** Kept as built.
+- `n1202c-roll-told-before` A crossing's turn goes to the flyer's client as its own small payload just before each of the two teleports, and both turns are carried: **Keep: its own payload before each teleport, both turns (recommended)** Kept as built.
+- `n1202b-perf-proto-chunk-sections` Deep-space chunks saved before their biomes are written with all 254 empty sections: **Build it, with a reviewer (recommended)** Built (cf203a0cd): a write 0.77 to 0.015 ms; such a chunk 1,068 to 265 B; read by the reviewer twice.
+- `n1202b-perf-body-accent-replay` Each body part is drawn twice through GeckoLib, once for its accent glow: **Measure the split first, build if it holds (recommended)** The glow pass measured 29% of the parts drawing in perf_parked, over the 25% bar. Built (69bf79ae0): the parts drawing 2,771 to 2,447 µs a frame in perf_parked (12%), one body at the arena 606 to 459 µs.
+- `n1202b-perf-dyson-sky` The Dyson sky rebuilds its swarm on the CPU every frame: **Measure, then build if it saves 50 µs or more** DysonSky measured 419 µs a frame at the peak. Built (09d8a8ef3): 419 to 338 µs at the peak, about 81 µs saved.
+- `n1202e-ki-l124` Known issue L124: a shell's wreck rebuilt after a crash drifts: **Yes: copy the old copy's drift, with a restart test (recommended)** Built (b6c6f2bc2): a rebuilt wreck moves as its old copy did (still over a shell, a still wreck or a drone; a drifting copy's way kept); read by the reviewer three times; L124 narrowed to the rarer cases.
+- `n1202e-ki-l125` Known issue L125: an Uplink Seat lost while you are away keeps charging: **Yes: the wake line now (recommended)** Built (47d00a524): at the wake you are told the seat was lost and its charge stopped then; seen in the test client; the saved list of lost seats and the range question stay in L125.
+- `n1202e-ki-l178` Known issue L178: should a kept docked or undocked end go to every computer that starts listening within 10 s?: **No: keep it with the first one (recommended)** Kept; its file refreshed (506fe131b), with L209's.
+
 ## Moved 2026-12-03: 719 answers from before 12-02
 
 - `n1201f-framecost-sodium-line` /vrclient framecost's report says Sodium is not loaded when it is: **Later (recommended)** Later: it waits in the ideas list.

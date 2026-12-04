@@ -2,6 +2,8 @@
 
 Moved word for word from `docs/testing.md`, "CI", on 2026-11-30 (the owner's answer `n1201a-t-tool-gaps`): the record there keeps the last five runs, and `tools/ci_reset.py` moves the run that falls off its end to the front of this list, so the runs here stay newest first. Each bullet is one run as the record said it, after "the run before, on". The oldest bullet ends with the paragraph that followed the record in `HANDOFF.md` when it moved to `docs/testing.md` (2026-11-16); the rules it states have changed since: `CLAUDE.md`, workflow rule 8. The same runs, with their times and results, are in the run log since 2026-11-27 (`python3 tools/run_log.py read`).
 
+- 2023648cd, green in 1327 s (2026-12-03, on the Omen, batch order seed 580182250; the run owed after vkit-base (a99b4ccea), overdue at 15 of 10)
+- 47d0337c7, green in 1328 s (2026-12-03, on the Omen, batch order seed 694732610; run early, after the four debug aids and the two test clean-ups, before the Control Panel starts)
 - 065cc0ece, green in 1288 s (2026-12-03, on the Omen, batch order seed 98454454; the run due after ui-inventory-panes (065cc0ece); it covers the UI redo's machines, the Fabricator and the body's inventory)
 - 742324c68, green in 1339 s (2026-12-03, on the Omen, batch order seed 936951252; the run due after ui-cluster-meter (742324c68))
 - ea2c585d9, green in 1340 s (2026-12-02, on Omen, batch order seed 209162631; the run due after debug-section-watch (ea2c585d9, whose readout names LevelChunk); it covers the evening's twelve debug tools)

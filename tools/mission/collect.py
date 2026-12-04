@@ -1,0 +1,1094 @@
+#!/usr/bin/env python3
+"""Mission Control's collector (the owner's go, 2026-12-03): one snapshot of the mod's development, read from files already on disk.
+
+    python3 tools/mission/collect.py [--hours N] [--json]
+
+It costs no model tokens: it never asks a Claude session anything, and it never writes what it reads. Python standard library only.
+The snapshot is a dict printed as JSON (--json) or as a short text table:
+
+  agents    one card for each workflow agent and Agent-tool subagent whose transcript changed in the last N hours (default 24): run
+            and workflow name, label and its tier tag, the model of its last turn (the real one), phase, state (started, finished,
+            failed), worktree and branch the label or the prompt names, the last tool and its first 80 characters, last activity and
+            idle seconds, the context size (the last turn's input + cache read + cache creation), output tokens so far, and for a
+            finished agent the result's merged, mergeHash and first problem.
+  sessions  one line for each main-session transcript changed in the window: model, context size, last activity.
+  pipeline  the last 15 first-parent merges of origin/main, worktrees on a branch not yet on main, tools/ci_due.py's line, the last
+            full CI run, the progress of each PR plan found, the newest handoff files.
+  queue     the heavy lock's holder and the waiters, from tools/heavy.sh --queue.
+  timeline  events newest first, each with time, kind and one line (workflow and agent started or finished, a handoff written, a merge on
+            main, a full CI run, a heavy job's end with its exit, and the events another machine posted to the inbox, inbox.py); and
+            overnight_report(), the counts and lists of what happened since a time (the server's /api/overnight).
+
+Transcripts are large, so only files changed in the window are opened, and a big one only at its tail (its output-token count is
+then a lower bound: "output_partial"). The file reading is at the edges (collect_*), everything else is a pure function of lines.
+"""
+import argparse
+import concurrent.futures
+import datetime
+import glob
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True  # it writes nothing, not even a .pyc of plan_progress (a stale .pyc reruns old code)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+PROJECTS = os.path.expanduser("~/.claude/projects/-home-void-Projects-reclaimer")
+AUDIT = os.path.expanduser("~/Projects/reclaimer-audit")
+if os.path.join(ROOT, "tools") not in sys.path:
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+FULL_MAX = 1_500_000      # a transcript up to this size is read whole (exact output tokens)
+TAIL_BYTES = 262_144      # else only this much of its end
+HEAD_BYTES = 65_536       # the start of a transcript, where the prompt names the worktree
+ASSISTANT = re.compile(rb'"type"\s*:\s*"assistant"')
+TIER_LABEL = re.compile(r"^(?P<kind>[^\[:]*)\[(?P<tag>[^\]]*)\]:?(?P<slug>.*)$")
+FIRST_STAMP = re.compile(r'"timestamp"\s*:\s*"([^"]+)"')
+WORKTREE = re.compile(r"reclaimer-w\d+")
+CHECKOUT = re.compile(r"checkout -B ([A-Za-z0-9][A-Za-z0-9._/-]*)")
+BRANCH = re.compile(r"on branch[ `\\\"']*([A-Za-z0-9][A-Za-z0-9._/-]*)")
+SCRIPT = re.compile(r"^(?P<name>.*)-(?P<run>wf_[A-Za-z0-9-]+)\.js$")
+SCRIPT_NAME = re.compile(r"""\bname\s*:\s*['"]([^'"]+)['"]""")
+PLACEHOLDER = re.compile(r"^[A-Z][A-Z0-9_]*$")  # NAME, BRANCH: a quoted example in a prompt, never a real branch
+ENDING_TOOLS = ("StructuredOutput", "SubagentHandback")  # the tool an agent ends with: a workflow agent's answer, a subagent's handback
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+# ---- pure functions: lines and dicts in, dicts out ----------------------------------------------------------------------------
+
+def parse_time(text):
+    """Seconds since 1970 of an ISO time such as 2026-12-04T02:18:34.872Z, or None."""
+    if not isinstance(text, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def iso(seconds):
+    if seconds is None:
+        return None
+    return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def first_time(text):
+    """Seconds since 1970 of the first "timestamp" in the head of a transcript (when the agent started), or None."""
+    found = FIRST_STAMP.search(text) if isinstance(text, str) else None
+    return parse_time(found.group(1)) if found else None
+
+
+def parse_label(label):
+    """A workflow label "build[sonnet-high]:slug" as {kind, tier_tag, model_hint, effort, slug}; a label with no tag keeps its text."""
+    out = {"kind": None, "tier_tag": None, "model_hint": None, "effort": None, "slug": label}
+    if not isinstance(label, str):
+        return out
+    match = TIER_LABEL.match(label)
+    if not match:
+        out["kind"], _, rest = label.partition(":")
+        out["slug"] = rest if rest else label
+        return out
+    tag = match.group("tag").strip()
+    out["kind"] = match.group("kind").strip() or None
+    out["tier_tag"] = tag or None
+    out["slug"] = match.group("slug").strip()
+    words = tag.split("-")
+    if words and words[-1] in EFFORTS:
+        out["effort"] = words[-1]
+        words = words[:-1]
+    out["model_hint"] = "-".join(words) or None
+    return out
+
+
+def as_int(value):
+    """A token count as an int; anything odd (a string, a list) counts 0, so one strange line never stops the snapshot."""
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, (int, float)):
+        return int(value)
+    return 0
+
+
+def context_tokens(usage):
+    """The size of one turn's context: input + cache read + cache creation (None with no usage)."""
+    if not isinstance(usage, dict):
+        return None
+    return sum(as_int(usage.get(key)) for key in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+
+
+def tool_summary(block, limit=80):
+    """(name, first 80 characters of what it was given) for a tool_use block."""
+    arg = block.get("input")
+    if isinstance(arg, dict):
+        for key in ("command", "file_path", "path", "pattern", "query", "skill", "description", "prompt"):
+            if isinstance(arg.get(key), str):
+                arg = arg[key]
+                break
+        else:
+            arg = json.dumps(arg, ensure_ascii=False)
+    elif not isinstance(arg, str):
+        arg = "" if arg is None else str(arg)
+    return block.get("name"), " ".join(arg.split())[:limit]
+
+
+def summarize_transcript(records, partial=False):
+    """What one agent or session transcript says, from its parsed lines (any lines; only the assistant ones count):
+    model and context size of the last turn, the last tool, the last time, output tokens (a message split over several lines counts
+    once), the stop reason of the last turn. `partial` marks records that are only the file's tail."""
+    out = {"model": None, "context_tokens": None, "last_ts": None, "last_tool": None, "last_tool_arg": None,
+           "output_tokens": 0, "output_partial": partial, "stop_reason": None, "turns": 0, "cwd": None, "git_branch": None,
+           "structured": None}
+    by_message = {}
+    anon = 0
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        stamp = parse_time(record.get("timestamp"))
+        if stamp is not None and (out["last_ts"] is None or stamp > out["last_ts"]):
+            out["last_ts"] = stamp
+        if record.get("type") != "assistant":
+            continue
+        message = record.get("message")
+        if not isinstance(message, dict):
+            message = {}
+        out["turns"] += 1
+        usage = message.get("usage")
+        if isinstance(message.get("model"), str) and message["model"] and message["model"] != "<synthetic>":
+            out["model"] = message["model"]
+        if isinstance(usage, dict):
+            out["context_tokens"] = context_tokens(usage)
+            key = message.get("id")
+            if not isinstance(key, str):
+                anon += 1
+                key = "anon%d" % anon
+            by_message[key] = max(by_message.get(key, 0), as_int(usage.get("output_tokens")))
+        if isinstance(message.get("stop_reason"), str):
+            out["stop_reason"] = message["stop_reason"]
+        if isinstance(record.get("cwd"), str):
+            out["cwd"] = record["cwd"]
+        if isinstance(record.get("gitBranch"), str):
+            out["git_branch"] = record["gitBranch"]
+        content = message.get("content")
+        if isinstance(content, list):
+            for block in content:
+                if isinstance(block, dict) and block.get("type") == "tool_use":
+                    out["last_tool"], out["last_tool_arg"] = tool_summary(block)
+                    # The structured answer is an agent's last act: it ended with it, whatever the journal says.
+                    out["structured"] = block.get("input") if block.get("name") in ENDING_TOOLS else None
+    out["output_tokens"] = sum(by_message.values())
+    return out
+
+
+def parse_journal(lines):
+    """{agentId: {label, phase, state, result, problem}} from a workflow journal. A result line makes an agent finished, unless it
+    says error (or is not a dict) or the journal has a failed/error/aborted line for the agent: then failed."""
+    agents = {}
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(record, dict) or not isinstance(record.get("agentId"), str) or not record["agentId"]:
+            continue
+        card = agents.setdefault(record["agentId"], {"label": None, "phase": None, "state": "started", "result": None, "error": None})
+        kind = record.get("type")
+        if kind == "started":
+            card["label"] = record.get("label")
+            card["phase"] = record.get("phase")
+        elif kind == "result":
+            result = record.get("result")
+            card["result"] = result
+            if not isinstance(result, dict) or result.get("error"):
+                card["state"] = "failed"
+                card["error"] = str(result.get("error") if isinstance(result, dict) else result)[:200]
+            elif card["state"] != "failed":
+                card["state"] = "finished"
+        elif kind in ("failed", "error", "aborted", "cancelled"):
+            card["state"] = "failed"
+            card["error"] = str(record.get("error") or record.get("message") or kind)[:200]
+    return agents
+
+
+def result_summary(result):
+    """merged, mergeHash and the first problem of a finished agent's structured result (what it has of them)."""
+    if not isinstance(result, dict):
+        return None
+    problems = result.get("problems")
+    first = None
+    if isinstance(problems, list) and problems:
+        first = str(problems[0])[:200]
+    elif isinstance(problems, str) and problems:
+        first = problems[:200]
+    text = result.get("summary") or result.get("message") or result.get("verdict")
+    lines = [problems] if isinstance(problems, str) else problems if isinstance(problems, list) else []
+    return {"merged": result.get("merged"), "mergeHash": result.get("mergeHash"), "commit": result.get("commit"),
+            "first_problem": first, "problems": [str(line)[:300] for line in lines if line][:10], "summary": " ".join(text.split())[:160] if isinstance(text, str) else None,
+            "keys": sorted(result)[:12]}
+
+
+def named_branch(text):
+    """The first branch a text names (`checkout -B X` before `on branch X`), skipping placeholders such as NAME in quoted text."""
+    for pattern in (CHECKOUT, BRANCH):
+        for found in pattern.finditer(text):
+            name = found.group(1).rstrip(".-/")
+            if name and not PLACEHOLDER.match(name):
+                return name
+    return None
+
+
+def worktree_and_branch(*texts):
+    """The reclaimer-wN folder and the branch named by the label or the head of the prompt (None for what they do not name)."""
+    worktree = branch = None
+    for text in texts:
+        if not isinstance(text, str):
+            continue
+        worktree = worktree or (WORKTREE.search(text) or [None])[0]
+        branch = branch or named_branch(text)
+    return worktree, branch
+
+
+def fill_branches(cards, worktree_branches):
+    """A card whose prompt names no branch gets the branch now checked out in its worktree ({"reclaimer-w4": "x"}), marked as such
+    in branch_from ("prompt", "worktree" or None): it is today's branch there, which a finished agent may have left since."""
+    for card in cards:
+        if card.get("branch"):
+            card["branch_from"] = "prompt"
+        elif card.get("worktree") and worktree_branches.get(card["worktree"]):
+            card["branch"], card["branch_from"] = worktree_branches[card["worktree"]], "worktree"
+        else:
+            card["branch_from"] = None
+    return cards
+
+
+def unreadable_card(source, agent_id, path, error, now, mtime=None, run=None, session=None):
+    """The card of a transcript that could not be read: its path and the error, so one odd file never takes the snapshot down."""
+    return {"id": agent_id, "source": source, "run": run, "workflow": None, "session": session, "label": os.path.basename(path),
+            "kind": None, "slug": None, "tier_tag": None, "model_hint": None, "model": None, "effort": None, "phase": None,
+            "state": "unreadable", "started": None, "worktree": None, "branch": None, "last_tool": None, "last_tool_arg": None,
+            "last_activity": iso(mtime), "idle_s": None if mtime is None else max(0, int(now - mtime)), "context_tokens": None,
+            "output_tokens": 0, "output_partial": False, "turns": 0, "result": None, "path": path,
+            "error": ("%s: %s" % (type(error).__name__, error))[:200]}
+
+
+def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None):
+    """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt."""
+    label = (journal or {}).get("label") or (meta or {}).get("description") or agent_id
+    parts = parse_label(label)
+    worktree, branch = worktree_and_branch(label, head)
+    last = summary["last_ts"] if summary["last_ts"] is not None else mtime
+    result = (journal or {}).get("result")
+    if journal and journal["state"] != "started":
+        state = journal["state"]
+    elif isinstance(summary.get("structured"), dict):
+        # No result in the journal (a resumed run keeps its journal elsewhere), but the agent's last act was its structured answer.
+        state, result = "finished", summary["structured"]
+    elif journal:
+        state = journal["state"]
+    else:
+        # An Agent-tool subagent has no journal: it is finished once its last turn ended without a tool call.
+        state = "finished" if summary["stop_reason"] == "end_turn" else "started"
+    card = {
+        "id": agent_id, "source": source, "run": run, "workflow": workflow, "session": session,
+        "label": label, "kind": parts["kind"] or (meta or {}).get("agentType"), "slug": parts["slug"],
+        "tier_tag": parts["tier_tag"], "model_hint": parts["model_hint"], "model": summary["model"],
+        "effort": parts["effort"], "phase": (journal or {}).get("phase") or (meta or {}).get("workflowPhase"),
+        "state": state, "worktree": worktree, "branch": branch,
+        "last_tool": summary["last_tool"], "last_tool_arg": summary["last_tool_arg"],
+        "started": iso(first_time(head)), "last_activity": iso(last), "idle_s": None if last is None else max(0, int(now - last)),
+        "context_tokens": summary["context_tokens"], "output_tokens": summary["output_tokens"],
+        "output_partial": summary["output_partial"], "turns": summary["turns"],
+        "result": result_summary(result) if state == "finished" else None,
+        "error": (journal or {}).get("error"),
+    }
+    if state == "failed" and card["result"] is None:
+        card["result"] = result_summary(result)
+    return card
+
+
+def session_line(session_id, summary, now, mtime):
+    last = summary["last_ts"] if summary["last_ts"] is not None else mtime
+    return {"id": session_id, "model": summary["model"], "context_tokens": summary["context_tokens"],
+            "last_activity": iso(last), "idle_s": None if last is None else max(0, int(now - last)),
+            "cwd": summary["cwd"], "git_branch": summary["git_branch"], "last_tool": summary["last_tool"],
+            "last_tool_arg": summary["last_tool_arg"]}
+
+
+def parse_merges(text):
+    """[{sha, time, subject}] from `git log --format=%h<TAB>%cI<TAB>%s`."""
+    merges = []
+    for line in text.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) == 3:
+            merges.append({"sha": parts[0], "time": parts[1], "subject": parts[2]})
+    return merges
+
+
+def parse_worktrees(text):
+    """[{path, head, branch}] from `git worktree list --porcelain` (branch None when detached or bare)."""
+    entries = []
+    current = None
+    for line in text.splitlines():
+        if line.startswith("worktree "):
+            current = {"path": line[9:], "head": None, "branch": None}
+            entries.append(current)
+        elif current is not None and line.startswith("HEAD "):
+            current["head"] = line[5:13]
+        elif current is not None and line.startswith("branch "):
+            current["branch"] = line[7:].removeprefix("refs/heads/")
+    return entries
+
+
+def parse_queue(text):
+    """The holder and the waiters from the text of `tools/heavy.sh --queue`; the raw lines stay for what the parse misses."""
+    holder = None
+    waiters = []
+    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+    for line in lines:
+        held = re.match(r"lock:\s+HELD \(.*?\) by pid (\d+) (?:for (\S+?)|\(.*?\)),\s+in (\S+): (.*)$", line)
+        if held:
+            holder = {"pid": int(held.group(1)), "held_for": held.group(2), "folder": held.group(3), "command": held.group(4)}
+            continue
+        if re.match(r"lock:\s+HELD", line):
+            holder = {"pid": int((re.search(r"pid (\d+)", line) or [0, 0])[1]), "held_for": None, "folder": None, "command": None}
+            continue
+        wait = re.match(r"\s*\d+\.\s+pid (\d+) waiting, asked (\S+) ago.*?, in (\S+): (.*)$", line)
+        if wait:
+            waiters.append({"pid": int(wait.group(1)), "asked_ago": wait.group(2), "folder": wait.group(3), "command": wait.group(4)})
+    free = any(line.startswith("lock:") and "free" in line for line in lines)
+    return {"held": holder is not None, "free": free, "holder": holder, "waiters": waiters, "lines": lines}
+
+
+def last_ci(lines):
+    """The newest full-CI record (tool ci, suite all) among run-log lines, trimmed to the fields a dashboard shows."""
+    for line in reversed(lines):
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(record, dict) and record.get("tool") == "ci" and record.get("suite") == "all":
+            return {key: record.get(key) for key in ("time", "sha", "result", "seconds", "seed", "machine", "failing")}
+    return None
+
+
+# ---- the timeline: events from what the sources already say -------------------------------------------------------------------
+
+INBOX_NAME = "void-reclaimer-events.jsonl"
+EVENT_CAP = 1000        # events kept in a snapshot (the server sends the page fewer)
+HEAVY_CAP = 400         # of them at most this many heavy-job ends (the newest; the report's heavy count is exact below it)
+CLIP = 160              # characters of one line of text
+DEFAULT_OVERNIGHT_HOURS = 12.0
+
+
+def make_event(ts, kind, text, tone="info", machine=None, hash=None, **extra):  # noqa: A002
+    """One timeline event: when (seconds and ISO), kind, tone (ok, warn, bad, info), one line of text, and the machine and commit hash
+    when it has them. `extra` carries what the overnight report counts (the agent's result, the posted kind)."""
+    return dict({"time": iso(ts), "ts": ts, "kind": kind, "tone": tone, "text": " ".join(str(text).split())[:CLIP], "machine": machine,
+                 "hash": hash}, **extra)
+
+
+def is_unshipped(result):
+    """A finished agent that built something and did not merge it: merged is False and it names a commit."""
+    return isinstance(result, dict) and result.get("merged") is False and bool(result.get("commit"))
+
+
+MERGE_SLUG = re.compile(r"^Merge ([\w.+-]+(?:/[\w.+-]+)*):")
+
+
+def landed_slugs(merges):
+    """The branch slugs main's first-parent merges name ("Merge <slug>: ..."), as tools/land.sh writes them."""
+    return {match.group(1) for match in (MERGE_SLUG.match(merge.get("subject") or "") for merge in merges) if match}
+
+
+def card_keys(card):
+    """What can tie a card to a landing: its slug, the branch its prompt names (not one guessed from the worktree) and its commit."""
+    result = card.get("result") if isinstance(card.get("result"), dict) else {}
+    keys = {card.get("slug"), result.get("commit") or None}
+    if card.get("branch_from") != "worktree":
+        keys.add(card.get("branch"))
+    return {key for key in keys if isinstance(key, str) and key}
+
+
+def agent_events(cards, landed=()):
+    """Started and finished or failed events of the agent cards. A finished one carries `agent` for the overnight report. Work handed back
+    unmerged is not unshipped when it landed after all: `landed` names landed slugs or commits (a merge on main, a commit main holds),
+    and another card with the same slug that merged counts too (a builder hands back, a checker lands)."""
+    landed = set(landed)
+    for card in cards:
+        if isinstance(card.get("result"), dict) and card["result"].get("merged"):
+            landed.update(key for key in (card.get("slug"), card.get("branch") if card.get("branch_from") != "worktree" else None) if key)
+    events = []
+    for card in cards:
+        label = card.get("label") or card.get("id")
+        where = os.path.basename(card["worktree"]) if card.get("worktree") else None
+        started = parse_time(card.get("started"))
+        if started is not None:
+            events.append(make_event(started, "agent-started", "%s started%s" % (label, " in " + where if where else "")))
+        ended = parse_time(card.get("last_activity"))
+        if card.get("state") not in ("finished", "failed") or ended is None:
+            continue
+        result = card.get("result") or {}
+        built = is_unshipped(result)
+        later = built and bool(card_keys(card) & landed)
+        agent = {"label": label, "state": card["state"], "slug": card.get("slug"),
+                 "branch": card.get("branch") if card.get("branch_from") != "worktree" else None, "merged": result.get("merged"),
+                 "mergeHash": result.get("mergeHash"), "commit": result.get("commit"), "problems": result.get("problems") or [],
+                 "error": card.get("error"), "unshipped": built and not later, "landed_later": later}
+        if card["state"] == "failed":
+            events.append(make_event(ended, "agent-finished", "%s failed: %s" % (label, card.get("error") or "no reason given"), "bad",
+                                     agent=agent))
+            continue
+        if result.get("merged"):
+            text, tone = "%s finished, merged %s" % (label, result.get("mergeHash") or ""), "ok"
+        elif agent["unshipped"]:
+            text, tone = "%s finished, not merged, commit %s" % (label, result["commit"]), "warn"
+        elif later:
+            text, tone = "%s finished, handed back commit %s, landed later" % (label, result["commit"]), "info"
+        else:
+            text, tone = "%s finished" % label, "info"
+        if agent["problems"]:
+            text += ", %d problem%s" % (len(agent["problems"]), "" if len(agent["problems"]) == 1 else "s")
+            tone = "warn" if tone == "ok" else tone
+        events.append(make_event(ended, "agent-finished", text, tone, hash=result.get("mergeHash") or result.get("commit") or None, agent=agent))
+    return events
+
+
+def workflow_events(cards):
+    """One started and (once no agent of the run is still going) one finished event for each workflow run the cards name."""
+    runs = {}
+    for card in cards:
+        if card.get("source") == "workflow" and card.get("run"):
+            runs.setdefault(card["run"], []).append(card)
+    events = []
+    for run, members in runs.items():
+        name = members[0].get("workflow") or run
+        starts = [t for t in (parse_time(card.get("started")) for card in members) if t is not None]
+        if starts:
+            events.append(make_event(min(starts), "workflow-started", "workflow %s started (%s)" % (name, run)))
+        if any(card.get("state") in ("started", "unreadable") for card in members):
+            continue
+        ends = [t for t in (parse_time(card.get("last_activity")) for card in members) if t is not None]
+        if not ends:
+            continue
+        merged = sum(1 for card in members if (card.get("result") or {}).get("merged"))
+        failed = sum(1 for card in members if card.get("state") == "failed")
+        text = "workflow %s finished: %d agent%s, %d merged, %d failed" % (name, len(members), "" if len(members) == 1 else "s", merged, failed)
+        events.append(make_event(max(ends), "workflow-finished", text, "bad" if failed else "info"))
+    return events
+
+
+def merge_events(merges):
+    events = []
+    for merge in merges:
+        ts = parse_time(merge.get("time"))
+        if ts is not None:
+            events.append(make_event(ts, "merge", merge.get("subject") or "", "ok", hash=merge.get("sha")))
+    return events
+
+
+def ci_events(lines):
+    """A full-CI run (tool ci, suite all) as green or red."""
+    events = []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(record, dict) or record.get("tool") != "ci" or record.get("suite") != "all":
+            continue
+        ts = parse_time(record.get("time"))
+        if ts is None:
+            continue
+        green = record.get("result") == "ok"
+        failing = record.get("failing") if isinstance(record.get("failing"), list) else []
+        text = "full CI %s on %s in %ss" % ("green" if green else "RED", record.get("sha"), record.get("seconds"))
+        if failing:
+            text += ", failing: " + ", ".join(str(name) for name in failing[:3])
+        events.append(make_event(ts, "ci", text, "ok" if green else "bad", machine=record.get("machine"), hash=record.get("sha")))
+    return events
+
+
+def heavy_events(lines):
+    """The end of a heavy job from the job log's tab-separated lines (asked, started, ended, exit, folder, command)."""
+    events = []
+    for line in lines:
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) < 6:
+            continue
+        try:
+            started, ended = float(parts[1]), float(parts[2])
+        except ValueError:
+            continue
+        if not (math.isfinite(started) and math.isfinite(ended) and 0 <= started <= ended < 1e11):
+            continue  # a bad number on one line must not take the snapshot down
+        status = parts[3]
+        tone = "ok" if status == "0" else "warn" if status == "killed" else "bad"
+        text = "heavy job %s after %s in %s: %s" % ("exit " + status if status != "killed" else "killed", span(int(max(0, ended - started))),
+                                                   os.path.basename(parts[4]) or parts[4], parts[5])
+        events.append(make_event(ended, "heavy", text, tone, status=status))
+    return events
+
+
+HANDOFF_NAME = re.compile(r"^(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)")
+
+
+def handoff_time(name, mtime):
+    """When a handoff was written: the local time its name starts with (YYYY-MM-DD-HHMM), else its modification time (a handoff is
+    edited later, so the time it was changed says little)."""
+    match = HANDOFF_NAME.match(name)
+    if match:
+        try:
+            return datetime.datetime(*(int(part) for part in match.groups())).timestamp()
+        except ValueError:
+            pass
+    return mtime
+
+
+def handoff_events(items):
+    """Handoff files written: [(file name, mtime seconds)], at the time their name gives."""
+    return [make_event(handoff_time(name, mtime), "handoff", "handoff written: %s" % name, "info", file=name) for name, mtime in items]
+
+
+def inbox_events(lines):
+    """Events the other machine posted (inbox.py's lines). A line that does not parse is skipped. The posted kind ends in -green or -ok
+    for good news and -red or -fail for bad, and sets the tone."""
+    events = []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(record, dict):
+            continue
+        ts = parse_time(record.get("time"))
+        if ts is None or not isinstance(record.get("text"), str):
+            continue
+        sub = str(record.get("kind") or "note")
+        tone = "ok" if sub.endswith(("-green", "-ok")) else "bad" if sub.endswith(("-red", "-fail")) else "info"
+        machine = str(record.get("machine") or "?")
+        events.append(make_event(ts, "inbox", "[%s] %s" % (sub, record["text"]), tone, machine=machine,
+                                 hash=record.get("hash") if isinstance(record.get("hash"), str) else None, posted_kind=sub))
+    return events
+
+
+def build_timeline(parts, cutoff):
+    """All events of the lists in `parts` since `cutoff`, newest first: at most HEAVY_CAP heavy-job ends (the newest) and EVENT_CAP in all."""
+    events = [event for part in parts for event in part if event["ts"] >= cutoff]
+    events.sort(key=lambda event: -event["ts"])
+    kept, heavy = [], 0
+    for event in events:
+        if event["kind"] == "heavy":
+            heavy += 1
+            if heavy > HEAVY_CAP:
+                continue
+        kept.append(event)
+    return kept[:EVENT_CAP]
+
+
+def is_ci_event(event):
+    return event["kind"] == "ci" or (event["kind"] == "inbox" and str(event.get("posted_kind", "")).startswith("ci"))
+
+
+def resolve_since(param, now, hours, events):
+    """(seconds, source, label, clamped) of where an overnight report starts. `param` is None (the last 12 h), "handoff" (the newest handoff
+    in the events, else the last 12 h), "HH:MM" (the latest such time that is not in the future, local time), or "12h" / "6.5h" (that long ago).
+    The start is never earlier than the window the collector read (clamped says it was moved up to it). A param that is none of these is a ValueError."""
+    floor = now - hours * 3600
+    handoffs = [event for event in events if event["kind"] == "handoff" and floor <= event["ts"] <= now]
+    param = (param or "").strip()
+    if param in ("", "handoff"):
+        if handoffs and param == "handoff":
+            newest = max(handoffs, key=lambda event: event["ts"])
+            return newest["ts"], "handoff", "the newest handoff, %s" % newest.get("file"), False
+        since, source, label = now - DEFAULT_OVERNIGHT_HOURS * 3600, "hours", "the last %g h" % DEFAULT_OVERNIGHT_HOURS
+    else:
+        clock = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", param)
+        length = re.fullmatch(r"(\d+(?:\.\d+)?)h", param)
+        if clock:
+            local = datetime.datetime.fromtimestamp(now).replace(hour=int(clock.group(1)), minute=int(clock.group(2)), second=0, microsecond=0)
+            since = local.timestamp()
+            if since > now:
+                since = (local - datetime.timedelta(days=1)).timestamp()
+            source, label = "time", "%02d:%s" % (int(clock.group(1)), clock.group(2))
+        elif length and float(length.group(1)) > 0:
+            since, source, label = now - float(length.group(1)) * 3600, "hours", "the last %s h" % length.group(1)
+        else:
+            raise ValueError("since must be HH:MM, a number of hours such as 12h, or handoff")
+    return max(since, floor), source, label, since < floor
+
+
+def overnight_report(snap, param=None):
+    """What happened since a time, from a snapshot's timeline: counts of merges, agents finished, failed and stopped with work unshipped,
+    CI runs (green and red), heavy jobs, the problems the finished agents listed, and the events newest first. Raises ValueError for a
+    bad `param` (see resolve_since)."""
+    now = parse_time(snap.get("generated")) or time.time()
+    hours = snap.get("hours") or 24.0
+    events = snap.get("timeline") or []
+    since, source, label, clamped = resolve_since(param, now, hours, events)
+    inside = [event for event in events if since <= event["ts"] <= now]
+    agents = [event["agent"] for event in inside if event["kind"] == "agent-finished" and event.get("agent")]
+    ci = [event for event in inside if is_ci_event(event)]
+    heavy = [event for event in inside if event["kind"] == "heavy"]
+    problems = [{"label": event["agent"]["label"], "text": line, "time": event["time"]} for event in inside
+                if event["kind"] == "agent-finished" and event.get("agent") for line in event["agent"]["problems"]]
+    shown = [event for event in inside if event["kind"] != "heavy" or event["tone"] != "ok"]
+    return {
+        "generated": snap.get("generated"), "since": iso(since), "since_source": source, "since_label": label,
+        "clamped": clamped,
+        "counts": {"merges": sum(1 for event in inside if event["kind"] == "merge"),
+                   "agents_finished": sum(1 for agent in agents if agent["state"] == "finished"),
+                   "agents_failed": sum(1 for agent in agents if agent["state"] == "failed"),
+                   "agents_unshipped": sum(1 for agent in agents if agent["unshipped"]),
+                   "ci_runs": len(ci), "ci_green": sum(1 for event in ci if event["tone"] == "ok"),
+                   "ci_red": sum(1 for event in ci if event["tone"] == "bad"),
+                   "heavy_jobs": len(heavy), "heavy_failed": sum(1 for event in heavy if event["tone"] == "bad"),
+                   "problems": len(problems), "events": len(inside)},
+        # the timeline keeps HEAVY_CAP heavy jobs: at the cap the counts are lower bounds
+        "heavy_capped": sum(1 for event in events if event["kind"] == "heavy") >= HEAVY_CAP,
+        "unshipped": [{"label": agent["label"], "commit": agent["commit"], "branch": agent["branch"], "slug": agent.get("slug")}
+                      for agent in agents if agent["unshipped"]],
+        "failed": [{"label": agent["label"], "error": agent["error"]} for agent in agents if agent["state"] == "failed"],
+        "problems": problems,
+        "events": shown,
+    }
+
+
+# ---- the edges: files and commands --------------------------------------------------------------------------------------------
+
+def read_lines(path, tail_bytes=None):
+    """The lines of a file as bytes; with tail_bytes only those of its end (its first, cut, line dropped)."""
+    try:
+        with open(path, "rb") as handle:
+            if tail_bytes is not None:
+                size = os.fstat(handle.fileno()).st_size
+                if size > tail_bytes:
+                    handle.seek(size - tail_bytes)
+                    return handle.read().split(b"\n")[1:]
+            return handle.read().split(b"\n")
+    except OSError:
+        return []
+
+
+def parse_assistant_lines(lines):
+    records = []
+    for line in lines:
+        if not ASSISTANT.search(line):
+            continue
+        try:
+            records.append(json.loads(line))
+        except ValueError:
+            continue
+    return records
+
+
+def read_transcript(path):
+    """The summary of one transcript: whole when it is small, else its tail (output_partial)."""
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return summarize_transcript([], True)
+    partial = size > FULL_MAX
+    lines = read_lines(path, TAIL_BYTES if partial else None)
+    records = parse_assistant_lines(lines)
+    if partial and not records:
+        records = parse_assistant_lines(read_lines(path, TAIL_BYTES * 8))
+    # A user line (the tool result) also carries the time of the last activity, but is never parsed: read the last line's stamp.
+    summary = summarize_transcript(records, partial)
+    for line in reversed(lines):
+        found = re.search(rb'"timestamp"\s*:\s*"([^"]+)"', line)
+        if found:
+            stamp = parse_time(found.group(1).decode("ascii", "replace"))
+            if stamp is not None and (summary["last_ts"] is None or stamp > summary["last_ts"]):
+                summary["last_ts"] = stamp
+            break
+    return summary
+
+
+def read_head(path, size=HEAD_BYTES):
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(size).decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return None
+
+
+def recent(paths, now, hours):
+    """The paths changed in the last `hours`, newest first, with their modification times."""
+    found = []
+    for path in paths:
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            continue
+        if now - mtime <= hours * 3600:
+            found.append((path, mtime))
+    return sorted(found, key=lambda pair: -pair[1])
+
+
+def script_names(projects, runs):
+    """{run id: workflow name} for the runs asked, from their workflow scripts: the meta name, else the file's name."""
+    names = {}
+    for run in runs:
+        for path in glob.glob(os.path.join(projects, "*", "workflows", "scripts", "*-%s.js" % glob.escape(run))):
+            match = SCRIPT.match(os.path.basename(path))
+            if match and match.group("run") == run:
+                break
+        else:
+            continue
+        head = read_head(path, 4096)
+        found = SCRIPT_NAME.search(head)
+        names[match.group("run")] = found.group(1) if found else match.group("name")
+    return names
+
+
+def run_journal(projects, run, cache):
+    """The journal of a run, its copies in every session folder merged (a resumed run keeps its journal in one of them): an agent's
+    entry with a result beats one without."""
+    if run not in cache:
+        merged = {}
+        for path in glob.glob(os.path.join(projects, "*", "subagents", "workflows", run, "journal.jsonl")):
+            lines = [line.decode("utf-8", "replace") for line in read_lines(path) if line.strip()]
+            for agent_id, entry in parse_journal(lines).items():
+                if agent_id not in merged or (entry["state"] != "started" and merged[agent_id]["state"] == "started"):
+                    merged[agent_id] = entry
+        cache[run] = merged
+    return cache[run]
+
+
+def newest_copies(paths, now, hours, key):
+    """The newest copy of each agent in the window: a resumed run leaves its agents' transcripts in more than one session folder."""
+    best = {}
+    for path, mtime in recent(paths, now, hours):
+        name = key(path)
+        if name not in best or mtime > best[name][1]:
+            best[name] = (path, mtime)
+    return list(best.values())
+
+
+def sibling_meta(projects, path):
+    """The agent's meta.json beside this copy of its transcript, else beside any other copy (another session folder of the run)."""
+    name = os.path.basename(path)[:-len(".jsonl")] + ".meta.json"
+    meta = read_json(os.path.join(os.path.dirname(path), name))
+    if not isinstance(meta, dict):
+        meta = None
+        run = os.path.basename(os.path.dirname(path))
+        for other in glob.glob(os.path.join(projects, "*", "subagents", "workflows", glob.escape(run), glob.escape(name))):
+            found = read_json(other)
+            if isinstance(found, dict):
+                meta = found
+                break
+    return meta
+
+
+def collect_agents(projects, now, hours):
+    cards = []
+    journals = {}
+    workflow_paths = glob.glob(os.path.join(projects, "*", "subagents", "workflows", "*", "agent-*.jsonl"))
+    workflow_copies = newest_copies(workflow_paths, now, hours, lambda p: (os.path.basename(os.path.dirname(p)), os.path.basename(p)))
+    names = script_names(projects, sorted({os.path.basename(os.path.dirname(path)) for path, _ in workflow_copies}))
+    for path, mtime in workflow_copies:
+        run = os.path.basename(os.path.dirname(path))
+        agent_id = os.path.basename(path)[len("agent-"):-len(".jsonl")]
+        session = os.path.relpath(path, projects).split(os.sep)[0]
+        try:
+            meta = sibling_meta(projects, path)
+            cards.append(agent_card("workflow", agent_id, run_journal(projects, run, journals).get(agent_id), read_transcript(path),
+                                    read_head(path), now, meta=meta, run=run, workflow=names.get(run), session=session, mtime=mtime))
+        except Exception as error:  # one odd file shows as unreadable, the rest of the snapshot stands
+            cards.append(unreadable_card("workflow", agent_id, path, error, now, mtime, run, session))
+    subagent_paths = glob.glob(os.path.join(projects, "*", "subagents", "agent-*.jsonl"))
+    for path, mtime in newest_copies(subagent_paths, now, hours, os.path.basename):
+        agent_id = os.path.basename(path)[len("agent-"):-len(".jsonl")]
+        session = os.path.relpath(path, projects).split(os.sep)[0]
+        try:
+            meta = read_json(path[:-len(".jsonl")] + ".meta.json")
+            cards.append(agent_card("subagent", agent_id, None, read_transcript(path), read_head(path), now,
+                                    meta=meta if isinstance(meta, dict) else None, session=session, mtime=mtime))
+        except Exception as error:
+            cards.append(unreadable_card("subagent", agent_id, path, error, now, mtime, None, session))
+    order = {"started": 0, "unreadable": 1, "failed": 2, "finished": 3}
+    cards.sort(key=lambda card: (order.get(card["state"], 3), card["idle_s"] if card["idle_s"] is not None else 10 ** 9))
+    return cards
+
+
+def collect_sessions(projects, now, hours):
+    lines = []
+    for path, mtime in recent(glob.glob(os.path.join(projects, "*.jsonl")), now, hours):
+        session_id = os.path.basename(path)[:-len(".jsonl")]
+        try:
+            lines.append(session_line(session_id, read_transcript(path), now, mtime))
+        except Exception as error:
+            lines.append({"id": session_id, "model": None, "context_tokens": None, "last_activity": iso(mtime),
+                          "idle_s": max(0, int(now - mtime)), "cwd": None, "git_branch": None, "last_tool": None, "last_tool_arg": None,
+                          "error": ("%s: %s" % (type(error).__name__, error))[:200]})
+    return lines
+
+
+def run_command(args, cwd=ROOT, timeout=15):
+    try:
+        run = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return run.stdout if run.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def git(repo, *args):
+    return run_command(["git", "--no-optional-locks", "-C", repo, *args], timeout=15)
+
+
+def collect_worktrees(repo):
+    off_main = []
+    for entry in parse_worktrees(git(repo, "worktree", "list", "--porcelain")):
+        if not entry["head"]:
+            continue
+        ref = entry["branch"] or "HEAD"
+        probe = subprocess.run(["git", "-C", entry["path"], "merge-base", "--is-ancestor", ref, "origin/main"], capture_output=True)
+        if probe.returncode == 0:
+            continue
+        ahead = git(entry["path"], "rev-list", "--count", "origin/main..HEAD").strip()
+        dirty = len(git(entry["path"], "status", "--porcelain").splitlines())
+        off_main.append({"path": entry["path"], "branch": entry["branch"] or "(detached)", "head": entry["head"],
+                         "ahead": int(ahead) if ahead.isdigit() else None, "dirty_files": dirty})
+    return off_main
+
+
+def collect_plans(repo, audit):
+    try:
+        import plan_progress  # tools/ is on sys.path once, from the top of this file
+    except ImportError:
+        return []
+    plans = []
+    try:
+        done = plan_progress.landed(repo, "origin/main")
+    except Exception:  # not a git folder, no origin/main: no plans rather than no snapshot
+        return []
+    for path in sorted(glob.glob(os.path.join(audit, "*", "*-plan-final.json"))):
+        try:
+            name, slugs, _ = plan_progress.read_plan(path)
+        except plan_progress.PlanError:
+            continue
+        plans.append({"name": name, "file": path, "landed": sum(1 for slug in slugs if slug in done), "total": len(slugs)})
+    return plans
+
+
+def common_dir(repo):
+    return git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+
+
+def collect_handoffs(repo, count=3, hours=24 * 3650):
+    common = common_dir(repo)
+    base = os.path.dirname(common) if common.endswith(".git") else repo
+    found = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), time.time(), hours)
+    return [{"file": os.path.basename(path), "time": iso(handoff_time(os.path.basename(path), mtime))} for path, mtime in found[:count]]
+
+
+def collect_last_ci(repo):
+    """The newest full CI from the run log's tail, else from the whole file (a long stretch with no full CI pushes it out of the tail)."""
+    common = common_dir(repo)
+    if not common:
+        return None
+    path = os.path.join(common, "void-reclaimer-runs.jsonl")
+    for tail in (262_144, None):
+        found = last_ci([line.decode("utf-8", "replace") for line in read_lines(path, tail)])
+        if found:
+            return found
+    return None
+
+
+def inbox_path(repo):
+    """Where the other machine's posted events are kept: in the repository's git common dir, shared by every worktree (None with no repo)."""
+    common = common_dir(repo)
+    return os.path.join(common, INBOX_NAME) if common else None
+
+
+def jobs_path():
+    """The heavy job log (tools/heavy.sh): VR_HEAVY_JOBLOG when set, else the one beside the machine's lock."""
+    if "VR_HEAVY_JOBLOG" in os.environ:
+        return os.environ["VR_HEAVY_JOBLOG"] or None
+    lock = os.environ.get("VR_HEAVY_LOCK", "/tmp/void-reclaimer-heavy.lock")
+    return (lock[:-len(".lock")] if lock.endswith(".lock") else lock) + "-jobs.log"
+
+
+def lines_since(path, cutoff, stamp):
+    """The lines of a log file (as text) from `cutoff` on, newest end read first: tails of 256 KB, 1 MB, 4 MB, then the whole file, until
+    the first line of the tail is older than the cutoff. `stamp(line)` gives a line's seconds since 1970, or None."""
+    if not path:
+        return []
+    lines = []
+    for tail in (262_144, 1_048_576, 4_194_304, None):
+        lines = [line.decode("utf-8", "replace") for line in read_lines(path, tail) if line.strip()]
+        first = next((t for t in (stamp(line) for line in lines) if t is not None), None)
+        if tail is None or first is None or first < cutoff:
+            break
+        try:
+            if os.path.getsize(path) <= tail:
+                break
+        except OSError:
+            break
+    return lines
+
+
+def json_stamp(line):
+    try:
+        record = json.loads(line)
+    except (ValueError, RecursionError):
+        return None
+    return parse_time(record.get("time")) if isinstance(record, dict) else None
+
+
+def jobs_stamp(line):
+    parts = line.split("\t")
+    try:
+        return float(parts[2])
+    except (IndexError, ValueError):
+        return None
+
+
+def landed_commits(repo, cards):
+    """The commits handed back unmerged that origin/main holds (a lander merged them as they were); a few git calls at most."""
+    found = set()
+    for card in cards:
+        result = card.get("result") if isinstance(card.get("result"), dict) else {}
+        commit = result.get("commit")
+        if is_unshipped(result) and isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{7,40}", commit):
+            try:
+                probe = subprocess.run(["git", "--no-optional-locks", "-C", repo, "merge-base", "--is-ancestor", commit, "origin/main"],
+                                       capture_output=True, timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if probe.returncode == 0:
+                found.add(commit)
+    return found
+
+
+def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None):
+    """The timeline events of the window from the agent cards and the files and commands around them (read only)."""
+    cutoff = now - hours * 3600
+    common = common_dir(repo)
+    base = os.path.dirname(common) if common.endswith(".git") else repo
+    merges = parse_merges(git(repo, "log", "origin/main", "--first-parent", "-300", "--format=%h%x09%cI%x09%s"))
+    landed = landed_slugs(merges) | landed_commits(repo, cards)
+    merges = [merge for merge in merges if (parse_time(merge["time"]) or 0) >= cutoff]
+    handoffs = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), now, hours)
+    runs = os.path.join(common, "void-reclaimer-runs.jsonl") if common else None
+    parts = [agent_events(cards, landed), workflow_events(cards), merge_events(merges),
+             handoff_events([(os.path.basename(path), mtime) for path, mtime in handoffs]),
+             ci_events(lines_since(runs, cutoff, json_stamp)),
+             heavy_events(lines_since(jobs_path() if joblog is None else joblog, cutoff, jobs_stamp)),
+             inbox_events(lines_since(inbox if inbox is not None else os.path.join(common, INBOX_NAME) if common else None, cutoff, json_stamp))]
+    return build_timeline(parts, cutoff)
+
+
+def collect_pipeline(repo, audit):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        merges = pool.submit(git, repo, "log", "origin/main", "--first-parent", "-15", "--format=%h%x09%cI%x09%s")
+        worktrees = pool.submit(collect_worktrees, repo)
+        due = pool.submit(run_command, [sys.executable, "-B", os.path.join(repo, "tools", "ci_due.py"), "--status"], repo)
+        plans = pool.submit(collect_plans, repo, audit)
+        ci = pool.submit(collect_last_ci, repo)
+        return {"merges": parse_merges(merges.result()), "worktrees": worktrees.result(), "ci_due": due.result().strip(),
+                "last_ci": ci.result(), "plans": plans.result(), "handoffs": collect_handoffs(repo)}
+
+
+def collect_queue(repo):
+    return parse_queue(run_command(["bash", os.path.join(repo, "tools", "heavy.sh"), "--queue"], repo))
+
+
+def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, inbox=None, joblog=None):
+    now = time.time() if now is None else now
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        pipeline = pool.submit(collect_pipeline, repo, audit)
+        queue = pool.submit(collect_queue, repo)
+        trees = pool.submit(git, repo, "worktree", "list", "--porcelain")
+        agents = collect_agents(projects, now, hours)
+        sessions = collect_sessions(projects, now, hours)
+        fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(trees.result())})
+        timeline = collect_timeline(repo, projects, now, hours, agents, inbox, joblog)
+        return {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
+                "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline}
+
+
+# ---- text table ---------------------------------------------------------------------------------------------------------------
+
+def span(seconds):
+    if seconds is None:
+        return "?"
+    if seconds < 90:
+        return "%ds" % seconds
+    if seconds < 5400:
+        return "%dm" % (seconds // 60)
+    return "%.1fh" % (seconds / 3600)
+
+
+def tokens(count):
+    return "?" if count is None else ("%dk" % (count // 1000) if count >= 1000 else str(count))
+
+
+def render(snap):
+    out = ["Mission Control, %s, last %gh" % (snap["generated"], snap["hours"]), ""]
+    out.append("AGENTS (%d)" % len(snap["agents"]))
+    for card in snap["agents"]:
+        result = card["result"] or {}
+        tail = ""
+        if card["state"] == "finished" and result:
+            tail = " merged=%s %s%s" % (result.get("merged"), result.get("mergeHash") or "", " problem: " + result["first_problem"][:60] if result.get("first_problem") else "")
+        elif card["state"] in ("failed", "unreadable"):
+            tail = " " + (card["error"] or "")
+        out.append("  %-8s %-34s %-24s idle %-5s ctx %-5s out %s%s%s%s" % (
+            card["state"], card["label"][:34], (card["model"] or "?")[:24], span(card["idle_s"]), tokens(card["context_tokens"]),
+            tokens(card["output_tokens"]), "+" if card["output_partial"] else "", " " + (card["worktree"] or ""), tail))
+        if card["state"] == "started" and card["last_tool"]:
+            out.append("           %s: %s" % (card["last_tool"], card["last_tool_arg"]))
+    out += ["", "SESSIONS (%d)" % len(snap["sessions"])]
+    for line in snap["sessions"]:
+        out.append("  %s  %-24s ctx %-5s idle %s" % (line["id"][:8], (line["model"] or "?")[:24], tokens(line["context_tokens"]), span(line["idle_s"])))
+    pipe = snap["pipeline"]
+    out += ["", "PIPELINE", "  " + (pipe["ci_due"] or "ci_due: no answer")]
+    if pipe["last_ci"]:
+        out.append("  last CI: %(time)s %(sha)s %(result)s in %(seconds)ss" % pipe["last_ci"])
+    for plan in pipe["plans"]:
+        out.append("  plan %s: %d/%d" % (plan["name"], plan["landed"], plan["total"]))
+    for tree in pipe["worktrees"]:
+        out.append("  worktree %s: %s, %s ahead, %s dirty" % (os.path.basename(tree["path"]), tree["branch"], tree["ahead"], tree["dirty_files"]))
+    for merge in pipe["merges"][:15]:
+        out.append("  %s %s %s" % (merge["sha"], merge["time"][:16], merge["subject"][:90]))
+    events = snap.get("timeline") or []
+    out += ["", "TIMELINE (%d events, newest first, the first 12)" % len(events)]
+    for item in events[:12]:
+        out.append("  %s %-16s %s%s" % (item["time"][5:16], item["kind"], item["text"][:100], " [%s]" % item["machine"] if item.get("machine") else ""))
+    queue = snap["queue"]
+    out += ["", "QUEUE"]
+    if queue["holder"]:
+        holder = queue["holder"]
+        out.append("  holder pid %s for %s: %s" % (holder["pid"], holder["held_for"], (holder["command"] or "")[:80]))
+    else:
+        out.append("  lock free" if queue["free"] else "  lock state unknown")
+    for waiter in queue["waiters"]:
+        out.append("  waiting pid %s, asked %s ago: %s" % (waiter["pid"], waiter["asked_ago"], waiter["command"][:80]))
+    return "\n".join(out)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="One read-only snapshot of the mod's development (Mission Control).")
+    parser.add_argument("--hours", type=float, default=24.0, help="only files changed in the last N hours (default 24)")
+    parser.add_argument("--json", action="store_true", help="print the snapshot as JSON")
+    args = parser.parse_args(argv)
+    snap = snapshot(hours=args.hours)
+    print(json.dumps(snap, indent=2, ensure_ascii=False) if args.json else render(snap))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

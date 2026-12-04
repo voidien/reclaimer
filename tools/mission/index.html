@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mission Control</title>
+<style>
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --ink: #1c2230; --dim: #5d6678; --line: #d9dde5; --accent: #2a5bd7;
+  --ok: #1d7a46; --amber: #a86400; --red: #b3261e; --chip: #e8ecf4; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c; --panel: #1b202b; --ink: #e4e8f0; --dim: #97a1b5; --line: #2c3342; --accent: #7aa2ff;
+    --ok: #5ec98a; --amber: #f0b44c; --red: #ff7b72; --chip: #262d3c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 12px;
+         display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
+header h1 { font-size: 16px; margin: 0; }
+header .item { color: var(--dim); }
+header .item b { color: var(--ink); font-weight: 600; }
+progress { width: 70px; height: 8px; vertical-align: middle; accent-color: var(--accent); }
+main { padding: 12px; max-width: 1400px; margin: 0 auto; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin: 18px 0 8px; }
+h2 .n { color: var(--ink); }
+#status { display: none; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--red); color: var(--red); border-radius: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 6px; padding: 8px 10px;
+        min-width: 0; }
+.card.running { border-left-color: var(--ok); }
+.card.waiting { border-left-color: var(--amber); }
+.card.bad { border-left-color: var(--red); }
+.card .title { font-weight: 600; overflow-wrap: anywhere; }
+.chips { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { background: var(--chip); border-radius: 10px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.row { color: var(--dim); font-size: 13px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.tool { font-family: var(--mono); font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        margin-top: 4px; }
+.amber { color: var(--amber); font-weight: 600; }
+.red { color: var(--red); font-weight: 600; }
+.ok { color: var(--ok); }
+.empty { color: var(--dim); font-style: italic; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.panel h3 { font-size: 13px; margin: 0 0 6px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { padding: 3px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; }
+li:first-child { border-top: 0; }
+li .sha, li .mono { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.chip.kind { cursor: pointer; }
+.chip.off { opacity: .45; text-decoration: line-through; }
+.warn { color: var(--amber); }
+.bad { color: var(--red); }
+nav { display: flex; gap: 10px; }
+nav a { color: var(--accent); text-decoration: none; padding: 0 2px; }
+nav a.on { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
+.links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; font-size: 13px; }
+.links a { color: var(--accent); }
+.big .chip { font-size: 14px; padding: 2px 10px; }
+footer { color: var(--dim); font-size: 12px; padding: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mission Control</h1>
+  <nav><a id="nav-now" href="#now">Now</a><a id="nav-overnight" href="#overnight">Overnight report</a></nav>
+  <span class="item">snapshot <b id="clock">-</b></span>
+  <span class="item">CI <b id="ci">-</b></span>
+  <span class="item">plans <span id="plans">-</span></span>
+  <span class="item">queue <b id="queue-len">-</b></span>
+  <span class="item" id="refreshed">not refreshed yet</span>
+</header>
+<main>
+  <div id="status" role="alert"></div>
+
+  <div id="view-now">
+  <h2>Running <span class="n" id="count-running">0</span></h2>
+  <div class="grid" id="agents-running"></div>
+  <h2>Waiting <span class="n" id="count-waiting">0</span></h2>
+  <div class="grid" id="agents-waiting"></div>
+  <h2>Finished recently <span class="n" id="count-finished">0</span></h2>
+  <div class="grid" id="agents-finished"></div>
+
+  <h2>Pipeline</h2>
+  <div class="panels">
+    <div class="panel"><h3>Recent merges</h3><ul id="merges"></ul></div>
+    <div class="panel"><h3>Open branches</h3><ul id="branches"></ul></div>
+    <div class="panel"><h3>Heavy queue</h3><ul id="queue"></ul></div>
+    <div class="panel"><h3>Main sessions</h3><ul id="sessions"></ul></div>
+  </div>
+
+  <h2>Timeline <span class="n" id="timeline-count">0</span></h2>
+  <div class="panel"><div class="chips" id="timeline-kinds"></div><ul id="timeline"></ul></div>
+  </div>
+
+  <div id="view-overnight" style="display: none">
+  <h2>Overnight report</h2>
+  <div class="panel">
+    <div id="ov-since">-</div>
+    <div class="links" id="ov-links"></div>
+    <div class="chips big" id="ov-counts"></div>
+  </div>
+  <div class="panels" style="margin-top: 10px">
+    <div class="panel"><h3>Stopped with work unshipped</h3><ul id="ov-unshipped"></ul></div>
+    <div class="panel"><h3>Failed agents</h3><ul id="ov-failed"></ul></div>
+    <div class="panel"><h3>Problems that need the owner</h3><ul id="ov-problems"></ul></div>
+  </div>
+  <h2>What happened <span class="n" id="ov-events-count">0</span></h2>
+  <div class="panel"><ul id="ov-events"></ul></div>
+  </div>
+</main>
+<footer>Read only. It reads files on disk and asks no model anything.</footer>
+<script>
+"use strict";
+var REFRESH_MS = 5000, WAITING_S = 120, AMBER_S = 240, RED_S = 900;
+var token = new URLSearchParams(location.search).get("t");
+var since = new URLSearchParams(location.search).get("since");
+var url = "/api/snapshot" + (token ? "?t=" + encodeURIComponent(token) : "");
+var overnightUrl = "/api/overnight?" + [since ? "since=" + encodeURIComponent(since) : "", token ? "t=" + encodeURIComponent(token) : ""]
+  .filter(function (part) { return part; }).join("&");
+var lastOk = null, lastError = null, busy = false, shownView = null;
+var hiddenKinds = {heavy: true};
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) {
+  var node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+function span(seconds) {
+  if (seconds === null || seconds === undefined) return "?";
+  if (seconds < 90) return seconds + "s";
+  if (seconds < 5400) return Math.round(seconds / 60) + "m";
+  return (seconds / 3600).toFixed(1) + "h";
+}
+function tokens(count) {
+  if (count === null || count === undefined) return "?";
+  return count >= 1000 ? Math.round(count / 1000) + "k" : String(count);
+}
+function when(text) {
+  // "2026-12-03T18:49:30-0600" (no colon in the offset) is not read by every browser.
+  var time = Date.parse(String(text || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+  return isNaN(time) ? null : time;
+}
+function ago(text) {
+  var time = when(text);
+  return time === null ? "?" : span(Math.max(0, Math.round((Date.now() - time) / 1000))) + " ago";
+}
+function idleClass(seconds) {
+  return seconds >= RED_S ? "red" : seconds >= AMBER_S ? "amber" : "";
+}
+function fill(id, nodes, empty) {
+  var box = $(id);
+  box.replaceChildren.apply(box, nodes.length ? nodes : (empty ? [el(box.tagName === "UL" ? "li" : "div", "empty", empty)] : []));
+}
+function chip(text) { return el("span", "chip", text); }
+
+function group(card) {
+  if (card.state === "started") return card.idle_s >= WAITING_S ? "waiting" : "running";
+  return "finished";
+}
+
+function agentCard(card) {
+  var kind = group(card);
+  var bad = card.state === "failed" || card.state === "unreadable";
+  var node = el("div", "card " + (bad ? "bad" : kind));
+  node.appendChild(el("div", "title", card.label || card.id));
+  var chips = el("div", "chips");
+  if (card.tier_tag) chips.appendChild(chip(card.tier_tag));
+  var model = String(card.model || "").replace(/^claude-/, "");
+  if (model) chips.appendChild(chip(model));
+  if (card.branch) chips.appendChild(chip(card.branch));
+  if (card.worktree) chips.appendChild(chip(card.worktree));
+  if (card.phase) chips.appendChild(chip(card.phase));
+  if (card.state !== "started") chips.appendChild(chip(card.state));
+  node.appendChild(chips);
+  var row = el("div", "row");
+  if (card.state === "started") {
+    row.appendChild(el("span", idleClass(card.idle_s), "idle " + span(card.idle_s)));
+  } else {
+    row.appendChild(el("span", "", "ended " + span(card.idle_s) + " ago"));
+  }
+  row.appendChild(el("span", "", "ctx " + tokens(card.context_tokens)));
+  row.appendChild(el("span", "", "out " + tokens(card.output_tokens) + (card.output_partial ? "+" : "")));
+  node.appendChild(row);
+  var result = card.result;
+  if (card.state === "finished" && result) {
+    var line = el("div", "row");
+    line.appendChild(el("span", result.merged ? "ok" : "", result.merged ? "merged " + (result.mergeHash || "") : "not merged"));
+    if (result.first_problem) line.appendChild(el("span", "amber", result.first_problem));
+    node.appendChild(line);
+  } else if (bad && card.error) {
+    node.appendChild(el("div", "row red", card.error));
+  } else if (card.last_tool) {
+    node.appendChild(el("div", "tool", card.last_tool + ": " + (card.last_tool_arg || "")));
+  }
+  return node;
+}
+
+function renderAgents(agents) {
+  var groups = {running: [], waiting: [], finished: []};
+  agents.forEach(function (card) { groups[group(card)].push(card); });
+  groups.running.sort(function (a, b) { return a.idle_s - b.idle_s; });
+  groups.waiting.sort(function (a, b) { return a.idle_s - b.idle_s; });
+  groups.finished.sort(function (a, b) { return a.idle_s - b.idle_s; });
+  ["running", "waiting", "finished"].forEach(function (name) {
+    $("count-" + name).textContent = String(groups[name].length);
+    var shown = groups[name].slice(0, 30).map(agentCard);
+    fill("agents-" + name, shown, "none");
+  });
+}
+
+function renderPipeline(pipe, queue, sessions) {
+  fill("merges", (pipe.merges || []).map(function (merge) {
+    var item = el("li");
+    item.appendChild(el("span", "sha", merge.sha + " " + ago(merge.time) + " "));
+    item.appendChild(document.createTextNode(merge.subject));
+    return item;
+  }), "no merges");
+  fill("branches", (pipe.worktrees || []).map(function (tree) {
+    var item = el("li");
+    item.appendChild(el("b", "", tree.branch));
+    item.appendChild(el("span", "mono", "  " + String(tree.path).split("/").pop() + ", " + tree.ahead + " ahead" +
+                        (tree.dirty_files ? ", " + tree.dirty_files + " dirty" : "")));
+    return item;
+  }), "every branch is on main");
+  var lines = [];
+  if (queue.holder) {
+    var holder = queue.holder;
+    var item = el("li");
+    item.appendChild(el("b", "", "running "));
+    item.appendChild(el("span", "mono", "pid " + holder.pid + ", " + (holder.held_for || "?") + " "));
+    item.appendChild(document.createTextNode((holder.folder || "") + ": " + (holder.command || "")));
+    lines.push(item);
+  } else {
+    lines.push(el("li", "empty", queue.free ? "lock free" : "lock state unknown"));
+  }
+  (queue.waiters || []).forEach(function (waiter) {
+    var wait = el("li");
+    wait.appendChild(el("b", "", "waiting "));
+    wait.appendChild(el("span", "mono", "pid " + waiter.pid + ", asked " + waiter.asked_ago + " ago "));
+    wait.appendChild(document.createTextNode((waiter.folder || "") + ": " + waiter.command));
+    lines.push(wait);
+  });
+  fill("queue", lines);
+  fill("sessions", (sessions || []).map(function (line) {
+    var item = el("li");
+    item.appendChild(el("span", "mono", String(line.id).slice(0, 8) + " "));
+    item.appendChild(document.createTextNode(String(line.model || "?").replace(/^claude-/, "") + ", ctx " + tokens(line.context_tokens) +
+                                              ", idle " + span(line.idle_s)));
+    return item;
+  }), "no session in the window");
+}
+
+function renderHeader(snap) {
+  var made = when(snap.generated);
+  $("clock").textContent = made === null ? "?" : new Date(made).toLocaleTimeString();
+  var pipe = snap.pipeline || {}, ci = pipe.last_ci;
+  var ciText = ci ? ci.result + " " + String(ci.sha).slice(0, 9) + " " + ago(ci.time) : "no run recorded";
+  $("ci").textContent = ciText + (pipe.ci_due ? " | " + pipe.ci_due.replace(/^Full CI:\s*/, "") : "");
+  $("ci").className = ci && ci.result !== "ok" ? "red" : "";
+  var plans = $("plans");
+  plans.replaceChildren();
+  (pipe.plans || []).forEach(function (plan) {
+    var bar = el("progress");
+    bar.max = plan.total;
+    bar.value = plan.landed;
+    plans.appendChild(el("span", "", String(plan.name).replace(/-plan-final$/, "") + " " + plan.landed + "/" + plan.total + " "));
+    plans.appendChild(bar);
+    plans.appendChild(document.createTextNode(" "));
+  });
+  if (!(pipe.plans || []).length) plans.textContent = "none";
+  var queue = snap.queue || {};
+  var waiting = (queue.waiters || []).length, running = queue.holder ? 1 : 0;
+  $("queue-len").textContent = running + waiting === 0 ? "empty" : running + " running, " + waiting + " waiting";
+}
+
+function clock(seconds) {
+  // 14:05 for today, 12-03 14:05 for another day
+  var time = new Date(seconds * 1000), today = new Date();
+  var text = ("0" + time.getHours()).slice(-2) + ":" + ("0" + time.getMinutes()).slice(-2);
+  if (time.toDateString() === today.toDateString()) return text;
+  return ("0" + (time.getMonth() + 1)).slice(-2) + "-" + ("0" + time.getDate()).slice(-2) + " " + text;
+}
+var TONE = {ok: "ok", warn: "warn", bad: "bad"};
+
+function eventItem(event) {
+  var item = el("li");
+  item.appendChild(el("span", "mono", clock(event.ts) + " "));
+  item.appendChild(el("b", TONE[event.tone] || "", event.kind + " "));
+  item.appendChild(document.createTextNode(event.text));
+  if (event.machine) item.appendChild(el("span", "chip", event.machine));
+  if (event.hash) item.appendChild(el("span", "mono", " " + String(event.hash).slice(0, 10)));
+  return item;
+}
+
+function renderTimeline(events) {
+  var counts = {}, order = [];
+  events.forEach(function (event) {
+    if (!(event.kind in counts)) { counts[event.kind] = 0; order.push(event.kind); }
+    counts[event.kind] += 1;
+  });
+  fill("timeline-kinds", order.map(function (kind) {
+    var button = el("span", "chip kind" + (hiddenKinds[kind] ? " off" : ""), kind + " " + counts[kind]);
+    button.onclick = function () { hiddenKinds[kind] = !hiddenKinds[kind]; renderTimeline(events); };
+    return button;
+  }));
+  var visible = events.filter(function (event) { return !hiddenKinds[event.kind]; });
+  $("timeline-count").textContent = String(visible.length);
+  fill("timeline", visible.slice(0, 100).map(eventItem), "no events in the window");
+}
+
+function plain(text, cls) {
+  var item = el("li");
+  item.appendChild(el("span", cls || "", text));
+  return item;
+}
+
+function renderOvernight(report) {
+  var from = when(report.since);
+  $("ov-since").textContent = "Since " + (from === null ? "?" : new Date(from).toLocaleString()) + " (" + report.since_label + ")" +
+    (report.clamped ? ", the start is the oldest data read" : "");
+  var counts = report.counts || {};
+  var chips = [
+    ["merges " + counts.merges], ["agents finished " + counts.agents_finished],
+    ["failed " + counts.agents_failed, counts.agents_failed ? "bad" : ""],
+    ["unshipped " + counts.agents_unshipped, counts.agents_unshipped ? "warn" : ""],
+    ["CI runs " + counts.ci_runs + " (" + counts.ci_green + " green, " + counts.ci_red + " red)", counts.ci_red ? "bad" : ""],
+    ["heavy jobs " + (report.heavy_capped ? "at least " : "") + counts.heavy_jobs + " (" + counts.heavy_failed + " failed)", counts.heavy_failed ? "warn" : ""],
+    ["problems " + counts.problems, counts.problems ? "warn" : ""]
+  ];
+  fill("ov-counts", chips.map(function (pair) { return el("span", "chip " + (pair[1] || ""), pair[0]); }));
+  var suffix = token ? "&t=" + encodeURIComponent(token) : "";
+  fill("ov-links", [["6 h", "6h"], ["12 h", "12h"], ["24 h", "24h"], ["since the newest handoff", "handoff"]].map(function (pair) {
+    var link = el("a", "", pair[0]);
+    link.href = "?since=" + pair[1] + suffix + "#overnight";
+    return link;
+  }));
+  fill("ov-unshipped", (report.unshipped || []).map(function (agent) {
+    return plain(agent.label + ", commit " + agent.commit + (agent.branch ? " on " + agent.branch : agent.slug ? " (" + agent.slug + ")" : ""), "warn");
+  }), "none");
+  fill("ov-failed", (report.failed || []).map(function (agent) { return plain(agent.label + ": " + (agent.error || "failed"), "bad"); }), "none");
+  fill("ov-problems", (report.problems || []).map(function (problem) { return plain(problem.label + ": " + problem.text); }), "none");
+  var events = report.events || [];
+  $("ov-events-count").textContent = String(events.length);
+  fill("ov-events", events.slice(0, 200).map(eventItem), "nothing happened");
+}
+
+function render(snap) {
+  renderHeader(snap);
+  renderAgents(snap.agents || []);
+  renderPipeline(snap.pipeline || {}, snap.queue || {}, snap.sessions);
+  renderTimeline(snap.timeline || []);
+}
+
+function currentView() {
+  return String(location.hash || "") === "#overnight" ? "overnight" : "now";
+}
+
+function applyView() {
+  var view = currentView();
+  $("view-now").style.display = view === "now" ? "block" : "none";
+  $("view-overnight").style.display = view === "overnight" ? "block" : "none";
+  $("nav-now").className = view === "now" ? "on" : "";
+  $("nav-overnight").className = view === "overnight" ? "on" : "";
+  if (view !== shownView) {
+    shownView = view;
+    refresh();
+  }
+}
+
+function tick() {
+  applyView();
+  var line = $("refreshed");
+  if (lastOk === null) {
+    if (lastError) { line.textContent = "never refreshed, last try failed"; line.className = "item red"; }
+    return;
+  }
+  var age = Math.round((Date.now() - lastOk) / 1000);
+  var text = "refreshed " + new Date(lastOk).toLocaleTimeString() + " (" + age + "s ago)";
+  line.textContent = lastError ? text + ", last try failed" : text;
+  line.className = "item " + (lastError || age > 20 ? "red" : "");
+}
+
+function refresh() {
+  if (busy || document.hidden) return;
+  busy = true;
+  var status = $("status");
+  fetch(url, {cache: "no-store"}).then(function (response) {
+    if (!response.ok) throw new Error("HTTP " + response.status + (response.status === 403 ? ": the address needs its token" : ""));
+    return response.json();
+  }).then(function (snap) {
+    render(snap);
+    if (currentView() !== "overnight") return null;
+    return fetch(overnightUrl, {cache: "no-store"}).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (body) {
+        if (!response.ok) throw new Error("HTTP " + response.status + (body.error ? ": " + body.error : ""));
+        renderOvernight(body);
+      });
+    });
+  }).then(function () {
+    lastOk = Date.now();
+    lastError = null;
+    status.style.display = "none";
+  }).catch(function (error) {
+    lastError = String(error && error.message || error);
+    status.textContent = "Refresh failed: " + lastError + (lastOk === null ? "" : " (showing the last good snapshot)");
+    status.style.display = "block";
+  }).then(function () {
+    busy = false;
+    tick();
+  });
+}
+
+setInterval(refresh, REFRESH_MS);
+setInterval(tick, 1000);
+document.addEventListener("visibilitychange", refresh);
+applyView();
+</script>
+</body>
+</html>

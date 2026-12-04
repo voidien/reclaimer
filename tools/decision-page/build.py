@@ -8,10 +8,12 @@
   python3 tools/decision-page/build.py answered PAGE.json DIR    the open rows with an answer in DIR (an `ArtifactData` list
                                                                     saved with `out_dir`: DIR/answers/ID.json), each marked as
                                                                     recommended or not: the answers without reading them all inline
-  python3 tools/decision-page/build.py trim PAGE.json ARCHIVE.md MMDD
+  python3 tools/decision-page/build.py trim PAGE.json ARCHIVE.md MMDD|all
                                                                     moves the answered lines from before that day (by the date in
-                                                                    their row's id; a line with none is older) to the top of the
-                                                                    archive, word for word in Markdown, and the page names it
+                                                                    their row's id; a line with none is older), or all of them, to
+                                                                    the top of the archive, word for word in Markdown, and the page
+                                                                    names it. Since 2026-12-03 (the owner) it is always "all":
+                                                                    answered rows leave the page, which only points at the archive
 
 PAGE.json: {"title", "heading", "lead", "sections": [{"h", "s", "items": [{"id", "t", "have", "take", "opts"}]}],
 "answered": ["a line of HTML", ...]}. `have`, `take` and the answered lines are HTML (<b>, <code>); the rest is plain text.
@@ -72,7 +74,12 @@ def build(page):
     if wrong:
         raise ValueError("\n".join(wrong))
     answered = ""
-    if page.get("answered"):
+    if not page.get("answered") and page.get("archive"):
+        answered = ('<section><h2 id="s-answered">Answered already</h2><p class="sub">Answered rows leave this page (the owner, '
+                    '2026-12-03). Each one is kept word for word in '
+                    f'<code>{html.escape(page["archive"])}</code>, newest first, and your answers stay in this page\'s database.'
+                    '</p></section>')
+    elif page.get("answered"):
         sub = ("Everything you have answered, newest first, with what came of it. No boxes; here so nothing looks lost."
                if not page.get("archive") else
                "Your recent answers, newest first, with what came of it. No boxes. Older ones are kept word for word in "
@@ -114,15 +121,19 @@ def markdown(line):
 def trim(page, archive, before, today):
     """Moves the answered lines from before the day `before` (MMDD, from the date in a line's row id; a line with none is
     older than the id rule) to the top of the archive file's text `archive`, newest first; returns the page and the new
-    archive text. The page then names the archive (`page["archive"]` is set by the caller)."""
+    archive text. The page then names the archive (`page["archive"]` is set by the caller). `before` "all" moves every
+    answered line: the owner's rule since 2026-12-03, answered rows leave the page."""
     keep, old = [], []
-    for line in page.get("answered", []):
+    if before == "all":
+        keep, old = [], list(page.get("answered", []))
+    for line in ([] if before == "all" else page.get("answered", [])):
         day = LINE_DAY.match(line)
         (keep if day and int(day.group(1)) >= int(before) else old).append(line)
     if not old:
         return page, archive
     page["answered"] = keep
-    batch = (f"## Moved {today}: {len(old)} answers from before {before[:2]}-{before[2:]}\n\n"
+    batch = ((f"## Moved {today}: {len(old)} answers\n\n" if before == "all" else
+              f"## Moved {today}: {len(old)} answers from before {before[:2]}-{before[2:]}\n\n")
              + "\n".join(f"- {markdown(line)}" for line in old) + "\n")
     head, sep, rest = archive.partition("\n## ")
     if not archive:
@@ -185,8 +196,8 @@ def main(argv):
             print("\n".join(answered(json.loads(pathlib.Path(argv[1]).read_text()), argv[2])))
         elif len(argv) == 4 and argv[0] == "trim":
             path, archive = pathlib.Path(argv[1]), pathlib.Path(argv[2])
-            if not re.fullmatch(r"\d{4}", argv[3]):
-                raise ValueError(f"MMDD, as 1119: {argv[3]}")
+            if not re.fullmatch(r"\d{4}|all", argv[3]):
+                raise ValueError(f"MMDD, as 1119, or all: {argv[3]}")
             page = json.loads(path.read_text())
             before = len(page.get("answered", []))
             import datetime
