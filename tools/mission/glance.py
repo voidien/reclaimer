@@ -865,6 +865,27 @@ def plan_health(plan, live):
             "working_now": now_in, "warnings": list(plan.get("warnings") or [])}
 
 
+def section_view(data):
+    """The sections as the slim snapshot carries them (collect.collect_sections' answer cut down; the panel reads the whole one): {sections:
+    [{id, label, group, landed_7d, landed_30d, last_landed_at, live: [{tree, branch, slug, agent_ids}], open_issues, ideas_exact,
+    cuts_across}] in the map's order, sections_unplaced: the live work no section claims, sections_rev}. `open_issues` and `ideas_exact` are
+    None until their sources are read (None is "no source", never 0). A map that could not be read gives empty lists and a None rev. It holds no
+    idle time or alert, so its rev changes only when the answer does."""
+    if not isinstance(data, dict) or not data.get("ok"):
+        return {"sections": [], "sections_unplaced": [], "sections_rev": None}
+    out = []
+    for sid in data.get("order") or []:
+        entry = data["by_id"][sid]
+        out.append({"id": sid, "label": entry["label"], "group": entry["group"], "landed_7d": entry["landed_7d"],
+                    "landed_30d": entry["landed_30d"], "last_landed_at": entry["last_landed_at"],
+                    "live": [{"tree": item["tree"], "branch": item["branch"], "slug": item["slug"], "agent_ids": item["agents"]}
+                             for item in entry["live"]],
+                    "open_issues": None, "ideas_exact": None, "cuts_across": entry["cuts_across"]})
+    return {"sections": out, "sections_unplaced": [{"tree": item["tree"], "slug": item["slug"], "label": item["label"], "why": item["why"]}
+                                                   for item in data.get("unplaced") or []],
+            "sections_rev": data.get("rev")}
+
+
 def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     """The at-a-glance part of a snapshot. `parse_time` turns the snapshot's ISO times into seconds (collect.parse_time); `history` is
     main's first-parent merges, newest first (more than the pipeline's 15), for titles and the landed count. `limits` is

@@ -1437,7 +1437,7 @@ class DataSources(unittest.TestCase):
         snap = collect.snapshot(now=NOW, hours=24, projects=projects, repo=repo, audit=self.tmp, inbox=os.path.join(self.tmp, "none"),
                                 joblog=os.path.join(self.tmp, "none-either"))
         names = ("transcripts", "origin_main", "worktrees", "run_log", "jobs_log", "inbox", "heavy_queue", "ci_due", "handoffs",
-                 "prices", "thresholds", "last_full_ci", "checkout", "plan:broken-plan-1204/b-plan-final.json",
+                 "prices", "thresholds", "last_full_ci", "checkout", "sections", "plan:broken-plan-1204/b-plan-final.json",
                  "plan:control-panel-plan-1203/cp-plan-final.json", "plan:vanilla-kit3-plan-1203/vk3-plan-final.json")
         self.assertEqual(sorted(snap["sources"]), sorted(names))
         self.assertEqual([snap["sources"]["plan:" + key]["label"] for key in ("control-panel-plan-1203/cp-plan-final.json",
@@ -2074,8 +2074,8 @@ class OverlapAlert(unittest.TestCase):
 DAY = 86400
 
 
-class MergeEvidence(unittest.TestCase):
-    """Every merge on main, the last green full run and each merge's test and client-look evidence (mission-merge-evidence), in a temp repo."""
+class TempRepo(unittest.TestCase):
+    """A temp git repo with a main and origin/main, and what lands branches into it as tools/land.sh does (no tests of its own)."""
 
     ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
     BASE = collect.parse_time("2026-12-01T12:00:00Z")
@@ -2132,6 +2132,10 @@ class MergeEvidence(unittest.TestCase):
 
     def green(self, runs=(), inbox=()):
         return collect.last_green_ci(self.repo, list(runs), list(inbox))
+
+
+class MergeEvidence(TempRepo):
+    """Every merge on main, the last green full run and each merge's test and client-look evidence (mission-merge-evidence), in a temp repo."""
 
     def test_a_merge_before_the_green_run_is_green_and_one_after_is_waiting(self):
         first = self.land("first-one", "Ships, the first")
@@ -2394,6 +2398,219 @@ class MergeEvidence(unittest.TestCase):
     def test_a_plan_with_no_pr_records_still_counts_what_landed(self):
         health = glance.plan_health({"name": "old", "landed": 4, "total": 9}, [])
         self.assertEqual((health["counts"]["planned"], health["counts"]["landed"], health["counts"]["in_lane"]), (9, 4, 0))
+
+
+SHIP = "src/main/java/com/voidreclaimer/ship/"
+CC = "src/main/java/com/voidreclaimer/compat/cc/"
+BODY = "src/main/java/com/voidreclaimer/body/"
+
+
+class SectionsCollect(TempRepo):
+    """What landed in each section and what is being worked on (mission-sections-collect), in a temp repo with the real section map."""
+
+    def collect(self, live=(), plans=(), green=None, **more):
+        sources = collect.Sources()
+        pipe = {"green": green, "plans": list(plans)}
+        found = collect.collect_sections(self.repo, pipe, list(live), self.clock + 3600, sources, **more)
+        self.sources = sources.as_dict()
+        return found
+
+    def rename(self, slug, old, new, title):
+        """A merge that only renames a file: the same text under another name."""
+        self.clock += 3600
+        self.git("checkout", "-q", "-b", slug)
+        os.makedirs(os.path.dirname(os.path.join(self.repo, new)), exist_ok=True)
+        self.git("mv", old, new)
+        self.git("commit", "-q", "-m", title, when=self.clock)
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge %s: %s: %s" % (slug, slug, title), slug, when=self.clock)
+        self.update()
+
+    def bulk(self, count):
+        """`count` merges made at once with git fast-import (one commit and one merge each, a file of its own under body/)."""
+        tip = self.git("rev-parse", "HEAD").strip()
+        lines, last = [], tip
+        for number in range(count):
+            when = self.clock + 60 * (number + 1)
+            for ref, parent, extra in (("refs/heads/b%d" % number, last, None), ("refs/heads/main", None, number)):
+                message = "Add body part %d" % number if extra is None else "Merge bulk-%d: bulk-%d: Body part %d" % (number, number, number)
+                lines += ["commit " + ref, "mark :%d" % (number * 2 + (1 if extra is None else 2)),
+                          "committer t <t@t> %d +0000" % when, "data %d" % len(message), message]
+                lines.append("from " + (parent if extra is None else last))
+                if extra is not None:
+                    lines.append("merge :%d" % (number * 2 + 1))
+                lines += ["M 100644 inline %sP%d.java" % (BODY, number), "data 1", "x"]
+                lines.append("")
+            last = ":%d" % (number * 2 + 2)
+        subprocess.run(["git", "-C", self.repo, "fast-import", "--quiet", "--force"], input="\n".join(lines) + "\n", text=True, check=True, env=self.ENV)
+        self.git("reset", "-q", "--hard", "main")
+        self.clock += 60 * (count + 1)
+        self.update()
+
+    def test_each_section_counts_its_merges_and_a_cc_or_perf_file_is_a_tag(self):
+        self.land("ship-one", "Added the helm", {SHIP + "A.java": "a"})
+        self.land("ship-two", "Added the keel", {SHIP + "B.java": "b", CC + "ShipPeripheral.java": "c"})
+        self.land("ship-three", "Added the sail", {SHIP + "C.java": "c", SHIP + "SailBench.java": "d"})
+        self.land("body-one", "Added a hull", {BODY + "A.java": "a"})
+        found = self.collect()
+        self.assertTrue(found["ok"], found["error"])
+        by = found["by_id"]
+        self.assertEqual((by["ships"]["landed_30d"], by["body"]["landed_30d"]), (3, 1))
+        self.assertEqual((by["cc"]["landed_30d"], by["perf"]["landed_30d"]), (1, 1), "a merge counts in its own section and in each tag")
+        self.assertEqual(by["cc"]["landed"][0]["shared_with"], ["ships"])
+        self.assertEqual(by["cc"]["landed"][0]["primary"], "ships")
+        self.assertEqual(by["ships"]["landed"][0]["tags"], ["perf"])
+        self.assertEqual([row["title"] for row in by["ships"]["landed"]], ["Added the sail", "Added the keel", "Added the helm"], "newest first")
+        self.assertEqual(by["ships"]["landed"][0]["how"], "paths")
+        self.assertEqual(by["ships"]["last_landed_at"], by["ships"]["landed"][0]["time"])
+        self.assertEqual(by["world"]["landed_30d"], 0)
+        self.assertIsNone(by["world"]["last_landed_at"])
+
+    def test_an_all_rename_merge_is_a_move_and_not_landed_work(self):
+        self.land("ship-one", "Added the helm", {SHIP + "A.java": "text of the helm\n" * 5})
+        self.rename("ship-move", SHIP + "A.java", SHIP + "helm/A.java", "Moved the helm")
+        by = self.collect()["by_id"]
+        self.assertEqual((by["ships"]["landed_30d"], by["ships"]["moves_30d"]), (1, 1))
+        self.assertEqual([row["title"] for row in by["ships"]["landed"]], ["Added the helm"])
+
+    def test_the_window_has_no_cap_on_the_number_of_merges(self):
+        self.bulk(430)
+        found = self.collect()
+        self.assertEqual(found["by_id"]["body"]["landed_30d"], 430)
+        self.assertEqual(len(found["by_id"]["body"]["landed"]), collect.SECTION_ROWS, "only the list is cut, never the count")
+
+    def test_a_merge_older_than_the_window_does_not_count(self):
+        self.land("old-body", "Added an old hull", {BODY + "O.java": "o"}, when=self.BASE - 20 * DAY)
+        self.land("new-body", "Added a new hull", {BODY + "N.java": "n"})
+        by = self.collect()["by_id"]
+        self.assertEqual(by["body"]["landed_30d"], 2)
+        self.clock = self.BASE + 40 * DAY
+        self.assertEqual(self.collect()["by_id"]["body"]["landed_30d"], 0)
+
+    def test_the_seven_day_count_is_the_short_window(self):
+        self.land("old-body", "Added an old hull", {BODY + "O.java": "o"}, when=self.BASE - 20 * DAY)
+        self.land("new-body", "Added a new hull", {BODY + "N.java": "n"})
+        body = self.collect()["by_id"]["body"]
+        self.assertEqual((body["landed_7d"], body["landed_30d"]), (1, 2))
+
+    def test_an_unchanged_sha_is_a_cache_hit_and_a_new_one_reads_only_what_came_after(self):
+        self.land("body-one", "Added a hull", {BODY + "A.java": "a"})
+        calls = []
+        real = collect.git_checked
+
+        def spy(repo, *args):
+            if "--name-status" in args:
+                calls.append(args)
+            return real(repo, *args)
+        collect.git_checked = spy
+        self.addCleanup(setattr, collect, "git_checked", real)
+        collect._SECTION_LOG.pop(self.repo, None)
+        first = self.collect()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(self.collect()["rev"], first["rev"])
+        self.assertEqual(len(calls), 1, "the same sha of origin/main reads nothing again")
+        self.land("body-two", "Added a limb", {BODY + "B.java": "b"})
+        again = self.collect()
+        self.assertEqual(len(calls), 2)
+        self.assertIn("..", calls[1][1], "only the merges after the held sha are read")
+        self.assertEqual(again["by_id"]["body"]["landed_30d"], 2)
+        self.assertNotEqual(again["rev"], first["rev"])
+
+    def test_a_broken_map_gives_ok_false_an_empty_summary_and_a_source_that_says_so(self):
+        bad = os.path.join(self.tmp, "sections.json")
+        with open(bad, "w") as handle:
+            handle.write("{ not json")
+        found = self.collect(map_path=bad)
+        self.assertFalse(found["ok"])
+        self.assertEqual((found["by_id"], found["unplaced"], found["rev"]), ({}, [], None))
+        self.assertFalse(self.sources["sections"]["ok"])
+        self.assertIn("map", self.sources["sections"]["error"])
+        self.assertEqual(glance.section_view(found), {"sections": [], "sections_unplaced": [], "sections_rev": None})
+        self.assertEqual(glance.section_view(None)["sections"], [])
+
+    def test_a_good_read_is_a_good_source(self):
+        self.land("body-one", "Added a hull", {BODY + "A.java": "a"})
+        self.collect()
+        self.assertTrue(self.sources["sections"]["ok"])
+        self.assertIn("1 merges", self.sources["sections"]["detail"])
+
+    def tree(self, name, files, live=True, slug=None):
+        return {"tree": name, "branch": slug or name, "slug": slug or name, "files": files, "agents": ["a1"], "live": live, "label": "Work in " + name}
+
+    def pr(self, slug, files, landed=False, deps=()):
+        return {"slug": slug, "title": "Plan " + slug.replace("-", " "), "order": 1, "files": files, "landed": landed, "depends_on": list(deps),
+                "stages": {}}
+
+    def test_every_live_entry_is_placed_or_not_placed(self):
+        live = [self.tree("w1", [SHIP + "A.java"]), self.tree("w2", []), self.tree("w3", ["docs/progress/x.md"]),
+                self.tree("w4", [], slug="plan-one"), self.tree("w5", [BODY + "A.java"], live=False)]
+        plan = {"name": "p", "key": "p", "file": "/nowhere", "prs": [self.pr("plan-one", [CC + "X.java"])]}
+        found = self.collect(live=live, plans=[plan])
+        placed = {item["tree"] for entry in found["by_id"].values() for item in entry["live"]}
+        unplaced = {item["tree"] for item in found["unplaced"]}
+        self.assertEqual(placed, {"w1", "w4"})
+        self.assertEqual(unplaced, {"w2", "w3"})
+        self.assertEqual(placed | unplaced, {item["tree"] for item in live if item["live"]}, "a folder that is not live is neither")
+        self.assertEqual({item["tree"]: item["why"] for item in found["unplaced"]},
+                         {"w2": "has changed nothing the map reads yet", "w3": "has changed only files the map ignores"})
+        self.assertEqual([item["tree"] for item in found["by_id"]["cc"]["live"]], ["w4"], "a plan PR's own paths place its folder")
+        self.assertEqual([item["tree"] for item in found["by_id"]["ships"]["live"]], ["w1"])
+
+    def test_the_rev_ignores_idle_times_and_follows_the_work(self):
+        live = [self.tree("w1", [SHIP + "A.java"])]
+        first = self.collect(live=live)["rev"]
+        busy = [dict(live[0], idle_s=999, agents=["a1", "a2"], label="Another words")]
+        self.assertEqual(self.collect(live=busy)["rev"], first, "an idle time or a label is not in it")
+        self.assertNotEqual(self.collect(live=[dict(live[0], files=[SHIP + "A.java", SHIP + "B.java"])])["rev"], first)
+        self.assertNotEqual(self.collect()["rev"], first)
+
+    def test_waiting_and_verified_add_up_to_the_sections_merges(self):
+        self.land("body-one", "Added a hull", {BODY + "A.java": "a"})
+        self.land("body-two", "Added a limb", {BODY + "B.java": "b"})
+        tip = self.land("body-three", "Added a gill", {BODY + "C.java": "c"})
+        self.land("body-four", "Added a fin", {BODY + "D.java": "d"})
+        green = {"sha": tip}
+        body = self.collect(green=green)["by_id"]["body"]
+        self.assertEqual((body["verified_recent"], body["waiting_ci"], body["ci_unknown"]), (3, 1, 0))
+        self.assertEqual(body["verified_recent"] + body["waiting_ci"], body["landed_30d"])
+        self.assertEqual([row["ci"] for row in body["landed"]], ["waiting", "green", "green", "green"])
+        none = self.collect()["by_id"]["body"]
+        self.assertEqual((none["ci_unknown"], none["verified_recent"]), (4, 0), "with no green run nothing is called verified")
+
+    def test_a_merge_with_player_text_and_no_look_is_not_looked(self):
+        self.land("body-text", "Added a word", {"src/main/resources/assets/void_reclaimer/lang/en_us.json": "{}", BODY + "T.java": "t"})
+        self.land("body-plain", "Added a limb", {BODY + "B.java": "b"})
+        body = self.collect()["by_id"]["body"]
+        self.assertEqual(body["not_looked"], 1)
+        self.assertEqual([row["player_text"] for row in body["landed"]], [False, True])
+
+    def test_the_guessed_placements_are_counted_apart(self):
+        self.land("odd-one", "Moved things about", {"zz/odd.txt": "z"})
+        self.land("ship-one", "Added the helm", {SHIP + "A.java": "a"})
+        by = self.collect()["by_id"]
+        self.assertEqual((by["other"]["other_count"], by["ships"]["other_count"]), (1, 0))
+
+    def test_a_plan_pr_not_built_is_planned_in_the_section_its_paths_name(self):
+        landed = self.pr("done-pr", [], landed=True)
+        plan = {"name": "p", "key": "p", "file": "/nowhere", "prs": [landed, self.pr("next-pr", [BODY + "Q.java"], deps=["done-pr"]),
+                                                                       self.pr("later-pr", [BODY + "R.java"], deps=["next-pr"]),
+                                                                       self.pr("busy-pr", [BODY + "S.java"])]}
+        found = self.collect(plans=[plan], live=[self.tree("w1", [BODY + "S.java"], slug="busy-pr")])
+        planned = found["by_id"]["body"]["planned"]
+        self.assertEqual([(item["slug"], item["ready"]) for item in planned], [("next-pr", True), ("later-pr", False)],
+                         "a PR a live folder carries is its work, not planned")
+        self.assertEqual(planned[0]["title"], "Plan next pr")
+
+    def test_the_slim_summary_names_each_section_in_the_maps_order(self):
+        self.land("ship-one", "Added the helm", {SHIP + "A.java": "a"})
+        found = self.collect(live=[self.tree("w1", [SHIP + "A.java"]), self.tree("w2", [])])
+        view = glance.section_view(found)
+        self.assertEqual([item["id"] for item in view["sections"]], found["order"])
+        ships = next(item for item in view["sections"] if item["id"] == "ships")
+        self.assertEqual((ships["landed_30d"], ships["live"], ships["open_issues"], ships["ideas_exact"]),
+                         (1, [{"tree": "w1", "branch": "w1", "slug": "w1", "agent_ids": ["a1"]}], None, None))
+        self.assertEqual([item["tree"] for item in view["sections_unplaced"]], ["w2"])
+        self.assertEqual(view["sections_rev"], found["rev"])
 
 
 if __name__ == "__main__":
