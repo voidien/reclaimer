@@ -30,7 +30,7 @@ import server  # noqa: E402
 
 PAGE = os.path.join(HERE, "mission", "index.html")
 REQUIRED_IDS = ("refreshed", "status", "now-lanes", "now-lock", "needs", "box-needs", "health-ci", "health-plans", "last12", "lanes",
-                "lanes-older", "older-count", "older-lanes", "problems", "problems-count", "problems-routine", "routine-count", "ov-quick",
+                "lanes-older", "older-count", "older-lanes", "problems", "problems-more", "problems-older", "problems-count", "problems-routine", "routine-count", "ov-quick",
                 "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
                 "timeline-count", "view-now", "view-overnight", "nav-now", "nav-overnight", "ov-since", "ov-links", "ov-counts",
                 "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count")
@@ -219,6 +219,18 @@ class Slim(unittest.TestCase):
         self.assertEqual((problems["worth"], problems["routine"]), (sum(1 for item in problems["items"] if not item["routine"]),
                                                                     sum(1 for item in problems["items"] if item["routine"])))
         self.assertEqual(len(problems["items"]), 16)
+
+    def test_it_counts_the_problems_of_the_lanes_it_left_out(self):
+        problems = self.page["glance"]["problems"]
+        whole = self.full["glance"]["problems"]
+        self.assertEqual(whole["worth"] + whole["routine"], 20)
+        self.assertEqual(problems["left_out"], {"worth": 2, "routine": 2})  # the two old lanes had one of each
+        self.assertEqual(problems["worth"] + problems["left_out"]["worth"], whole["worth"])
+        self.assertEqual(problems["routine"] + problems["left_out"]["routine"], whole["routine"])
+        # a page that keeps every lane has none left out
+        quiet = server.page_view(with_glance(dict(busy_day(), agents=[agent for agent in busy_day()["agents"]
+                                                                       if "old" not in agent["label"]])))
+        self.assertEqual(quiet["glance"]["problems"]["left_out"], {"worth": 0, "routine": 0})
 
     def test_a_lane_a_needs_you_item_jumps_to_stays_however_old(self):
         snap = dict(self.full, glance=dict(self.full["glance"], needs_you=[
@@ -973,7 +985,7 @@ class Page(unittest.TestCase):
 
 HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
-const overnightFile = process.argv[8];
+const overnightFile = process.argv[8], wholeFile = process.argv[12];
 const ids = JSON.parse(process.argv[2]), snapshot = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), code = fs.readFileSync(process.argv[4], 'utf8');
 function Node(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.className = ''; this.style = {}; this._text = ''; }
 Node.prototype.appendChild = function (c) { this.children.push(c); return c; };
@@ -997,12 +1009,13 @@ const context = {
   fetch: url => {
     asked.push(url);
     const report = url.indexOf('/api/overnight') === 0 && overnightFile ? JSON.parse(fs.readFileSync(overnightFile, 'utf8')) : null;
-    const bad = process.argv[6] === 'fail' || (process.argv[6] === 'fail-overnight' && report);
-    return Promise.resolve({ ok: !bad, status: bad ? 500 : 200, json: () => Promise.resolve(report || snapshot) });
+    const whole = url.indexOf('/api/snapshot') === 0 && url.indexOf('slim=1') < 0 && wholeFile;
+    const bad = process.argv[6] === 'fail' || (process.argv[6] === 'fail-overnight' && report) || (process.argv[11] === 'whole-fails' && whole);
+    return Promise.resolve({ ok: !bad, status: bad ? 500 : 200, json: () => Promise.resolve(report || (whole ? JSON.parse(fs.readFileSync(wholeFile, 'utf8')) : snapshot)) });
   },
 };
 vm.runInNewContext(code, context);
-setTimeout(() => {
+setTimeout(async () => {
   const out = { asked, replaced };
   ids.forEach(id => { out[id] = nodes[id].textContent; });
   out.status_shown = nodes.status.style.display === 'block';
@@ -1035,6 +1048,24 @@ setTimeout(() => {
     timers.forEach(fn => fn());
     out.after_flash = spot ? spot.className : null;
   }
+  const older = process.argv[11];
+  if (older) {
+    const button = nodes['problems-older'], pause = () => new Promise(done => setTimeout(done, 30));
+    const read = () => ({button: button.textContent, shown: nodes['problems-more'].style.display, disabled: !!button.disabled,
+                         worth: nodes.problems.textContent, routine: nodes['problems-routine'].textContent,
+                         count: nodes['problems-count'].textContent, routine_count: nodes['routine-count'].textContent});
+    out.older = {before: read()};
+    button.onclick();
+    out.older.loading = read();
+    await pause();
+    out.older.after = read();
+    button.onclick();
+    out.older.hidden = read();
+    const askedBefore = asked.length;
+    button.onclick();
+    out.older.again = read();
+    out.older.asked_again = asked.length - askedBefore;
+  }
   console.log(JSON.stringify(out));
 }, 100);
 """
@@ -1049,7 +1080,10 @@ class PageRuns(unittest.TestCase):
             with open(os.path.join(self.tmp, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
 
-    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click="", need=""):
+    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click="", need="", older="", whole=None):
+        if whole is not None:
+            with open(os.path.join(self.tmp, "whole.json"), "w", encoding="utf-8") as handle:
+                json.dump(whole, handle)
         if snapshot is not None:
             with open(os.path.join(self.tmp, "snapshot.json"), "w", encoding="utf-8") as handle:
                 json.dump(snapshot, handle)
@@ -1059,10 +1093,55 @@ class PageRuns(unittest.TestCase):
         ids = json.dumps(re.findall(r'id="([^"]+)"', page_text()))
         run = subprocess.run(["node", os.path.join(self.tmp, "harness.js"), ids, os.path.join(self.tmp, "snapshot.json"),
                               os.path.join(self.tmp, "page.js"), query, "fail" if fail else fail_mode, view,
-                              os.path.join(self.tmp, "overnight.json") if overnight is not None else "", click, str(need)],
+                              os.path.join(self.tmp, "overnight.json") if overnight is not None else "", click, str(need), older,
+                              os.path.join(self.tmp, "whole.json") if whole is not None else ""],
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
+
+    def older_days(self):
+        """The slim snapshot the page gets and the whole one a tap fetches (busy_day: two old lanes, one worth a look and one routine each)."""
+        full = busy_day()
+        return server.page_view(full), full
+
+    def test_older_problems_are_one_tap_away(self):
+        slim, whole = self.older_days()
+        out = self.run_page(snapshot=slim, whole=whole, older="tap")["older"]
+        self.assertEqual((out["before"]["count"], out["before"]["routine_count"]), ("8", "8"))
+        self.assertEqual(out["before"]["shown"], "block")
+        self.assertIn("Show 4 more from lanes that ended over 12 hours ago (2 worth a look, 2 routine)", out["before"]["button"])
+        self.assertNotIn("old14", out["before"]["worth"])
+        self.assertTrue(out["loading"]["disabled"])
+        self.assertIn("Loading", out["loading"]["button"])
+        after = out["after"]
+        self.assertEqual((after["count"], after["routine_count"]), ("10", "10"))
+        self.assertIn("The owner must pick for old14", after["worth"])
+        self.assertIn("The owner must pick for old20", after["worth"])
+        self.assertIn("The owner must pick for near1", after["worth"])
+        self.assertIn("Not shipped, as asked.", after["routine"])
+        self.assertEqual(after["worth"].count("The owner must pick for near1"), 1, "a problem the slim snapshot had is not listed twice")
+        self.assertIn("Hide the problems", after["button"])
+        self.assertEqual(out["hidden"]["count"], "8")
+        self.assertNotIn("old14", out["hidden"]["worth"])
+        self.assertIn("Show 4 more", out["hidden"]["button"])
+        self.assertEqual(out["again"]["count"], "10")
+        self.assertEqual(out["asked_again"], 0, "the whole snapshot is fetched once")
+
+    def test_the_tap_fetches_the_whole_snapshot_with_the_key_and_a_failure_can_be_retried(self):
+        slim, whole = self.older_days()
+        run = self.run_page(query="?t=abc", snapshot=slim, whole=whole, older="tap")
+        self.assertEqual(run["asked"], ["/api/snapshot?slim=1&t=abc", "/api/snapshot?t=abc"])
+        run = self.run_page(snapshot=slim, whole=whole, older="whole-fails")["older"]
+        self.assertIn("Could not load them (HTTP 500)", run["after"]["button"])
+        self.assertIn("Show 4 more", run["after"]["button"])
+        self.assertEqual(run["after"]["count"], "8")
+        self.assertFalse(run["after"]["disabled"])
+
+    def test_without_problems_left_out_there_is_no_tap(self):
+        out = self.run_page(snapshot=with_glance(FIXTURE))
+        self.assertEqual(out["problems-count"], "0")
+        out = self.run_page(snapshot=server.page_view(with_glance(FIXTURE)), whole=FIXTURE, older="tap")["older"]
+        self.assertEqual(out["before"]["shown"], "none")
 
     def test_the_script_is_valid(self):
         run = subprocess.run(["node", "--check", os.path.join(self.tmp, "page.js")], capture_output=True, text=True, timeout=30)

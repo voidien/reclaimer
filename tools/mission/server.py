@@ -128,7 +128,7 @@ def page_line(line):
 def page_view(snap):
     """The smaller snapshot the page asks for (/api/snapshot?slim=1; the owner, 2026-12-04, "a smaller snapshot for the phone"): the
     timeline cut as slim() does, each event with only what the timeline draws; the lanes the page shows (the newest PAGE_LANES, a
-    running one, one a Needs you item jumps to, and any that ended in the last PAGE_HOURS; `lanes_left_out` counts the rest) and only their agents and problems; every
+    running one, one a Needs you item jumps to, and any that ended in the last PAGE_HOURS; `lanes_left_out` counts the rest) and only their agents and problems (`problems.left_out` counts the problems of the lanes left out; the page fetches them from the whole snapshot on a tap); every
     agent as Details draws it (page_card). The whole snapshot stays at /api/snapshot."""
     snap = slim(snap)
     if not isinstance(snap, dict):
@@ -151,7 +151,9 @@ def page_view(snap):
         out["glance"] = dict(glance, lanes=[dict(lane, prs=[page_line(line) for line in lane.get("prs") or []]) for lane in kept],
                              lanes_left_out=len(glance["lanes"]) - len(kept),
                              problems={"worth": sum(1 for item in items if not item["routine"]),
-                                       "routine": sum(1 for item in items if item["routine"]), "items": items})
+                                       "routine": sum(1 for item in items if item["routine"]), "items": items,
+                                       "left_out": {"worth": (problems.get("worth") or 0) - sum(1 for item in items if not item["routine"]),
+                                                    "routine": (problems.get("routine") or 0) - sum(1 for item in items if item["routine"])}})
     out["agents"] = [page_card(card) for card in agents]
     if isinstance(snap.get("timeline"), list):
         out["timeline"] = [dict({key: event.get(key) for key in EVENT_FIELDS}, text=cut(event.get("text"), TEXT_MOST))
