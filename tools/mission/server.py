@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mission Control's web server (the owner's go, 2026-12-03): the dashboard page and the collector's snapshot, read only but for one inbox.
 
-    python3 tools/mission/server.py [--port 8765] [--lan [--token-file FILE]] [--hours N]
+    python3 tools/mission/server.py [--port 8765] [--lan [--token-file FILE | --new-token]] [--hours N]
 
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
 tabs cost one collect), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
@@ -11,10 +11,16 @@ shows. Every other method and path is answered 405. Python standard library only
 
   default  binds 127.0.0.1 and answers only a Host of localhost, 127.0.0.1 or [::1] (a web page on another site cannot read it
            through a rebound name).
-  --lan    binds 0.0.0.0, for a phone on the home network, and needs a random token printed at the start: the URL ends in ?t=TOKEN,
-           and a request without it is refused with 403, because the snapshot names branches and tasks. The token is not logged.
-           It is new at each start, unless --token-file names a file the owner made (read, never written) or VR_MISSION_TOKEN is
-           set: a stable token keeps the other machine's posts working across restarts. It must be 16 or more of A-Z a-z 0-9 _ -.
+  --lan    binds 0.0.0.0, for a phone on the home network, and needs the access key: the link printed at the start (and drawn as a
+           QR code when qrencode is installed) ends in ?t=KEY, and a request without the key is refused with 403, because the
+           snapshot names branches and tasks. The key is never logged. It is the same across restarts (mission-phone-key, the owner,
+           2026-12-04): --token-file names a file the owner made (read, never written), else VR_MISSION_TOKEN, else the default key
+           file ~/.config/void-reclaimer/mission-token, made once at 0600 and refused if others may read it (access.py);
+           --new-token writes a new key there when the link leaked. It must be 16 or more of A-Z a-z 0-9 _ -.
+           The phone keeps the key after its first visit: the page asked for with a right ?t= sets an HttpOnly, SameSite=Strict
+           cookie (mission_key_PORT, 400 days), and the page then takes ?t= out of its address (history.replaceState), so the key
+           leaves the address bar, the history entry and a screenshot. GET and HEAD take the key from ?t= or that cookie; the one
+           POST takes it from ?t= only, so no page of another site can ride on the cookie.
 """
 import argparse
 import hmac
@@ -22,7 +28,6 @@ import http.server
 import json
 import os
 import re
-import secrets
 import socket
 import sys
 import threading
@@ -34,6 +39,7 @@ sys.dont_write_bytecode = True  # read only: not even a .pyc
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+import access  # noqa: E402
 import collect  # noqa: E402
 import inbox  # noqa: E402
 
@@ -110,12 +116,48 @@ def host_name(header):
     return header.rsplit(":", 1)[0] if header.count(":") == 1 else header
 
 
-def token_ok(query, token):
-    """True when no token is needed, else when the query's t= matches it (compared in constant time)."""
-    if token is None:
-        return True
+COOKIE_DAYS = 400  # the longest a browser keeps a cookie
+
+
+def cookie_name(port):
+    """The key's cookie, one per port: a browser shares cookies across the ports of one host, so two servers do not clobber each other."""
+    return "mission_key_%d" % port
+
+
+def query_key_ok(query, token):
+    """True when the query's t= is the token (compared in constant time)."""
     given = (urllib.parse.parse_qs(query).get("t") or [""])[0]
     return hmac.compare_digest(given.encode("utf-8"), token.encode("utf-8"))
+
+
+def cookie_keys(header, name):
+    """Every value of the cookie `name` in a Cookie header (a malformed part is skipped)."""
+    keys = []
+    for part in (header or "").split(";"):
+        key, sep, value = part.strip().partition("=")
+        if sep and key == name:
+            keys.append(value.strip().strip('"'))
+    return keys
+
+
+def token_ok(query, token, cookie_header=None, name=None):
+    """True when no token is needed, else when the query's t= matches it, or (when `name` is given) one of the Cookie header's values
+    for `name` does; every comparison is in constant time."""
+    if token is None:
+        return True
+    if query_key_ok(query, token):
+        return True
+    if name is None:
+        return False
+    found = False
+    for given in cookie_keys(cookie_header, name):
+        found = hmac.compare_digest(given.encode("utf-8"), token.encode("utf-8")) or found
+    return found
+
+
+def key_cookie(name, token):
+    """The Set-Cookie value that lets the phone keep the key: HttpOnly (no script reads it), SameSite=Strict (no other site sends it)."""
+    return "%s=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Strict" % (name, token, COOKIE_DAYS * 86400)
 
 
 def route(path):
@@ -171,8 +213,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         kind = route(split.path)
         if not self.lan and host_name(self.headers.get("Host")) not in LOCAL_HOSTS:
             return self.send(403, b"forbidden host\n", head=head)
-        if not token_ok(split.query, self.token):
-            return self.send(403, b"forbidden: this address needs the token printed when the server started\n", head=head)
+        name = cookie_name(self.server.server_address[1])
+        if not token_ok(split.query, self.token, self.headers.get("Cookie"), name):
+            return self.send(403, b"forbidden: this address needs the key printed when the server started\n", head=head)
         if kind == "icon":
             return self.send(204, head=head)
         if kind == "page":
@@ -181,7 +224,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     page = handle.read()
             except OSError:
                 return self.send(500, b"index.html is missing\n", head=head)
-            return self.send(200, page, "text/html; charset=utf-8", head)
+            # The page asked for with the key in its address hands the key to a cookie, so the page can drop ?t= from the address.
+            keep = (("Set-Cookie", key_cookie(name, self.token)),) if self.token and query_key_ok(split.query, self.token) else ()
+            return self.send(200, page, "text/html; charset=utf-8", head, extra=keep)
         if kind == "snapshot":
             body, error = self.cache.get()
             if body is None:
@@ -247,8 +292,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.refuse()
         if not self.lan and host_name(self.headers.get("Host")) not in LOCAL_HOSTS:
             return self.reject(403, "forbidden host")
-        if not token_ok(split.query, self.token):
-            return self.reject(403, "forbidden: this address needs the token printed when the server started")
+        if not token_ok(split.query, self.token):  # ?t= only: a cookie would let a page of another site post
+            return self.reject(403, "forbidden: this address needs the key printed when the server started")
         # A web page of another site can send a plain-text POST without asking first; JSON needs a preflight, which this answers 405.
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
             return self.reject(415, "send Content-Type: application/json")
@@ -305,41 +350,59 @@ def lan_address():
 STABLE_TOKEN = re.compile(r"[A-Za-z0-9_-]{16,256}")
 
 
-def lan_token(token_file=None, environ=None):
-    """(token, stable) for --lan: the first line of `token_file`, else VR_MISSION_TOKEN, else a new random one (not stable). A stable
-    token that is too short or holds other characters is a ValueError (it goes in a URL)."""
+def lan_token(token_file=None, environ=None, new=False):
+    """(token, where) for --lan: the first line of `token_file`, else VR_MISSION_TOKEN, else the default key file (access.py), made
+    once and remade when `new` is set. `where` says which, for the start line. A token that is too short or holds other characters is
+    a ValueError (it goes in a URL), and so is a default file others may read; `new` with a file or the variable is a ValueError too
+    (those are the owner's to change)."""
     environ = os.environ if environ is None else environ
+    if token_file or environ.get("VR_MISSION_TOKEN"):
+        if new:
+            raise ValueError("--new-token writes only the default key file; change the key in %s yourself"
+                             % ("--token-file" if token_file else "VR_MISSION_TOKEN"))
     if token_file:
         with open(token_file, encoding="utf-8") as handle:
             given, source = handle.readline().strip(), token_file
     elif environ.get("VR_MISSION_TOKEN"):
         given, source = environ["VR_MISSION_TOKEN"].strip(), "VR_MISSION_TOKEN"
     else:
-        return secrets.token_urlsafe(12), False
+        source = access.default_path(environ)
+        given, made = access.load_or_make(source, new)
+        if made:
+            source = "%s, %s" % (source, "a new key: phones that kept the old one need this link once" if new else "made now")
     if not STABLE_TOKEN.fullmatch(given):
         raise ValueError("the token in %s must be 16 to 256 of A-Z a-z 0-9 _ -" % source)
-    return given, True
+    return given, source
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Mission Control: a read-only dashboard of the mod's development.")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--lan", action="store_true", help="bind 0.0.0.0 for a phone, with a random token in the URL")
-    parser.add_argument("--token-file", help="with --lan: read a stable token from this file (else VR_MISSION_TOKEN, else a new one)")
+    parser.add_argument("--lan", action="store_true", help="bind 0.0.0.0 for a phone, with the access key in the link")
+    parser.add_argument("--token-file", help="with --lan: read the key from this file (else VR_MISSION_TOKEN, else %s)"
+                        % access.default_path().replace(os.path.expanduser("~"), "~"))
+    parser.add_argument("--new-token", action="store_true", help="with --lan: write a new key to the default key file (the link leaked)")
     parser.add_argument("--hours", type=float, default=24.0, help="only agents and sessions changed in the last N hours (default 24)")
     args = parser.parse_args(argv)
-    token, stable = None, False
+    token, where = None, None
+    if args.new_token and not args.lan:
+        parser.error("--new-token goes with --lan")
     if args.lan:
         try:
-            token, stable = lan_token(args.token_file)
+            token, where = lan_token(args.token_file, new=args.new_token)
         except (OSError, ValueError) as error:
             parser.error(str(error))
     server = make_server("0.0.0.0" if args.lan else "127.0.0.1", args.port, token, args.lan, args.hours)
     port = server.server_address[1]
     if args.lan:
-        print("Mission Control on the home network: http://%s:%d/?t=%s" % (lan_address(), port, token))
-        print("(the token is %s; without it every address answers 403)" % ("stable, from --token-file or VR_MISSION_TOKEN" if stable
-                                                                             else "new at every start (--token-file keeps one)"))
+        link = "http://%s:%d/?t=%s" % (lan_address(), port, token)
+        print("Mission Control on the home network: %s" % link)
+        print("(the key is from %s; without it every address answers 403; the phone keeps it after the first visit)" % where)
+        drawn = access.qr_lines(link)
+        if drawn:
+            print(drawn)
+        else:
+            print("(install qrencode to see this link as a QR code)")
     else:
         print("Mission Control: http://127.0.0.1:%d/" % port)
     sys.stdout.flush()

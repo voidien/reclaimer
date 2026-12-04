@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Mission Control's access key for --lan (the owner, 2026-12-04: "the phone keeps the access key after the first visit (no long link;
+same link across restarts); the --lan link printed as a QR code").
+
+The key's one home is a file outside the repo, ~/.config/void-reclaimer/mission-token (under $XDG_CONFIG_HOME when that is set):
+made once with a random key, mode 0600 in a 0700 folder, then read at every start, so the printed link stays the same across restarts.
+A file another user could read (any group or other bit), one owned by someone else, or one that is not a plain file is refused with a
+clear error rather than used. `--new-token` writes a new key there (atomically, 0600), for when the link leaked. This file is the one
+thing Mission Control writes besides its event inbox; nothing here touches the repo.
+
+The QR code: when `qrencode` is on the PATH the link is drawn in the terminal (`qrencode -t ANSIUTF8`, the link on its standard input, so it
+is not in the process list; no shell); without it only the link is printed. No Python dependency.
+"""
+import os
+import secrets
+import shutil
+import stat
+import subprocess
+import tempfile
+
+KEY_BYTES = 24   # 32 characters of A-Z a-z 0-9 _ -
+FOLDER = "void-reclaimer"
+NAME = "mission-token"
+
+
+def default_path(environ=None):
+    """Where the key lives by default: $XDG_CONFIG_HOME/void-reclaimer/mission-token, else ~/.config/void-reclaimer/mission-token."""
+    environ = os.environ if environ is None else environ
+    base = environ.get("XDG_CONFIG_HOME") or os.path.join(environ.get("HOME") or os.path.expanduser("~"), ".config")
+    return os.path.join(base, FOLDER, NAME)
+
+
+class KeyFileError(ValueError):
+    """The key file cannot be used safely (too open, not ours, not a plain file)."""
+
+
+def check(path):
+    """Raise KeyFileError unless `path` is a plain file of this user that nobody else may read or write."""
+    info = os.lstat(path)
+    if not stat.S_ISREG(info.st_mode):
+        raise KeyFileError("%s is not a plain file (a link or a folder): remove it, and a new key is made at the next start" % path)
+    if hasattr(os, "getuid") and info.st_uid != os.getuid():
+        raise KeyFileError("%s belongs to another user: remove it, and a new key is made at the next start" % path)
+    if info.st_mode & 0o077:
+        raise KeyFileError("%s can be read by others (mode %o): run chmod 600 %s, or remove it and start with --new-token"
+                           % (path, stat.S_IMODE(info.st_mode), path))
+
+
+def write_new(path):
+    """A new random key in `path` (its folder made 0700 if missing), written to a 0600 file beside it and moved over the old one."""
+    folder = os.path.dirname(path)
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    key = secrets.token_urlsafe(KEY_BYTES)
+    handle, temporary = tempfile.mkstemp(prefix=".mission-token-", dir=folder)  # mkstemp makes it 0600
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as out:
+            out.write(key + "\n")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    except BaseException:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+        raise
+    return key
+
+
+def read(path):
+    """The key in `path` (its first line), after check()."""
+    check(path)
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    with os.fdopen(fd, encoding="utf-8") as handle:
+        return handle.readline().strip()
+
+
+def load_or_make(path, new=False):
+    """(key, made): the key in `path`, made first when the file is missing or `new` is set."""
+    if new or not os.path.lexists(path):
+        write_new(path)
+        return read(path), True
+    return read(path), False
+
+
+def qr_lines(link, which=shutil.which, run=subprocess.run):
+    """The link drawn as a QR code for a terminal, or None when qrencode is missing or fails."""
+    program = which("qrencode")
+    if not program:
+        return None
+    try:
+        done = run([program, "-t", "ANSIUTF8", "-m", "2"], input=link, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0 or not done.stdout.strip():
+        return None
+    return done.stdout.rstrip("\n")

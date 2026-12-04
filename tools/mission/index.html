@@ -179,11 +179,14 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
 <script>
 "use strict";
 var REFRESH_MS = 5000, LANES_SHOWN = 6;
+// The key: the link's ?t= is read once, kept in memory for this tab, and taken out of the address (the server has handed it to a
+// cookie, which the browser sends from now on), so it leaves the address bar, the history entry and a screenshot.
 var token = new URLSearchParams(location.search).get("t");
 var since = new URLSearchParams(location.search).get("since");
 var url = "/api/snapshot" + (token ? "?t=" + encodeURIComponent(token) : "");
 var overnightUrl = "/api/overnight?" + [since ? "since=" + encodeURIComponent(since) : "", token ? "t=" + encodeURIComponent(token) : ""]
   .filter(function (part) { return part; }).join("&");
+cleanAddress();
 var lastOk = null, lastError = null, busy = false, shownView = null;
 var hiddenKinds = {heavy: true};
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
@@ -388,11 +391,22 @@ function renderPipeline(pipe, queue, sessions) {
   fill("ov-quick", overnightLinks());
 }
 
+function cleanAddress() {
+  // Same origin only: the path is "/" or "/index.html", never one taken from the address, so this can lead nowhere else.
+  if (!token) return;
+  try {
+    var params = new URLSearchParams(location.search);
+    params.delete("t");
+    var rest = params.toString();
+    history.replaceState(null, "", (location.pathname === "/index.html" ? "/index.html" : "/") + (rest ? "?" + rest : "") + (location.hash || ""));
+  } catch (error) { /* an old browser keeps the long address */ }
+}
+
 function overnightLinks() {
-  var suffix = token ? "&t=" + encodeURIComponent(token) : "";
+  // No key on these links: the cookie carries it, and a link with ?t= would put it back in the address.
   return [["6 h", "6h"], ["12 h", "12h"], ["24 h", "24h"], ["since the newest handoff", "handoff"]].map(function (pair) {
     var link = el("a", "", pair[0]);
-    link.href = "?since=" + pair[1] + suffix + "#overnight";
+    link.href = "?since=" + pair[1] + "#overnight";
     return link;
   });
 }
@@ -496,7 +510,7 @@ function refresh() {
   busy = true;
   var status = $("status");
   fetch(url, {cache: "no-store"}).then(function (response) {
-    if (!response.ok) throw new Error("HTTP " + response.status + (response.status === 403 ? ": the address needs its token" : ""));
+    if (!response.ok) throw new Error("HTTP " + response.status + (response.status === 403 ? ": the page needs its key: open the link (or the QR code) the server printed, once" : ""));
     return response.json();
   }).then(function (snap) {
     render(snap);
