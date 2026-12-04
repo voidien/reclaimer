@@ -1,0 +1,12 @@
+## Tests, the GameTest folder checks and tools read area subfolders too (2026-12-04, gametest-walk-recursive)
+- Idea 3, step 1 of the GameTest split (lane C, stack 1; no file moves yet). The four unit checks that read the GameTest sources (`GameTestStaticsTest`, both of its scans; `GameTestSpotsTest`; `GameTestConfigBatchTest`; `GameTestComputerIdsTest`) listed only the flat `gametest/` folder, so a class moved into `gametest/cc/` would have dropped out of each without a word. They now share one reader, `GameTestSources` (src/test), which walks the folder at any depth, keys each file by its simple class name as before, and refuses two files with one simple name (the second would hide the first).
+- Floors raised near today's counts, so a folder the scan misses fails loudly: classes 355 (363 today), spots worked out 1,650 (1,697), config-setting tests 180 (185), computer ids 52 (55). The old floors were 100, 400, 40 and 30.
+- Tools: `tools/ci_due.py`'s RESTART pattern takes one area folder (`gametest/ships/RestartShipGameTests.java` counts as a restart file); `tools/progression.py`'s rig-test glob is recursive. On today's flat folder nothing changes (`progression.py --check` is clean).
+- Tests: one new case in each of the four Java checks, a nested file seen like a root one (in `GameTestStaticsTest`, a nested file calling `ShipCrashGameTests.setup()` is still found by SETS and OWN_SETUP); `tools/test_ci_due.py` 43 (+1). fastTest green.
+- Seen to fail (tools/fault.py through tools/light.sh): `Files.walk` back to `Files.list` in `GameTestSources` (the nested case failed: only the root class's static was found); the area-folder group dropped from RESTART (test_ci_due's new case failed, "not due"). Both caught.
+- Not seen in a client: no player text.
+
+## Decisions pending (for the owner)
+- Decided alone, yours to undo: n1204r-da-gametest-walk-recursive-1: the walkers change first, with no file moved, so the move PRs that follow are checked by readers that already see subfolders.
+- Decided alone, yours to undo: n1204r-da-gametest-walk-recursive-2: the floors sit a few under today's counts, so a subfolder the scans skip fails the build rather than quietly checking less.
+- Decided alone, yours to undo: n1204r-da-gametest-walk-recursive-3: one shared reader (`GameTestSources`) for the four checks instead of four copies of the walk, so a later change to how sources are read is made once.
