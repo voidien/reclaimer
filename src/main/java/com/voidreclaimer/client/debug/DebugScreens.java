@@ -207,7 +207,7 @@ public final class DebugScreens {
                 return;
             }
             if (state == null) {
-                mc.setScreen(found.get().make().apply(mc));
+                TwinOptions.show(mc, found.get().make().apply(mc));
                 return;
             }
             Optional<State> look = found.get().states().stream().filter(candidate -> candidate.name().equals(state)).findFirst();
@@ -217,7 +217,7 @@ public final class DebugScreens {
                         : "No state called " + state + " for " + name + ": " + String.join(", ", words));
                 return;
             }
-            mc.setScreen(look.get().make().apply(mc));
+            TwinOptions.show(mc, look.get().make().apply(mc));
         });
     }
 

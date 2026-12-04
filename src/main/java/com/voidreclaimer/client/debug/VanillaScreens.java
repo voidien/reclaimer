@@ -308,15 +308,18 @@ public final class VanillaScreens {
         return slot % 4 != 3;
     }
 
-    /** A container of {@code size} with made-up stacks in the slots {@link #stocked} picks, and in the first {@code most} of them only. */
-    private static SimpleContainer stock(int size, int most) {
+    /** The made-up stack of slot {@code slot} of a container, or empty where {@link #stocked} leaves the well bare. */
+    static ItemStack madeUpStack(int slot) {
         Item[] pool = {Items.IRON_INGOT, Items.COPPER_INGOT, Items.REDSTONE, Items.OAK_LOG, Items.BREAD, Items.DIAMOND, Items.COBBLESTONE, Items.GLASS};
         int[] counts = {64, 48, 37, 7, 1, 3, 64, 20};
+        return stocked(slot) ? new ItemStack(pool[slot % pool.length], counts[slot % counts.length]) : ItemStack.EMPTY;
+    }
+
+    /** A container of {@code size} with made-up stacks in the slots {@link #stocked} picks, and in the first {@code most} of them only. */
+    private static SimpleContainer stock(int size, int most) {
         SimpleContainer container = new SimpleContainer(size);
         for (int slot = 0; slot < Math.min(size, most); slot++) {
-            if (stocked(slot)) {
-                container.setItem(slot, new ItemStack(pool[slot % pool.length], counts[slot % counts.length]));
-            }
+            container.setItem(slot, madeUpStack(slot));
         }
         return container;
     }
@@ -328,23 +331,23 @@ public final class VanillaScreens {
             default -> MenuType.GENERIC_9x3;
         };
         int size = rows * 9;
-        ChestMenu menu = new ChestMenu(type, DebugScreens.FAKE_ID, mc.player.getInventory(), stock(size, size), rows);
-        return new ContainerScreen(menu, mc.player.getInventory(), Component.translatable(rows == 6 ? "container.chestDouble" : "container.chest"));
+        ChestMenu menu = new ChestMenu(type, DebugScreens.FAKE_ID, TwinOptions.inventory(mc), stock(size, size), rows);
+        return new ContainerScreen(menu, TwinOptions.inventory(mc), Component.translatable(rows == 6 ? "container.chestDouble" : "container.chest"));
     }
 
     private static Screen shulker(Minecraft mc) {
-        ShulkerBoxMenu menu = new ShulkerBoxMenu(DebugScreens.FAKE_ID, mc.player.getInventory(), stock(27, 27));
-        return new ShulkerBoxScreen(menu, mc.player.getInventory(), Component.translatable("container.shulkerBox"));
+        ShulkerBoxMenu menu = new ShulkerBoxMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc), stock(27, 27));
+        return new ShulkerBoxScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.shulkerBox"));
     }
 
     private static Screen dispenser(Minecraft mc) {
-        DispenserMenu menu = new DispenserMenu(DebugScreens.FAKE_ID, mc.player.getInventory(), stock(9, 9));
-        return new DispenserScreen(menu, mc.player.getInventory(), Component.translatable("container.dispenser"));
+        DispenserMenu menu = new DispenserMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc), stock(9, 9));
+        return new DispenserScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.dispenser"));
     }
 
     private static Screen hopper(Minecraft mc) {
-        HopperMenu menu = new HopperMenu(DebugScreens.FAKE_ID, mc.player.getInventory(), stock(5, 3));
-        return new HopperScreen(menu, mc.player.getInventory(), Component.translatable("container.hopper"));
+        HopperMenu menu = new HopperMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc), stock(5, 3));
+        return new HopperScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.hopper"));
     }
 
     /**
@@ -353,7 +356,7 @@ public final class VanillaScreens {
      * player's open menu, as vanilla's does; closing the screen puts the player's own inventory menu back, as for every twin.
      */
     private static Screen crafting(Minecraft mc) {
-        CraftingMenu menu = new CraftingMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        CraftingMenu menu = new CraftingMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         for (int slot : CRAFTING_STONE) {
             menu.getSlot(slot).set(new ItemStack(Items.COBBLESTONE));
         }
@@ -362,7 +365,7 @@ public final class VanillaScreens {
         }
         // The result slot comes first (CraftingMenu: the result, the grid, then the player's 36).
         menu.getSlot(0).set(new ItemStack(Items.STONE_PICKAXE));
-        return new CraftingScreen(menu, mc.player.getInventory(), Component.translatable("container.crafting"));
+        return new CraftingScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.crafting"));
     }
 
     /**
@@ -382,20 +385,20 @@ public final class VanillaScreens {
     }
 
     private static Screen furnace(Minecraft mc, int[] data) {
-        FurnaceMenu menu = stockFurnace(new FurnaceMenu(DebugScreens.FAKE_ID, mc.player.getInventory()), data, Items.RAW_IRON, Items.IRON_INGOT);
-        return new FurnaceScreen(menu, mc.player.getInventory(), Component.translatable("container.furnace"));
+        FurnaceMenu menu = stockFurnace(new FurnaceMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc)), data, Items.RAW_IRON, Items.IRON_INGOT);
+        return new FurnaceScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.furnace"));
     }
 
     private static Screen blastFurnace(Minecraft mc) {
-        BlastFurnaceMenu menu = stockFurnace(new BlastFurnaceMenu(DebugScreens.FAKE_ID, mc.player.getInventory()), FURNACE_BURNING,
+        BlastFurnaceMenu menu = stockFurnace(new BlastFurnaceMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc)), FURNACE_BURNING,
                 Items.RAW_GOLD, Items.GOLD_INGOT);
-        return new BlastFurnaceScreen(menu, mc.player.getInventory(), Component.translatable("container.blast_furnace"));
+        return new BlastFurnaceScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.blast_furnace"));
     }
 
     private static Screen smoker(Minecraft mc) {
-        SmokerMenu menu = stockFurnace(new SmokerMenu(DebugScreens.FAKE_ID, mc.player.getInventory()), FURNACE_BURNING, Items.BEEF,
+        SmokerMenu menu = stockFurnace(new SmokerMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc)), FURNACE_BURNING, Items.BEEF,
                 Items.COOKED_BEEF);
-        return new SmokerScreen(menu, mc.player.getInventory(), Component.translatable("container.smoker"));
+        return new SmokerScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.smoker"));
     }
 
     /**
@@ -403,7 +406,7 @@ public final class VanillaScreens {
      * the server's sync sets them ({@link #BREWING_HALF}); without, nothing in it and both data slots 0.
      */
     private static Screen brewing(Minecraft mc, boolean stocked) {
-        BrewingStandMenu menu = new BrewingStandMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        BrewingStandMenu menu = new BrewingStandMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         if (stocked) {
             // The bottles first (BrewingStandMenu: the three bottles, the ingredient, the fuel, then the player's 36).
             for (int slot = 0; slot < 3; slot++) {
@@ -415,7 +418,7 @@ public final class VanillaScreens {
                 menu.setData(index, BREWING_HALF[index]);
             }
         }
-        return new BrewingStandScreen(menu, mc.player.getInventory(), Component.translatable("container.brewing"));
+        return new BrewingStandScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.brewing"));
     }
 
     /**
@@ -425,7 +428,7 @@ public final class VanillaScreens {
      * cost 0. The menu's seed is the player's own, so the glyphs are the ones a real table shows them.
      */
     private static Screen enchanting(Minecraft mc, boolean stocked) {
-        EnchantmentMenu menu = new EnchantmentMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        EnchantmentMenu menu = new EnchantmentMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         if (stocked) {
             // The item, then the lapis (EnchantmentMenu: the two, then the player's 36); a client's menu works out no costs itself.
             menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
@@ -439,7 +442,7 @@ public final class VanillaScreens {
                 menu.setData(7 + option, ENCHANTING_CLUE_LEVELS[option]);
             }
         }
-        return new EnchantmentScreen(menu, mc.player.getInventory(), Component.translatable("container.enchant"));
+        return new EnchantmentScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.enchant"));
     }
 
     /**
@@ -448,8 +451,8 @@ public final class VanillaScreens {
      * chosen (the confirm live, the secondary row's Speed II shown), without, nothing. The buttons take their state on the screen's first tick.
      */
     private static Screen beacon(Minecraft mc, int levels, boolean chosen) {
-        BeaconMenu menu = new BeaconMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
-        BeaconScreen screen = new BeaconScreen(menu, mc.player.getInventory(), Component.translatable("container.beacon"));
+        BeaconMenu menu = new BeaconMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
+        BeaconScreen screen = new BeaconScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.beacon"));
         menu.setData(0, levels);
         if (chosen) {
             menu.getSlot(0).set(new ItemStack(Items.IRON_INGOT));
@@ -466,7 +469,7 @@ public final class VanillaScreens {
      * {@link #ANVIL_WORN_OUT}; the error a sword and an iron ingot, no repair material for it.
      */
     private static Screen anvil(Minecraft mc, int look) {
-        AnvilMenu menu = new AnvilMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        AnvilMenu menu = new AnvilMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         if (look != ANVIL_EMPTY) {
             ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
             if (look != ANVIL_ERROR) {
@@ -478,7 +481,7 @@ public final class VanillaScreens {
             menu.getSlot(0).set(sword);
             menu.getSlot(1).set(look == ANVIL_ERROR ? new ItemStack(Items.IRON_INGOT) : new ItemStack(Items.DIAMOND, 2));
         }
-        return new AnvilScreen(menu, mc.player.getInventory(), Component.translatable("container.repair"));
+        return new AnvilScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.repair"));
     }
 
     /**
@@ -487,13 +490,13 @@ public final class VanillaScreens {
      * ingot; the error the same with an iron ingot; the template look only the template, so the other two slots cycle their icons.
      */
     private static Screen smithing(Minecraft mc, int look) {
-        SmithingMenu menu = new SmithingMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        SmithingMenu menu = new SmithingMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         menu.getSlot(0).set(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE));
         if (look != SMITHING_TEMPLATE) {
             menu.getSlot(1).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
             menu.getSlot(2).set(new ItemStack(look == SMITHING_ERROR ? Items.IRON_INGOT : Items.NETHERITE_INGOT));
         }
-        return new SmithingScreen(menu, mc.player.getInventory(), Component.translatable("container.upgrade"));
+        return new SmithingScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.upgrade"));
     }
 
     /**
@@ -502,7 +505,7 @@ public final class VanillaScreens {
      * sword and a diamond pickaxe, two different items, which make nothing.
      */
     private static Screen grindstone(Minecraft mc, boolean error) {
-        GrindstoneMenu menu = new GrindstoneMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        GrindstoneMenu menu = new GrindstoneMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
         if (error) {
             menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
@@ -511,7 +514,7 @@ public final class VanillaScreens {
             pickaxe.enchant(mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY), 3);
             menu.getSlot(0).set(pickaxe);
         }
-        return new GrindstoneScreen(menu, mc.player.getInventory(), Component.translatable("container.grindstone_title"));
+        return new GrindstoneScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.grindstone_title"));
     }
 
     /**
@@ -520,9 +523,10 @@ public final class VanillaScreens {
      * would send it: two maps for a copy, the map for a scale or a lock.
      */
     private static Screen cartography(Minecraft mc, int look) {
-        CartographyTableMenu menu = new CartographyTableMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        CartographyTableMenu menu = new CartographyTableMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         ItemStack map = new ItemStack(Items.FILLED_MAP);
         map.set(DataComponents.MAP_ID, new MapId(MADE_UP_MAP));
+        TwinOptions.paintMap(mc);
         menu.getSlot(0).set(map);
         Item second = switch (look) {
             case CARTOGRAPHY_COPY -> Items.MAP;
@@ -534,7 +538,7 @@ public final class VanillaScreens {
             menu.getSlot(1).set(new ItemStack(second));
             menu.getSlot(CartographyTableMenu.RESULT_SLOT).set(map.copyWithCount(look == CARTOGRAPHY_COPY ? 2 : 1));
         }
-        return new CartographyTableScreen(menu, mc.player.getInventory(), Component.translatable("container.cartography_table"));
+        return new CartographyTableScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.cartography_table"));
     }
 
     /**
@@ -544,8 +548,8 @@ public final class VanillaScreens {
      * run past them, so the scroll bar is live.
      */
     private static Screen stonecutter(Minecraft mc, boolean longList) {
-        StonecutterMenu menu = new StonecutterMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
-        StonecutterScreen screen = new StonecutterScreen(menu, mc.player.getInventory(), Component.translatable("container.stonecutter"));
+        StonecutterMenu menu = new StonecutterMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
+        StonecutterScreen screen = new StonecutterScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.stonecutter"));
         menu.getSlot(StonecutterMenu.INPUT_SLOT).set(new ItemStack(longList ? Items.COBBLED_DEEPSLATE : Items.STONE, 32));
         menu.clickMenuButton(mc.player, STONECUTTER_CHOSEN);
         return screen;
@@ -558,8 +562,8 @@ public final class VanillaScreens {
      * {@link #LOOM_EMPTY} nothing in it.
      */
     private static Screen loom(Minecraft mc, int look) {
-        LoomMenu menu = new LoomMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
-        LoomScreen screen = new LoomScreen(menu, mc.player.getInventory(), Component.translatable("container.loom"));
+        LoomMenu menu = new LoomMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
+        LoomScreen screen = new LoomScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.loom"));
         if (look == LOOM_EMPTY) {
             return screen;
         }
@@ -589,7 +593,7 @@ public final class VanillaScreens {
      * server's sync sets them: {@code setSlotState} would also send the change on.
      */
     private static Screen crafter(Minecraft mc, boolean powered) {
-        CrafterMenu menu = new CrafterMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        CrafterMenu menu = new CrafterMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         for (int slot : CRAFTER_DISABLED) {
             menu.setData(slot, 1);
         }
@@ -601,7 +605,7 @@ public final class VanillaScreens {
         }
         // The result slot comes last (the grid, the player's 36, then the result); a client's crafter never works its recipe out itself.
         menu.getSlot(menu.slots.size() - 1).set(new ItemStack(Items.BUCKET));
-        return new CrafterScreen(menu, mc.player.getInventory(), Component.translatable("container.crafter"));
+        return new CrafterScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.crafter"));
     }
 
     /**
@@ -611,7 +615,7 @@ public final class VanillaScreens {
      * level bar it would add show. Nothing is sent: the screen's own clicks go out with the fake container id.
      */
     private static Screen merchant(Minecraft mc, boolean soldOut) {
-        MerchantMenu menu = new MerchantMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        MerchantMenu menu = new MerchantMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
         MerchantOffers offers = new MerchantOffers();
         offers.add(new MerchantOffer(new ItemCost(Items.WHEAT, 20), Optional.empty(), new ItemStack(Items.EMERALD), 0, 16, MERCHANT_TRADE_XP, 0.05F));
         offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 5), Optional.of(new ItemCost(Items.COMPASS)), new ItemStack(Items.MAP), 0, 12, 5,
@@ -639,7 +643,7 @@ public final class VanillaScreens {
         if (!soldOut) {
             menu.getSlot(0).set(new ItemStack(Items.WHEAT, 20));
         }
-        return new MerchantScreen(menu, mc.player.getInventory(), Component.translatable("entity.minecraft.villager.farmer"));
+        return new MerchantScreen(menu, TwinOptions.inventory(mc), Component.translatable("entity.minecraft.villager.farmer"));
     }
 
     /**
@@ -658,7 +662,7 @@ public final class VanillaScreens {
         for (int slot = 0; slot < chest.getContainerSize(); slot++) {
             stacks.setItem(1 + slot, chest.getItem(slot));
         }
-        return new HorseInventoryMenu(DebugScreens.FAKE_ID, mc.player.getInventory(), stacks, animal, columns);
+        return new HorseInventoryMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc), stacks, animal, columns);
     }
 
     /** A tame white horse: nothing on (the saddle's and the armour's hints), or {@code saddled} with a saddle and iron horse armour. */
@@ -668,7 +672,7 @@ public final class VanillaScreens {
         if (saddled) {
             horse.setBodyArmorItem(new ItemStack(Items.IRON_HORSE_ARMOR));
         }
-        return new HorseInventoryScreen(horseMenu(mc, horse, 0, saddled), mc.player.getInventory(), horse, 0);
+        return new HorseInventoryScreen(horseMenu(mc, horse, 0, saddled), TwinOptions.inventory(mc), horse, 0);
     }
 
     /**
@@ -713,7 +717,7 @@ public final class VanillaScreens {
         SimpleContainerData data = new SimpleContainerData(1);
         data.set(0, page);
         LecternMenu menu = new LecternMenu(DebugScreens.FAKE_ID, lectern, data);
-        return new LecternScreen(menu, mc.player.getInventory(), Component.translatable("container.lectern"));
+        return new LecternScreen(menu, TwinOptions.inventory(mc), Component.translatable("container.lectern"));
     }
 
     /** A written book of {@link #LECTERN_PAGES} made-up pages: plain text, one page with words in the book's own colours, and a full one. */
@@ -741,7 +745,7 @@ public final class VanillaScreens {
         AbstractChestedHorse donkey = EntityType.DONKEY.create(mc.level);
         donkey.setChest(chest);
         int columns = chest ? DONKEY_COLUMNS : 0;
-        return new HorseInventoryScreen(horseMenu(mc, donkey, columns, false), mc.player.getInventory(), donkey, columns);
+        return new HorseInventoryScreen(horseMenu(mc, donkey, columns, false), TwinOptions.inventory(mc), donkey, columns);
     }
 
     /** A tame llama carrying a chest of {@link #LLAMA_COLUMNS} columns: the carpet's hint, or {@code carpet} wearing a red one. */
@@ -751,6 +755,6 @@ public final class VanillaScreens {
         if (carpet) {
             llama.setBodyArmorItem(new ItemStack(Items.RED_CARPET));
         }
-        return new HorseInventoryScreen(horseMenu(mc, llama, LLAMA_COLUMNS, false), mc.player.getInventory(), llama, LLAMA_COLUMNS);
+        return new HorseInventoryScreen(horseMenu(mc, llama, LLAMA_COLUMNS, false), TwinOptions.inventory(mc), llama, LLAMA_COLUMNS);
     }
 }
