@@ -15,11 +15,12 @@
 #   LOOK_SAVE=WORLD       copy run/saves/WORLD aside now and put it back when the client has stopped (a look at a LIVE screen changes the save)
 #   LOOK_KEEP="FILE ..."  copy these files aside and put them back at the end (a config a look edits)
 #   LOOK_NOJEI=1          start with JEI's item list and bookmarks off (its config's overlaysEnabled, put back at the end)
-#   LOOK_WINDOW=WxH       a smaller window than 1280x720 (it ends with the client)
+#   LOOK_WINDOW=WxH       a smaller window than 1280x720 (it ends with the client); the crops and points follow it. A failed resize stops the look
 #   LOOK_SCALES="2 3"     the GUI scales look_screens shoots
 #   LOOK_FAST=1           no waits (the stub test of this file)
-#   LOOK_Q, LOOK_XT, LOOK_OUT   the quick.sh to call, the xt.py command and the shot folder (the stub test)
-# Everything a look needs from a screen's position is counted from the window (1280x720) and the GUI scale, as quick.sh gclick does.
+#   LOOK_Q, LOOK_XT, LOOK_OUT, LOOK_XDOTOOL   the quick.sh to call, the xt.py command, the shot folder and xdotool (the stub test)
+# Everything a look needs from a screen's position is counted from the window (LOOK_WINDOW, 1280x720 by default) and the GUI scale, as
+# quick.sh gclick does.
 
 LOOK_ROOT=${LOOK_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
 LOOK_SCALE=${LOOK_SCALE:-2}
@@ -30,77 +31,93 @@ look_sleep() { [ -n "${LOOK_FAST:-}" ] || sleep "$1"; }
 # look_init [PREFIX]: the checkout's root as the working folder, the names, the facts file, and look_done on exit.
 look_init() {
     cd "$LOOK_ROOT" || return 1
-    Q=${LOOK_Q:-tools/client-test/quick.sh}
-    XT=${LOOK_XT:-python3 tools/client-test/xt.py}
+    Q=${LOOK_Q:-$LOOK_ROOT/tools/client-test/quick.sh}
+    XT=${LOOK_XT:-python3 $LOOK_ROOT/tools/client-test/xt.py}
     OUT=${LOOK_OUT:-build/client-shots}
     LOOK_PREFIX=${1:-${LOOK_PREFIX:-$(git branch --show-current 2>/dev/null)}}
     LOOK_PREFIX=$(printf '%s' "$LOOK_PREFIX" | tr 'A-Z/_' 'a-z--' | tr -cd 'a-z0-9-')
     [ -n "$LOOK_PREFIX" ] || { echo "look_init: no shot prefix: give one, or run on a branch" >&2; return 1; }
     mkdir -p "$OUT"
-    # Last run's shots of this prefix go, so a sheet never holds a stale panel.
-    rm -f "$OUT/$LOOK_PREFIX"-*.png
+    # Last run's shots of this prefix go, so a sheet never holds a stale panel. Only the ones it listed: a glob PREFIX-* would also take
+    # the shots of a prefix that starts with this one (twin and twin-sheet).
+    SHOTS_LIST="$OUT/$LOOK_PREFIX-shots.txt"
+    if [ -f "$SHOTS_LIST" ]; then
+        local old
+        while IFS= read -r old; do [ -n "$old" ] && rm -f "$OUT/$old.png"; done < "$SHOTS_LIST"
+    fi
+    : > "$SHOTS_LIST"
     FACTS="$OUT/$LOOK_PREFIX-facts.txt"
     : > "$FACTS"
     LOOK_TMP=$(mktemp -d)
     LOOK_KEPT=()
     LOOK_SAVE_KEPT=""
     if [ -n "${LOOK_SAVE:-}" ]; then
-        [ -d "run/saves/$LOOK_SAVE" ] || { echo "look_init: no save run/saves/$LOOK_SAVE to copy aside" >&2; return 1; }
-        cp -a "run/saves/$LOOK_SAVE" "$LOOK_TMP/save" || return 1
+        [ -d "$LOOK_ROOT/run/saves/$LOOK_SAVE" ] || { echo "look_init: no save run/saves/$LOOK_SAVE to copy aside" >&2; return 1; }
+        cp -a "$LOOK_ROOT/run/saves/$LOOK_SAVE" "$LOOK_TMP/save" || return 1
         LOOK_SAVE_KEPT=1
     fi
     for f in ${LOOK_KEEP:-}; do look_keep "$f"; done
     trap look_done EXIT
 }
 
-# look_keep FILE: copy a file aside, to be put back by look_done.
+# look_keep FILE: copy a file aside, to be put back by look_done (a relative FILE is under LOOK_ROOT, wherever look_done runs).
 look_keep() {
-    [ -f "$1" ] || return 0
+    local f=$1
+    [ "${f#/}" != "$f" ] || f=$LOOK_ROOT/$f
+    [ -f "$f" ] || return 0
     local n=${#LOOK_KEPT[@]}
-    cp -a "$1" "$LOOK_TMP/keep$n" && LOOK_KEPT+=("$1")
+    cp -a "$f" "$LOOK_TMP/keep$n" && LOOK_KEPT+=("$f")
 }
 
 # look_start: the client, then the usual setup: survival, a Drone body (locked inventory slots), a cleared inventory.
 look_start() {
-    local jei=run/config/jei/client/default/jei-client.ini
+    local jei=$LOOK_ROOT/run/config/jei/client/default/jei-client.ini
     if [ -n "${LOOK_NOJEI:-}" ] && [ -f "$jei" ]; then
         look_keep "$jei"
         sed -i 's/^\(\s*overlaysEnabled = \).*/\1false/' "$jei"
     fi
     $Q start || return 1
     look_sleep 15
-    if [ -n "${LOOK_WINDOW:-}" ]; then look_window "$LOOK_WINDOW"; fi
+    if [ -n "${LOOK_WINDOW:-}" ]; then look_window "$LOOK_WINDOW" || return 1; fi
     $Q cmd "/gamemode survival"
     $Q cmd "/void_reclaimer body preset @s drone"
     look_sleep 2
     $Q cmd "/clear @s"
 }
 
-# look_window WxH: the game's window a different size (the Xvfb screen is 1280x720, so only smaller); the corner stays put.
+# look_window WxH: the game's window a different size (the Xvfb screen is 1280x720, so only smaller); the corner stays put. Both xdotool
+# calls go to :99, the test client's display, as quick.sh's do: an agent's shell has no DISPLAY and a desktop's is :0.
 look_window() {
-    local win
-    win=$(xdotool search --onlyvisible --name 'Minecraft' 2>/dev/null | head -1)
+    [[ "$1" =~ ^[0-9]+x[0-9]+$ ]] && [ "${1%x*}" -le 1280 ] && [ "${1#*x}" -le 720 ] \
+        || { echo "look_window: $1 is not a size WxH within 1280x720" >&2; return 1; }
+    local win xd=${LOOK_XDOTOOL:-xdotool}
+    win=$(DISPLAY=:99 $xd search --onlyvisible --name 'Minecraft' 2>/dev/null | head -1)
     [ -n "$win" ] || { echo "look_window: no game window on :99" >&2; return 1; }
-    DISPLAY=:99 xdotool windowsize "$win" "${1%x*}" "${1#*x}"
+    DISPLAY=:99 $xd windowsize "$win" "${1%x*}" "${1#*x}" || { echo "look_window: the resize to $1 failed" >&2; return 1; }
     look_sleep 2
 }
+
+# look_win_w, look_win_h: the game window's size, LOOK_WINDOW or the full 1280x720.
+look_win_w() { local w=${LOOK_WINDOW:-1280x720}; echo "${w%x*}"; }
+look_win_h() { local w=${LOOK_WINDOW:-1280x720}; echo "${w#*x}"; }
 
 # look_scale N: the GUI scale (quick.sh scale), remembered for the crops.
 look_scale() { LOOK_SCALE=$1; $Q scale "$1"; look_sleep 3; }
 
 # look_off: the pointer off any list row, so no tooltip covers the panel (a screen opened by /vrphoto screen puts it at the centre).
-look_off() { $XT hover 1270 700; look_sleep 0.5; $XT move -5 -5; look_sleep 1; }
+look_off() { $XT hover $(($(look_win_w) - 10)) $(($(look_win_h) - 20)); look_sleep 0.5; $XT move -5 -5; look_sleep 1; }
 
 # look_px IX IY: the real pixel of a point of a screen's image (176 x 166 by default: LOOK_IMAGE=WxH) at the current scale, centred in the
 # window as vanilla centres it (the GUI is the window over the scale, rounded up).
 look_px() {
-    local s=$LOOK_SCALE iw=${LOOK_IMAGE%x*} ih=${LOOK_IMAGE#*x}
-    local gw=$(((1280 + s - 1) / s)) gh=$(((720 + s - 1) / s))
+    local s=$LOOK_SCALE iw=${LOOK_IMAGE%x*} ih=${LOOK_IMAGE#*x} ww hh
+    ww=$(look_win_w); hh=$(look_win_h)
+    local gw=$(((ww + s - 1) / s)) gh=$(((hh + s - 1) / s))
     echo $((((gw - iw) / 2 + $1) * s)) $((((gh - ih) / 2 + $2) * s))
 }
 LOOK_IMAGE=${LOOK_IMAGE:-176x166}
 
-# look_crop_box: WxH+X+Y of the centred image and a margin (24 real pixels), cut to the window.
+# look_crop_box: WxH+X+Y of the centred image and a margin (24 real pixels), cut to the window (LOOK_WINDOW, its corner at 0,0).
 look_crop_box() {
     local s=$LOOK_SCALE iw=${LOOK_IMAGE%x*} ih=${LOOK_IMAGE#*x} pad=${LOOK_PAD:-24}
     local x y w h
@@ -108,15 +125,20 @@ look_crop_box() {
     x=$((x - pad)); y=$((y - pad)); w=$((iw * s + 2 * pad)); h=$((ih * s + 2 * pad))
     [ "$x" -ge 0 ] || { w=$((w + x)); x=0; }
     [ "$y" -ge 0 ] || { h=$((h + y)); y=0; }
-    [ $((x + w)) -le 1280 ] || w=$((1280 - x))
-    [ $((y + h)) -le 720 ] || h=$((720 - y))
+    local ww hh
+    ww=$(look_win_w); hh=$(look_win_h)
+    [ $((x + w)) -le "$ww" ] || w=$((ww - x))
+    [ $((y + h)) -le "$hh" ] || h=$((hh - y))
     echo "${w}x${h}+${x}+${y}"
 }
 
 # look_shot NAME: a shot named PREFIX-NAME; look_panel NAME: that shot and PREFIX-NAME-panel, the centred image cropped (LOOK_IMAGE).
-look_shot() { $Q shot "$LOOK_PREFIX-$1" >/dev/null; }
+# Each name goes in PREFIX-shots.txt, for the next look_init to clear.
+look_listed() { echo "$1" >> "$SHOTS_LIST"; }
+look_shot() { look_listed "$LOOK_PREFIX-$1"; $Q shot "$LOOK_PREFIX-$1" >/dev/null; }
 look_panel() {
     look_shot "$1"
+    look_listed "$LOOK_PREFIX-$1-panel"
     $Q crop "$LOOK_PREFIX-$1" "$(look_crop_box)" "$LOOK_PREFIX-$1-panel" >/dev/null
 }
 
@@ -149,6 +171,7 @@ look_sheet() {
     local args=() item font
     font=$(magick -list font 2>/dev/null | awk '/Font: (DejaVu-Sans|Liberation-Sans|Noto-Sans)$/ {print $2; exit}')
     for item in "$@"; do args+=(-label "${item%%=*}" "$OUT/${item#*=}.png"); done
+    look_listed "$LOOK_PREFIX-$name"
     magick montage ${font:+-font "$font"} -pointsize 14 -background '#1b1b1f' -fill '#e0e0e0' "${args[@]}" \
         -tile "${LOOK_COLUMNS:-2}x" -geometry '+6+6' "$OUT/$LOOK_PREFIX-$name.png" && echo "$(cd "$OUT" && pwd)/$LOOK_PREFIX-$name.png"
 }
@@ -187,7 +210,10 @@ look_done() {
     look_sleep 2
     local i
     for i in "${!LOOK_KEPT[@]}"; do cp -a "$LOOK_TMP/keep$i" "${LOOK_KEPT[$i]}"; done
-    if [ -n "${LOOK_SAVE_KEPT:-}" ]; then rm -rf "run/saves/$LOOK_SAVE" && cp -a "$LOOK_TMP/save" "run/saves/$LOOK_SAVE"; fi
+    # Absolute paths: an exit trap can run after the caller's own cd.
+    if [ -n "${LOOK_SAVE_KEPT:-}" ]; then
+        rm -rf "$LOOK_ROOT/run/saves/$LOOK_SAVE" && cp -a "$LOOK_TMP/save" "$LOOK_ROOT/run/saves/$LOOK_SAVE"
+    fi
     rm -rf "$LOOK_TMP"
     LOOK_TMP=""
 }
