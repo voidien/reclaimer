@@ -5,6 +5,11 @@ python3 tools/progress_fold.py --check NOTE... reads the notes named as the fold
 the notes a branch adds or changes, so a heading the fold would refuse stops the ship, not a fold hours or days later (the owner,
 2026-11-19, n1119o-notes-at-ship).
 
+An idea may end with "(section: ID)", the Mission Control section it belongs to (an id or alias of tools/mission/sections.json, read from
+origin/main, the file on disk the fallback; n1204q-da-fold-idea-section-1). --check refuses an unknown one only in a note the branch
+adds (git diff --diff-filter=A origin/main...HEAD -- docs/progress/); in any other note, and at the fold, it only warns, so the
+session-end fold never stops on an old note. --prune-ideas moves an idea word for word, so the tag goes with it to the approved list.
+
 python3 tools/progress_fold.py --move-answered [ANSWERS_DIR] folds nothing: it moves out of "Decisions pending (for the owner)"
 each bullet whose row ids are all answered, word for word, to the top of docs/history/decisions-pending-answered.md under a dated
 heading, and prints what it moved (the owner, 2026-11-30, n1201a-n-pending-move). The answers are the ids leading the lines of
@@ -97,6 +102,7 @@ slug. They only say it, and fold or pass the note all the same (n1118c-ki-fold-f
 import datetime
 import json
 import os
+import json
 import pathlib
 import re
 import subprocess
@@ -1081,14 +1087,82 @@ def notes(root):
     return files, [f.read_text() for f in files]
 
 
-def check(paths):
+SECTION_MAP = "tools/mission/sections.json"
+# An idea's section tag, at the end of its bullet: "(section: cc)", with an optional full stop after it.
+SECTION_TAG = re.compile(r"\(section:\s*([^()]*?)\s*\)\s*\.?\s*$", re.IGNORECASE)
+
+
+def known_sections(root, ref="origin/main"):
+    """The names an idea's section tag may carry: each id, alias and retired id of tools/mission/sections.json, lower case. Read from
+    `ref` with `git show`, so a checkout that is behind still knows new ids; the file under root is the fallback. None when neither
+    can be read (the tags are then not checked)."""
+    for read in (lambda: subprocess.run(["git", "-C", str(root), "show", f"{ref}:{SECTION_MAP}"], capture_output=True, text=True,
+                                        timeout=20, check=True).stdout,
+                 lambda: (pathlib.Path(root) / SECTION_MAP).read_text()):
+        try:
+            data = json.loads(read())
+            names = {sec["id"] for sec in data["sections"]} | set(data.get("aliases", {})) | set(data.get("retired", {}))
+            return {str(n).strip().lower() for n in names}
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            continue
+    return None
+
+
+def idea_sections(text):
+    """[(the idea's first line, its section tag)] for each bullet of the note's "Ideas for the owner" that ends with one."""
+    found = []
+    for heading, body in sections(text):
+        if heading != IDEAS:
+            continue
+        at = 0
+        while at < len(body):
+            if not body[at].startswith(BULLETS):
+                at += 1
+                continue
+            stop = bullet_end(body, at, len(body))
+            tag = SECTION_TAG.search(next(line for line in reversed(body[at:stop]) if line.strip()))
+            if tag:
+                found.append((body[at], tag.group(1)))
+            at = stop
+    return found
+
+
+def unknown_sections(text, known):
+    """[(the idea's first line, its tag)] whose tag is not a known section (none when known is None: the map could not be read)."""
+    if known is None:
+        return []
+    return [(line, tag) for line, tag in idea_sections(text) if tag.strip().lower() not in known]
+
+
+def branch_added(root):
+    """The notes this branch adds under docs/progress/, as resolved paths, or None when git cannot say (no origin/main, no git)."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), "diff", "--name-only", "--diff-filter=A", "origin/main...HEAD", "--",
+                              "docs/progress/"], capture_output=True, text=True, timeout=30, check=True).stdout
+        top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=30,
+                             check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {(pathlib.Path(top) / name).resolve() for name in out.split()}
+
+
+def section_warning(note, line, tag, refused):
+    """What is said of an idea whose section tag is no section: it is refused in a note the branch adds, else only said."""
+    return (f"progress_fold: {note}: the idea \"{line[:70]}\" ends with (section: {tag}), which is not a Mission Control section "
+            f"(an id or alias of {SECTION_MAP})" + (". The check refuses it: this branch adds the note." if refused else ", said only."))
+
+
+def check(paths, root=None):
     """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
     no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
-    (unread()), and not refused."""
+    (unread()), and not refused. An idea ending with a "(section: ID)" that is no section is refused in a note this branch adds
+    (branch_added(): the notes git diff --diff-filter=A origin/main...HEAD names) and only said in any other."""
     if not paths:
         print("progress_fold.py --check takes the notes to read", file=sys.stderr)
         return 2
     bad = 0
+    root = pathlib.Path(__file__).resolve().parent.parent if root is None else pathlib.Path(root)
+    known, added = known_sections(root), None
     for path in map(pathlib.Path, paths):
         if not path.is_file():
             print(f"progress_fold: {path}: no such note", file=sys.stderr)
@@ -1099,6 +1173,14 @@ def check(paths):
         except ValueError as e:
             print(f"progress_fold: {path.name}: {e}. The fold would refuse it.", file=sys.stderr)
             bad = 1
+        else:
+            unknown = unknown_sections(text, known)
+            if unknown and added is None:
+                added = branch_added(root) or set()
+            for line, tag in unknown:
+                refused = path.resolve() in added
+                print(section_warning(path.name, line, tag, refused), file=sys.stderr)
+                bad = bad or int(refused)
         warning = unread(path, text)
         if warning:
             print(warning, file=sys.stderr)
@@ -1137,9 +1219,9 @@ def main(argv=None, root=None, today=None):
     if args in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 0
-    if args[:1] == ["--check"]:
-        return check(args[1:])
     root = pathlib.Path(__file__).resolve().parent.parent if root is None else pathlib.Path(root)
+    if args[:1] == ["--check"]:
+        return check(args[1:], root)
     today = today or datetime.date.today().isoformat()
     try:
         args, page = answers_option(args)
@@ -1197,10 +1279,13 @@ def main(argv=None, root=None, today=None):
         except ValueError as e:
             print(f"progress_fold: {f.name}: {e}. Nothing was folded.", file=sys.stderr)
             return 1
+    known = known_sections(root)
     for f, text in zip(files, texts):
         warning = unread(f, text)
         if warning:
             print(warning, file=sys.stderr)
+        for line, tag in unknown_sections(text, known):
+            print(section_warning(f.name, line, tag, False), file=sys.stderr)
     # The sizes the fold would leave, before anything is written: a list over its cap fails ContextSizeTest at the next verify, so
     # the fold refuses it here instead (n1203s-i-fold-refuses).
     before = target.read_text()
