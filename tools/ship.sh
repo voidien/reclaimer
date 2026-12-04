@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Takes the current branch to main in one step, stopping at the first thing that goes wrong:
 #   commit, read the branch's progress notes as the fold will (tools/progress_fold.py --check), merge main, ask whether the full CI is due (tools/ci_due.py, which counts from git), ./gradlew fastTest (about 5 s, before the two minutes
-#   of tools/verify.sh), tools/verify.sh, tools/land.sh, and a line saying whether the full CI is due.
+#   of tools/verify.sh), tools/verify.sh (skipped when this very tree already passed it), tools/land.sh, and a line saying whether the full CI is due.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
 #   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s); the limit counts
 #                                     only verify's own run, not a GameTest's wait for a slot or its checkout's suite lock (0: no limit)
+#   SHIP_VERIFY_ALWAYS=1 tools/ship.sh ...   runs tools/verify.sh even when the merged tree already passed it (tools/verified_tree.sh:
+#                                     otherwise a clean tree that passed a verify started on it, with main unmoved, skips the second run)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (ArtifactData's out_dir, one ID.json a row): the near-cap warning
 #                                     and the fold of SHIP_FOLD=1 count the bullets of rows answered there as answered (progress_fold.py --answers)
@@ -290,6 +292,15 @@ ship() {
         echo "fastTest failed: run ./gradlew fastTest to see it. Nothing was pushed." >&2
         exit 1
     fi
+    # The limit is read first, so a bad one stops a ship that would skip verify too.
+    local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0 seconds unit
+    if [[ "$limit" =~ ^([0-9]+)([smhd]?)$ ]]; then
+        case "${BASH_REMATCH[2]}" in m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; *) unit=1 ;; esac
+        seconds=$((10#${BASH_REMATCH[1]} * unit))
+    else
+        echo "SHIP_VERIFY_TIMEOUT=$limit is not a whole number of seconds (or of minutes, hours or days with m, h or d). Nothing was pushed." >&2
+        exit 1
+    fi
     # A tree that already passed tools/verify.sh is not checked again (owner, 2026-12-03, n1203s-ship-skip-verified): most ships ran right
     # after a passing verify of this very tree, and the second run cost an hour a day. tools/verified_tree.sh says so only for a clean tree
     # whose checks are the ones the passing run chose, and records the commit as a passing run does; after merging main in, a main that
@@ -305,14 +316,6 @@ ship() {
         # group as when timeout's clock runs out; that clock stays, at twice the limit and a minute, should the watch below die. The wait for
         # the heavy lock was never in it: tools/heavy.sh starts this script once it holds the lock. 0 is no limit, as timeout reads it.
         local log=build/ship-verify.log waits=$PWD/build/ship-verify-waits
-        local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0 seconds unit
-        if [[ "$limit" =~ ^([0-9]+)([smhd]?)$ ]]; then
-            case "${BASH_REMATCH[2]}" in m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; *) unit=1 ;; esac
-            seconds=$((10#${BASH_REMATCH[1]} * unit))
-        else
-            echo "SHIP_VERIFY_TIMEOUT=$limit is not a whole number of seconds (or of minutes, hours or days with m, h or d). Nothing was pushed." >&2
-            exit 1
-        fi
         clock() { # pid seconds waits: sends the pid SIGALRM once its own run, or its waits, reach the seconds
             local own=0 waited=0 now last=${EPOCHREALTIME/[.,]/} cap=$(($2 * 1000000))
             while kill -0 "$1" 2>/dev/null; do

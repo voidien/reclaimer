@@ -370,7 +370,7 @@ grep -q "SHIP_VERIFY_TIMEOUT=soon is not a whole number of seconds" <<< "$out" |
 # A tree that already passed tools/verify.sh is not verified again (owner, 2026-12-03, n1203s-ship-skip-verified). The stand-in verify
 # leaves build/ship-verify.log when it runs, so the log says whether verify ran; a passing run is recorded by hand as tools/verify.sh does.
 common=$(git rev-parse --git-common-dir)
-passed() { bash tools/verified_tree.sh record "${1:-branch}" "${2:-$(git merge-base origin/main HEAD)}"; }
+passed() { bash tools/verified_tree.sh record "${1:-branch}" "${2:-$(git merge-base origin/main HEAD)}" "$(git rev-parse 'HEAD^{tree}')" "$(date +%s%N)"; }
 verify_ran() { [ -s build/ship-verify.log ]; }
 skipbranch() { git checkout -q -b "$1" origin/main; echo "$1" > "$1.txt"; me add -A && me commit -q -m "$1"; rm -f build/ship-verify.log; }
 skipbranch skip-same
@@ -414,6 +414,11 @@ passed
 out=$(SHIP_VERIFY_ALWAYS=1 bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship with SHIP_VERIFY_ALWAYS: $out"
 grep -q "skipping tools/verify.sh" <<< "$out" && fail "SHIP_VERIFY_ALWAYS=1 skipped verify: $out"
 verify_ran || fail "SHIP_VERIFY_ALWAYS=1 did not run verify"
+# A limit that is no number stops a ship that would skip verify too.
+skipbranch skip-clock
+passed
+out=$(SHIP_VERIFY_TIMEOUT=soon bash tools/ship.sh "x" "X" ../body.md 2>&1) && fail "a skipping ship with a limit that is no number went on: $out"
+grep -q "SHIP_VERIFY_TIMEOUT=soon is not a whole number of seconds" <<< "$out" || fail "a skipping ship with a limit that is no number says so: $out"
 # The files the checks are chosen by: a pass whose own diff saw nothing changed (its base is HEAD) says nothing about the files this
 # tree differs from main in, unless it was a run of everything.
 skipbranch skip-files
@@ -434,6 +439,62 @@ echo edited >> skip-direct.txt
 bash tools/verified_tree.sh check origin/main > /dev/null && fail "a changed work tree was said to have passed"
 git checkout -q -- skip-direct.txt
 bash tools/verified_tree.sh check origin/main > /dev/null || fail "a clean tree that passed was said not to have"
+
+# The real tools/verify.sh records the tree it started on, as passed only, with its own mode and merge-base, and nothing when the tree
+# changed during the run: a commit made then, or a file written and put back (a tools/fault.py fault), is not what was checked. Its checks
+# for a branch that changes one doc are the two stand-ins below (the stand-in for tools/progression.py commits or rewrites a file when told).
+git checkout -q -b real-verify origin/main
+cp "$here/verify.sh" tools/real-verify.sh
+cat > tools/progression.py <<'PY'
+import os, subprocess, sys
+does = os.environ.get("VR_VERIFY_DOES", "")
+if does == "commit":
+    open("docs/later.md", "w").write("later\n")
+    subprocess.run(["git", "-c", "user.name=voidien", "-c", "user.email=99926166+voidien@users.noreply.github.com", "add", "-A"], check=True)
+    subprocess.run(["git", "-c", "user.name=voidien", "-c", "user.email=99926166+voidien@users.noreply.github.com", "commit", "-q", "-m", "later"], check=True)
+elif does == "reset":
+    subprocess.run(["git", "reset", "-q", "--hard", "HEAD~1"], check=True)
+elif does == "unstray":
+    os.remove("docs/stray.md")
+elif does == "touch":
+    text = open("docs/real.md").read()
+    open("docs/real.md", "w").write("faulted\n")
+    open("docs/real.md", "w").write(text)
+sys.exit(1 if does == "fail" else 0)
+PY
+printf 'import sys\n' > tools/known_issues.py
+printf 'import sys\n' > tools/run_log.py
+printf '^nothing-is-a-rule-file$\n' > tools/rule-files.txt
+me add -A && me commit -q -m "real verify's stand-ins" && git push -q origin HEAD:main && git fetch -q origin
+mkdir -p docs && echo real > docs/real.md
+me add -A && me commit -q -m "real verify"
+trees=$common/void-reclaimer-verified-trees
+lines() { [ -f "$trees" ] && wc -l < "$trees" || echo 0; }
+n=$(lines)
+VR_VERIFY_DOES=fail bash tools/real-verify.sh > /dev/null 2>&1 && fail "the stand-in check that fails failed nothing"
+[ "$(lines)" = "$n" ] || fail "a failing tools/verify.sh recorded its tree"
+bash tools/real-verify.sh > ../real-verify.log 2>&1 || fail "the real tools/verify.sh on a doc: $(cat ../real-verify.log)"
+[ "$(lines)" = $((n + 1)) ] || fail "a passing tools/verify.sh recorded nothing"
+read -r t b mode _ < <(tail -n 1 "$trees")
+[ "$t" = "$(git rev-parse 'HEAD^{tree}')" ] || fail "tools/verify.sh recorded another tree than its own"
+[ "$b" = "$(git merge-base origin/main HEAD)" ] || fail "tools/verify.sh recorded another base than its merge-base"
+[ "$mode" = branch ] || fail "tools/verify.sh for a branch recorded mode $mode"
+n=$(lines)
+VR_VERIFY_DOES=commit bash tools/real-verify.sh > /dev/null 2>&1 || fail "the real tools/verify.sh with a commit made during it"
+[ "$(git log -1 --format=%s)" = later ] || fail "the stand-in made no commit during the run"
+[ "$(lines)" = "$n" ] || fail "a commit made during tools/verify.sh was recorded as passed"
+VR_VERIFY_DOES=touch bash tools/real-verify.sh > /dev/null 2>&1 || fail "the real tools/verify.sh with a file written during it"
+[ -z "$(git status --porcelain)" ] || fail "the stand-in left the file it wrote changed"
+[ "$(lines)" = "$n" ] || fail "a file written and put back during tools/verify.sh was recorded as passed"
+# A tree changed during the run with no file written (a reset to the commit before) is not the tree that was checked either.
+VR_VERIFY_DOES=reset bash tools/real-verify.sh > /dev/null 2>&1 || fail "the real tools/verify.sh with a reset during it"
+[ "$(git log -1 --format=%s)" = "real verify" ] || fail "the stand-in did not reset during the run"
+[ "$(lines)" = "$n" ] || fail "a tree reset during tools/verify.sh was recorded as passed"
+# Dirty when it started, clean when it ended: what was checked had a file the tree does not.
+echo stray > docs/stray.md
+VR_VERIFY_DOES=unstray bash tools/real-verify.sh > /dev/null 2>&1 || fail "the real tools/verify.sh in a dirty tree"
+[ ! -e docs/stray.md ] || fail "the stand-in left the stray file"
+[ "$(lines)" = "$n" ] || fail "tools/verify.sh started in a dirty work tree recorded a tree"
 
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
