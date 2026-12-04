@@ -2104,14 +2104,48 @@ def gametest_counts(repo, sha, smap):
     return out, None
 
 
-def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=None):
+# ---- design notes that may be out of date (mission-section-fresh) ------------------------------------------------------------------
+_DOC_TOUCH = {}  # (map stamp, sha) -> (is a code merge, the sections whose design notes the merge touched)
+
+
+def doc_touch(smap, stamp, row):
+    """(code, touched) of a merge row, cached for each map stamp and sha. `code`: the merge changed a file the map reads that is no note (not
+    a .md file, nothing under docs/, nothing the map ignores); a merge of only notes and generated files is no code merge. `touched`: the ids
+    of the sections whose design notes it changed: a file listed in the section's design_docs, or a CLAUDE.md the map places in the section."""
+    key = (stamp, row["sha"])
+    if key not in _DOC_TOUCH:
+        if len(_DOC_TOUCH) > 20000:
+            _DOC_TOUCH.clear()
+        paths = [path for _status, path in row["files"]]
+        code = any(not path.endswith(".md") and not path.startswith("docs/") and not smap.is_ignored(path) for path in paths)
+        touched = set()
+        for sid in smap.order:
+            docs = smap.by_id[sid].get("design_docs") or []
+            if any(path in docs or (os.path.basename(path) == "CLAUDE.md" and smap.path_section(path) == sid) for path in paths):
+                touched.add(sid)
+        _DOC_TOUCH[key] = (code, frozenset(touched))
+    return _DOC_TOUCH[key]
+
+
+def doc_check(seen, smap, sid, window, limit):
+    """What a section's design notes lag by: {merges, untouched, window, limit, stale} from `seen` (for each of its code merges, newest first,
+    whether it touched the notes; at most `window` kept), or None for a section with no design notes. stale: `limit` or more of those code
+    merges did not touch them. A section with fewer code merges than `limit` can never be stale."""
+    if not smap.by_id[sid].get("design_docs"):
+        return None
+    untouched = sum(1 for touched in seen if not touched)
+    return {"merges": len(seen), "untouched": untouched, "window": window, "limit": limit, "stale": untouched >= limit}
+
+
+def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=None, limits=None):
     """What each section of the map has landed in the last 30 days and what is being worked on: {ok, error, tip, order, by_id, unplaced, rev}.
     `by_id[id]` holds label, group, cuts_across, `landed` (its newest 15 merges: sha, time, title, how, tags, shared_with, ci, look), landed_7d,
     landed_30d, moves_30d (merges of pure renames, counted here and not in landed), last_landed_at, `live` and `planned` (lists),
     waiting_ci (merges after the last green full run), verified_recent (merges that run covers), ci_unknown (when no run is known; the three
     add up to landed_30d), not_looked (merges with player text and no client look seen), looked_seen (merges with player text and a client look seen), `gametests`
     ({ok, sha, tests, restart_pairs, generated, classes}: the game tests of the section's classes at the last green full run, gametest_counts; None with no
-    green run) and other_count (merges placed by a guess: a keyword or nothing).
+    green run), `doc_check` (doc_check: how many of its last doc_stale_window code merges did not touch its design notes; None with no notes) and
+    other_count (merges placed by a guess: a keyword or nothing).
     A merge counts in its own section and in each section it is tagged for. `unplaced` is the live work no section claims. Each entry's `notes`
     are its open problems, approved ideas and ideas ({broken, planned, ideas}, collect_section_notes, read from the docs at origin/main and the
     Running page's file in `audit`), and `notes` at the top holds the any-area problems, HANDOFF.md's Next list and the headings of the
@@ -2144,11 +2178,15 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     by_id = {sid: {"id": sid, "label": smap.by_id[sid].get("label") or sid, "group": smap.by_id[sid].get("group"),
                    "cuts_across": bool(smap.by_id[sid].get("cuts_across")), "landed": [], "landed_7d": 0, "landed_30d": 0,
                    "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0, "verified_recent": 0,
-                   "ci_unknown": 0, "not_looked": 0, "looked_seen": 0, "other_count": 0, "gametests": None} for sid in smap.order}
+                   "ci_unknown": 0, "not_looked": 0, "looked_seen": 0, "other_count": 0, "gametests": None, "doc_check": None} for sid in smap.order}
+    limits = glance.read_limits(limits)[0]
+    window, limit = int(limits["doc_stale_window"]), int(limits["doc_stale_untouched"])
+    doc_seen = {sid: [] for sid in smap.order}
     titles = {row["sha"]: row["title"] for row in log["merges"]}
     recent = now - SECTION_RECENT_DAYS * 86400
     for row in rows:
         primary, tags, how = place_merge(smap, stamp, row, log["slugs"])
+        code, touched = doc_touch(smap, stamp, row)
         shared = [primary] + [tag for tag in tags if tag != "moves" and tag != primary]
         for sid in shared:
             entry = by_id.get(sid)
@@ -2158,6 +2196,8 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
                 entry["moves_30d"] += 1
                 continue
             entry["landed_30d"] += 1
+            if code and len(doc_seen[sid]) < window:
+                doc_seen[sid].append(sid in touched)
             entry["landed_7d"] += 1 if row["time"] >= recent else 0
             if entry["last_landed_at"] is None:
                 entry["last_landed_at"] = iso(row["time"])
@@ -2177,6 +2217,8 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
                                         "title": titles.get(row["sha"]) or sections.title_of(row["subject"], smap, None, log["slugs"]),
                                         "primary": primary, "tags": list(tags), "how": how, "shared_with": [other for other in shared if other != sid],
                                         "ci": ci, "player_text": needs, "look": seen})
+    for sid, entry in by_id.items():
+        entry["doc_check"] = doc_check(doc_seen[sid], smap, sid, window, limit)
     if green and green.get("sha"):  # the game tests of each section at the last green full run (that run is full scope)
         counted, why = gametest_counts(repo, green["sha"], smap)
         if why and sources is not None:
@@ -2207,7 +2249,7 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
         entry["notes"] = notes["by_id"].get(sid)
     running_stamp = [running, mtime_of(running)] if running else None
     rev = hashlib.sha1(json.dumps([tip, stamp, green.get("sha") if green else None, red.get("sha"), red.get("time"), day, plan_files, work,
-                                   running_stamp],
+                                   running_stamp, window, limit],
                                   default=str).encode()).hexdigest()[:16]
     if sources is not None:
         sources.good("sections", label, mtime_of(path), "%d merges in %d days placed, %d live folders, %d not placed" % (len(rows), SECTION_DAYS, len(placed), len(unplaced)))
@@ -2711,7 +2753,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
                                              glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
-        snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources, audit=audit)
+        snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources, audit=audit, limits=limits)
         snap["sources"] = sources.as_dict()  # again: the sections' source was recorded after the first copy
         snap["glance"].update(glance.section_view(snap["sections"]))
         return snap

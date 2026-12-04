@@ -366,7 +366,7 @@ class SectionsSlim(unittest.TestCase):
 def section_entry(**counts):
     """One section's entry as collect.collect_sections gives it, empty but for `counts`."""
     base = {"landed": [], "landed_7d": 0, "landed_30d": 0, "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0,
-            "verified_recent": 0, "ci_unknown": 0, "not_looked": 0, "other_count": 0}
+            "verified_recent": 0, "ci_unknown": 0, "not_looked": 0, "other_count": 0, "doc_check": None}
     base.update(counts)
     return base
 
@@ -399,7 +399,7 @@ class SectionWords(unittest.TestCase):
         day = words.day_words(words.parse_time(GREEN["time"]))
         for number, form in ((0, "were"), (1, "was"), (2, "were")):
             self.assertEqual(self.texts(words.verified_lines(sec, section_entry(verified_recent=number), GREEN, True)),
-                             ["%d of its changes in the last 30 days %s in the game when the full test run passed on %s." % (number, form, day)])
+                             ["The last full test run that passed was on %s; %d of Ships' changes in the last 30 days %s in it." % (day, number, form)])
         planned = [{"slug": "p-%d" % n, "title": "Plan %d" % n, "ready": n == 0} for n in range(2)]
         self.assertEqual(self.texts(words.planned_lines(section_entry(planned=planned[:1])))[0], "1 change planned for it is not built yet; 1 can start now.")
         self.assertEqual(self.texts(words.planned_lines(section_entry(planned=planned)))[0], "2 changes planned for it are not built yet; 1 can start now.")
@@ -410,6 +410,28 @@ class SectionWords(unittest.TestCase):
         self.assertEqual(self.texts(words.now_lines(sec, facts))[1:], ["It is built from 412 code files in 9 folders.",
                                                                        'Its design notes are "Ships, stations and addons".'])
         self.assertEqual(self.texts(words.now_lines(sec, dict(facts, code=0, files=2, dirs=1)))[1], "It holds 2 files in 1 folder.")
+
+    def test_a_section_whose_design_notes_lag_gets_an_amber_mark_and_the_day_of_the_full_run(self):
+        words = self.words
+        stale = {"merges": 20, "untouched": 14, "window": 20, "limit": 14, "stale": True}
+        found = words.build(dict(self.day, sections=dict(self.day["sections"], by_id=dict(
+            self.day["sections"]["by_id"], ships=dict(self.day["sections"]["by_id"]["ships"], doc_check=stale),
+            held=dict(self.day["sections"]["by_id"]["held"], doc_check=dict(stale, untouched=13, stale=False))))), "ships", self.smap)
+        text = "Its design notes may be out of date: 14 of its last 20 code changes did not touch them."
+        self.assertEqual(found["marks"][0], text)
+        self.assertEqual(found["header"]["doc_stale"], {"tone": "amber", "text": text})
+        self.assertEqual(found["header"]["ci_covered_at"], GREEN["time"], "the section the full run checks says when it passed")
+        self.assertEqual(found["details"]["doc_check"], stale, "the counts are behind the details tap")
+        self.assertNotIn("docs/", text, "doc names stay in the details")
+        self.assertEqual(words.plain_problems(text), [])
+        self.assertIn("docs/design/ships-and-stations.md", found["details"]["design_docs"])
+        held = words.build(dict(self.day, sections=dict(self.day["sections"], by_id=dict(
+            self.day["sections"]["by_id"], held=dict(self.day["sections"]["by_id"]["held"], doc_check=dict(stale, untouched=13, stale=False))))), "held", self.smap)
+        self.assertIsNone(held["header"]["doc_stale"])
+        self.assertFalse(any("design notes may" in mark for mark in held["marks"]))
+        self.assertIsNone(words.build(self.day, "tooling", self.smap)["header"]["ci_covered_at"], "a section the full run does not check has no day")
+        self.assertEqual(words.possessive("Ships"), "Ships'")
+        self.assertEqual(words.possessive("Held"), "Held's")
 
     def test_the_game_tests_a_section_holds_are_said_in_plain_words(self):
         words, sec = self.words, self.smap.by_id["ships"]
@@ -464,7 +486,7 @@ class SectionWords(unittest.TestCase):
         entry = self.day["sections"]["by_id"]["ships"]
         group = {item["key"]: [line["text"] for line in item["lines"]] for item in found["groups"]}
         self.assertEqual([item["key"] for item in found["groups"]], ["now", "verified", "unverified", "broken", "active", "planned", "ideas"])
-        self.assertTrue(group["verified"][0].startswith("%d of its changes" % entry["verified_recent"]))
+        self.assertIn("; %d of Ships' changes in the last 30 days" % entry["verified_recent"], group["verified"][0])
         self.assertTrue(group["unverified"][0].startswith("%d changes landed" % entry["landed_7d"]))
         self.assertIn("; %d landed after" % entry["waiting_ci"], group["unverified"][0])
         self.assertIn(", %d that change the screen" % entry["not_looked"], group["unverified"][2])
