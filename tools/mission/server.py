@@ -7,13 +7,16 @@ It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot 
 tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
 costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
 Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
-shows. Every other method and path is answered 405. Python standard library only.
+shows. Every other method and path is answered 405. The page and the JSON answers of 1 KB or more are gzipped for a request whose
+Accept-Encoding allows it (Vary: Accept-Encoding always). Python standard library only.
 
   default  binds 127.0.0.1 and answers only a Host of localhost, 127.0.0.1 or [::1] (a web page on another site cannot read it
            through a rebound name).
   --lan    binds 0.0.0.0, for a phone on the home network, and needs the access key: the link printed at the start (and drawn as a
            QR code when qrencode is installed) ends in ?t=KEY, and a request without the key is refused with 403, because the
-           snapshot names branches and tasks. The key is never logged. It is the same across restarts (mission-phone-key, the owner,
+           snapshot names branches and tasks (a browser gets a small page that says to open the printed link; a script, plain text).
+           The key is never logged, never answered and never in the start lines, which say how old the default key file is and that
+           --new-token replaces a leaked key. It is the same across restarts (mission-phone-key, the owner,
            2026-12-04): --token-file names a file the owner made (read, never written), else VR_MISSION_TOKEN, else the default key
            file ~/.config/void-reclaimer/mission-token, made once at 0600 and refused if others may read it (access.py);
            --new-token writes a new key there when the link leaked. It must be 16 or more of A-Z a-z 0-9 _ -.
@@ -23,6 +26,7 @@ shows. Every other method and path is answered 405. Python standard library only
            POST takes it from ?t= only, so no page of another site can ride on the cookie.
 """
 import argparse
+import gzip
 import hmac
 import http.server
 import json
@@ -52,6 +56,30 @@ SHOWN_HEAVY = 60       # ...and this many newest heavy-job ends (a busy day has 
 DRAIN_MAX = 65536      # of a refused body, this much is read and dropped so the client sees the answer, not a reset
 POLICY = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; "
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+GZIP_MIN = 1024        # a body under this many bytes is sent as it is (an error line, the 204): gzip would not make it smaller
+GZIP_LEVEL = 6
+GZIP_TYPES = ("text/html", "application/json")  # what is worth compressing: the page and the JSON answers
+
+
+def accepts_gzip(header):
+    """True when an Accept-Encoding header allows gzip: `gzip` or `x-gzip` (or `*` when gzip is not named) with a quality above 0
+    (`gzip;q=0` forbids it). A malformed quality counts as 0, so a broken header gets the plain body."""
+    allowed = {}
+    for part in (header or "").lower().split(","):
+        coding, _, params = part.partition(";")
+        quality = 1.0
+        for param in params.split(";"):
+            key, _, value = param.partition("=")
+            if key.strip() == "q":
+                try:
+                    quality = float(value.strip())
+                except ValueError:
+                    quality = 0.0
+        allowed[coding.strip()] = quality
+    named = [allowed[name] for name in ("gzip", "x-gzip") if name in allowed]
+    return max(named) > 0 if named else allowed.get("*", 0) > 0
 
 
 def slim(snap):
@@ -230,6 +258,23 @@ def key_cookie(name, token):
     return "%s=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Strict" % (name, token, COOKIE_DAYS * 86400)
 
 
+KEY_PAGE = (
+    "<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+    "<meta name=color-scheme content='light dark'><title>Mission Control needs its key</title>"
+    "<style>body{font:17px/1.5 system-ui,sans-serif;max-width:30em;margin:0 auto;padding:1.2em}h1{font-size:1.3em}"
+    "code{background:#8884;padding:0 .3em;border-radius:4px;white-space:nowrap}</style>"
+    "<h1>Mission Control needs its key</h1>"
+    "<p>This address has no access key, or the wrong one. Open the link, or scan the QR code, that the server printed in its terminal "
+    "when it started. Once opened, this phone keeps the key and the plain address works again.</p>"
+    "<p>If the link is lost, start the server again: it prints it again. If it leaked, start it with <code>--new-token</code>.</p>"
+).encode("utf-8")
+
+
+def wants_page(path, accept):
+    """True when a refused request is one a person opened in a browser (the page itself, or an Accept that names text/html), not a script."""
+    return route(path) == "page" or "text/html" in (accept or "").lower()
+
+
 def route(path):
     """"page", "snapshot", "overnight", "event", "icon" or None for a request path."""
     if path in ("/", "/index.html"):
@@ -265,7 +310,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         sys.stderr.write("%s %s %s\n" % (self.log_date_time_string(), command, path))
 
     def send(self, status, body=b"", content_type="text/plain; charset=utf-8", head=False, extra=()):
+        # The page and the JSON answers go out gzipped to a client that asks (the slim snapshot is about 121 KB, about 20 KB gzipped,
+        # sent every 5 s to a phone). Vary tells a cache the body depends on the request's Accept-Encoding, gzipped or not. HEAD says
+        # the length of the body a GET would send. The bodies hold nothing a request wrote, so compressing them leaks nothing (BREACH).
+        compressible = content_type.split(";")[0].strip() in GZIP_TYPES
+        zipped = compressible and len(body) >= GZIP_MIN and accepts_gzip(self.headers.get("Accept-Encoding"))
+        if zipped:
+            body = gzip.compress(body, GZIP_LEVEL, mtime=0)
         self.send_response(status)
+        if compressible:
+            self.send_header("Vary", "Accept-Encoding")
+        if zipped:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -285,6 +341,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(403, b"forbidden host\n", head=head)
         name = cookie_name(self.server.server_address[1])
         if not token_ok(split.query, self.token, self.headers.get("Cookie"), name):
+            if wants_page(split.path, self.headers.get("Accept")):
+                return self.send(403, KEY_PAGE, "text/html; charset=utf-8", head)
             return self.send(403, b"forbidden: this address needs the key printed when the server started\n", head=head)
         if kind == "icon":
             return self.send(204, head=head)
@@ -445,6 +503,19 @@ def lan_token(token_file=None, environ=None, new=False):
     return given, source
 
 
+def key_lines(where, environ=None, now=None):
+    """The start lines about the key, below the link. `where` is lan_token's second value. They never hold the key itself. For the default
+    key file they also say how old it is and that --new-token replaces it when the link leaked (a key the owner gave is theirs to change)."""
+    lines = ["(the key is from %s; without it every address answers 403; the phone keeps it after the first visit)" % where]
+    path = access.default_path(environ)
+    if where == path or where.startswith(path + ", "):
+        age = None if where != path else access.key_age(path, now)
+        if age is not None:
+            lines[0] = lines[0].replace("(the key is from %s;" % where, "(the key is from %s, %s;" % (where, access.age_text(age)), 1)
+        lines.append("If this link leaked (a photo, a chat), restart with --new-token: it replaces the key, and phones need the new link once.")
+    return lines
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Mission Control: a read-only dashboard of the mod's development.")
     parser.add_argument("--port", type=int, default=8765)
@@ -467,12 +538,15 @@ def main(argv=None):
     if args.lan:
         link = "http://%s:%d/?t=%s" % (lan_address(), port, token)
         print("Mission Control on the home network: %s" % link)
-        print("(the key is from %s; without it every address answers 403; the phone keeps it after the first visit)" % where)
+        notes = key_lines(where)
+        print(notes[0])
         drawn = access.qr_lines(link)
         if drawn:
             print(drawn)
         else:
             print("(install qrencode to see this link as a QR code)")
+        for line in notes[1:]:  # below the QR code, where the eye ends up
+            print(line)
     else:
         print("Mission Control: http://127.0.0.1:%d/" % port)
     sys.stdout.flush()

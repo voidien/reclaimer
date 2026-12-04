@@ -17,6 +17,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
 
 KEY_BYTES = 24   # 32 characters of A-Z a-z 0-9 _ -
 FOLDER = "void-reclaimer"
@@ -32,6 +33,24 @@ def default_path(environ=None):
 
 class KeyFileError(ValueError):
     """The key file cannot be used safely (too open, not ours, not a plain file)."""
+
+
+def age_text(seconds):
+    """How old a key is, for the start line: "under an hour old", "5 hours old", "3 days old" (a negative age, from a clock set back, is "under an hour")."""
+    hours = max(0, seconds) // 3600
+    if hours < 1:
+        return "under an hour old"
+    if hours < 48:
+        return "%d hour%s old" % (hours, "" if hours == 1 else "s")
+    return "%d days old" % (hours // 24)
+
+
+def key_age(path, now=None):
+    """The age of the key file in seconds (from its modification time, which `write_new` sets when it makes the key), or None when it cannot be read."""
+    try:
+        return int((time.time() if now is None else now) - os.lstat(path).st_mtime)
+    except OSError:
+        return None
 
 
 def check(path):

@@ -1,0 +1,5 @@
+## Docs: the decide-and-log rule stays, widened (2026-12-04, decide-log-rule)
+- The decide-and-log trial (2026-11-27 to 2026-12-04) was reported to the owner on 2026-12-04: 454 rows logged (322 tools, tests and debug aids; 132 wording and layout), 385 answered, 1 undone (`n1128a-da-due-soon-no-timer`), 69 open. The full report: `reclaimer-audit/control-panel-plan-1203/trial-report.md`.
+- The owner's answers (2026-12-04, asked directly): the rule stays with no end date; a third kind joins it, implementation details with no effect a player sees, a save keeps or the API shows; and the rule names what always stays a question: numbers and balance, gameplay rules, saved data, the API and the CC scripting surface, config ids and tags, story text and new names, and art.
+- Changed: the rule's line in `CLAUDE.md`, the `decision-page` skill's "Decided alone" section, and `HANDOFF.md`'s owed reports. Also moves the owner's 5 "Build it" answers on the phone builder's ideas (`n1204e-idea-mission-*`) to `docs/history/running-decisions-answered.md`.
+- Known issues: none.
