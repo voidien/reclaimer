@@ -225,7 +225,7 @@ class Snapshot(unittest.TestCase):
         status, _, body = live.ask("GET", "/api/snapshot")
         self.assertEqual(status, 200)
         data = json.loads(body)
-        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline", "glance", "live_work", "sources"})
+        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline", "glance", "live_work", "sources", "sections"})
         self.assertEqual(data["agents"], [])
         self.assertEqual(data["hours"], 1)
 
@@ -282,6 +282,56 @@ def busy_day():
                  "tone": "ok", "text": "t" * 900, "machine": None, "hash": None, "agent": {"label": "build:near1", "summary": "z" * 500},
                  "status": "0", "file": "/x"}]
     return with_glance(dict(FIXTURE, agents=agents, timeline=timeline))
+
+
+def busy_day_sections():
+    """busy_day with the sections of the real map, each with a merge list and plans, six folders at work, two in each of three sections (what collect.collect_sections
+    gives: the whole answer in `sections`, its slim view in the glance), as a busy day would carry."""
+    import glance
+    import sections
+    order = sections.load_map().order
+    labels = {sec["id"]: sec["label"] for sec in sections.load_map().sections}
+    groups = {sec["id"]: sec["group"] for sec in sections.load_map().sections}
+    by_id = {}
+    for sid in order:
+        by_id[sid] = {"id": sid, "label": labels[sid], "group": groups[sid], "cuts_across": sid == "perf", "landed_7d": 40, "landed_30d": 180,
+                      "moves_30d": 3, "last_landed_at": "2026-12-04T02:00:00Z", "waiting_ci": 4, "verified_recent": 176, "ci_unknown": 0,
+                      "not_looked": 6, "other_count": 9,
+                      "landed": [{"sha": "abcdef012", "time": "2026-12-04T02:00:00Z", "title": "A merge title that is fairly long to be like a real one " + sid,
+                                  "how": "paths", "tags": [], "shared_with": [], "ci": "green", "look": "n/a"}] * 15,
+                      "planned": [{"slug": "p-%d" % number, "title": "Planned %d" % number} for number in range(20)],
+                      "live": [{"tree": "reclaimer-w%d" % number, "branch": "feature-%s-%d" % (sid, number), "slug": "feature-%s-%d" % (sid, number),
+                                "label": "A lane of work", "agents": ["agent-%d" % number], "how": "paths", "shared_with": []}
+                               for number in range(2 if sid in ("ships", "tooling", "ui") else 0)]}
+    data = {"ok": True, "error": None, "tip": "f" * 40, "order": order, "by_id": by_id, "rev": "0123456789abcdef",
+            "unplaced": [{"tree": "reclaimer-w9", "branch": "x", "slug": "x", "label": "Nothing yet", "agents": [], "why": "has changed nothing the map reads yet"}]}
+    day = busy_day()
+    day["sections"] = data
+    day["glance"] = dict(day["glance"], **glance.section_view(data))
+    return day
+
+
+class SectionsSlim(unittest.TestCase):
+    """The sections in the slim snapshot (mission-sections-collect): the whole answer stays out of it, the summary stays small."""
+
+    def test_the_whole_answer_stays_in_the_cache_and_the_page_gets_the_summary(self):
+        full = busy_day_sections()
+        page = server.page_view(full)
+        self.assertNotIn("sections", page)
+        self.assertIn("sections", full)
+        view = page["glance"]["sections"]
+        self.assertEqual(len(view), 17)
+        self.assertEqual(page["glance"]["sections_rev"], "0123456789abcdef")
+        self.assertEqual(len(page["glance"]["sections_unplaced"]), 1)
+
+    def test_the_summary_is_under_4_kb_for_every_section(self):
+        glance = server.page_view(busy_day_sections())["glance"]
+        size = len(json.dumps({key: glance[key] for key in ("sections", "sections_unplaced", "sections_rev")}, separators=(",", ":")))
+        self.assertLess(size, 4096, "the summary of the 17 sections is %d bytes" % size)
+
+    def test_a_snapshot_with_no_sections_pages_as_before(self):
+        page = server.page_view(busy_day())
+        self.assertNotIn("sections", page)
 
 
 class Slim(unittest.TestCase):

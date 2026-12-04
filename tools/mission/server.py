@@ -175,6 +175,7 @@ def page_view(snap):
                                        "left_out": {"worth": (problems.get("worth") or 0) - sum(1 for item in items if not item["routine"]),
                                                     "routine": (problems.get("routine") or 0) - sum(1 for item in items if item["routine"])}})
     out["agents"] = [page_card(card) for card in agents]
+    out.pop("sections", None)  # the whole sections answer is for the section panel (the cache keeps it); the glance carries the slim one
     if isinstance(snap.get("pipeline"), dict):
         out["pipeline"] = page_pipeline(snap["pipeline"])
     if isinstance(snap.get("live_work"), list):

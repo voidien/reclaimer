@@ -21,6 +21,8 @@ The snapshot is a dict printed as JSON (--json) or as a short text table:
   timeline  events newest first, each with time, kind and one line (workflow and agent started or finished, a handoff written, a merge on
             main, a full CI run, a heavy job's end with its exit, and the events another machine posted to the inbox, inbox.py); and
             overnight_report(), the counts and lists of what happened since a time (the server's /api/overnight).
+  sections  for each section of the map (sections.json) the merges of the last 30 days placed in it, the live work and the plan PRs
+            not built; glance.sections is its slim view (mission-sections-collect).
   glance    what the page shows first (tools/mission/glance.py, 2026-12-04): right now, needs you, health, the last 12 hours, the work
             by lane with one line per PR, and the problems worth a look apart from the routine ones.
 
@@ -31,6 +33,7 @@ import argparse
 import concurrent.futures
 import datetime
 import glob
+import hashlib
 import json
 import math
 import os
@@ -1910,6 +1913,200 @@ def collect_merge_evidence(repo, merges, green, limit=15):
                              "look": looked(repo, row, row["slug"], files)}
 
 
+# ---- sections: what landed in each part of the mod and what is being worked on (Mission Control round 3, mission-sections-collect) ---------
+# The reading side of the section map (sections.py, sections.json): every merge of the last SECTION_DAYS days placed in a section, the live work
+# and the plan PRs not yet built placed the same way, and a count for each section. The page and the section panel read it (later PRs).
+
+SECTION_DAYS = 30        # how far back the merge log reads: no cap on the number of merges, only on their age
+SECTION_ROWS = 15        # the newest merges one section lists (its counts cover every merge of the window)
+SECTION_RECENT_DAYS = 7  # the short window of landed_7d
+_SECTION_LOG = {}        # repo -> {tip, rows: [{sha, time, subject, files}] newest first, reads}: read again only for the merges after the tip it holds
+_SECTION_CLASS = {}      # (map stamp, merge sha) -> (primary, tags, how); a changed map starts it again
+
+
+def section_rows(text):
+    """Parses `git log --first-parent --merges --diff-merges=first-parent -M --name-status --format=%x1e%H%x1f%ct%x1f%s`: [{sha, time, subject,
+    files: [(status, path)]}] in the log's order (newest first)."""
+    rows = []
+    for block in text.split("\x1e"):
+        head, _sep, body = block.partition("\n")
+        parts = head.split("\x1f")
+        if len(parts) != 3 or not parts[1].isdigit():
+            continue
+        files = []
+        for line in body.splitlines():
+            cells = line.split("\t")
+            if len(cells) >= 2 and cells[0]:
+                files.append((cells[0], cells[-1]))
+        rows.append({"sha": parts[0].strip(), "time": int(parts[1]), "subject": parts[2], "files": files})
+    return rows
+
+
+def section_log(repo, tip, now, days=SECTION_DAYS):
+    """The merges of the last `days` days on origin/main's first-parent line with the files each brought (renames found), newest first, as
+    (rows, error). One git log, no cap on how many. It is read once for each sha of origin/main: when main moved and the sha held is still an
+    ancestor of the new one, only the merges after it are read and put in front."""
+    since = int(now - days * 86400)
+    held = _SECTION_LOG.get(repo)
+    flags = ["--first-parent", "--merges", "--diff-merges=first-parent", "-M", "--name-status", "--format=%x1e%H%x1f%ct%x1f%s"]
+    if held and held["tip"] == tip:
+        rows, error = held["rows"], None
+    elif held and is_ancestor(repo, held["tip"], tip):
+        text, error = git_checked(repo, "log", "%s..%s" % (held["tip"], tip), "--since=%d" % since, *flags)
+        rows = None if error else section_rows(text) + held["rows"]
+    else:
+        text, error = git_checked(repo, "log", tip, "--since=%d" % since, *flags)
+        rows = None if error else section_rows(text)
+    if error:
+        return [], error
+    if not (held and held["tip"] == tip):
+        _SECTION_LOG[repo] = {"tip": tip, "rows": rows}
+    return [row for row in rows if row["time"] >= since], None
+
+
+def section_player_files(files):
+    """The files of a merge that can carry new player text: added, changed or copied, and renamed with edits (a pure rename adds none)."""
+    return [path for status, path in files if status[:1] in ("A", "M", "C") or (status[:1] == "R" and not status.startswith("R100"))]
+
+
+def place_merge(smap, stamp, row, slugs):
+    """(primary, tags, how) of a merge row, cached for each map stamp and sha."""
+    key = (stamp, row["sha"])
+    if key not in _SECTION_CLASS:
+        if len(_SECTION_CLASS) > 20000:
+            _SECTION_CLASS.clear()
+        found = sections.classify_merge(row["subject"], row["files"], smap)
+        _SECTION_CLASS[key] = (found["primary"], tuple(found["tags"]), found["how"])
+    return _SECTION_CLASS[key]
+
+
+def place_live(smap, live, plans):
+    """Where each live work folder belongs, by the paths of the plan PR it carries (matched by slug) or else by its own changed files:
+    ([{tree, branch, slug, label, agents, primary, tags, how}], [{tree, branch, slug, label, why}]). A folder with no changed file the map
+    reads (nothing yet, or only ignored ones) is not placed: it is listed apart with the reason."""
+    prs = {pr.get("slug"): pr for plan in plans or [] for pr in plan.get("prs") or [] if not pr.get("landed")}
+    placed, unplaced = [], []
+    for entry in live or []:
+        if not isinstance(entry, dict) or not entry.get("live"):
+            continue
+        pr = prs.get(entry.get("slug"))
+        files = list(pr.get("files") or []) if pr else list(entry.get("files") or [])
+        read = [path for path in files if not smap.is_ignored(path)]
+        base = {"tree": entry.get("tree"), "branch": entry.get("branch"), "slug": entry.get("slug"), "label": entry.get("label"),
+                "agents": list(entry.get("agents") or [])}
+        if not read:
+            unplaced.append(dict(base, why="has changed nothing the map reads yet" if not files else "has changed only files the map ignores"))
+            continue
+        found = sections.classify_merge((pr or {}).get("title") or entry.get("label") or "", read, smap)
+        placed.append(dict(base, primary=found["primary"], tags=[tag for tag in found["tags"] if tag != "moves"], how=found["how"]))
+    return placed, unplaced
+
+
+def place_planned(smap, plans, busy):
+    """The plan PRs not built, each placed by its paths: [{slug, title, plan, order, ready, primary, tags, how}]. `ready`: every PR it
+    depends on has landed. A PR a live folder carries (`busy`: their slugs) is the live work's, not planned."""
+    landed = {pr.get("slug") for plan in plans or [] for pr in plan.get("prs") or [] if pr.get("landed")}
+    out = []
+    for plan in plans or []:
+        for pr in plan.get("prs") or []:
+            if pr.get("landed") or pr.get("slug") in busy:
+                continue
+            read = [path for path in pr.get("files") or [] if not smap.is_ignored(path)]
+            title = sections.title_plain(pr.get("title") or pr["slug"])[0] or pr["slug"]
+            found = sections.classify_merge(pr.get("title") or pr["slug"], read, smap)
+            out.append({"slug": pr["slug"], "title": title, "plan": glance.plan_name(plan), "plan_key": glance.plan_key(plan),
+                        "order": pr.get("order"), "ready": all(dep in landed for dep in pr.get("depends_on") or []),
+                        "primary": found["primary"], "tags": [tag for tag in found["tags"] if tag != "moves"], "how": found["how"]})
+    return out
+
+
+def collect_sections(repo, pipe, live, now, sources=None, map_path=None):
+    """What each section of the map has landed in the last 30 days and what is being worked on: {ok, error, tip, order, by_id, unplaced, rev}.
+    `by_id[id]` holds label, group, cuts_across, `landed` (its newest 15 merges: sha, time, title, how, tags, shared_with, ci, look), landed_7d,
+    landed_30d, moves_30d (merges of pure renames, counted here and not in landed), last_landed_at, `live` and `planned` (lists),
+    waiting_ci (merges after the last green full run), verified_recent (merges that run covers), ci_unknown (when no run is known; the three
+    add up to landed_30d), not_looked (merges with player text and no client look seen) and other_count (merges placed by a guess: a keyword or nothing).
+    A merge counts in its own section and in each section it is tagged for. `unplaced` is the live work no section claims. `rev` is a hash
+    that changes only when the answer does: the origin sha, the map, the last green run, the plans' files and the live (tree, branch, files).
+    A map or a log that cannot be read gives ok False and nothing else, the reason in the 'sections' source."""
+    label = "the map of sections"
+    smap = sections.load_map(map_path)
+    empty = {"ok": False, "error": None, "tip": None, "order": [], "by_id": {}, "unplaced": [], "rev": None}
+    if not smap.ok:
+        error = "; ".join(smap.errors) or "the map has no sections"
+        if sources is not None:
+            sources.bad("sections", label, "the map could not be used (%s)" % error[:160], mtime_of(map_path or sections.DEFAULT_MAP))
+        return dict(empty, error=error)
+    tip = full_sha(repo, "origin/main")
+    rows, error = section_log(repo, tip, now) if tip else ([], "origin/main could not be read")
+    if error:
+        if sources is not None:
+            sources.bad("sections", label, "the merge log could not be read (%s)" % error[:160])
+        return dict(empty, error=error)
+    path = map_path or sections.DEFAULT_MAP
+    try:
+        stat = os.stat(path)
+        stamp = (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        stamp = (0, 0)
+    log = merge_log(repo)
+    green = (pipe or {}).get("green")
+    covered = ci_sets(repo, green["sha"], tip) if green and green.get("sha") else None
+    by_id = {sid: {"id": sid, "label": smap.by_id[sid].get("label") or sid, "group": smap.by_id[sid].get("group"),
+                   "cuts_across": bool(smap.by_id[sid].get("cuts_across")), "landed": [], "landed_7d": 0, "landed_30d": 0,
+                   "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0, "verified_recent": 0,
+                   "ci_unknown": 0, "not_looked": 0, "other_count": 0} for sid in smap.order}
+    titles = {row["sha"]: row["title"] for row in log["merges"]}
+    recent = now - SECTION_RECENT_DAYS * 86400
+    for row in rows:
+        primary, tags, how = place_merge(smap, stamp, row, log["slugs"])
+        shared = [primary] + [tag for tag in tags if tag != "moves" and tag != primary]
+        for sid in shared:
+            entry = by_id.get(sid)
+            if entry is None:
+                continue
+            if "moves" in tags:
+                entry["moves_30d"] += 1
+                continue
+            entry["landed_30d"] += 1
+            entry["landed_7d"] += 1 if row["time"] >= recent else 0
+            if entry["last_landed_at"] is None:
+                entry["last_landed_at"] = iso(row["time"])
+            ci = ci_stage(covered, row["sha"])
+            entry["waiting_ci" if ci == "waiting" else "verified_recent" if ci == "green" else "ci_unknown"] += 1
+            entry["other_count"] += 1 if how in ("keyword", "other") else 0
+            needs = player_text(section_player_files(row["files"]))
+            seen = None
+            if needs or len(entry["landed"]) < SECTION_ROWS:
+                seen = looked(repo, {"sha": row["sha"], "time": row["time"]}, sections.slug_of(row["subject"]), section_player_files(row["files"]))
+            if needs and seen in ("not seen", "missing"):
+                entry["not_looked"] += 1
+            if len(entry["landed"]) < SECTION_ROWS:
+                entry["landed"].append({"sha": row["sha"][:9], "time": iso(row["time"]), "slug": sections.slug_of(row["subject"]),
+                                        "title": titles.get(row["sha"]) or sections.title_of(row["subject"], smap, None, log["slugs"]),
+                                        "primary": primary, "tags": list(tags), "how": how, "shared_with": [other for other in shared if other != sid],
+                                        "ci": ci, "player_text": needs, "look": seen})
+    placed, unplaced = place_live(smap, live, (pipe or {}).get("plans"))
+    for item in placed:
+        for sid in [item["primary"]] + [tag for tag in item["tags"] if tag != item["primary"]]:
+            if sid in by_id:
+                by_id[sid]["live"].append({key: item[key] for key in ("tree", "branch", "slug", "label", "agents", "how")}
+                                          | {"shared_with": [other for other in [item["primary"]] + item["tags"] if other != sid]})
+    busy = {item.get("slug") for item in placed + unplaced}
+    for item in place_planned(smap, (pipe or {}).get("plans"), busy):
+        for sid in [item["primary"]] + [tag for tag in item["tags"] if tag != item["primary"]]:
+            if sid in by_id:
+                by_id[sid]["planned"].append({key: item[key] for key in ("slug", "title", "plan", "plan_key", "order", "ready", "how")}
+                                             | {"shared_with": [other for other in [item["primary"]] + item["tags"] if other != sid]})
+    plan_files = sorted((plan.get("key") or "", mtime_of(plan.get("file"))) for plan in (pipe or {}).get("plans") or [])
+    work = sorted((str(item.get("tree")), str(item.get("branch")), sorted(item.get("files") or []))
+                  for item in live or [] if isinstance(item, dict) and item.get("live"))
+    rev = hashlib.sha1(json.dumps([tip, stamp, green.get("sha") if green else None, plan_files, work], default=str).encode()).hexdigest()[:16]
+    if sources is not None:
+        sources.good("sections", label, mtime_of(path), "%d merges in %d days placed, %d live folders, %d not placed" % (len(rows), SECTION_DAYS, len(placed), len(unplaced)))
+    return {"ok": True, "error": None, "tip": tip, "order": list(smap.order), "by_id": by_id, "unplaced": unplaced, "rev": rev}
+
+
 def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None, history=None, sources=None):
     """The timeline events of the window from the agent cards and the files and commands around them (read only)."""
     cutoff = now - hours * 3600
@@ -2015,6 +2212,9 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
                                              glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
+        snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources)
+        snap["sources"] = sources.as_dict()  # again: the sections' source was recorded after the first copy
+        snap["glance"].update(glance.section_view(snap["sections"]))
         return snap
 
 
