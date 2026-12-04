@@ -12,7 +12,6 @@ import os
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -25,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "mission"))
 sys.path.insert(0, HERE)
 import look  # noqa: E402
+import nettest  # noqa: E402
 import server  # noqa: E402
 import test_mission_server as fixtures  # noqa: E402
 
@@ -111,11 +111,7 @@ class Pure(unittest.TestCase):
 
     def test_the_websocket_reads_split_frames_skips_pings_and_events(self):
         # a fake DevTools end: the handshake, an event, a ping, then the answer in two frames
-        listener = socket.socket()
-        listener.bind(("127.0.0.1", 0))
-        listener.listen(1)
-        self.addCleanup(listener.close)
-        port = listener.getsockname()[1]
+        listener, port = nettest.listener(self)
 
         def peer():
             connection, _ = listener.accept()
@@ -256,13 +252,8 @@ class Browser(unittest.TestCase):
         self.server = server.make_server("127.0.0.1", 0, token=TOKEN, lan=True, collect_fn=fixtures.busy_day,
                                          inbox_file=os.path.join(inbox_dir, "events.jsonl"))
         self.server.RequestHandlerClass.log_message = lambda *args: None
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.addCleanup(self.stop)
+        nettest.start(self, self.server)
         self.url = "http://127.0.0.1:%d/?t=%s" % (self.server.server_address[1], TOKEN)
-
-    def stop(self):
-        self.server.shutdown()
-        self.server.server_close()
 
     def look(self, **options):
         return look.Look(self.url, out=self.out, prefix="test-look", timeout=30, **options)

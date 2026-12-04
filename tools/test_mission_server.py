@@ -25,8 +25,10 @@ from html.parser import HTMLParser
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "mission"))
+sys.path.insert(0, HERE)
 import access  # noqa: E402
 import collect  # noqa: E402
+import nettest  # noqa: E402
 import server  # noqa: E402
 
 PAGE = os.path.join(HERE, "mission", "index.html")
@@ -91,9 +93,7 @@ class Live:
         self.port = self.server.server_address[1]
         if quiet:
             self.server.RequestHandlerClass.log_message = lambda *args: None
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        test.addCleanup(self.close)
+        self.thread = nettest.start(test, self.server)
 
     def collect(self):
         with self.lock:
@@ -104,11 +104,6 @@ class Live:
             raise RuntimeError(self.fail)
         return FIXTURE
 
-    def close(self):
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join(5)
-
     def ask(self, method, path, headers=None):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
@@ -117,6 +112,63 @@ class Live:
             return response.status, dict((k.lower(), v) for k, v in response.getheaders()), response.read()
         finally:
             connection.close()
+
+
+class NetEdges(unittest.TestCase):
+    """tools/mission/nettest.py, the socket edges the Mission Control tests share (mission-test-hygiene)."""
+
+    def free_port(self):
+        _, port = nettest.listener(self)
+        return port
+
+    def test_a_started_server_answers_at_once_and_its_port_is_closed_after_the_test(self):
+        results = {}
+
+        class Case(unittest.TestCase):
+            def runTest(case):
+                live = Live(case)
+                results["port"] = live.port
+                results["answering"] = nettest.listening(live.port)
+        outcome = unittest.TestResult()
+        Case().run(outcome)
+        self.assertEqual(outcome.errors + outcome.failures, [])
+        self.assertTrue(results["answering"])
+        self.assertFalse(nettest.listening(results["port"]))
+
+    def test_stop_fails_for_a_server_that_kept_its_port_open(self):
+        sock, port = nettest.listener(self)
+
+        class Stuck:
+            server_address = ("127.0.0.1", port)
+
+            def shutdown(self):
+                pass
+
+            def server_close(self):
+                pass
+        with self.assertRaises(AssertionError):
+            nettest.stop(self, Stuck())
+
+    def test_wait_listening_gives_up_on_a_closed_port(self):
+        sock, port = nettest.listener(self)
+        sock.close()
+        self.assertFalse(nettest.wait_listening(port, seconds=0.2))
+
+    def test_exchange_reads_to_the_close(self):
+        sock, port = nettest.listener(self)
+        got = []
+
+        def peer():
+            connection, _ = sock.accept()
+            with connection:
+                got.append(connection.recv(100))
+                connection.sendall(b"one ")
+                connection.sendall(b"two")
+        thread = threading.Thread(target=peer, daemon=True)
+        thread.start()
+        self.assertEqual(nettest.exchange(port, b"ask"), b"one two")
+        thread.join(5)
+        self.assertEqual(got, [b"ask"])
 
 
 class Snapshot(unittest.TestCase):
@@ -166,14 +218,7 @@ class Snapshot(unittest.TestCase):
         self.assertEqual((status, body), (200, b""))
         self.assertGreater(int(headers["content-length"]), 100)
         # http.client skips a HEAD body, so read the raw bytes: nothing may follow the header block.
-        with socket.create_connection(("127.0.0.1", live.port), timeout=10) as raw:
-            raw.sendall(b"HEAD /api/snapshot HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-            data = b""
-            while True:
-                chunk = raw.recv(65536)
-                if not chunk:
-                    break
-                data += chunk
+        data = nettest.exchange(live.port, b"HEAD /api/snapshot HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
         self.assertTrue(data.endswith(b"\r\n\r\n"), data[-80:])
 
     def test_unknown_paths_and_traversal_are_404(self):
@@ -479,14 +524,7 @@ class Token(unittest.TestCase):
         live = Live(self, quiet=False, token="s3cret", lan=True)
         log = io.StringIO()
         with contextlib.redirect_stderr(log):
-            with socket.create_connection(("127.0.0.1", live.port), timeout=10) as raw:
-                raw.sendall(b"GET /?t=s3cret HTTP/x\r\n\r\n")
-                data = b""
-                while True:
-                    chunk = raw.recv(65536)
-                    if not chunk:
-                        break
-                    data += chunk
+            data = nettest.exchange(live.port, b"GET /?t=s3cret HTTP/x\r\n\r\n")
         self.assertTrue(data.startswith(b"HTTP/1.1 400") or data.startswith(b"HTTP/1.0 400"), data[:80])
         self.assertNotIn("Traceback", log.getvalue())
         self.assertNotIn("s3cret", log.getvalue())

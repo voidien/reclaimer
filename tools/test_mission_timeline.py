@@ -14,7 +14,6 @@ import io
 import json
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
@@ -27,6 +26,7 @@ sys.path.insert(0, os.path.join(HERE, "mission"))
 sys.path.insert(0, HERE)
 import collect  # noqa: E402
 import inbox  # noqa: E402
+import nettest  # noqa: E402
 import server  # noqa: E402
 from test_mission_server import FIXTURE, Live  # noqa: E402
 
@@ -815,14 +815,7 @@ class Post(unittest.TestCase):
 
     def test_a_post_without_a_length_is_refused(self):
         live = self.live()
-        with socket.create_connection(("127.0.0.1", live.port), timeout=10) as raw:
-            raw.sendall(b"POST /api/event?t=s3cret HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n")
-            data = b""
-            while True:
-                chunk = raw.recv(65536)
-                if not chunk:
-                    break
-                data += chunk
+        data = nettest.exchange(live.port, b"POST /api/event?t=s3cret HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n")
         self.assertTrue(data.startswith(b"HTTP/1.1 411"), data[:60])
         self.assertEqual(self.stored(), [])
 
