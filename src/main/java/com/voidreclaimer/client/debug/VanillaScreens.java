@@ -3,6 +3,7 @@ package com.voidreclaimer.client.debug;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
@@ -13,11 +14,14 @@ import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.client.gui.screens.inventory.SmokerScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.inventory.BlastFurnaceMenu;
 import net.minecraft.world.inventory.BrewingStandMenu;
@@ -29,6 +33,7 @@ import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.SmokerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -78,6 +83,18 @@ public final class VanillaScreens {
     /** The same for a beacon on one layer: only the first primary row live, the rest of the buttons inactive. */
     static final int BEACON_ONE_LAYER = 1;
 
+    /** The made-up anvil's looks ({@link #anvil}): a repair it takes, one too expensive, inputs that make nothing, and nothing in it. */
+    static final int ANVIL_REPAIR = 0;
+    static final int ANVIL_EXPENSIVE = 1;
+    static final int ANVIL_ERROR = 2;
+    static final int ANVIL_EMPTY = 3;
+    /** A sword's repair cost past which one more repair costs 40 levels or more: "Too Expensive!" ({@code AnvilMenu.createResult}). */
+    static final int ANVIL_WORN_OUT = 39;
+    /** The made-up smithing table's looks ({@link #smithing}): an upgrade it takes, inputs no recipe takes, and only the template in. */
+    static final int SMITHING_UPGRADE = 0;
+    static final int SMITHING_ERROR = 1;
+    static final int SMITHING_TEMPLATE = 2;
+
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
             new DebugScreens.Entry("vanilla_chest", "vanilla's chest screen over three rows of made-up stacks, some wells left empty", mc -> chest(mc, 3),
@@ -105,7 +122,19 @@ public final class VanillaScreens {
             new DebugScreens.Entry("vanilla_beacon", "vanilla's beacon screen on a full pyramid: Speed and Regeneration chosen, an iron ingot paid, the confirm live",
                     mc -> beacon(mc, BEACON_FULL, true),
                     List.of(new DebugScreens.State("one_layer", "the same beacon on one layer, nothing chosen or paid: the higher rows and the confirm inactive",
-                            mc -> beacon(mc, BEACON_ONE_LAYER, false)))));
+                            mc -> beacon(mc, BEACON_ONE_LAYER, false)))),
+            new DebugScreens.Entry("vanilla_anvil", "vanilla's anvil screen repairing a worn diamond sword with two diamonds: the repaired sword in its result and its cost",
+                    mc -> anvil(mc, ANVIL_REPAIR),
+                    List.of(new DebugScreens.State("expensive", "the same repair on a sword worked too often: \"Too Expensive!\", no result, the refused mark",
+                                    mc -> anvil(mc, ANVIL_EXPENSIVE)),
+                            new DebugScreens.State("error", "a diamond sword with an iron ingot, which makes nothing: the refused mark over the arrow",
+                                    mc -> anvil(mc, ANVIL_ERROR)),
+                            new DebugScreens.State("empty", "the anvil empty: the rename field's dim face, nothing to type", mc -> anvil(mc, ANVIL_EMPTY)))),
+            new DebugScreens.Entry("vanilla_smithing", "vanilla's smithing table screen upgrading a diamond chestplate to netherite: the result, the armour stand wearing it",
+                    mc -> smithing(mc, SMITHING_UPGRADE),
+                    List.of(new DebugScreens.State("error", "a diamond chestplate with an iron ingot, which no recipe takes: the refused mark over the arrow",
+                                    mc -> smithing(mc, SMITHING_ERROR)),
+                            new DebugScreens.State("template", "only the template in: the empty slots' cycling icons", mc -> smithing(mc, SMITHING_TEMPLATE)))));
 
     private VanillaScreens() {}
 
@@ -239,6 +268,43 @@ public final class VanillaScreens {
             menu.setData(2, BeaconMenu.encodeEffect(MobEffects.REGENERATION));
         }
         return screen;
+    }
+
+    /**
+     * The anvil's client menu: its inputs set as the server's sync sets them, and the menu works its result and cost out itself, as a
+     * client's anvil does ({@code AnvilMenu.createResult}, which reads the client player's abilities, so in creative "Too Expensive!" never
+     * shows). The repair is a worn diamond sword and two diamonds; the expensive one the same sword with a repair cost of
+     * {@link #ANVIL_WORN_OUT}; the error a sword and an iron ingot, no repair material for it.
+     */
+    private static Screen anvil(Minecraft mc, int look) {
+        AnvilMenu menu = new AnvilMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        if (look != ANVIL_EMPTY) {
+            ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+            if (look != ANVIL_ERROR) {
+                sword.setDamageValue(sword.getMaxDamage() * 3 / 4);
+            }
+            if (look == ANVIL_EXPENSIVE) {
+                sword.set(DataComponents.REPAIR_COST, ANVIL_WORN_OUT);
+            }
+            menu.getSlot(0).set(sword);
+            menu.getSlot(1).set(look == ANVIL_ERROR ? new ItemStack(Items.IRON_INGOT) : new ItemStack(Items.DIAMOND, 2));
+        }
+        return new AnvilScreen(menu, mc.player.getInventory(), Component.translatable("container.repair"));
+    }
+
+    /**
+     * The smithing table's client menu: its inputs set as the server's sync sets them, and the menu finds its recipe itself from the
+     * client's recipes, as a client's smithing table does. The upgrade is a netherite upgrade template, a diamond chestplate and a netherite
+     * ingot; the error the same with an iron ingot; the template look only the template, so the other two slots cycle their icons.
+     */
+    private static Screen smithing(Minecraft mc, int look) {
+        SmithingMenu menu = new SmithingMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        menu.getSlot(0).set(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE));
+        if (look != SMITHING_TEMPLATE) {
+            menu.getSlot(1).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
+            menu.getSlot(2).set(new ItemStack(look == SMITHING_ERROR ? Items.IRON_INGOT : Items.NETHERITE_INGOT));
+        }
+        return new SmithingScreen(menu, mc.player.getInventory(), Component.translatable("container.upgrade"));
     }
 
     /**

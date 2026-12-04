@@ -356,4 +356,51 @@ class VanillaKitLayoutTest {
         assertEquals(null, VanillaKitLayout.beaconLook(VanillaKitLayout.BEACON_CONFIRM), "an icon sprite is not a button face");
         assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/beacon.png", VanillaKitLayout.BEACON_TEXTURES), "vanilla's beacon is restyled");
     }
+
+    /**
+     * The anvil's cost line keeps vanilla's colours on the kit's panel (row n1203i-da-vkit-anvil): "Too Expensive!" and a cost the player
+     * cannot pay in 0xFF6060, a cost they can in 0x80FF20 ({@code AnvilScreen.renderLabels}); both pass the label funnel unchanged and read
+     * on {@link Kit#HUD_GROUND}. The first plan's {@link Kit#CRITICAL} would not have read there.
+     */
+    @Test
+    void theAnvilsTooExpensiveRedStaysVanillasAndReads() {
+        int tooExpensive = 16736352;
+        int affordable = 8453920;
+        assertEquals(0xFF6060, tooExpensive, "AnvilScreen's red, as it writes it");
+        for (int colour : List.of(tooExpensive, affordable)) {
+            assertEquals(colour, VanillaKitLayout.labelColour(colour), Integer.toHexString(colour) + " passes the funnel unchanged");
+            assertTrue(Contrast.ratio(colour, Kit.HUD_GROUND) >= Contrast.READABLE, Integer.toHexString(colour) + " reads on the panel");
+        }
+        assertTrue(Contrast.ratio(Kit.CRITICAL, Kit.HUD_GROUND) < Contrast.READABLE, "the kit's CRITICAL would not read as a label there");
+    }
+
+    /**
+     * The anvil's and the smithing table's ids are vanilla's own files, a mod's own texture on {@code ItemCombinerScreen} keeps its art,
+     * and the rename field's two sprites map to the typing look and to the dim-edged off look.
+     */
+    @Test
+    void theAnvilAndSmithingIdsAreVanillasOwnFilesAndTheFieldHasALookForEachSprite() {
+        for (String texture : VanillaKitLayout.COMBINER_TEXTURES) {
+            String path = "assets/minecraft/" + texture.substring("minecraft:".length());
+            assertTrue(texture.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, texture + " is not one of vanilla's files");
+            assertFalse(VanillaKitLayout.ownTexture(texture, VanillaKitLayout.COMBINER_TEXTURES), texture + " is restyled");
+        }
+        List<String> sprites = new ArrayList<>(VanillaKitLayout.COMBINER_ERRORS);
+        sprites.add(VanillaKitLayout.ANVIL_FIELD);
+        sprites.add(VanillaKitLayout.ANVIL_FIELD_OFF);
+        for (String sprite : sprites) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        assertEquals(2, VanillaKitLayout.COMBINER_ERRORS.size(), "the anvil's error and the smithing table's");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/press.png", VanillaKitLayout.COMBINER_TEXTURES),
+                "a mod's own texture on ItemCombinerScreen keeps its art");
+        assertEquals(ThinLook.TYPING, VanillaKitLayout.fieldLook(VanillaKitLayout.ANVIL_FIELD), "a name can be typed: the typing look");
+        ThinLook off = VanillaKitLayout.fieldLook(VanillaKitLayout.ANVIL_FIELD_OFF);
+        assertEquals(VanillaKitLayout.FIELD_OFF, off, "nothing to rename: the off look");
+        assertEquals(Kit.DIM, off.edge(), "the off field is edged in DIM");
+        assertTrue(off.edge() != ThinLook.TYPING.edge() && off.fill() == ThinLook.TYPING.fill(), "the two differ by their edge only");
+        assertTrue(Contrast.ratio(off.edge(), Kit.HUD_GROUND) >= Contrast.READABLE, "the off field's edge still shows where the name goes");
+        assertEquals(null, VanillaKitLayout.fieldLook("somemod:container/anvil/text_field"), "another mod's field sprite keeps its art");
+    }
 }

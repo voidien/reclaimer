@@ -118,6 +118,147 @@ public final class VanillaMarkShapes {
     /** The side of a beacon button's icon box ({@code BeaconSpriteScreenButton}: 18 px, 2 px in from the button's 22). */
     public static final int BEACON_ICON = 18;
 
+    /*
+     * The anvil and the smithing table ({@code ItemCombinerScreen}'s 176 x 166 image; the anvil's slots at 27, 47, 76, 47 and the result
+     * 134, 47, the smithing table's at 8, 48, 26, 48, 44, 48 and the result 98, 48). Laid out where vanilla's marks stand and drawn as plain
+     * rectangles designed fresh: a hammer at vanilla's hammer, the anvil's plus between its two inputs, the arrow to the result, the rename
+     * field's face and the refused mark over the arrow (row n1203i-da-vkit-anvil).
+     */
+    /** The hammer's side: a square, 30 px, the anvil's hammer box and the top 30 rows of the smithing table's 30 x 31. */
+    public static final int HAMMER = 30;
+    /** The anvil's hammer box, vanilla's (top left of the image, clear of the title at x 60). */
+    public static final Rect ANVIL_HAMMER = new Rect(17, 7, HAMMER, HAMMER);
+    /** The anvil's plus between its two inputs, vanilla's 13 x 13. */
+    public static final Rect ANVIL_PLUS = new Rect(53, 49, 13, 13);
+    /** The anvil's arrow to its result: vanilla's 22 x 15, which is JEI's anvil recipe area on that screen too. */
+    public static final Rect ANVIL_ARROW = new Rect(102, 48, 22, 15);
+    /** The anvil's rename field, vanilla's sprite box ({@code AnvilScreen.renderBg}: 110 x 16 at 59, 20); the kit's face fills the same. */
+    public static final Rect ANVIL_FIELD = new Rect(59, 20, 110, 16);
+    /**
+     * What the anvil's unbordered {@code EditBox} draws ({@code AnvilScreen.subInit} places it 103 x 12 at 62, 24): its text from its top
+     * and the caret from a row above that to 10 below ({@code EditBox.renderWidget}), so 103 x 11 at 62, 23, inside the field's edge.
+     */
+    public static final Rect ANVIL_EDIT_BOX = new Rect(62, 23, 103, 11);
+    /** The anvil's error box ({@code AnvilScreen.renderErrorIcon}: 28 x 21 at 99, 45), round the arrow. */
+    public static final Rect ANVIL_ERROR = new Rect(99, 45, 28, 21);
+    /** The smithing table's hammer box: vanilla's 30 x 31 at 7, 7 less its bottom row, clear of the title at x 44. */
+    public static final Rect SMITHING_HAMMER = new Rect(7, 7, HAMMER, HAMMER);
+    /** The smithing table's arrow to its result: vanilla's 22 x 15, which is JEI's smithing recipe area on that screen too. */
+    public static final Rect SMITHING_ARROW = new Rect(68, 49, 22, 15);
+    /** The smithing table's error box ({@code SmithingScreen.renderErrorIcon}: 28 x 21 at 65, 46), round the arrow. */
+    public static final Rect SMITHING_ERROR = new Rect(65, 46, 28, 21);
+    /** The side of the refused mark's cross ({@link #refused}): taller than the arrow, so it reads as crossing it out. */
+    public static final int REFUSED_CROSS = 19;
+
+    /**
+     * The fixed marks of one item-combiner screen, in its image's coordinates: the hammer's box, the plus's (null where there is none:
+     * the smithing table) and the arrow's.
+     */
+    public record CombinerMarks(Rect hammer, Rect plus, Rect arrow) {}
+
+    /** The anvil's marks ({@link VanillaKitLayout#ANVIL_TEXTURE}). */
+    public static final CombinerMarks ANVIL = new CombinerMarks(ANVIL_HAMMER, ANVIL_PLUS, ANVIL_ARROW);
+    /** The smithing table's marks ({@link VanillaKitLayout#SMITHING_TEXTURE}). */
+    public static final CombinerMarks SMITHING = new CombinerMarks(SMITHING_HAMMER, null, SMITHING_ARROW);
+
+    /**
+     * The marks for the texture an {@code ItemCombinerScreen} passes: the anvil's or the smithing table's, by vanilla's own texture id
+     * ({@link VanillaKitLayout#COMBINER_TEXTURES}), or null for any other, which then keeps its art.
+     */
+    public static CombinerMarks combinerMarks(String texture) {
+        if (VanillaKitLayout.ANVIL_TEXTURE.equals(texture)) {
+            return ANVIL;
+        }
+        return VanillaKitLayout.SMITHING_TEXTURE.equals(texture) ? SMITHING : null;
+    }
+
+    /**
+     * A plus filling the w x h box at x, y: a bar across its middle rows and the upright above and below it, each a third of the box (odd,
+     * so it sits on the middle), as three rectangles sharing no pixel.
+     */
+    public static List<Rect> plus(int x, int y, int width, int height) {
+        int across = Math.max(1, (height / 4) | 1);
+        int upright = Math.max(1, (width / 4) | 1);
+        int barTop = y + (height - across) / 2;
+        int uprightLeft = x + (width - upright) / 2;
+        return List.of(new Rect(x, barTop, width, across), new Rect(uprightLeft, y, upright, barTop - y),
+                new Rect(uprightLeft, barTop + across, upright, y + height - barTop - across));
+    }
+
+    /** {@link #plus(int, int, int, int)} filling the box {@code at}. */
+    public static List<Rect> plus(Rect at) {
+        return plus(at.x(), at.y(), at.width(), at.height());
+    }
+
+    /**
+     * The refused mark in the error box at x, y of w x h (the anvil's and smithing table's, where vanilla draws its error sprite over the
+     * arrow): a cross ({@link #crossIn}) of {@link #REFUSED_CROSS}, or the box's height if less, centred on the box, over the arrow.
+     */
+    public static List<Rect> refused(int x, int y, int width, int height) {
+        int side = Math.min(REFUSED_CROSS, Math.min(width, height));
+        return crossIn(x + (width - side) / 2, y + (height - side) / 2, side);
+    }
+
+    /*
+     * The hammer, designed fresh in its HAMMER square: a handle from the bottom left up to the head, at 45 degrees, and the head across the
+     * handle's top end, each a rotated rectangle filled where a pixel's centre falls inside it. Both in the square's own coordinates.
+     */
+    /** The head's centre, half length along its axis (down to the right) and half thickness across it. */
+    private static final double HEAD_X = 20;
+    private static final double HEAD_Y = 10;
+    private static final double HEAD_HALF_LENGTH = 8;
+    private static final double HEAD_HALF_THICK = 4;
+    /** The handle's foot (its end at the bottom left) and half thickness; it runs up to the head's centre. */
+    private static final double HANDLE_X = 3;
+    private static final double HANDLE_Y = 27;
+    private static final double HANDLE_HALF_THICK = 1.6;
+
+    /** The hammer's head in its {@link #HAMMER} square at x, y: one rectangle a row. */
+    public static List<Rect> hammerHead(int x, int y) {
+        return runs(x, y, HAMMER, HAMMER, VanillaMarkShapes::inHead);
+    }
+
+    /** The hammer's handle in its {@link #HAMMER} square at x, y, up to the head and not under it: one or two rectangles a row. */
+    public static List<Rect> hammerHandle(int x, int y) {
+        return runs(x, y, HAMMER, HAMMER, (px, py) -> inHandle(px, py) && !inHead(px, py));
+    }
+
+    private static boolean inHead(double px, double py) {
+        double dx = px - HEAD_X;
+        double dy = py - HEAD_Y;
+        // Its axis runs down to the right, (1, 1); across it is (1, -1), the handle's way.
+        double along = (dx + dy) / Math.sqrt(2);
+        double across = (dx - dy) / Math.sqrt(2);
+        return Math.abs(along) <= HEAD_HALF_LENGTH && Math.abs(across) <= HEAD_HALF_THICK;
+    }
+
+    private static boolean inHandle(double px, double py) {
+        double dx = px - HANDLE_X;
+        double dy = py - HANDLE_Y;
+        double length = Math.hypot(HEAD_X - HANDLE_X, HEAD_Y - HANDLE_Y);
+        double along = (dx - dy) / Math.sqrt(2);
+        double across = (dx + dy) / Math.sqrt(2);
+        return along >= 0 && along <= length && Math.abs(across) <= HANDLE_HALF_THICK;
+    }
+
+    /** A shape over a w x h box at x, y as runs of pixels a row, a pixel in when its centre is: no pixel in two runs. */
+    static List<Rect> runs(int x, int y, int width, int height, java.util.function.BiPredicate<Double, Double> in) {
+        List<Rect> rects = new ArrayList<>();
+        for (int row = 0; row < height; row++) {
+            int start = -1;
+            for (int column = 0; column <= width; column++) {
+                boolean filled = column < width && in.test(column + 0.5, row + 0.5);
+                if (filled && start < 0) {
+                    start = column;
+                } else if (!filled && start >= 0) {
+                    rects.add(new Rect(x + start, y + row, column - start, 1));
+                    start = -1;
+                }
+            }
+        }
+        return rects;
+    }
+
     private VanillaMarkShapes() {}
 
     /**
@@ -186,9 +327,15 @@ public final class VanillaMarkShapes {
      * px square in its middle (each a run of 2 x 2 steps), each row's pixels as one or two runs, so no pixel is filled twice. Designed fresh.
      */
     public static List<Rect> cross(int x, int y) {
-        int side = BEACON_CROSS;
-        int left = x + (BEACON_ICON - side) / 2;
-        int top = y + (BEACON_ICON - side) / 2;
+        return crossIn(x + (BEACON_ICON - BEACON_CROSS) / 2, y + (BEACON_ICON - BEACON_CROSS) / 2, BEACON_CROSS);
+    }
+
+    /**
+     * Two 2 px strokes corner to corner of the square of {@code side} at left, top (each a run of 2 x 2 steps), each row's pixels as one
+     * or two runs, so no pixel is filled twice: the beacon's cancel ({@link #cross}) and the anvil's and smithing table's refused mark
+     * ({@link #refused}).
+     */
+    public static List<Rect> crossIn(int left, int top, int side) {
         List<Rect> rects = new ArrayList<>();
         for (int row = 0; row < side; row++) {
             // The falling stroke's columns in this row, then the rising one's, its mirror.

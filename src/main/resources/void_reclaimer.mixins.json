@@ -101,7 +101,10 @@
     "BrewingStandScreenKitMixin",
     "BeaconScreenKitMixin",
     "BeaconButtonKitMixin",
-    "BeaconSpriteButtonKitMixin"
+    "BeaconSpriteButtonKitMixin",
+    "ItemCombinerScreenKitMixin",
+    "AnvilScreenKitMixin",
+    "SmithingScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1
