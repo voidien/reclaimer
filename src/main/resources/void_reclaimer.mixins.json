@@ -108,7 +108,10 @@
     "GrindstoneScreenKitMixin",
     "CartographyTableScreenKitMixin",
     "StonecutterScreenKitMixin",
-    "LoomScreenKitMixin"
+    "LoomScreenKitMixin",
+    "MerchantScreenAccessor",
+    "MerchantScreenKitMixin",
+    "TradeOfferButtonKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1
