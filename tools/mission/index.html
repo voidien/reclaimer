@@ -140,8 +140,8 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     </section>
     <section class="box" id="box-last">
       <h2>Last 12 hours <details class="what"><summary>What is this?</summary>Landed: merges on main. Failed: agents that ended
-        with an error. Stuck: agents quiet for over 30 minutes while still marked working, and a big job holding the lock over 75
-        minutes or far past its usual time.</details></h2>
+        with an error. Stuck: agents quiet for over <span id="limit-stuck-agent">30</span> minutes while still marked working, and a big job
+        holding the lock over <span id="limit-stuck-lock">75</span> minutes or far past its usual time.</details></h2>
       <div class="counts" id="last12"></div>
     </section>
   </div>
@@ -212,6 +212,7 @@ var laneNodes = {};  // a lane's key: its node, whether it sits under "older lan
 var olderProblems = {show: false, items: null, loading: false, error: null};
 var lastGlance = null;
 var toolCalls = {};  // an agent's last tool calls by agent id, fetched when its "Last tool calls" is opened: {calls, partial, error, loading, at, state}
+var LATE_REFRESH_S = 20;  // the "updated" line turns red past this; the snapshot's glance.limits.late_refresh_s (thresholds.json) sets it
 var TOOLS_STALE_MS = 10000;  // a running agent's open list is fetched again at a refresh when it is this old
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
@@ -294,7 +295,17 @@ function remember(node, key, fallback) {
 }
 
 // ---- the summary: right now, needs you, health, the last 12 hours ----
+function renderLimits(limits) {
+  // The help folds' numbers and the late-refresh limit come from tools/mission/thresholds.json, through the glance.
+  limits = limits || {};
+  var number = function (value) { return typeof value === "number" && value > 0 ? String(Math.round(value * 10) / 10) : null; };
+  if (number(limits.stuck_agent_min)) $("limit-stuck-agent").textContent = number(limits.stuck_agent_min);
+  if (number(limits.stuck_lock_min)) $("limit-stuck-lock").textContent = number(limits.stuck_lock_min);
+  if (number(limits.late_refresh_s)) LATE_REFRESH_S = limits.late_refresh_s;
+}
+
 function renderSummary(glance) {
+  renderLimits(glance.limits);
   var now = glance.right_now || {};
   fill("now-lanes", (now.lanes || []).map(function (line) {
     return add(el("li"), el("span", "lanename", line.lane + ": "), text(line.text));
@@ -733,7 +744,7 @@ function tick() {
   var age = Math.round((Date.now() - lastOk) / 1000);
   var shown = "updated " + new Date(lastOk).toLocaleTimeString() + (age > 10 ? " (" + age + " s ago)" : "");
   line.textContent = lastError ? shown + ", last try failed" : shown;
-  line.className = lastError || age > 20 ? "red" : "";
+  line.className = lastError || age > LATE_REFRESH_S ? "red" : "";
 }
 
 function refresh() {

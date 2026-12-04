@@ -738,6 +738,65 @@ MODEL_ID = re.compile(r"\bclaude-(?:opus|sonnet|haiku|fable|mythos)-\d+(?:-\d+)?
 UNPRICED_ON_PURPOSE = {"claude-haiku-9", "claude-haiku-4-5", "claude-fable-5-1"}
 
 
+class Limits(unittest.TestCase):
+    """The alert limits from tools/mission/thresholds.json (mission-thresholds): today's numbers are the defaults, a bad key falls back."""
+
+    def quiet_agent(self, **limits):
+        agents = [gcard("build:slow", state="started", idle_s=120)]
+        return collect.glance.glance(gsnap(agents), collect.parse_time, limits=limits or None)
+
+    def test_the_file_holds_todays_numbers_and_reads_clean(self):
+        raw, errors = collect.load_limits()
+        self.assertEqual(errors, [])
+        limits, problems = collect.glance.read_limits(raw)
+        self.assertEqual((limits, problems), (collect.glance.DEFAULTS, []))
+        self.assertEqual((limits["stuck_agent_min"], limits["stuck_lock_min"], limits["look_hours"], limits["late_refresh_s"]), (30, 75, 12, 20))
+        self.assertIn("as_of", raw)
+
+    def test_a_lower_stuck_agent_limit_marks_an_agent_quiet_for_two_minutes(self):
+        self.assertEqual(self.quiet_agent()["last_12h"]["stuck"], 0, "the default is 30 minutes")
+        glance = self.quiet_agent(**dict(collect.glance.DEFAULTS, stuck_agent_min=1))
+        self.assertEqual(glance["last_12h"]["stuck"], 1)
+        self.assertEqual((glance["limits"]["stuck_agent_min"], glance["limits_errors"]), (1, []))
+
+    def test_the_quiet_line_and_the_lock_and_the_worktree_follow_their_limits(self):
+        quiet = self.quiet_agent(**dict(collect.glance.DEFAULTS, quiet_s=300))
+        self.assertNotIn("quiet for", quiet["right_now"]["lanes"][0]["text"])
+        self.assertIn("quiet for 2 min", self.quiet_agent()["right_now"]["lanes"][0]["text"])
+        holder = {"pid": 5, "held_for": "20m00s", "folder": "~/x", "command": "tools/verify.sh"}
+        stuck = lambda limits: [item["kind"] for item in collect.glance.glance(gsnap([], holder=holder), collect.parse_time, limits=limits)["needs_you"]]
+        self.assertEqual(stuck(None), [])
+        self.assertEqual(stuck(dict(collect.glance.DEFAULTS, stuck_lock_min=10)), ["lock"])
+        tree = {"path": "/x/w3", "branch": "b", "ahead": 1, "dirty_files": 0, "last_commit_ts": collect.parse_time("2026-12-03T00:00:00Z")}
+        trees = lambda limits: [item["kind"] for item in collect.glance.glance(gsnap([], worktrees=[tree]), collect.parse_time, limits=limits)["needs_you"]]
+        self.assertEqual(trees(None), [], "its newest commit is 27 hours old, past the default 24")
+        self.assertEqual(trees(dict(collect.glance.DEFAULTS, worktree_hours=48)), ["worktree"])
+
+    def test_a_broken_file_gives_the_defaults_and_says_what_was_wrong(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        path = os.path.join(tmp, "thresholds.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("{not json")
+        raw, errors = collect.load_limits(path)
+        self.assertIsNone(raw)
+        self.assertIn("could not be read", errors[0])
+        glance = collect.glance.glance(gsnap([]), collect.parse_time, limits=raw, limits_errors=errors)
+        self.assertEqual((glance["limits"], glance["limits_errors"]), (collect.glance.DEFAULTS, errors))
+        self.assertEqual(collect.load_limits(os.path.join(tmp, "gone.json"))[0], None)
+        odd = dict(collect.glance.DEFAULTS, stuck_agent_min="ten", quiet_s=-1, usual_runs=2.5, stuck_lock_min=True, typo_key=3)
+        del odd["look_hours"]
+        limits, problems = collect.glance.read_limits(odd)
+        self.assertEqual(limits, collect.glance.DEFAULTS)
+        self.assertEqual(len(problems), 6, problems)
+        for words in ("look_hours is missing", "stuck_agent_min is 'ten'", "quiet_s is -1", "usual_runs is 2.5, not a positive whole number",
+                      "stuck_lock_min is True", "typo_key is not a limit"):
+            self.assertTrue(any(words in line for line in problems), (words, problems))
+        self.assertEqual(collect.glance.read_limits([1, 2])[0], collect.glance.DEFAULTS)
+        self.assertEqual(len(collect.glance.read_limits("x")[1]), 1)
+        self.assertEqual(collect.glance.glance(gsnap([]), collect.parse_time, limits=[1])["limits"], collect.glance.DEFAULTS)
+
+
 class Cost(unittest.TestCase):
     """What an agent probably cost (mission-cost, 2026-12-04): token counts from the transcript times the prices in prices.json."""
 
@@ -914,6 +973,34 @@ class CostOnCards(Edges):
         lane = glance_of(snap)["lanes"][0]
         self.assertEqual((lane["cost"]["usd"], lane["cost"]["output"], lane["cost"]["largest_context"]), (30.08, 2_000_000, 400_000))
         self.assertEqual(sorted(lane["cost"]["by_family"]), ["opus", "sonnet"])
+
+    def test_a_snapshot_reads_the_prices_once_and_the_limits_file_it_is_given(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:58:00Z", "m1", usage(0, 0, 0, 5))])
+        real, calls = collect.cost.load_prices, []
+
+        def counted(*args):
+            calls.append(args)
+            return real(*args)
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        limits = os.path.join(repo, "thresholds.json")
+        with open(limits, "w", encoding="utf-8") as handle:
+            json.dump(dict(collect.glance.DEFAULTS, stuck_agent_min=7, quiet_s="soon"), handle)
+        collect.cost.load_prices = counted
+        try:
+            snap = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull, joblog=os.devnull,
+                                    thresholds=limits)
+        finally:
+            collect.cost.load_prices = real
+        self.assertEqual(len(calls), 1)
+        self.assertIsNotNone(snap["agents"][0]["cost"])
+        self.assertIn("not a bill", snap["glance"]["cost_note"])
+        self.assertEqual((snap["glance"]["limits"]["stuck_agent_min"], snap["glance"]["limits"]["quiet_s"]), (7, 120))
+        self.assertEqual(len(snap["glance"]["limits_errors"]), 1)
+        self.assertEqual(collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull,
+                                          joblog=os.devnull)["glance"]["limits_errors"], [], "the real file reads clean")
 
     def test_a_broken_prices_file_leaves_the_cards_without_a_cost_and_everything_else_alone(self):
         self.script()

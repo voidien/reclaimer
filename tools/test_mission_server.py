@@ -397,6 +397,23 @@ class Slim(unittest.TestCase):
         self.assertNotIn("glance", page)
         self.assertEqual(page["agents"][0]["result"], {"summary": "did live"})
 
+    def test_how_far_back_it_keeps_a_lane_is_the_limits_page_hours(self):
+        limits = dict(collect.glance.DEFAULTS, page_hours=24)
+        wide = server.page_view(dict(self.full, glance=dict(self.full["glance"], limits=limits)))
+        self.assertEqual(wide["glance"]["lanes_left_out"], 0, "the lanes that ended 14 and 20 hours ago are inside 24")
+        self.assertEqual(sorted(wide["glance"]["limits"]), sorted(server.PAGE_LIMITS), "the page gets only the limits it draws")
+        older = dict(self.full, glance={key: value for key, value in self.full["glance"].items() if key != "limits"})
+        self.assertEqual(server.page_view(older)["glance"]["lanes_left_out"], 2, "a glance with no limits keeps PAGE_HOURS")
+        self.assertEqual(server.page_hours({"limits": {"page_hours": "x"}}), server.PAGE_HOURS)
+
+    def test_the_mission_row_names_the_limits_file(self):
+        with open(os.path.join(os.path.dirname(HERE), "docs", "debug-commands.md"), encoding="utf-8") as handle:
+            rows = [line for line in handle if line.startswith("| `python3 tools/mission/server.py")]
+        self.assertEqual(len(rows), 1)
+        self.assertIn("tools/mission/thresholds.json", rows[0])
+        for key in collect.glance.DEFAULTS:
+            self.assertIn("`%s`" % key, rows[0])
+
     def test_the_server_sends_it_for_slim_1_and_the_whole_one_otherwise(self):
         live = Live(self)
         live.collect = lambda: (setattr(live, "calls", live.calls + 1), busy_day())[1]
@@ -1426,6 +1443,15 @@ class PageRuns(unittest.TestCase):
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
+
+    def test_the_help_numbers_come_from_the_limits(self):
+        out = self.run_page()
+        self.assertEqual((out["limit-stuck-agent"], out["limit-stuck-lock"]), ("30", "75"))
+        snap = dict(FIXTURE, glance=dict(FIXTURE["glance"], limits=dict(collect.glance.DEFAULTS, stuck_agent_min=45, stuck_lock_min=90)))
+        out = self.run_page(snapshot=snap)
+        self.assertEqual((out["limit-stuck-agent"], out["limit-stuck-lock"]), ("45", "90"))
+        bad = dict(FIXTURE, glance=dict(FIXTURE["glance"], limits={"stuck_agent_min": "x"}))
+        self.assertEqual(self.run_page(snapshot=bad)["limit-stuck-agent"], "", "a bad value leaves the page's own number (the harness starts empty)")
 
     def older_days(self):
         """The slim snapshot the page gets and the whole one a tap fetches (busy_day: two old lanes, one worth a look and one routine each)."""

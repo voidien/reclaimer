@@ -1,0 +1,14 @@
+{
+ "as_of": "2026-12-04",
+ "comment": "Mission Control's alert limits, read by collect.py at every snapshot (glance.read_limits). Long limits are in minutes or hours, short ones in seconds; a missing or bad key takes its default and the page lists it. look_hours: the 'Last 12 hours' window, and how far back a failure still needs you. stuck_agent_min: a working agent quiet this long counts as stuck. quiet_s: a working agent quieter than this says how long. stuck_lock_min: the heavy lock held this long needs you. stuck_factor, stuck_slack_min, usual_runs: a job also counts as stuck past stuck_factor times its usual run and stuck_slack_min past it, once usual_runs past runs give that run. worktree_hours: a worktree with commits not on main needs a look when its newest commit is this recent. page_hours: the phone's slim snapshot keeps an older lane that ended this recently. late_refresh_s: the page's 'updated' line turns red past this many seconds.",
+ "look_hours": 12,
+ "stuck_agent_min": 30,
+ "quiet_s": 120,
+ "stuck_lock_min": 75,
+ "stuck_factor": 3,
+ "stuck_slack_min": 15,
+ "usual_runs": 3,
+ "worktree_hours": 24,
+ "page_hours": 12,
+ "late_refresh_s": 20
+}
