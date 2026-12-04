@@ -52,7 +52,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Is a heavy job running, wait in the queue | `tools/heavy.sh COMMAND [ARGS...]`, `quick.sh idle`, `tools/stretch-status.sh` | Tests and merging, In the running game |
 | Find old wording a reworded rule left in the docs | `python3 tools/old_wording.py [BASE]`, `--phrase TEXT` | Tests and merging |
 | How long heavy jobs waited and ran, idle minutes in a stretch, when a queued job starts | `tools/heavy.sh --log [--since YYYY-MM-DD]` | Tests and merging |
-| Wait for a background heavy job without going idle (keeps an agent's prompt cache warm) | `tools/heavy.sh --wait LOGFILE_OR_PID [SECONDS]` | Tests and merging |
+| Wait for a background heavy job without going idle (keeps an agent's prompt cache warm) | `tools/heavy.sh --wait TARGET [SECONDS]` | Tests and merging |
 | Is the full CI due | `python3 tools/ci_due.py [BASE]` | Tests and merging |
 | Search Minecraft's and NeoForge's source | `tools/mcsrc.sh 'text'` | Looking things up |
 | What a survival player can get, what a recipe change opens | `python3 tools/reachability.py` | Looking things up |
