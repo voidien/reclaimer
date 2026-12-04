@@ -668,7 +668,7 @@ def resolve_since(param, now, hours, events):
             since = local.timestamp()
             if since > now:
                 since = (local - datetime.timedelta(days=1)).timestamp()
-            source, label = "time", "%02d:%s" % (int(clock.group(1)), clock.group(2))
+            source, label = "time", "%02d:%s local time" % (int(clock.group(1)), clock.group(2))
         elif length and float(length.group(1)) > 0:
             since, source, label = now - float(length.group(1)) * 3600, "hours", "the last %s h" % length.group(1)
         else:
@@ -1237,11 +1237,25 @@ def render(snap):
 OVERNIGHT_EVENTS = 40  # how many events the text report lists (the rest are counted)
 
 
+def unshipped_where(row):
+    """Where a not-shipped agent left its work, in words: a missing commit or branch is said plainly, never printed as None."""
+    commit, branch = row.get("commit") or "", row.get("branch") or ""
+    if commit and branch:
+        return "commit %s on %s" % (commit, branch)
+    if commit:
+        return "commit %s, no branch named" % commit
+    if branch:
+        return "work on %s, no commit named" % branch
+    return "no commit or branch named"
+
+
 def render_overnight(report):
     """The overnight report as plain text for a terminal or a morning summary, in the page's order: counts, work not shipped, failed
-    agents, problems, events newest first. Times are UTC, as the collector's are."""
+    agents, problems, events newest first. Every time printed is UTC, as the collector's are, and says so; a --since HH:MM is local time
+    and its label says that (mission-r2-nits)."""
     counts = report["counts"]
-    out = ["Overnight report, since %s (%s) up to %s, times UTC" % (report["since"], report["since_label"], report["generated"])]
+    out = ["Overnight report, since %s UTC (%s) up to %s UTC; event times below are UTC" % (
+        report["since"], report["since_label"], report["generated"])]
     if report["clamped"]:
         out.append("  (the collector read a shorter window than asked: the counts start at its start)")
 
@@ -1260,7 +1274,7 @@ def render_overnight(report):
             "  verify runs %d (failed %d)%s" % (counts["verify_runs"], counts["verify_failed"], capped(report["verify_capped"])),
             "  heavy jobs %d (failed %d)%s" % (counts["heavy_jobs"], counts["heavy_failed"], capped(report["heavy_capped"])),
             "  problems listed by agents %d" % counts["problems"]]
-    lists = (("NOT SHIPPED", report["unshipped"], lambda row: "%s: commit %s on %s" % (row["label"], row["commit"], row["branch"])),
+    lists = (("NOT SHIPPED", report["unshipped"], lambda row: "%s: %s" % (row["label"], unshipped_where(row))),
              ("FAILED AGENTS", report["failed"], lambda row: "%s: %s" % (row["label"], one(row["error"]) or "no error given")),
              ("PROBLEMS", report["problems"], lambda row: "%s [%s]: %s" % (row["label"], row["time"][5:16], one(row["text"]))))
     for title, rows, line in lists:

@@ -211,7 +211,7 @@ var laneNodes = {};  // a lane's key: its node, whether it sits under "older lan
 // The smaller snapshot leaves out the problems of lanes that ended over 12 hours ago; one tap fetches the whole snapshot once and shows them.
 var olderProblems = {show: false, items: null, loading: false, error: null};
 var lastGlance = null;
-var toolCalls = {};  // an agent's last tool calls by agent id, fetched when its "Last tool calls" is opened: {calls, partial, error, loading, at}
+var toolCalls = {};  // an agent's last tool calls by agent id, fetched when its "Last tool calls" is opened: {calls, partial, error, loading, at, state}
 var TOOLS_STALE_MS = 10000;  // a running agent's open list is fetched again at a refresh when it is this old
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
@@ -385,6 +385,7 @@ function loadTools(card) {
   if (entry.loading) return;
   entry.loading = true;
   entry.error = null;
+  var state = card.state;  // the state the list was asked in: a change after it fetches once more (toolsStale)
   drawTools(entry);
   fetch("/api/agent?id=" + encodeURIComponent(card.id) + (token ? "&t=" + encodeURIComponent(token) : ""), {cache: "no-store"}).then(function (response) {
     if (!response.ok) throw new Error(response.status === 404 ? "No transcript found for this agent." : "Could not load (HTTP " + response.status + ").");
@@ -393,6 +394,7 @@ function loadTools(card) {
     entry.calls = data.calls || [];
     entry.partial = !!data.partial;
     entry.at = Date.now();
+    entry.state = state;
   }).catch(function (error) {
     entry.error = error.message || "Could not load.";
   }).then(function () {
@@ -402,11 +404,12 @@ function loadTools(card) {
 }
 
 function toolsStale(card) {
-  // Fetch when never fetched or failed; a running agent's list again once it is old. (A browser also fires toggle for the open a refresh
-  // sets, so this keeps a rebuild from fetching every five seconds.)
+  // Fetch when never fetched or failed; once more when the agent's state changed since (a list opened while it ran gets its last calls
+  // when it ends); a running agent's list again once it is old. (A browser also fires toggle for the open a refresh sets, so this keeps
+  // a rebuild from fetching every five seconds.)
   var entry = toolCalls[card.id];
   if (entry && entry.loading) return false;
-  return !entry || !entry.at || (card.state === "started" && Date.now() - entry.at > TOOLS_STALE_MS);
+  return !entry || !entry.at || entry.state !== card.state || (card.state === "started" && Date.now() - entry.at > TOOLS_STALE_MS);
 }
 
 function toolsBlock(card) {
