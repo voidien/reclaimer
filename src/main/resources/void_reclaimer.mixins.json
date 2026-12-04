@@ -114,7 +114,9 @@
     "TradeOfferButtonKitMixin",
     "HorseInventoryScreenKitMixin",
     "InventoryScreenKitMixin",
-    "EffectColumnKitMixin"
+    "EffectColumnKitMixin",
+    "RecipeBookHideMixin",
+    "ImageButtonAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
