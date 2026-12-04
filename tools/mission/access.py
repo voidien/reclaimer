@@ -11,6 +11,8 @@ thing Mission Control writes besides its event inbox; nothing here touches the r
 The QR code: when `qrencode` is on the PATH the link is drawn in the terminal (`qrencode -t ANSIUTF8`, the link on its standard input, so it
 is not in the process list; no shell); without it only the link is printed. No Python dependency.
 """
+import ipaddress
+import json
 import os
 import secrets
 import shutil
@@ -18,6 +20,12 @@ import stat
 import subprocess
 import tempfile
 import time
+
+# Where a request comes from (mission-tailscale, 2026-12-04). The coming buttons are for localhost and the tailnet only; the home Wi-Fi
+# address stays look-only (the owner reaches Mission Control over his tailnet, which only his own devices can join).
+TAILNET_NETWORKS = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))   # Tailscale's CGNAT range and its IPv6 prefix
+LOCAL, TAILNET, LAN, OTHER = "local", "tailnet", "lan", "other"
+CONTROL_CLASSES = (LOCAL, TAILNET)   # the classes the buttons will allow; LAN and OTHER only look
 
 KEY_BYTES = 24   # 32 characters of A-Z a-z 0-9 _ -
 FOLDER = "void-reclaimer"
@@ -29,6 +37,52 @@ def default_path(environ=None):
     environ = os.environ if environ is None else environ
     base = environ.get("XDG_CONFIG_HOME") or os.path.join(environ.get("HOME") or os.path.expanduser("~"), ".config")
     return os.path.join(base, FOLDER, NAME)
+
+
+def classify(address):
+    """The class of a peer address: "local" (loopback), "tailnet" (100.64.0.0/10, fd7a:115c:a1e0::/48), "lan" (a private or link-local address:
+    the home network) or "other" (anything else, and anything that is not an address). An IPv4 address inside an IPv6 one (::ffff:a.b.c.d, how a
+    dual-stack socket shows it) and a zone ("fe80::1%eth0") are read as the address they hold. The tailnet is looked at before the private
+    ranges, since fd7a:115c:a1e0::/48 is also inside fc00::/7."""
+    try:
+        ip = ipaddress.ip_address(str(address).split("%", 1)[0].strip())
+    except ValueError:
+        return OTHER
+    if getattr(ip, "ipv4_mapped", None) is not None:
+        ip = ip.ipv4_mapped
+    if ip.is_loopback:
+        return LOCAL
+    if any(ip in network for network in TAILNET_NETWORKS if network.version == ip.version):
+        return TAILNET
+    if ip.is_private or ip.is_link_local:
+        return LAN
+    return OTHER
+
+
+def allows_controls(address):
+    """True for the classes the coming buttons allow (localhost and the tailnet); the home network and everything else is look-only."""
+    return classify(address) in CONTROL_CLASSES
+
+
+def tailnet_address(run=subprocess.run, which=shutil.which):
+    """This machine's tailnet IPv4 address when `tailscale` is installed and up, else None. Read only: one `tailscale status --json`, whose
+    BackendState must be "Running"; nothing is started, changed or served."""
+    program = which("tailscale")
+    if not program:
+        return None
+    try:
+        done = run([program, "status", "--json"], capture_output=True, text=True, timeout=5)
+        if done.returncode != 0:
+            return None
+        status = json.loads(done.stdout)
+        if status.get("BackendState") != "Running":
+            return None
+        for address in (status.get("Self") or {}).get("TailscaleIPs") or []:
+            if classify(address) == TAILNET and ":" not in str(address):
+                return str(address)
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError, TypeError):
+        pass
+    return None
 
 
 class KeyFileError(ValueError):
