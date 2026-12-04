@@ -34,6 +34,20 @@
 #
 # prints the usage and exits 0, with no ticket; any other first word starting with "-" is refused (status 2), also with no ticket.
 #
+#   tools/heavy.sh --wait TARGET [SECONDS]
+#
+# waits for a heavy job for at most SECONDS (default 240, at most 270) and prints one line, so an agent that queued a job in the
+# background can look at it every few minutes instead of sitting idle until it is told: the agent's prompt cache lives 5 minutes, and
+# an idle wait of 15 to 60 minutes makes the next turn rewrite its whole context (the owner, 2026-12-03, heavy-wait-warm). TARGET is
+# the job's log file (what a background run writes to; found by the process that has it open as its output, or, once the job is gone,
+# by the record it left) or a process id (that of tools/heavy.sh, or of a shell that started it). It returns when the job is done or
+# the time is up, with "queued, position N of M (ahead: ...)", "running for 3m05s, in FOLDER: COMMAND", or "done: exit S" (S is
+# "unknown" for a job killed while it queued or with SIGKILL) followed by the log's last 8 lines; "none: ..." with status 3 when no
+# job has that log or pid. It never joins the queue, takes no ticket and no lock, drops no ticket and kills nothing: it reads /proc,
+# the queue's file names and the lock's table, as --queue does. A job that got the lock leaves "$lock.done/PID" (status, end time
+# and its output file, tab separated) as it ends, for --wait to read; files older than two days go with the next job's. With no
+# job log (VR_HEAVY_JOBLOG empty) the record is not written either.
+#
 # Each job that got the lock leaves one line in the job log (n1201g-heavy-job-log), /tmp/void-reclaimer-heavy-jobs.log beside the
 # machine's lock (the lock's name with "-jobs.log" for ".lock", so a test's own lock has its own log; VR_HEAVY_JOBLOG names another
 # file, an empty value writes none). Its fields, split by tabs: when the job asked (seconds since 1970), when it got the lock and could
@@ -63,6 +77,8 @@ usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or 
         echo "usage: tools/heavy.sh COMMAND [ARGS...]   runs COMMAND as the one heavy job on this machine"
         echo "       tools/heavy.sh --queue             shows the lock's holder and the queue, without joining it"
         echo "       tools/heavy.sh --log [--since YYYY-MM-DD]   totals from the job log: jobs, minutes run and waited, longest waits"
+        echo "       tools/heavy.sh --wait TARGET [SECONDS]   waits at most SECONDS (default 240, at most 270) for the job whose log file or"
+        echo "                                          process id is TARGET, then says queued, running or done; joins nothing"
         echo "       tools/heavy.sh -h | --help         this text"
     } >&"$(( status == 0 ? 1 : 2 ))"
     exit "$status"
@@ -385,6 +401,144 @@ show_log() { # [since, seconds since 1970]
         }' "$joblog"
 }
 
+# tools/heavy.sh --wait TARGET [SECONDS]. Read only: no ticket is made or dropped (oldest() drops, so it is not called), the lock is
+# not taken, nothing is killed.
+live_tickets() { # the tickets of live jobs, oldest first; a dead one is left for a waiting job to drop
+    local t
+    for t in $(ls "$queue" 2>/dev/null | sort); do alive "$t" && echo "$t"; done
+    return 0
+}
+
+family() { # PID: the process and its descendants
+    local p
+    echo "$1"
+    for p in $(pgrep -P "$1" 2>/dev/null); do family "$p"; done
+}
+
+# Sets wstate (queued, running, done or none) and wline (the words), for the job named by $wtarget ($wkind: file or pid).
+wait_state() {
+    local c cands t pid table holder tickets live=0 rank=0 n=0 found="" took child ahead="" shown=0 more=0 rec st ended out f
+    wstate="" wline="" wout=""
+    if [ "$wkind" = pid ]; then
+        cands=$(family "$wtarget")
+    else
+        cands=$(find /proc/[0-9]*/fd -maxdepth 1 -name '[12]' -lname "$wreal" 2>/dev/null | sed -n 's|^/proc/\([0-9]*\)/.*|\1|p' | sort -un)
+    fi
+    table=$(lock_table 2>/dev/null) || table=""
+    holder=$(awk '$1 == "held" { print $2; exit }' <<< "$table")
+    tickets=$(live_tickets)
+    for t in $tickets; do live=$((live + 1)); done
+    # The job is the one of the candidates with a ticket (queued) or the lock (running).
+    for c in $cands; do
+        n=0
+        for t in $tickets; do
+            n=$((n + 1))
+            if [ "${t##*-}" = "$c" ]; then found=$c; rank=$n; break; fi
+        done
+        [ -n "$found" ] && break
+    done
+    if [ -n "$found" ]; then
+        wstate=queued
+        [ -z "$holder" ] || [ "$holder" = "$found" ] || { ahead="the lock is held by pid $holder$(named "$holder")"; shown=1; }
+        n=0
+        for t in $tickets; do
+            n=$((n + 1))
+            [ "$n" -lt "$rank" ] || break
+            if [ "$shown" -lt 3 ]; then
+                ahead+="${ahead:+; }pid ${t##*-}$(named "${t##*-}")"
+                shown=$((shown + 1))
+            else
+                more=$((more + 1))
+            fi
+        done
+        [ "$more" -eq 0 ] || ahead+=" and $more more"
+        wline="queued, position $rank of $live (ahead: ${ahead:-nothing})"
+        return 0
+    fi
+    for c in $cands; do
+        if [ -n "$holder" ] && [ "$c" = "$holder" ]; then found=$c; break; fi
+    done
+    if [ -n "$found" ]; then
+        wstate=running
+        child=$(pgrep -o -P "$found" 2>/dev/null)
+        took=$(ran "${child:-$found}")
+        wline="running for $(span "${took:-0}")$(named "$found")"
+        return 0
+    fi
+    # A live process of this script with no ticket and not at the lock: one that could make no ticket, or one in the moment between.
+    for c in $cands; do
+        if [ ! -e "$donedir/$c" ] && alive "x-$c"; then
+            wstate=queued
+            wline="queued, position unknown (pid $c has no ticket${holder:+; the lock is held by pid $holder$(named "$holder")})"
+            return 0
+        fi
+    done
+    # Gone, or never was: its record, by process id or by the output file it wrote to.
+    rec=""
+    if [ "$wkind" = pid ]; then
+        [ -f "$donedir/$wtarget" ] && rec="$donedir/$wtarget"
+    else
+        for f in $(ls -t "$donedir" 2>/dev/null); do
+            if [ "$(cut -f3 "$donedir/$f" 2>/dev/null)" = "$wreal" ]; then rec="$donedir/$f"; break; fi
+        done
+    fi
+    if [ -n "$rec" ]; then
+        IFS=$'\t' read -r st ended out < "$rec"
+        # A record older than the log's last write belongs to an earlier job that used the same file.
+        if [ "$wkind" = file ] && [ "$((ended + 60))" -lt "$(stat -c %Y "$wreal" 2>/dev/null || echo 0)" ]; then
+            rec=""
+        else
+            wstate=done
+            wout=${out:-}
+            wline="done: exit $st"
+            return 0
+        fi
+    fi
+    if [ "$wkind" = file ] && [ -n "$wasseen" ]; then
+        wstate=done
+        wline="done: exit unknown (the job is gone and left no record: killed while it queued, or with SIGKILL)"
+        wout=$wreal
+        return 0
+    fi
+    wstate=none
+    if [ "$wkind" = pid ]; then wline="none: no heavy job with process id $wtarget runs now, and none ended with it"
+    else wline="none: no heavy job has $wtarget as its output now, and none ended writing to it"; fi
+    return 0
+}
+
+wait_job() { # TARGET [SECONDS]
+    local limit=${2:-240} deadline rem
+    [ $# -ge 1 ] && [ $# -le 2 ] || usage
+    case "$limit" in '' | *[!0-9]*) echo "heavy.sh: --wait takes a number of seconds, not $limit" >&2; usage ;; esac
+    if [ "$limit" -gt 270 ]; then
+        echo "heavy.sh: --wait waits at most 270 seconds (an agent's prompt cache lasts 5 minutes), not $limit; ask again after it returns" >&2
+        exit 2
+    fi
+    wtarget=$1 wasseen="" wreal="" wout=""
+    donedir="$lock.done"
+    case "$wtarget" in
+        '' | *[!0-9]*)
+            wkind=file
+            wreal=$(readlink -f "$wtarget" 2>/dev/null)
+            [ -f "$wreal" ] || { echo "heavy.sh: --wait: no such file: $wtarget" >&2; exit 2; } ;;
+        *) wkind=pid ;;
+    esac
+    deadline=$((SECONDS + limit))
+    while :; do
+        wait_state
+        case "$wstate" in queued | running) wasseen=1 ;; done | none) break ;; esac
+        rem=$((deadline - SECONDS))
+        [ "$rem" -gt 0 ] || break
+        sleep $((rem < 3 ? rem : 3))
+    done
+    echo "$wline"
+    if [ "$wstate" = done ] && [ -f "$wout" ]; then
+        tail -n 8 "$wout" 2>/dev/null | cut -c1-300 | sed 's/^/    /'
+    fi
+    [ "$wstate" != none ] || exit 3
+    exit 0
+}
+
 # The options are handled before anything else, so they never make a ticket or wait; anything else is the command to run. A first
 # word starting with "-" is never a command: --help once joined the queue and ran "--help" as a job (2026-12-01).
 case "${1:-}" in
@@ -400,6 +554,9 @@ case "${1:-}" in
         fi
         show_log "$since"
         exit 0 ;;
+    --wait)
+        shift
+        wait_job "$@" ;;
     -h | --help) usage 0 ;;
     -*) echo "heavy.sh: unknown option $1" >&2; usage ;;
 esac
@@ -466,11 +623,13 @@ fi
 # "Got the lock" is taken after the wait for the Android build below, so that wait counts as waited, not as run time (the job cannot
 # run yet); a job killed in that wait logs it all as waited, with no run time.
 VR_HEAVY_TICKET="$ticket" VR_HEAVY__ASKED="$asked" VR_HEAVY__JOBTEXT="$jobtext" VR_HEAVY__JOBLOG="$joblog" \
-    VR_HEAVY__JOBLOG_LINES="$joblog_lines" exec flock -o "$lock" bash -c '
+    VR_HEAVY__JOBLOG_LINES="$joblog_lines" VR_HEAVY__DONE="${joblog:+$lock.done}" exec flock -o "$lock" bash -c '
     [ -z "${VR_HEAVY_TICKET:-}" ] || rm -f "$VR_HEAVY_TICKET"
     got=""
     asked=$VR_HEAVY__ASKED jobtext=$VR_HEAVY__JOBTEXT joblog=$VR_HEAVY__JOBLOG keep=$VR_HEAVY__JOBLOG_LINES status=killed
-    unset VR_HEAVY_TICKET VR_HEAVY__ASKED VR_HEAVY__JOBTEXT VR_HEAVY__JOBLOG VR_HEAVY__JOBLOG_LINES
+    donedir=$VR_HEAVY__DONE outpath=$(readlink -f "/proc/$$/fd/1" 2>/dev/null)
+    [ -f "$outpath" ] || outpath=""
+    unset VR_HEAVY_TICKET VR_HEAVY__ASKED VR_HEAVY__JOBTEXT VR_HEAVY__JOBLOG VR_HEAVY__JOBLOG_LINES VR_HEAVY__DONE
     logline() {
         local ended lines
         printf -v ended "%(%s)T" -1
@@ -482,8 +641,21 @@ VR_HEAVY_TICKET="$ticket" VR_HEAVY__ASKED="$asked" VR_HEAVY__JOBTEXT="$jobtext" 
         fi
         return 0
     }
+    # What --wait reads once this job is gone: its status and end time, and the file its output went to, in "$lock.done/PID" (PID: this
+    # shell is the child of flock, and flock took the place of heavy.sh). Written whole and moved into place; the old ones go with it.
+    record() {
+        local ended
+        [ -n "$donedir" ] || return 0
+        printf -v ended "%(%s)T" -1
+        mkdir -p "$donedir" 2>/dev/null || return 0
+        printf "%s\t%s\t%s\n" "$status" "$ended" "$outpath" > "$donedir/$PPID.$$" 2>/dev/null && mv -f "$donedir/$PPID.$$" "$donedir/$PPID" 2>/dev/null
+        rm -f "$donedir/$PPID.$$" 2>/dev/null
+        find "$donedir" -maxdepth 1 -type f -mmin +2880 -delete 2>/dev/null
+        return 0
+    }
+    finish() { logline; record; }
     if [ -n "$joblog" ]; then
-        trap logline EXIT
+        trap finish EXIT
         trap "exit 143" TERM
         trap "exit 130" INT
         trap "exit 129" HUP

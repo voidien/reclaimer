@@ -326,5 +326,73 @@ check "--log with no log says so" 1 "$(VR_HEAVY_JOBLOG=$tmp/no-such.log bash "$h
 VR_HEAVY_LOCK=$tmp/fresh/heavy.lock VR_HEAVY_JOBLOG=$log bash "$heavy" --log >/dev/null 2>&1
 check "and --log makes no ticket or lock file" "" "$(ls -A "$tmp/fresh")"
 
+# --wait TARGET [SECONDS] (heavy-wait-warm, 2026-12-03): waits at most SECONDS for a job, by its log file or process id, and says one
+# line: queued, running or done. It joins no queue, makes no ticket, takes no lock and drops nothing.
+hold 4
+rm -f "$tmp/wq.log"
+bash "$heavy" bash -c 'echo first; echo boom; exit 7' > "$tmp/wq.log" 2>&1 &
+queued=$!
+sleep 0.5
+tickets_before=$(ls "$tmp/heavy.lock.queue" | tr '\n' ' ')
+start=$SECONDS
+out=$(bash "$heavy" --wait "$tmp/wq.log" 1); check "--wait on a queued job exits 0" 0 $?
+check "it says queued, with its place, and what is ahead (the job at the lock)" 1 \
+    "$(grep -cE '^queued, position 1 of 1 \(ahead: the lock is held by pid [0-9]+, in .*: bash -c touch ' <<< "$out")"
+check "it waited about the time it was given, not longer" yes "$([ $((SECONDS - start)) -le 2 ] && echo yes || echo no)"
+check "by process id it says the same" "$out" "$(bash "$heavy" --wait "$queued" 1)"
+check "and joined no queue: the tickets are the same" "$tickets_before" "$(ls "$tmp/heavy.lock.queue" | tr '\n' ' ')"
+check "and the lock is still the other job's" 1 "$(bash "$heavy" --queue | grep -c '^lock: *HELD')"
+wait "$queued"; wait
+out=$(bash "$heavy" --wait "$tmp/wq.log" 5)
+check "--wait on a job that has ended says its exit status" "done: exit 7" "$(head -n 1 <<< "$out")"
+check "and shows the log's last lines" "first boom" "$(sed -n 's/^    //p' <<< "$out" | grep -v '^heavy.sh:' | tr '\n' ' ' | sed 's/ $//')"
+check "by process id too" "done: exit 7" "$(bash "$heavy" --wait "$queued" 1 | head -n 1)"
+check "a job that passed is exit 0" "done: exit 0" "$(bash "$heavy" true > "$tmp/ok.log" 2>&1; bash "$heavy" --wait "$tmp/ok.log" 1 | head -n 1)"
+
+# A running job says for how long; --wait returns as soon as the job is done, within the time it has, and never past it.
+rm -f "$tmp/held" "$tmp/wr.log"
+bash "$heavy" bash -c "touch '$tmp/held'; sleep 3; echo finished" > "$tmp/wr.log" 2>&1 &
+running=$!
+for _ in $(seq 1 100); do [ -e "$tmp/held" ] && break; sleep 0.1; done
+start=$SECONDS
+check "a running job says for how long it has run and what it is" 1 \
+    "$(bash "$heavy" --wait "$running" 1 | grep -cE '^running for [0-9]+s, in .*: bash -c touch ')"
+out=$(bash "$heavy" --wait "$tmp/wr.log" 20)
+check "it returns when the job ends, before the time is up" "done: exit 0" "$(head -n 1 <<< "$out")"
+check "after about the time the job had left" yes "$([ $((SECONDS - start)) -ge 2 ] && [ $((SECONDS - start)) -le 8 ] && echo yes || echo no)"
+check "and its last line is in the answer" 1 "$(grep -c '^    finished$' <<< "$out")"
+wait "$running"
+
+# The time is bounded: more than 270 s, or no number, is refused with status 2 and nothing else happens.
+bash "$heavy" --wait "$tmp/wr.log" 271 2>/dev/null; check "--wait refuses more than 270 seconds" 2 $?
+bash "$heavy" --wait "$tmp/wr.log" soon 2>/dev/null; check "--wait refuses a time that is no number" 2 $?
+bash "$heavy" --wait 2>/dev/null; check "--wait with no target is refused" 2 $?
+bash "$heavy" --wait "$tmp/wr.log" 1 2 2>/dev/null; check "--wait with a third word is refused" 2 $?
+bash "$heavy" --wait "$tmp/no-such.log" 1 2>/dev/null; check "--wait on a file that is not there is refused" 2 $?
+bash "$heavy" --wait "$tmp/wr.log" 270 > /dev/null; check "270 seconds is allowed (a finished job answers at once)" 0 $?
+
+# A log no heavy job wrote to, and a process id no job has, are none (status 3). A job killed while it queued ends with no record:
+# --wait that saw it queue says its status is unknown.
+: > "$tmp/plain.log"
+out=$(bash "$heavy" --wait "$tmp/plain.log" 1); check "a file no heavy job wrote to is none, status 3" "3 1" "$? $(grep -c '^none: ' <<< "$out")"
+bash "$heavy" --wait 999999999 1 >/dev/null; check "a process id no job has is none, status 3" 3 $?
+hold 4
+rm -f "$tmp/wk.log"
+bash "$heavy" bash -c 'true' > "$tmp/wk.log" 2>&1 &
+doomed=$!
+sleep 0.4
+( sleep 1.5; kill -TERM "$doomed" ) &
+out=$(bash "$heavy" --wait "$tmp/wk.log" 10)
+check "a job killed while it queued ends --wait, as unknown" 1 "$(grep -c '^done: exit unknown' <<< "$out")"
+wait
+# It reads, it does not make: with no lock or queue yet, --wait leaves nothing behind.
+VR_HEAVY_LOCK=$tmp/fresh2/heavy.lock bash "$heavy" --wait "$tmp/plain.log" 1 >/dev/null
+check "and --wait makes no ticket, lock file or record" "" "$(ls -A "$tmp/fresh2" 2>/dev/null)"
+# The record of a job is kept for two days at most; an empty VR_HEAVY_JOBLOG writes none (the "logs nothing" check above).
+touch -d '3 days ago' "$tmp/heavy.lock.done/1"
+bash "$heavy" true 2>/dev/null
+check "a record older than two days goes with the next job's" "no" "$([ -e "$tmp/heavy.lock.done/1" ] && echo yes || echo no)"
+check "records are one file for each job, in the lock's own folder" "yes" "$([ -n "$(ls "$tmp/heavy.lock.done")" ] && echo yes || echo no)"
+
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
