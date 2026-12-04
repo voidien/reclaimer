@@ -1936,5 +1936,213 @@ class OverlapAlert(unittest.TestCase):
         self.assertIn("overlap_ignore", problems[0])
 
 
+DAY = 86400
+
+
+class MergeEvidence(unittest.TestCase):
+    """Every merge on main, the last green full run and each merge's test and client-look evidence (mission-merge-evidence), in a temp repo."""
+
+    ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    BASE = collect.parse_time("2026-12-01T12:00:00Z")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.repo = os.path.join(self.tmp, "repo")
+        os.makedirs(self.repo)
+        self.clock = self.BASE
+        self.git("init", "-q", "-b", "main")
+        self.write("HANDOFF.md", "# Handoff\n")
+        self.write("PROGRESS.md", "# Progress\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base", when=self.BASE - 30 * DAY)
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.update()
+
+    def git(self, *args, when=None):
+        env = dict(self.ENV, GIT_COMMITTER_DATE="@%d +0000" % when, GIT_AUTHOR_DATE="@%d +0000" % when) if when else self.ENV
+        return subprocess.run(["git", "-C", self.repo, *args], check=True, env=env, capture_output=True, text=True).stdout
+
+    def write(self, name, text):
+        path = os.path.join(self.repo, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as handle:
+            handle.write(text)
+
+    def update(self):
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def land(self, slug, title, files=None, when=None, remove=()):
+        """A branch of one commit (the files, a dict of path to text) merged into main with `git merge --no-ff`, as tools/land.sh does."""
+        self.clock += 3600
+        when = when or self.clock
+        self.git("checkout", "-q", "-b", slug)
+        for name, text in (files or {"x/%s.txt" % slug: slug}).items():
+            self.write(name, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", title, when=when)
+        for name in remove:
+            self.git("rm", "-q", name)
+            self.git("commit", "-q", "-m", "remove " + name, when=when)
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge %s: %s: %s" % (slug, slug, title), slug, when=when)
+        self.update()
+        return self.git("rev-parse", "HEAD").strip()
+
+    def run_line(self, sha, result="ok", suite="all", when="2026-12-02T10:00:00Z"):
+        return json.dumps({"tool": "ci", "suite": suite, "result": result, "time": when, "sha": sha})
+
+    def posted(self, sha, text="Full test run passed in 23 min", kind="full-ci", when="2026-12-03T10:00:00Z"):
+        return json.dumps({"time": when, "machine": "omen", "kind": kind, "text": text, "hash": sha})
+
+    def green(self, runs=(), inbox=()):
+        return collect.last_green_ci(self.repo, list(runs), list(inbox))
+
+    def test_a_merge_before_the_green_run_is_green_and_one_after_is_waiting(self):
+        first = self.land("first-one", "Ships, the first")
+        second = self.land("second-one", "Ships, the second")
+        third = self.land("third-one", "Ships, the third")
+        found = self.green(runs=[self.run_line(second)])
+        self.assertEqual((found["sha"], found["source"]), (second, "run log"))
+        sets = collect.ci_sets(self.repo, second, third)
+        self.assertEqual(sets["waiting"], [third])
+        self.assertIn(first, sets["green"])
+        self.assertIn(second, sets["green"])
+        merges = [{"sha": sha[:9]} for sha in (third, second, first)]
+        collect.collect_merge_evidence(self.repo, merges, found)
+        self.assertEqual([m["evidence"]["ci"] for m in merges], ["waiting", "green", "green"])
+        self.assertEqual(merges[0]["evidence"]["title"], "Ships, the third")
+
+    def test_the_bold_handoff_line_is_read_through_ci_due(self):
+        tip = self.land("one", "Ships, one")
+        self.write("HANDOFF.md", "**Full CI** last ran green on %s (the Omen)\n" % tip[:9])
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "handoff", when=self.clock + 60)
+        self.update()
+        found = self.green()
+        self.assertEqual((found["sha"], found["source"]), (tip, "handoff"))
+
+    def test_a_handoff_hash_newer_than_the_run_log_record_wins(self):
+        older = self.land("one", "Ships, one")
+        newer = self.land("two", "Ships, two")
+        self.write("HANDOFF.md", "**Full CI** last ran green on %s\n" % newer)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "handoff", when=self.clock + 60)
+        self.update()
+        self.assertEqual(self.green(runs=[self.run_line(older)])["source"], "handoff")
+        # the other way round: the run log holds the newer commit
+        self.assertEqual(self.green(runs=[self.run_line(self.git("rev-parse", "HEAD").strip())])["source"], "run log")
+
+    def test_a_posted_green_run_newer_than_both_wins_and_a_red_one_never_does(self):
+        older = self.land("one", "Ships, one")
+        newest = self.land("two", "Ships, two")
+        self.assertEqual(self.green(runs=[self.run_line(older)], inbox=[self.posted(newest)])["source"], "inbox")
+        failed = self.posted(newest, text="Full test run failed in 23 min: aeronautics")
+        found = self.green(runs=[self.run_line(older)], inbox=[failed])
+        self.assertEqual((found["sha"], found["source"]), (older, "run log"))
+        self.assertEqual(found["last_red"]["sha"], newest)
+        self.assertEqual(found["last_red"]["source"], "inbox")
+        self.assertIsNone(self.green(inbox=[failed]))
+        # an older green post than the run log's record loses to it
+        self.assertEqual(self.green(runs=[self.run_line(newest)], inbox=[self.posted(older)])["source"], "run log")
+
+    def test_a_hash_that_is_not_on_main_never_counts(self):
+        self.land("one", "Ships, one")
+        self.git("checkout", "-q", "-b", "side")
+        self.write("side.txt", "x")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "side", when=self.clock + 10)
+        side = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", "main")
+        self.assertIsNone(self.green(inbox=[self.posted(side)]))
+        self.assertIsNone(self.green(runs=[self.run_line(side)]))
+        self.assertIsNone(self.green(runs=[self.run_line("0123456789abcdef0123")]))
+
+    def test_a_run_that_skipped_the_restart_tests_or_a_partial_post_never_counts(self):
+        tip = self.land("one", "Ships, one")
+        self.assertIsNone(self.green(runs=[self.run_line(tip, suite="all-no-restart")]))
+        self.assertIsNone(self.green(inbox=[self.posted(tip, text="Partial test run (no restart tests) passed in 15 min", kind="ci-partial")]))
+        self.assertIsNone(self.green(runs=[self.run_line(tip, result="fail")]))
+
+    def test_a_note_with_a_client_look_line_is_seen(self):
+        tip = self.land("hud-bit", "UI, the bit", {"docs/progress/hud-bit.md": "## Title\n- Client look: the bar shows it\n",
+                                                   "src/main/java/a/b/client/hud/Bit.java": "x"})
+        merge = {"sha": tip, "time": self.clock}
+        self.assertEqual(collect.looked(self.repo, merge, "hud-bit"), "seen")
+
+    def test_a_note_that_says_not_seen_is_not_seen_and_a_silent_one_with_player_text_is_missing(self):
+        quiet = self.land("quiet", "UI, quiet", {"docs/progress/quiet.md": "- Not seen in a client: nothing to see\n"})
+        missing = self.land("missing", "UI, missing", {"docs/progress/missing.md": "- none\n", "src/main/resources/assets/x/lang/en_us.json": "{}"})
+        plain = self.land("plain", "Tools, plain", {"docs/progress/plain.md": "- none\n", "tools/a.py": "x"})
+        self.assertEqual(collect.looked(self.repo, {"sha": quiet, "time": self.clock}, "quiet"), "not seen")
+        self.assertEqual(collect.looked(self.repo, {"sha": missing, "time": self.clock}, "missing"), "missing")
+        self.assertEqual(collect.looked(self.repo, {"sha": plain, "time": self.clock}, "plain"), "n/a")
+
+    def test_the_last_version_of_a_note_the_fold_deleted_is_read_from_the_branch(self):
+        tip = self.land("folded", "UI, folded", {"docs/progress/folded.md": "- Client look: seen\n", "tools/a.py": "x"}, remove=["docs/progress/folded.md"])
+        self.assertEqual(collect.looked(self.repo, {"sha": tip, "time": self.clock}, "folded"), "seen")
+
+    def test_a_ship_fold_merge_whose_note_is_only_in_progress_md_is_seen(self):
+        heading = "## The title (2026-12-04, foldme)\n- Client look: seen in the client\n## Other (2026-12-04, other)\n- nothing\n"
+        tip = self.land("foldme", "UI, foldme", {"PROGRESS.md": "# Progress\n" + heading})
+        other = self.land("other", "UI, other", {"x/o.txt": "o", "src/main/java/a/client/screen/S.java": "x"})
+        self.assertEqual(collect.looked(self.repo, {"sha": tip, "time": self.clock}, "foldme"), "seen")
+        # the fold's lines under another slug's heading are not this slug's
+        self.assertEqual(collect.looked(self.repo, {"sha": other, "time": self.clock}, "other"), "missing")
+
+    def test_a_merge_before_the_rule_is_not_applicable(self):
+        tip = self.land("old", "UI, old", {"src/main/java/a/client/hud/H.java": "x"}, when=collect.parse_time("2026-11-01T10:00:00Z"))
+        self.assertEqual(collect.looked(self.repo, {"sha": tip, "time": collect.parse_time("2026-11-01T10:00:00Z")}, "old"), "n/a")
+
+    def test_player_text_follows_ships_file_rules(self):
+        self.assertTrue(collect.player_text(["src/main/resources/assets/void_reclaimer/lang/en_us.json"]))
+        self.assertTrue(collect.player_text(["src/main/java/com/voidreclaimer/datagen/ModLangProvider.java"]))
+        self.assertTrue(collect.player_text(["src/main/java/com/voidreclaimer/client/hold/HoldLine.java"]))
+        self.assertTrue(collect.player_text(["src/main/java/com/voidreclaimer/client/screen/a/B.java"]))
+        self.assertFalse(collect.player_text(["src/main/java/com/voidreclaimer/client/render/R.java", "tools/a.py", "docs/progress/x.md"]))
+
+    def test_two_collects_on_one_sha_make_one_log_call(self):
+        self.land("one", "Ships, one")
+        calls, real = [], collect.git_checked
+
+        def counting(repo, *args):
+            calls.append(args)
+            return real(repo, *args)
+        collect.git_checked = counting
+        try:
+            first = collect.merge_log(self.repo)
+            second = collect.merge_log(self.repo)
+            logs = [args for args in calls if args[0] == "log"]
+            self.land("two", "Ships, two")
+            third = collect.merge_log(self.repo)
+        finally:
+            collect.git_checked = real
+        self.assertEqual(len(logs), 1)
+        self.assertIs(first, second)
+        self.assertEqual([m["slug"] for m in third["merges"]], ["two", "one"])
+        self.assertEqual(third["by_slug"]["one"]["title"], "Ships, one")
+
+    def test_the_log_gives_each_merge_its_plain_title_and_the_slug_map(self):
+        self.land("one-thing", "Ships, the helm, see one-thing for more")
+        log = collect.merge_log(self.repo)
+        self.assertEqual(log["merges"][0]["title"], "Ships, the helm, see for more")
+        self.assertEqual(log["slugs"], {"one-thing"})
+
+    def test_the_snapshot_reads_the_last_green_run_and_the_waiting_merges(self):
+        tip = self.land("one", "Ships, one")
+        self.land("two", "Ships, two")
+        common = os.path.join(self.repo, ".git")
+        with open(os.path.join(common, "void-reclaimer-runs.jsonl"), "w") as handle:
+            handle.write(self.run_line(tip) + "\n")
+        sources = collect.Sources()
+        found = collect.collect_last_green(self.repo, sources)
+        self.assertEqual((found["sha"], found["waiting"]["count"]), (tip, 1))
+        self.assertIn("The last full test run passed on", found["text"])
+        self.assertTrue(sources.as_dict()["last_full_ci"]["ok"])
+        health = collect.glance.ci_health(None, "", found)
+        self.assertEqual((health["passed"], health["green"]["waiting"]), (True, 1))
+        self.assertEqual(health["green"]["text_waiting"], "1 merge waiting for the next full test run")
+
+
 if __name__ == "__main__":
     unittest.main()
