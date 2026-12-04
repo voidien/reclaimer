@@ -36,6 +36,7 @@ GROUPS = (("now", "Now"), ("verified", "Verified"), ("unverified", "Unverified")
 CODE_EXTENSIONS = (".java", ".py", ".sh", ".js", ".html")
 PLANNED_SHOWN = 8     # plan PRs listed one by one; the rest are counted
 ACTIVE_SHOWN = 8
+GAMETEST_ROWS = 5     # the groups of game tests one section lists by name; the rest are counted
 BODY_LIMIT = 30 * 1024  # /api/section's answer is cut to this (details first)
 AGE = re.compile(r"\{age:[\w-]+\}")
 _FACTS = {}           # (repo, sha, map stamp) -> {sid: facts}
@@ -140,18 +141,58 @@ def now_lines(sec, facts):
     return out
 
 
-def verified_lines(sec, entry, green, checked):
-    """Verified: how many of its changes of the last 30 days were in the game when the last full test run passed. A section the full run
-    does not check says so instead."""
+def gametest_lines(sec, entry, ts):
+    """The game tests of a section that passed in the last full test run (ts: its day): 'About 84 game tests for Ships passed in the last full
+    test run (3 December), 4 of them across a restart.' The count is of the tests the section's classes hold at that run, each restart test
+    (a Before and an After half) once, and a bench and a generated test left out; 'About' because a generator can add tests the count cannot
+    see. A section with none says so; a count that could not be read says that."""
     label = sec.get("label") or sec["id"]
-    if not checked:
-        return [line("The full test run does not check %s; every change passed its own checks before it landed." % label, ["n:landed_30d"])]
+    found = entry.get("gametests")
+    if not found:
+        return []
+    if not found.get("ok"):
+        return [line("The game tests of %s could not be counted just now." % label, ["n:gametests"])]
+    cites = ["n:gametests", "ci:%s" % str(found.get("sha"))[:8]]
+    total = found.get("tests", 0) + found.get("restart_pairs", 0)
+    if not total:
+        out = [line("No game test is mapped to %s." % label, cites)]
+    else:
+        text = "About %d game %s for %s passed in the last full test run (%s)" % (total, verb(total, "test", "tests"), label, day_words(ts))
+        pairs = found.get("restart_pairs", 0)
+        out = [line(text + (", %d of them across a restart." % pairs if pairs else "."), cites)]
+    classes = sorted((item for item in found.get("classes") or [] if item.get("tests") or item.get("restart_pairs")),
+                     key=lambda item: (-(item.get("tests", 0) + item.get("restart_pairs", 0)), item.get("name") or ""))
+    for item in classes[:GAMETEST_ROWS]:
+        number = item.get("tests", 0) + item.get("restart_pairs", 0)
+        out.append(dict(line("%s: %s" % (item.get("name"), count(number, "test")), cites), row=True))
+    if len(classes) > GAMETEST_ROWS:
+        out.append(line("And %d more %s." % (len(classes) - GAMETEST_ROWS, verb(len(classes) - GAMETEST_ROWS, "group of tests", "groups of tests")), cites))
+    if found.get("generated"):
+        out.append(line("It also has generated showcase tests, which are not counted.", cites))
+    return out
+
+
+def verified_lines(sec, entry, green, checked):
+    """Verified: how many of its changes of the last 30 days were in the game when the last full test run passed, how many game tests it
+    holds and how many of its changes with screen text were looked at in a client. A section the full run does not check says so instead."""
+    label = sec.get("label") or sec["id"]
+    out = []
     ts = parse_time((green or {}).get("time"))
-    if not green or ts is None:
+    if not checked:
+        out.append(line("The full test run does not check %s; every change passed its own checks before it landed." % label, ["n:landed_30d"]))
+    elif not green or ts is None:
         return [line("No full test run is recorded as passed yet, so none of its changes are counted as tested by one.", ["n:ci_unknown"])]
-    number = entry.get("verified_recent", 0)
-    return [line("%d of its changes in the last 30 days %s in the game when the full test run passed on %s."
-                 % (number, verb(number, "was", "were"), day_words(ts)), ["n:verified_recent", "ci:%s" % str(green.get("sha"))[:8]])]
+    else:
+        number = entry.get("verified_recent", 0)
+        out.append(line("%d of its changes in the last 30 days %s in the game when the full test run passed on %s."
+                        % (number, verb(number, "was", "were"), day_words(ts)), ["n:verified_recent", "ci:%s" % str(green.get("sha"))[:8]]))
+    if green and ts is not None:
+        out += gametest_lines(sec, entry, ts)
+    seen = entry.get("looked_seen", 0)
+    if seen:
+        out.append(line("%d of its changes that %s the screen %s looked at in a client." % (seen, verb(seen, "changes", "change"), verb(seen, "was", "were")),
+                        ["n:looked_seen"]))
+    return out
 
 
 def unverified_lines(sec, entry, green, checked):

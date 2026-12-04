@@ -2021,12 +2021,97 @@ def place_planned(smap, plans, busy):
     return out
 
 
+# ---- the game tests of each section at the last green full run (mission-section-verified) ----------------------------------------------
+GAMETEST_DIR = "src/main/java/com/voidreclaimer/gametest"
+GAMETEST_GREP = (r"@GameTest(\(|$)|@GameTestGenerator|^[[:space:]]*((public|private|protected|static|final)[[:space:]]+)*void[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\(")
+GAMETEST_HIT = re.compile(r"^[0-9a-f]{40}:(.+?):(\d+):(.*)$")
+GAMETEST_METHOD = re.compile(r"\bvoid\s+(\w+)\s*\(")
+_GAMETESTS = {}  # (repo, sha) -> (the scan, None) or (None, error): the tree at a sha never changes
+
+
+def gametest_scan(repo, sha):
+    """Every @GameTest method of the gametest folder at `sha`, as ({path: {tests: [names], generated: bool}}, None) or (None, why). A line
+    '@GameTest' alone or with '(' counts, never '@GameTestHolder' or '@GameTestGenerator'; each is paired with the next method line of its
+    file. Read once for each sha."""
+    key = (repo, sha)
+    if key not in _GAMETESTS:
+        if len(_GAMETESTS) > 8:
+            _GAMETESTS.clear()
+        text, error = git_checked(repo, "grep", "-nE", GAMETEST_GREP, sha, "--", GAMETEST_DIR)
+        if error and not text and "exit code 1" in error:
+            error = None  # git grep found nothing
+        if error:
+            _GAMETESTS[key] = (None, error)
+        else:
+            files, waiting, last = {}, False, None
+            for raw in text.splitlines():
+                hit = GAMETEST_HIT.match(raw)
+                if not hit:
+                    continue
+                path, body = hit.group(1), hit.group(3)
+                if path != last:
+                    waiting, last = False, path
+                entry = files.setdefault(path, {"tests": [], "generated": False})
+                code = body.strip()
+                if code.startswith("@GameTestGenerator"):
+                    entry["generated"] = True
+                elif re.match(r"@GameTest(\(|$)", code):
+                    waiting = True
+                elif waiting and GAMETEST_METHOD.search(body):
+                    entry["tests"].append(GAMETEST_METHOD.search(body).group(1))
+                    waiting = False
+            _GAMETESTS[key] = (files, None)
+    return _GAMETESTS[key]
+
+
+def gametest_class_words(path):
+    """A GameTest class file as the plain name the owner reads: 'ShipSpeedLimitGameTests' is 'Ship speed limit', 'CCRealGameTests' 'CC real'."""
+    name = re.sub(r"(GameTests?|Tests?)$", "", os.path.basename(path)[:-5] if path.endswith(".java") else os.path.basename(path)) or os.path.basename(path)
+    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name).split()
+    words = [word if word.isupper() and len(word) > 1 else word.lower() for word in words]
+    out = " ".join(words)
+    return out[:1].upper() + out[1:]
+
+
+def gametest_counts(repo, sha, smap):
+    """The game tests of each section at the commit `sha` (the last green full run): ({sid: {tests, restart_pairs, generated, classes}}, None) or
+    (None, why). A method ending Bench is left out (a full run never registers it, GameTestFilter); a method ending BeforeRestart or
+    AfterRestart is a restart pair, counted once for each name without the ending; a class with a @GameTestGenerator is only named. A class
+    is placed by the section map's paths (sections.py), a class no path holds by 'other'. `classes`: [{name, tests, restart_pairs, generated}]."""
+    files, error = gametest_scan(repo, sha)
+    if error:
+        return None, error
+    out = {}
+    for path in sorted(files):
+        entry = files[path]
+        sid = smap.path_section(path) or "other"
+        group = out.setdefault(sid, {"tests": 0, "restart_pairs": 0, "generated": 0, "classes": []})
+        normal, pairs = 0, set()
+        for method in entry["tests"]:
+            low = method.lower()
+            if low.endswith("bench"):
+                continue
+            if low.endswith("beforerestart") or low.endswith("afterrestart"):
+                pairs.add(low[:-len("beforerestart")] if low.endswith("beforerestart") else low[:-len("afterrestart")])
+            else:
+                normal += 1
+        if not (normal or pairs or entry["generated"]):
+            continue
+        group["tests"] += normal
+        group["restart_pairs"] += len(pairs)
+        group["generated"] += 1 if entry["generated"] else 0
+        group["classes"].append({"name": gametest_class_words(path), "tests": normal, "restart_pairs": len(pairs), "generated": entry["generated"]})
+    return out, None
+
+
 def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=None):
     """What each section of the map has landed in the last 30 days and what is being worked on: {ok, error, tip, order, by_id, unplaced, rev}.
     `by_id[id]` holds label, group, cuts_across, `landed` (its newest 15 merges: sha, time, title, how, tags, shared_with, ci, look), landed_7d,
     landed_30d, moves_30d (merges of pure renames, counted here and not in landed), last_landed_at, `live` and `planned` (lists),
     waiting_ci (merges after the last green full run), verified_recent (merges that run covers), ci_unknown (when no run is known; the three
-    add up to landed_30d), not_looked (merges with player text and no client look seen) and other_count (merges placed by a guess: a keyword or nothing).
+    add up to landed_30d), not_looked (merges with player text and no client look seen), looked_seen (merges with player text and a client look seen), `gametests`
+    ({ok, sha, tests, restart_pairs, generated, classes}: the game tests of the section's classes at the last green full run, gametest_counts; None with no
+    green run) and other_count (merges placed by a guess: a keyword or nothing).
     A merge counts in its own section and in each section it is tagged for. `unplaced` is the live work no section claims. Each entry's `notes`
     are its open problems, approved ideas and ideas ({broken, planned, ideas}, collect_section_notes, read from the docs at origin/main and the
     Running page's file in `audit`), and `notes` at the top holds the any-area problems, HANDOFF.md's Next list and the headings of the
@@ -2059,7 +2144,7 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     by_id = {sid: {"id": sid, "label": smap.by_id[sid].get("label") or sid, "group": smap.by_id[sid].get("group"),
                    "cuts_across": bool(smap.by_id[sid].get("cuts_across")), "landed": [], "landed_7d": 0, "landed_30d": 0,
                    "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0, "verified_recent": 0,
-                   "ci_unknown": 0, "not_looked": 0, "other_count": 0} for sid in smap.order}
+                   "ci_unknown": 0, "not_looked": 0, "looked_seen": 0, "other_count": 0, "gametests": None} for sid in smap.order}
     titles = {row["sha"]: row["title"] for row in log["merges"]}
     recent = now - SECTION_RECENT_DAYS * 86400
     for row in rows:
@@ -2085,11 +2170,20 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
                 seen = looked(repo, {"sha": row["sha"], "time": row["time"]}, sections.slug_of(row["subject"]), section_player_files(row["files"]))
             if needs and seen in ("not seen", "missing"):
                 entry["not_looked"] += 1
+            if needs and seen == "seen":
+                entry["looked_seen"] += 1
             if len(entry["landed"]) < SECTION_ROWS:
                 entry["landed"].append({"sha": row["sha"][:9], "time": iso(row["time"]), "slug": sections.slug_of(row["subject"]),
                                         "title": titles.get(row["sha"]) or sections.title_of(row["subject"], smap, None, log["slugs"]),
                                         "primary": primary, "tags": list(tags), "how": how, "shared_with": [other for other in shared if other != sid],
                                         "ci": ci, "player_text": needs, "look": seen})
+    if green and green.get("sha"):  # the game tests of each section at the last green full run (that run is full scope)
+        counted, why = gametest_counts(repo, green["sha"], smap)
+        if why and sources is not None:
+            sources.bad("gametests", "the game tests of each section", "they could not be counted (%s)" % why[:160])
+        for sid, entry in by_id.items():
+            entry["gametests"] = {"ok": counted is not None, "sha": green["sha"],
+                                  **((counted or {}).get(sid) or {"tests": 0, "restart_pairs": 0, "generated": 0, "classes": []})}
     placed, unplaced = place_live(smap, live, (pipe or {}).get("plans"))
     for item in placed:
         for sid in [item["primary"]] + [tag for tag in item["tags"] if tag != item["primary"]]:
