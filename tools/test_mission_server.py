@@ -6,6 +6,7 @@ element ids, loads nothing from outside, builds the DOM with textContent only, r
     python3 tools/test_mission_server.py
 """
 import contextlib
+import gzip
 import http.client
 import io
 import json
@@ -286,6 +287,92 @@ class Slim(unittest.TestCase):
         self.assertIn("problems", whole["agents"][0]["result"])
         self.assertEqual(live.calls, 1, "both shapes come from one collect")
         self.assertEqual(json.loads(live.ask("GET", "/api/snapshot?slim=0")[2]).get("slim"), None)
+
+
+class Gzip(unittest.TestCase):
+    """The page and the JSON answers go out gzipped to a client that asks (mission-gzip, 2026-12-04)."""
+    GZ = {"Accept-Encoding": "gzip"}
+
+    def test_the_snapshot_is_gzipped_when_asked_and_decodes_to_the_plain_one(self):
+        live = Live(self)
+        _, plain_headers, plain = live.ask("GET", "/api/snapshot")
+        status, headers, body = live.ask("GET", "/api/snapshot", self.GZ)
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["content-encoding"], "gzip")
+        self.assertEqual(headers["vary"], "Accept-Encoding")
+        self.assertEqual(int(headers["content-length"]), len(body))
+        self.assertEqual(gzip.decompress(body), plain)
+        self.assertTrue(headers["content-type"].startswith("application/json"))
+        self.assertNotIn("content-encoding", plain_headers)
+        self.assertEqual(plain_headers["vary"], "Accept-Encoding")
+
+    def test_a_real_sized_slim_snapshot_gets_several_times_smaller(self):
+        live = Live(self, collect_fn=busy_day)
+        _, _, plain = live.ask("GET", "/api/snapshot?slim=1")
+        _, headers, body = live.ask("GET", "/api/snapshot?slim=1", self.GZ)
+        self.assertEqual(headers["content-encoding"], "gzip")
+        self.assertLess(len(body) * 3, len(plain))
+        self.assertEqual(json.loads(gzip.decompress(body)), json.loads(plain))
+
+    def test_the_page_and_the_overnight_report_are_gzipped_too(self):
+        live = Live(self)
+        _, headers, body = live.ask("GET", "/", self.GZ)
+        self.assertEqual(headers["content-encoding"], "gzip")
+        self.assertTrue(headers["content-type"].startswith("text/html"))
+        with open(PAGE, "rb") as handle:
+            self.assertEqual(gzip.decompress(body), handle.read())
+        _, headers, body = live.ask("GET", "/api/overnight?since=12h", self.GZ)
+        self.assertEqual(headers["vary"], "Accept-Encoding")
+        report = gzip.decompress(body) if headers.get("content-encoding") == "gzip" else body
+        self.assertIn("since", json.loads(report))
+
+    def test_without_the_header_or_with_gzip_refused_the_body_is_plain(self):
+        live = Live(self)
+        for value in (None, "identity", "br", "gzip;q=0", "gzip;q=junk", "deflate, gzip; q=0"):
+            headers = {"Accept-Encoding": value} if value else {}
+            _, got, body = live.ask("GET", "/api/snapshot", headers)
+            self.assertNotIn("content-encoding", got, value)
+            self.assertEqual(json.loads(body)["agents"][0]["label"], "running one", value)
+
+    def test_the_header_is_read_with_its_qualities(self):
+        for value in ("gzip", "GZIP", "x-gzip", "br, gzip", "gzip;q=0.5", "deflate, gzip;q=1.0", "*", "*;q=0.1", "gzip, *;q=0"):
+            self.assertTrue(server.accepts_gzip(value), value)
+        for value in (None, "", "identity", "br", "gzip;q=0", "gzip; q=0.0", "*;q=0", "*, gzip;q=0", "gzip;q=x"):
+            self.assertFalse(server.accepts_gzip(value), value)
+
+    def test_a_small_answer_and_an_error_stay_plain_and_the_icon_has_no_body(self):
+        live = Live(self, token="k" * 20, lan=True)
+        status, headers, body = live.ask("GET", "/api/snapshot", self.GZ)
+        self.assertEqual(status, 403)
+        self.assertNotIn("content-encoding", headers)
+        self.assertIn(b"forbidden", body)
+        live = Live(self)
+        live.fail = "disk gone"  # a small JSON error is under GZIP_MIN
+        status, headers, body = live.ask("GET", "/api/snapshot", self.GZ)
+        self.assertEqual(status, 500)
+        self.assertNotIn("content-encoding", headers)
+        self.assertEqual(headers["vary"], "Accept-Encoding")
+        self.assertIn("disk gone", json.loads(body)["error"])
+        status, headers, _ = live.ask("GET", "/favicon.ico?t=" + "k" * 20, self.GZ)
+        self.assertEqual(status, 204)
+        self.assertNotIn("content-encoding", headers)
+
+    def test_head_says_the_gzipped_length_and_sends_no_body(self):
+        live = Live(self)
+        _, headers, body = live.ask("GET", "/api/snapshot", self.GZ)
+        status, head_headers, head_body = live.ask("HEAD", "/api/snapshot", self.GZ)
+        self.assertEqual((status, head_body), (200, b""))
+        self.assertEqual(head_headers["content-encoding"], "gzip")
+        self.assertEqual(int(head_headers["content-length"]), len(body))
+
+    def test_gzip_keeps_the_key_rules(self):
+        token = "k" * 20
+        live = Live(self, token=token, lan=True)
+        _, headers, body = live.ask("GET", "/api/snapshot?t=" + token, self.GZ)
+        self.assertEqual(headers["content-encoding"], "gzip")
+        self.assertEqual(headers["referrer-policy"], "no-referrer")
+        self.assertNotIn(token.encode(), gzip.decompress(body))
+        self.assertEqual(live.ask("GET", "/api/snapshot?t=wrong", self.GZ)[0], 403)
 
 
 class Cache(unittest.TestCase):

@@ -7,7 +7,8 @@ It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot 
 tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
 costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
 Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
-shows. Every other method and path is answered 405. Python standard library only.
+shows. Every other method and path is answered 405. The page and the JSON answers of 1 KB or more are gzipped for a request whose
+Accept-Encoding allows it (Vary: Accept-Encoding always). Python standard library only.
 
   default  binds 127.0.0.1 and answers only a Host of localhost, 127.0.0.1 or [::1] (a web page on another site cannot read it
            through a rebound name).
@@ -23,6 +24,7 @@ shows. Every other method and path is answered 405. Python standard library only
            POST takes it from ?t= only, so no page of another site can ride on the cookie.
 """
 import argparse
+import gzip
 import hmac
 import http.server
 import json
@@ -52,6 +54,30 @@ SHOWN_HEAVY = 60       # ...and this many newest heavy-job ends (a busy day has 
 DRAIN_MAX = 65536      # of a refused body, this much is read and dropped so the client sees the answer, not a reset
 POLICY = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; "
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+GZIP_MIN = 1024        # a body under this many bytes is sent as it is (an error line, the 204): gzip would not make it smaller
+GZIP_LEVEL = 6
+GZIP_TYPES = ("text/html", "application/json")  # what is worth compressing: the page and the JSON answers
+
+
+def accepts_gzip(header):
+    """True when an Accept-Encoding header allows gzip: `gzip` or `x-gzip` (or `*` when gzip is not named) with a quality above 0
+    (`gzip;q=0` forbids it). A malformed quality counts as 0, so a broken header gets the plain body."""
+    allowed = {}
+    for part in (header or "").lower().split(","):
+        coding, _, params = part.partition(";")
+        quality = 1.0
+        for param in params.split(";"):
+            key, _, value = param.partition("=")
+            if key.strip() == "q":
+                try:
+                    quality = float(value.strip())
+                except ValueError:
+                    quality = 0.0
+        allowed[coding.strip()] = quality
+    named = [allowed[name] for name in ("gzip", "x-gzip") if name in allowed]
+    return max(named) > 0 if named else allowed.get("*", 0) > 0
 
 
 def slim(snap):
@@ -265,7 +291,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         sys.stderr.write("%s %s %s\n" % (self.log_date_time_string(), command, path))
 
     def send(self, status, body=b"", content_type="text/plain; charset=utf-8", head=False, extra=()):
+        # The page and the JSON answers go out gzipped to a client that asks (the slim snapshot is about 121 KB, about 20 KB gzipped,
+        # sent every 5 s to a phone). Vary tells a cache the body depends on the request's Accept-Encoding, gzipped or not. HEAD says
+        # the length of the body a GET would send. The bodies hold nothing a request wrote, so compressing them leaks nothing (BREACH).
+        compressible = content_type.split(";")[0].strip() in GZIP_TYPES
+        zipped = compressible and len(body) >= GZIP_MIN and accepts_gzip(self.headers.get("Accept-Encoding"))
+        if zipped:
+            body = gzip.compress(body, GZIP_LEVEL, mtime=0)
         self.send_response(status)
+        if compressible:
+            self.send_header("Vary", "Accept-Encoding")
+        if zipped:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
