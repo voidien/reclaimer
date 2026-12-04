@@ -98,7 +98,10 @@
     "CraftingScreenKitMixin",
     "CrafterScreenKitMixin",
     "AbstractFurnaceScreenKitMixin",
-    "BrewingStandScreenKitMixin"
+    "BrewingStandScreenKitMixin",
+    "BeaconScreenKitMixin",
+    "BeaconButtonKitMixin",
+    "BeaconSpriteButtonKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

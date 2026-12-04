@@ -94,7 +94,119 @@ public final class VanillaMarkShapes {
     public static final int BREWING_LAST_BOTTLE = 2;
     public static final int BREWING_FUEL_SLOT = 4;
 
+    /*
+     * The beacon ({@code BeaconScreen}'s 230 x 219 image; its payment slot at 136, 110, the inventory from 36, 137; its effect buttons, 22 px
+     * squares, from 53, 22 on the left and 144, 47 on the right, the confirm and cancel at 164 and 190, 107). Laid out where vanilla's marks
+     * stand and drawn as plain rectangles designed fresh: a pane for each half, a tier mark left of each primary row and above the secondary
+     * one, and a slash between the payment items vanilla draws.
+     */
+    /** The primary half's pane, round the three primary rows and their tier marks, its label inside at the top. */
+    public static final Rect BEACON_PRIMARY_PANE = new Rect(8, 5, 107, 95);
+    /** The secondary half's pane, 2 px right of the primary one, round its row and the fourth tier mark. */
+    public static final Rect BEACON_SECONDARY_PANE = new Rect(117, 5, 105, 95);
+    /**
+     * The four tier marks' boxes, vanilla's places (19 x 20): left of the primary rows for tiers 1 to 3, top to bottom, and the fourth over
+     * the secondary row.
+     */
+    public static final List<Rect> BEACON_TIERS = List.of(new Rect(18, 22, 19, 20), new Rect(18, 47, 19, 20), new Rect(18, 72, 19, 20),
+            new Rect(158, 22, 19, 20));
+    /** The slashes between the five payment items vanilla draws on the panel (5 x 18 at vanilla's places): "or". */
+    public static final List<Rect> BEACON_SLASHES = List.of(new Rect(36, 108, 5, 18), new Rect(58, 108, 5, 18), new Rect(80, 108, 5, 18),
+            new Rect(102, 108, 5, 18));
+    /** The layers a tier mark's pyramid has: a full beacon's four. */
+    public static final int BEACON_LAYERS = 4;
+    /** The side of a beacon button's icon box ({@code BeaconSpriteScreenButton}: 18 px, 2 px in from the button's 22). */
+    public static final int BEACON_ICON = 18;
+
     private VanillaMarkShapes() {}
+
+    /**
+     * The built part of tier {@code tier}'s mark in its 19 x 20 box at x, y ({@link #BEACON_TIERS}): the beam (1 px up the middle), the
+     * beacon on top (3 x 3) and the top {@code tier} of the pyramid's {@link #BEACON_LAYERS} layers, each 2 px tall, 4 px wider than the one
+     * above, a row apart, the widest the box's width at its foot ({@link #tierLayer}). The rest of the layers are {@link #tierUnbuilt}.
+     * Designed fresh: a stepped pyramid whose built layers count the tier.
+     */
+    public static List<Rect> tierBuilt(int x, int y, int tier) {
+        List<Rect> rects = new ArrayList<>();
+        rects.add(new Rect(x + 9, y, 1, 5));
+        rects.add(new Rect(x + 8, y + 5, 3, 3));
+        for (int layer = 0; layer < Math.min(tier, BEACON_LAYERS); layer++) {
+            rects.add(tierLayer(x, y, layer));
+        }
+        return rects;
+    }
+
+    /** The layers of tier {@code tier}'s mark below its built ones ({@link #tierBuilt}): none for tier 4. */
+    public static List<Rect> tierUnbuilt(int x, int y, int tier) {
+        List<Rect> rects = new ArrayList<>();
+        for (int layer = Math.max(tier, 0); layer < BEACON_LAYERS; layer++) {
+            rects.add(tierLayer(x, y, layer));
+        }
+        return rects;
+    }
+
+    /** Layer {@code layer} (0 the top) of a tier mark's pyramid in its box at x, y: 7 + 4 x layer wide, centred, 2 tall, from row 9 + 3 x layer. */
+    static Rect tierLayer(int x, int y, int layer) {
+        int width = 7 + 4 * layer;
+        return new Rect(x + (19 - width) / 2, y + 9 + 3 * layer, width, 2);
+    }
+
+    /**
+     * A 1 px slash from the bottom left of the box {@code at} to its top right, as one rectangle a column ({@link #BEACON_SLASHES}): the
+     * box's height shared out over its columns, the right column at the top. Designed fresh.
+     */
+    public static List<Rect> slash(Rect at) {
+        List<Rect> rects = new ArrayList<>(at.width());
+        for (int column = 0; column < at.width(); column++) {
+            int from = column * at.height() / at.width();
+            int to = (column + 1) * at.height() / at.width();
+            rects.add(new Rect(at.x() + at.width() - 1 - column, at.y() + from, 1, to - from));
+        }
+        return rects;
+    }
+
+    /**
+     * The confirm button's tick in the {@link #BEACON_ICON} px icon box at x, y: a short stroke down to the right, then a long one up to
+     * the right, 2 px tall in each of its twelve columns, one rectangle a column. Designed fresh.
+     */
+    public static List<Rect> tick(int x, int y) {
+        int[] tops = {9, 10, 11, 12, 11, 10, 9, 8, 7, 6, 5, 4};
+        List<Rect> rects = new ArrayList<>(tops.length);
+        for (int column = 0; column < tops.length; column++) {
+            rects.add(new Rect(x + 3 + column, y + tops[column], 1, 2));
+        }
+        return rects;
+    }
+
+    /** The side of the cancel button's cross ({@link #cross}), centred in the icon box. */
+    public static final int BEACON_CROSS = 10;
+
+    /**
+     * The cancel button's cross in the {@link #BEACON_ICON} px icon box at x, y: two 2 px strokes corner to corner of a {@link #BEACON_CROSS}
+     * px square in its middle (each a run of 2 x 2 steps), each row's pixels as one or two runs, so no pixel is filled twice. Designed fresh.
+     */
+    public static List<Rect> cross(int x, int y) {
+        int side = BEACON_CROSS;
+        int left = x + (BEACON_ICON - side) / 2;
+        int top = y + (BEACON_ICON - side) / 2;
+        List<Rect> rects = new ArrayList<>();
+        for (int row = 0; row < side; row++) {
+            // The falling stroke's columns in this row, then the rising one's, its mirror.
+            int aFrom = Math.max(0, row - 1);
+            int aTo = Math.min(side - 1, row + 1);
+            int bFrom = Math.max(0, side - 2 - row);
+            int bTo = Math.min(side - 1, side - row);
+            if (bFrom > aTo + 1 || aFrom > bTo + 1) {
+                rects.add(new Rect(left + aFrom, top + row, aTo - aFrom + 1, 1));
+                rects.add(new Rect(left + bFrom, top + row, bTo - bFrom + 1, 1));
+            } else {
+                int from = Math.min(aFrom, bFrom);
+                int to = Math.max(aTo, bTo);
+                rects.add(new Rect(left + from, top + row, to - from + 1, 1));
+            }
+        }
+        return rects;
+    }
 
     /**
      * The flame, whole, in the 14 x 14 box at x, y ({@link #FURNACE_FLAME}): one rectangle a row, or one for a run of rows of the same

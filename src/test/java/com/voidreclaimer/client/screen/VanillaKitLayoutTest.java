@@ -327,4 +327,33 @@ class VanillaKitLayoutTest {
                 "vanilla's brewing stand texture is restyled");
         assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/still.png", VanillaKitLayout.BREWING_TEXTURES), "another texture keeps its art");
     }
+
+    /**
+     * The beacon's ids are vanilla's own files, and each button sprite maps to the kit look of the state vanilla picks it for
+     * ({@code BeaconScreenButton.renderWidget}: not active, then selected, then hovered or focused), the order {@link ThinLook#of} keeps.
+     */
+    @Test
+    void theBeaconIdsAreVanillasOwnFilesAndEachButtonSpriteHasItsStatesLook() {
+        for (String texture : VanillaKitLayout.BEACON_TEXTURES) {
+            String path = "assets/minecraft/" + texture.substring("minecraft:".length());
+            assertTrue(texture.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, texture + " is not one of vanilla's files");
+        }
+        java.util.Map<String, ThinLook> buttons = java.util.Map.of(
+                "minecraft:container/beacon/button_disabled", ThinLook.of(false, false, false),
+                "minecraft:container/beacon/button_selected", ThinLook.of(true, true, false),
+                "minecraft:container/beacon/button_highlighted", ThinLook.of(true, false, true),
+                "minecraft:container/beacon/button", ThinLook.of(true, false, false));
+        List<String> sprites = new ArrayList<>(buttons.keySet());
+        sprites.add(VanillaKitLayout.BEACON_CONFIRM);
+        sprites.add(VanillaKitLayout.BEACON_CANCEL);
+        for (String sprite : sprites) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        buttons.forEach((sprite, look) -> assertEquals(look, VanillaKitLayout.beaconLook(sprite), sprite + "'s look"));
+        assertEquals(4, new HashSet<>(buttons.values()).size(), "four different looks for the four states");
+        assertEquals(null, VanillaKitLayout.beaconLook("somemod:container/beacon/button"), "another mod's sprite keeps its art");
+        assertEquals(null, VanillaKitLayout.beaconLook(VanillaKitLayout.BEACON_CONFIRM), "an icon sprite is not a button face");
+        assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/beacon.png", VanillaKitLayout.BEACON_TEXTURES), "vanilla's beacon is restyled");
+    }
 }
