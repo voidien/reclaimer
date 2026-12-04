@@ -94,6 +94,9 @@ details.tech > summary { cursor: pointer; color: var(--accent); min-height: 40px
 .chip { display: inline-block; background: var(--chip); border-radius: 10px; padding: 0 8px; font-size: 12px; margin: 1px 2px 1px 0; }
 .chip.kind { cursor: pointer; padding: 0 10px; line-height: 36px; font-size: 13px; }
 .chip.off { opacity: .45; text-decoration: line-through; }
+.chip.how { color: var(--dim); font-weight: 600; margin-right: 6px; }
+.chip.how.failed { background: var(--redbg); color: var(--red); }
+.chip.how.stalled { background: var(--amberbg); color: var(--amber); }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .list li:first-child { border-top: 0; }
@@ -140,8 +143,9 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     </section>
     <section class="box" id="box-last">
       <h2>Last 12 hours <details class="what"><summary>What is this?</summary>Landed: merges on main. Failed: agents that ended
-        with an error. Stuck: agents quiet for over <span id="limit-stuck-agent">30</span> minutes while still marked working, and a big job
-        holding the lock over <span id="limit-stuck-lock">75</span> minutes or far past its usual time.</details></h2>
+        with an error. Maybe stalled: the items marked "maybe stalled" above, that is agents quiet for over
+        <span id="limit-stuck-agent">30</span> minutes while still marked working, and the heavy lock held over
+        <span id="limit-stuck-lock">75</span> minutes, far past its usual time, or with no job running.</details></h2>
       <div class="counts" id="last12"></div>
     </section>
   </div>
@@ -380,15 +384,22 @@ function renderSummary(glance) {
     return plan.name + ": " + plan.landed + " of " + plan.total + " PRs landed.";
   }).join(" ");
   var last = glance.last_12h || {};
-  fill("last12", [["landed", last.landed, ""], ["failed", last.failed, last.failed ? "bad" : ""], ["stuck", last.stuck, last.stuck ? "warn" : ""]]
+  fill("last12", [["landed", last.landed, ""], ["failed", last.failed, last.failed ? "bad" : ""], ["maybe stalled", last.stalled, last.stalled ? "warn" : ""]]
     .map(function (row) {
       return add(el("div", "count " + row[2]), el("b", "", row[1] === undefined ? "?" : String(row[1])), text(row[0]));
     }));
 }
 
+var HOW_WORDS = {failed: "failed", stalled: "maybe stalled", heads_up: "heads-up", unread: "can't read"};
+
 function needItem(item) {
   // A tap jumps to what the item is about: its lane and PR line with Details open, else the Health box, Right now or the timeline.
-  var node = el("li", (item.kind === "unshipped" || item.kind === "worktree" ? "amber" : "red") + " jump", item.text);
+  // Its chip says how it waits: failed (red), maybe stalled (amber), heads-up or can't read (grey); an item with no known "how"
+  // (an older snapshot) has no chip.
+  var how = HOW_WORDS[item.how];
+  var node = el("li", (item.how === "failed" ? "red " : item.how === "stalled" ? "amber " : "") + "jump");
+  if (how) add(node, chip(how, "how " + item.how));
+  add(node, text(item.text));
   node.tabIndex = 0;
   node.onclick = function () { jump(item.target); };
   node.onkeydown = function (event) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); jump(item.target); } };
