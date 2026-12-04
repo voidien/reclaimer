@@ -62,6 +62,8 @@ const c = await agent(`Check the branch my-slug ...`, {
 
 An Agent tool call passes the same: `subagent_type: "builder", model: "sonnet", effort: "high"`, with the tag in its description. Pass the rule on in the prompt: the 4-minute limit (`tools/heavy.sh --wait`), rule 10, and the debug-tools lookup.
 
+**Heavy or light, in every lane prompt (2026-12-03, n1203u-da-lane-light-lock).** Compiles, unit tests (`fastTest`) and unit faults go through `tools/light.sh`, which runs beside the heavy job. Only clients, GameTests, GameTest faults, `runData`, verify and ship go through `tools/heavy.sh`, and a PR's look and its GameTest faults share one heavy script. Never write "every Gradle step goes through heavy.sh". The vanilla kit 3 lane of 12-03 was told just that. It took 13.1 h: 59% of that time it waited for the heavy lock, which was full for 8 hours with five lanes on it; 29% went to running heavy jobs, and 12% to the model's own steps. 40 unit-only jobs waited 148 min for 36 min of work. A lane whose plan fans out gets a second worktree once the lock has room. A faster model would not have shortened it.
+
 ## The trial (to 2026-12-05)
 
 On trial: Sonnet high for tool, test, docs, debug-command and kit-restyle builds; Sonnet medium for plain lookups and records. Everything at Opus is not on trial. Every Sonnet build is followed by its check at Opus high.
