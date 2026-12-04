@@ -1051,6 +1051,14 @@ function earlierFold(state, list) {
   remember(fold, "section-earlier-" + state.id, false);
   return fold;
 }
+function trendFold(state, list) {
+  // the known problems found and fixed, one sentence per week; no tap loads anything
+  var fold = el("details", "earlier trend");
+  add(fold, el("summary", "", "Problems, week by week"));
+  list.forEach(function (item) { fold.appendChild(el("p", "say", item.text)); });
+  remember(fold, "section-trend-" + state.id, false);
+  return fold;
+}
 function drawSection() {
   var box = $("sec-panel"), state = sectionPanel, data = state.data;
   if (!state.id) { box.style.display = "none"; return; }
@@ -1067,6 +1075,7 @@ function drawSection() {
     (group.lines || []).forEach(function (item) { nodes.push(el("p", item.row ? "row" : "say", fillAges(item.text, item.ages))); });
   });
   if ((data.earlier || []).length) nodes.push(earlierFold(state, data.earlier));
+  if ((data.trend || []).length) nodes.push(trendFold(state, data.trend));
   if (data.details) nodes.push(sectionDetails(data.details));
   box.replaceChildren.apply(box, nodes);
 }
