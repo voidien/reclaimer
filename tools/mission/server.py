@@ -5,7 +5,8 @@
 
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
 tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), an agent's last tool calls at /api/agent?id=ID (read on open, not in the snapshot), a plan's PRs with their evidence at
-/api/plan?id=STEM (read on open; STEM is the plan's folder, glance.plan_key), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
+/api/plan?id=STEM (read on open; STEM is the plan's folder, glance.plan_key), a section's panel in plain sentences at /api/section?id=ID (words.py; read
+on open, kept for each sections_rev), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
 costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
 Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
 shows. Every other method and path is answered 405. The page and the JSON answers of 1 KB or more are gzipped for a request whose
@@ -49,6 +50,7 @@ if HERE not in sys.path:
 import access  # noqa: E402
 import collect  # noqa: E402
 import inbox  # noqa: E402
+import words  # noqa: E402
 
 INDEX = os.path.join(HERE, "index.html")
 CACHE_SECONDS = 3.0
@@ -246,6 +248,43 @@ def plan_detail(snap, key):
     return None
 
 
+SECTION_MEMO = 64     # section panels kept (by id, sections_rev, a newer failed run and the day)
+
+
+def section_key(snap, sid):
+    """What a section panel is kept by: the id, the sections' rev (the origin sha, the map, the last green run, the plans and the live
+    work), a newer failed full run and the day (the 7-day count moves with it); None when the snapshot has no sections."""
+    data = snap.get("sections") if isinstance(snap, dict) else None
+    if not isinstance(data, dict) or not data.get("ok"):
+        return None
+    green = (snap.get("pipeline") or {}).get("green") or {}
+    red = (green.get("last_red") or {}).get("sha")
+    return (sid, data.get("rev"), red, time.strftime("%Y-%m-%d"))
+
+
+def section_answer(snap, sid, memo, lock=None, repo=None):
+    """/api/section?id=ID: (status, JSON bytes). The panel (words.build, cut to words.BODY_LIMIT) is built once for each section_key
+    and kept in `memo`; an unknown id is 404, a snapshot with no sections 503."""
+    if not isinstance(sid, str) or not sid:
+        return 404, b'{"error":"no section with that id"}'
+    key = section_key(snap, sid)
+    if key is None:
+        return 503, json.dumps({"error": "the sections could not be read: %s" % (((snap or {}).get("sections") or {}).get("error") or "not collected")}).encode("utf-8")
+    with lock or threading.Lock():
+        if key in memo:
+            return 200, memo[key]
+    found = words.build(snap, sid, repo=repo)
+    if found is None:
+        return 404, b'{"error":"no section with that id"}'
+    found["rev"] = key[1]
+    body = words.fit(found)
+    with lock or threading.Lock():
+        if len(memo) >= SECTION_MEMO:
+            memo.clear()
+        memo[key] = body
+    return 200, body
+
+
 class SnapshotCache:
     """The collector's answer, kept for `ttl` seconds as the whole dict and as the page's encoded JSON; one lock, so tabs asking
     together cost one collect."""
@@ -367,7 +406,7 @@ def wants_page(path, accept):
 
 
 def route(path):
-    """"page", "snapshot", "overnight", "agent", "plan", "event", "icon" or None for a request path."""
+    """"page", "snapshot", "overnight", "agent", "plan", "section", "event", "icon" or None for a request path."""
     if path in ("/", "/index.html"):
         return "page"
     if path == "/api/snapshot":
@@ -378,6 +417,8 @@ def route(path):
         return "agent"
     if path == "/api/plan":
         return "plan"
+    if path == "/api/section":
+        return "section"
     if path == "/api/event":
         return "event"
     if path == "/favicon.ico":
@@ -395,6 +436,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     token = None
     lan = False
     index = INDEX
+    section_memo = None  # section panels by section_key (make_server gives each server its own)
+    section_lock = None
+    repo = None      # the checkout whose git the section panel reads (what each section is built from)
     projects = None  # where the agent transcripts live: None reads the base folder and every worktree's own (as the snapshot does)
 
     def log_message(self, format, *args):  # noqa: A002
@@ -462,6 +506,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.agent(urllib.parse.parse_qs(split.query), head)
         if kind == "plan":
             return self.plan(urllib.parse.parse_qs(split.query), head)
+        if kind == "section":
+            return self.section(urllib.parse.parse_qs(split.query), head)
         if kind == "event":
             return self.send(405, b"post an event here\n", head=head, extra=(("Allow", "POST"),))
         return self.send(404, b"not found\n", head=head)
@@ -493,6 +539,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if found is None:
             return self.send(404, b'{"error":"no plan with that id"}', "application/json; charset=utf-8", head)
         return self.send(200, json.dumps(found, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", head)
+
+    def section(self, query, head):
+        """A section's panel in plain sentences (words.py), read on open and kept for each sections_rev."""
+        snap, error = self.cache.get_snapshot()
+        if snap is None:
+            return self.send(500, json.dumps({"error": error}).encode("utf-8"), "application/json; charset=utf-8", head)
+        status, body = section_answer(snap, (query.get("id") or [None])[0], self.section_memo, self.section_lock, self.repo)
+        return self.send(status, body, "application/json; charset=utf-8", head)
 
     def do_GET(self):
         self.serve(head=False)
@@ -567,7 +621,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, collect_fn=None, index=INDEX, ttl=CACHE_SECONDS,
-                clock=time.monotonic, inbox_file=None, projects=None):
+                clock=time.monotonic, inbox_file=None, projects=None, repo=None):
     """The server, not yet serving. `collect_fn` (no arguments, returns the snapshot dict) defaults to the real collector;
     `inbox_file` is where posted events are kept (the git common dir's file by default)."""
     inbox_file = inbox_file or collect.inbox_path(collect.ROOT)
@@ -576,7 +630,8 @@ def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, 
             return collect.snapshot(hours=hours, inbox=inbox_file)
     handler = type("MissionHandler", (Handler,), {"cache": SnapshotCache(collect_fn, ttl, clock), "token": token, "lan": lan,
                                                   "index": index, "store": inbox.Inbox(inbox_file) if inbox_file else None,
-                                                  "projects": projects})
+                                                  "projects": projects, "section_memo": {}, "section_lock": threading.Lock(),
+                                                  "repo": collect.ROOT if repo is None else repo})
     server = http.server.ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     return server

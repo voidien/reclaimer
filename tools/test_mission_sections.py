@@ -22,30 +22,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "mission"))
 import sections  # noqa: E402
+import words  # noqa: E402
 
 JAVA = "src/main/java/com/voidreclaimer/"
 TESTS = "src/test/java/com/voidreclaimer/"
 SMAP = sections.load_map()
 
 
-def plain_problems(text, quoted=(), known_slugs=()):
-    """A local copy of the rules mission-section-page puts in words.py (A19 replaces this copy with words.plain_problems): the quoted titles
-    are taken out first, then a hex run of 7 or more, a known slug with a hyphen, a path, a file extension, a backtick and a brace are refused."""
-    for title in quoted:
-        text = text.replace(title, " ")
-    problems = []
-    if re.search(r"(?<![0-9a-f])[0-9a-f]{7,}(?![0-9a-f])", text) and re.search(r"(?<![0-9a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,}(?![0-9a-f])", text):
-        problems.append("a hex run")
-    for word in re.findall(r"[\w.-]+", text):
-        if word in known_slugs and "-" in word:  # a one-word slug ('stowage') is also a plain word
-            problems.append("the slug %s" % word)
-    if re.search(r"\w/\w", text) or "HEAD~" in text:
-        problems.append("a path")
-    if re.search(r"\.(?:java|md|json|py|sh)\b", text):
-        problems.append("a file extension")
-    if re.search(r"[`{}]", text):
-        problems.append("a backtick or a brace")
-    return problems
+plain_problems = words.plain_problems  # the plain-English lint (mission-section-page replaced the local copy this file held)
 
 
 def head_history_at_least(count):

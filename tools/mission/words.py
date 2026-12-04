@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""The sentences of Mission Control's section panel (round 3, mission-section-page, 2026-12-04): fixed templates filled from the collected
+data, so every sentence the owner reads is plain English and true by construction (the owner, 12-04: "plain English; he should not have to dig
+through diffs, JSON or CI logs").
+
+    python3 tools/mission/words.py --section ID [--json]
+
+prints one section's panel as the page shows it (read only: it collects a snapshot as the server does and reads git; no file is written).
+
+Every template gives lines {text, cites, ages, quoted}: `cites` are the evidence ids (m:<sha8>, plan:<slug>, ci:<sha8>, doc:<section>,
+n:<count key>), `ages` the times behind '{age:KEY}' placeholders, which the browser fills (so an age is right at every render), and `quoted`
+the cleaned titles a sentence quotes. plain_problems() is the plain-English lint: the quoted titles are taken out, then a hex run, a known
+slug, a path, a file extension, a backtick or a brace is refused. Titles go through sections.title_plain; the full titles, slugs, hashes and
+paths stay in `details`, behind a tap.
+
+The templates are pure. section_facts() is the one reader: what the section is built from (git ls-tree at origin/main's sha) and its design
+notes' own heading, cached for each sha and map.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+import ci_due  # noqa: E402
+import sections  # noqa: E402
+
+GROUPS = (("now", "Now"), ("verified", "Verified"), ("unverified", "Unverified"), ("broken", "Broken"), ("active", "Active"),
+          ("planned", "Planned"), ("ideas", "Ideas"))
+CODE_EXTENSIONS = (".java", ".py", ".sh", ".js", ".html")
+PLANNED_SHOWN = 8     # plan PRs listed one by one; the rest are counted
+ACTIVE_SHOWN = 8
+BODY_LIMIT = 30 * 1024  # /api/section's answer is cut to this (details first)
+AGE = re.compile(r"\{age:[\w-]+\}")
+_FACTS = {}           # (repo, sha, map stamp) -> {sid: facts}
+
+
+# ---- the lint ------------------------------------------------------------------------------------------------------------------------
+def plain_problems(text, quoted=(), known_slugs=()):
+    """What makes `text` not plain English for the owner, as a list (empty when it is plain). The quoted titles (already cleaned by
+    title_plain) and the '{age:KEY}' placeholders are taken out first; then a hex run of 7 or more with a digit, a word of the known slug set
+    that has a hyphen (a one-word slug such as 'stowage' is also a plain word), a path ('/' between word characters, or HEAD~), a file
+    extension, a backtick and a brace are refused. Bare 'origin' and 'HEAD' are allowed."""
+    text = AGE.sub(" ", str(text))
+    for title in quoted:
+        if title:
+            text = text.replace(title, " ")
+    problems = []
+    if re.search(r"(?<![0-9a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,}(?![0-9a-f])", text):
+        problems.append("a hex run")
+    slugs = set(known_slugs)
+    for word in re.findall(r"[\w.-]+", text):
+        word = word.strip(".")
+        if word in slugs and "-" in word:
+            problems.append("the slug %s" % word)
+    if re.search(r"\w/\w", text) or "HEAD~" in text:
+        problems.append("a path")
+    if re.search(r"\.(?:java|md|json|py|sh)\b", text):
+        problems.append("a file extension")
+    if re.search(r"[`{}]", text):
+        problems.append("a backtick or a brace")
+    return problems
+
+
+# ---- small words ---------------------------------------------------------------------------------------------------------------------
+def count(number, one, many=None):
+    """'1 change', '0 changes', '2 changes'."""
+    return "%d %s" % (number, one if number == 1 else (many or one + "s"))
+
+
+def verb(number, one, many):
+    return one if number == 1 else many
+
+
+def day_words(ts):
+    """A time as the owner reads a day: '4 December' (the machine's own time zone)."""
+    when = datetime.datetime.fromtimestamp(ts)
+    return "%d %s" % (when.day, when.strftime("%B"))
+
+
+def parse_time(value):
+    """An ISO time ('2026-12-04T02:00:00Z', '+0000' or '+00:00') as seconds, or None."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    if not isinstance(value, str) or not value:
+        return None
+    text = value.strip().replace("Z", "+00:00")
+    text = re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", text)
+    try:
+        when = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.astimezone()
+    return when.timestamp()
+
+
+def line(text, cites=(), ages=None, quoted=()):
+    return {"text": text, "cites": list(cites), "ages": dict(ages or {}), "quoted": [title for title in quoted if title]}
+
+
+def quote(title, known_slugs=()):
+    """A title as a sentence quotes it: cleaned and cut by title_plain (no quote marks inside)."""
+    return sections.title_plain(str(title or "").replace('"', "'"), known_slugs)[0]
+
+
+def checked_by_full_run(smap, sid):
+    """Whether the full test run checks the section: one of its paths is game code by ci_due's rules (src/main or src/generated, not a
+    GameTest or an area note). A section with no paths of its own (the catch-all) counts as checked."""
+    patterns = [pattern for pattern, owner, _length in smap.rules if owner == sid]
+    if not smap.by_id.get(sid, {}).get("paths"):
+        return True
+    return any(not pattern.startswith("*") and ci_due.GAME.search(pattern) and not ci_due.TESTS.search(pattern) for pattern in patterns)
+
+
+# ---- the templates -------------------------------------------------------------------------------------------------------------------
+def now_lines(sec, facts):
+    """Now: the fixed 'about' line, what it is built from and its design notes' title."""
+    sid = sec["id"]
+    out = [line(sec.get("about") or "%s is a part of the mod." % (sec.get("label") or sid), ["doc:%s" % sid])]
+    if facts:
+        if facts.get("code"):
+            out.append(line("It is built from %s in %s." % (count(facts["code"], "code file"),
+                                                             count(facts["dirs"], "package" if facts.get("java") else "folder")), ["n:code_files"]))
+        elif facts.get("files"):
+            out.append(line("It holds %s in %s." % (count(facts["files"], "file"), count(facts["dirs"], "folder")), ["n:files"]))
+        else:
+            out.append(line("It has no files of its own yet.", ["n:files"]))
+        title = quote(facts.get("doc_title")) if facts.get("doc_title") else None
+        if title:
+            out.append(line('Its design notes are "%s".' % title, ["doc:%s" % sid], quoted=[title]))
+        else:
+            out.append(line("It has no design notes of its own.", ["doc:%s" % sid]))
+    return out
+
+
+def verified_lines(sec, entry, green, checked):
+    """Verified: how many of its changes of the last 30 days were in the game when the last full test run passed. A section the full run
+    does not check says so instead."""
+    label = sec.get("label") or sec["id"]
+    if not checked:
+        return [line("The full test run does not check %s; every change passed its own checks before it landed." % label, ["n:landed_30d"])]
+    ts = parse_time((green or {}).get("time"))
+    if not green or ts is None:
+        return [line("No full test run is recorded as passed yet, so none of its changes are counted as tested by one.", ["n:ci_unknown"])]
+    number = entry.get("verified_recent", 0)
+    return [line("%d of its changes in the last 30 days %s in the game when the full test run passed on %s."
+                 % (number, verb(number, "was", "were"), day_words(ts)), ["n:verified_recent", "ci:%s" % str(green.get("sha"))[:8]])]
+
+
+def unverified_lines(sec, entry, green, checked):
+    """Unverified: what landed in the last 7 days, how many came after the last full test run that passed, a newer run that failed, and
+    the changes to the screen no one looked at in a client."""
+    week = entry.get("landed_7d", 0)
+    text = "%s landed in the 7 days before today" % count(week, "change")
+    cites = ["n:landed_7d"]
+    if checked and green:
+        waiting = entry.get("waiting_ci", 0)
+        text += "; %d landed after the last full test run that passed." % waiting
+        cites.append("n:waiting_ci")
+    else:
+        text += "."
+    out = [line(text, cites)]
+    red = (green or {}).get("last_red") if checked else None
+    red_ts = parse_time((red or {}).get("time"))
+    if red and red_ts is not None:
+        out.append(line("The run on %s failed." % day_words(red_ts), ["ci:%s" % str(red.get("sha"))[:8]]))
+    looks = entry.get("not_looked", 0)
+    if looks:
+        out.append(line("Of its changes in the last 30 days, %d that %s the screen %s not looked at in a client."
+                        % (looks, verb(looks, "changes", "change"), verb(looks, "was", "were")), ["n:not_looked"]))
+    return out
+
+
+def active_lines(entry, starts, known_slugs=()):
+    """Active: one line for each live work folder placed here, its age filled by the browser."""
+    live = entry.get("live") or []
+    if not live:
+        return [line("No lane is working on it right now.", ["n:live"])]
+    out = []
+    for index, item in enumerate(live[:ACTIVE_SHOWN]):
+        title = quote(item.get("label") or str(item.get("slug") or "").replace("-", " "), known_slugs) or "a change"
+        started = min((starts[agent] for agent in item.get("agents") or [] if starts.get(agent)), default=None, key=lambda v: parse_time(v) or 0)
+        key = "a%d" % (index + 1)
+        if started:
+            out.append(line('A lane is working on "%s" right now (started {age:%s} ago).' % (title, key), ["live:%s" % item.get("tree")],
+                            {key: started}, [title]))
+        else:
+            out.append(line('A lane is working on "%s" right now.' % title, ["live:%s" % item.get("tree")], quoted=[title]))
+    if len(live) > ACTIVE_SHOWN:
+        out.append(line("%s more %s working on it." % (count(len(live) - ACTIVE_SHOWN, "lane"), verb(len(live) - ACTIVE_SHOWN, "is", "are")), ["n:live"]))
+    return out
+
+
+def planned_lines(entry, known_slugs=()):
+    """Planned: the plan PRs placed here and not built yet, the ones that can start now first in the count."""
+    planned = entry.get("planned") or []
+    if not planned:
+        return [line("No planned change is waiting for it.", ["n:planned"])]
+    ready = sum(1 for item in planned if item.get("ready"))
+    out = [line("%s planned for it %s not built yet; %d can start now." % (count(len(planned), "change"), verb(len(planned), "is", "are"), ready),
+                ["n:planned"])]
+    for item in planned[:PLANNED_SHOWN]:
+        title = quote(item.get("title") or str(item.get("slug") or "").replace("-", " "), known_slugs) or "a change"
+        out.append(line('"%s" %s.' % (title, "can start now" if item.get("ready") else "waits for another change first"),
+                        ["plan:%s" % item.get("slug")], quoted=[title]))
+    if len(planned) > PLANNED_SHOWN:
+        out.append(line("And %d more." % (len(planned) - PLANNED_SHOWN), ["n:planned"]))
+    return out
+
+
+def marks(sec, entry, checked):
+    """The small marks under the header, each a plain phrase."""
+    out = []
+    if not checked:
+        out.append("Not in the full test run")
+    if entry.get("other_count"):
+        out.append("%s placed by a guess" % count(entry["other_count"], "change"))
+    if entry.get("moves_30d"):
+        out.append("%s that only moved files left out" % count(entry["moves_30d"], "change"))
+    return out
+
+
+def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
+    """The whole panel of one section: {id, header, marks, groups: [{key, title, lines}], details}. Groups with no source yet (Broken,
+    Ideas) are left out; the page draws the groups it is given in this order."""
+    starts = starts or {}
+    groups = {"now": now_lines(sec, facts), "verified": verified_lines(sec, entry, green, checked),
+              "unverified": unverified_lines(sec, entry, green, checked), "active": active_lines(entry, starts, known_slugs),
+              "planned": planned_lines(entry, known_slugs)}
+    header = {"id": sec["id"], "label": sec.get("label") or sec["id"], "name": sec.get("name") or sec.get("label") or sec["id"],
+              "group": sec.get("group"), "landed_7d": entry.get("landed_7d", 0), "landed_30d": entry.get("landed_30d", 0),
+              "live": len(entry.get("live") or []), "last_landed_at": entry.get("last_landed_at")}
+    details = {"landed": [{"title": row.get("title"), "sha": row.get("sha"), "slug": row.get("slug"), "time": row.get("time"),
+                           "ci": row.get("ci"), "look": row.get("look"), "shared_with": row.get("shared_with") or []}
+                          for row in entry.get("landed") or []],
+               "planned": [{"title": item.get("title"), "slug": item.get("slug"), "plan": item.get("plan"), "ready": item.get("ready")}
+                           for item in entry.get("planned") or []],
+               "live": [{"tree": item.get("tree"), "branch": item.get("branch"), "slug": item.get("slug"), "agents": item.get("agents") or []}
+                        for item in entry.get("live") or []],
+               "green": {key: (green or {}).get(key) for key in ("sha", "time", "source")} if green else None,
+               "red": (green or {}).get("last_red"),
+               "paths": list(sec.get("paths") or []), "design_docs": list(sec.get("design_docs") or [])}
+    return {"id": sec["id"], "header": header, "marks": marks(sec, entry, checked),
+            "groups": [{"key": key, "title": title, "lines": groups[key]} for key, title in GROUPS if key in groups],
+            "details": details}
+
+
+def all_lines(found):
+    return [item for group in found["groups"] for item in group["lines"]]
+
+
+def fit(found, limit=BODY_LIMIT):
+    """The panel as JSON bytes of at most `limit`: the details lists are cut first (newest kept), then the planned and active lines."""
+    def size():
+        return len(json.dumps(found, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    for key in ("landed", "planned", "live"):
+        rows = found["details"].get(key) or []
+        while rows and size() > limit:
+            rows.pop()
+            found["details"]["cut"] = True
+    for group in found["groups"]:
+        while group["key"] in ("planned", "active") and len(group["lines"]) > 1 and size() > limit:
+            group["lines"].pop()
+    return json.dumps(found, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+# ---- what the section is built from (read only) --------------------------------------------------------------------------------------
+def _git(repo, *args):
+    try:
+        run = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return run.stdout if run.returncode == 0 else None
+
+
+def doc_title(text):
+    """The first '# ' heading of a markdown text, or None."""
+    for row in (text or "").splitlines():
+        if row.startswith("# "):
+            return row[2:].strip() or None
+    return None
+
+
+def section_facts(repo, sha, smap, stamp=None):
+    """For every section, what it is built from at commit `sha`: {sid: {code, dirs, java, files, doc_title}}, or {} when git cannot read
+    it. A file belongs to the section its longest path rule names (sections.path_section); ignored paths are left out. Code files are
+    .java, .py, .sh, .js and .html; `dirs` counts their folders (packages when every one is Java), or every file's folders when it has
+    none. Cached for each sha and map."""
+    if not sha:
+        return {}
+    key = (repo, sha, stamp)
+    if key in _FACTS:
+        return _FACTS[key]
+    listing = _git(repo, "ls-tree", "-r", "--name-only", sha)
+    if listing is None:
+        return {}
+    grouped = {sid: [] for sid in smap.order}
+    for path in listing.splitlines():
+        if not path or smap.is_ignored(path):
+            continue
+        sid = smap.path_section(path)
+        if sid in grouped:
+            grouped[sid].append(path)
+    out = {}
+    for sid, paths in grouped.items():
+        code = [path for path in paths if path.endswith(CODE_EXTENSIONS)]
+        counted = code or paths
+        docs = smap.by_id[sid].get("design_docs") or []
+        out[sid] = {"code": len(code), "files": len(paths), "dirs": len({os.path.dirname(path) for path in counted}),
+                    "java": bool(code) and all(path.endswith(".java") for path in code),
+                    "doc_title": doc_title(_git(repo, "show", "%s:%s" % (sha, docs[0]))) if docs else None}
+    if len(_FACTS) > 8:
+        _FACTS.clear()
+    _FACTS[key] = out
+    return out
+
+
+def known_slugs(data):
+    """The slugs the section data names (merges, plans, live work): the lint refuses them in a sentence."""
+    found = set()
+    for entry in (data or {}).get("by_id", {}).values():
+        for row in (entry.get("landed") or []) + (entry.get("planned") or []) + (entry.get("live") or []):
+            if row.get("slug"):
+                found.add(row["slug"])
+    return found
+
+
+def agent_starts(agents):
+    """{agent id: its start time} from the snapshot's agent cards."""
+    return {card.get("id"): card.get("started") for card in agents or [] if isinstance(card, dict) and card.get("id") and card.get("started")}
+
+
+def build(snap, sid, smap=None, repo=None):
+    """The panel of section `sid` from a snapshot (collect.snapshot), or None when the snapshot has no such section."""
+    data = (snap or {}).get("sections") or {}
+    entry = (data.get("by_id") or {}).get(sid)
+    smap = smap or sections.load_map()
+    sec = smap.by_id.get(sid)
+    if entry is None or sec is None:
+        return None
+    green = ((snap or {}).get("pipeline") or {}).get("green")
+    facts = section_facts(repo, data.get("tip"), smap, _stamp()).get(sid) if repo else None
+    return panel(sec, entry, green, checked_by_full_run(smap, sid), facts, agent_starts(snap.get("agents")), known_slugs(data))
+
+
+def _stamp(path=None):
+    try:
+        stat = os.stat(path or sections.DEFAULT_MAP)
+        return (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return None
+
+
+def fill_ages(text, ages, now):
+    """A sentence with its '{age:KEY}' placeholders filled as the browser does (for the command line)."""
+    def one(match):
+        ts = parse_time(ages.get(match.group(0)[5:-1]))
+        if ts is None:
+            return "?"
+        seconds = max(0, int(now - ts))
+        return "%d s" % seconds if seconds < 90 else "%d min" % round(seconds / 60) if seconds < 5400 else "%.1f h" % (seconds / 3600)
+    return AGE.sub(one, text)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Print one section's panel of Mission Control as plain sentences (read only).")
+    parser.add_argument("--section", required=True, help="the section id (python3 tools/mission/sections.py --counts lists them)")
+    parser.add_argument("--json", action="store_true", help="print the panel as the server answers /api/section")
+    args = parser.parse_args(argv)
+    smap = sections.load_map()
+    if args.section not in smap.by_id:
+        print("No section is called %r. The sections: %s" % (args.section, ", ".join(smap.order)), file=sys.stderr)
+        return 2
+    import collect  # the whole collector, only for the command line
+    snap = collect.snapshot()
+    found = build(snap, args.section, smap, collect.ROOT)
+    if found is None:
+        print("The snapshot has no sections (%s)" % ((snap.get("sections") or {}).get("error") or "not collected"), file=sys.stderr)
+        return 1
+    if args.json:
+        print(fit(found).decode("utf-8"))
+        return 0
+    now = datetime.datetime.now().timestamp()
+    head = found["header"]
+    print("%s: %d this week, %d in 30 days%s" % (head["name"], head["landed_7d"], head["landed_30d"],
+                                                  "; " + ", ".join(found["marks"]) if found["marks"] else ""))
+    for group in found["groups"]:
+        print("\n%s" % group["title"])
+        for item in group["lines"]:
+            print("  " + fill_ages(item["text"], item["ages"], now))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

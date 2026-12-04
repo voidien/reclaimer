@@ -27,6 +27,7 @@ from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "mission"))
 sys.path.insert(0, HERE)
 import access  # noqa: E402
@@ -39,7 +40,8 @@ REQUIRED_IDS = ("refreshed", "status", "now-lanes", "now-lock", "needs", "box-ne
                 "lanes-older", "cost-note", "older-count", "older-lanes", "problems", "problems-more", "problems-older", "problems-count", "problems-routine", "routine-count", "ov-quick",
                 "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
                 "timeline-count", "view-now", "view-overnight", "nav-now", "nav-overnight", "ov-since", "ov-links", "ov-counts",
-                "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count", "sources-box", "sources", "sources-count")
+                "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count", "sources-box", "sources", "sources-count",
+                "view-sections", "nav-sections", "sec-chips", "sec-panel", "now-sections")
 
 
 def card(label, state, idle, **extra):
@@ -284,6 +286,9 @@ def busy_day():
     return with_glance(dict(FIXTURE, agents=agents, timeline=timeline))
 
 
+LONG_TITLE = ("Ships, the helm keeps its target through a reload and a dimension change, and the screen names the target in words; " * 3)[:305]
+
+
 def busy_day_sections():
     """busy_day with the sections of the real map, each with a merge list and plans, six folders at work, two in each of three sections (what collect.collect_sections
     gives: the whole answer in `sections`, its slim view in the glance), as a busy day would carry."""
@@ -303,9 +308,17 @@ def busy_day_sections():
                       "live": [{"tree": "reclaimer-w%d" % number, "branch": "feature-%s-%d" % (sid, number), "slug": "feature-%s-%d" % (sid, number),
                                 "label": "A lane of work", "agents": ["agent-%d" % number], "how": "paths", "shared_with": []}
                                for number in range(2 if sid in ("ships", "tooling", "ui") else 0)]}
+    # ships carries a 305-character merge title and plan title, and live lanes started by known agents; a red full run came after the green one
+    by_id["ships"]["landed"] = [dict(by_id["ships"]["landed"][0], title=LONG_TITLE, slug="ships-long-title")] + by_id["ships"]["landed"][1:]
+    by_id["ships"]["planned"][0] = {"slug": "ships-long-plan", "title": LONG_TITLE, "ready": True}
+    for number, item in enumerate(by_id["ships"]["live"]):
+        item["agents"] = ["build:live" if number == 0 else "build:near1"]
+        item["label"] = "Helm keeps its target" if number == 0 else LONG_TITLE
     data = {"ok": True, "error": None, "tip": "f" * 40, "order": order, "by_id": by_id, "rev": "0123456789abcdef",
             "unplaced": [{"tree": "reclaimer-w9", "branch": "x", "slug": "x", "label": "Nothing yet", "agents": [], "why": "has changed nothing the map reads yet"}]}
     day = busy_day()
+    day["pipeline"] = dict(day["pipeline"], green={"sha": "b8631bc5981234", "time": "2026-12-03T18:00:00Z", "source": "run log",
+                                                   "last_red": {"sha": "c0ffee1234567", "time": "2026-12-04T01:00:00Z", "source": "inbox"}})
     day["sections"] = data
     day["glance"] = dict(day["glance"], **glance.section_view(data))
     return day
@@ -332,6 +345,225 @@ class SectionsSlim(unittest.TestCase):
     def test_a_snapshot_with_no_sections_pages_as_before(self):
         page = server.page_view(busy_day())
         self.assertNotIn("sections", page)
+
+
+def section_entry(**counts):
+    """One section's entry as collect.collect_sections gives it, empty but for `counts`."""
+    base = {"landed": [], "landed_7d": 0, "landed_30d": 0, "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0,
+            "verified_recent": 0, "ci_unknown": 0, "not_looked": 0, "other_count": 0}
+    base.update(counts)
+    return base
+
+
+GREEN = {"sha": "b8631bc5981234", "time": "2026-12-03T18:00:00Z", "source": "run log", "last_red": None}
+RED = dict(GREEN, last_red={"sha": "c0ffee1234567", "time": "2026-12-04T01:00:00Z", "source": "inbox"})
+
+
+class SectionWords(unittest.TestCase):
+    """tools/mission/words.py (mission-section-page): the fixed sentences of the section panel, their counts and the plain-English lint."""
+
+    @classmethod
+    def setUpClass(cls):
+        import sections
+        import words
+        cls.words, cls.smap = words, sections.load_map()
+        cls.day = busy_day_sections()
+
+    def texts(self, lines):
+        return [item["text"] for item in lines]
+
+    def test_plurals_for_one_none_and_many(self):
+        words, sec = self.words, self.smap.by_id["ships"]
+        said = {number: self.texts(words.unverified_lines(sec, section_entry(landed_7d=number, waiting_ci=number, not_looked=number), GREEN, True))
+                for number in (0, 1, 2)}
+        self.assertEqual(said[0], ["0 changes landed in the 7 days before today; 0 landed after the last full test run that passed."])
+        self.assertEqual(said[1][0], "1 change landed in the 7 days before today; 1 landed after the last full test run that passed.")
+        self.assertEqual(said[1][1], "Of its changes in the last 30 days, 1 that changes the screen was not looked at in a client.")
+        self.assertEqual(said[2][1], "Of its changes in the last 30 days, 2 that change the screen were not looked at in a client.")
+        day = words.day_words(words.parse_time(GREEN["time"]))
+        for number, form in ((0, "were"), (1, "was"), (2, "were")):
+            self.assertEqual(self.texts(words.verified_lines(sec, section_entry(verified_recent=number), GREEN, True)),
+                             ["%d of its changes in the last 30 days %s in the game when the full test run passed on %s." % (number, form, day)])
+        planned = [{"slug": "p-%d" % n, "title": "Plan %d" % n, "ready": n == 0} for n in range(2)]
+        self.assertEqual(self.texts(words.planned_lines(section_entry(planned=planned[:1])))[0], "1 change planned for it is not built yet; 1 can start now.")
+        self.assertEqual(self.texts(words.planned_lines(section_entry(planned=planned)))[0], "2 changes planned for it are not built yet; 1 can start now.")
+        self.assertEqual(self.texts(words.planned_lines(section_entry())), ["No planned change is waiting for it."])
+        facts = {"code": 1, "dirs": 1, "java": True, "files": 3, "doc_title": None}
+        self.assertEqual(self.texts(words.now_lines(sec, facts))[1:], ["It is built from 1 code file in 1 package.", "It has no design notes of its own."])
+        facts = {"code": 412, "dirs": 9, "java": False, "files": 500, "doc_title": "Ships, stations and addons"}
+        self.assertEqual(self.texts(words.now_lines(sec, facts))[1:], ["It is built from 412 code files in 9 folders.",
+                                                                       'Its design notes are "Ships, stations and addons".'])
+        self.assertEqual(self.texts(words.now_lines(sec, dict(facts, code=0, files=2, dirs=1)))[1], "It holds 2 files in 1 folder.")
+
+    def test_a_red_run_after_the_green_one_is_said_and_never_called_untested(self):
+        words, sec = self.words, self.smap.by_id["ships"]
+        said = self.texts(words.unverified_lines(sec, section_entry(landed_7d=9, waiting_ci=3), RED, True))
+        red_day = words.day_words(words.parse_time(RED["last_red"]["time"]))
+        self.assertEqual(said, ["9 changes landed in the 7 days before today; 3 landed after the last full test run that passed.",
+                                "The run on %s failed." % red_day])
+        for text in said:
+            self.assertNotIn("been through", text, "a merge a failed run covered did go through a full test run")
+        self.assertEqual(len(words.unverified_lines(sec, section_entry(landed_7d=9, waiting_ci=3), GREEN, True)), 1, "no failed run, no line")
+        no_green = self.texts(words.verified_lines(sec, section_entry(ci_unknown=4), None, True))
+        self.assertEqual(no_green, ["No full test run is recorded as passed yet, so none of its changes are counted as tested by one."])
+
+    def test_a_section_the_full_run_does_not_check_says_so(self):
+        words = self.words
+        self.assertFalse(words.checked_by_full_run(self.smap, "tooling"))
+        for sid in ("ships", "world", "tests", "other", "ui"):
+            self.assertTrue(words.checked_by_full_run(self.smap, sid), sid)
+        sec = self.smap.by_id["tooling"]
+        self.assertEqual(self.texts(words.verified_lines(sec, section_entry(verified_recent=5), RED, False)),
+                         ["The full test run does not check Tooling; every change passed its own checks before it landed."])
+        self.assertEqual(self.texts(words.unverified_lines(sec, section_entry(landed_7d=2, waiting_ci=2), RED, False)),
+                         ["2 changes landed in the 7 days before today."], "no test-run clause and no failed run for a section it does not check")
+        found = words.build(self.day, "tooling", self.smap)
+        self.assertIn("Not in the full test run", found["marks"])
+
+    def test_the_numbers_are_the_datas(self):
+        found = self.words.build(self.day, "ships", self.smap)
+        entry = self.day["sections"]["by_id"]["ships"]
+        group = {item["key"]: [line["text"] for line in item["lines"]] for item in found["groups"]}
+        self.assertEqual([item["key"] for item in found["groups"]], ["now", "verified", "unverified", "active", "planned"])
+        self.assertTrue(group["verified"][0].startswith("%d of its changes" % entry["verified_recent"]))
+        self.assertTrue(group["unverified"][0].startswith("%d changes landed" % entry["landed_7d"]))
+        self.assertIn("; %d landed after" % entry["waiting_ci"], group["unverified"][0])
+        self.assertIn(", %d that change the screen" % entry["not_looked"], group["unverified"][2])
+        self.assertTrue(group["planned"][0].startswith("%d changes planned" % len(entry["planned"])))
+        self.assertEqual(group["planned"][-1], "And %d more." % (len(entry["planned"]) - self.words.PLANNED_SHOWN))
+        self.assertEqual(len(group["active"]), len(entry["live"]))
+        self.assertEqual((found["header"]["landed_7d"], found["header"]["landed_30d"], found["header"]["live"]),
+                         (entry["landed_7d"], entry["landed_30d"], len(entry["live"])))
+        self.assertIn("%d changes placed by a guess" % entry["other_count"], found["marks"])
+
+    def test_a_live_lane_has_its_start_for_the_browser_to_age(self):
+        found = self.words.build(self.day, "ships", self.smap)
+        active = next(item for item in found["groups"] if item["key"] == "active")["lines"]
+        started = {card["id"]: card["started"] for card in self.day["agents"]}
+        self.assertEqual(active[0]["text"], 'A lane is working on "Helm keeps its target" right now (started {age:a1} ago).')
+        self.assertEqual(active[0]["ages"], {"a1": started["build:live"]})
+        self.assertEqual(active[1]["ages"], {"a2": started["build:near1"]})
+        self.assertLessEqual(len(active[1]["quoted"][0]), 70, "a 305-character title is cut")
+        self.assertEqual(self.words.fill_ages("started {age:a1} ago", {"a1": "2026-12-04T02:00:00Z"}, self.words.parse_time("2026-12-04T02:20:00Z")),
+                         "started 20 min ago")
+        self.assertEqual(self.texts(self.words.active_lines(section_entry(), {})), ["No lane is working on it right now."])
+
+    def test_every_sentence_of_every_section_is_plain_on_a_busy_day_and_an_empty_one(self):
+        slugs = self.words.known_slugs(self.day["sections"]) | {"ships-long-title", "feature-ships-0"}
+        empty = dict(self.day, sections=dict(self.day["sections"], by_id={sid: section_entry() for sid in self.day["sections"]["by_id"]}))
+        facts = {"code": 12, "dirs": 2, "java": True, "files": 20, "doc_title": "Ships, stations and addons"}
+        for snap in (self.day, empty):
+            for sid in self.smap.order:
+                found = self.words.build(snap, sid, self.smap)
+                lines = self.words.all_lines(found) + self.words.now_lines(self.smap.by_id[sid], facts)
+                for item in lines:
+                    self.assertEqual(self.words.plain_problems(item["text"], item["quoted"], slugs), [], (sid, item["text"]))
+                for mark in found["marks"]:
+                    self.assertEqual(self.words.plain_problems(mark, (), slugs), [], (sid, mark))
+                self.assertNotIn("ships-long-title", json.dumps(found["groups"]), "slugs stay in the details")
+                self.assertNotIn("b8631bc", json.dumps(found["groups"]).replace("ci:b8631bc5", ""), "hashes stay in the details")
+
+    def test_the_lint_refuses_what_is_not_plain(self):
+        lint, slugs = self.words.plain_problems, {"mission-section-page", "stowage"}
+        self.assertEqual(lint("The run on origin and HEAD passed; stowage is a word."), [])
+        self.assertEqual(lint("started {age:a1} ago"), [])
+        self.assertEqual(lint('Its design notes are "a/b".', ["a/b"]), [], "a quoted title is taken out first")
+        for text, problem in (("on b8631bc598", "a hex run"), ("the mission-section-page work", "the slug mission-section-page"),
+                              ("tools/ship.sh", "a path"), ("ahead of origin/main", "a path"), ("HEAD~3", "a path"),
+                              ("reads words.py", "a file extension"), ("a note.md", "a file extension"), ("a `code` span", "a backtick or a brace"),
+                              ("a {brace}", "a backtick or a brace")):
+            self.assertIn(problem, lint(text, (), slugs), text)
+
+    def test_a_panel_is_cut_to_30_kb_details_first(self):
+        big = copy.deepcopy(self.day)
+        entry = big["sections"]["by_id"]["ships"]
+        entry["landed"] = [dict(row, title="t" * 2000) for row in entry["landed"]] * 4
+        entry["planned"] = [dict(item, title="p" * 1500) for item in entry["planned"]] * 5
+        body = self.words.fit(self.words.build(big, "ships", self.smap))
+        self.assertLessEqual(len(body), self.words.BODY_LIMIT)
+        data = json.loads(body)
+        self.assertTrue(data["details"]["cut"])
+        self.assertEqual([item["key"] for item in data["groups"]], ["now", "verified", "unverified", "active", "planned"])
+
+
+@unittest.skipUnless(subprocess.run(["git", "-C", ROOT_DIR, "rev-parse", "--verify", "-q", "origin/main"], capture_output=True).returncode == 0,
+                     "origin/main is not there")
+class SectionWordsRealData(unittest.TestCase):
+    """Every sentence of every section built from origin/main (read only: git log and ls-tree) passes the lint."""
+
+    def test_every_sentence_built_from_origin_main_is_plain(self):
+        import sections
+        import words
+        smap = sections.load_map()
+        data = collect.collect_sections(collect.ROOT, {"green": GREEN, "plans": []}, [], time.time())
+        self.assertTrue(data["ok"], data["error"])
+        facts = words.section_facts(collect.ROOT, data["tip"], smap)
+        self.assertEqual(set(facts), set(smap.order))
+        self.assertGreater(facts["ships"]["code"], 0)
+        slugs = words.known_slugs(data)
+        snap = {"sections": data, "pipeline": {"green": RED}, "agents": []}
+        for sid in smap.order:
+            found = words.panel(smap.by_id[sid], data["by_id"][sid], RED, words.checked_by_full_run(smap, sid), facts[sid], {}, slugs)
+            for item in words.all_lines(found):
+                self.assertEqual(words.plain_problems(item["text"], item["quoted"], slugs), [], (sid, item["text"]))
+            self.assertIsNotNone(words.build(snap, sid, smap))
+
+
+class SectionRoute(unittest.TestCase):
+    """/api/section?id=ID: a section's panel, read on open, kept for each sections_rev."""
+
+    def setUp(self):
+        self.live = Live(self, token="s3cret-key-0123456", lan=True, collect_fn=busy_day_sections, repo="/nonexistent")
+
+    def test_it_answers_a_section_with_the_key_in_group_order(self):
+        status, headers, body = self.live.ask("GET", "/api/section?id=ships&t=s3cret-key-0123456")
+        self.assertEqual(status, 200)
+        self.assertIn("application/json", headers["content-type"])
+        data = json.loads(body)
+        self.assertEqual(set(data), {"id", "rev", "header", "marks", "groups", "details"})
+        self.assertEqual(data["header"]["name"], "Ships, stations & Sable")
+        self.assertEqual(data["rev"], "0123456789abcdef")
+        self.assertLess(len(body), 30 * 1024)
+        self.assertEqual(self.live.ask("HEAD", "/api/section?id=ships&t=s3cret-key-0123456")[0], 200)
+
+    def test_it_needs_the_key_under_lan(self):
+        for path in ("/api/section?id=ships", "/api/section?id=ships&t=wrong"):
+            status, _, body = self.live.ask("GET", path)
+            self.assertEqual(status, 403, path)
+            self.assertNotIn(b"Ships", body)
+
+    def test_an_unknown_id_is_404_json(self):
+        for query in ("id=nope", "id=", "", "id=../ships", "id=Ships"):
+            status, headers, body = self.live.ask("GET", "/api/section?" + query + "&t=s3cret-key-0123456")
+            self.assertEqual(status, 404, query)
+            self.assertEqual(json.loads(body), {"error": "no section with that id"})
+
+    def test_the_route_is_known(self):
+        self.assertEqual(server.route("/api/section"), "section")
+        self.assertIsNone(server.route("/api/section/ships"))
+
+    def test_a_panel_is_built_once_for_each_rev(self):
+        import words
+        built = []
+        real = words.build
+
+        def counting(*args, **kwargs):
+            built.append(args[1])
+            return real(*args, **kwargs)
+        words.build = counting
+        self.addCleanup(setattr, words, "build", real)
+        memo, day = {}, busy_day_sections()
+        first = server.section_answer(day, "ships", memo)
+        self.assertEqual(server.section_answer(day, "ships", memo), first)
+        self.assertEqual(built, ["ships"])
+        day["sections"] = dict(day["sections"], rev="fedcba9876543210")
+        status, body = server.section_answer(day, "ships", memo)
+        self.assertEqual((status, built), (200, ["ships", "ships"]), "a new rev builds the panel again")
+        self.assertEqual(json.loads(body)["rev"], "fedcba9876543210")
+        day["pipeline"]["green"] = dict(day["pipeline"]["green"], last_red=None)
+        server.section_answer(day, "ships", memo)
+        self.assertEqual(len(built), 3, "a failed run that is gone builds it again too")
+        self.assertEqual(server.section_answer(busy_day(), "ships", {})[0], 503, "a snapshot with no sections")
 
 
 class Slim(unittest.TestCase):
@@ -2225,6 +2457,132 @@ class PageRuns(unittest.TestCase):
     def test_the_token_goes_on_the_snapshot_request(self):
         out = self.run_page("?x=1&t=a%2Bb")
         self.assertEqual(out["asked"], ["/api/snapshot?slim=1&t=a%2Bb"])
+
+
+SECTION_HARNESS = r"""
+const vm = require('vm'), fs = require('fs');
+const ids = JSON.parse(process.argv[2]), snapshot = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), code = fs.readFileSync(process.argv[4], 'utf8');
+const panels = JSON.parse(fs.readFileSync(process.argv[5], 'utf8')), hash = process.argv[6];
+function Node(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.className = ''; this.style = {}; this._text = ''; }
+Node.prototype.appendChild = function (c) { this.children.push(c); return c; };
+Node.prototype.replaceChildren = function () { this.children = Array.prototype.slice.call(arguments); };
+Node.prototype.scrollIntoView = function () {};
+Object.defineProperty(Node.prototype, 'textContent', {
+  get() { return this._text + this.children.map(c => c.textContent).join(''); },
+  set(v) { this._text = String(v); this.children = []; } });
+const nodes = {};
+ids.forEach(id => { nodes[id] = new Node('div'); });
+let asked = [], intervals = [], shift = 0;
+const RealDate = Date;
+class ShiftedDate extends RealDate {
+  constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); }
+  static now() { return RealDate.now() + shift; }
+}
+const location = { search: '', hash: hash, pathname: '/' };
+const context = {
+  console, URLSearchParams, Date: ShiftedDate, Math, String, Array, Error, isNaN, encodeURIComponent, Promise,
+  document: { hidden: false, getElementById: id => nodes[id] || null, createElement: t => new Node(t), createTextNode: s => { const n = new Node('#text'); n._text = s; return n; },
+              addEventListener() {} },
+  location, history: { replaceState() {} },
+  setInterval(fn) { intervals.push(fn); return 1; },
+  setTimeout(fn) { return 1; },
+  fetch: url => {
+    asked.push(url);
+    if (url.indexOf('/api/section') === 0) {
+      const key = decodeURIComponent((url.match(/[?&]id=([^&]*)/) || [])[1] || '');
+      return Promise.resolve({ ok: key in panels, status: key in panels ? 200 : 404, json: () => Promise.resolve(panels[key]) });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(snapshot))) });
+  },
+};
+vm.runInNewContext(code, context);
+const pause = () => new Promise(done => RealDate && global.setTimeout(done, 40));
+const walk = n => [n].concat(...n.children.map(walk));
+const read = () => ({
+  views: { now: nodes['view-now'].style.display, sections: nodes['view-sections'].style.display, overnight: nodes['view-overnight'].style.display },
+  nav: nodes['nav-sections'].className,
+  chips: nodes['sec-chips'].children.map(c => c.className + '|' + (c.href || '') + '|' + c.textContent),
+  panel: nodes['sec-panel'].style.display === 'block' ? nodes['sec-panel'].children.filter(c => c.tagName !== 'DETAILS').map(c => c.textContent) : null,
+  details: nodes['sec-panel'].children.filter(c => c.tagName === 'DETAILS').map(c => c.textContent).join(''),
+  now_link: nodes['now-sections'].textContent,
+  section_asks: asked.filter(u => u.indexOf('/api/section') === 0).length });
+const refresh = async () => { intervals.forEach(fn => fn()); await pause(); };
+(async () => {
+  await pause();
+  const out = { first: read() };
+  shift += 10 * 60 * 1000;          // ten minutes on: the next render ages the live lines
+  await refresh();
+  out.later = read();
+  snapshot.glance.sections_rev = 'another-rev';
+  await refresh();
+  out.new_rev = read();
+  location.hash = '#sections/nope';
+  await refresh();
+  out.unknown = read();
+  location.hash = '#now';
+  await refresh();
+  out.now = read();
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class SectionPage(unittest.TestCase):
+    """The Sections tab in node (mission-section-page): the chips, the hash routes and the panel fetched once for each sections_rev."""
+
+    def run_page(self, hash_):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        day = busy_day_sections()
+        panels = {sid: json.loads(server.section_answer(day, sid, {})[1]) for sid in ("ships", "tooling")}
+        for name, value in (("harness.js", SECTION_HARNESS), ("page.js", page_script()), ("snapshot.json", json.dumps(server.page_view(day))),
+                            ("panels.json", json.dumps(panels))):
+            with open(os.path.join(tmp, name), "w", encoding="utf-8") as handle:
+                handle.write(value)
+        ids = json.dumps(re.findall(r'id="([^"]+)"', page_text()))
+        run = subprocess.run(["node", os.path.join(tmp, "harness.js"), ids, os.path.join(tmp, "snapshot.json"), os.path.join(tmp, "page.js"),
+                              os.path.join(tmp, "panels.json"), hash_], capture_output=True, text=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)
+
+    def test_the_chips_are_game_first_then_a_divider_then_dev(self):
+        import sections
+        smap = sections.load_map()
+        out = self.run_page("#sections")
+        first = out["first"]
+        self.assertEqual((first["views"]["sections"], first["views"]["now"], first["nav"]), ("block", "none", "on"))
+        chips = first["chips"]
+        game = [sid for sid in smap.order if smap.group_of(sid) == "game"]
+        dev = [sid for sid in smap.order if smap.group_of(sid) == "dev"]
+        self.assertEqual([chip.split("|")[1] for chip in chips], ["#sections/" + sid for sid in game] + [""] + ["#sections/" + sid for sid in dev])
+        self.assertEqual(chips[len(game)], "divider||Building the mod")
+        ships = chips[smap.order.index("ships")]
+        self.assertEqual(ships, "secchip|#sections/ships|Ships40 this week ●, -", "label, this week, a live dot, '-' until problems are counted")
+        self.assertNotIn("●", chips[smap.order.index("world")])
+        self.assertIsNone(first["panel"], "no section open")
+        self.assertEqual(first["section_asks"], 0)
+        self.assertEqual(first["now_link"], "Sections: 17 parts of the mod, 3 being worked on now")
+
+    def test_a_section_opens_its_panel_fetched_once_for_each_rev(self):
+        out = self.run_page("#sections/ships")
+        first = out["first"]
+        self.assertIn("secchip on|#sections/ships|", "\n".join(first["chips"]))
+        panel = first["panel"]
+        self.assertEqual(panel[:3], ["Ships, stations & Sable", "40 changes in the last 7 days, 180 in 30 days.",
+                                     "9 changes placed by a guess3 changes that only moved files left out"])
+        titles = [line for line in panel if line in ("Now", "Verified", "Unverified", "Active", "Planned")]
+        self.assertEqual(titles, ["Now", "Verified", "Unverified", "Active", "Planned"])
+        self.assertIn("Helm keeps its target", "\n".join(panel))
+        self.assertNotIn("{age:", "\n".join(panel))
+        self.assertIn("ships-long-title", first["details"], "the slug is behind Details")
+        self.assertEqual(first["section_asks"], 1)
+        self.assertEqual(out["later"]["section_asks"], 1, "the same rev is not fetched again")
+        active = lambda view: [line for line in view["panel"] if line.startswith('A lane is working on "Helm')][0]
+        self.assertNotEqual(active(first), active(out["later"]), "a live line's age moves between renders")
+        self.assertEqual(out["new_rev"]["section_asks"], 2, "a new rev fetches the panel again")
+        self.assertIn("no section is called that", "\n".join(out["unknown"]["panel"]))
+        self.assertEqual((out["now"]["views"]["now"], out["now"]["views"]["sections"], out["now"]["nav"]), ("block", "none", ""))
 
 
 if __name__ == "__main__":

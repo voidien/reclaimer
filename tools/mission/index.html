@@ -70,7 +70,7 @@ details.lane > summary .sub, details.fold > summary .sub { display: block; color
 details.lane.running { border-left: 4px solid var(--ok); }
 li.jump { cursor: pointer; }
 li.jump::after { content: " \203A"; color: var(--dim); }
-.box, details.lane, details.fold, li.pr { scroll-margin-top: 84px; }
+.box, details.lane, details.fold, li.pr, #sec-panel { scroll-margin-top: 84px; }
 .flash { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 details.lane.badlane { border-left: 4px solid var(--red); }
 .body { padding: 0 12px 10px; }
@@ -110,6 +110,19 @@ details.plan > summary { cursor: pointer; padding: 6px 0; min-height: 44px; }
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
 .panel h3 { font-size: 13px; margin: 0 0 6px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+/* the Sections tab: chips 2 per row on a phone, then one section's panel in sentences */
+.secchips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 10px; }
+@media (min-width: 700px) { .secchips { grid-template-columns: repeat(4, 1fr); } }
+.secchips .divider { grid-column: 1 / -1; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 6px 0 0; }
+a.secchip { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; min-height: 44px;
+            color: var(--ink); text-decoration: none; min-width: 0; }
+a.secchip.on { border-color: var(--accent); outline: 2px solid var(--accent); }
+a.secchip b { display: block; font-size: 15px; }
+a.secchip .sub { display: block; font-size: 13px; color: var(--dim); }
+.livedot { color: var(--ok); }
+#sec-panel h2 { font-size: 18px; margin: 4px 0; }
+#sec-panel h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 12px 0 2px; }
+#sec-panel p.say { margin: 4px 0; }
 footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: center; }
 </style>
 </head>
@@ -117,7 +130,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
 <header>
   <h1>Mission Control</h1>
   <span id="refreshed">not refreshed yet</span>
-  <nav><a id="nav-now" href="#now">Now</a><a id="nav-overnight" href="#overnight">Overnight report</a></nav>
+  <nav><a id="nav-now" href="#now">Now</a><a id="nav-overnight" href="#overnight">Overnight report</a><a id="nav-sections" href="#sections">Sections</a></nav>
 </header>
 <main>
   <div id="status" role="alert"></div>
@@ -156,6 +169,8 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
       <div class="counts" id="last12"></div>
     </section>
   </div>
+
+  <p class="jump" id="now-sections"></p>
 
   <h2 class="sect">Work by lane <details class="what"><summary>What is this?</summary>Each lane is a workflow run (or one helper
     agent alone), newest first. Inside, one line per PR: its title, its stages (build, check, land) and its merge on main. Tap
@@ -206,6 +221,14 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
   <h2 class="sect">What happened <span id="ov-events-count">0</span></h2>
   <div class="panel"><ul class="list" id="ov-events"></ul></div>
   </div>
+
+  <div id="view-sections" style="display: none">
+  <h2 class="sect">Sections <details class="what"><summary>What is this?</summary>The parts of the mod, each with what landed in the
+    last 7 days, a green dot when a lane is working on it now, and its open problems ("-" until they are counted). Tap one to read
+    where it stands, in sentences built from the records; the titles, hashes and paths are behind "Details".</details></h2>
+  <div class="secchips" id="sec-chips"></div>
+  <div class="panel" id="sec-panel" style="display: none"></div>
+  </div>
 </main>
 <footer>Read only. It reads files on disk and asks no model anything.</footer>
 <script>
@@ -232,6 +255,7 @@ var lastGenerated = null, sourcesFailed = 0;  // when the shown snapshot was col
 var STALE_FETCH_HOURS = 6;  // the age of the last fetch of main shown amber; glance.limits.stale_fetch_hours sets it
 var LATE_REFRESH_S = 20;  // the "updated" line turns red past this; the snapshot's glance.limits.late_refresh_s (thresholds.json) sets it
 var TOOLS_STALE_MS = 10000;  // a running agent's open list is fetched again at a refresh when it is this old
+var sectionPanel = {id: null, rev: null, data: null, error: null, loading: false};  // the open section's panel (/api/section), fetched once for each sections_rev
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
 function $(id) { return document.getElementById(id); }
@@ -893,9 +917,103 @@ function renderOvernight(report) {
   fill("ov-events", events.slice(0, 200).map(eventItem), "nothing happened");
 }
 
+// ---- the Sections tab: chips from the slim snapshot, the open one's panel from /api/section (once for each sections_rev) ----
+function sectionId() {
+  var found = /^#sections\/([\w-]+)$/.exec(String(location.hash || ""));
+  return found ? found[1] : null;
+}
+function sectionChip(section, open) {
+  var link = el("a", "secchip" + (section.id === open ? " on" : ""));
+  link.href = "#sections/" + section.id;
+  var live = (section.live || []).length;
+  add(link, el("b", "", section.label));
+  var sub = add(el("span", "sub"), text((section.landed_7d || 0) + " this week"),
+                live ? el("span", "livedot", " \u25CF") : null,
+                text(", " + (typeof section.open_issues === "number" ? section.open_issues + " open" : "-")));
+  link.appendChild(sub);
+  return link;
+}
+function renderSectionChips(glance) {
+  var list = glance.sections || [], open = sectionId();
+  var game = list.filter(function (section) { return section.group !== "dev"; }), dev = list.filter(function (section) { return section.group === "dev"; });
+  var nodes = game.map(function (section) { return sectionChip(section, open); });
+  if (dev.length) nodes.push(el("div", "divider", "Building the mod"));
+  dev.forEach(function (section) { nodes.push(sectionChip(section, open)); });
+  fill("sec-chips", nodes, "The sections could not be read; the Sources at the foot of Now say why.");
+  var live = list.filter(function (section) { return (section.live || []).length; }).length;
+  $("now-sections").textContent = list.length ? "Sections: " + plural(list.length, "part", "parts") + " of the mod, " + live + " being worked on now" : "";
+  $("now-sections").style.display = list.length ? "block" : "none";
+}
+$("now-sections").onclick = function () { location.hash = "#sections"; };
+function fillAges(value, ages) {
+  // '{age:KEY}' is filled here, at every render, so an age is right without a new fetch
+  return String(value).replace(/\{age:([\w-]+)\}/g, function (all, key) {
+    var time = when((ages || {})[key]);
+    return time === null ? "?" : span(Math.max(0, Math.round((Date.now() - time) / 1000)));
+  });
+}
+function sectionDetails(details) {
+  var box = el("details", "tech");
+  add(box, el("summary", "", "Details"));
+  (details.landed || []).forEach(function (row) {
+    box.appendChild(add(el("div", "note"), text(row.title + " "), el("span", "mono", (row.slug || "") + " " + sha(row.sha) + ", " + (row.ci || "") + (row.look ? ", look " + row.look : ""))));
+  });
+  (details.planned || []).forEach(function (row) { box.appendChild(add(el("div", "note"), text("Planned: " + row.title + " "), el("span", "mono", row.slug || ""))); });
+  (details.live || []).forEach(function (row) { box.appendChild(add(el("div", "note"), el("span", "mono", "live: " + row.tree + " on " + row.branch))); });
+  if (details.green) box.appendChild(el("div", "mono", "last green full run " + sha(details.green.sha) + " (" + details.green.source + ")"));
+  if (details.red) box.appendChild(el("div", "mono", "newer failed run " + sha(details.red.sha)));
+  box.appendChild(el("div", "mono", "paths: " + (details.paths || []).join(" ")));
+  box.appendChild(el("div", "mono", "design notes: " + ((details.design_docs || []).join(" ") || "none")));
+  remember(box, "section-details", false);
+  return box;
+}
+function drawSection() {
+  var box = $("sec-panel"), state = sectionPanel, data = state.data;
+  if (!state.id) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  if (!data) {
+    box.replaceChildren(el("p", state.error ? "red" : "empty", state.error ? "Could not load it (" + state.error + ")." : "Loading..."));
+    return;
+  }
+  var nodes = [el("h2", "", data.header.name), el("div", "meta", plural(data.header.landed_7d, "change", "changes") + " in the last 7 days, " +
+                                                 data.header.landed_30d + " in 30 days.")];
+  if ((data.marks || []).length) nodes.push(add.apply(null, [el("div", "ticks")].concat(data.marks.map(function (mark) { return chip(mark); }))));
+  (data.groups || []).forEach(function (group) {
+    nodes.push(el("h3", "", group.title));
+    (group.lines || []).forEach(function (item) { nodes.push(el("p", "say", fillAges(item.text, item.ages))); });
+  });
+  if (data.details) nodes.push(sectionDetails(data.details));
+  box.replaceChildren.apply(box, nodes);
+}
+function renderSections(glance) {
+  renderSectionChips(glance);
+  if (currentView() !== "sections") return;
+  var id = sectionId(), rev = glance.sections_rev || null;
+  if (id !== sectionPanel.id) sectionPanel = {id: id, rev: null, data: null, error: null, loading: false};
+  if (id && !sectionPanel.loading && (sectionPanel.rev !== rev || (!sectionPanel.data && !sectionPanel.error))) {
+    sectionPanel.loading = true;
+    var asked = sectionPanel;
+    fetch("/api/section?id=" + encodeURIComponent(id) + (token ? "&t=" + encodeURIComponent(token) : ""), {cache: "no-store"}).then(function (response) {
+      if (!response.ok) throw new Error(response.status === 404 ? "no section is called that" : "HTTP " + response.status);
+      return response.json();
+    }).then(function (data) { asked.data = data; asked.error = null; }).catch(function (error) {
+      asked.error = String(error && error.message || error);
+    }).then(function () {
+      var first = asked.rev === null;
+      asked.rev = rev;
+      asked.loading = false;
+      if (asked !== sectionPanel) return;
+      drawSection();
+      if (first && $("sec-panel").scrollIntoView) $("sec-panel").scrollIntoView({block: "start"});  // a tapped chip shows its panel, not the chips again
+    });
+  }
+  drawSection();
+}
+
 function render(snap) {
   var glance = snap.glance || {};
   renderSummary(glance);
+  renderSections(glance);
   renderLanes(glance, snap.agents || []);
   renderPipeline(snap.pipeline || {}, snap.queue || {}, snap.sessions);
   renderTimeline(snap.timeline || []);
@@ -904,18 +1022,23 @@ function render(snap) {
 }
 
 function currentView() {
-  return String(location.hash || "") === "#overnight" ? "overnight" : "now";
+  var hash = String(location.hash || "");
+  return hash === "#overnight" ? "overnight" : hash === "#sections" || hash.indexOf("#sections/") === 0 ? "sections" : "now";
 }
 
 function applyView() {
   var view = currentView();
   $("view-now").style.display = view === "now" ? "block" : "none";
   $("view-overnight").style.display = view === "overnight" ? "block" : "none";
+  $("view-sections").style.display = view === "sections" ? "block" : "none";
   $("nav-now").className = view === "now" ? "on" : "";
   $("nav-overnight").className = view === "overnight" ? "on" : "";
+  $("nav-sections").className = view === "sections" ? "on" : "";
   if (view !== shownView) {
     shownView = view;
     refresh();
+  } else if (view === "sections" && sectionId() !== sectionPanel.id && lastGlance) {
+    renderSections(lastGlance);  // another section was tapped: its panel is fetched now, not at the next refresh
   }
 }
 
@@ -974,6 +1097,7 @@ function refresh() {
 setInterval(refresh, REFRESH_MS);
 setInterval(tick, 1000);
 document.addEventListener("visibilitychange", refresh);
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("hashchange", applyView);
 applyView();
 </script>
 </body>
