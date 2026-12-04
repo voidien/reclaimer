@@ -4,7 +4,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.ship.ThrusterFuel;
-import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.earth.ClimateShieldGameTests;

@@ -1,13 +1,13 @@
 package com.voidreclaimer.gametest.earth;
 
-import static com.voidreclaimer.gametest.AeronauticsGameTests.LINEAR;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.clearArea;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.cross;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.nameShip;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.removeShip;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.shipPosition;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.shipSelector;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.LINEAR;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.cross;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.nameShip;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.removeShip;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.shipPosition;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.shipSelector;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
@@ -20,7 +20,7 @@ import com.voidreclaimer.earth.EarthWind;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
-import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;

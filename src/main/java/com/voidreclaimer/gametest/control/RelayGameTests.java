@@ -1,10 +1,10 @@
 package com.voidreclaimer.gametest.control;
 
-import static com.voidreclaimer.gametest.AeronauticsGameTests.clearArea;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.nameShip;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.removeShip;
-import static com.voidreclaimer.gametest.AeronauticsGameTests.shipSelector;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.nameShip;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.removeShip;
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.shipSelector;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;

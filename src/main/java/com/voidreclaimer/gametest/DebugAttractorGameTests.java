@@ -3,6 +3,8 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.DebugAttractor;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ships.StationGameTests;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;

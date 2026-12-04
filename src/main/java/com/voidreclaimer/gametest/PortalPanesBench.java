@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.HeavyShips;
 import com.voidreclaimer.earth.PortalPanes;
+import com.voidreclaimer.gametest.ships.JumpGoGameTests;
 import com.voidreclaimer.registry.ModAttachments;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import java.util.ArrayList;

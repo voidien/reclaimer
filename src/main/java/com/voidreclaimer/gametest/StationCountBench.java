@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.HeavyShips;
+import com.voidreclaimer.gametest.ships.JumpGoGameTests;
 import com.voidreclaimer.station.StationGoggles;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;

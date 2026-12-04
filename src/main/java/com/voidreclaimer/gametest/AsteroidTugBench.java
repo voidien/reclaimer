@@ -6,6 +6,7 @@ import com.voidreclaimer.asteroid.AsteroidTugBlock;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.debug.ShipCost;
 import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.gametest.ships.ShipSpeedLimitGameTests;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipHistory;

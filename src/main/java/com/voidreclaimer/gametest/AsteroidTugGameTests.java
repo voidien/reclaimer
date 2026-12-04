@@ -11,6 +11,7 @@ import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity.Status;
 import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.gametest.ships.ShipSpeedLimitGameTests;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.Ships;

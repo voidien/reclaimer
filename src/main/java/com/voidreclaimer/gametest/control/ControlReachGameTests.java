@@ -4,7 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.ControlReach;
 import com.voidreclaimer.control.GridCensus;
 import com.voidreclaimer.control.Grids;
-import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
