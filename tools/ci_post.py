@@ -40,13 +40,29 @@ def kind_for(scope):
     return KIND_FULL if scope == "all" else KIND_PARTIAL
 
 
+def duration(seconds):
+    """A run's length as a reader says it: "45 s" under a minute and a half, else whole minutes ("23 min")."""
+    try:
+        seconds = int(seconds)
+    except (TypeError, ValueError):
+        return ""
+    return "%d s" % seconds if seconds < 90 else "%d min" % round(seconds / 60)
+
+
 def make_text(result, seconds, seed, scope, failed=""):
-    text = "%s in %s s, scope %s" % (result, seconds, scope)
-    if seed not in (None, ""):
-        text += ", batch order seed %s" % seed
+    """A plain sentence for the page (the owner's presentation rule, 12-04): "Full test run passed in 23 min", "... failed in 23 min:
+    aeronautics", "Partial test run (no restart tests) passed in 15 min", with the batch-order seed last. tools/mission/collect.py reads
+    the tone of a full-ci or ci-partial event from its word "passed" or "failed"."""
+    run = "Full test run" if scope == "all" else "Partial test run (no restart tests)"
+    text = "%s %s" % (run, "passed" if result == "green" else "failed")
+    took = duration(seconds)
+    if took:
+        text += " in " + took
     failed = " ".join(str(failed or "").split())
     if failed:
-        text += ", failed: " + failed
+        text += ": " + failed
+    if seed not in (None, ""):
+        text += " (test order seed %s)" % seed
     return text[:MAX_TEXT]
 
 
