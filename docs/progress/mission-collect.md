@@ -1,0 +1,11 @@
+## Tools: Mission Control, part 1, the collector (2026-12-03, mission-collect)
+- What: `tools/mission/collect.py [--hours N] [--json]` builds one read-only snapshot at no model cost (standard library only, about 1 s): agent cards, main sessions, pipeline, heavy queue. It reads the workflow journals, agent transcripts (a big one at its tail), the scripts' names, git, `ci_due.py`, the CI run log, `plan_progress.py`, `heavy.sh --queue`; it writes nothing.
+- Tests: `tools/test_mission_collect.py` (29 on fixture journals and transcripts in a temp folder: label tier tag, idle time, context size, output tokens, a finished result, a failed agent, window, resumed-run copies, tail reading, queue text, git lists), added to the full CI's "Tool tests" step and to `tools/verify.sh`. A row in `docs/debug-commands.md`.
+- Seen to fail: (by hand, in /home/void/Projects/reclaimer-w4) 17 faults, each caught by name: the context sum without the cache creation, a split message's output counted twice, the effort word not parsed, the window ignored, a failed journal line or an error result not failing, the structured answer ignored, the oldest copy of a resumed run winning, a run's journal read from one session folder only, a big transcript not marked partial, idle time zeroed, the tool argument not cut at 80, the branch's trailing dot kept, the queue holder's pattern broken, the oldest CI run taken, the first model instead of the last, a worktree head cut short.
+- Not seen in a client: no player text and no game code; the dashboard page comes in the next PRs.
+
+
+## Decisions pending (for the owner)
+- Decided alone, yours to undo: n1203t-da-mission-collect-resumed-copies: a resumed workflow run leaves the same agent's transcript in several session folders; the newest copy counts and the journals of all copies are merged, so one agent is one card. Tool layout.
+- Decided alone, yours to undo: n1203t-da-mission-collect-handback: an agent whose last act is `StructuredOutput` or `SubagentHandback` counts as finished even with no journal result (a resumed run keeps its journal elsewhere). Tool layout.
+- Decided alone, yours to undo: n1203t-da-mission-collect-tail: a transcript over 1.5 MB is read at its last 256 KB only, so its output tokens are a lower bound (`output_partial`); keeps the collector near 1 s. Tool layout.
