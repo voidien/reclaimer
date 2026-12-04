@@ -2633,6 +2633,39 @@ class SectionsCollect(TempRepo):
         none = self.collect()["by_id"]["body"]
         self.assertEqual((none["ci_unknown"], none["verified_recent"]), (4, 0), "with no green run nothing is called verified")
 
+    GT = "src/main/java/com/voidreclaimer/gametest/"
+
+    def gametest_class(self, name, *methods, holder=True):
+        """A GameTest class's text: a method is (name, annotation line), the annotation as written above it."""
+        body = ["@GameTestHolder(VoidReclaimer.MOD_ID)" if holder else "", "public class %s {" % name,
+                "    private static void setUpTheSweep() {}", ""]
+        for method, annotation in methods:
+            body += ["    " + annotation, "    public static void %s(GameTestHelper helper) {" % method, "        helper.succeed();", "    }"]
+        return "\n".join(body + ["}", ""])
+
+    def test_the_game_tests_of_each_section_at_the_green_run_are_counted_by_annotation(self):
+        speed = self.gametest_class("ShipSpeedLimitGameTests", ("aShipIsCapped", "@GameTest(template = \"empty\")"),
+                                    ("aShipSlowsDown", "@GameTest"), ("aShipKeepsDrift", '@GameTest(template = "empty",\n            timeoutTicks = 400)'),
+                                    ("shipSweepBench", '@GameTest(template = "empty", batch = "bench")'))
+        speed += "// @GameTestHolder is not a test\n"
+        restart = self.gametest_class("ShipRestartGameTests", ("aDeckSurvivesBeforeRestart", "@GameTest"), ("aDeckSurvivesAfterRestart", "@GameTest"))
+        cc = self.gametest_class("CCRealGameTests", ("aPeripheralAnswers", "@GameTest"), ("aPeripheralLists", "@GameTest"))
+        self.land("ship-tests", "Added the ship tests", {self.GT + "ships/ShipSpeedLimitGameTests.java": speed,
+                                                          self.GT + "ships/ShipRestartGameTests.java": restart,
+                                                          self.GT + "cc/CCRealGameTests.java": cc,
+                                                          self.GT + "debug/ShowcaseExhibitGameTests.java": "@GameTestHolder\nclass ShowcaseExhibitGameTests {\n    @GameTestGenerator\n    public static Collection<TestFunction> exhibits() { return null; }\n}\n"})
+        green = self.land("ship-after", "Added the helm", {SHIP + "A.java": "a"})
+        self.land("ship-late", "Added a late test", {self.GT + "ships/LateGameTests.java": self.gametest_class("LateGameTests", ("aLateTest", "@GameTest"))})
+        by = self.collect(green={"sha": green})["by_id"]
+        ships, cc_entry = by["ships"]["gametests"], by["cc"]["gametests"]
+        self.assertEqual((ships["tests"], ships["restart_pairs"]), (3, 1), "a bench is left out, a restart pair is one, a holder line is no test, a test after the green run is not counted")
+        self.assertEqual({item["name"] for item in ships["classes"]}, {"Ship speed limit", "Ship restart"})
+        self.assertEqual((cc_entry["tests"], cc_entry["restart_pairs"]), (2, 0))
+        self.assertEqual([item["name"] for item in cc_entry["classes"]], ["CC real"])
+        self.assertEqual(sum(entry["gametests"]["generated"] for entry in by.values()), 1, "a generator is named, never counted")
+        self.assertEqual(sum(entry["gametests"]["tests"] for entry in by.values()), 5)
+        self.assertIsNone(self.collect()["by_id"]["ships"]["gametests"], "with no green run there is no count")
+
     def test_a_merge_with_player_text_and_no_look_is_not_looked(self):
         self.land("body-text", "Added a word", {"src/main/resources/assets/void_reclaimer/lang/en_us.json": "{}", BODY + "T.java": "t"})
         self.land("body-plain", "Added a limb", {BODY + "B.java": "b"})

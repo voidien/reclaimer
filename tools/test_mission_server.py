@@ -411,6 +411,29 @@ class SectionWords(unittest.TestCase):
                                                                        'Its design notes are "Ships, stations and addons".'])
         self.assertEqual(self.texts(words.now_lines(sec, dict(facts, code=0, files=2, dirs=1)))[1], "It holds 2 files in 1 folder.")
 
+    def test_the_game_tests_a_section_holds_are_said_in_plain_words(self):
+        words, sec = self.words, self.smap.by_id["ships"]
+        found = {"ok": True, "sha": GREEN["sha"], "tests": 80, "restart_pairs": 4, "generated": 1,
+                 "classes": [{"name": "Hull %d" % n, "tests": n, "restart_pairs": 0, "generated": False} for n in range(1, 8)]}
+        said = words.verified_lines(sec, section_entry(verified_recent=3, gametests=found), GREEN, True)
+        day = words.day_words(words.parse_time(GREEN["time"]))
+        self.assertEqual(self.texts(said)[1], "About 84 game tests for %s passed in the last full test run (%s), 4 of them across a restart." % (sec["label"], day))
+        self.assertEqual([item["text"] for item in said if item.get("row")], ["Hull 7: 7 tests", "Hull 6: 6 tests", "Hull 5: 5 tests", "Hull 4: 4 tests", "Hull 3: 3 tests"])
+        self.assertIn("And 2 more groups of tests.", self.texts(said))
+        self.assertIn("It also has generated showcase tests, which are not counted.", self.texts(said))
+        for item in said:
+            self.assertEqual(words.plain_problems(item["text"], item["quoted"]), [], item["text"])
+        one = words.gametest_lines(sec, section_entry(gametests=dict(found, tests=1, restart_pairs=0, classes=[], generated=0)), 0)
+        self.assertEqual(self.texts(one)[0][:25], "About 1 game test for Shi")
+        none = self.smap.by_id["tooling"]
+        self.assertEqual(self.texts(words.gametest_lines(none, section_entry(gametests=dict(found, tests=0, restart_pairs=0, classes=[], generated=0)), 0)),
+                         ["No game test is mapped to Tooling."])
+        self.assertEqual(self.texts(words.gametest_lines(sec, section_entry(gametests=dict(found, ok=False)), 0)),
+                         ["The game tests of %s could not be counted just now." % sec["label"]])
+        self.assertEqual(words.gametest_lines(sec, section_entry(), 0), [], "an older snapshot has no count and says nothing")
+        seen = self.texts(words.verified_lines(sec, section_entry(looked_seen=2), GREEN, True))
+        self.assertEqual(seen[-1], "2 of its changes that change the screen were looked at in a client.")
+
     def test_a_red_run_after_the_green_one_is_said_and_never_called_untested(self):
         words, sec = self.words, self.smap.by_id["ships"]
         said = self.texts(words.unverified_lines(sec, section_entry(landed_7d=9, waiting_ci=3), RED, True))
