@@ -588,11 +588,13 @@ class Glance(unittest.TestCase):
                      last_ci={"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "failed", "failing": ["X"]},
                      ci_due="Full CI: overdue: 12 of 10 game-code merges.")
         snap["sources"] = {"queue": {"ok": False, "label": "the heavy queue", "error": "boom"}}
+        snap["pipeline"]["plans"] = [{"name": "p", "landed": 0, "total": 1, "prs": [{"slug": "next-one", "title": "Next one", "depends_on": [],
+                                     "files": ["x/A.java"], "stages": {"landed": False}}]}]
         glance = glance_of(snap)
         hows = [(item["kind"], item["how"]) for item in glance["needs_you"]]
         self.assertEqual(hows, [("ci", "failed"), ("ci_due", "heads_up"), ("lock", "stalled"), ("silent", "stalled"), ("ended", "heads_up"),
                                 ("failed", "failed"), ("unreadable", "unread"), ("unshipped", "heads_up"), ("worktree", "heads_up"), ("overlap", "heads_up"),
-                                ("source", "unread")])
+                                ("plan_overlap", "heads_up"), ("source", "unread")])
         self.assertEqual(set(collect.glance.HOW), {kind for kind, _ in hows}, "every kind in HOW is one the snapshot can raise")
         self.assertTrue(set(collect.glance.HOW.values()) <= set(collect.glance.HOWS))
         texts = {item["kind"]: item["text"] for item in glance["needs_you"]}
@@ -1999,6 +2001,75 @@ class OverlapAlert(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("overlap_ignore", problems[0])
 
+    # ---- a plan PR that could start now, in a live tree's files (mission-plan-overlap) ----
+
+    def pr(self, slug, files, title=None, depends=(), landed=False):
+        return {"slug": slug, "order": 1, "title": title or slug, "depends_on": list(depends), "files": [] if landed else list(files),
+                "landed": landed, "stages": {"planned": True, "in_lane": landed, "landed": landed}}
+
+    def ahead(self, prs, trees, agents=(), limits=None):
+        snap = gsnap(list(agents), worktrees=trees)
+        snap["pipeline"]["plans"] = [{"name": "p", "file": "/a/ships-plan-1204/x-plan-final.json", "landed": 0, "total": len(prs),
+                                      "titles": self.TITLES, "prs": prs}]
+        found = collect.glance.glance(snap, collect.parse_time, limits=limits)["needs_you"]
+        return [item for item in found if item["kind"] == "plan_overlap"]
+
+    def live_tree(self, files=("a/A.java", "own.txt")):
+        return [self.tree("held-bodies", files)]
+
+    def test_a_plan_pr_that_could_start_and_shares_a_file_with_a_live_tree_gives_one_item_in_plain_words(self):
+        trees = self.live_tree()
+        found = self.ahead([self.pr("helm-keeps", ["a/A.java", "x/New.java"], "Helm keeps its target")], trees, self.busy(trees))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["text"], 'The next Ships plan change, "Helm keeps its target", would change files the Held bodies fixes lane is changing now.')
+        self.assertEqual((found[0]["how"], found[0]["target"], found[0]["detail"]), ("heads_up", {"box": "branches"}, "a/A.java"))
+        self.assertEqual(plain_problems(found[0]["text"], list(self.TITLES.values()), {"helm-keeps", "held-bodies"}), [])
+
+    def test_two_live_trees_on_the_file_are_named_together(self):
+        trees = [self.tree("helm-controls", ["a/A.java"]), self.tree("held-bodies", ["a/A.java"])]
+        found = self.ahead([self.pr("helm-keeps", ["a/A.java"], "Helm keeps its target")], trees, self.busy(trees))
+        self.assertEqual([item["text"] for item in found], ['The next Ships plan change, "Helm keeps its target", would change files '
+                                                            'the Helm controls and Held bodies fixes lanes are changing now.'])
+
+    def test_a_plan_pr_whose_dependency_has_not_landed_gives_none(self):
+        trees = self.live_tree()
+        blocked = self.pr("second", ["a/A.java"], depends=["first"])
+        self.assertEqual(self.ahead([self.pr("first", ["z.java"]), blocked], trees, self.busy(trees)), [])
+        self.assertEqual(len(self.ahead([self.pr("first", ["z.java"], landed=True), blocked], trees, self.busy(trees))), 1,
+                         "once its dependency landed the same PR is named")
+        self.assertEqual(self.ahead([self.pr("third", ["a/A.java"], depends=["nobody-knows-it"])], trees, self.busy(trees)), [],
+                         "a dependency no plan PR names is not landed")
+
+    def test_a_plan_pr_already_in_a_lane_or_a_live_tree_gives_none(self):
+        trees = self.live_tree()
+        mine = [self.pr("held-bodies", ["a/A.java"]), self.pr("taken", ["a/A.java"])]
+        cards = self.busy(trees) + [gcard("build[sonnet-high]:taken", state="started")]
+        self.assertEqual(self.ahead(mine, trees, cards), [], "one is the live tree's own PR, the other has an agent in a lane")
+
+    def test_files_that_every_branch_changes_never_count(self):
+        shared = ["src/generated/data/x.json", "docs/progress/helm-keeps.md", "PROGRESS.md"]
+        trees = [self.tree("held-bodies", shared)]
+        self.assertEqual(self.ahead([self.pr("helm-keeps", shared)], trees, self.busy(trees)), [])
+        self.assertEqual(len(self.ahead([self.pr("helm-keeps", shared)], trees, self.busy(trees),
+                                        limits=dict(collect.glance.DEFAULTS, overlap_ignore=[]))), 1, "only the ignore list kept it quiet")
+
+    def test_a_plan_pr_that_shares_no_file_or_meets_no_live_tree_gives_none(self):
+        trees = self.live_tree()
+        self.assertEqual(self.ahead([self.pr("elsewhere", ["other/B.java"])], trees, self.busy(trees)), [])
+        self.assertEqual(self.ahead([self.pr("helm-keeps", ["a/A.java"])], []), [])
+
+    def test_a_tree_that_is_not_live_gives_none(self):
+        old = dict(self.tree("held-bodies", ["a/A.java"], dirty=0), last_commit_ts=int(NOW - 30 * 86400))
+        self.assertEqual(self.ahead([self.pr("helm-keeps", ["a/A.java"])], [old]), [], "an old branch with nothing changed is not live work")
+
+    def test_a_folder_in_the_plan_names_the_files_under_it(self):
+        trees = self.live_tree(["a/b/C.java"])
+        found = self.ahead([self.pr("helm-keeps", ["a/b/"])], trees, self.busy(trees))
+        self.assertEqual([item["detail"] for item in found], ["a/b/C.java"])
+
+    def test_the_item_waits_as_a_heads_up(self):
+        self.assertEqual(collect.glance.HOW["plan_overlap"], "heads_up")
+
 
 DAY = 86400
 
@@ -2224,9 +2295,10 @@ class MergeEvidence(unittest.TestCase):
             self.land("filler-%d" % number, "Ships, filler %d" % number)
         tip = self.land("last-green", "Ships, the last green")
         late = self.land("late-one", "Ships, after the green run")
-        audit = self.plan_file("demo", [{"slug": "old-one", "order": 1, "title": "The old one", "playerText": []},
+        audit = self.plan_file("demo", [{"slug": "old-one", "order": 1, "title": "The old one", "playerText": [], "change": ["z/Z.java"]},
                                         {"slug": "late-one", "order": 2, "title": "The late one"},
-                                        {"slug": "not-yet", "order": 3, "title": "Not yet", "dependsOn": ["late-one"]}])
+                                        {"slug": "not-yet", "order": 3, "title": "Not yet", "dependsOn": ["late-one"],
+                                         "change": ["a/A.java (the helm)"], "create": ["b/B.java"]}])
         found = self.green(runs=[self.run_line(tip)])
         self.assertGreater(len(collect.merge_log(self.repo)["merges"]), 15)
         plans = collect.collect_plans(self.repo, audit, green=found)
@@ -2237,6 +2309,8 @@ class MergeEvidence(unittest.TestCase):
         self.assertEqual((by_slug["late-one"]["sha"], by_slug["late-one"]["ci"]), (late[:9], "waiting"))
         self.assertEqual((by_slug["not-yet"]["sha"], by_slug["not-yet"]["ci"], by_slug["not-yet"]["look"]), (None, None, None))
         self.assertEqual(by_slug["not-yet"]["depends_on"], ["late-one"])
+        self.assertEqual((by_slug["old-one"]["files"], by_slug["not-yet"]["files"]), ([], ["b/B.java", "a/A.java"]),
+                         "the paths of a PR that has not landed are carried whole; a landed PR's are not")
         self.assertEqual(by_slug["old-one"]["stages"], {"planned": True, "in_lane": True, "landed": True, "ci": True, "looked": True},
                          "a landed PR with no player text owes no look")
         self.assertEqual(by_slug["late-one"]["stages"]["ci"], False)

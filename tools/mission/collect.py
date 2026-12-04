@@ -1415,7 +1415,7 @@ def plan_key(path):
 
 
 def stage_prs(repo, prs, done, green=None):
-    """Each plan PR (plan_progress.read_prs) as the snapshot carries it: slug, order, title, kind, depends_on, paths (a count), player_text (whether),
+    """Each plan PR (plan_progress.read_prs) as the snapshot carries it: slug, order, title, kind, depends_on, paths (a count), files (the paths themselves, only until it lands: glance's plan_overlap reads them), player_text (whether),
     and its evidence: landed (sha, time), ci ('green', 'waiting', 'unknown'; None until it lands), look ('seen', 'not seen', 'missing', 'n/a';
     None until it lands), needs_look (it has player text, by the plan or by its merge's files) and stages {planned, in_lane, landed, ci,
     looked} as booleans: looked is a look seen, or a landed PR that needs none. in_lane is True once it landed; glance.plan_health adds
@@ -1431,7 +1431,7 @@ def stage_prs(repo, prs, done, green=None):
         # A client look is owed only by a PR with player text: the plan's word, or what its merge changed (ship.sh's file rules).
         needs_look = bool(pr["player_text"]) or bool(row and player_text(changed_in(repo, row["sha"])))
         out.append({"slug": pr["slug"], "order": pr["order"], "title": pr["title"], "kind": pr["kind"], "depends_on": pr["depends_on"],
-                    "paths": len(pr["paths"]), "player_text": bool(pr["player_text"]), "landed": landed,
+                    "paths": len(pr["paths"]), "files": [] if landed else list(pr["paths"]), "player_text": bool(pr["player_text"]), "landed": landed,
                     "sha": row["sha"][:9] if row else None, "landed_at": iso(row["time"]) if row else None, "ci": ci, "look": look,
                     "needs_look": needs_look,
                     "stages": {"planned": True, "in_lane": landed, "landed": landed, "ci": ci == "green",
