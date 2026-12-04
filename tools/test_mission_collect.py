@@ -495,6 +495,26 @@ class Glance(unittest.TestCase):
         self.assertEqual(glance["last_12h"]["failed"], 1)
         self.assertEqual(glance["last_12h"]["stuck"], 1)
 
+    def test_each_needs_you_item_carries_a_target_the_page_can_jump_to(self):
+        failed = gcard("build[sonnet-high]:broke", state="failed", error="agent crashed", run="wf_9", workflow="lane-9")
+        made = gcard("build:made", merged=False, commit="abc1234567", run="wf_8", workflow="lane-8")
+        timeline = [{"kind": "agent-finished", "ts": collect.parse_time("2026-12-04T02:00:00Z"),
+                     "agent": {"label": "build:made", "slug": "made", "unshipped": True, "commit": "abc1234567"}},
+                    {"kind": "agent-finished", "ts": collect.parse_time("2026-12-04T02:00:00Z"),
+                     "agent": {"label": "build:gone", "slug": "gone", "unshipped": True, "commit": "def1234567"}}]
+        holder = {"pid": 1, "held_for": "1h40m", "folder": "~/x", "command": "tools/verify.sh"}
+        glance = glance_of(gsnap([failed, made], timeline=timeline, holder=holder,
+                                 last_ci={"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "failed", "failing": ["X"]},
+                                 ci_due="Full CI: overdue: 12 of 10 game-code merges."))
+        targets = [(item["kind"], item["target"]) for item in glance["needs_you"]]
+        self.assertEqual(targets, [("ci", {"box": "health"}), ("ci", {"box": "health"}), ("lock", {"box": "now"}),
+                                   ("failed", {"lane": "run:wf_9", "slug": "broke"}), ("unshipped", {"lane": "run:wf_8", "slug": "made"}),
+                                   ("unshipped", {"box": "timeline"})])
+        keys = {lane["key"]: [line["slug"] for line in lane["prs"]] for lane in glance["lanes"]}
+        for _, target in targets:
+            if "lane" in target:
+                self.assertIn(target["slug"], keys[target["lane"]], "the target names a lane and a PR line the page draws")
+
     def test_needs_you_leaves_out_what_landed_what_its_lane_still_works_on_and_routine_states(self):
         landed_later = gcard("build:fixed", state="failed", error="x")
         relanded = gcard("land:fixed", merged=True, mergeHash="abc")

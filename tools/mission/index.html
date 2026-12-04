@@ -62,6 +62,10 @@ details.lane, details.fold { background: var(--panel); border: 1px solid var(--l
 details.lane > summary, details.fold > summary { cursor: pointer; padding: 8px 12px; min-height: 44px; }
 details.lane > summary .sub, details.fold > summary .sub { display: block; color: var(--dim); font-size: 14px; }
 details.lane.running { border-left: 4px solid var(--ok); }
+li.jump { cursor: pointer; }
+li.jump::after { content: " \203A"; color: var(--dim); }
+.box, details.lane, details.fold, li.pr { scroll-margin-top: 84px; }
+.flash { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 details.lane.badlane { border-left: 4px solid var(--red); }
 .body { padding: 0 12px 10px; }
 ul.prs { list-style: none; margin: 0; padding: 0; }
@@ -144,7 +148,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     <div class="body"><ul class="list" id="problems"></ul>
       <details class="tech"><summary>Routine notes (<span id="routine-count">0</span>)</summary><ul class="list" id="problems-routine"></ul></details>
     </div></details>
-  <details class="fold"><summary>Timeline (<span id="timeline-count">0</span>)<span class="sub">Everything that happened, newest
+  <details class="fold" id="timeline-box"><summary>Timeline (<span id="timeline-count">0</span>)<span class="sub">Everything that happened, newest
     first: agents, merges, CI runs, handoffs. Tap a kind to show or hide it.</span></summary>
     <div class="body"><div id="timeline-kinds"></div><ul class="list" id="timeline"></ul></div></details>
   <details class="fold"><summary>Recent merges on main<span class="sub">The last 15 PRs that landed.</span></summary>
@@ -183,12 +187,13 @@ var REFRESH_MS = 5000, LANES_SHOWN = 6;
 // cookie, which the browser sends from now on), so it leaves the address bar, the history entry and a screenshot.
 var token = new URLSearchParams(location.search).get("t");
 var since = new URLSearchParams(location.search).get("since");
-var url = "/api/snapshot" + (token ? "?t=" + encodeURIComponent(token) : "");
+var url = "/api/snapshot?slim=1" + (token ? "&t=" + encodeURIComponent(token) : "");  // the smaller snapshot (server.page_view)
 var overnightUrl = "/api/overnight?" + [since ? "since=" + encodeURIComponent(since) : "", token ? "t=" + encodeURIComponent(token) : ""]
   .filter(function (part) { return part; }).join("&");
 cleanAddress();
 var lastOk = null, lastError = null, busy = false, shownView = null;
 var hiddenKinds = {heavy: true};
+var laneNodes = {};  // a lane's key: its node, whether it sits under "older lanes", and its PR lines by slug (for a Needs you tap)
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
 function $(id) { return document.getElementById(id); }
@@ -253,8 +258,7 @@ function renderSummary(glance) {
   $("now-lock").textContent = now.lock || "";
   $("now-lock").className = now.lock_busy ? "amber" : "";
   var needs = glance.needs_you || [];
-  fill("needs", needs.length ? needs.map(function (item) { return el("li", item.kind === "unshipped" ? "amber" : "red", item.text); })
-                             : [el("li", "ok", "Nothing needs you.")]);
+  fill("needs", needs.length ? needs.map(needItem) : [el("li", "ok", "Nothing needs you.")]);
   $("box-needs").className = "box " + (needs.length ? "alert" : "calm");
   var health = glance.health || {}, ci = health.ci || {};
   var line;
@@ -272,6 +276,38 @@ function renderSummary(glance) {
     .map(function (row) {
       return add(el("div", "count " + row[2]), el("b", "", row[1] === undefined ? "?" : String(row[1])), text(row[0]));
     }));
+}
+
+function needItem(item) {
+  // A tap jumps to what the item is about: its lane and PR line with Details open, else the Health box, Right now or the timeline.
+  var node = el("li", (item.kind === "unshipped" ? "amber" : "red") + " jump", item.text);
+  node.tabIndex = 0;
+  node.onclick = function () { jump(item.target); };
+  node.onkeydown = function (event) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); jump(item.target); } };
+  return node;
+}
+
+function jump(target) {
+  target = target || {};
+  var spot = null, lane = target.lane ? laneNodes[target.lane] : null;
+  if (lane) {
+    if (lane.older) $("older-lanes").open = true;
+    lane.node.open = opened[target.lane] = true;
+    var line = lane.lines[target.slug];
+    if (line) {
+      line.details.open = opened[target.lane + "|" + target.slug] = true;
+      spot = line.item;
+    } else spot = lane.node;
+  } else {
+    // No PR line to show (a red CI, a stuck lock, or a lane the page does not have): its box, else the timeline.
+    var box = {health: "box-health", now: "box-now"}[target.box] || "timeline-box";
+    spot = $(box);
+    if (box === "timeline-box") spot.open = true;
+  }
+  try { spot.scrollIntoView({behavior: "smooth", block: "start"}); } catch (error) { /* an old browser does not scroll */ }
+  spot.className += " flash";
+  setTimeout(function () { spot.className = spot.className.replace(/ flash\b/g, ""); }, 1600);
+  return spot;
 }
 
 // ---- the lanes and their PR lines ----
@@ -293,7 +329,7 @@ function agentBlock(card) {
   return box;
 }
 
-function prLine(line, cards, laneKey) {
+function prLine(line, cards, laneKey, lines) {
   var item = el("li", "pr");
   add(item, el("div", "prtitle", line.title));
   var ticks = el("div", "ticks");
@@ -309,6 +345,7 @@ function prLine(line, cards, laneKey) {
   (line.agents || []).forEach(function (id) { if (cards[id]) details.appendChild(agentBlock(cards[id])); });
   (line.problems || []).forEach(function (problem) { details.appendChild(el("div", "note" + (problem.routine ? "" : " amber"), "• " + problem.text)); });
   item.appendChild(details);
+  if (lines) lines[line.slug] = {item: item, details: details};
   return item;
 }
 
@@ -326,11 +363,12 @@ function laneSummary(lane) {
   return bits.join(", ");
 }
 
-function laneNode(lane, index, cards) {
+function laneNode(lane, index, cards, older) {
   var node = remember(el("details", "lane" + (lane.running ? " running" : lane.failed ? " badlane" : "")), lane.key, lane.running || index === 0);
   add(node, add(el("summary"), el("span", "lanename", lane.name), el("span", "sub", laneSummary(lane))));
-  var list = el("ul", "prs");
-  (lane.prs || []).forEach(function (line) { list.appendChild(prLine(line, cards, lane.key)); });
+  var list = el("ul", "prs"), lines = {};
+  laneNodes[lane.key] = {node: node, older: !!older, lines: lines};
+  (lane.prs || []).forEach(function (line) { list.appendChild(prLine(line, cards, lane.key, lines)); });
   return add(node, add(el("div", "body"), list));
 }
 
@@ -342,11 +380,14 @@ function renderLanes(glance, agents) {
   var cards = {};
   agents.forEach(function (card) { cards[card.id] = card; });
   var lanes = glance.lanes || [];
-  var shown = lanes.slice(0, LANES_SHOWN), older = lanes.slice(LANES_SHOWN);
+  var shown = lanes.slice(0, LANES_SHOWN), older = lanes.slice(LANES_SHOWN), left = glance.lanes_left_out || 0;
+  laneNodes = {};
   fill("lanes", shown.map(function (lane, index) { return laneNode(lane, index, cards); }), "No agent ran in the last 24 hours.");
-  fill("lanes-older", older.map(function (lane) { return laneNode(lane, 1, cards); }));
-  $("older-count").textContent = older.length + " older lane" + (older.length === 1 ? "" : "s");
-  $("older-lanes").style.display = older.length ? "block" : "none";
+  fill("lanes-older", older.map(function (lane) { return laneNode(lane, 1, cards, true); }));
+  // The smaller snapshot leaves out finished lanes that ended over 12 hours ago; the count says so.
+  $("older-count").textContent = older.length + " older lane" + (older.length === 1 ? "" : "s") +
+    (left ? " (" + left + " more ended over 12 hours ago)" : "");
+  $("older-lanes").style.display = older.length || left ? "block" : "none";
   var problems = glance.problems || {}, items = problems.items || [];
   $("problems-count").textContent = String(problems.worth || 0);
   $("routine-count").textContent = String(problems.routine || 0);

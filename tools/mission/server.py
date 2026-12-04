@@ -4,7 +4,7 @@
     python3 tools/mission/server.py [--port 8765] [--lan [--token-file FILE | --new-token]] [--hours N]
 
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
-tabs cost one collect), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
+tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
 costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
 Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
 shows. Every other method and path is answered 405. Python standard library only.
@@ -64,6 +64,73 @@ def slim(snap):
     return dict(snap, timeline=sorted(heavy + other, key=lambda event: -event["ts"]))
 
 
+PAGE_LANES = 6        # the page shows this many lanes before "older lanes" (LANES_SHOWN in index.html)...
+PAGE_HOURS = 12.0     # ...and the slim snapshot keeps an older finished lane only when it ended in the last 12 hours (the glance's window)
+ARG_MOST = 160        # of an agent's last tool argument, the slim snapshot keeps this many characters
+TEXT_MOST = 400       # ...and of an error, a summary or a timeline line
+CARD_FIELDS = ("id", "label", "state", "model", "effort", "tier_tag", "worktree", "branch", "context_tokens", "output_tokens",
+               "output_partial", "idle_s", "last_activity", "last_tool", "last_tool_arg", "error", "run")  # what Details shows
+EVENT_FIELDS = ("ts", "kind", "tone", "text", "machine", "hash")  # what the timeline shows
+
+
+def cut(value, most):
+    """`value` as text of at most `most` characters (an ellipsis marks a cut), or None."""
+    if value is None:
+        return None
+    value = str(value)
+    return value if len(value) <= most else value[:most - 1] + "\u2026"
+
+
+def page_card(card):
+    """An agent as the page's Details draws it: its fields, the tool argument and error cut short, the result's summary alone."""
+    out = {key: card.get(key) for key in CARD_FIELDS if key in card}
+    out["last_tool_arg"] = cut(card.get("last_tool_arg"), ARG_MOST)
+    out["error"] = cut(card.get("error"), TEXT_MOST)
+    result = card.get("result") if isinstance(card.get("result"), dict) else {}
+    out["result"] = {"summary": cut(result["summary"], TEXT_MOST)} if result.get("summary") else None
+    return out
+
+
+def page_line(line):
+    """A PR line without what the page does not draw (its stages' agent ids, its notes' agent and time)."""
+    return dict(line, stages=[{"stage": stage.get("stage"), "state": stage.get("state")} for stage in line.get("stages") or []],
+                problems=[{"text": item.get("text"), "routine": item.get("routine")} for item in line.get("problems") or []])
+
+
+def page_view(snap):
+    """The smaller snapshot the page asks for (/api/snapshot?slim=1; the owner, 2026-12-04, "a smaller snapshot for the phone"): the
+    timeline cut as slim() does, each event with only what the timeline draws; the lanes the page shows (the newest PAGE_LANES, a
+    running one, one a Needs you item jumps to, and any that ended in the last PAGE_HOURS; `lanes_left_out` counts the rest) and only their agents and problems; every
+    agent as Details draws it (page_card). The whole snapshot stays at /api/snapshot."""
+    snap = slim(snap)
+    if not isinstance(snap, dict):
+        return snap
+    agents = [card for card in snap.get("agents") or [] if isinstance(card, dict)]
+    out = dict(snap, slim=True)
+    glance = snap.get("glance")
+    if isinstance(glance, dict) and isinstance(glance.get("lanes"), list):
+        since = (collect.parse_time(snap.get("generated")) or 0) - PAGE_HOURS * 3600
+        needed = {(item.get("target") or {}).get("lane") for item in glance.get("needs_you") or [] if isinstance(item, dict)}
+        kept = [lane for index, lane in enumerate(glance["lanes"])
+                if index < PAGE_LANES or lane.get("running") or lane.get("key") in needed
+                or (collect.parse_time(lane.get("ended")) or 0) >= since]
+        wanted = {agent for lane in kept for line in lane.get("prs") or [] for agent in line.get("agents") or []}
+        agents = [card for card in agents if card.get("id") in wanted]
+        shown = {(lane.get("name"), line.get("slug")) for lane in kept for line in lane.get("prs") or []}
+        problems = glance.get("problems") if isinstance(glance.get("problems"), dict) else {}
+        items = [{key: item.get(key) for key in ("lane", "title", "text", "routine")} for item in problems.get("items") or []
+                 if (item.get("lane"), item.get("slug")) in shown]
+        out["glance"] = dict(glance, lanes=[dict(lane, prs=[page_line(line) for line in lane.get("prs") or []]) for lane in kept],
+                             lanes_left_out=len(glance["lanes"]) - len(kept),
+                             problems={"worth": sum(1 for item in items if not item["routine"]),
+                                       "routine": sum(1 for item in items if item["routine"]), "items": items})
+    out["agents"] = [page_card(card) for card in agents]
+    if isinstance(snap.get("timeline"), list):
+        out["timeline"] = [dict({key: event.get(key) for key in EVENT_FIELDS}, text=cut(event.get("text"), TEXT_MOST))
+                           for event in snap["timeline"] if isinstance(event, dict)]
+    return out
+
+
 class SnapshotCache:
     """The collector's answer, kept for `ttl` seconds as the whole dict and as the page's encoded JSON; one lock, so tabs asking
     together cost one collect."""
@@ -75,6 +142,7 @@ class SnapshotCache:
         self.lock = threading.Lock()
         self.stamp = None
         self.body = None
+        self.page_body = None
         self.snap = None
         self.error = None
 
@@ -84,17 +152,19 @@ class SnapshotCache:
             try:
                 self.snap = self.collect_fn()
                 self.body = json.dumps(slim(self.snap), ensure_ascii=False).encode("utf-8")
+                self.page_body = json.dumps(page_view(self.snap), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 self.error = None
             except Exception as error:  # a broken file must not take the server down
-                self.snap = self.body = None
+                self.snap = self.body = self.page_body = None
                 self.error = "%s: %s" % (type(error).__name__, error)
             self.stamp = self.clock()
 
-    def get(self):
-        """(body bytes, error text): exactly one of them is None. A failed collect is kept for the same few seconds."""
+    def get(self, page=False):
+        """(body bytes, error text): exactly one of them is None; `page` asks for the page's smaller one (page_view). A failed collect
+        is kept for the same few seconds."""
         with self.lock:
             self.refresh()
-            return self.body, self.error
+            return self.page_body if page else self.body, self.error
 
     def get_snapshot(self):
         """(the snapshot dict, error text): the same collect as get(), whole."""
@@ -228,7 +298,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             keep = (("Set-Cookie", key_cookie(name, self.token)),) if self.token and query_key_ok(split.query, self.token) else ()
             return self.send(200, page, "text/html; charset=utf-8", head, extra=keep)
         if kind == "snapshot":
-            body, error = self.cache.get()
+            body, error = self.cache.get(page=(urllib.parse.parse_qs(split.query).get("slim") or [""])[0] == "1")
             if body is None:
                 return self.send(500, json.dumps({"error": error}).encode("utf-8"), "application/json; charset=utf-8", head)
             return self.send(200, body, "application/json; charset=utf-8", head)
