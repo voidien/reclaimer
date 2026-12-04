@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CrafterSlot;
 import net.minecraft.world.inventory.FurnaceResultSlot;
@@ -154,6 +155,89 @@ public final class KitMarks {
         long started = FrameCost.start();
         fills(graphics, VanillaMarkShapes.arrowFill(VanillaMarkShapes.furnaceArrowAt(boxX, boxY), filled, full), Kit.CYAN);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The brewing stand's screen in kit 3, the image's top left at x, y on screen: the panel and wells, then its fixed marks, each group drawn
+     * only while no well overlaps it ({@link VanillaMarkShapes#clearAll}): the fuel's pipe and coil from the blaze powder's well to the trough
+     * and the tubes from the ingredient's well to the three bottles' in {@link Kit#ANDESITE}; the empty trough's edge (its track
+     * {@link #WELL_FILL}), the bubble column's glass and the empty down arrow in {@link Kit#DIM}. Then a {@link Kit#DIM} hint over each empty
+     * bottle's and fuel's well (row n1203i-da-vkit-brewing-hints). The lit trough, the arrow's fill and the bubbles are drawn where vanilla
+     * draws its three sprites ({@link #brewingFuel}, {@link #brewingArrow}, {@link #brewingBubbles}).
+     */
+    public static void brewing(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize());
+        List<Rect> trough = new ArrayList<>(VanillaMarkShapes.troughEdge());
+        trough.add(VanillaMarkShapes.BREWING_TROUGH);
+        if (VanillaMarkShapes.clearAll(trough, wells)) {
+            Rect track = VanillaMarkShapes.BREWING_TROUGH;
+            graphics.fill(x + track.x(), y + track.y(), x + track.x() + track.width(), y + track.y() + track.height(), WELL_FILL);
+            fills(graphics, shifted(VanillaMarkShapes.troughEdge(), x, y), Kit.DIM);
+        }
+        drawIfClear(graphics, VanillaMarkShapes.BREWING_FUEL_PIPE, wells, x, y, Kit.ANDESITE);
+        drawIfClear(graphics, VanillaMarkShapes.brewingTubes(), wells, x, y, Kit.ANDESITE);
+        drawIfClear(graphics, VanillaMarkShapes.bubbleGlass(), wells, x, y, Kit.DIM);
+        drawIfClear(graphics, VanillaMarkShapes.arrowDown(VanillaMarkShapes.BREWING_ARROW), wells, x, y, Kit.DIM);
+        Rect image = new Rect(0, 0, screen.getXSize(), screen.getYSize());
+        for (Slot slot : screen.getMenu().slots) {
+            if (slot.container instanceof Inventory || !slot.isActive() || slot.hasItem()
+                    || !VanillaMarkShapes.within(new Rect(slot.x - 1, slot.y - 1, VanillaKitLayout.WELL, VanillaKitLayout.WELL), image)) {
+                continue;
+            }
+            fills(graphics, VanillaMarkShapes.brewingHint(slot.getContainerSlot(), x + slot.x, y + slot.y), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The brewing stand's fuel, in place of vanilla's fuel sprite: the trough's box at boxX, boxY on screen (the wrapped call's x less its u,
+     * its y less its v), lit from the left {@code filled} of {@code full} (the call's {@code uWidth} of its texture width) in
+     * {@link Kit#CAUTION}, the furnace flame's colour: heat.
+     */
+    public static void brewingFuel(GuiGraphics graphics, int boxX, int boxY, int filled, int full) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.troughFill(boxX, boxY, filled, full), Kit.CAUTION);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The brew's progress, in place of vanilla's progress sprite: the down arrow in the box at boxX, boxY on screen (the wrapped call's x
+     * less its u, its y less its v), filled from the top {@code filled} of {@code full} (the call's {@code vHeight} of its texture height)
+     * in {@link Kit#CYAN}, the furnace arrow's colour: progress.
+     */
+    public static void brewingArrow(GuiGraphics graphics, int boxX, int boxY, int filled, int full) {
+        long started = FrameCost.start();
+        Rect box = VanillaMarkShapes.BREWING_ARROW;
+        fills(graphics, VanillaMarkShapes.arrowDownFill(new Rect(boxX, boxY, box.width(), box.height()), filled, full), Kit.CYAN);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The bubbles, in place of vanilla's bubbles sprite: their box at boxX, boxY on screen (the wrapped call's x less its u, its y less its
+     * v), the dots wholly inside the bottom {@code shown} rows of {@code full} (the call's {@code vHeight} of its texture height) in
+     * {@link Kit#ACCENT}, so the column fills from the trough up as vanilla's cycles.
+     */
+    public static void brewingBubbles(GuiGraphics graphics, int boxX, int boxY, int shown, int full) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.bubblesShown(boxX, boxY, shown, full), Kit.ACCENT);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /** Draws a group of marks given in the image's coordinates at x, y on screen, whole, only while no well overlaps any of it. */
+    private static void drawIfClear(GuiGraphics graphics, List<Rect> marks, List<Rect> wells, int x, int y, int colour) {
+        if (VanillaMarkShapes.clearAll(marks, wells)) {
+            fills(graphics, shifted(marks, x, y), colour);
+        }
+    }
+
+    private static List<Rect> shifted(List<Rect> rects, int x, int y) {
+        List<Rect> out = new ArrayList<>(rects.size());
+        for (Rect rect : rects) {
+            out.add(new Rect(x + rect.x(), y + rect.y(), rect.width(), rect.height()));
+        }
+        return out;
     }
 
     /** A result well at every shown slot {@code result} picks whose well lies inside the image, each well added to {@code wells}. */

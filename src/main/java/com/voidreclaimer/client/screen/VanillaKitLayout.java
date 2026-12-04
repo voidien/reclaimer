@@ -127,6 +127,15 @@ public final class VanillaKitLayout {
     public static final Set<String> FURNACE_ARROWS = Set.of("minecraft:container/furnace/burn_progress",
             "minecraft:container/blast_furnace/burn_progress", "minecraft:container/smoker/burn_progress");
 
+    /** The brewing stand's background texture ({@code BrewingStandScreen} names its own; any other id keeps its art, {@link #ownTexture}). */
+    public static final Set<String> BREWING_TEXTURES = Set.of("minecraft:textures/gui/container/brewing_stand.png");
+    /** The brewing stand's fuel bar sprite: only this gives way to the kit's trough. */
+    public static final Set<String> BREWING_FUEL = Set.of("minecraft:container/brewing_stand/fuel_length");
+    /** The brewing stand's progress sprite: only this gives way to the kit's down arrow. */
+    public static final Set<String> BREWING_PROGRESS = Set.of("minecraft:container/brewing_stand/brew_progress");
+    /** The brewing stand's bubbles sprite: only this gives way to the kit's bubbles. */
+    public static final Set<String> BREWING_BUBBLES = Set.of("minecraft:container/brewing_stand/bubbles");
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.
