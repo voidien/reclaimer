@@ -129,6 +129,8 @@ WAIT_COMMAND = re.compile(r"tools/(?:heavy|light|ship|verify|land|ci-local)\.sh|
 WAIT_TOOLS = {"Monitor": "a monitor", "Agent": "a helper", "Task": "a helper"}
 ENDING_TOOLS = ("StructuredOutput", "SubagentHandback")  # the tool an agent ends with: a workflow agent's answer, a subagent's handback
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
+WRITING_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")  # a call of these changes a file
+GIT_COMMIT = re.compile(r"\bgit(?:\s+(?:-[cC]\s+\S+|--\S+|-\w))*\s+commit\b")  # "git commit", "git -c user.name=x commit"
 
 
 # ---- pure functions: lines and dicts in, dicts out ----------------------------------------------------------------------------
@@ -227,14 +229,23 @@ def call_timeout_s(arg):
     return None
 
 
+def writes(block):
+    """Whether a tool_use block changes a file (Edit, Write) or commits (a Bash call with `git commit`)."""
+    if block.get("name") in WRITING_TOOLS:
+        return True
+    arg = block.get("input")
+    return block.get("name") == "Bash" and isinstance(arg, dict) and isinstance(arg.get("command"), str) and bool(GIT_COMMIT.search(arg["command"]))
+
+
 def summarize_transcript(records, partial=False):
     """What one agent or session transcript says, from its parsed lines (any lines; only the assistant ones count):
     model and context size of the last turn, the last tool, the last time, output tokens (a message split over several lines counts
     once), the stop reason of the last turn. `partial` marks records that are only the file's tail. User records count too, for the ids of
-    the tool results: `pending_tool` is the last call (tool, arg, since, timeout_s, wait) that has no result yet, or None."""
+    the tool results: `pending_tool` is the last call (tool, arg, since, timeout_s, wait) that has no result yet, or None. `wrote` is whether
+    it ever called a tool that changes a file or ran `git commit` (in the lines given: a partial read may miss an early one)."""
     out = {"model": None, "context_tokens": None, "last_ts": None, "last_tool": None, "last_tool_arg": None,
            "output_tokens": 0, "output_partial": partial, "stop_reason": None, "turns": 0, "cwd": None, "git_branch": None,
-           "structured": None, "pending_tool": None}
+           "structured": None, "pending_tool": None, "wrote": False}
     by_message = {}
     answered = set()
     calls = []
@@ -278,6 +289,8 @@ def summarize_transcript(records, partial=False):
             for block in content:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
                     out["last_tool"], out["last_tool_arg"] = tool_summary(block)
+                    if writes(block):
+                        out["wrote"] = True
                     # The structured answer is an agent's last act: it ended with it, whatever the journal says.
                     out["structured"] = block.get("input") if block.get("name") in ENDING_TOOLS else None
                     if isinstance(block.get("id"), str) and block.get("name") not in ENDING_TOOLS:
@@ -411,6 +424,15 @@ def unreadable_card(source, agent_id, path, error, now, mtime=None, run=None, se
             "error": ("%s: %s" % (type(error).__name__, error))[:200]}
 
 
+def is_reader(label, kind, meta, summary):
+    """Whether an agent only reads, by what it did and not what it is called: its kind is a reading one (read, plan, a checker's, or
+    agentType explorer) and its transcript has no Edit or Write call and no `git commit`. A transcript read only in part (a long one)
+    may hide an early write, so it proves nothing: its agent keeps its worktree."""
+    word = glance.stage_of({"kind": kind, "label": label})
+    reading = word in ("read", "plan", "check") or (meta or {}).get("agentType") == "explorer"
+    return bool(reading and not summary.get("wrote") and not summary.get("output_partial"))
+
+
 def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None, usage_cost=None,
                live_sessions=None, project=None):
     """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt, and
@@ -420,6 +442,11 @@ def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=Non
     label = (journal or {}).get("label") or (meta or {}).get("description") or agent_id
     parts = parse_label(label)
     worktree, branch = worktree_and_branch(label, head)
+    reader = is_reader(label, parts["kind"], meta, summary)
+    read_tree = None
+    if reader:
+        # A reader looks at a folder and changes nothing: the folder its prompt named is no worktree it holds (behind details).
+        worktree, read_tree = None, worktree
     last = summary["last_ts"] if summary["last_ts"] is not None else mtime
     result = (journal or {}).get("result")
     if journal and journal["state"] != "started":
@@ -437,7 +464,7 @@ def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=Non
         "label": label, "kind": parts["kind"] or (meta or {}).get("agentType"), "slug": parts["slug"],
         "tier_tag": parts["tier_tag"], "model_hint": parts["model_hint"], "model": summary["model"],
         "effort": parts["effort"], "phase": (journal or {}).get("phase") or (meta or {}).get("workflowPhase"),
-        "state": state, "worktree": worktree, "branch": branch,
+        "state": state, "worktree": worktree, "branch": branch, "reader": reader, "read_tree": read_tree,
         "last_tool": summary["last_tool"], "last_tool_arg": summary["last_tool_arg"],
         "started": iso(first_time(head)), "last_activity": iso(last), "idle_s": None if last is None else max(0, int(now - last)),
         "context_tokens": summary["context_tokens"], "output_tokens": summary["output_tokens"],
@@ -1586,7 +1613,7 @@ def render(snap):
             tail = " " + (card["error"] or "")
         out.append("  %-8s %-34s %-24s idle %-5s ctx %-5s out %s%s%s%s" % (
             card["state"], card["label"][:34], (card["model"] or "?")[:24], span(card["idle_s"]), tokens(card["context_tokens"]),
-            tokens(card["output_tokens"]), "+" if card["output_partial"] else "", " " + (card["worktree"] or ""), tail))
+            tokens(card["output_tokens"]), "+" if card["output_partial"] else "", " " + ("reading, no worktree" if card.get("reader") else card["worktree"] or ""), tail))
         if card["state"] == "started" and card["last_tool"]:
             out.append("           %s: %s" % (card["last_tool"], card["last_tool_arg"]))
     out += ["", "SESSIONS (%d)" % len(snap["sessions"])]

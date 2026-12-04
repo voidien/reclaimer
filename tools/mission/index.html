@@ -436,6 +436,7 @@ function agentBlock(card) {
   var box = el("div", "agent");
   add(box, el("b", "", card.label || card.id));
   var bits = [card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
+              card.reader ? "reading, no worktree" : null, card.read_tree ? "looked at " + card.read_tree : null,
               card.worktree ? "worktree " + card.worktree : null, card.branch ? "branch " + card.branch : null,
               "context " + tokens(card.context_tokens), "output " + tokens(card.output_tokens) + (card.output_partial ? "+" : ""),
               card.cost_usd === null || card.cost_usd === undefined ? null : "cost " + costText(card.cost_usd, card.cost_unpriced, card.cost_usd > 0),

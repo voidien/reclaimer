@@ -1611,5 +1611,63 @@ class WorktreeFolders(unittest.TestCase):
         self.assertIn("-tmp-a-b-c", collect.project_names(self.base, ["/tmp/a_b.c"]))
 
 
+class ReadersHoldNoTree(Edges):
+    """An agent that only reads is not working in a worktree, whatever its prompt names (owner, 2026-12-04)."""
+
+    PROMPT = "Read the code in /home/void/Projects/reclaimer-w4 and say what you find."
+
+    def one(self, agent_id, label, *calls, meta_type=None, head=None):
+        self.journal({"type": "started", "agentId": agent_id, "label": label, "phase": "x"})
+        records = [assistant("2026-12-04T02:58:%02dZ" % n, "m%d" % n, usage(), tool(name, arg)) for n, (name, arg) in enumerate(calls)]
+        records = records or [assistant("2026-12-04T02:58:00Z", "m0", usage())]
+        path = self.agent(agent_id, label, records, head=head or self.PROMPT)
+        if meta_type:
+            with open(path[:-6] + ".meta.json", "w") as handle:
+                json.dump({"description": label, "agentType": meta_type}, handle)
+        return self.cards()[agent_id]
+
+    def test_a_read_card_whose_prompt_names_a_worktree_has_none_and_keeps_the_folder_for_details(self):
+        card = self.one("r1", "read[sonnet-medium]:look", ("Read", {"file_path": "/x/a.py"}), ("Bash", {"command": "grep -n x a.py"}))
+        self.assertEqual((card["reader"], card["worktree"], card["read_tree"]), (True, None, "reclaimer-w4"))
+
+    def test_a_build_card_keeps_its_tree(self):
+        card = self.one("b1", "build[sonnet-high]:make", ("Read", {"file_path": "/x/a.py"}))
+        self.assertEqual((card["reader"], card["worktree"], card["read_tree"]), (False, "reclaimer-w4", None))
+
+    def test_a_check_card_that_ran_git_commit_keeps_its_tree(self):
+        card = self.one("c1", "check[opus-high]:fixit", ("Bash", {"command": "git -c user.name=x commit -m fix"}))
+        self.assertEqual((card["reader"], card["worktree"], card["read_tree"]), (False, "reclaimer-w4", None))
+
+    def test_an_edit_or_a_write_keeps_the_tree_of_a_reading_kind(self):
+        for name in ("Edit", "Write"):
+            card = self.one("e" + name, "plan[opus-high]:" + name, ("Read", {"file_path": "/x/a.py"}), (name, {"file_path": "/x/b.py"}))
+            self.assertEqual((card["reader"], card["worktree"]), (False, "reclaimer-w4"), name)
+
+    def test_a_check_that_only_looked_and_an_explorer_are_readers_a_commit_word_in_a_search_is_not_a_commit(self):
+        card = self.one("c2", "check[opus-high]:look", ("Bash", {"command": "git log --oneline --grep commit"}))
+        self.assertEqual((card["reader"], card["worktree"]), (True, None))
+        card = self.one("x1", "Find the thing", ("Read", {"file_path": "/x/a.py"}), meta_type="explorer")
+        self.assertEqual((card["reader"], card["worktree"], card["read_tree"]), (True, None, "reclaimer-w4"))
+
+    def test_a_long_transcript_read_in_part_proves_nothing_so_it_keeps_its_tree(self):
+        summary = collect.summarize_transcript([], partial=True)
+        self.assertFalse(collect.is_reader("read:x", "read", None, summary))
+        self.assertTrue(collect.is_reader("read:x", "read", None, collect.summarize_transcript([])))
+
+    def test_a_reader_does_not_make_a_worktree_busy_so_its_unshipped_work_is_still_named(self):
+        card = self.one("r2", "read[sonnet-medium]:look2", ("Read", {"file_path": "/x/a.py"}), head="Look at /home/void/Projects/reclaimer-w4 on branch dirty-b.")
+        self.assertEqual((card["state"], card["worktree"], card["branch"]), ("started", None, "dirty-b"))
+        tree = {"path": "/p/reclaimer-w4", "branch": "dirty-b", "ahead": 0, "dirty_files": 2}
+        self.assertEqual([item["name"] for item in collect.glance.unshipped_worktrees([tree], [card], NOW)], ["reclaimer-w4"])
+        builder = dict(card, reader=False, worktree="reclaimer-w4")
+        self.assertEqual(collect.glance.unshipped_worktrees([tree], [builder], NOW), [])
+
+    def test_the_text_view_says_reading_no_worktree(self):
+        card = self.one("r3", "read[sonnet-medium]:look3", ("Read", {"file_path": "/x/a.py"}))
+        snap = {"generated": "g", "hours": 24.0, "agents": [card], "sessions": [], "queue": {"holder": None, "free": True, "waiters": []},
+                "pipeline": {"merges": [], "worktrees": [], "ci_due": "", "last_ci": None, "plans": [], "handoffs": []}}
+        self.assertIn("reading, no worktree", collect.render(snap))
+
+
 if __name__ == "__main__":
     unittest.main()
