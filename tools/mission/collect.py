@@ -759,6 +759,77 @@ def read_transcript(path):
     return summary
 
 
+AGENT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")  # what an agent id may be: a transcript's name is found by listing, never built from it
+TOOL_CALLS = 10          # how many of an agent's last tool calls its detail view shows
+TOOL_ARG = 120           # characters of a call's argument it keeps
+TOOL_TAILS = (TAIL_BYTES, 8 * TAIL_BYTES, 64 * TAIL_BYTES)  # how much of a transcript's end is read, widening until the calls are found
+
+
+def find_agent_transcript(projects, agent_id):
+    """The newest transcript of the agent with this id (a resumed run leaves copies), or None. It lists the agent transcripts and compares
+    names: the id from a request is never put into a path."""
+    if not isinstance(agent_id, str) or not AGENT_ID.fullmatch(agent_id):
+        return None
+    name = "agent-%s.jsonl" % agent_id
+    paths = glob.glob(os.path.join(projects, "*", "subagents", "workflows", "*", "agent-*.jsonl")) + \
+        glob.glob(os.path.join(projects, "*", "subagents", "agent-*.jsonl"))
+    best = None
+    for path in paths:
+        if os.path.basename(path) != name:
+            continue
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            continue
+        if best is None or mtime > best[1]:
+            best = (path, mtime)
+    return best[0] if best else None
+
+
+def tool_calls(records, count=TOOL_CALLS):
+    """The last `count` tool calls in the assistant records, newest first: [{ts, time, tool, arg}]. A message written over several lines
+    is read once per tool_use block it holds, each block once (by its id)."""
+    calls, seen = [], set()
+    for record in records:
+        if not isinstance(record, dict) or record.get("type") != "assistant":
+            continue
+        message = record.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, list):
+            continue
+        stamp = parse_time(record.get("timestamp"))
+        for block in content:
+            if not isinstance(block, dict) or block.get("type") != "tool_use":
+                continue
+            key = block.get("id")
+            if isinstance(key, str):
+                if key in seen:
+                    continue
+                seen.add(key)
+            name, arg = tool_summary(block, TOOL_ARG)
+            calls.append({"ts": stamp, "time": iso(stamp) if stamp is not None else None, "tool": name, "arg": arg})
+    return calls[-count:][::-1]
+
+
+def agent_tools(projects, agent_id, count=TOOL_CALLS):
+    """What the agent detail view shows: {id, calls, partial} (the last `count` tool calls of the agent, newest first; `partial`: the file
+    is longer than what was read), or None when no transcript has that id. Only the end of the file is read, wider until enough calls are in it."""
+    path = find_agent_transcript(projects, agent_id)
+    if path is None:
+        return None
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return None
+    calls, partial = [], False
+    for tail in TOOL_TAILS:  # the widest is 16 MB: a transcript longer than that is never read whole
+        partial = size > tail
+        calls = tool_calls(parse_assistant_lines(read_lines(path, tail)), count)
+        if len(calls) >= count or not partial:
+            break
+    return {"id": agent_id, "calls": calls, "partial": partial and len(calls) < count}
+
+
 def read_head(path, size=HEAD_BYTES):
     try:
         with open(path, "rb") as handle:

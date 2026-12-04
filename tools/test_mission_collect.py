@@ -862,5 +862,87 @@ class CostOnCards(Edges):
         self.assertIsNone(glance_of(gsnap(list(cards.values())))["lanes"][0]["cost"])
 
 
+class AgentTools(unittest.TestCase):
+    """An agent's last tool calls (the detail view): found by listing the transcripts the snapshot reads, never by a path from a request."""
+    setUp, agent = Edges.setUp, Edges.agent  # the fixture folder and the agent writer, without running Edges's tests again
+
+    def calls_of(self, count):
+        return [assistant("2026-12-04T02:%02d:%02dZ" % (n // 60, n % 60), "m%d" % n, usage(), [
+            {"type": "tool_use", "id": "t%d" % n, "name": "Bash" if n % 2 else "Read", "input": {"command" if n % 2 else "file_path": "arg %d" % n}}])
+            for n in range(count)]
+
+    def test_it_returns_the_last_ten_calls_newest_first_with_their_time_and_argument(self):
+        self.agent("a1", "Lane", self.calls_of(14))
+        out = collect.agent_tools(self.projects, "a1")
+        self.assertEqual(out["id"], "a1")
+        self.assertEqual([call["arg"] for call in out["calls"]], ["arg %d" % n for n in range(13, 3, -1)])
+        self.assertEqual(out["calls"][0]["tool"], "Bash")
+        self.assertEqual(out["calls"][1]["tool"], "Read")
+        self.assertEqual(out["calls"][0]["time"], "2026-12-04T02:00:13Z")
+        self.assertFalse(out["partial"])
+
+    def test_a_long_argument_is_cut_and_a_message_over_two_lines_counts_once(self):
+        block = {"type": "tool_use", "id": "same", "name": "Bash", "input": {"command": "x" * 500}}
+        self.agent("a1", "Lane", [assistant("2026-12-04T02:00:00Z", "m1", usage(), [block]), assistant("2026-12-04T02:00:01Z", "m1", usage(), [block])])
+        calls = collect.agent_tools(self.projects, "a1")["calls"]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls[0]["arg"]), collect.TOOL_ARG)
+
+    def test_an_agent_with_no_tool_calls_has_an_empty_list(self):
+        self.agent("a1", "Lane", [assistant("2026-12-04T02:00:00Z", "m1", usage())])
+        self.assertEqual(collect.agent_tools(self.projects, "a1")["calls"], [])
+
+    def test_odd_lines_are_skipped(self):
+        self.agent("a1", "Lane", ["not json", "[1, 2]", '"assistant"', {"type": "assistant", "message": "x"}] + self.calls_of(2))
+        self.assertEqual(len(collect.agent_tools(self.projects, "a1")["calls"]), 2)
+
+    def test_tool_calls_skips_records_that_are_not_assistant_dicts(self):
+        good = assistant("2026-12-04T02:00:00Z", "m1", usage(), tool("Read", {"file_path": "/a"}))
+        self.assertEqual([call["arg"] for call in collect.tool_calls(["x", None, [1], {"type": "user"}, {"type": "assistant", "message": 5}, good])], ["/a"])
+
+    def test_a_subagent_transcript_is_found_too(self):
+        path = os.path.join(self.projects, self.session, "subagents", "agent-sub1.jsonl")
+        write_lines(path, self.calls_of(3))
+        self.assertEqual(len(collect.agent_tools(self.projects, "sub1")["calls"]), 3)
+
+    def test_the_newest_copy_of_a_resumed_agent_is_read(self):
+        old = self.agent("a1", "Lane", self.calls_of(2), mtime_age=900)
+        newer = os.path.join(self.projects, "sess-2", "subagents", "workflows", self.run, "agent-a1.jsonl")
+        write_lines(newer, self.calls_of(5))
+        age(newer, 10)
+        self.assertEqual(len(collect.agent_tools(self.projects, "a1")["calls"]), 5)
+        self.assertEqual(collect.find_agent_transcript(self.projects, "a1"), newer)
+        self.assertNotEqual(old, newer)
+
+    def test_an_unknown_id_or_one_that_is_a_path_finds_nothing(self):
+        self.agent("a1", "Lane", self.calls_of(2))
+        secret = os.path.join(self.projects, "secret.jsonl")
+        write_lines(secret, self.calls_of(2))
+        for bad in ("nope", "", None, 5, "../../secret", "..%2Fsecret", "a1/../a1", "a1\n", "/etc/passwd", "a1*", "a?", "x" * 81, "a1.jsonl"):
+            self.assertIsNone(collect.find_agent_transcript(self.projects, bad), repr(bad))
+            self.assertIsNone(collect.agent_tools(self.projects, bad), repr(bad))
+
+    def test_a_transcript_over_the_tail_reads_wider_until_the_calls_are_found(self):
+        filler = [assistant("2026-12-04T02:00:00Z", "f%d" % n, usage(), [{"type": "text", "text": "y" * 4000}]) for n in range(100)]
+        self.agent("a1", "Lane", self.calls_of(3) + filler)  # the calls sit before the last 256 KB of text
+        path = os.path.join(self.folder, "agent-a1.jsonl")
+        self.assertGreater(os.path.getsize(path), collect.TAIL_BYTES)
+        out = collect.agent_tools(self.projects, "a1")
+        self.assertEqual(len(out["calls"]), 3)
+        self.assertFalse(out["partial"])
+
+    def test_a_huge_transcript_says_only_its_end_was_read(self):
+        filler = [assistant("2026-12-04T02:00:00Z", "f%d" % n, usage(), [{"type": "text", "text": "y" * 4000}]) for n in range(100)]
+        self.agent("a1", "Lane", self.calls_of(1) + filler)
+        real = collect.TOOL_TAILS
+        collect.TOOL_TAILS = (1000,)
+        try:
+            out = collect.agent_tools(self.projects, "a1", 2)
+        finally:
+            collect.TOOL_TAILS = real
+        self.assertEqual(out["calls"], [])  # the widest tail holds no call
+        self.assertTrue(out["partial"])
+
+
 if __name__ == "__main__":
     unittest.main()
