@@ -833,9 +833,7 @@
    "paths": [
     "*Bench.java",
     "tools/bench",
-    "tools/client-test/jfr",
-    "@gametest/Perf",
-    "@gametest/TickCost"
+    "tools/client-test/jfr"
    ],
    "gametest_prefixes": [
     "Perf",

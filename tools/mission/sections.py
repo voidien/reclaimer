@@ -262,7 +262,8 @@ def title_plain(title, known_slugs=()):
     """A title as the owner reads it. Returns (short, full): `full` is the cleaned title, `short` the same cut at a word boundary to at
     most 70 characters with an ellipsis. The cleaning: code spans lose their backticks; a path or command becomes its last word without
     its extension ('tools/heavy.sh' is 'heavy', "land.sh's" is "land's"); a leading '/' of a chat command goes; a hex run of 7 or more
-    (a commit) goes with the 'on' or 'of' before it; so does a word that is a known slug and one of the owner's row ids (n1201a-d-x); braces and a
+    (a commit) goes with the 'on' or 'of' before it; so does a word that is a known slug with a hyphen (a one-word slug such as
+    'formation' is also a plain word, so it stays) and one of the owner's row ids (n1201a-d-x); braces and a
     '~' go; empty brackets that were left go."""
     slugs = set(known_slugs)
     text = str(title).replace("`", "")
@@ -285,7 +286,7 @@ def title_plain(title, known_slugs=()):
         if not core:
             continue
         base = re.sub(r"['\u2019]s$", "", core)
-        if base in slugs or OWNER_ID.match(base) or SHORT_ID.match(base) or _has_commit(base):
+        if (base in slugs and SLUGGY.match(base)) or OWNER_ID.match(base) or SHORT_ID.match(base) or _has_commit(base):
             while out and out[-1].lower().strip(",;:") in DANGLERS:
                 out.pop()
             if out and ")" in tail and sum(word.count("(") - word.count(")") for word in out) > 0:

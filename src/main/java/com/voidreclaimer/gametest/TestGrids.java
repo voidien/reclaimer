@@ -19,18 +19,18 @@ import org.joml.Quaterniond;
  * Jukebox too (the tag's extension-point test). Built in deep space at {@code pos}, which it clears around; {@link Grid#remove} takes the
  * ship away and the Relay's row off the level's list.
  */
-final class TestGrids {
+public final class TestGrids {
     /** The deck's half-width: seven blocks square. */
-    static final int HALF = 3;
+    public static final int HALF = 3;
     /** The Gravity Generator's field radius. */
-    static final int FIELD = 8;
+    public static final int FIELD = 8;
 
     private TestGrids() {}
 
     /** The grid built: its deck (the ship, and the middle of its top in the ship's coordinates). */
-    record Grid(HeldDecks.Deck deck) {
+    public record Grid(HeldDecks.Deck deck) {
         /** Removes the deck, and its Relay's row from the level's list (a lit relay's row would outlive the test, the gametest skill). */
-        void remove(ServerLevel level) {
+        public void remove(ServerLevel level) {
             if (!deck.ship().isRemoved()) {
                 for (BlockEntity entity : Ships.entitiesOf(level, deck.ship())) {
                     if (entity instanceof RelayBlockEntity relay) {
@@ -43,7 +43,7 @@ final class TestGrids {
     }
 
     /** Builds the grid at {@code pos}, unturned. The chunks around it must be loaded (an {@code inEntityTickingArea} body). */
-    static Grid build(ServerLevel level, BlockPos pos) {
+    public static Grid build(ServerLevel level, BlockPos pos) {
         return build(level, pos, (space, top) -> {});
     }
 
@@ -51,7 +51,7 @@ final class TestGrids {
      * As {@link #build(ServerLevel, BlockPos)}, with {@code more} set on the deck before it is assembled (the level and the middle of the
      * deck's top, as {@link HeldDecks#build}'s {@code extra}); the deck's own blocks are set first.
      */
-    static Grid build(ServerLevel level, BlockPos pos, BiConsumer<ServerLevel, BlockPos> more) {
+    public static Grid build(ServerLevel level, BlockPos pos, BiConsumer<ServerLevel, BlockPos> more) {
         return new Grid(HeldDecks.build(level, pos, HALF, new Quaterniond(), (space, top) -> {
             HeldDecks.generatorOn(space, top.below(), BlockPos.ZERO, FIELD);
             space.setBlock(top.offset(-2, 0, -2), Blocks.AIR.defaultBlockState(), 3);

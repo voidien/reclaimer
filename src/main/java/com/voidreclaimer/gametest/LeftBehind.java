@@ -51,7 +51,7 @@ public final class LeftBehind {
     record Pane(String dimension, int x, int y, int z) {}
 
     /** What every level held at one moment: its chunks held past a batch, its loaded ships and its listed panes. */
-    record Held(List<Chunk> chunks, List<Ship> ships, List<Pane> panes) {}
+    public record Held(List<Chunk> chunks, List<Ship> ships, List<Pane> panes) {}
 
     private static final Held NOTHING = new Held(List.of(), List.of(), List.of());
 
@@ -86,7 +86,7 @@ public final class LeftBehind {
     }
 
     /** A line for each kind {@code now} has more of than {@code before}: chunks, ships, then panes. */
-    static List<String> lines(String batch, Held before, Held now) {
+    public static List<String> lines(String batch, Held before, Held now) {
         List<String> lines = new ArrayList<>();
         for (String line : new String[] {
                 chunksLine(batch, added(before.chunks(), now.chunks(), Function.identity())),
@@ -168,7 +168,7 @@ public final class LeftBehind {
     }
 
     /** What every level of {@code server} holds now. */
-    static Held held(MinecraftServer server) {
+    public static Held held(MinecraftServer server) {
         List<Chunk> chunks = new ArrayList<>();
         List<Ship> ships = new ArrayList<>();
         List<Pane> panes = new ArrayList<>();

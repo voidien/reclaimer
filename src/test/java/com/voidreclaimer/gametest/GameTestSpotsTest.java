@@ -15,11 +15,11 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
- * No two GameTests clear the same blocks (the owner's yes of 2026-11-12). {@code NaniteGameTests.inLoadedArea} and
+ * No two GameTests clear the same blocks (the owner's yes of 2026-11-12). {@code TestAreas.inLoadedArea} and
  * {@code inEntityTickingArea} set a whole cube to air before the body runs, and the tests of a batch run side by side, so a test
  * whose cube reaches into another's wipes that test's blocks in the middle of its run: a failure that comes and goes with the
  * order the server starts them in. Tests in batches of different names never run together, and a restart test
@@ -47,6 +47,9 @@ class GameTestSpotsTest {
 
     /** What one source file gave: the spots worked out, and how many calls were left out. */
     record Scan(List<Spot> spots, int leftOut) {}
+
+    /** At least this many spots worked out over every class (1,697 on 2026-12-04), so a folder the scan misses fails. */
+    private static final int FLOOR_SPOTS = 1_650;
 
     private static final class Unresolved extends RuntimeException {
         Unresolved(String what) {
@@ -556,23 +559,14 @@ class GameTestSpotsTest {
         return found;
     }
 
-    private static Path root() {
-        Path path = Path.of("").toAbsolutePath();
-        while (!Files.exists(path.resolve("CLAUDE.md"))) {
-            path = path.getParent();
-        }
-        return path;
-    }
-
-    private static Scan everyTest() throws IOException {
+    /** Every test's spots under {@code dir}, its area folders included. */
+    static Scan everyTest(Path dir) throws IOException {
         List<Spot> spots = new ArrayList<>();
         int leftOut = 0;
-        try (Stream<Path> files = Files.list(root().resolve("src/main/java/com/voidreclaimer/gametest"))) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".java")).sorted().toList()) {
-                Scan scan = scan(file.getFileName().toString().replace(".java", ""), Files.readString(file));
-                spots.addAll(scan.spots());
-                leftOut += scan.leftOut();
-            }
+        for (Map.Entry<String, String> source : GameTestSources.read(dir).entrySet()) {
+            Scan scan = scan(source.getKey(), source.getValue());
+            spots.addAll(scan.spots());
+            leftOut += scan.leftOut();
         }
         return new Scan(spots, leftOut);
     }
@@ -617,6 +611,16 @@ class GameTestSpotsTest {
                 new Spot("Tests.second", "\"own\"", "deep space", 1_008, 82, 0, 1),
                 new Spot("Tests.shared", "", "earth", 1_000, 80, 0, 2)), scan.spots());
         assertEquals(1, scan.leftOut(), "a parameter is no spot, and a restart test runs alone");
+    }
+
+    @Test
+    void aCallThroughTestAreasIsReadLikeOneThroughNaniteGameTests() {
+        // gametest-test-areas (2026-12-04) moved the area helpers to TestAreas; the moved classes call them there.
+        String old = TWO_TESTS.formatted(13, ", batch = \"own\"");
+        String throughTestAreas = old.replace("NaniteGameTests.", "TestAreas.");
+        assertTrue(throughTestAreas.contains("TestAreas.inLoadedArea") && !throughTestAreas.contains("NaniteGameTests"));
+        assertEquals(scan("Tests", old), scan("Tests", throughTestAreas));
+        assertEquals(4, scan("Tests", throughTestAreas).spots().size());
     }
 
     @Test
@@ -789,15 +793,28 @@ class GameTestSpotsTest {
 
     @Test
     void noTwoGameTestsClearTheSameBlocks() throws IOException {
-        Scan scan = everyTest();
+        Scan scan = everyTest(GameTestSources.folder());
         assertEquals("", String.join("\n", clashes(scan.spots())), "two GameTests clear the same blocks: give each its own spot");
     }
 
     @Test
     void mostSpotsAreWorkedOut() throws IOException {
         // If the tests change how they write a spot, this net must learn it, not quietly catch less.
-        Scan scan = everyTest();
-        assertTrue(scan.spots().size() >= 400 && scan.leftOut() * 4 <= scan.spots().size(),
+        Scan scan = everyTest(GameTestSources.folder());
+        assertTrue(scan.spots().size() >= FLOOR_SPOTS && scan.leftOut() * 4 <= scan.spots().size(),
                 scan.spots().size() + " spots worked out, " + scan.leftOut() + " left out");
+    }
+
+    @Test
+    void aTestInAnAreaFolderIsReadLikeOneAtTheRoot(@TempDir Path dir) throws IOException {
+        // Since gametest-walk-recursive (2026-12-04) the classes may sit in area folders: a root class's clash with a nested one is seen.
+        Files.writeString(dir.resolve("Tests.java"), TWO_TESTS.formatted(13, ""));
+        Files.createDirectories(dir.resolve("cc"));
+        Files.writeString(dir.resolve("cc/CCTests.java"), TWO_TESTS.formatted(13, "").replace("class Tests", "class CCTests"));
+        Scan scan = everyTest(dir);
+        assertEquals(8, scan.spots().size(), "four spots from each file, the nested one too");
+        Pattern rootFirst = Pattern.compile("(^|and )Tests\\.first");
+        assertTrue(clashes(scan.spots()).stream().anyMatch(clash -> clash.contains("CCTests.first") && rootFirst.matcher(clash).find()),
+                "the nested class's spot clashes with the root's: " + clashes(scan.spots()));
     }
 }

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GameTestHoldersTest {
-    private static final String OURS = "com.voidreclaimer.gametest.CCPeripheralGameTests";
+    private static final String OURS = "com.voidreclaimer.gametest.cc.CCPeripheralGameTests";
     private static final String CC = "dan200/computercraft/api/peripheral/IComputerAccess";
 
     @Test
@@ -14,6 +14,14 @@ class GameTestHoldersTest {
         assertTrue(GameTestHolders.skips(OURS, CC, false), "CC absent");
         assertTrue(GameTestHolders.skips(OURS, CC.replace('/', '.'), false), "the name with dots");
         assertFalse(GameTestHolders.skips(OURS, CC, true), "with CC loaded a missing CC class is a real fault");
+    }
+
+    @Test
+    void aClassAtTheRootOrInAnyAreaFolderIsOurs() {
+        // The GameTests sit in area folders since gametest-move-cc (2026-12-04): the CC ones in gametest/cc/.
+        assertTrue(GameTestHolders.skips("com.voidreclaimer.gametest.RootGameTests", CC, false), "a class at the root");
+        assertTrue(GameTestHolders.skips("com.voidreclaimer.gametest.ships.held.DeepGameTests", CC, false), "a class two folders down");
+        assertFalse(GameTestHolders.skips("com.voidreclaimer.gametestx.cc.Other", CC, false), "a package that only starts alike");
     }
 
     @Test

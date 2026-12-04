@@ -300,6 +300,13 @@ class Due(unittest.TestCase):
         line, handoff = self.run_tool("--bump")
         self.assertIn("due soon: this merge changes a restart test (RestartGameTests.java)", line)
 
+    def test_a_restart_test_in_an_area_folder_is_due_now(self):
+        # GameTest classes may sit in area folders since gametest-walk-recursive (2026-12-04).
+        self.write(JAVA + "gametest/ships/RestartShipGameTests.java", "class RestartShipGameTests {}\n")
+        self.commit("restart in a folder")
+        line, _ = self.run_tool("--bump")
+        self.assertIn("due soon: this merge changes a restart test (RestartShipGameTests.java)", line)
+
     # A restart pair can live in any GameTest class (seven held them on 2026-11-15): helm-restart-hold's, in AeronauticsGameTests,
     # once said "not due".
     SHIP_TESTS = ("class ShipGameTests {\n"

@@ -9,11 +9,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A GameTest that sets a config value has a batch of its own (the T14's idea, the owner's yes of 2026-11-12). The tests of a batch run side by side, and
@@ -33,13 +34,8 @@ class GameTestConfigBatchTest {
     private static final Pattern SETS = Pattern.compile("\\bConfig\\.[A-Z_0-9]+\\.set\\(");
     private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|//[^\\n]*");
 
-    private static Path root() {
-        Path path = Path.of("").toAbsolutePath();
-        while (!Files.exists(path.resolve("CLAUDE.md"))) {
-            path = path.getParent();
-        }
-        return path;
-    }
+    /** At least this many config-setting tests over every class (185 on 2026-12-04), so a folder the scan misses fails. */
+    private static final int FLOOR_SETTING = 180;
 
     /** What one class's source gave: the GameTests that set config with no batch of their own, and how many that did set config at all. */
     record Scan(List<String> unbatched, int setting) {}
@@ -88,18 +84,24 @@ class GameTestConfigBatchTest {
         return new Scan(unbatched, setting);
     }
 
-    @Test
-    void everyGameTestThatSetsConfigHasABatchOfItsOwn() throws IOException {
+    /** Every class under {@code dir}, its area folders included, read as one: its unbatched tests as {@code Class.test}, and the count. */
+    static Scan everyClass(Path dir) throws IOException {
         List<String> offenders = new ArrayList<>();
         int setting = 0;
-        try (Stream<Path> files = Files.list(root().resolve("src/main/java/com/voidreclaimer/gametest"))) {
-            for (Path file : files.filter(path -> path.toString().endsWith(".java")).sorted().toList()) {
-                Scan scan = scan(Files.readString(file));
-                setting += scan.setting();
-                scan.unbatched().forEach(test -> offenders.add(file.getFileName().toString().replace(".java", "") + "." + test));
-            }
+        for (Map.Entry<String, String> source : GameTestSources.read(dir).entrySet()) {
+            Scan scan = scan(source.getValue());
+            setting += scan.setting();
+            scan.unbatched().forEach(test -> offenders.add(source.getKey() + "." + test));
         }
-        assertTrue(setting > 40, "the scan found only " + setting + " tests that set config, so it has stopped working");
+        return new Scan(offenders, setting);
+    }
+
+    @Test
+    void everyGameTestThatSetsConfigHasABatchOfItsOwn() throws IOException {
+        Scan every = everyClass(GameTestSources.folder());
+        List<String> offenders = every.unbatched();
+        int setting = every.setting();
+        assertTrue(setting >= FLOOR_SETTING, "the scan found only " + setting + " tests that set config, so it has stopped working");
         assertEquals(List.of(), offenders, "GameTests that set config and share the default batch with the rest of the suite: give each a batch = \"...\" of its own");
     }
 
@@ -157,5 +159,16 @@ class GameTestConfigBatchTest {
         Scan scan = scan(FIXTURE);
         assertEquals(List.of("setsIt", "throughAHelper"), scan.unbatched());
         assertEquals(4, scan.setting(), "setsIt, setsItInItsOwnBatch, throughAHelper and throughAHelperInItsOwnBatch set config; a restart test is left out");
+    }
+
+    @Test
+    void aClassInAnAreaFolderIsReadLikeOneAtTheRoot(@TempDir Path dir) throws IOException {
+        // Since gametest-walk-recursive (2026-12-04) the classes may sit in area folders (gametest/cc/): a nested one is read too.
+        Files.writeString(dir.resolve("Fixture.java"), FIXTURE);
+        Files.createDirectories(dir.resolve("cc/real"));
+        Files.writeString(dir.resolve("cc/real/CCFixture.java"), FIXTURE.replace("class Fixture", "class CCFixture"));
+        Scan every = everyClass(dir);
+        assertEquals(List.of("CCFixture.setsIt", "CCFixture.throughAHelper", "Fixture.setsIt", "Fixture.throughAHelper"), every.unbatched());
+        assertEquals(8, every.setting());
     }
 }

@@ -331,11 +331,7 @@ class Slim(unittest.TestCase):
 
     def test_problems_match_their_lane_by_key_not_by_name(self):
         """Two lanes with one name and one PR slug (a workflow run twice): only the kept lane's problems show, the other's are counted."""
-        base = busy_day()
-        old = next(card for card in base["agents"] if card["label"] == "build:old20")
-        twin = dict(old, id="build:old20:again", run="wf_old20_again", last_activity="2026-12-04T02:00:00Z", started="2026-12-04T02:00:00Z",
-                    result=dict(old["result"], problems=["The twin kept note", "Not shipped, as asked."]))
-        full = with_glance(dict(base, agents=base["agents"] + [twin]))
+        full = twin_day()
         lanes = [lane for lane in full["glance"]["lanes"] if lane["name"] == "lane-old20"]
         self.assertEqual(len(lanes), 2)
         self.assertEqual(len({lane["key"] for lane in lanes}), 2)
@@ -1391,6 +1387,15 @@ setTimeout(async () => {
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
+def twin_day():
+    """busy_day plus a newer run of old20: same lane name, same PR, and the same routine note as the old one."""
+    base = busy_day()
+    old = next(card for card in base["agents"] if card["label"] == "build:old20")
+    twin = dict(old, id="build:old20:again", run="wf_old20_again", last_activity="2026-12-04T02:00:00Z", started="2026-12-04T02:00:00Z",
+                result=dict(old["result"], problems=["The twin kept note", "Not shipped, as asked."]))
+    return with_glance(dict(base, agents=base["agents"] + [twin]))
+
+
 class PageRuns(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -1449,6 +1454,19 @@ class PageRuns(unittest.TestCase):
         self.assertIn("Show 4 more", out["hidden"]["button"])
         self.assertEqual(out["again"]["count"], "10")
         self.assertEqual(out["asked_again"], 0, "the whole snapshot is fetched once")
+
+    def test_the_tap_keeps_a_left_out_twin_lanes_problems_apart_from_the_kept_ones(self):
+        """Two lanes named alike with the same PR and note: the tap shows both notes, and adds exactly the count the button named."""
+        whole = twin_day()
+        slim = server.page_view(whole)
+        left = slim["glance"]["problems"]["left_out"]
+        out = self.run_page(snapshot=slim, whole=whole, older="tap")["older"]
+        before, after = out["before"], out["after"]
+        self.assertEqual(left["routine"], 2)  # old14's note and the old old20's, which reads like the kept twin's
+        self.assertEqual(after["routine"].count("Not shipped, as asked."), before["routine"].count("Not shipped, as asked.") + 2,
+                         "the old twin's note is its own problem, not a duplicate of the kept twin's")
+        self.assertEqual(int(after["count"]) - int(before["count"]), left["worth"])
+        self.assertEqual(int(after["routine_count"]) - int(before["routine_count"]), left["routine"])
 
     def test_the_tap_fetches_the_whole_snapshot_with_the_key_and_a_failure_can_be_retried(self):
         slim, whole = self.older_days()
