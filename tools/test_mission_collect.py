@@ -298,7 +298,7 @@ class Edges(unittest.TestCase):
         repo = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, repo, True)
         before = self.tree(self.projects, repo)
-        snap = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo)
+        snap = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull, joblog=os.devnull)
         self.assertEqual([card["id"] for card in snap["agents"]], ["w1"])
         self.assertEqual(self.tree(self.projects, repo), before)
 
