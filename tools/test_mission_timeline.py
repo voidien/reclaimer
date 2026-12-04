@@ -532,6 +532,111 @@ class Overnight(unittest.TestCase):
         self.assertEqual(report["since"], "2026-12-03T21:00:00Z")
 
 
+class OvernightText(unittest.TestCase):
+    """collect.py --overnight: the report as plain text (mission-overnight, 2026-12-04), from the Overnight fixture and with no server."""
+
+    def text(self, since="handoff"):
+        return collect.render_overnight(collect.overnight_report(Overnight.snap(None), since))
+
+    def test_the_text_has_the_counts_and_the_lists(self):
+        text = self.text()
+        self.assertIn("since 2026-12-03T20:00:00Z (the newest handoff, night.md)", text)
+        for line in ("merges 2", "agents finished 3, failed 1, handed back with work not shipped 1", "CI runs 3 (green 1, red 2)",
+                     "verify runs 3 (failed 1)", "heavy jobs 2 (failed 1)", "problems listed by agents 2",
+                     "NOT SHIPPED (1)", "built-not-shipped: commit c2 on b-built-not-shipped", "FAILED AGENTS (1)", "crashed: agent crashed",
+                     "PROBLEMS (2)", "built-and-merged [12-03T22:10]: owner must pick", "built-and-merged [12-03T22:10]: another"):
+            self.assertIn(line, text)
+        events = text.split("EVENTS ")[1].splitlines()
+        self.assertIn("verify FAILED on b", events[1])  # newest first
+        self.assertNotIn("verify passed on a", text)
+        self.assertIn("[t14]", text)  # the machine that posted an inbox event
+
+    def test_an_empty_list_has_no_heading(self):
+        text = collect.render_overnight(collect.overnight_report(snapshot_with([]), "12h"))
+        for heading in ("NOT SHIPPED", "FAILED AGENTS", "PROBLEMS"):
+            self.assertNotIn(heading, text)
+        self.assertIn("EVENTS (0, newest first)", text)
+
+    def test_a_long_error_is_one_short_line(self):
+        snap = snapshot_with([finished("2026-12-04T02:00:00Z", "wordy", state="failed", error="first line\n\nsecond " + "x" * 400)])
+        row = [line for line in collect.render_overnight(collect.overnight_report(snap, "12h")).splitlines() if line.startswith("  wordy")][0]
+        self.assertIn("first line second", row)
+        self.assertLess(len(row), 190)
+
+    def test_each_count_is_its_own_number(self):
+        snap = snapshot_with([finished("2026-12-04T02:00:%02d" % n + "Z", "u%d" % n, merged=False, commit="c%d" % n) for n in range(3)]
+                             + [finished("2026-12-04T02:10:00Z", "ok", merged=True)])
+        text = collect.render_overnight(collect.overnight_report(snap, "12h"))
+        self.assertIn("agents finished 4, failed 0, handed back with work not shipped 3", text)
+
+    def test_a_failed_agent_with_no_error_says_so(self):
+        snap = snapshot_with([finished("2026-12-04T02:00:00Z", "silent", state="failed", error=None)])
+        self.assertIn("silent: no error given", collect.render_overnight(collect.overnight_report(snap, "12h")))
+
+    def test_the_events_are_cut_at_the_cap_and_a_capped_count_says_so(self):
+        events = [event("2026-12-04T02:00:00Z", "merge", text="m%d" % n) for n in range(collect.OVERNIGHT_EVENTS + 5)]
+        events += [event("2026-12-04T02:00:00Z", "verify", "ok", "v%d" % n) for n in range(collect.VERIFY_CAP)]
+        text = collect.render_overnight(collect.overnight_report(snapshot_with(events), "12h"))
+        self.assertIn("EVENTS (%d, newest first, the first %d)" % (collect.OVERNIGHT_EVENTS + 5, collect.OVERNIGHT_EVENTS), text)
+        self.assertEqual(sum(1 for line in text.splitlines() if " merge " in line), collect.OVERNIGHT_EVENTS)
+        self.assertIn("(at least: the list is capped)", text)
+
+    def test_a_clamped_start_says_so(self):
+        self.assertIn("shorter window", collect.render_overnight(collect.overnight_report(snapshot_with([], hours=6), "12h")))
+
+
+class OvernightCommand(unittest.TestCase):
+    """main(): --overnight prints the text or the JSON report from a snapshot, and a bad --since is refused before anything is read."""
+
+    def run_main(self, argv):
+        calls = []
+        real = collect.snapshot
+        collect.snapshot = lambda **kw: calls.append(kw) or Overnight.snap(None)
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    code = collect.main(argv)
+                except SystemExit as stop:
+                    code = stop.code
+        finally:
+            collect.snapshot = real
+        return code, out.getvalue(), err.getvalue(), calls
+
+    def test_the_text_report(self):
+        code, out, _, calls = self.run_main(["--overnight", "--since", "handoff"])
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("Overnight report, since 2026-12-03T20:00:00Z"))
+        self.assertEqual(calls, [{"hours": 24.0}])
+
+    def test_the_json_report(self):
+        code, out, _, _ = self.run_main(["--overnight", "--since", "6h", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["since"], "2026-12-03T21:00:00Z")
+
+    def test_a_bad_since_is_refused_before_the_snapshot_is_read(self):
+        code, out, err, calls = self.run_main(["--overnight", "--since", "banana"])
+        self.assertEqual((code, out, calls), (2, "", []))
+        self.assertIn("since must be", err)
+
+    def test_since_alone_is_refused(self):
+        code, _, err, calls = self.run_main(["--since", "6h"])
+        self.assertEqual((code, calls), (2, []))
+        self.assertIn("--since goes with --overnight", err)
+
+    def test_without_the_flag_the_snapshot_is_printed(self):
+        calls = []
+        real_snapshot, real_render = collect.snapshot, collect.render
+        collect.snapshot = lambda **kw: calls.append(kw) or {"x": 1}
+        collect.render = lambda snap: "the table"
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(collect.main([]), 0)
+        finally:
+            collect.snapshot, collect.render = real_snapshot, real_render
+        self.assertEqual(out.getvalue().strip(), "the table")
+
+
 class Parse(unittest.TestCase):
     def good(self, **change):
         body = {"machine": "t14", "kind": "ci-green", "text": "full CI green", "hash": "abc1234"}

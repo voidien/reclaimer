@@ -2,6 +2,7 @@
 """Mission Control's collector (the owner's go, 2026-12-03): one snapshot of the mod's development, read from files already on disk.
 
     python3 tools/mission/collect.py [--hours N] [--json]
+    python3 tools/mission/collect.py --overnight [--since handoff|6h|24h|HH:MM] [--json]   (the overnight report as text)
 
 It costs no model tokens: it never asks a Claude session anything, and it never writes what it reads. Python standard library only.
 The snapshot is a dict printed as JSON (--json) or as a short text table:
@@ -1227,12 +1228,65 @@ def render(snap):
     return "\n".join(out)
 
 
+OVERNIGHT_EVENTS = 40  # how many events the text report lists (the rest are counted)
+
+
+def render_overnight(report):
+    """The overnight report as plain text for a terminal or a morning summary, in the page's order: counts, work not shipped, failed
+    agents, problems, events newest first. Times are UTC, as the collector's are."""
+    counts = report["counts"]
+    out = ["Overnight report, since %s (%s) up to %s, times UTC" % (report["since"], report["since_label"], report["generated"])]
+    if report["clamped"]:
+        out.append("  (the collector read a shorter window than asked: the counts start at its start)")
+
+    def capped(flag):
+        return " (at least: the list is capped)" if flag else ""
+
+    def one(text, width=160):
+        flat = " ".join(str(text or "").split())
+        return flat if len(flat) <= width else flat[:width - 1] + "\u2026"
+
+    out += ["", "COUNTS",
+            "  merges %d" % counts["merges"],
+            "  agents finished %d, failed %d, handed back with work not shipped %d" % (
+                counts["agents_finished"], counts["agents_failed"], counts["agents_unshipped"]),
+            "  CI runs %d (green %d, red %d)" % (counts["ci_runs"], counts["ci_green"], counts["ci_red"]),
+            "  verify runs %d (failed %d)%s" % (counts["verify_runs"], counts["verify_failed"], capped(report["verify_capped"])),
+            "  heavy jobs %d (failed %d)%s" % (counts["heavy_jobs"], counts["heavy_failed"], capped(report["heavy_capped"])),
+            "  problems listed by agents %d" % counts["problems"]]
+    lists = (("NOT SHIPPED", report["unshipped"], lambda row: "%s: commit %s on %s" % (row["label"], row["commit"], row["branch"])),
+             ("FAILED AGENTS", report["failed"], lambda row: "%s: %s" % (row["label"], one(row["error"]) or "no error given")),
+             ("PROBLEMS", report["problems"], lambda row: "%s [%s]: %s" % (row["label"], row["time"][5:16], one(row["text"]))))
+    for title, rows, line in lists:
+        if rows:
+            out += ["", "%s (%d)" % (title, len(rows))] + ["  " + line(row) for row in rows]
+    events = report["events"]
+    out += ["", "EVENTS (%d, newest first%s)" % (len(events), "" if len(events) <= OVERNIGHT_EVENTS else ", the first %d" % OVERNIGHT_EVENTS)]
+    for item in events[:OVERNIGHT_EVENTS]:
+        out.append("  %s %-14s %s%s" % (item["time"][5:16], item["kind"], one(item["text"], 100), " [%s]" % item["machine"] if item.get("machine") else ""))
+    return "\n".join(out)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="One read-only snapshot of the mod's development (Mission Control).")
     parser.add_argument("--hours", type=float, default=24.0, help="only files changed in the last N hours (default 24)")
-    parser.add_argument("--json", action="store_true", help="print the snapshot as JSON")
+    parser.add_argument("--json", action="store_true", help="print the snapshot (or, with --overnight, the report) as JSON")
+    parser.add_argument("--overnight", action="store_true", help="print the overnight report (what happened since a time) instead of the snapshot")
+    parser.add_argument("--since", default=None, metavar="WHEN",
+                        help="with --overnight, where the report starts: handoff, 6h, 24h or HH:MM (default the last %g h)" % DEFAULT_OVERNIGHT_HOURS)
     args = parser.parse_args(argv)
+    if args.since is not None and not args.overnight:
+        parser.error("--since goes with --overnight")
+    if args.overnight:
+        try:
+            resolve_since(args.since, time.time(), args.hours, [])  # a bad value is refused before anything is read
+        except ValueError as problem:
+            parser.error(str(problem))
     snap = snapshot(hours=args.hours)
+    if args.overnight:
+        report = overnight_report(snap, args.since)
+        print(json.dumps(report, indent=2, ensure_ascii=False) if args.json else render_overnight(report))
+        return 0
     print(json.dumps(snap, indent=2, ensure_ascii=False) if args.json else render(snap))
     return 0
 
