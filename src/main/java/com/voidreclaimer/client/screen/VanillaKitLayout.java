@@ -254,12 +254,56 @@ public final class VanillaKitLayout {
         };
     }
 
-    /** Whether a sprite is one of the two screens' live scroll thumbs (1), a disabled one (0), or neither (-1, which keeps its art). */
+    /**
+     * Whether a sprite is one of the stonecutter's, the loom's or the trade screen's live scroll thumbs (1), a disabled one (0), or neither
+     * (-1, which keeps its art).
+     */
     public static int thumbLive(String sprite) {
         return switch (sprite) {
-            case STONECUTTER_SCROLLER, LOOM_SCROLLER -> 1;
-            case STONECUTTER_SCROLLER_OFF, LOOM_SCROLLER_OFF -> 0;
+            case STONECUTTER_SCROLLER, LOOM_SCROLLER, MERCHANT_SCROLLER -> 1;
+            case STONECUTTER_SCROLLER_OFF, LOOM_SCROLLER_OFF, MERCHANT_SCROLLER_OFF -> 0;
             default -> -1;
+        };
+    }
+
+    /** The villager trade screen's background texture ({@code MerchantScreen}; any other keeps its art). */
+    public static final Set<String> MERCHANT_TEXTURES = Set.of("minecraft:textures/gui/container/villager.png");
+    /** The trade screen's sprites: the cross over the arrow when the chosen trade is sold out, and the level bar's three parts. */
+    public static final String MERCHANT_OUT_OF_STOCK = "minecraft:container/villager/out_of_stock";
+    public static final String MERCHANT_XP_BACKGROUND = "minecraft:container/villager/experience_bar_background";
+    public static final String MERCHANT_XP_CURRENT = "minecraft:container/villager/experience_bar_current";
+    public static final String MERCHANT_XP_RESULT = "minecraft:container/villager/experience_bar_result";
+    /** The trade list's scroll thumb: live while there are more trades than its seven rows, and the disabled one. */
+    public static final String MERCHANT_SCROLLER = "minecraft:container/villager/scroller";
+    public static final String MERCHANT_SCROLLER_OFF = "minecraft:container/villager/scroller_disabled";
+    /** Each trade row's small arrow, sold out or not, and the stroke through a discounted price. */
+    public static final String MERCHANT_TRADE_ARROW = "minecraft:container/villager/trade_arrow";
+    public static final String MERCHANT_TRADE_ARROW_OUT = "minecraft:container/villager/trade_arrow_out_of_stock";
+    public static final String MERCHANT_DISCOUNT = "minecraft:container/villager/discount_strikethrough";
+    /** Every sprite id the trade screen's kit mixin reads; any other keeps its art. */
+    public static final Set<String> MERCHANT_SPRITES = Set.of(MERCHANT_OUT_OF_STOCK, MERCHANT_XP_BACKGROUND, MERCHANT_XP_CURRENT,
+            MERCHANT_XP_RESULT, MERCHANT_SCROLLER, MERCHANT_SCROLLER_OFF, MERCHANT_TRADE_ARROW, MERCHANT_TRADE_ARROW_OUT, MERCHANT_DISCOUNT);
+    /**
+     * The part of the level bar a trade in the wells would add: {@link Kit#OK} at half its brightness, so it reads as the same green, still
+     * to come (row n1203i-da-vkit-merchant).
+     */
+    public static final int XP_TO_COME = 0xFF2D6835;
+
+    /**
+     * The colour the trade screen's kit draws a vanilla sprite's place in, or 0 for an id it does not restyle this way (which then keeps its
+     * art; the scroll thumb is {@link #thumbLive}'s): the level bar's track {@link Kit#OUTLINE}, its filled part {@link Kit#OK} and the part a
+     * trade would add {@link #XP_TO_COME}; a trade row's arrow {@link Kit#DIM}; and {@link Kit#CRITICAL} for the three marks of a trade that
+     * cannot be had, or not at its old price: a sold-out row's arrow, the cross over the big arrow and the stroke through a discounted
+     * price. Marks only: no text is drawn in {@link Kit#CRITICAL}, which would not read on the panel.
+     */
+    public static int merchantColour(String sprite) {
+        return switch (sprite) {
+            case MERCHANT_XP_BACKGROUND -> Kit.OUTLINE;
+            case MERCHANT_XP_CURRENT -> Kit.OK;
+            case MERCHANT_XP_RESULT -> XP_TO_COME;
+            case MERCHANT_TRADE_ARROW -> Kit.DIM;
+            case MERCHANT_TRADE_ARROW_OUT, MERCHANT_OUT_OF_STOCK, MERCHANT_DISCOUNT -> Kit.CRITICAL;
+            default -> 0;
         };
     }
 

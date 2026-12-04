@@ -1194,4 +1194,108 @@ class VanillaMarkShapesTest {
     private static Rect inner(Rect pane) {
         return new Rect(pane.x() + 1, pane.y() + 1, pane.width() - 2, pane.height() - 2);
     }
+
+    /** {@code MerchantScreen}'s image. */
+    private static final Rect MERCHANT_IMAGE = new Rect(0, 0, 276, 166);
+    /** The trade screen's slots as {@code MerchantMenu} places them: the two payments and the result, then the player's 36 from 108, 84. */
+    private static List<SlotSpot> merchantSlots() {
+        List<SlotSpot> slots = new ArrayList<>(List.of(new SlotSpot(136, 37, true, false, false, true), new SlotSpot(162, 37, true, false, false, true),
+                new SlotSpot(220, 37, true, false, false, true)));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(108 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(108 + col * 18, 142, true, true, false, true));
+        }
+        return slots;
+    }
+
+    /** The trade screen's wells and the result well round its result slot (220, 37). */
+    private static List<Rect> merchantWells() {
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(merchantSlots(), MERCHANT_IMAGE.width(), MERCHANT_IMAGE.height()));
+        wells.add(VanillaMarkShapes.resultWell(220, 37));
+        return wells;
+    }
+
+    /**
+     * The kit's thumb stands on the strip {@code mouseClicked} reads (x 94 to 100, y 18 to 158), a pixel in from each side, wherever vanilla's
+     * {@code renderScroller} puts its sprite: at the top for no scroll, at 18 + 113 for the last, and at every step between, for lists of 8
+     * to 40 trades; and on its track throughout, which ends where the thumb's travel does.
+     */
+    @Test
+    void theTradeListsThumbStaysOnTheStripItsClicksRead() {
+        Rect strip = VanillaMarkShapes.MERCHANT_STRIP;
+        Rect track = VanillaMarkShapes.MERCHANT_TRACK;
+        assertEquals(new Rect(94, 18, 6, 140), strip, "MerchantScreen.mouseClicked's strip: x 94 to 100, y 18 to 18 + 139 + 1");
+        assertEquals(18, VanillaMarkShapes.merchantThumbTop(9, 0), "no scroll: the thumb at the top");
+        for (int offers = 8; offers <= 40; offers++) {
+            int last = offers - 7;
+            assertEquals(18 + 113, VanillaMarkShapes.merchantThumbTop(offers, last), offers + " trades scrolled to the last: the thumb at the foot");
+            for (int scrollOff = 0; scrollOff <= last; scrollOff++) {
+                Rect thumb = VanillaMarkShapes.merchantThumb(94, VanillaMarkShapes.merchantThumbTop(offers, scrollOff));
+                assertTrue(VanillaMarkShapes.within(thumb, track), "the thumb " + thumb + " stays on its track " + track);
+                assertTrue(VanillaMarkShapes.within(thumb, strip) && thumb.x() > strip.x() && thumb.x() + thumb.width() < strip.x() + strip.width(),
+                        "the thumb " + thumb + " lies a pixel inside the strip a press grabs");
+            }
+        }
+        assertEquals(new Rect(95, 131, 4, 27), VanillaMarkShapes.merchantThumb(94, 131), "the thumb at the foot ends at 158, the strip's end");
+        assertEquals(track.y() + track.height(), 131 + VanillaMarkShapes.MERCHANT_THUMB, "the track ends where the thumb's travel does");
+        assertEquals(18, VanillaMarkShapes.merchantThumbTop(7, 0), "a list that fits: the disabled thumb at the top");
+    }
+
+    /**
+     * The kit's panel covers the trade screen's 276 x 166 image exactly; the trade list's pane, the track and the big arrow lie inside it,
+     * clear of every well (the result's too), of each other and of the labels; the arrow sits in the box vanilla's sold-out cross fills,
+     * between the second payment's well and the result's; the seven buttons fill the list edge to edge; and each row's small arrow lies on
+     * its button between the second payment's item and the result's.
+     */
+    @Test
+    void theTradeScreensMarksKeepClearOfEveryWellAndLabel() {
+        assertEquals(276, VanillaMarkShapes.MERCHANT_WIDTH);
+        assertEquals(166, VanillaMarkShapes.MERCHANT_HEIGHT);
+        assertEquals(MERCHANT_IMAGE, VanillaKitLayout.panelRect(VanillaMarkShapes.MERCHANT_WIDTH, VanillaMarkShapes.MERCHANT_HEIGHT),
+                "the panel is the image, exactly");
+        List<Rect> wells = merchantWells();
+        Rect pane = VanillaMarkShapes.merchantPane();
+        List<Rect> parts = List.of(pane, VanillaMarkShapes.MERCHANT_TRACK, VanillaMarkShapes.MERCHANT_ARROW);
+        pixels(parts);
+        // The labels: "Trades" centred on 53 and the trader's name centred on 187 at y 6, and "Inventory" at 107, 72.
+        List<Rect> labels = List.of(new Rect(13, 6, 80, 8), new Rect(137, 6, 100, 8), new Rect(107, 72, 60, 8));
+        for (Rect part : parts) {
+            assertTrue(VanillaMarkShapes.within(part, MERCHANT_IMAGE), "the " + part + " lies inside the image");
+            assertTrue(VanillaMarkShapes.clear(part, wells), "the " + part + " overlaps no well");
+            for (Rect label : labels) {
+                assertFalse(VanillaMarkShapes.overlaps(part, label), "the " + part + " keeps off the label at " + label);
+            }
+        }
+        Rect error = VanillaMarkShapes.MERCHANT_ERROR;
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.MERCHANT_ARROW, error), "the arrow lies in the sold-out cross's box");
+        assertTrue(VanillaMarkShapes.clear(error, wells), "the cross's box " + error + " overlaps no well");
+        List<Rect> buttons = new ArrayList<>();
+        for (int row = 0; row < 7; row++) {
+            Rect button = new Rect(5, 18 + row * 20, 88, 20);
+            assertTrue(VanillaMarkShapes.within(button, VanillaMarkShapes.inside(pane)), "button " + row + " lies inside the pane's edge");
+            buttons.add(button);
+            // MerchantScreen.render: each row's items at topPos + 16 + 1 + 2, 20 px a row; its arrow 3 below that.
+            int itemY = 16 + 1 + row * 20 + 2;
+            List<Rect> arrow = VanillaMarkShapes.tradeArrow(60, itemY + 3);
+            for (Rect piece : arrow) {
+                assertTrue(VanillaMarkShapes.within(piece, button), "row " + row + "'s arrow " + piece + " lies on its button");
+                assertTrue(piece.x() >= 40 + 16 && piece.x() + piece.width() <= 73, "row " + row + "'s arrow lies between the second payment and the result");
+            }
+            assertEquals(Set.of(), intersect(pixels(arrow), pixels(List.of(new Rect(10, itemY, 16, 16), new Rect(40, itemY, 16, 16)))),
+                    "the arrow keeps off the payments' items");
+        }
+        Rect list = VanillaMarkShapes.MERCHANT_LIST;
+        assertEquals(list.width() * list.height(), pixels(buttons).size(), "the seven buttons fill the list");
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.MERCHANT_TRACK, VanillaMarkShapes.MERCHANT_STRIP), "the track lies on the click strip");
+    }
+
+    private static Set<Integer> intersect(Set<Integer> a, Set<Integer> b) {
+        Set<Integer> both = new HashSet<>(a);
+        both.retainAll(b);
+        return both;
+    }
 }
