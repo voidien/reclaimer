@@ -10,6 +10,7 @@ import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.earth.Lightning;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.registry.ModAttachments;

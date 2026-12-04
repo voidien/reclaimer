@@ -6,6 +6,7 @@ import com.voidreclaimer.blockwear.BlockWeather;
 import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.hull.HullGrade;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.weather.DebrisRock;

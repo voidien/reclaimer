@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;

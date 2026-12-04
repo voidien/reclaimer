@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.machine.SolarPanelBlockEntity;
 import com.voidreclaimer.machine.SolarPanelRules;

@@ -8,6 +8,7 @@ import com.voidreclaimer.earth.AcidDrizzle;
 import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

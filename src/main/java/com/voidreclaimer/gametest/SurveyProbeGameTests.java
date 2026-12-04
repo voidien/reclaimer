@@ -6,6 +6,7 @@ import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoleField;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.SurveyProbes;
+import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.probe.ProbeFlights;
 import com.voidreclaimer.registry.ModItems;
 import java.util.ArrayList;

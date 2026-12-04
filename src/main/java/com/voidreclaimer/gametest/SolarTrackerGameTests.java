@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.machine.SolarOutput;
 import com.voidreclaimer.machine.SolarTrackerBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;

@@ -7,6 +7,7 @@ import com.voidreclaimer.api.body.ToolModuleType;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.MindsEye;

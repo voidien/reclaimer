@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.machine.GreenhouseBlockEntity;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.machine.SolarPanelBlockEntity;
