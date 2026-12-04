@@ -450,8 +450,9 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
         out.append({"kind": "worktree", "text": worktree_words(trees), "target": {"box": "branches"}})
     for name, source in sorted((sources or {}).items()):
         if isinstance(source, dict) and source.get("ok") is False:
-            out.append({"kind": "source", "text": "Mission Control could not read %s: %s." % (source.get("label") or name,
-                        str(source.get("error") or "no reason given").rstrip(". ")[:160]), "target": {"box": "sources"}})
+            # One plain sentence: the raw error (a path, an errno, a script's stderr) stays behind the sources box's details tap.
+            out.append({"kind": "source", "text": "Mission Control could not read %s; the reason is under Where the data comes from."
+                        % (source.get("label") or "one of its sources"), "target": {"box": "sources"}})
     return out
 
 

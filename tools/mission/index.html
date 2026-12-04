@@ -802,7 +802,12 @@ function tick() {
   if (lastError) shown += ", last try failed";
   if (sourcesFailed) shown += ", " + (sourcesFailed === 1 ? "1 source" : sourcesFailed + " sources") + " could not be read";
   line.textContent = shown;
-  line.className = lastError || sourcesFailed || age > LATE_REFRESH_S ? "red" : "";
+  // Red when this tab has not got a snapshot for the limit, or when the server handed over one already three limits old (its cache
+  // is stuck). Not on the snapshot's own age: it is stamped when a collect starts, and a collect of 6-10 s plus the cache put a normal
+  // refresh at 6-16 s, too near the limit (review r3-A, 2026-12-04).
+  var sinceGot = (Date.now() - lastOk) / 1000, oldOnArrival = lastGenerated === null ? 0 : (lastOk - lastGenerated) / 1000;
+  var late = sinceGot > LATE_REFRESH_S || oldOnArrival > 3 * LATE_REFRESH_S;
+  line.className = lastError || sourcesFailed || late ? "red" : "";
 }
 
 function refresh() {
