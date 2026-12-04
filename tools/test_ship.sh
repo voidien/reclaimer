@@ -563,6 +563,42 @@ hinted answered-row answered-row "## Answered (2026-12-04, answered-row)"
 out=$(bash tools/ship.sh "a" "A" ../body.md 2>&1) || fail "an answered Build-it row: $out"
 grep -q "$hint n1204x-idea-answered-row" <<< "$out" || fail "an answered Build-it row is hinted: $out"
 
+# The merge title's opening is looked up in the branch's Mission Control section map, and a title no section knows is warned about, never stopped
+# (owner, 2026-12-04, n1204q-da-ship-area-word-1). Kind words, area words, a numbered part and a slug in front are quiet; a missing or broken map is quiet.
+areas() { git checkout -q -b "$1" origin/main; mkdir -p tools/mission; if [ "${2:-}" != none ]; then cp "$here/mission/sections.py" tools/mission/sections.py; cp "$here/mission/sections.json" tools/mission/sections.json; fi; echo "$1" > "$1.txt"; }
+areaword="names no Mission Control section"
+for quiet in "Ships, the helm turns" "Ships: the colon form" "Tools, a check" "Control Panel PR 6, the tabs" "ships, lower case is fine" "area-title: Held, a slug in front" "the full CI ran, on main" "Docs, a note"; do
+    areas area-quiet
+    out=$(bash tools/ship.sh "q" "$quiet" ../body.md 2>&1) || fail "a title '$quiet': $out"
+    grep -q "$areaword" <<< "$out" && fail "the title '$quiet' was warned about: $out"
+    grep -q "landed area-quiet" <<< "$out" || fail "the title '$quiet' lands: $out"
+    git checkout -q main && git branch -q -D area-quiet
+done
+areas area-loud
+out=$(bash tools/ship.sh "q" "/vrclient framecost times our screens" ../body.md 2>&1) || fail "a title no section knows: $out"
+grep -q "warning: the merge title opens with \"/vrclient framecost times our screens\", which $areaword" <<< "$out" || fail "a title no section knows is warned about: $out"
+grep -q "nearest: [^,]*, [^,]*, " <<< "$out" || fail "the warning names three area words: $out"
+grep -q "landed area-loud" <<< "$out" || fail "a warned title still lands: $out"
+git checkout -q main && git branch -q -D area-loud
+areas area-slug
+out=$(bash tools/ship.sh "q" "area-slug: area-slug: Nonsense words, here" ../body.md 2>&1) || fail "a doubled slug in front: $out"
+grep -q 'opens with "Nonsense words"' <<< "$out" || fail "a slug in front is let go and the opening is named: $out"
+git checkout -q main && git branch -q -D area-slug
+areas area-colon
+out=$(bash tools/ship.sh "q" "Nonsense: words, here" ../body.md 2>&1) || fail "a title with a colon: $out"
+grep -q 'opens with "Nonsense",' <<< "$out" || fail "the opening is cut at a colon as well as a comma: $out"
+git checkout -q main && git branch -q -D area-colon
+areas area-nomap none
+out=$(bash tools/ship.sh "q" "Nonsense words, here" ../body.md 2>&1) || fail "a branch with no section map: $out"
+grep -q "$areaword" <<< "$out" && fail "a missing section map was warned about: $out"
+git checkout -q main && git branch -q -D area-nomap
+areas area-broken
+echo '{ not json' > tools/mission/sections.json
+out=$(bash tools/ship.sh "q" "Nonsense words, here" ../body.md 2>&1) || fail "a branch with a broken section map: $out"
+grep -q "$areaword" <<< "$out" && fail "a broken section map was warned about: $out"
+grep -q "landed area-broken" <<< "$out" || fail "a broken section map still lands: $out"
+git checkout -q main && git branch -q -D area-broken
+
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
 sed -i 's/^ship() {$/ship() {\n    echo "the new copy ran"; exit 0/' tools/ship.sh

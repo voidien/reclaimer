@@ -84,6 +84,20 @@ ship() {
             echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (CLAUDE.md, the owner's standing rules, \"Tests\")." >&2
         fi
     fi
+    # The merge title opens with a word Mission Control's section map knows, so the page puts the merge in its section (owner, 2026-12-04,
+    # n1204q-da-ship-area-word-1; Mission Control round 3, idea 1). The text before the first comma or colon, after any "SLUG: ", goes to
+    # tools/mission/sections.py --area-word, read from this branch (sections.py ignores 'PR 6', 'Phase 5', 'part 2' and 'step 3'). A kind
+    # word (Docs, Tools, Tests, a CI record, fold) and an area word are quiet; so are a missing or broken sections.json or sections.py
+    # and an empty title. Otherwise one line names the nearest three area words. Warned, never stopped.
+    if [ -f tools/mission/sections.py ] && [ -f tools/mission/sections.json ]; then
+        local opening found
+        opening=$(printf '%s' "$title" | sed -E 's/^[a-z0-9][a-z0-9._]*(-[a-z0-9._]+)+:[[:space:]]+//; s/^[a-z0-9][a-z0-9._]*(-[a-z0-9._]+)+:[[:space:]]+//; s/[,:].*//; s/^[[:space:]]+//; s/[[:space:]]+$//')
+        if [ -n "$opening" ] && found=$(python3 tools/mission/sections.py --area-word "$opening" 2>/dev/null); then
+            if [ "$(printf '%s\n' "$found" | head -1)" = "none" ]; then
+                echo "warning: the merge title opens with \"$opening\", which names no Mission Control section, so the page cannot place the merge. Open it with an area word, nearest: $(printf '%s\n' "$found" | sed -n 's/^nearest: //p') (tools/mission/sections.json)." >&2
+            fi
+        fi
+    fi
     # A branch that builds an approved idea names it on a "Closes: ID" line, so the fold takes the idea off the list when it lands
     # (owner, 2026-11-23, n1123n-fold-strikes-approved; idea 12 of the Mission Control round 3, ship-closes-hint). The hint fires only when
     # the branch's slug is, or ends the id of, an open line under "## Build it" in docs/approved-ideas.md (or an answered Build-it row in
