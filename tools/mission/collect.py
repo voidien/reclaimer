@@ -2027,7 +2027,8 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None):
     waiting_ci (merges after the last green full run), verified_recent (merges that run covers), ci_unknown (when no run is known; the three
     add up to landed_30d), not_looked (merges with player text and no client look seen) and other_count (merges placed by a guess: a keyword or nothing).
     A merge counts in its own section and in each section it is tagged for. `unplaced` is the live work no section claims. `rev` is a hash
-    that changes only when the answer does: the origin sha, the map, the last green run, the plans' files and the live (tree, branch, files).
+    that changes only when the answer does: the origin sha, the map, the last green run, a newer failed one, the day, the plans' files and the
+    live (tree, branch, files). The client-look state needs nothing more: it is read from the merges' own commits, which the sha covers.
     A map or a log that cannot be read gives ok False and nothing else, the reason in the 'sections' source."""
     label = "the map of sections"
     smap = sections.load_map(map_path)
@@ -2101,7 +2102,10 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None):
     plan_files = sorted((plan.get("key") or "", mtime_of(plan.get("file"))) for plan in (pipe or {}).get("plans") or [])
     work = sorted((str(item.get("tree")), str(item.get("branch")), sorted(item.get("files") or []))
                   for item in live or [] if isinstance(item, dict) and item.get("live"))
-    rev = hashlib.sha1(json.dumps([tip, stamp, green.get("sha") if green else None, plan_files, work], default=str).encode()).hexdigest()[:16]
+    red = (green or {}).get("last_red") or {}
+    day = time.strftime("%Y-%m-%d", time.localtime(now))  # the 7- and 30-day windows move with the day
+    rev = hashlib.sha1(json.dumps([tip, stamp, green.get("sha") if green else None, red.get("sha"), red.get("time"), day, plan_files, work],
+                                  default=str).encode()).hexdigest()[:16]
     if sources is not None:
         sources.good("sections", label, mtime_of(path), "%d merges in %d days placed, %d live folders, %d not placed" % (len(rows), SECTION_DAYS, len(placed), len(unplaced)))
     return {"ok": True, "error": None, "tip": tip, "order": list(smap.order), "by_id": by_id, "unplaced": unplaced, "rev": rev}

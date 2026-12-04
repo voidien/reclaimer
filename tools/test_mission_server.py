@@ -562,7 +562,7 @@ class SectionRoute(unittest.TestCase):
         self.assertEqual(json.loads(body)["rev"], "fedcba9876543210")
         day["pipeline"]["green"] = dict(day["pipeline"]["green"], last_red=None)
         server.section_answer(day, "ships", memo)
-        self.assertEqual(len(built), 3, "a failed run that is gone builds it again too")
+        self.assertEqual(len(built), 2, "the key is the page's own rev (a failed run is in it, collect.collect_sections), nothing more")
         self.assertEqual(server.section_answer(busy_day(), "ships", {})[0], 503, "a snapshot with no sections")
 
 
@@ -2472,7 +2472,7 @@ Object.defineProperty(Node.prototype, 'textContent', {
   set(v) { this._text = String(v); this.children = []; } });
 const nodes = {};
 ids.forEach(id => { nodes[id] = new Node('div'); });
-let asked = [], intervals = [], shift = 0;
+let asked = [], intervals = [], shift = 0, failing = 0;
 const RealDate = Date;
 class ShiftedDate extends RealDate {
   constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); }
@@ -2488,6 +2488,10 @@ const context = {
   setTimeout(fn) { return 1; },
   fetch: url => {
     asked.push(url);
+    if (url.indexOf('/api/section') === 0 && failing > 0) {
+      failing -= 1;
+      return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
+    }
     if (url.indexOf('/api/section') === 0) {
       const key = decodeURIComponent((url.match(/[?&]id=([^&]*)/) || [])[1] || '');
       return Promise.resolve({ ok: key in panels, status: key in panels ? 200 : 404, json: () => Promise.resolve(panels[key]) });
@@ -2516,6 +2520,17 @@ const refresh = async () => { intervals.forEach(fn => fn()); await pause(); };
   snapshot.glance.sections_rev = 'another-rev';
   await refresh();
   out.new_rev = read();
+  failing = 1;                      // a newer rev whose fetch fails once
+  snapshot.glance.sections_rev = 'third-rev';
+  await refresh();
+  out.failed = read();
+  await refresh();
+  out.failed_soon = read();
+  shift += 31 * 1000;               // past the back-off: the same rev is asked for again
+  await refresh();
+  out.retried = read();
+  await refresh();
+  out.retried_later = read();
   location.hash = '#sections/nope';
   await refresh();
   out.unknown = read();
@@ -2581,6 +2596,10 @@ class SectionPage(unittest.TestCase):
         active = lambda view: [line for line in view["panel"] if line.startswith('A lane is working on "Helm')][0]
         self.assertNotEqual(active(first), active(out["later"]), "a live line's age moves between renders")
         self.assertEqual(out["new_rev"]["section_asks"], 2, "a new rev fetches the panel again")
+        self.assertEqual(out["failed"]["section_asks"], 3)
+        self.assertEqual(out["failed_soon"]["section_asks"], 3, "a failed fetch waits out its back-off")
+        self.assertEqual(out["retried"]["section_asks"], 4, "then the same rev is asked for again, not kept as answered")
+        self.assertEqual(out["retried_later"]["section_asks"], 4, "and once it is answered it is not asked again")
         self.assertIn("no section is called that", "\n".join(out["unknown"]["panel"]))
         self.assertEqual((out["now"]["views"]["now"], out["now"]["views"]["sections"], out["now"]["nav"]), ("block", "none", ""))
 

@@ -2608,6 +2608,17 @@ class SectionsCollect(TempRepo):
         self.assertNotEqual(self.collect(live=[dict(live[0], files=[SHIP + "A.java", SHIP + "B.java"])])["rev"], first)
         self.assertNotEqual(self.collect()["rev"], first)
 
+    def test_the_rev_follows_a_newer_failed_run_and_the_day(self):
+        self.land("body-one", "Added a hull", {BODY + "A.java": "a"})
+        green = {"sha": "a" * 40, "time": "2026-12-01T00:00:00Z", "last_red": None}
+        first = self.collect(green=green)["rev"]
+        self.assertEqual(self.collect(green=dict(green))["rev"], first, "the same answer keeps its rev")
+        red = dict(green, last_red={"sha": "b" * 40, "time": "2026-12-02T00:00:00Z", "source": "run log"})
+        self.assertNotEqual(self.collect(green=red)["rev"], first, "a newer failed run changes what the panel says")
+        pipe = {"green": green, "plans": []}
+        later = collect.collect_sections(self.repo, pipe, [], self.clock + 3600 + 86400, collect.Sources())["rev"]
+        self.assertNotEqual(later, first, "a new day moves the 7- and 30-day counts")
+
     def test_waiting_and_verified_add_up_to_the_sections_merges(self):
         self.land("body-one", "Added a hull", {BODY + "A.java": "a"})
         self.land("body-two", "Added a limb", {BODY + "B.java": "b"})

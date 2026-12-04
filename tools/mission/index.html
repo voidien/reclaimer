@@ -255,7 +255,8 @@ var lastGenerated = null, sourcesFailed = 0;  // when the shown snapshot was col
 var STALE_FETCH_HOURS = 6;  // the age of the last fetch of main shown amber; glance.limits.stale_fetch_hours sets it
 var LATE_REFRESH_S = 20;  // the "updated" line turns red past this; the snapshot's glance.limits.late_refresh_s (thresholds.json) sets it
 var TOOLS_STALE_MS = 10000;  // a running agent's open list is fetched again at a refresh when it is this old
-var sectionPanel = {id: null, rev: null, data: null, error: null, loading: false};  // the open section's panel (/api/section), fetched once for each sections_rev
+var sectionPanel = {id: null, rev: null, data: null, error: null, loading: false, retryAt: 0, scrolled: false};  // the open section's panel (/api/section), fetched once for each sections_rev
+var SECTION_RETRY_MS = 30000;  // a panel whose fetch failed is asked for again at the first refresh this long after
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
 function $(id) { return document.getElementById(id); }
@@ -989,18 +990,19 @@ function renderSections(glance) {
   renderSectionChips(glance);
   if (currentView() !== "sections") return;
   var id = sectionId(), rev = glance.sections_rev || null;
-  if (id !== sectionPanel.id) sectionPanel = {id: id, rev: null, data: null, error: null, loading: false};
-  if (id && !sectionPanel.loading && (sectionPanel.rev !== rev || (!sectionPanel.data && !sectionPanel.error))) {
+  if (id !== sectionPanel.id) sectionPanel = {id: id, rev: null, data: null, error: null, loading: false, retryAt: 0, scrolled: false};
+  if (id && !sectionPanel.loading && Date.now() >= sectionPanel.retryAt && (sectionPanel.rev !== rev || (!sectionPanel.data && !sectionPanel.error))) {
     sectionPanel.loading = true;
     var asked = sectionPanel;
     fetch("/api/section?id=" + encodeURIComponent(id) + (token ? "&t=" + encodeURIComponent(token) : ""), {cache: "no-store"}).then(function (response) {
       if (!response.ok) throw new Error(response.status === 404 ? "no section is called that" : "HTTP " + response.status);
       return response.json();
-    }).then(function (data) { asked.data = data; asked.error = null; }).catch(function (error) {
-      asked.error = String(error && error.message || error);
+    }).then(function (data) { asked.data = data; asked.error = null; asked.rev = rev; asked.retryAt = 0; }).catch(function (error) {
+      asked.error = String(error && error.message || error);  // the rev stays old, so a refresh after the back-off asks again
+      asked.retryAt = Date.now() + SECTION_RETRY_MS;
     }).then(function () {
-      var first = asked.rev === null;
-      asked.rev = rev;
+      var first = !asked.scrolled;
+      asked.scrolled = true;
       asked.loading = false;
       if (asked !== sectionPanel) return;
       drawSection();
