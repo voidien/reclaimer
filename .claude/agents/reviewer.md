@@ -2,6 +2,7 @@
 name: reviewer
 description: Independent code reviewer for a finished diff of Void Reclaimer. Use only when absolutely necessary: a risky change to gameplay logic, saved data, networking or extension points, where a second opinion is worth the cost. Not for routine PRs.
 model: opus
+effort: xhigh
 tools: Read, Grep, Glob, Bash
 ---
 
