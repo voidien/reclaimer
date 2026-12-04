@@ -90,6 +90,7 @@ details.tech > summary { cursor: pointer; color: var(--accent); min-height: 40px
 .agent { border-left: 2px solid var(--line); padding: 2px 0 2px 8px; margin: 4px 0; color: var(--dim); }
 .agent b { color: var(--ink); font-weight: 600; }
 .note { margin: 4px 0; }
+.call { margin: 2px 0; overflow-wrap: anywhere; }
 .chip { display: inline-block; background: var(--chip); border-radius: 10px; padding: 0 8px; font-size: 12px; margin: 1px 2px 1px 0; }
 .chip.kind { cursor: pointer; padding: 0 10px; line-height: 36px; font-size: 13px; }
 .chip.off { opacity: .45; text-decoration: line-through; }
@@ -210,6 +211,8 @@ var laneNodes = {};  // a lane's key: its node, whether it sits under "older lan
 // The smaller snapshot leaves out the problems of lanes that ended over 12 hours ago; one tap fetches the whole snapshot once and shows them.
 var olderProblems = {show: false, items: null, loading: false, error: null};
 var lastGlance = null;
+var toolCalls = {};  // an agent's last tool calls by agent id, fetched when its "Last tool calls" is opened: {calls, partial, error, loading, at}
+var TOOLS_STALE_MS = 10000;  // a running agent's open list is fetched again at a refresh when it is this old
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
 function $(id) { return document.getElementById(id); }
@@ -350,7 +353,75 @@ function agentBlock(card) {
   var result = card.result || {};
   if (result.summary) add(box, el("div", "", result.summary));
   add(box, el("div", "mono", "agent " + card.id + (card.run ? ", run " + card.run : "")));
+  add(box, toolsBlock(card));
   return box;
+}
+
+function callTime(value) {
+  var time = when(value);
+  if (time === null) return "?";
+  var at = new Date(time);
+  return ("0" + at.getHours()).slice(-2) + ":" + ("0" + at.getMinutes()).slice(-2) + ":" + ("0" + at.getSeconds()).slice(-2);
+}
+
+function drawTools(entry) {
+  var body = entry.body;
+  if (!body) return;
+  // Every string from the transcript goes in as text (el sets textContent).
+  var rows = [];
+  if (entry.error) rows.push(el("div", "red", entry.error));
+  if (entry.loading && !entry.calls) rows.push(el("div", "mono", "Loading\u2026"));
+  if (entry.calls && !entry.calls.length) rows.push(el("div", "mono", "No tool calls found in this agent's transcript."));
+  (entry.calls || []).forEach(function (call) {
+    rows.push(el("div", "mono call", callTime(call.time) + "  " + (call.tool || "?") + (call.arg ? ": " + call.arg : "")));
+  });
+  if (entry.calls && entry.partial) rows.push(el("div", "mono", "A long transcript: only its end was read."));
+  body.replaceChildren.apply(body, rows);
+}
+
+function loadTools(card) {
+  // Fetched on open and not in the snapshot: the phone's snapshot stays small.
+  var entry = toolCalls[card.id] = toolCalls[card.id] || {};  // entry.body: the list's node in the latest build (a refresh rebuilds the page)
+  if (entry.loading) return;
+  entry.loading = true;
+  entry.error = null;
+  drawTools(entry);
+  fetch("/api/agent?id=" + encodeURIComponent(card.id) + (token ? "&t=" + encodeURIComponent(token) : ""), {cache: "no-store"}).then(function (response) {
+    if (!response.ok) throw new Error(response.status === 404 ? "No transcript found for this agent." : "Could not load (HTTP " + response.status + ").");
+    return response.json();
+  }).then(function (data) {
+    entry.calls = data.calls || [];
+    entry.partial = !!data.partial;
+    entry.at = Date.now();
+  }).catch(function (error) {
+    entry.error = error.message || "Could not load.";
+  }).then(function () {
+    entry.loading = false;
+    drawTools(entry);
+  });
+}
+
+function toolsStale(card) {
+  // Fetch when never fetched or failed; a running agent's list again once it is old. (A browser also fires toggle for the open a refresh
+  // sets, so this keeps a rebuild from fetching every five seconds.)
+  var entry = toolCalls[card.id];
+  if (entry && entry.loading) return false;
+  return !entry || !entry.at || (card.state === "started" && Date.now() - entry.at > TOOLS_STALE_MS);
+}
+
+function toolsBlock(card) {
+  // The agent's last tool calls, newest first, fetched when opened.
+  var details = remember(el("details", "tech"), "tools|" + card.id, false), body = el("div", "");
+  var toggled = details.ontoggle, entry = toolCalls[card.id] = toolCalls[card.id] || {};
+  entry.body = body;
+  add(details, el("summary", "", "Last tool calls"), body);
+  details.ontoggle = function () {
+    toggled();
+    if (details.open && toolsStale(card)) loadTools(card);
+  };
+  drawTools(entry);
+  if (details.open && toolsStale(card)) loadTools(card);
+  return details;
 }
 
 function prLine(line, cards, laneKey, lines) {

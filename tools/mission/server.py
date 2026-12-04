@@ -4,7 +4,7 @@
     python3 tools/mission/server.py [--port 8765] [--lan [--token-file FILE | --new-token]] [--hours N]
 
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
-tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
+tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), an agent's last tool calls at /api/agent?id=ID (read on open, not in the snapshot), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
 costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
 Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
 shows. Every other method and path is answered 405. The page and the JSON answers of 1 KB or more are gzipped for a request whose
@@ -285,13 +285,15 @@ def wants_page(path, accept):
 
 
 def route(path):
-    """"page", "snapshot", "overnight", "event", "icon" or None for a request path."""
+    """"page", "snapshot", "overnight", "agent", "event", "icon" or None for a request path."""
     if path in ("/", "/index.html"):
         return "page"
     if path == "/api/snapshot":
         return "snapshot"
     if path == "/api/overnight":
         return "overnight"
+    if path == "/api/agent":
+        return "agent"
     if path == "/api/event":
         return "event"
     if path == "/favicon.ico":
@@ -309,6 +311,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     token = None
     lan = False
     index = INDEX
+    projects = collect.PROJECTS  # where the agent transcripts live (the same folder the snapshot reads)
 
     def log_message(self, format, *args):  # noqa: A002
         # The default line holds the whole request, token included: log the method and the path only.
@@ -371,6 +374,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(200, body, "application/json; charset=utf-8", head)
         if kind == "overnight":
             return self.overnight(urllib.parse.parse_qs(split.query), head)
+        if kind == "agent":
+            return self.agent(urllib.parse.parse_qs(split.query), head)
         if kind == "event":
             return self.send(405, b"post an event here\n", head=head, extra=(("Allow", "POST"),))
         return self.send(404, b"not found\n", head=head)
@@ -384,6 +389,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except ValueError as problem:
             return self.send(400, json.dumps({"error": str(problem)}).encode("utf-8"), "application/json; charset=utf-8", head)
         return self.send(200, json.dumps(report, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", head)
+
+    def agent(self, query, head):
+        """An agent's last tool calls, read on open (not in the snapshot). The id only picks among the transcripts the snapshot reads
+        (collect.find_agent_transcript compares names): it never becomes part of a path."""
+        found = collect.agent_tools(self.projects, (query.get("id") or [None])[0])
+        if found is None:
+            return self.send(404, b'{"error":"no agent with that id"}', "application/json; charset=utf-8", head)
+        return self.send(200, json.dumps(found, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", head)
 
     def do_GET(self):
         self.serve(head=False)
@@ -458,7 +471,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, collect_fn=None, index=INDEX, ttl=CACHE_SECONDS,
-                clock=time.monotonic, inbox_file=None):
+                clock=time.monotonic, inbox_file=None, projects=None):
     """The server, not yet serving. `collect_fn` (no arguments, returns the snapshot dict) defaults to the real collector;
     `inbox_file` is where posted events are kept (the git common dir's file by default)."""
     inbox_file = inbox_file or collect.inbox_path(collect.ROOT)
@@ -466,7 +479,8 @@ def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, 
         def collect_fn():
             return collect.snapshot(hours=hours, inbox=inbox_file)
     handler = type("MissionHandler", (Handler,), {"cache": SnapshotCache(collect_fn, ttl, clock), "token": token, "lan": lan,
-                                                  "index": index, "store": inbox.Inbox(inbox_file) if inbox_file else None})
+                                                  "index": index, "store": inbox.Inbox(inbox_file) if inbox_file else None,
+                                                  "projects": projects or collect.PROJECTS})
     server = http.server.ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     return server

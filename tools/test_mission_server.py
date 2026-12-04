@@ -921,6 +921,64 @@ class Command(unittest.TestCase):
         self.assertEqual(self.get(int(match.group(1)), "/"), 200)
 
 
+class AgentRoute(unittest.TestCase):
+    """/api/agent?id=ID: an agent's last tool calls, read on open, from the transcripts the snapshot reads."""
+
+    def setUp(self):
+        self.projects = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.projects, True)
+        folder = os.path.join(self.projects, "sess-1", "subagents", "workflows", "wf_run")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "agent-a1.jsonl"), "w", encoding="utf-8") as handle:
+            for n in range(12):
+                handle.write(json.dumps({"type": "assistant", "timestamp": "2026-12-04T02:00:%02dZ" % n, "message": {"id": "m%d" % n, "content": [
+                    {"type": "tool_use", "id": "t%d" % n, "name": "Bash", "input": {"command": "echo <b>%d</b>" % n}}]}}) + "\n")
+        with open(os.path.join(self.projects, "secret.jsonl"), "w", encoding="utf-8") as handle:
+            handle.write("{}\n")
+        self.live = Live(self, token="s3cret-key-0123456", lan=True, projects=self.projects)
+
+    def test_it_answers_the_last_ten_calls_with_the_key(self):
+        status, headers, body = self.live.ask("GET", "/api/agent?id=a1&t=s3cret-key-0123456")
+        self.assertEqual(status, 200)
+        self.assertIn("application/json", headers["content-type"])
+        data = json.loads(body)
+        self.assertEqual(data["id"], "a1")
+        self.assertEqual(len(data["calls"]), 10)
+        self.assertEqual(data["calls"][0]["arg"], "echo <b>11</b>")
+        self.assertEqual(data["calls"][0]["tool"], "Bash")
+        self.assertEqual(data["calls"][0]["time"], "2026-12-04T02:00:11Z")
+
+    def test_it_needs_the_key_like_every_other_route(self):
+        for path in ("/api/agent?id=a1", "/api/agent?id=a1&t=wrong", "/api/agent", "/api/agent?id=a1&t="):
+            status, _, body = self.live.ask("GET", path)
+            self.assertEqual(status, 403, path)
+            self.assertNotIn(b"echo", body)
+        self.assertEqual(self.live.ask("HEAD", "/api/agent?id=a1")[0], 403)
+        cookie = {"Cookie": "mission_key_%d=s3cret-key-0123456" % self.live.port}
+        self.assertEqual(self.live.ask("GET", "/api/agent?id=a1", cookie)[0], 200)
+        self.assertEqual(self.live.ask("GET", "/api/agent?id=a1", {"Cookie": "mission_key_%d=nope" % self.live.port})[0], 403)
+
+    def test_an_unknown_id_or_a_path_is_404_and_reads_nothing_outside(self):
+        key = "&t=s3cret-key-0123456"
+        for query in ("id=nope", "id=", "", "id=../../secret", "id=..%2Fsecret", "id=%2Fetc%2Fpasswd", "id=a1%00", "id=a1/..", "id=" + "a" * 200,
+                      "id=secret", "id=a1.jsonl"):
+            status, _, body = self.live.ask("GET", "/api/agent?" + query + key)
+            self.assertEqual(status, 404, query)
+            self.assertNotIn(b"calls", body)
+
+    def test_it_only_answers_get_and_head(self):
+        self.assertEqual(self.live.ask("HEAD", "/api/agent?id=a1&t=s3cret-key-0123456")[0], 200)
+        for method in ("POST", "PUT", "DELETE"):
+            self.assertEqual(self.live.ask(method, "/api/agent?id=a1&t=s3cret-key-0123456")[0], 405, method)
+
+    def test_the_snapshot_does_not_carry_the_calls(self):
+        self.assertNotIn("calls", json.dumps(server.page_view(with_glance(FIXTURE))))
+
+    def test_the_route_is_known(self):
+        self.assertEqual(server.route("/api/agent"), "agent")
+        self.assertIsNone(server.route("/api/agent/a1"))
+
+
 class ReadOnly(unittest.TestCase):
     def test_every_method_that_changes_something_is_refused(self):
         live = Live(self)
@@ -1019,7 +1077,7 @@ class Page(unittest.TestCase):
 
 HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
-const overnightFile = process.argv[8], wholeFile = process.argv[12];
+const overnightFile = process.argv[8], wholeFile = process.argv[12], agentFile = process.argv[13], toolsMode = process.argv[14];
 const ids = JSON.parse(process.argv[2]), snapshot = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), code = fs.readFileSync(process.argv[4], 'utf8');
 function Node(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.className = ''; this.style = {}; this._text = ''; }
 Node.prototype.appendChild = function (c) { this.children.push(c); return c; };
@@ -1042,6 +1100,10 @@ const context = {
   setTimeout(fn) { timers.push(fn); return 1; },
   fetch: url => {
     asked.push(url);
+    if (url.indexOf('/api/agent') === 0) {
+      const gone = toolsMode === 'tools-404', bad = toolsMode === 'tools-fails';
+      return Promise.resolve({ ok: !gone && !bad, status: gone ? 404 : bad ? 500 : 200, json: () => Promise.resolve(JSON.parse(fs.readFileSync(agentFile, 'utf8'))) });
+    }
     const report = url.indexOf('/api/overnight') === 0 && overnightFile ? JSON.parse(fs.readFileSync(overnightFile, 'utf8')) : null;
     const whole = url.indexOf('/api/snapshot') === 0 && url.indexOf('slim=1') < 0 && wholeFile;
     const bad = process.argv[6] === 'fail' || (process.argv[6] === 'fail-overnight' && report) || (process.argv[11] === 'whole-fails' && whole);
@@ -1101,6 +1163,19 @@ setTimeout(async () => {
     out.older.again = read();
     out.older.asked_again = asked.length - askedBefore;
   }
+  if (toolsMode) {
+    const pause = () => new Promise(done => setTimeout(done, 30));
+    const lists = walk(nodes.lanes).filter(n => n.tagName === 'DETAILS' && n.children[0] && n.children[0].textContent === 'Last tool calls');
+    out.tools_closed = lists.map(n => ({open: !!n.open, text: n.textContent}));
+    lists.forEach(n => { n.open = true; n.ontoggle(); });
+    out.tools_loading = lists.map(n => n.textContent);
+    await pause();
+    out.tools = lists.map(n => n.textContent);
+    out.tools_asked = asked.filter(u => u.indexOf('/api/agent') === 0);
+    lists.forEach(n => { n.open = false; n.ontoggle(); n.open = true; n.ontoggle(); });
+    await pause();
+    out.tools_asked_again = asked.filter(u => u.indexOf('/api/agent') === 0);
+  }
   console.log(JSON.stringify(out));
 }, 100);
 """
@@ -1115,10 +1190,13 @@ class PageRuns(unittest.TestCase):
             with open(os.path.join(self.tmp, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
 
-    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click="", need="", older="", whole=None):
+    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click="", need="", older="", whole=None, tools="", agent=None):
         if whole is not None:
             with open(os.path.join(self.tmp, "whole.json"), "w", encoding="utf-8") as handle:
                 json.dump(whole, handle)
+        if agent is not None:
+            with open(os.path.join(self.tmp, "agent.json"), "w", encoding="utf-8") as handle:
+                json.dump(agent, handle)
         if snapshot is not None:
             with open(os.path.join(self.tmp, "snapshot.json"), "w", encoding="utf-8") as handle:
                 json.dump(snapshot, handle)
@@ -1129,7 +1207,8 @@ class PageRuns(unittest.TestCase):
         run = subprocess.run(["node", os.path.join(self.tmp, "harness.js"), ids, os.path.join(self.tmp, "snapshot.json"),
                               os.path.join(self.tmp, "page.js"), query, "fail" if fail else fail_mode, view,
                               os.path.join(self.tmp, "overnight.json") if overnight is not None else "", click, str(need), older,
-                              os.path.join(self.tmp, "whole.json") if whole is not None else ""],
+                              os.path.join(self.tmp, "whole.json") if whole is not None else "",
+                              os.path.join(self.tmp, "agent.json") if agent is not None else "", tools],
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
@@ -1468,6 +1547,34 @@ class PageRuns(unittest.TestCase):
         text = " ".join(lane["text"] for lane in self.run_page(snapshot=snap)["lanes"])
         self.assertIn("cost about $3.20", text)
         self.assertIn("cost about under $0.01", text)
+
+    def test_an_agents_last_tool_calls_are_fetched_on_open_and_drawn_as_text(self):
+        agent = {"id": "x", "partial": False, "calls": [
+            {"ts": 1, "time": "2026-12-04T02:00:11Z", "tool": "Bash", "arg": "echo <img src=x onerror=alert(1)>"},
+            {"ts": 0, "time": "2026-12-04T02:00:05Z", "tool": "Read", "arg": ""}]}
+        out = self.run_page("?t=abc", snapshot=with_glance(FIXTURE), tools="tools", agent=agent)
+        self.assertTrue(out["tools_closed"], "each agent block has the list")
+        self.assertTrue(all(not entry["open"] for entry in out["tools_closed"]))
+        self.assertEqual(out["tools_asked"][0], "/api/agent?id=running%20one&t=abc")
+        self.assertTrue(all("<img src=x onerror=alert(1)>" in text and "Bash: echo" in text and "Read" in text for text in out["tools"]))
+        self.assertTrue(all("Loading" in text for text in out["tools_loading"]))
+        self.assertTrue(all("Last tool calls" in text for text in out["tools"]))
+        self.assertEqual(out["tools_asked_again"], out["tools_asked"], "a finished or fresh list is not fetched again on a second open")
+
+    def test_the_snapshot_request_stays_the_only_one_until_a_list_is_opened(self):
+        out = self.run_page(snapshot=with_glance(FIXTURE))
+        self.assertEqual(out["asked"], ["/api/snapshot?slim=1"])
+
+    def test_a_list_that_cannot_be_loaded_says_so(self):
+        agent = {"id": "x", "calls": []}
+        out = self.run_page(snapshot=with_glance(FIXTURE), tools="tools-404", agent=agent)
+        self.assertTrue(all("No transcript found" in text for text in out["tools"]))
+        out = self.run_page(snapshot=with_glance(FIXTURE), tools="tools-fails", agent=agent)
+        self.assertTrue(all("Could not load (HTTP 500)" in text for text in out["tools"]))
+
+    def test_an_agent_without_calls_and_a_long_transcript_say_so(self):
+        out = self.run_page(snapshot=with_glance(FIXTURE), tools="tools", agent={"id": "x", "calls": [], "partial": True})
+        self.assertTrue(all("No tool calls found" in text and "only its end was read" in text for text in out["tools"]))
 
     def test_the_token_goes_on_the_snapshot_request(self):
         out = self.run_page("?x=1&t=a%2Bb")
