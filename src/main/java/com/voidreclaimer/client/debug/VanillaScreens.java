@@ -3,6 +3,7 @@ package com.voidreclaimer.client.debug;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -15,7 +16,9 @@ import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.gui.screens.inventory.SmokerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
+import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.inventory.BlastFurnaceMenu;
 import net.minecraft.world.inventory.BrewingStandMenu;
 import net.minecraft.world.inventory.ChestMenu;
@@ -70,6 +73,11 @@ public final class VanillaScreens {
      */
     static final int[] BREWING_HALF = {200, 10};
 
+    /** The made-up beacon's levels ({@code BeaconMenu}'s first data slot): a full pyramid, every effect button live and the secondary row too. */
+    static final int BEACON_FULL = 4;
+    /** The same for a beacon on one layer: only the first primary row live, the rest of the buttons inactive. */
+    static final int BEACON_ONE_LAYER = 1;
+
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
             new DebugScreens.Entry("vanilla_chest", "vanilla's chest screen over three rows of made-up stacks, some wells left empty", mc -> chest(mc, 3),
@@ -93,7 +101,11 @@ public final class VanillaScreens {
             new DebugScreens.Entry("vanilla_smoker", "vanilla's smoker screen cooking beef: the flame at 60%, the arrow half full", VanillaScreens::smoker),
             new DebugScreens.Entry("vanilla_brewing", "vanilla's brewing stand screen brewing three water bottles with nether wart: half its fuel, the arrow half full",
                     mc -> brewing(mc, true),
-                    List.of(new DebugScreens.State("empty", "the same stand empty, out of fuel and not brewing: the hints over the empty wells", mc -> brewing(mc, false)))));
+                    List.of(new DebugScreens.State("empty", "the same stand empty, out of fuel and not brewing: the hints over the empty wells", mc -> brewing(mc, false)))),
+            new DebugScreens.Entry("vanilla_beacon", "vanilla's beacon screen on a full pyramid: Speed and Regeneration chosen, an iron ingot paid, the confirm live",
+                    mc -> beacon(mc, BEACON_FULL, true),
+                    List.of(new DebugScreens.State("one_layer", "the same beacon on one layer, nothing chosen or paid: the higher rows and the confirm inactive",
+                            mc -> beacon(mc, BEACON_ONE_LAYER, false)))));
 
     private VanillaScreens() {}
 
@@ -210,6 +222,23 @@ public final class VanillaScreens {
             }
         }
         return new BrewingStandScreen(menu, mc.player.getInventory(), Component.translatable("container.brewing"));
+    }
+
+    /**
+     * The beacon's client menu at {@code levels}, its data slots set as the server's sync sets them, after the screen is made so its listener
+     * reads the chosen effects as it does in game; with {@code chosen}, an iron ingot in the payment slot and Speed and Regeneration
+     * chosen (the confirm live, the secondary row's Speed II shown), without, nothing. The buttons take their state on the screen's first tick.
+     */
+    private static Screen beacon(Minecraft mc, int levels, boolean chosen) {
+        BeaconMenu menu = new BeaconMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        BeaconScreen screen = new BeaconScreen(menu, mc.player.getInventory(), Component.translatable("container.beacon"));
+        menu.setData(0, levels);
+        if (chosen) {
+            menu.getSlot(0).set(new ItemStack(Items.IRON_INGOT));
+            menu.setData(1, BeaconMenu.encodeEffect(MobEffects.MOVEMENT_SPEED));
+            menu.setData(2, BeaconMenu.encodeEffect(MobEffects.REGENERATION));
+        }
+        return screen;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.screen.VanillaKitLayout.Rect;
 import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
@@ -222,6 +223,59 @@ public final class KitMarks {
     public static void brewingBubbles(GuiGraphics graphics, int boxX, int boxY, int shown, int full) {
         long started = FrameCost.start();
         fills(graphics, VanillaMarkShapes.bubblesShown(boxX, boxY, shown, full), Kit.ACCENT);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The beacon's screen in kit 3, the image's top left at x, y on screen: the panel and wells (the payment's and the inventory's), then,
+     * each only while no well overlaps it ({@link VanillaMarkShapes#clearAll}): a {@link Kit#pane} for each half
+     * ({@link VanillaMarkShapes#BEACON_PRIMARY_PANE}, {@link VanillaMarkShapes#BEACON_SECONDARY_PANE}), the four tier marks at vanilla's
+     * places ({@link VanillaMarkShapes#BEACON_TIERS}: tiers 1 to 3 down the primary rows and 4 over the secondary), their beam, beacon and
+     * built layers in {@link Kit#CYAN} and the layers not needed in {@link Kit#ANDESITE}, and the slashes between the payment items vanilla
+     * draws next in {@link Kit#DIM}. Vanilla's buttons are restyled where they draw ({@link #beaconButton}, {@link #beaconIcon}).
+     */
+    public static void beacon(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize());
+        for (Rect pane : List.of(VanillaMarkShapes.BEACON_PRIMARY_PANE, VanillaMarkShapes.BEACON_SECONDARY_PANE)) {
+            if (VanillaMarkShapes.clear(pane, wells)) {
+                Kit.pane(graphics, x + pane.x(), y + pane.y(), x + pane.x() + pane.width(), y + pane.y() + pane.height());
+            }
+        }
+        for (int index = 0; index < VanillaMarkShapes.BEACON_TIERS.size(); index++) {
+            Rect box = VanillaMarkShapes.BEACON_TIERS.get(index);
+            if (VanillaMarkShapes.clear(box, wells)) {
+                fills(graphics, VanillaMarkShapes.tierBuilt(x + box.x(), y + box.y(), index + 1), Kit.CYAN);
+                fills(graphics, VanillaMarkShapes.tierUnbuilt(x + box.x(), y + box.y(), index + 1), Kit.ANDESITE);
+            }
+        }
+        for (Rect slash : VanillaMarkShapes.BEACON_SLASHES) {
+            drawIfClear(graphics, VanillaMarkShapes.slash(slash), wells, x, y, Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A beacon button's face in place of vanilla's sprite (the effect buttons, the confirm and the cancel): a kit 3 thin control at the
+     * wrapped call's own place, in the look vanilla's sprite stood for ({@link VanillaKitLayout#beaconLook}), its face at the client
+     * config's screen opacity as {@link KitButton}'s is. The button's icon is drawn on it next, as vanilla draws it.
+     */
+    public static void beaconButton(GuiGraphics graphics, int x, int y, int width, int height, ThinLook look) {
+        long started = FrameCost.start();
+        Kit.thin(graphics, x, y, x + width, y + height, look, ClientConfig.SCREEN_OPACITY.get());
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The confirm button's tick or the cancel button's cross in place of vanilla's icon sprite, in the 18 px icon box at x, y on screen
+     * ({@link VanillaMarkShapes#tick}, {@link VanillaMarkShapes#cross}): the tick {@link Kit#OK} and the cross {@link Kit#TEXT} while the
+     * button can be pressed, both {@link Kit#DIM} while it cannot (the confirm, until an effect is picked and paid for).
+     */
+    public static void beaconIcon(GuiGraphics graphics, int x, int y, boolean confirm, boolean active) {
+        long started = FrameCost.start();
+        int colour = !active ? Kit.DIM : confirm ? Kit.OK : Kit.TEXT;
+        fills(graphics, confirm ? VanillaMarkShapes.tick(x, y) : VanillaMarkShapes.cross(x, y), colour);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 

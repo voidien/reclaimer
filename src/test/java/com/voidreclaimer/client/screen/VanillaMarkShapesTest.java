@@ -496,4 +496,231 @@ class VanillaMarkShapesTest {
         assertFalse(VanillaMarkShapes.abut(a, new Rect(3, 1, 2, 2)), "an overlap is not meeting");
         assertFalse(VanillaMarkShapes.abut(a, new Rect(5, 1, 2, 2)), "a gap is not meeting");
     }
+
+    /** {@code BeaconScreen}'s image. */
+    private static final Rect BEACON_IMAGE = new Rect(0, 0, 230, 219);
+
+    /** {@code BeaconMenu}'s slots as vanilla places them: the payment at 136, 110, then the player's 27 from 36, 137 and the hotbar at 195. */
+    private static List<SlotSpot> beaconSlots() {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(136, 110, true, false, false, false));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(36 + col * 18, 137 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(36 + col * 18, 195, true, true, false, true));
+        }
+        return slots;
+    }
+
+    private static List<Rect> beaconWells() {
+        return VanillaKitLayout.wells(beaconSlots(), BEACON_IMAGE.width(), BEACON_IMAGE.height());
+    }
+
+    /**
+     * The primary effect buttons as {@code BeaconScreen.init} places them, 22 px squares: tier i's row at y 22 + 25 i, its n effects
+     * ({@code BeaconBlockEntity.BEACON_EFFECTS}: 2, 2 and 1) centred on x 76, 24 apart.
+     */
+    private static List<Rect> beaconPrimaryButtons() {
+        List<Rect> buttons = new ArrayList<>();
+        int[] effects = {2, 2, 1};
+        for (int tier = 0; tier < effects.length; tier++) {
+            int span = effects[tier] * 22 + (effects[tier] - 1) * 2;
+            for (int index = 0; index < effects[tier]; index++) {
+                buttons.add(new Rect(76 + index * 24 - span / 2, 22 + tier * 25, 22, 22));
+            }
+        }
+        return buttons;
+    }
+
+    /** The secondary row (Regeneration and the primary's level II, centred on x 167 at y 47), then the confirm and the cancel. */
+    private static List<Rect> beaconSecondaryButtons() {
+        int span = 2 * 22 + 2;
+        return List.of(new Rect(167 - span / 2, 47, 22, 22), new Rect(167 + 24 - span / 2, 47, 22, 22));
+    }
+
+    private static final List<Rect> BEACON_CONFIRM_CANCEL = List.of(new Rect(164, 107, 22, 22), new Rect(190, 107, 22, 22));
+    /** The payment items vanilla draws on the panel after its background: netherite, emerald, diamond, gold and iron. */
+    private static final List<Rect> BEACON_PAYMENT_ITEMS = List.of(new Rect(20, 109, 16, 16), new Rect(41, 109, 16, 16), new Rect(63, 109, 16, 16),
+            new Rect(86, 109, 16, 16), new Rect(108, 109, 16, 16));
+
+    private static List<Rect> beaconButtons() {
+        List<Rect> all = new ArrayList<>(beaconPrimaryButtons());
+        all.addAll(beaconSecondaryButtons());
+        all.addAll(BEACON_CONFIRM_CANCEL);
+        return all;
+    }
+
+    @Test
+    void theTierMarksLieInsideTheirBoxesAndPanesAndOffTheButtons() {
+        assertEquals(4, VanillaMarkShapes.BEACON_TIERS.size(), "a mark for each of the four tiers");
+        for (int index = 0; index < VanillaMarkShapes.BEACON_TIERS.size(); index++) {
+            Rect box = VanillaMarkShapes.BEACON_TIERS.get(index);
+            assertEquals(new Rect(box.x(), box.y(), 19, 20), box, "tier " + (index + 1) + "'s box is vanilla's 19 x 20");
+            Rect pane = index < 3 ? VanillaMarkShapes.BEACON_PRIMARY_PANE : VanillaMarkShapes.BEACON_SECONDARY_PANE;
+            assertTrue(VanillaMarkShapes.within(box, inner(pane)), "tier " + (index + 1) + "'s box should lie inside its pane's edge");
+            List<Rect> mark = new ArrayList<>(VanillaMarkShapes.tierBuilt(box.x(), box.y(), index + 1));
+            mark.addAll(VanillaMarkShapes.tierUnbuilt(box.x(), box.y(), index + 1));
+            for (Rect part : mark) {
+                assertTrue(VanillaMarkShapes.within(part, box), part + " of tier " + (index + 1) + "'s mark should lie inside its box " + box);
+                for (Rect button : beaconButtons()) {
+                    assertFalse(VanillaMarkShapes.overlaps(part, button), part + " of tier " + (index + 1) + "'s mark lies on the button " + button);
+                }
+            }
+            assertTrue(VanillaMarkShapes.clear(box, beaconWells()), "tier " + (index + 1) + "'s box should be clear of every well");
+        }
+        // The primary rows' marks stand level with their rows, left of them; the fourth over the secondary row.
+        List<Rect> primary = beaconPrimaryButtons();
+        for (int tier = 0; tier < 3; tier++) {
+            Rect box = VanillaMarkShapes.BEACON_TIERS.get(tier);
+            int rowY = 22 + tier * 25;
+            assertTrue(box.y() == rowY, "tier " + (tier + 1) + "'s mark starts level with its row at " + rowY);
+            for (Rect button : primary) {
+                assertTrue(box.x() + box.width() <= button.x(), "tier " + (tier + 1) + "'s mark should stand left of every primary button");
+            }
+        }
+        Rect fourth = VanillaMarkShapes.BEACON_TIERS.get(3);
+        for (Rect button : beaconSecondaryButtons()) {
+            assertTrue(fourth.y() + fourth.height() <= button.y(), "the fourth tier's mark should stand over the secondary row");
+        }
+    }
+
+    @Test
+    void aTierMarkBuildsItsTopLayersAndLeavesTheRestUnbuilt() {
+        for (int tier = 1; tier <= VanillaMarkShapes.BEACON_LAYERS; tier++) {
+            List<Rect> built = VanillaMarkShapes.tierBuilt(0, 0, tier);
+            List<Rect> unbuilt = VanillaMarkShapes.tierUnbuilt(0, 0, tier);
+            assertEquals(tier + 2, built.size(), "tier " + tier + ": the beam, the beacon and " + tier + " layers");
+            assertEquals(VanillaMarkShapes.BEACON_LAYERS - tier, unbuilt.size(), "tier " + tier + ": the layers it does not need");
+            Set<Long> pixels = new HashSet<>();
+            List<Rect> all = new ArrayList<>(built);
+            all.addAll(unbuilt);
+            for (Rect part : all) {
+                for (int x = part.x(); x < part.x() + part.width(); x++) {
+                    for (int y = part.y(); y < part.y() + part.height(); y++) {
+                        assertTrue(pixels.add((long) x << 32 | y), "tier " + tier + "'s mark fills " + x + ", " + y + " twice");
+                    }
+                }
+            }
+            // Built layers are the top ones: every built layer above every unbuilt one.
+            for (Rect layer : built.subList(2, built.size())) {
+                for (Rect rest : unbuilt) {
+                    assertTrue(layer.y() + layer.height() < rest.y(), "tier " + tier + ": a built layer below one not built");
+                }
+            }
+        }
+        // The pyramid: each layer 4 px wider than the one above, centred on the beam, the foot the box's width on its last row.
+        Rect beam = VanillaMarkShapes.tierBuilt(0, 0, 0).get(0);
+        Rect beacon = VanillaMarkShapes.tierBuilt(0, 0, 0).get(1);
+        assertEquals(beam.y() + beam.height(), beacon.y(), "the beam ends on the beacon");
+        List<Rect> layers = VanillaMarkShapes.tierUnbuilt(0, 0, 0);
+        assertEquals(VanillaMarkShapes.BEACON_LAYERS, layers.size(), "an unbuilt mark is every layer");
+        for (int layer = 0; layer < layers.size(); layer++) {
+            Rect part = layers.get(layer);
+            assertEquals(beam.x() * 2 + 1, part.x() * 2 + part.width(), "layer " + layer + " is centred on the beam");
+            if (layer > 0) {
+                assertEquals(layers.get(layer - 1).width() + 4, part.width(), "layer " + layer + " is 4 px wider than the one above");
+                assertEquals(layers.get(layer - 1).y() + layers.get(layer - 1).height() + 1, part.y(), "layer " + layer + " is a row below the one above");
+            }
+        }
+        Rect foot = layers.get(layers.size() - 1);
+        assertEquals(new Rect(0, 18, 19, 2), foot, "the foot is the box's width on its last two rows");
+        assertTrue(beacon.y() + beacon.height() < layers.get(0).y(), "a row between the beacon and the top layer");
+    }
+
+    @Test
+    void thePanesHoldTheirHalvesAndClearTheWellsAndEachOther() {
+        Rect left = VanillaMarkShapes.BEACON_PRIMARY_PANE;
+        Rect right = VanillaMarkShapes.BEACON_SECONDARY_PANE;
+        assertTrue(VanillaMarkShapes.within(left, BEACON_IMAGE) && VanillaMarkShapes.within(right, BEACON_IMAGE), "both panes inside the image");
+        assertFalse(VanillaMarkShapes.overlaps(left, right), "the panes share no pixel");
+        assertTrue(VanillaMarkShapes.clearAll(List.of(left, right), beaconWells()), "no well under a pane");
+        for (Rect button : beaconPrimaryButtons()) {
+            assertTrue(VanillaMarkShapes.within(button, inner(left)), button + " should lie inside the primary pane's edge");
+        }
+        for (Rect button : beaconSecondaryButtons()) {
+            assertTrue(VanillaMarkShapes.within(button, inner(right)), button + " should lie inside the secondary pane's edge");
+        }
+        for (Rect button : BEACON_CONFIRM_CANCEL) {
+            assertFalse(VanillaMarkShapes.overlaps(button, left) || VanillaMarkShapes.overlaps(button, right), button + " sits below the panes");
+        }
+        // The labels: drawn centred on 62 and 169 at row 10, 9 rows tall, the font's height; each inside its pane's edge.
+        assertTrue(left.x() < 62 && 62 < left.x() + left.width() && left.y() < 10 && 19 <= left.y() + left.height() - 1, "the primary label in its pane");
+        assertTrue(right.x() < 169 && 169 < right.x() + right.width() && right.y() < 10, "the secondary label in its pane");
+    }
+
+    @Test
+    void theSlashesRunUnbrokenBetweenThePaymentItems() {
+        assertEquals(BEACON_PAYMENT_ITEMS.size() - 1, VanillaMarkShapes.BEACON_SLASHES.size(), "a slash between each two payment items");
+        for (int index = 0; index < VanillaMarkShapes.BEACON_SLASHES.size(); index++) {
+            Rect box = VanillaMarkShapes.BEACON_SLASHES.get(index);
+            Rect before = BEACON_PAYMENT_ITEMS.get(index);
+            Rect after = BEACON_PAYMENT_ITEMS.get(index + 1);
+            assertTrue(before.x() + before.width() <= box.x() && box.x() + box.width() <= after.x(), box + " should stand between " + before + " and " + after);
+            assertTrue(VanillaMarkShapes.clear(box, beaconWells()), box + " should be clear of every well");
+            assertTrue(VanillaMarkShapes.within(box, BEACON_IMAGE), box + " inside the image");
+            List<Rect> slash = VanillaMarkShapes.slash(box);
+            assertEquals(box.width(), slash.size(), "one rectangle a column");
+            int next = box.y();
+            for (int column = 0; column < slash.size(); column++) {
+                Rect part = slash.get(column);
+                assertTrue(VanillaMarkShapes.within(part, box), part + " inside " + box);
+                assertEquals(box.x() + box.width() - 1 - column, part.x(), "the slash leans right: its right column at the top");
+                assertEquals(next, part.y(), "column " + column + " starts where the one before ended, so the slash is unbroken");
+                assertTrue(part.height() > 0, "every column shows");
+                next = part.y() + part.height();
+            }
+            assertEquals(box.y() + box.height(), next, "the slash runs the box's whole height");
+        }
+    }
+
+    @Test
+    void theTickAndTheCrossFitTheIconBoxFillingNoPixelTwice() {
+        Rect icon = new Rect(0, 0, VanillaMarkShapes.BEACON_ICON, VanillaMarkShapes.BEACON_ICON);
+        for (List<Rect> mark : List.of(VanillaMarkShapes.tick(0, 0), VanillaMarkShapes.cross(0, 0))) {
+            Set<Long> pixels = new HashSet<>();
+            for (Rect part : mark) {
+                assertTrue(VanillaMarkShapes.within(part, icon), part + " should lie inside the icon box");
+                for (int x = part.x(); x < part.x() + part.width(); x++) {
+                    for (int y = part.y(); y < part.y() + part.height(); y++) {
+                        assertTrue(pixels.add((long) x << 32 | y), "a pixel filled twice at " + x + ", " + y);
+                    }
+                }
+            }
+        }
+        // The tick: each column's stroke meets the next one's, side to side or overlapping a row, so it reads as one line.
+        List<Rect> tick = VanillaMarkShapes.tick(0, 0);
+        for (int column = 1; column < tick.size(); column++) {
+            Rect a = tick.get(column - 1);
+            Rect b = tick.get(column);
+            assertTrue(a.y() < b.y() + b.height() && b.y() < a.y() + a.height(), "the tick breaks between columns " + (column - 1) + " and " + column);
+        }
+        assertTrue(tick.get(tick.size() - 1).y() < tick.get(0).y(), "the tick's long stroke ends higher than its short one starts");
+        // The cross: a mirror image left to right and top to bottom, centred in the icon box.
+        Set<Long> cross = new HashSet<>();
+        for (Rect part : VanillaMarkShapes.cross(0, 0)) {
+            for (int x = part.x(); x < part.x() + part.width(); x++) {
+                for (int y = part.y(); y < part.y() + part.height(); y++) {
+                    cross.add((long) x << 32 | y);
+                }
+            }
+        }
+        int last = VanillaMarkShapes.BEACON_ICON - 1;
+        for (long pixel : cross) {
+            int x = (int) (pixel >> 32);
+            int y = (int) pixel;
+            assertTrue(cross.contains((long) (last - x) << 32 | y), "the cross is not a mirror image left to right at " + x + ", " + y);
+            assertTrue(cross.contains((long) x << 32 | (last - y)), "the cross is not a mirror image top to bottom at " + x + ", " + y);
+        }
+        int side = VanillaMarkShapes.BEACON_CROSS;
+        int from = (VanillaMarkShapes.BEACON_ICON - side) / 2;
+        assertTrue(cross.contains((long) from << 32 | from) && cross.contains((long) (from + side - 1) << 32 | from), "the cross reaches its square's corners");
+    }
+
+    /** A pane less its 1 px edge: what lies inside it. */
+    private static Rect inner(Rect pane) {
+        return new Rect(pane.x() + 1, pane.y() + 1, pane.width() - 2, pane.height() - 2);
+    }
 }

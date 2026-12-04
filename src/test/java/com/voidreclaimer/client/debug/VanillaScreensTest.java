@@ -34,12 +34,15 @@ class VanillaScreensTest {
             "CraftingScreenKitMixin", List.of("vanilla_crafting"),
             "CrafterScreenKitMixin", List.of("vanilla_crafter"),
             "AbstractFurnaceScreenKitMixin", List.of("vanilla_furnace", "vanilla_blast_furnace", "vanilla_smoker"),
-            "BrewingStandScreenKitMixin", List.of("vanilla_brewing"));
+            "BrewingStandScreenKitMixin", List.of("vanilla_brewing"),
+            "BeaconScreenKitMixin", List.of("vanilla_beacon"));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
             "AbstractContainerScreenKitMixin", "the abstract base of every container screen: every twin shows it",
-            "GuiGraphicsLabelKitMixin", "GuiGraphics, not a screen: the label funnel every kitted screen's labels go through");
+            "GuiGraphicsLabelKitMixin", "GuiGraphics, not a screen: the label funnel every kitted screen's labels go through",
+            "BeaconButtonKitMixin", "a widget, the beacon's buttons' faces: vanilla_beacon shows them",
+            "BeaconSpriteButtonKitMixin", "a widget, the beacon's confirm and cancel icons: vanilla_beacon shows them");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -166,6 +169,14 @@ class VanillaScreensTest {
         assertEquals(2, VanillaScreens.BREWING_HALF.length, "a brewing stand menu has two data slots");
         assertEquals(14, (int) (28.0F * (1.0F - ticks / 400.0F)), "the arrow half full: 14 of its 28 rows");
         assertEquals(9, Math.clamp((18 * fuel + 20 - 1) / 20, 0, 18), "the trough half lit: 9 of its 18 columns");
+    }
+
+    /** The made-up beacons' levels as {@code BeaconScreen} reads them: a button is live while its tier is below the levels. */
+    @Test
+    void theMadeUpBeaconsAreFullAndOnOneLayer() {
+        assertEquals(4, VanillaScreens.BEACON_FULL, "a full pyramid's four levels make every row live, the secondary's (tier 3) too");
+        assertTrue(0 < VanillaScreens.BEACON_ONE_LAYER && 1 >= VanillaScreens.BEACON_ONE_LAYER,
+                "one layer makes only the first primary row (tier 0) live");
     }
 
     @Test

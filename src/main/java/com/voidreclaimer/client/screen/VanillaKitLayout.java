@@ -136,6 +136,28 @@ public final class VanillaKitLayout {
     /** The brewing stand's bubbles sprite: only this gives way to the kit's bubbles. */
     public static final Set<String> BREWING_BUBBLES = Set.of("minecraft:container/brewing_stand/bubbles");
 
+    /** The beacon's background texture ({@code BeaconScreen} names its own; any other id keeps its art, {@link #ownTexture}). */
+    public static final Set<String> BEACON_TEXTURES = Set.of("minecraft:textures/gui/container/beacon.png");
+    /** The beacon's confirm button's icon sprite: only this gives way to the kit's tick. */
+    public static final String BEACON_CONFIRM = "minecraft:container/beacon/confirm";
+    /** The beacon's cancel button's icon sprite: only this gives way to the kit's cross. */
+    public static final String BEACON_CANCEL = "minecraft:container/beacon/cancel";
+
+    /**
+     * The kit 3 control look for a beacon button's face, by the sprite vanilla picked for it ({@code BeaconScreenButton.renderWidget}: it
+     * picks disabled, then selected, then highlighted, then the plain button, as {@link ThinLook#of} does): the inactive, chosen, lit and
+     * resting looks. Null for any other sprite id, which then keeps its art.
+     */
+    public static ThinLook beaconLook(String sprite) {
+        return switch (sprite) {
+            case "minecraft:container/beacon/button_disabled" -> ThinLook.INACTIVE;
+            case "minecraft:container/beacon/button_selected" -> ThinLook.CHOSEN;
+            case "minecraft:container/beacon/button_highlighted" -> ThinLook.LIT;
+            case "minecraft:container/beacon/button" -> ThinLook.REST;
+            default -> null;
+        };
+    }
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.
