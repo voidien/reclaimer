@@ -183,7 +183,11 @@ class SnapshotCache:
             try:
                 self.snap = self.collect_fn()
                 self.body = json.dumps(slim(self.snap), ensure_ascii=False).encode("utf-8")
-                self.page_body = json.dumps(page_view(self.snap), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                try:
+                    self.page_body = json.dumps(page_view(self.snap), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                except Exception as error:  # the smaller view is a convenience: when it fails the page gets the whole snapshot, and the request lives
+                    sys.stderr.write("page_view failed, sending the whole snapshot: %s: %s\n" % (type(error).__name__, error))
+                    self.page_body = self.body
                 self.error = None
             except Exception as error:  # a broken file must not take the server down
                 self.snap = self.body = self.page_body = None
