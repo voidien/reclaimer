@@ -1266,7 +1266,7 @@ class PageRuns(unittest.TestCase):
     REPORT = {"generated": "2026-12-04T03:00:00Z", "since": "2026-12-03T20:00:00Z", "since_source": "handoff",
               "since_label": "the newest handoff, night.md", "clamped": False,
               "counts": {"merges": 2, "agents_finished": 3, "agents_failed": 1, "agents_unshipped": 1, "ci_runs": 3, "ci_green": 1, "ci_red": 2,
-                         "heavy_jobs": 5, "heavy_failed": 1, "problems": 2, "events": 9},
+                         "heavy_jobs": 5, "heavy_failed": 1, "verify_runs": 7, "verify_failed": 2, "problems": 2, "events": 9},
               "unshipped": [{"label": "built-not-shipped", "commit": "def5678", "branch": "mission-x"}],
               "failed": [{"label": "crashed <b>one</b>", "error": "agent crashed"}],
               "problems": [{"label": "built", "text": "owner must pick", "time": "2026-12-03T22:10:00Z"}],
@@ -1283,6 +1283,18 @@ class PageRuns(unittest.TestCase):
         self.assertIn("chip kind off|heavy 1", out["kinds"])
         self.assertIn("chip kind|merge 1", out["kinds"])
         self.assertLess(out["timeline"].index("Merge x: y"), out["timeline"].index("full CI RED"))
+
+    def test_a_verify_is_a_timeline_kind_hidden_until_asked(self):
+        verify = [{"time": "2026-12-04T02:55:00Z", "ts": collect.parse_time("2026-12-04T02:55:00Z"), "kind": "verify", "tone": "bad",
+                   "text": "verify FAILED on mission-x (abc1234) in 1m10s", "machine": "omen-cachyos", "hash": "abc1234def"}]
+        snap = dict(FIXTURE, timeline=FIXTURE["timeline"] + verify)
+        out = self.run_page(snapshot=snap)
+        self.assertIn("chip kind off|verify 1", out["kinds"])
+        self.assertNotIn("verify FAILED", out["timeline"])
+        shown = self.run_page(snapshot=snap, click="verify")
+        self.assertIn("verify FAILED on mission-x (abc1234) in 1m10s", shown["after_click"])
+        self.assertIn("omen-cachyos", shown["after_click"])
+        self.assertIn("chip kind|verify 1", shown["kinds_after"])
 
     def test_a_kind_chip_shows_or_hides_its_events(self):
         shown = self.run_page(click="heavy")
@@ -1317,6 +1329,11 @@ class PageRuns(unittest.TestCase):
         self.assertEqual(out["views"], {"now": "block", "overnight": "none"})
         self.assertEqual(out["nav"], {"now": "on", "overnight": ""})
 
+    def test_the_overnight_report_says_how_many_verifies_it_counted_and_when_that_is_a_floor(self):
+        report = dict(self.REPORT, verify_capped=True)
+        out = self.run_page(view="#overnight", overnight=report)
+        self.assertIn("verifies at least 7 (2 failed)", out["ov-counts"])
+
     def test_the_overnight_view_asks_for_the_report_and_shows_it(self):
         out = self.run_page(view="#overnight", overnight=self.REPORT)
         self.assertEqual(out["asked"], ["/api/snapshot?slim=1", "/api/overnight?"])
@@ -1324,7 +1341,7 @@ class PageRuns(unittest.TestCase):
         self.assertEqual(out["nav"], {"now": "", "overnight": "on"})
         self.assertIn("the newest handoff, night.md", out["ov-since"])
         counts = out["ov-counts"]
-        for word in ("merges 2", "agents finished 3", "failed 1", "unshipped 1", "CI runs 3 (1 green, 2 red)", "heavy jobs 5 (1 failed)", "problems 2"):
+        for word in ("merges 2", "agents finished 3", "failed 1", "unshipped 1", "CI runs 3 (1 green, 2 red)", "heavy jobs 5 (1 failed)", "verifies 7 (2 failed)", "problems 2"):
             self.assertIn(word, counts)
         self.assertIn("built-not-shipped, commit def5678 on mission-x", out["ov-unshipped"])
         self.assertIn("crashed <b>one</b>: agent crashed", out["ov-failed"])

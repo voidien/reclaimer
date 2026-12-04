@@ -162,7 +162,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
       <details class="tech"><summary>Routine notes (<span id="routine-count">0</span>)</summary><ul class="list" id="problems-routine"></ul></details>
     </div></details>
   <details class="fold" id="timeline-box"><summary>Timeline (<span id="timeline-count">0</span>)<span class="sub">Everything that happened, newest
-    first: agents, merges, CI runs, handoffs. Tap a kind to show or hide it.</span></summary>
+    first: agents, merges, CI runs, verifies, handoffs. Tap a kind to show or hide it (heavy jobs and verifies start hidden).</span></summary>
     <div class="body"><div id="timeline-kinds"></div><ul class="list" id="timeline"></ul></div></details>
   <details class="fold"><summary>Recent merges on main<span class="sub">The last 15 PRs that landed.</span></summary>
     <div class="body"><ul class="list" id="merges"></ul></div></details>
@@ -205,7 +205,7 @@ var overnightUrl = "/api/overnight?" + [since ? "since=" + encodeURIComponent(si
   .filter(function (part) { return part; }).join("&");
 cleanAddress();
 var lastOk = null, lastError = null, busy = false, shownView = null;
-var hiddenKinds = {heavy: true};
+var hiddenKinds = {heavy: true, verify: true};  // the noisy kinds start hidden (a chip shows them)
 var laneNodes = {};  // a lane's key: its node, whether it sits under "older lanes", and its PR lines by slug (for a Needs you tap)
 // The smaller snapshot leaves out the problems of lanes that ended over 12 hours ago; one tap fetches the whole snapshot once and shows them.
 var olderProblems = {show: false, items: null, loading: false, error: null};
@@ -582,6 +582,7 @@ function renderOvernight(report) {
     ["failed " + counts.agents_failed, counts.agents_failed ? "bad" : ""],
     ["unshipped " + counts.agents_unshipped, counts.agents_unshipped ? "warn" : ""],
     ["CI runs " + counts.ci_runs + " (" + counts.ci_green + " green, " + counts.ci_red + " red)", counts.ci_red ? "bad" : ""],
+    ["verifies " + (report.verify_capped ? "at least " : "") + counts.verify_runs + " (" + counts.verify_failed + " failed)", counts.verify_failed ? "warn" : ""],
     ["heavy jobs " + (report.heavy_capped ? "at least " : "") + counts.heavy_jobs + " (" + counts.heavy_failed + " failed)", counts.heavy_failed ? "warn" : ""],
     ["problems " + counts.problems, counts.problems ? "warn" : ""]
   ];

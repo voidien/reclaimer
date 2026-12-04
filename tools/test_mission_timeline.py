@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -197,6 +198,44 @@ class Sources(unittest.TestCase):
         self.assertIn("killed after 10s in reclaimer-w3", events[2]["text"])
         self.assertEqual(events[0]["ts"], 1796350400.0)
 
+    VERIFY = {"tool": "verify", "suite": "all", "result": "ok", "time": "2026-12-04T02:30:00-0600", "sha": "5c18b2c174f0", "branch": "mission-x",
+              "machine": "omen-cachyos", "seconds": 86, "failing": []}
+
+    def test_a_verify_run_is_one_event_with_its_branch_commit_and_time(self):
+        lines = [json.dumps(self.VERIFY),
+                 json.dumps(dict(self.VERIFY, result="fail", time="2026-12-04T02:40:00-0600", failing=["mission-look", "unit"])),
+                 json.dumps(dict(self.VERIFY, suite="mission-look")),  # one suite of a run: the run's own line says it
+                 json.dumps(dict(self.VERIFY, tool="ci")), json.dumps(dict(self.VERIFY, time="soon")), "garbage", "[1]"]
+        events = collect.verify_events(lines)
+        self.assertEqual([(e["kind"], e["tone"], e["machine"], e["hash"]) for e in events],
+                         [("verify", "ok", "omen-cachyos", "5c18b2c174f0"), ("verify", "bad", "omen-cachyos", "5c18b2c174f0")])
+        self.assertEqual(events[0]["text"], "verify passed on mission-x (5c18b2c) in 86s")
+        self.assertEqual(events[1]["text"], "verify FAILED on mission-x (5c18b2c) in 86s, failing: mission-look, unit")
+        self.assertEqual(events[0]["time"], "2026-12-04T08:30:00Z")
+
+    def test_a_verify_line_missing_its_branch_commit_or_seconds_still_reads(self):
+        events = collect.verify_events([json.dumps({"tool": "verify", "suite": "all", "result": "ok", "time": "2026-12-04T02:30:00-0600"})])
+        self.assertEqual(events[0]["text"], "verify passed")
+        odd = collect.verify_events([json.dumps({"tool": "verify", "suite": "all", "time": "2026-12-04T02:30:00-0600"})])
+        self.assertEqual((odd[0]["tone"], odd[0]["text"]), ("bad", "verify FAILED"), "only a result of ok is a pass")
+
+    def test_the_run_logs_ci_lines_are_not_verifies_and_the_other_way_round(self):
+        lines = [json.dumps(self.VERIFY), json.dumps(dict(self.VERIFY, tool="ci"))]
+        self.assertEqual(len(collect.verify_events(lines)), 1)
+        self.assertEqual(len(collect.ci_events(lines)), 1)
+
+    def test_the_snapshot_reads_verifies_and_full_cis_from_the_run_log_in_the_git_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            os.makedirs(repo)
+            subprocess.run(["git", "init", "-q", repo], check=True, capture_output=True)
+            lines = [dict(self.VERIFY, time="2026-12-04T03:10:00Z"), dict(self.VERIFY, tool="ci", time="2026-12-04T03:20:00Z"),
+                     dict(self.VERIFY, suite="mission-look", time="2026-12-04T03:30:00Z")]
+            write_lines(os.path.join(repo, ".git", "void-reclaimer-runs.jsonl"), lines)
+            snap = collect.snapshot(now=NOW, hours=24, projects=os.path.join(tmp, "none"), repo=repo, audit=repo,
+                                    inbox=os.path.join(tmp, "events.jsonl"), joblog=os.path.join(tmp, "jobs.log"))
+        self.assertEqual(sorted(e["kind"] for e in snap["timeline"]), ["ci", "verify"])
+
     def test_handoffs_written(self):
         events = collect.handoff_events([("2026-12-03-1235-x.md", NOW - 100)])
         self.assertEqual([(e["kind"], e["text"], e["file"]) for e in events], [("handoff", "handoff written: 2026-12-03-1235-x.md", "2026-12-03-1235-x.md")])
@@ -249,6 +288,16 @@ class Build(unittest.TestCase):
         self.assertEqual(events[0]["text"], "job %d" % (total - 1))
         self.assertIn("old merge", [e["text"] for e in events])
         self.assertNotIn("job 0", [e["text"] for e in events])
+
+    def test_only_the_newest_verifies_stay_up_to_their_cap(self):
+        total = collect.VERIFY_CAP + 30
+        verify = [collect.make_event(NOW - 5000 + n, "verify", "run %d" % n) for n in range(total)]
+        heavy = [collect.make_event(NOW - 5000 + n + 0.5, "heavy", "job %d" % n) for n in range(10)]
+        events = collect.build_timeline([verify, heavy], NOW - 200000)
+        self.assertEqual(sum(1 for e in events if e["kind"] == "verify"), collect.VERIFY_CAP)
+        self.assertEqual(sum(1 for e in events if e["kind"] == "heavy"), 10, "the heavy cap is its own")
+        self.assertNotIn("run 0", [e["text"] for e in events])
+        self.assertIn("run %d" % (total - 1), [e["text"] for e in events])
 
     def test_the_text_table_lists_the_newest_events_with_their_machine(self):
         snap = {"generated": "2026-12-04T03:00:00Z", "hours": 24.0, "agents": [], "sessions": [], "timeline": [
@@ -414,6 +463,10 @@ class Overnight(unittest.TestCase):
             event("2026-12-03T23:30:00Z", "inbox", "info", "[note] hi", machine="t14", posted_kind="note"),
             event("2026-12-03T23:40:00Z", "heavy", "ok", "job"),
             event("2026-12-03T23:41:00Z", "heavy", "bad", "failed job"),
+            event("2026-12-03T23:50:00Z", "verify", "ok", "verify passed on a"),
+            event("2026-12-03T23:51:00Z", "verify", "bad", "verify FAILED on b"),
+            event("2026-12-03T23:52:00Z", "verify", "ok", "verify passed on c"),
+            event("2026-12-03T05:00:00Z", "verify", "ok", "verify passed before the handoff"),
             event("2026-12-04T04:00:00Z", "merge", text="from the future"),
         ])
 
@@ -421,7 +474,8 @@ class Overnight(unittest.TestCase):
         report = collect.overnight_report(self.snap(), "handoff")
         self.assertEqual((report["since_source"], report["since"]), ("handoff", "2026-12-03T20:00:00Z"))
         self.assertEqual(report["counts"], {"merges": 2, "agents_finished": 3, "agents_failed": 1, "agents_unshipped": 1, "ci_runs": 3, "ci_green": 1,
-                                            "ci_red": 2, "heavy_jobs": 2, "heavy_failed": 1, "problems": 2, "events": report["counts"]["events"]})
+                                            "ci_red": 2, "heavy_jobs": 2, "heavy_failed": 1, "verify_runs": 3, "verify_failed": 1,
+                                            "problems": 2, "events": report["counts"]["events"]})
 
     def test_the_lists(self):
         report = collect.overnight_report(self.snap(), "handoff")
@@ -429,8 +483,10 @@ class Overnight(unittest.TestCase):
         self.assertEqual(report["failed"], [{"label": "crashed", "error": "agent crashed"}])
         self.assertEqual([(p["label"], p["text"]) for p in report["problems"]], [("built-and-merged", "owner must pick"), ("built-and-merged", "another")])
         texts = [e["text"] for e in report["events"]]
-        self.assertEqual(texts[0], "failed job")  # newest first
-        self.assertNotIn("job", texts)  # a heavy job that ended well is counted, not listed
+        self.assertEqual(texts[0], "verify FAILED on b")  # newest first: a failed verify is listed, the ones that passed are counted
+        self.assertIn("failed job", texts)
+        self.assertNotIn("job", [text for text in texts if text != "failed job"])  # a heavy job that ended well is counted, not listed
+        self.assertNotIn("verify passed on a", texts)
         self.assertNotIn("before the handoff", texts)
         self.assertNotIn("too-old", texts)
 
@@ -446,6 +502,11 @@ class Overnight(unittest.TestCase):
         report = collect.overnight_report(self.snap())
         self.assertEqual((report["since_source"], report["since"]), ("hours", "2026-12-03T15:00:00Z"))
         self.assertFalse(report["heavy_capped"])
+
+    def test_verify_counts_at_the_cap_say_they_are_lower_bounds(self):
+        events = [event("2026-12-04T02:00:00Z", "verify", "ok", "run %d" % n) for n in range(collect.VERIFY_CAP)]
+        self.assertTrue(collect.overnight_report(snapshot_with(events), "12h")["verify_capped"])
+        self.assertFalse(collect.overnight_report(snapshot_with(events[1:]), "12h")["verify_capped"])
 
     def test_heavy_counts_at_the_cap_say_they_are_lower_bounds(self):
         events = [event("2026-12-04T02:00:00Z", "heavy", "ok", "job %d" % n) for n in range(collect.HEAVY_CAP)]
@@ -778,6 +839,15 @@ class Routes(unittest.TestCase):
         self.assertEqual(len(snap["timeline"]), 600)
         report = json.loads(live.ask("GET", "/api/overnight?since=24h")[2])
         self.assertEqual(report["counts"]["merges"], 400)
+
+    def test_the_page_gets_the_newest_verifies_up_to_their_own_cut(self):
+        many = [collect.make_event(NOW - n, "merge", "m%d" % n) for n in range(300)] + [collect.make_event(NOW - n - 0.5, "verify", "v%d" % n) for n in range(100)]
+        many.sort(key=lambda e: -e["ts"])
+        shown = server.slim(dict(FIXTURE, timeline=many))["timeline"]
+        self.assertEqual((sum(1 for e in shown if e["kind"] == "merge"), sum(1 for e in shown if e["kind"] == "verify")),
+                         (server.SHOWN_EVENTS, server.SHOWN_VERIFY))
+        self.assertIn("v0", [e["text"] for e in shown])
+        self.assertNotIn("v%d" % server.SHOWN_VERIFY, [e["text"] for e in shown])
 
     def test_a_snapshot_without_a_timeline_is_sent_as_it_is(self):
         self.assertEqual(server.slim({"agents": []}), {"agents": []})
