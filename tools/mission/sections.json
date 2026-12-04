@@ -1,0 +1,906 @@
+{
+ "version": 1,
+ "comment": "Mission Control's section map (mission-sections-map, 2026-12-04). Read by tools/mission/sections.py. A path starting with @ stands for each Java root in java_roots; a path is a prefix, longest match wins, '*' is a glob. gametest_prefixes are the start of a GameTest class name under the gametest folder, kept until the GameTests move into a folder for each section. Ids are never deleted: a removed id goes to retired.",
+ "java_roots": [
+  "src/main/java/com/voidreclaimer/",
+  "src/test/java/com/voidreclaimer/"
+ ],
+ "order": [
+  "world",
+  "held",
+  "body",
+  "replicator",
+  "machines",
+  "ships",
+  "blackholes",
+  "control",
+  "cc",
+  "earth",
+  "ui",
+  "api",
+  "art",
+  "perf",
+  "tests",
+  "tooling",
+  "other"
+ ],
+ "kind_words": {
+  "Docs": "tooling",
+  "Tools": "tooling",
+  "Mods": "tooling",
+  "Rules": "tooling",
+  "Tests": "tests",
+  "Known issues": "tests",
+  "Debug tools": "tests",
+  "CI records": "tests",
+  "the full CI ran": "tests",
+  "fold": "tooling"
+ },
+ "ignore_paths": [
+  "docs/progress/",
+  "docs/debug-commands.md",
+  "docs/known-issues",
+  "docs/history/",
+  "HANDOFF.md",
+  "PROGRESS.md",
+  "src/generated/",
+  "docs/design/extension-points.md",
+  "docs/approved-ideas.md"
+ ],
+ "any_area_issue_areas": [
+  "Can strand a player or lose items",
+  "Still to look at in a running game"
+ ],
+ "aliases": {
+  "held bodies": "held",
+  "hold": "held",
+  "gravity": "held",
+  "mag boots": "held",
+  "cc: tweaked": "cc",
+  "cc tweaked": "cc",
+  "computercraft": "cc",
+  "performance": "perf",
+  "art": "art",
+  "ponder": "art",
+  "remote control": "control",
+  "control panel": "control",
+  "helpers": "control",
+  "extension points": "api",
+  "addon api": "api",
+  "dev tools": "tooling",
+  "mission control": "tooling",
+  "docs": "tooling",
+  "debug": "tests",
+  "ci": "tests",
+  "dust": "world",
+  "flight": "world",
+  "relics": "world",
+  "black hole": "blackholes",
+  "stations": "ships",
+  "blueprints": "ships",
+  "terraforming": "earth",
+  "hud": "ui",
+  "screens": "ui",
+  "nanites": "replicator",
+  "recipes": "machines",
+  "block wear": "body"
+ },
+ "retired": {},
+ "sections": [
+  {
+   "id": "world",
+   "label": "World",
+   "name": "World, flight & dust",
+   "group": "game",
+   "about": "World is the empty space you fly through: dust clouds, asteroids, weather and the relics you find.",
+   "paths": [
+    "@space/",
+    "@flight/",
+    "@dust/",
+    "@energy/",
+    "@weather/",
+    "@asteroid/",
+    "@relic/",
+    "@codex/",
+    "@hint/",
+    "@probe/",
+    "@client/sound/"
+   ],
+   "gametest_prefixes": [
+    "Dust",
+    "Cloud",
+    "Flight",
+    "Asteroid",
+    "Relic",
+    "Archive",
+    "Weather",
+    "BlockWeather",
+    "Climate",
+    "Energy",
+    "Solar",
+    "Probe",
+    "Hint",
+    "Codex",
+    "Zero",
+    "Natural",
+    "Space",
+    "Dimension",
+    "Barren",
+    "Belt",
+    "Mining",
+    "Lightning",
+    "Sunlight",
+    "Acid",
+    "Survey",
+    "Drifting",
+    "Wreck",
+    "Ring"
+   ],
+   "area_words": [
+    "Flight",
+    "World",
+    "Relics",
+    "Respawn",
+    "Weather",
+    "Asteroids",
+    "Dust"
+   ],
+   "known_issue_areas": [
+    "World, flight and dust"
+   ],
+   "idea_headings": [],
+   "keywords": [
+    "dust",
+    "cloud",
+    "asteroid",
+    "weather",
+    "thrust",
+    "relic",
+    "archive"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/world-and-dust.md"
+   ],
+   "world": "space"
+  },
+  {
+   "id": "held",
+   "label": "Held",
+   "name": "Held bodies, gravity & Mag Boots",
+   "group": "game",
+   "about": "Held bodies are bodies carried in a ship's frame, with the gravity fields and Mag Boots that keep you standing.",
+   "paths": [
+    "@space/hold/",
+    "@client/hold/",
+    "@space/Gravity",
+    "@space/SpinGravity",
+    "@space/SpinFields",
+    "@space/SpinSync",
+    "@space/NaturalGravity",
+    "@space/NaturalFields",
+    "@space/HeldFalling"
+   ],
+   "gametest_prefixes": [
+    "Held",
+    "Anchor",
+    "Gravity",
+    "Mag",
+    "Reheld",
+    "Spin",
+    "Carried"
+   ],
+   "area_words": [
+    "Held bodies",
+    "Held",
+    "Gravity",
+    "Mag Boots",
+    "Anchor"
+   ],
+   "known_issue_areas": [
+    "Held bodies, gravity and Mag Boots"
+   ],
+   "idea_headings": [],
+   "keywords": [
+    "held",
+    "hold frame",
+    "gravity",
+    "Mag Boots",
+    "anchor"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/ships-and-stations.md",
+    "src/main/java/com/voidreclaimer/space/hold/CLAUDE.md"
+   ],
+   "world": "bodies"
+  },
+  {
+   "id": "body",
+   "label": "Body",
+   "name": "Body, rendering & wear",
+   "group": "game",
+   "about": "Body is the modular frame you are: its parts, how it looks, how it takes harm and how blocks wear.",
+   "paths": [
+    "@body/",
+    "@client/render/body/",
+    "@client/camera/",
+    "@blockwear/",
+    "@shield/"
+   ],
+   "gametest_prefixes": [
+    "Body",
+    "BlockWear",
+    "Wear",
+    "Thruster",
+    "Titan",
+    "Assembly",
+    "Pose",
+    "GForce",
+    "Mass"
+   ],
+   "area_words": [
+    "Body",
+    "Body harm",
+    "Modular body",
+    "Colossus",
+    "Block wear"
+   ],
+   "known_issue_areas": [
+    "Body",
+    "Block wear"
+   ],
+   "idea_headings": [],
+   "keywords": [
+    "G-force",
+    "hit box",
+    "frame",
+    "wear",
+    "shield"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/body.md",
+    "docs/design/hit-boxes.md"
+   ],
+   "world": "bodies"
+  },
+  {
+   "id": "replicator",
+   "label": "Replicator",
+   "name": "Replicator, nanites & tools",
+   "group": "game",
+   "about": "The Replicator is the built-in workshop that turns dust into tools, nanites and early machines.",
+   "paths": [
+    "@replicator/",
+    "@nanite/",
+    "@core/",
+    "@salvage/",
+    "@tether/",
+    "@fabricator/"
+   ],
+   "gametest_prefixes": [
+    "Fabricator",
+    "Replicator",
+    "Nanite",
+    "Salvage",
+    "Tether",
+    "Matter",
+    "Backup",
+    "Starter",
+    "Goggles"
+   ],
+   "area_words": [
+    "Replicator",
+    "Salvage",
+    "Tether",
+    "Fabricator",
+    "Nanites"
+   ],
+   "known_issue_areas": [
+    "Replicator, nanites and tools"
+   ],
+   "idea_headings": [],
+   "keywords": [
+    "Fabricator",
+    "Matter Extractor",
+    "nanite",
+    "replicator"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/replicator-and-tools.md"
+   ],
+   "world": "factory"
+  },
+  {
+   "id": "machines",
+   "label": "Machines",
+   "name": "Machines, materials & recipes",
+   "group": "game",
+   "about": "Machines are the stations that make materials, with their recipes, prices and the Dyson and launch chains.",
+   "paths": [
+    "@machine/",
+    "@launch/",
+    "@dyson/",
+    "@railgun/",
+    "@datagen/",
+    "docs/progression.md",
+    "docs/recipes.md",
+    "docs/reachability.md",
+    "@compat/jei/",
+    "@client/render/Dyson",
+    "@client/render/Machine",
+    "@client/render/Launch"
+   ],
+   "gametest_prefixes": [
+    "Machine",
+    "Launch",
+    "Dyson",
+    "Railgun",
+    "Recipe",
+    "Crusher",
+    "Crushing",
+    "Heater",
+    "Grind",
+    "Steam",
+    "Wafer",
+    "Greenhouse",
+    "Ore",
+    "Materials",
+    "Deployer",
+    "Obtainability",
+    "Hot",
+    "Press",
+    "Collector",
+    "Fan"
+   ],
+   "area_words": [
+    "Machines",
+    "Recipes",
+    "Dyson",
+    "Railgun",
+    "Launch"
+   ],
+   "known_issue_areas": [
+    "Machines and materials"
+   ],
+   "idea_headings": [
+    "Drones and machines",
+    "Balance, design and lore"
+   ],
+   "keywords": [
+    "dyson",
+    "recipe",
+    "milestone",
+    "price",
+    "railgun"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/machines-and-materials.md",
+    "docs/progression.md"
+   ],
+   "world": "factory"
+  },
+  {
+   "id": "ships",
+   "label": "Ships",
+   "name": "Ships, stations & Sable",
+   "group": "game",
+   "about": "Ships are the vessels you build on Sable and fly between stations.",
+   "paths": [
+    "@ship/",
+    "@station/",
+    "@starship/",
+    "@hull/",
+    "@blueprint/",
+    "@compat/create/",
+    "@compat/act/",
+    "@compat/hypertube/",
+    "@client/render/Station",
+    "@client/render/Blueprint",
+    "@client/render/Helm",
+    "@client/render/Airship"
+   ],
+   "gametest_prefixes": [
+    "Ship",
+    "Station",
+    "Aeronautics",
+    "Blueprint",
+    "Starship",
+    "Hull",
+    "Jump",
+    "Docking",
+    "Helm",
+    "Tractor",
+    "Aboard",
+    "Crash",
+    "Schematic",
+    "Cargo"
+   ],
+   "area_words": [
+    "Ships",
+    "Stations",
+    "Ship controls",
+    "Blueprints",
+    "Jump drive",
+    "Station Core",
+    "Station Anchor"
+   ],
+   "known_issue_areas": [
+    "Ships and stations"
+   ],
+   "idea_headings": [
+    "Ships and stations"
+   ],
+   "keywords": [
+    "vessel",
+    "Helm",
+    "tug",
+    "dock",
+    "portal",
+    "clamp",
+    "Sable"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/ships-and-stations.md",
+    "src/main/java/com/voidreclaimer/ship/motion/CLAUDE.md"
+   ],
+   "world": "ships"
+  },
+  {
+   "id": "blackholes",
+   "label": "Black holes",
+   "name": "Black holes",
+   "group": "game",
+   "about": "Black holes are the pull you orbit, survive and mine near, with their tides and catch-up.",
+   "paths": [
+    "@blackhole/",
+    "@client/render/BlackHole",
+    "@client/render/DebugBlackHole"
+   ],
+   "gametest_prefixes": [
+    "BlackHole",
+    "CCBlackHole"
+   ],
+   "area_words": [
+    "Black holes",
+    "Black hole"
+   ],
+   "known_issue_areas": [
+    "Black holes"
+   ],
+   "idea_headings": [],
+   "keywords": [
+    "catch-up",
+    "tides",
+    "orbit",
+    "black hole"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/world-and-dust.md"
+   ],
+   "world": "space"
+  },
+  {
+   "id": "control",
+   "label": "Control",
+   "name": "Remote control, Control Panel & helpers",
+   "group": "game",
+   "about": "Control is how you reach things from far away: remote screens, the Control Panel and helper drones.",
+   "paths": [
+    "@link/",
+    "@helper/",
+    "@control/",
+    "@display/",
+    "@client/render/Helper",
+    "@client/render/holo/"
+   ],
+   "gametest_prefixes": [
+    "Link",
+    "Helper",
+    "Drone",
+    "Remote",
+    "Control",
+    "Display",
+    "Holo",
+    "Far",
+    "Relay",
+    "Outbox"
+   ],
+   "area_words": [
+    "Remote control",
+    "Control Panel",
+    "Terminal tabs",
+    "Helper drones",
+    "Holo displays"
+   ],
+   "known_issue_areas": [
+    "Remote control and helper drones"
+   ],
+   "idea_headings": [
+    "Drones and machines"
+   ],
+   "keywords": [
+    "far screen",
+    "far list",
+    "drone",
+    "control panel"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/plans.md",
+    "src/main/java/com/voidreclaimer/link/CLAUDE.md",
+    "src/main/java/com/voidreclaimer/helper/CLAUDE.md",
+    "src/main/java/com/voidreclaimer/control/CLAUDE.md"
+   ],
+   "world": "bodies"
+  },
+  {
+   "id": "cc",
+   "label": "CC",
+   "name": "CC: Tweaked",
+   "group": "game",
+   "about": "CC: Tweaked is how scripts read and run the mod's blocks, through peripherals.",
+   "paths": [
+    "@compat/cc/",
+    "docs/CC_PERIPHERALS.md",
+    "src/main/resources/data/void_reclaimer/computercraft/",
+    "src/main/resources/data/void_reclaimer/found_scripts/"
+   ],
+   "gametest_prefixes": [
+    "CC"
+   ],
+   "area_words": [
+    "CC",
+    "CC: Tweaked",
+    "CC item"
+   ],
+   "known_issue_areas": [
+    "CC: Tweaked"
+   ],
+   "idea_headings": [],
+   "keywords": [
+    "peripheral",
+    "lua",
+    "turtle"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/CC_PERIPHERALS.md"
+   ],
+   "world": "none",
+   "tag_when_touched": true
+  },
+  {
+   "id": "earth",
+   "label": "Earth",
+   "name": "Earth & terraforming",
+   "group": "game",
+   "about": "Earth is the ruined world you restore, one sector at a time, with Terraforming Spires.",
+   "paths": [
+    "@earth/",
+    "@terraform/",
+    "@monolith/",
+    "@client/render/Spire",
+    "@client/render/RuinedEarth",
+    "@client/render/Monolith"
+   ],
+   "gametest_prefixes": [
+    "Earth",
+    "Spire",
+    "Ruined",
+    "Monolith",
+    "Sector",
+    "Planetary",
+    "Hover"
+   ],
+   "area_words": [
+    "Earth",
+    "Terraforming",
+    "Spire"
+   ],
+   "known_issue_areas": [
+    "Earth"
+   ],
+   "idea_headings": [
+    "Earth and endgame"
+   ],
+   "keywords": [
+    "spire",
+    "biome",
+    "ruined earth",
+    "terraform"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/earth.md"
+   ],
+   "world": "earth"
+  },
+  {
+   "id": "ui",
+   "label": "UI",
+   "name": "UI, HUD & screens",
+   "group": "game",
+   "about": "UI is the screens, the HUD and the keys you play with.",
+   "paths": [
+    "@client/screen/",
+    "@client/input/",
+    "@client/hud/",
+    "@ClientConfig",
+    "@compat/jade/",
+    "@network/",
+    "docs/design/ui.md",
+    "src/main/resources/assets/void_reclaimer/textures/gui/"
+   ],
+   "gametest_prefixes": [
+    "Menu"
+   ],
+   "area_words": [
+    "UI redo",
+    "UI",
+    "HUD",
+    "Screens",
+    "Kit"
+   ],
+   "known_issue_areas": [
+    "UI and HUD"
+   ],
+   "idea_headings": [
+    "UI and HUD"
+   ],
+   "keywords": [
+    "kit",
+    "tab",
+    "tooltip",
+    "hud",
+    "screen"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/ui.md"
+   ],
+   "world": "none"
+  },
+  {
+   "id": "api",
+   "label": "API",
+   "name": "Extension points & API",
+   "group": "game",
+   "about": "The API is what addon makers and datapacks use: registries, events and extension points.",
+   "paths": [
+    "@api/",
+    "@registry/",
+    "@component/"
+   ],
+   "gametest_prefixes": [
+    "Extension",
+    "Component"
+   ],
+   "area_words": [
+    "Addon API",
+    "Extension points",
+    "API"
+   ],
+   "known_issue_areas": [
+    "Extension points and API"
+   ],
+   "idea_headings": [
+    "Saves, code and extension points"
+   ],
+   "keywords": [
+    "event",
+    "datapack",
+    "registry",
+    "extension point"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/extension-points.md"
+   ],
+   "world": "none"
+  },
+  {
+   "id": "art",
+   "label": "Art",
+   "name": "Art, models & sounds",
+   "group": "game",
+   "about": "Art is the textures, models, animations and sounds.",
+   "paths": [
+    "src/main/resources/assets/void_reclaimer/textures/",
+    "src/main/resources/assets/void_reclaimer/models/",
+    "src/main/resources/assets/void_reclaimer/geo/",
+    "src/main/resources/assets/void_reclaimer/animations/",
+    "src/main/resources/assets/void_reclaimer/sounds/",
+    "src/main/resources/assets/void_reclaimer/ponder/",
+    "@client/ponder/",
+    "tools/rd",
+    "tools/bbgeo",
+    "tools/art",
+    "docs/art/",
+    "docs/design/art.md"
+   ],
+   "gametest_prefixes": [
+    "Ponder"
+   ],
+   "area_words": [
+    "Art",
+    "Ponder",
+    "Textures",
+    "Models"
+   ],
+   "known_issue_areas": [],
+   "idea_headings": [
+    "Art and Ponder"
+   ],
+   "keywords": [
+    "texture",
+    "model",
+    "animation",
+    "ponder",
+    "sound"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/design/art.md"
+   ],
+   "world": "blocks"
+  },
+  {
+   "id": "perf",
+   "label": "Perf",
+   "name": "Performance",
+   "group": "game",
+   "about": "Performance is how fast the game runs and what makes it slower.",
+   "paths": [
+    "*Bench.java",
+    "tools/bench",
+    "tools/client-test/jfr",
+    "@gametest/Perf",
+    "@gametest/TickCost"
+   ],
+   "gametest_prefixes": [
+    "Perf",
+    "TickCost"
+   ],
+   "area_words": [
+    "Performance",
+    "Perf"
+   ],
+   "known_issue_areas": [],
+   "idea_headings": [],
+   "keywords": [
+    "framecost",
+    "bench",
+    "jfr",
+    "perf",
+    "capcache",
+    "once a tick"
+   ],
+   "cuts_across": true,
+   "design_docs": [],
+   "world": "none"
+  },
+  {
+   "id": "tests",
+   "label": "Tests",
+   "name": "Tests, CI & debug tools",
+   "group": "dev",
+   "about": "Tests are the checks that keep the mod working: GameTests, unit tests, CI and debug tools.",
+   "paths": [
+    "@gametest/",
+    "@debug/",
+    "@client/debug/",
+    "@command/",
+    "tools/gametest",
+    "tools/ci-",
+    "tools/ci_",
+    "tools/restart",
+    "tools/fault",
+    "tools/verify",
+    "tools/test_",
+    "tools/heavy",
+    "tools/light",
+    "tools/client-test/",
+    "docs/testing.md",
+    ".github/",
+    "src/test/"
+   ],
+   "gametest_prefixes": [
+    "Test",
+    "Debug",
+    "Restart",
+    "Game",
+    "Showcase"
+   ],
+   "area_words": [
+    "GameTests",
+    "Test harness",
+    "CI"
+   ],
+   "known_issue_areas": [
+    "Tests and tools"
+   ],
+   "idea_headings": [
+    "Tests and CI",
+    "Debug tools"
+   ],
+   "keywords": [
+    "/vrclient",
+    "/vrphoto",
+    "fault",
+    "gametest",
+    "verify",
+    "known issues"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/testing.md"
+   ],
+   "world": "none"
+  },
+  {
+   "id": "tooling",
+   "label": "Tooling",
+   "name": "Dev tools, Mission Control & docs",
+   "group": "dev",
+   "about": "Tooling is the scripts, rules and Mission Control we build the mod with.",
+   "paths": [
+    "tools/",
+    ".claude/",
+    "CLAUDE.md",
+    "docs/agent-tiers.md",
+    "docs/machine.md",
+    "docs/history.md"
+   ],
+   "gametest_prefixes": [],
+   "area_words": [
+    "Mission Control",
+    "Dev tools",
+    "Tooling"
+   ],
+   "known_issue_areas": [],
+   "idea_headings": [
+    "Workflow and tools"
+   ],
+   "keywords": [
+    "mission",
+    "skill",
+    "fold",
+    "docs only",
+    "folded",
+    "handoff",
+    "stretch",
+    "ideas",
+    "backlog",
+    "notes"
+   ],
+   "cuts_across": false,
+   "design_docs": [
+    "docs/agent-tiers.md",
+    "docs/machine.md"
+   ],
+   "world": "none"
+  },
+  {
+   "id": "other",
+   "label": "Other",
+   "name": "Other",
+   "group": "dev",
+   "about": "Other is whatever fits no section.",
+   "paths": [],
+   "gametest_prefixes": [],
+   "area_words": [],
+   "known_issue_areas": [],
+   "idea_headings": [],
+   "keywords": [],
+   "cuts_across": false,
+   "design_docs": [],
+   "world": "none"
+  }
+ ]
+}
