@@ -2560,6 +2560,96 @@ class SectionsCollect(TempRepo):
         self.assertEqual(again["by_id"]["body"]["landed_30d"], 2)
         self.assertNotEqual(again["rev"], first["rev"])
 
+    SHIPS_DOC = "docs/design/ships-and-stations.md"
+    HOLD = "src/main/java/com/voidreclaimer/space/hold/"
+
+    def ship_merges(self, untouched, touched, first=0):
+        """`untouched` ship code merges that leave the design notes alone and `touched` that change them (a code file and the notes in one merge)."""
+        for number in range(first, first + untouched):
+            self.land("ship-u%d" % number, "Ships, change %d" % number, {SHIP + "U%d.java" % number: "u", "docs/progress/ship-u%d.md" % number: "n"})
+        for number in range(first, first + touched):
+            self.land("ship-t%d" % number, "Ships, noted %d" % number, {SHIP + "T%d.java" % number: "t", self.SHIPS_DOC: "doc %d" % number})
+
+    def doc_check(self, sid="ships", **more):
+        return self.collect(**more)["by_id"][sid]["doc_check"]
+
+    def test_the_design_notes_of_a_section_are_checked_against_its_last_20_code_merges(self):
+        self.ship_merges(14, 6)
+        found = self.doc_check()
+        self.assertEqual((found["merges"], found["untouched"], found["window"], found["limit"]), (20, 14, 20, 14))
+        self.assertTrue(found["stale"], "14 of 20 reaches the default limit of 14")
+        limits = lambda limit: dict(collect.glance.DEFAULTS, doc_stale_untouched=limit)
+        self.assertTrue(self.doc_check(limits=limits(12))["stale"])
+        self.assertFalse(self.doc_check(limits=limits(15))["stale"])
+        self.assertFalse(self.doc_check(limits=limits(15))["untouched"] != 14, "the count does not depend on the limit")
+
+    def test_a_merge_of_only_notes_or_moved_files_is_no_code_merge(self):
+        self.ship_merges(2, 1)
+        before = self.doc_check()
+        self.land("notes-only", "Ships, a note", {self.SHIPS_DOC: "more", "docs/progress/notes-only.md": "n", "docs/design/other.md": "x"})
+        self.land("ship-moved-in", "Ships, a file", {SHIP + "Old.java": "same text\n" * 5})
+        self.rename("ship-moved", SHIP + "Old.java", SHIP + "New.java", "Ships, move a file")
+        after = self.doc_check()
+        self.assertEqual((before["merges"], before["untouched"]), (3, 2))
+        self.assertEqual((after["merges"], after["untouched"]), (4, 3), "only the one real code merge (the file's first landing) was added: the notes-only merge and the rename are not")
+
+    def test_a_merge_with_code_and_notes_counts_as_touched(self):
+        self.land("both", "Ships, code and notes", {SHIP + "Both.java": "b", self.SHIPS_DOC: "doc"})
+        self.land("code", "Ships, only code", {SHIP + "Code.java": "c"})
+        found = self.doc_check()
+        self.assertEqual((found["merges"], found["untouched"]), (2, 1))
+
+    def test_a_section_with_no_design_notes_gets_no_check(self):
+        self.land("perf-one", "Framecost, a bench", {"src/main/java/com/voidreclaimer/perf/Bench.java": "x"})
+        found = self.collect()
+        self.assertIsNone(found["by_id"]["perf"]["doc_check"])
+        self.assertIsNone(found["by_id"]["other"]["doc_check"])
+        self.assertIsNotNone(found["by_id"]["ships"]["doc_check"])
+
+    def test_a_note_two_sections_share_counts_for_a_merge_of_either_only_where_the_merge_is_its_own(self):
+        for number in range(3):
+            self.land("held-%d" % number, "Held, change %d" % number, {self.HOLD + "H%d.java" % number: "h"})
+        self.land("ships-noted", "Ships, noted", {SHIP + "Noted.java": "s", self.SHIPS_DOC: "shared"})
+        found = self.collect()["by_id"]
+        self.assertEqual((found["held"]["doc_check"]["merges"], found["held"]["doc_check"]["untouched"]), (3, 3),
+                         "a ships merge that changed the shared note neither counts for Held nor makes its merges touched")
+        self.assertEqual((found["ships"]["doc_check"]["merges"], found["ships"]["doc_check"]["untouched"]), (1, 0))
+        self.land("held-noted", "Held, noted", {self.HOLD + "Noted.java": "h", self.SHIPS_DOC: "shared again"})
+        found = self.collect()["by_id"]
+        self.assertEqual((found["held"]["doc_check"]["merges"], found["held"]["doc_check"]["untouched"]), (4, 3), "a held merge that changes it is touched")
+
+    def test_an_area_note_counts_as_its_own_sections_notes_only(self):
+        self.land("dock-note", "Ships, a rule", {SHIP + "dock/Rule.java": "r", SHIP + "dock/CLAUDE.md": "rule"})
+        self.land("hold-note", "Held, a rule", {self.HOLD + "Rule.java": "r", self.HOLD + "CLAUDE.md": "rule"})
+        found = self.collect()["by_id"]
+        self.assertEqual((found["ships"]["doc_check"]["merges"], found["ships"]["doc_check"]["untouched"]), (1, 0),
+                         "a CLAUDE.md the map places in the section is its note though the section does not list it")
+        self.assertEqual((found["held"]["doc_check"]["merges"], found["held"]["doc_check"]["untouched"]), (1, 0))
+        self.land("ship-other", "Ships, other", {SHIP + "Other.java": "o", self.HOLD + "CLAUDE.md": "rule two"})
+        found = self.collect()["by_id"]
+        self.assertEqual((found["ships"]["doc_check"]["merges"], found["ships"]["doc_check"]["untouched"]), (2, 1),
+                         "another area's CLAUDE.md is no note of the ships section")
+
+    def test_a_merge_tagged_for_a_second_section_touches_that_sections_notes_only_by_its_own_note(self):
+        self.land("ship-cc", "Ships, with a peripheral", {SHIP + "A.java": "a", SHIP + "B.java": "b", CC + "P.java": "p", self.SHIPS_DOC: "z"})
+        found = self.collect()["by_id"]
+        self.assertEqual(found["cc"]["landed"][0]["slug"], "ship-cc", "the merge is tagged for CC")
+        self.assertEqual((found["ships"]["doc_check"]["merges"], found["ships"]["doc_check"]["untouched"]), (1, 0))
+        self.assertEqual((found["cc"]["doc_check"]["merges"], found["cc"]["doc_check"]["untouched"]), (1, 1),
+                         "it changed the ships note, which is no note of CC")
+        self.land("ship-cc-note", "Ships, with a peripheral note", {SHIP + "C.java": "a", SHIP + "D.java": "b", CC + "Q.java": "p", "docs/CC_PERIPHERALS.md": "z"})
+        found = self.collect()["by_id"]
+        self.assertEqual((found["ships"]["doc_check"]["merges"], found["ships"]["doc_check"]["untouched"]), (2, 1))
+        self.assertEqual((found["cc"]["doc_check"]["merges"], found["cc"]["doc_check"]["untouched"]), (2, 1))
+
+    def test_only_the_newest_20_code_merges_are_counted_and_the_limit_is_in_the_rev(self):
+        self.ship_merges(0, 5)
+        self.ship_merges(20, 0, first=100)
+        found = self.collect()
+        self.assertEqual((found["by_id"]["ships"]["doc_check"]["merges"], found["by_id"]["ships"]["doc_check"]["untouched"]), (20, 20))
+        again = self.collect(limits=dict(collect.glance.DEFAULTS, doc_stale_untouched=3))
+        self.assertNotEqual(again["rev"], found["rev"], "a new limit changes the answer, so it changes the rev")
+
     def test_a_broken_map_gives_ok_false_an_empty_summary_and_a_source_that_says_so(self):
         bad = os.path.join(self.tmp, "sections.json")
         with open(bad, "w") as handle:

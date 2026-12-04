@@ -79,6 +79,11 @@ def verb(number, one, many):
     return one if number == 1 else many
 
 
+def possessive(name):
+    """A name as it owns something: Ships' and Held's."""
+    return name + ("'" if name.endswith("s") else "'s")
+
+
 def day_words(ts):
     """A time as the owner reads a day: '4 December' (the machine's own time zone)."""
     when = datetime.datetime.fromtimestamp(ts)
@@ -184,8 +189,8 @@ def verified_lines(sec, entry, green, checked):
         return [line("No full test run is recorded as passed yet, so none of its changes are counted as tested by one.", ["n:ci_unknown"])]
     else:
         number = entry.get("verified_recent", 0)
-        out.append(line("%d of its changes in the last 30 days %s in the game when the full test run passed on %s."
-                        % (number, verb(number, "was", "were"), day_words(ts)), ["n:verified_recent", "ci:%s" % str(green.get("sha"))[:8]]))
+        out.append(line("The last full test run that passed was on %s; %d of %s changes in the last 30 days %s in it."
+                        % (day_words(ts), number, possessive(label), verb(number, "was", "were")), ["n:verified_recent", "ci:%s" % str(green.get("sha"))[:8]]))
     if green and ts is not None:
         out += gametest_lines(sec, entry, ts)
     seen = entry.get("looked_seen", 0)
@@ -329,9 +334,21 @@ def ideas_lines(notes, known_slugs=()):
     return [line(text, ["n:ideas"])] + rows_lines(group, known_slugs)
 
 
+def doc_stale_text(entry):
+    """'Its design notes may be out of date: 14 of its last 20 code changes did not touch them.' for a section whose notes lag (collect.doc_check
+    says so), else None."""
+    found = entry.get("doc_check")
+    if not found or not found.get("stale"):
+        return None
+    return "Its design notes may be out of date: %d of its last %d code changes did not touch them." % (found["untouched"], found["merges"])
+
+
 def marks(sec, entry, checked):
     """The small marks under the header, each a plain phrase."""
     out = []
+    stale = doc_stale_text(entry)
+    if stale:
+        out.append(stale)
     if not checked:
         out.append("Not in the full test run")
     if entry.get("other_count"):
@@ -339,6 +356,18 @@ def marks(sec, entry, checked):
     if entry.get("moves_30d"):
         out.append("%s that only moved files left out" % count(entry["moves_30d"], "change"))
     return out
+
+
+def covered_at(green, checked):
+    """When the last full test run that passed was, for a section that run checks (the run covers it); else None."""
+    ts = parse_time((green or {}).get("time"))
+    return (green or {}).get("time") if checked and ts is not None else None
+
+
+def doc_stale(entry):
+    """The server's amber mark for a section whose design notes may lag, {tone, text}, or None; the page may colour it by its tone."""
+    text = doc_stale_text(entry)
+    return {"tone": "amber", "text": text} if text else None
 
 
 def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
@@ -355,7 +384,8 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
         groups["ideas"] = ideas_lines(notes, known_slugs)
     header = {"id": sec["id"], "label": sec.get("label") or sec["id"], "name": sec.get("name") or sec.get("label") or sec["id"],
               "group": sec.get("group"), "landed_7d": entry.get("landed_7d", 0), "landed_30d": entry.get("landed_30d", 0),
-              "live": len(entry.get("live") or []), "last_landed_at": entry.get("last_landed_at")}
+              "live": len(entry.get("live") or []), "last_landed_at": entry.get("last_landed_at"),
+              "ci_covered_at": covered_at(green, checked), "doc_stale": doc_stale(entry)}
     details = {"landed": [{"title": row.get("title"), "sha": row.get("sha"), "slug": row.get("slug"), "time": row.get("time"),
                            "ci": row.get("ci"), "look": row.get("look"), "shared_with": row.get("shared_with") or []}
                           for row in entry.get("landed") or []],
@@ -367,7 +397,8 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
                "red": (green or {}).get("last_red"),
                "notes": [dict({key: row.get(key) for key in ("title", "text", "source", "ref", "how")}, kind=kind)
                          for kind in ("broken", "planned", "ideas") for row in (((notes or {}).get(kind) or {}).get("rows") or [])],
-               "paths": list(sec.get("paths") or []), "design_docs": list(sec.get("design_docs") or [])}
+               "paths": list(sec.get("paths") or []), "design_docs": list(sec.get("design_docs") or []),
+               "doc_check": entry.get("doc_check")}
     return {"id": sec["id"], "header": header, "marks": marks(sec, entry, checked),
             "groups": [{"key": key, "title": title, "lines": groups[key]} for key, title in GROUPS if key in groups],
             "details": details}
