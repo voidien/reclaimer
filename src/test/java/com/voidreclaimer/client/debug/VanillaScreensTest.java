@@ -46,7 +46,8 @@ class VanillaScreensTest {
             Map.entry("HorseInventoryScreenKitMixin", List.of("vanilla_horse", "vanilla_donkey", "vanilla_llama")),
             Map.entry("InventoryScreenKitMixin", List.of("vanilla_inventory")),
             Map.entry("BookViewScreenKitMixin", List.of("vanilla_lectern")),
-            Map.entry("LecternScreenKitMixin", List.of("vanilla_lectern")));
+            Map.entry("LecternScreenKitMixin", List.of("vanilla_lectern")),
+            Map.entry("CreativeInventoryKitMixin", List.of("vanilla_creative")));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
@@ -56,7 +57,7 @@ class VanillaScreensTest {
             "BeaconSpriteButtonKitMixin", "a widget, the beacon's confirm and cancel icons: vanilla_beacon shows them",
             "ItemCombinerScreenKitMixin", "abstract, the anvil's and the smithing table's base: vanilla_anvil and vanilla_smithing show it",
             "TradeOfferButtonKitMixin", "a widget, the trade screen's trade buttons' faces: vanilla_merchant shows them",
-            "EffectColumnKitMixin", "abstract, the effect column of EffectRenderingInventoryScreen: vanilla_inventory shows it (and vanilla_creative later)",
+            "EffectColumnKitMixin", "abstract, the effect column of EffectRenderingInventoryScreen: vanilla_inventory and vanilla_creative show it",
             "PageButtonKitMixin", "a widget, the lectern book's page arrows: vanilla_lectern shows them");
 
     private static Path root() {
@@ -230,12 +231,30 @@ class VanillaScreensTest {
      * so whoever lists the twins knows to look in a copy of the save (row n1203i-da-vkit-live-twins).
      */
     @Test
-    void theLiveTwinSaysSoFirst() {
-        DebugScreens.Entry inventory = VanillaScreens.ENTRIES.stream().filter(entry -> entry.name().equals("vanilla_inventory")).findFirst()
+    void theLiveTwinsSaySoFirst() {
+        for (String name : List.of("vanilla_inventory", "vanilla_creative")) {
+            DebugScreens.Entry live = VanillaScreens.ENTRIES.stream().filter(entry -> entry.name().equals(name)).findFirst().orElseThrow();
+            assertTrue(live.about().startsWith("LIVE: "), name + " acts on the real inventory, and its about text should say so first: "
+                    + live.about());
+            assertTrue(live.about().contains("copy of the save"), name + " should say where to look at it");
+        }
+    }
+
+    /**
+     * The creative twin opens only in creative, where vanilla's creative screen stays (outside it {@code init} swaps it for the survival
+     * inventory), and its about text and its chat line say so; its states open the search tab, the survival inventory tab and ours.
+     */
+    @Test
+    void theCreativeTwinSaysItIsCreativeOnlyAndOpensEachTab() {
+        DebugScreens.Entry creative = VanillaScreens.ENTRIES.stream().filter(entry -> entry.name().equals("vanilla_creative")).findFirst()
                 .orElseThrow();
-        assertTrue(inventory.about().startsWith("LIVE: "), "vanilla_inventory acts on the real inventory, and its about text should say so first: "
-                + inventory.about());
-        assertTrue(inventory.about().contains("copy of the save"), "and say where to look at it");
+        assertTrue(creative.about().contains("in creative only"), "the about text should say it opens only in creative: " + creative.about());
+        assertTrue(VanillaScreens.CREATIVE_ONLY.startsWith("vanilla_creative opens only in creative"), VanillaScreens.CREATIVE_ONLY);
+        assertTrue(VanillaScreens.CREATIVE_ONLY.contains("copy of the save"), "the chat line should say where to look too");
+        assertEquals(List.of("search", "inventory", "ours"), creative.states().stream().map(DebugScreens.State::name).toList());
+        assertEquals(Set.of("minecraft:building_blocks", "minecraft:search", "minecraft:inventory", "void_reclaimer:main"),
+                Set.of(VanillaScreens.CREATIVE_ITEMS_TAB, VanillaScreens.CREATIVE_SEARCH_TAB, VanillaScreens.CREATIVE_INVENTORY_TAB,
+                        VanillaScreens.CREATIVE_OUR_TAB), "the four tabs, by their registry ids");
     }
 
     /**

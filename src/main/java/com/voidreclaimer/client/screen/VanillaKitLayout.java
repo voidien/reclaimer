@@ -255,13 +255,13 @@ public final class VanillaKitLayout {
     }
 
     /**
-     * Whether a sprite is one of the stonecutter's, the loom's or the trade screen's live scroll thumbs (1), a disabled one (0), or neither
+     * Whether a sprite is one of the stonecutter's, the loom's, the trade screen's or the creative inventory's live scroll thumbs (1), a disabled one (0), or neither
      * (-1, which keeps its art).
      */
     public static int thumbLive(String sprite) {
         return switch (sprite) {
-            case STONECUTTER_SCROLLER, LOOM_SCROLLER, MERCHANT_SCROLLER -> 1;
-            case STONECUTTER_SCROLLER_OFF, LOOM_SCROLLER_OFF, MERCHANT_SCROLLER_OFF -> 0;
+            case STONECUTTER_SCROLLER, LOOM_SCROLLER, MERCHANT_SCROLLER, CREATIVE_SCROLLER -> 1;
+            case STONECUTTER_SCROLLER_OFF, LOOM_SCROLLER_OFF, MERCHANT_SCROLLER_OFF, CREATIVE_SCROLLER_OFF -> 0;
             default -> -1;
         };
     }
@@ -334,6 +334,51 @@ public final class VanillaKitLayout {
      */
     public static int bookText(int colour) {
         return (colour & 0xFFFFFF) == 0 ? Kit.TEXT : colour;
+    }
+
+    /**
+     * The creative inventory's three backgrounds ({@code CreativeModeTab.getBackgroundTexture}: the item tabs', the search tab's and the
+     * survival inventory tab's). A tab whose background is any other (a mod's, as Create's) keeps its art, its tab strip too.
+     */
+    public static final Set<String> CREATIVE_TEXTURES = Set.of("minecraft:textures/gui/container/creative_inventory/tab_items.png",
+            "minecraft:textures/gui/container/creative_inventory/tab_item_search.png",
+            "minecraft:textures/gui/container/creative_inventory/tab_inventory.png");
+    /** The creative inventory's scroll thumbs ({@code CreativeModeTab.getScrollerSprite} unless a tab names its own): live and disabled. */
+    public static final String CREATIVE_SCROLLER = "minecraft:container/creative_inventory/scroller";
+    public static final String CREATIVE_SCROLLER_OFF = "minecraft:container/creative_inventory/scroller_disabled";
+    /** The start of vanilla's creative tab sprites' ids: {@code tab_top_selected_1} to {@code tab_bottom_unselected_7}. */
+    private static final String CREATIVE_TAB = "minecraft:container/creative_inventory/tab_";
+    /** A creative tab's look ({@link #creativeTabLook}): bit set when it stands on the panel's top edge, else its bottom edge. */
+    public static final int TAB_TOP = 1;
+    /** A creative tab's look: bit set for the open tab ({@code selectedTab}), which joins the panel. */
+    public static final int TAB_SELECTED = 2;
+
+    /**
+     * The look of a creative tab by vanilla's sprite id ({@code CreativeModeInventoryScreen.renderTabButton}): {@link #TAB_TOP} and
+     * {@link #TAB_SELECTED} bits read from the id ({@code tab_top_selected_3}, {@code tab_bottom_unselected_1}, ...), or -1 for an id that
+     * is not one of vanilla's 28 tab sprites, which keeps its art.
+     */
+    public static int creativeTabLook(String sprite) {
+        if (!sprite.startsWith(CREATIVE_TAB)) {
+            return -1;
+        }
+        String[] parts = sprite.substring(CREATIVE_TAB.length()).split("_");
+        if (parts.length != 3 || !parts[2].matches("[1-7]")) {
+            return -1;
+        }
+        int side = switch (parts[0]) {
+            case "top" -> TAB_TOP;
+            case "bottom" -> 0;
+            default -> -1;
+        };
+        if (side < 0) {
+            return -1;
+        }
+        return switch (parts[1]) {
+            case "selected" -> side | TAB_SELECTED;
+            case "unselected" -> side;
+            default -> -1;
+        };
     }
 
     /** The horse, donkey, mule and llama screen's background texture ({@code HorseInventoryScreen}; any other keeps its art). */

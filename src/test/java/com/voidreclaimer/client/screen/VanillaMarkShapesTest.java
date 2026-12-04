@@ -1577,4 +1577,159 @@ class VanillaMarkShapesTest {
         }
         assertEquals(mirrored, back, "back is forward mirrored");
     }
+
+    /** {@code CreativeModeInventoryScreen}'s image. */
+    private static final Rect CREATIVE_IMAGE = new Rect(0, 0, VanillaMarkShapes.CREATIVE_WIDTH, VanillaMarkShapes.CREATIVE_HEIGHT);
+
+    /**
+     * Every kit tab, open or closed, on either row, in each of vanilla's seven columns ({@code getTabX}: 27 px apart): it lies wholly outside
+     * the image (above y 0 or from 136 down), so the see-through panel drawn over the closed tabs never shows one through it, and inside the
+     * box a click picks that tab in ({@code checkTabClicked}: 26 x 32 from 32 above the top, or from the foot); the open tab meets the panel's
+     * edge and the closed ones stop a pixel short of it.
+     */
+    @Test
+    void theCreativeTabsLieOutsideThePanelAndInsideTheirClickBoxes() {
+        for (int column = 0; column < 7; column++) {
+            int x = 27 * column;
+            for (boolean top : new boolean[] {true, false}) {
+                for (boolean open : new boolean[] {true, false}) {
+                    int look = (top ? VanillaKitLayout.TAB_TOP : 0) | (open ? VanillaKitLayout.TAB_SELECTED : 0);
+                    // renderTabButton's sprite place, in the image: 28 above the top, or 4 above the foot.
+                    int spriteY = top ? -28 : CREATIVE_IMAGE.height() - 4;
+                    Rect tab = VanillaMarkShapes.creativeTab(x, spriteY, look);
+                    String what = (open ? "the open " : "a closed ") + (top ? "top" : "bottom") + " tab in column " + column;
+                    assertFalse(VanillaMarkShapes.overlaps(tab, CREATIVE_IMAGE), what + " should lie outside the image: " + tab);
+                    Rect click = new Rect(x, top ? -32 : CREATIVE_IMAGE.height(), 26, 32);
+                    assertTrue(VanillaMarkShapes.within(tab, click), what + " should lie inside the box a click picks it in: " + tab);
+                    int gap = top ? -(tab.y() + tab.height()) : tab.y() - CREATIVE_IMAGE.height();
+                    assertEquals(open ? 0 : VanillaMarkShapes.TAB_GAP, gap, what + " should " + (open ? "meet" : "stop short of") + " the panel's edge");
+                    assertTrue(tab.height() >= 16 + 4, what + " should hold vanilla's 16 px icon with room round it");
+                    for (Rect edge : VanillaMarkShapes.tabEdge(tab, look)) {
+                        assertTrue(VanillaMarkShapes.within(edge, tab), what + "'s edge should lie on the tab: " + edge);
+                    }
+                }
+            }
+        }
+    }
+
+    /** The open tab's edge leaves its side on the panel open, so its face runs into the panel's rim; a closed tab is edged all round. */
+    @Test
+    void theOpenTabIsOpenOnThePanelsSideOnly() {
+        int topLook = VanillaKitLayout.TAB_TOP | VanillaKitLayout.TAB_SELECTED;
+        Rect top = VanillaMarkShapes.creativeTab(0, -28, topLook);
+        Rect panelRow = new Rect(top.x() + 1, top.y() + top.height() - 1, top.width() - 2, 1);
+        assertTrue(VanillaMarkShapes.clear(panelRow, VanillaMarkShapes.tabEdge(top, topLook)), "the open top tab's foot should have no edge");
+        assertFalse(VanillaMarkShapes.clear(new Rect(top.x() + 1, top.y(), top.width() - 2, 1), VanillaMarkShapes.tabEdge(top, topLook)),
+                "but its top should");
+        int bottomLook = VanillaKitLayout.TAB_SELECTED;
+        Rect bottom = VanillaMarkShapes.creativeTab(0, 132, bottomLook);
+        assertTrue(VanillaMarkShapes.clear(new Rect(bottom.x() + 1, bottom.y(), bottom.width() - 2, 1),
+                VanillaMarkShapes.tabEdge(bottom, bottomLook)), "the open bottom tab's top should have no edge");
+        Rect closed = VanillaMarkShapes.creativeTab(0, -28, VanillaKitLayout.TAB_TOP);
+        assertEquals(VanillaMarkShapes.edge(closed), VanillaMarkShapes.tabEdge(closed, VanillaKitLayout.TAB_TOP), "a closed tab is edged all round");
+    }
+
+    /** Vanilla's sprite ids give each tab's look, and an id that is not one of vanilla's 28 tabs keeps its art. */
+    @Test
+    void aCreativeTabsLookIsReadFromVanillasSpriteId() {
+        String base = "minecraft:container/creative_inventory/tab_";
+        assertEquals(VanillaKitLayout.TAB_TOP | VanillaKitLayout.TAB_SELECTED, VanillaKitLayout.creativeTabLook(base + "top_selected_1"));
+        assertEquals(VanillaKitLayout.TAB_TOP, VanillaKitLayout.creativeTabLook(base + "top_unselected_7"));
+        assertEquals(VanillaKitLayout.TAB_SELECTED, VanillaKitLayout.creativeTabLook(base + "bottom_selected_4"));
+        assertEquals(0, VanillaKitLayout.creativeTabLook(base + "bottom_unselected_2"));
+        for (String other : List.of(base + "top_selected_8", base + "side_selected_1", base + "top_chosen_1", "create:container/tab_top_selected_1",
+                "minecraft:container/creative_inventory/scroller")) {
+            assertEquals(-1, VanillaKitLayout.creativeTabLook(other), other + " is not one of vanilla's tabs");
+        }
+    }
+
+    /**
+     * The scroll strip's track and the thumb at every point of its travel lie in the strip a press grabs ({@code insideScrollbar}: x 175 to
+     * 188, y 18 to 129), inside the image and clear of the item grid's wells.
+     */
+    @Test
+    void theCreativeThumbAndTrackStayInVanillasScrollStrip() {
+        Rect track = VanillaMarkShapes.CREATIVE_TRACK;
+        assertEquals(new Rect(175, 18, 14, 112), VanillaMarkShapes.CREATIVE_SCROLL_CLICK, "vanilla's insideScrollbar strip");
+        assertTrue(VanillaMarkShapes.within(track, VanillaMarkShapes.CREATIVE_SCROLL_CLICK), "the track should lie in the strip a press grabs");
+        assertTrue(VanillaMarkShapes.within(track, CREATIVE_IMAGE), "and in the image");
+        for (float offs : new float[] {0f, 0.25f, 0.5f, 0.999f, 1f}) {
+            Rect thumb = VanillaMarkShapes.creativeThumb(offs);
+            assertTrue(VanillaMarkShapes.within(thumb, track), "the thumb at " + offs + " should lie on the track: " + thumb);
+            assertTrue(thumb.x() >= 175 && thumb.x() + thumb.width() - 1 <= 188, "the thumb at " + offs + " should lie in x 175 to 188");
+        }
+        assertEquals(18 + 95, VanillaMarkShapes.creativeThumb(1f).y(), "vanilla's thumb runs 95 px: its track (112) less 17");
+        assertTrue(VanillaMarkShapes.clear(track, VanillaKitLayout.wells(creativeItemSlots(), CREATIVE_IMAGE.width(), CREATIVE_IMAGE.height())),
+                "the track should overlap no well of the item grid or the hotbar");
+    }
+
+    /** The search face stands where vanilla's field does, round the box's text, inside the image and clear of every well and the track. */
+    @Test
+    void theSearchFaceIsVanillasFieldRoundTheBox() {
+        Rect box = VanillaMarkShapes.CREATIVE_SEARCH_BOX;
+        Rect face = VanillaMarkShapes.searchFace(box.x(), box.y(), box.width(), box.height());
+        assertEquals(new Rect(80, 4, 90, 11), face, "vanilla's field stands at 80, 4, 90 x 11");
+        assertTrue(VanillaMarkShapes.within(new Rect(box.x(), box.y(), box.width() - 2, 8), VanillaMarkShapes.inside(face)),
+                "the box's 8 px line of text should sit inside the face's edge, as on vanilla's field");
+        assertTrue(VanillaMarkShapes.within(face, CREATIVE_IMAGE), "the face should lie inside the image");
+        List<Rect> wells = VanillaKitLayout.wells(creativeItemSlots(), CREATIVE_IMAGE.width(), CREATIVE_IMAGE.height());
+        assertTrue(VanillaMarkShapes.clear(face, wells), "the face should overlap no well");
+        assertTrue(VanillaMarkShapes.clear(face, List.of(VanillaMarkShapes.CREATIVE_TRACK)), "nor the scroll track");
+        Rect wide = VanillaMarkShapes.searchFace(box.x(), box.y(), 60, box.height());
+        assertEquals(face.x(), wide.x(), "a tab's own search width keeps the face's left");
+        assertEquals(61, wide.width(), "and sets its width round the box: 1 px past it, 2 before");
+    }
+
+    /**
+     * The survival inventory tab: a well at each of its 42 shown slots inside the image (the armour's 4, the offhand, the inventory's 27,
+     * the hotbar's 9 and the bin), none for the five crafting wrappers vanilla parks at -2000; the model's pane is vanilla's clip and a 1 px
+     * edge, clear of every well; the bin's cross lies inside the bin's item square.
+     */
+    @Test
+    void theCreativeInventoryTabsPaneAndBinKeepToTheirPlaces() {
+        List<SlotSpot> slots = new ArrayList<>();
+        for (int crafting = 0; crafting < 5; crafting++) {
+            slots.add(new SlotSpot(-2000, -2000, true, crafting > 0, false, false));
+        }
+        for (int armour = 0; armour < 4; armour++) {
+            slots.add(new SlotSpot(54 + armour / 2 * 54, 6 + armour % 2 * 27, true, true, false, false));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(9 + col * 18, 54 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(9 + col * 18, 112, true, true, false, true));
+        }
+        slots.add(new SlotSpot(35, 20, true, true, false, false));
+        slots.add(new SlotSpot(173, 112, true, false, false, false));
+        List<Rect> wells = VanillaKitLayout.wells(slots, CREATIVE_IMAGE.width(), CREATIVE_IMAGE.height());
+        assertEquals(42, wells.size(), "42 wells, none for the crafting wrappers at -2000");
+        for (Rect well : wells) {
+            assertTrue(VanillaMarkShapes.within(well, CREATIVE_IMAGE), "every well should lie inside the image: " + well);
+        }
+        Rect pane = VanillaMarkShapes.CREATIVE_MODEL;
+        assertEquals(new Rect(73, 6, 32, 43), VanillaMarkShapes.inside(pane), "the pane's inside is the clip the player is drawn in (73, 6 to 105, 49)");
+        assertTrue(VanillaMarkShapes.within(pane, CREATIVE_IMAGE), "the pane should lie inside the image");
+        assertTrue(VanillaMarkShapes.clear(pane, wells), "the pane should overlap no well: it stands between the armour's two columns");
+        Rect binItem = new Rect(173, 112, 16, 16);
+        for (Rect stroke : VanillaMarkShapes.binCross(173, 112)) {
+            assertTrue(VanillaMarkShapes.within(stroke, binItem), "the bin's cross should lie in the bin's item square: " + stroke);
+        }
+    }
+
+    /** An item tab's slots: the 9 x 5 grid from 9, 18 and the hotbar at 9, 112. */
+    private static List<SlotSpot> creativeItemSlots() {
+        List<SlotSpot> slots = new ArrayList<>();
+        for (int row = 0; row < 5; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(9 + col * 18, 18 + row * 18, true, false, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(9 + col * 18, 112, true, true, false, true));
+        }
+        return slots;
+    }
 }

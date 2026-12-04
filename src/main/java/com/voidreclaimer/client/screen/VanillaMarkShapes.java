@@ -1250,6 +1250,93 @@ public final class VanillaMarkShapes {
     public static final Rect INVENTORY_ARROW = new Rect(135, 29, 12, 13);
 
     /*
+     * The creative inventory (CreativeModeInventoryScreen's 195 x 136 image). renderTabButton draws each tab as a 26 x 32 sprite from 28
+     * above the image's top (the top row) or from 4 above its foot (the bottom row), so vanilla's tab reaches 4 px into the image; the box a
+     * click picks a tab in (checkTabClicked) is 26 x 32 from 32 above the top, or from the foot down. The scroll thumb, 12 x 15, travels
+     * 95 px from 175, 18, and the strip a press grabs (insideScrollbar) is 14 x 112 there. The search box is an unbordered EditBox at 82, 6,
+     * its tab's search width by 9. On the survival inventory tab the player stands in renderEntityInInventoryFollowsMouse's clip, 73, 6 to
+     * 105, 49, and the bin is a slot at 173, 112. Row n1203i-da-vkit-creative.
+     */
+    /** The creative inventory's image. */
+    public static final int CREATIVE_WIDTH = 195;
+    public static final int CREATIVE_HEIGHT = 136;
+    /** A creative tab's width, vanilla's. */
+    public static final int TAB_WIDTH = 26;
+    /** Vanilla's creative tab sprite's height, and how far into the image it reaches. */
+    public static final int TAB_SPRITE = 32;
+    public static final int TAB_INTO_IMAGE = 4;
+    /** A kit tab's height: vanilla's sprite less the part over the image, so the tab stops at the panel's edge and never under it. */
+    public static final int TAB_HEIGHT = TAB_SPRITE - TAB_INTO_IMAGE;
+    /** The gap between a closed tab and the panel's edge, so only the open tab joins the panel (row n1203i-da-vkit-creative). */
+    public static final int TAB_GAP = 1;
+    /** The scroll thumb's travel: vanilla's track (112) less 17. */
+    public static final int CREATIVE_THUMB_TRAVEL = 95;
+    /** The scroll strip's track, the thumb's whole reach: 12 x 110 from 175, 18. */
+    public static final Rect CREATIVE_TRACK = new Rect(175, 18, SCROLL_STRIP, THUMB + CREATIVE_THUMB_TRAVEL);
+    /** The strip a press on the scroll bar grabs ({@code insideScrollbar}): 14 x 112 from 175, 18. */
+    public static final Rect CREATIVE_SCROLL_CLICK = new Rect(175, 18, 14, 112);
+    /** The survival inventory tab's model pane: vanilla's clip (73, 6 to 105, 49) and a 1 px edge, between the armour wells. */
+    public static final Rect CREATIVE_MODEL = new Rect(72, 5, 34, 45);
+    /** The search box's place on the search tab, as {@code init} builds it (its width is the tab's, 89 for vanilla's). */
+    public static final Rect CREATIVE_SEARCH_BOX = new Rect(82, 6, 89, 9);
+
+    /**
+     * A kit tab for vanilla's tab sprite at spriteX, spriteY ({@code look} from {@link VanillaKitLayout#creativeTabLook}): vanilla's 26 px
+     * wide, {@link #TAB_HEIGHT} tall, so it ends at the panel's edge (a top tab at the sprite's foot less 4, a bottom tab from the sprite's
+     * top plus 4) and never lies under the see-through panel drawn over the closed tabs; a closed tab stops {@link #TAB_GAP} short of it.
+     */
+    public static Rect creativeTab(int spriteX, int spriteY, int look) {
+        boolean top = (look & VanillaKitLayout.TAB_TOP) != 0;
+        boolean open = (look & VanillaKitLayout.TAB_SELECTED) != 0;
+        int y = top ? spriteY : spriteY + TAB_INTO_IMAGE;
+        int height = TAB_HEIGHT;
+        if (!open) {
+            height -= TAB_GAP;
+            if (!top) {
+                y += TAB_GAP;
+            }
+        }
+        return new Rect(spriteX, y, TAB_WIDTH, height);
+    }
+
+    /**
+     * A kit tab's 1 px edge: a closed tab's all round; the open tab's three sides away from the panel, so its face runs into the panel's rim
+     * and the two read as one.
+     */
+    public static List<Rect> tabEdge(Rect tab, int look) {
+        if ((look & VanillaKitLayout.TAB_SELECTED) == 0) {
+            return edge(tab);
+        }
+        int x = tab.x();
+        int y = tab.y();
+        int w = tab.width();
+        int h = tab.height();
+        if ((look & VanillaKitLayout.TAB_TOP) != 0) {
+            return List.of(new Rect(x, y, w, 1), new Rect(x, y + 1, 1, h - 1), new Rect(x + w - 1, y + 1, 1, h - 1));
+        }
+        return List.of(new Rect(x, y + h - 1, w, 1), new Rect(x, y, 1, h - 1), new Rect(x + w - 1, y, 1, h - 1));
+    }
+
+    /** The scroll thumb where vanilla draws it at {@code scrollOffs} (0 to 1), in the image: 12 x 15 from 175, 18 plus its travel. */
+    public static Rect creativeThumb(float scrollOffs) {
+        return new Rect(CREATIVE_TRACK.x(), CREATIVE_TRACK.y() + (int) (CREATIVE_THUMB_TRAVEL * scrollOffs), SCROLL_STRIP, THUMB);
+    }
+
+    /**
+     * The search box's face round vanilla's unbordered {@code EditBox} at boxX, boxY of boxWidth x boxHeight: 2 px out on the left and top,
+     * 1 px past its right, as far as its foot plus 2, so the white text and caret vanilla draws sit inside the face's edge. Vanilla's box at
+     * 82, 6 of 89 x 9 gives 80, 4 of 90 x 11, where vanilla's own field stands; a mod tab's wider search bar widens it.
+     */
+    public static Rect searchFace(int boxX, int boxY, int boxWidth, int boxHeight) {
+        return new Rect(boxX - 2, boxY - 2, boxWidth + 1, boxHeight + 2);
+    }
+
+    /** The bin's cross on its well, the slot's item at slotX, slotY: two 2 px strokes corner to corner of the item square less 3 a side. */
+    public static List<Rect> binCross(int slotX, int slotY) {
+        return crossIn(slotX + CROSS_INSET, slotY + CROSS_INSET, ITEM - 2 * CROSS_INSET);
+    }
+
+    /*
      * The effect column right of an EffectRenderingInventoryScreen (vanilla's inventory, the creative inventory, a mod's screen built on
      * it): a box per effect, from the screen's top down, each yOffset below the last. Vanilla's own flag for a box with the name beside its
      * icon is called isSmall, but it means the wide box: 120 px when it is set, 32 px (the icon alone) when it is not.

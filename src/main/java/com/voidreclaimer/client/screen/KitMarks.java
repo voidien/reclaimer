@@ -6,6 +6,7 @@ import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -644,6 +645,60 @@ public final class KitMarks {
             graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), EFFECT_FACE);
             graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), Kit.ANDESITE);
         }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The creative inventory in kit 3 ({@code CreativeModeInventoryScreen}, the image's top left at x, y on screen), on a tab whose
+     * background is one of vanilla's three: the 195 x 136 panel and a well at every slot inside the image (the survival tab's crafting
+     * wrappers at -2000 get none), then, each only while no well overlaps it: the search box's face ({@code search}, the box in the image's
+     * coordinates, or null on a tab with no search bar; {@link ThinLook#TYPING} while it has the focus, as vanilla's always does there)
+     * under the text vanilla draws next; the scroll strip's {@link Kit#OUTLINE} track while the tab scrolls; and on the survival inventory
+     * tab the model's pane ({@link VanillaMarkShapes#CREATIVE_MODEL}, solid like the inventory's) and a {@link Kit#CRITICAL} cross on the
+     * bin's well ({@code bin}, null on other tabs). The thumb and the tabs are drawn where vanilla draws their sprites ({@link #listThumb},
+     * {@link #creativeTab}). Row n1203i-da-vkit-creative.
+     */
+    public static void creative(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y, @Nullable Rect search, boolean typing,
+            boolean scroll, @Nullable Slot bin) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize());
+        if (search != null) {
+            Rect face = VanillaMarkShapes.searchFace(search.x(), search.y(), search.width(), search.height());
+            if (VanillaMarkShapes.clear(face, wells)) {
+                Kit.thin(graphics, x + face.x(), y + face.y(), x + face.x() + face.width(), y + face.y() + face.height(),
+                        typing ? ThinLook.TYPING : ThinLook.TEXT_BOX, ClientConfig.SCREEN_OPACITY.get());
+            }
+        }
+        if (scroll) {
+            Rect track = VanillaMarkShapes.CREATIVE_TRACK;
+            if (VanillaMarkShapes.clear(track, wells)) {
+                fills(graphics, List.of(new Rect(x + track.x(), y + track.y(), track.width(), track.height())), Kit.OUTLINE);
+            }
+        }
+        if (bin != null) {
+            drawPreview(graphics, VanillaMarkShapes.CREATIVE_MODEL, wells, x, y);
+            if (bin.isActive()) {
+                fills(graphics, VanillaMarkShapes.binCross(x + bin.x, y + bin.y), Kit.CRITICAL);
+            }
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A creative tab in place of vanilla's 26 x 32 sprite at the wrapped call's own place ({@code look} from
+     * {@link VanillaKitLayout#creativeTabLook}): a kit 3 thin control that stops at the panel's edge ({@link VanillaMarkShapes#creativeTab}),
+     * {@link ThinLook#CHOSEN} and open on the panel's side for the open tab, so it joins the panel's rim, {@link ThinLook#REST} a pixel
+     * short of it for the others. The closed tabs are drawn before the see-through panel and never reach under it. Vanilla draws the tab's
+     * icon on it next.
+     */
+    public static void creativeTab(GuiGraphics graphics, int x, int y, int look) {
+        long started = FrameCost.start();
+        Rect tab = VanillaMarkShapes.creativeTab(x, y, look);
+        ThinLook thin = (look & VanillaKitLayout.TAB_SELECTED) != 0 ? ThinLook.CHOSEN : ThinLook.REST;
+        graphics.fill(tab.x(), tab.y(), tab.x() + tab.width(), tab.y() + tab.height(),
+                ScreenOpacity.of(thin.fill(), ClientConfig.SCREEN_OPACITY.get()));
+        fills(graphics, VanillaMarkShapes.tabEdge(tab, look), thin.edge());
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
