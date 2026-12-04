@@ -2589,9 +2589,18 @@ Node.prototype.scrollIntoView = function () {};
 Object.defineProperty(Node.prototype, 'textContent', {
   get() { return this._text + this.children.map(c => c.textContent).join(''); },
   set(v) { this._text = String(v); this.children = []; } });
+// As in a browser, setting a details element's open in code fires its toggle later, even on a new element; capped so a redraw loop ends.
+let toggles_fired = 0;
+Object.defineProperty(Node.prototype, 'open', {
+  get() { return !!this._open; },
+  set(v) {
+    const changed = !!v !== !!this._open;
+    this._open = !!v;
+    if (changed && toggles_fired < 400) global.setTimeout(() => { toggles_fired += 1; if (this.ontoggle) this.ontoggle(); }, 0);
+  } });
 const nodes = {};
 ids.forEach(id => { nodes[id] = new Node('div'); });
-let asked = [], intervals = [], shift = 0, failing = 0;
+let asked = [], intervals = [], shift = 0, failing = 0, draws = 0;
 const RealDate = Date;
 class ShiftedDate extends RealDate {
   constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); }
@@ -2640,7 +2649,9 @@ const read = () => ({
 const refresh = async () => { intervals.forEach(fn => fn()); await pause(); };
 const earlier = () => nodes['sec-panel'].children.find(c => c.className === 'earlier');
 const periods = () => earlier().children.filter(c => c.className === 'period');
-const toggle = (node, open) => { node.open = open; node.ontoggle(); };
+const toggle = (node, open) => { node._open = open; node.ontoggle(); };  // a tap: the event at once, none queued
+const panelReplace = nodes['sec-panel'].replaceChildren;
+nodes['sec-panel'].replaceChildren = function () { draws += 1; return panelReplace.apply(this, arguments); };
 const fold = () => ({ fold: earlier() ? earlier().textContent : null, open: earlier() ? !!earlier().open : null,
                       periods: earlier() ? periods().map(c => c.textContent) : null,
                       period_asks: asked.filter(u => /[?&](week|month)=/.test(u)) });
@@ -2662,6 +2673,9 @@ if (process.argv[7] === 'history') {
     toggle(periods()[5], true);         // a month whose fetch fails
     await pause();
     out.failed = fold();
+    const before = { draws, asks: asked.length };
+    for (let i = 0; i < 3; i++) await refresh();  // two periods left open over three refreshes
+    out.settled = { draws: draws - before.draws, asks: asked.length - before.asks, toggles: toggles_fired };
     console.log(JSON.stringify(out));
   })();
 } else
@@ -2790,6 +2804,14 @@ class SectionPage(unittest.TestCase):
         self.assertEqual(len(out["reopened"]["period_asks"]), 1, "a second tap fetches nothing")
         self.assertIn("Could not load it", out["failed"]["periods"][5])
         self.assertIn("month=2026-09", out["failed"]["period_asks"][1])
+
+    def test_an_open_period_does_not_redraw_the_panel_over_and_over(self):
+        # A browser fires toggle when a rebuilt period is opened in code; redrawing on that event redrew forever and re-asked a failed period.
+        out = self.run_page("#sections/ships", "history", {})
+        settled = out["settled"]
+        self.assertLess(settled["toggles"], 400, "the toggle events stop")
+        self.assertLessEqual(settled["draws"], 3, settled)
+        self.assertLessEqual(settled["asks"], 3, "no period is asked for again, only the snapshot on each refresh")
 
 
 if __name__ == "__main__":

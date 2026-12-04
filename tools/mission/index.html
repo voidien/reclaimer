@@ -1037,9 +1037,12 @@ function earlierFold(state, list) {
       periodBody(slot).forEach(function (node) { one.appendChild(node); });
       if (!slot) loadPeriod(state, item);  // open across a new rev: its titles are asked for again
     }
-    var kept = one.ontoggle;
+    var kept = one.ontoggle, mark = "period-" + state.id + "-" + key;
     one.ontoggle = function () {
+      // A browser also fires toggle when remember() opens the rebuilt period: only a real change redraws, or each redraw would start the next.
+      var was = opened[mark];
       kept();
+      if (opened[mark] === was) return;
       if (one.open) loadPeriod(state, item);
       if (state === sectionPanel) drawSection();
     };
