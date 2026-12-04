@@ -318,6 +318,29 @@ def broken_lines(sec, notes, known_slugs=()):
     return [line(text, ["n:broken"])] + rows_lines(group, known_slugs)
 
 
+def trend_lines(trend):
+    """The week's turnover of known problems as one sentence: 'In the 7 days before today 3 problems were found and 5 fixed.'; [] when the
+    count could not be read (None)."""
+    if not trend:
+        return []
+    found, fixed = trend.get("found_7d", 0), trend.get("fixed_7d", 0)
+    if not found and not fixed:
+        return [line("In the 7 days before today no problem was found or fixed.", ["n:issue_trend"])]
+    return [line("In the 7 days before today %s %s found and %d fixed." % (found, verb(found, "problem was", "problems were"), fixed), ["n:issue_trend"])]
+
+
+def trend_weeks(trend, today=None):
+    """One sentence for each calendar week with a problem found or fixed, newest first: [{key, text}] such as 'Week of 24 November: 2
+    problems found, 1 fixed.'; [] when there is none or the count could not be read."""
+    out = []
+    for item in (trend or {}).get("weeks") or []:
+        name = period_words("week", item.get("key"), today)
+        found, fixed = item.get("found", 0), item.get("fixed", 0)
+        if name and (found or fixed):
+            out.append({"key": item["key"], "text": "%s: %s found, %d fixed." % (name, count(found, "problem"), fixed)})
+    return out
+
+
 def approved_lines(notes, known_slugs=()):
     """The approved ideas and the handoff's Next items placed here, for the end of Planned; nothing when there are none."""
     group = (notes or {}).get("planned")
@@ -469,7 +492,8 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
     if built:
         groups["built"] = built
     if "notes" in entry:
-        groups["broken"] = broken_lines(sec, notes, known_slugs)
+        broken = broken_lines(sec, notes, known_slugs)
+        groups["broken"] = broken[:1] + trend_lines(entry.get("issue_trend")) + broken[1:]
         groups["ideas"] = ideas_lines(notes, known_slugs)
     header = {"id": sec["id"], "label": sec.get("label") or sec["id"], "name": sec.get("name") or sec.get("label") or sec["id"],
               "group": sec.get("group"), "landed_7d": entry.get("landed_7d", 0), "landed_30d": entry.get("landed_30d", 0),
@@ -490,7 +514,7 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
                "doc_check": entry.get("doc_check")}
     return {"id": sec["id"], "header": header, "marks": marks(sec, entry, checked),
             "groups": [{"key": key, "title": title, "lines": groups[key]} for key, title in GROUPS if key in groups],
-            "earlier": earlier_lines(entry.get("history")), "details": details}
+            "earlier": earlier_lines(entry.get("history")), "trend": trend_weeks(entry.get("issue_trend")), "details": details}
 
 
 def all_lines(found):
@@ -639,6 +663,10 @@ def main(argv=None):
     if found.get("earlier"):
         print("\nEarlier")
         for item in found["earlier"]:
+            print("  " + item["text"])
+    if found.get("trend"):
+        print("\nProblems found and fixed, week by week")
+        for item in found["trend"]:
             print("  " + item["text"])
     return 0
 

@@ -334,6 +334,9 @@ def busy_day_sections():
         by_id[sid]["history"] = {"weeks": [{"key": key, "count": 30 + number} for number, key in
                                            enumerate(("2026-11-23", "2026-11-16", "2026-11-09", "2026-11-02", "2026-10-26"))],
                                  "months": [{"key": "2026-09", "count": 1}, {"key": "2025-12", "count": 2}]}
+    for sid in order:  # the problems found and fixed each week (mission-issue-trend): the 8 weeks the fold lists
+        by_id[sid]["issue_trend"] = {"found_7d": 3, "fixed_7d": 5, "weeks": [{"key": key, "found": 3, "fixed": 2} for key in (
+            "2026-11-30", "2026-11-23", "2026-11-16", "2026-11-09", "2026-11-02", "2026-10-26", "2026-10-19", "2026-10-12")]}
     data = {"ok": True, "error": None, "tip": "f" * 40, "order": order, "by_id": by_id, "rev": "0123456789abcdef", "notes": notes,
             "unplaced": [{"tree": "reclaimer-w9", "branch": "x", "slug": "x", "label": "Nothing yet", "agents": [], "why": "has changed nothing the map reads yet"}]}
     day = busy_day()
@@ -634,11 +637,19 @@ class SectionRoute(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("application/json", headers["content-type"])
         data = json.loads(body)
-        self.assertEqual(set(data), {"id", "rev", "header", "marks", "groups", "earlier", "details"})
+        self.assertEqual(set(data), {"id", "rev", "header", "marks", "groups", "earlier", "trend", "details"})
         self.assertEqual(data["header"]["name"], "Ships, stations & Sable")
         self.assertEqual(data["rev"], "0123456789abcdef")
         self.assertLess(len(body), 30 * 1024)
         self.assertEqual(self.live.ask("HEAD", "/api/section?id=ships&t=s3cret-key-0123456")[0], 200)
+
+    def test_the_panel_says_the_weeks_problems_and_folds_one_sentence_per_week(self):
+        data = json.loads(server.section_answer(busy_day_sections(), "ships", {})[1])
+        broken = [item["text"] for item in next(group for group in data["groups"] if group["key"] == "broken")["lines"]]
+        self.assertEqual(broken[1], "In the 7 days before today 3 problems were found and 5 fixed.", "right after the count of open problems")
+        self.assertEqual(len(data["trend"]), 8)
+        self.assertEqual(data["trend"][0]["text"], "Week of 30 November: 3 problems found, 2 fixed.")
+        self.assertNotIn("%", json.dumps(data["trend"]))
 
     def test_it_needs_the_key_under_lan(self):
         for path in ("/api/section?id=ships", "/api/section?id=ships&t=wrong"):
@@ -2778,6 +2789,9 @@ class SectionPage(unittest.TestCase):
         self.assertEqual(titles, ["Now", "Verified", "Unverified", "Broken", "Active", "Planned", "Ideas"])
         self.assertIn("2 known problems are open. 1 more was matched by keyword and may be wrong.", panel)
         self.assertEqual(first["rows"], 3 + 8, "each problem and idea is a row")
+        self.assertIn("In the 7 days before today 3 problems were found and 5 fixed.", panel)
+        self.assertIn("Problems, week by week", first["details"], "the weeks sit in a fold of their own")
+        self.assertIn("Week of 30 November: 3 problems found, 2 fixed.", first["details"])
         self.assertIn("Helm keeps its target", "\n".join(panel))
         self.assertNotIn("{age:", "\n".join(panel))
         self.assertIn("ships-long-title", first["details"], "the slug is behind Details")

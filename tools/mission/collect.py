@@ -2287,7 +2287,7 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
                    "cuts_across": bool(smap.by_id[sid].get("cuts_across")), "landed": [], "landed_7d": 0, "landed_30d": 0,
                    "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0, "verified_recent": 0,
                    "ci_unknown": 0, "not_looked": 0, "looked_seen": 0, "other_count": 0, "gametests": None, "doc_check": None,
-                   "history": None} for sid in smap.order}
+                   "history": None, "issue_trend": None} for sid in smap.order}
     limits = glance.read_limits(limits)[0]
     window, limit = int(limits["doc_stale_window"]), int(limits["doc_stale_untouched"])
     doc_seen = {sid: [] for sid in smap.order}
@@ -2333,6 +2333,12 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
         sources.bad("section-history", "the history of each section", "it could not be read (%s)" % why[:160])
     for sid, entry in by_id.items():
         entry["history"] = history_counts(history.get(sid) or {}) if not why else None
+    all_rows, _why = merge_history(repo, tip)
+    trend, why = section_trend(repo, tip, smap, all_rows, now)
+    if why and sources is not None:
+        sources.bad("issue-trend", "the problems found and fixed each week", "they could not be counted (%s)" % why[:160])
+    for sid, entry in by_id.items():
+        entry["issue_trend"] = trend.get(sid) if not why else None
     if green and green.get("sha"):  # the game tests of each section at the last green full run (that run is full scope)
         counted, why = gametest_counts(repo, green["sha"], smap)
         if why and sources is not None:
@@ -2369,6 +2375,70 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
         sources.good("sections", label, mtime_of(path), "%d merges in %d days placed, %d live folders, %d not placed" % (len(rows), SECTION_DAYS, len(placed), len(unplaced)))
     return {"ok": True, "error": None, "tip": tip, "order": list(smap.order), "by_id": by_id, "unplaced": unplaced, "rev": rev,
             "notes": {"ok": notes["ok"], "any_area": notes["any_area"], "next": notes["next"], "stray_headings": notes["stray_headings"]}}
+
+
+# ---- the known problems found and fixed each week (mission-issue-trend) ----------------------------------------------------------
+TREND_WEEKS = 8          # the calendar weeks the fold lists, this one included
+TREND_FILE = re.compile(r"^docs/known-issues/[^/_.][^/]*\.md$")   # a problem's file; _layout.md and dot files are not
+_TREND_EVENTS = {}       # (repo, merge sha) -> [(kind, area, body)]: what the merge added ('found') and deleted ('fixed') of known-issue files
+
+
+def trend_events(repo, rows):
+    """{sha: [(kind, area, body)]} for the merges in `rows` (merge_history's): a file the merge adds ('A') is 'found', read from the merge
+    itself; one it deletes ('D') is 'fixed', read from the first parent, so its area is the one it had when it went. An edit ('M') and a
+    rename ('R') are neither. A file without an 'area:' line is left out. Read once for each merge sha. None when git cannot be run."""
+    todo = [row for row in rows if (repo, row["sha"]) not in _TREND_EVENTS]
+    if len(_TREND_EVENTS) > 20000:
+        _TREND_EVENTS.clear()
+    wanted = {row["sha"]: [(status[0], path) for status, path in row["files"] if status[:1] in ("A", "D") and TREND_FILE.match(path)] for row in todo}
+    specs = ["%s%s:%s" % (sha, "^1" if status == "D" else "", path) for sha, each in wanted.items() for status, path in each]
+    texts = read_specs(repo, specs)
+    if texts is None:
+        return None
+    for row in todo:
+        events = []
+        for status, path in wanted[row["sha"]]:
+            text = texts.get("%s%s:%s" % (row["sha"], "^1" if status == "D" else "", path), "")
+            head, _sep, body = text.replace("\r\n", "\n").partition("\n")
+            if head.startswith("area: ") and body.strip():
+                events.append(("found" if status == "A" else "fixed", head[len("area: "):].strip(), " ".join(body.split())))
+        _TREND_EVENTS[(repo, row["sha"])] = events
+    return {row["sha"]: _TREND_EVENTS[(repo, row["sha"])] for row in rows}
+
+
+def section_trend(repo, tip, smap, rows, now):
+    """How many known problems each section had found and fixed lately, from the history of docs/known-issues/ on origin/main:
+    ({sid: {found_7d, fixed_7d, weeks: [{key, found, fixed}] newest first}}, error). `rows` are merge_history's. The 7 days end now; the
+    weeks are the calendar weeks (Monday keys) of the last TREND_WEEKS, this one included. A problem counts in the section its area
+    places it in (classify_issue), as issue_rows does; a file of a 'Fixed since' area is a kept record and counts as neither."""
+    current = datetime.date.fromtimestamp(now)
+    current -= datetime.timedelta(days=current.weekday())
+    oldest = current - datetime.timedelta(weeks=TREND_WEEKS - 1)
+    start = time.mktime(oldest.timetuple())   # the oldest week begins before the 7 days do (8 weeks are more than 7 days)
+    near = [row for row in rows if row["time"] >= start]
+    events = trend_events(repo, near)
+    if events is None:
+        return {}, "git could not read the known-issue files"
+    layout = read_blobs(repo, tip, [ISSUES_DIR + "_layout.md"])   # a tree with no layout has no kept records
+    if layout is None:
+        return {}, "git could not read the known-issue layout"
+    fixed_set = fixed_areas(layout.get(ISSUES_DIR + "_layout.md", ""))
+    out = {sid: {"found_7d": 0, "fixed_7d": 0, "weeks": {}} for sid in smap.order}
+    for row in near:
+        day = datetime.date.fromtimestamp(row["time"])
+        monday = day - datetime.timedelta(days=day.weekday())
+        for kind, area, body in events[row["sha"]]:
+            if area in fixed_set:
+                continue
+            sid = sections.classify_issue(area, body, (), smap)[0]
+            if sid not in out:
+                continue
+            if row["time"] >= now - 7 * 86400:
+                out[sid][kind + "_7d"] += 1
+            out[sid]["weeks"].setdefault(monday.isoformat(), {"found": 0, "fixed": 0})[kind] += 1
+    for item in out.values():
+        item["weeks"] = [{"key": key, **item["weeks"][key]} for key in sorted(item["weeks"], reverse=True)]
+    return out, None
 
 
 # ---- the ideas a landed note closes (mission-closes) ------------------------------------------------------------------------------
@@ -2544,9 +2614,8 @@ def note_row(smap, text, source, kind, ref=None, heading=None, exact=None, fallb
             "section": sid, "how": how}
 
 
-def issue_rows(smap, layout, files, known_slugs=()):
-    """The open known issues as rows, and the any-area ones apart: (rows, any_area rows). `files` are (name, text) of docs/known-issues/;
-    a file whose area is a heading under 'Fixed since' in `layout` (_layout.md's text) is a kept record and left out."""
+def fixed_areas(layout):
+    """The headings under 'Fixed since' in _layout.md's text: the areas whose files are kept records of a fix, not open problems."""
     fixed, under = set(), False
     for raw in layout.splitlines():
         match = re.match(r"^(#{2,3}) (.+)$", raw)
@@ -2555,6 +2624,13 @@ def issue_rows(smap, layout, files, known_slugs=()):
                 under = match.group(2).strip().startswith("Fixed since")
             if under:
                 fixed.add(match.group(2).strip())
+    return fixed
+
+
+def issue_rows(smap, layout, files, known_slugs=()):
+    """The open known issues as rows, and the any-area ones apart: (rows, any_area rows). `files` are (name, text) of docs/known-issues/;
+    a file whose area is a heading under 'Fixed since' in `layout` (_layout.md's text) is a kept record and left out."""
+    fixed = fixed_areas(layout)
     rows, any_area = [], []
     for name, text in files:
         head, _sep, body = text.replace("\r\n", "\n").partition("\n")

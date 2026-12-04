@@ -3257,5 +3257,103 @@ class SectionNoteTitles(unittest.TestCase):
             self.assertEqual(plain_problems(row["title"]), [], row)
 
 
+ISSUE_DIR = "docs/known-issues/"
+SHIPS_AREA = "Ships and stations (Sable, Aeronautics, the ship layer)"
+HELD_AREA = "Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)"
+
+
+def issue_file(area, text="A problem."):
+    return "area: %s\n\n%s (`x`, 2026-11-01)\n" % (area, text)
+
+
+RECORD = issue_file("Ships, tugs, blueprints and black holes", "A tug bug kept as a record, in `%sShipTug.java`." % SHIP)   # a Fixed since file the text would place in ships
+
+
+class SectionIssueTrend(TempRepo):
+    """How many known problems each section had found and fixed lately (mission-issue-trend), read from the adds and deletes of
+    docs/known-issues/ on origin/main."""
+
+    NOW = collect.parse_time("2026-12-03T12:00:00Z")   # a Thursday: this week began on Monday 30 November
+
+    def setUp(self):
+        super().setUp()
+        old = os.environ.get("TZ")
+        os.environ["TZ"] = "UTC"
+        time.tzset()
+        self.addCleanup(lambda: (os.environ.pop("TZ", None) if old is None else os.environ.update(TZ=old), time.tzset()))
+        collect._SECTION_LOG.pop(self.repo, None)
+        collect._TREND_EVENTS.clear()
+        self.land("layout", "Docs, the layout", {ISSUE_DIR + "_layout.md": NOTE_LAYOUT, ISSUE_DIR + "old-fixed.md": RECORD},
+                  when=self.at("2026-10-01T10:00:00Z"))
+
+    def at(self, text):
+        return collect.parse_time(text)
+
+    def trend(self, sid="ships", now=None):
+        collect._SECTION_LOG.pop(self.repo, None)
+        found = collect.collect_sections(self.repo, {"green": None, "plans": []}, [], now or self.NOW, collect.Sources())
+        self.assertTrue(found["ok"], found["error"])
+        return found["by_id"][sid]["issue_trend"]
+
+    def story(self):
+        self.land("found-a", "Found a ship problem", {ISSUE_DIR + "ship-old.md": issue_file(SHIPS_AREA)}, when=self.at("2026-11-20T10:00:00Z"))
+        self.land("found-b", "Found two ship problems", {ISSUE_DIR + "ship-a.md": issue_file(SHIPS_AREA), ISSUE_DIR + "ship-b.md": issue_file(SHIPS_AREA)},
+                  when=self.at("2026-11-25T10:00:00Z"))
+        self.land("fix-old", "Fixed the old ship problem", {"x/fix-old.txt": "x"}, when=self.at("2026-11-30T10:00:00Z"), remove=[ISSUE_DIR + "ship-old.md"])
+        self.land("found-c", "Found another", {ISSUE_DIR + "ship-c.md": issue_file(SHIPS_AREA)}, when=self.at("2026-12-01T10:00:00Z"))
+
+    def test_found_and_fixed_are_counted_in_the_right_week(self):
+        self.story()
+        found = self.trend()
+        self.assertEqual((found["found_7d"], found["fixed_7d"]), (1, 1), "the 7 days before 3 December noon: one found on the 1st, one fixed on the 30th")
+        self.assertEqual(found["weeks"], [{"key": "2026-11-30", "found": 1, "fixed": 1}, {"key": "2026-11-23", "found": 2, "fixed": 0},
+                                          {"key": "2026-11-16", "found": 1, "fixed": 0}])
+        self.assertEqual(self.trend("held"), {"found_7d": 0, "fixed_7d": 0, "weeks": []})
+
+    def test_a_fixed_since_edit_is_not_a_fix(self):
+        self.story()
+        self.land("kept", "Wrote a kept record", {ISSUE_DIR + "old-fixed.md": RECORD.replace("kept", "kept longer"),
+                                                  ISSUE_DIR + "ship-a.md": issue_file(SHIPS_AREA, "Narrowed.")}, when=self.at("2026-12-02T10:00:00Z"))
+        self.assertEqual(self.trend()["fixed_7d"], 1, "an edit is neither found nor fixed")
+        self.assertEqual(self.trend()["found_7d"], 1)
+        self.land("drop-record", "Dropped the record", {"x/d.txt": "d"}, when=self.at("2026-12-02T12:00:00Z"), remove=[ISSUE_DIR + "old-fixed.md"])
+        self.assertEqual(self.trend()["fixed_7d"], 1, "a kept record of a fix is no open problem, so its removal fixes nothing")
+
+    def test_a_rename_is_not_counted(self):
+        self.story()
+        SectionsCollect.rename(self, "rename-a", ISSUE_DIR + "ship-a.md", ISSUE_DIR + "ship-a2.md", "Renamed a problem")
+        self.clock = self.at("2026-12-02T10:00:00Z")
+        SectionsCollect.rename(self, "rename-out", ISSUE_DIR + "ship-b.md", "docs/history/ship-b.md", "Moved a problem away")
+        found = self.trend(now=self.clock + 7200)
+        self.assertEqual((found["found_7d"], found["fixed_7d"]), (1, 1))
+        self.assertEqual(sum(week["fixed"] for week in found["weeks"]), 1)
+
+    def test_a_fix_counts_in_the_area_the_file_had_when_it_went(self):
+        self.land("found-d", "Found a problem", {ISSUE_DIR + "move.md": issue_file(SHIPS_AREA)}, when=self.at("2026-11-24T10:00:00Z"))
+        self.land("retag", "Moved a problem to another area", {ISSUE_DIR + "move.md": issue_file(HELD_AREA)}, when=self.at("2026-11-25T10:00:00Z"))
+        self.land("fix-d", "Fixed it", {"x/fix.txt": "x"}, when=self.at("2026-11-26T10:00:00Z"), remove=[ISSUE_DIR + "move.md"])
+        self.assertEqual(self.trend("ships")["weeks"], [{"key": "2026-11-23", "found": 1, "fixed": 0}], "found in ships, where its area was then")
+        self.assertEqual(self.trend("held")["weeks"], [{"key": "2026-11-23", "found": 0, "fixed": 1}], "fixed in held, where its area was when it went")
+
+    def test_a_week_older_than_eight_is_left_out_and_its_merge_is_not_read(self):
+        self.land("ancient", "Found a long ago problem", {ISSUE_DIR + "ancient.md": issue_file(SHIPS_AREA)}, when=self.at("2026-09-20T10:00:00Z"))
+        self.land("recent", "Found a recent problem", {ISSUE_DIR + "recent.md": issue_file(SHIPS_AREA)}, when=self.at("2026-10-20T10:00:00Z"))
+        self.assertEqual(self.trend()["weeks"], [{"key": "2026-10-19", "found": 1, "fixed": 0}], "the oldest week listed began 19 October")
+        self.assertEqual(len([key for key in collect._TREND_EVENTS if key[0] == self.repo]), 1, "only the merge inside the weeks is read")
+
+    def test_the_words_are_plain_sentences_and_a_quiet_week_is_one_too(self):
+        self.story()
+        found = self.trend()
+        self.assertEqual(words.trend_lines(found)[0]["text"], "In the 7 days before today 1 problem was found and 1 fixed.")
+        self.assertEqual([item["text"] for item in words.trend_weeks(found, today=__import__("datetime").date(2026, 12, 3))],
+                         ["Week of 30 November: 1 problem found, 1 fixed.", "Week of 23 November: 2 problems found, 0 fixed.",
+                          "Week of 16 November: 1 problem found, 0 fixed."])
+        self.assertEqual(words.trend_lines({"found_7d": 0, "fixed_7d": 0, "weeks": []})[0]["text"], "In the 7 days before today no problem was found or fixed.")
+        self.assertEqual(words.trend_lines({"found_7d": 3, "fixed_7d": 5, "weeks": []})[0]["text"], "In the 7 days before today 3 problems were found and 5 fixed.")
+        self.assertEqual((words.trend_lines(None), words.trend_weeks(None)), ([], []))
+        for item in words.trend_lines(found) + words.trend_weeks(found):
+            self.assertEqual(plain_problems(item["text"]), [], item)
+
+
 if __name__ == "__main__":
     unittest.main()
