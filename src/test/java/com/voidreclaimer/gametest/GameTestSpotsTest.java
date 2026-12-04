@@ -614,6 +614,16 @@ class GameTestSpotsTest {
     }
 
     @Test
+    void aCallThroughTestAreasIsReadLikeOneThroughNaniteGameTests() {
+        // gametest-test-areas (2026-12-04) moved the area helpers to TestAreas; the moved classes call them there.
+        String old = TWO_TESTS.formatted(13, ", batch = \"own\"");
+        String throughTestAreas = old.replace("NaniteGameTests.", "TestAreas.");
+        assertTrue(throughTestAreas.contains("TestAreas.inLoadedArea") && !throughTestAreas.contains("NaniteGameTests"));
+        assertEquals(scan("Tests", old), scan("Tests", throughTestAreas));
+        assertEquals(4, scan("Tests", throughTestAreas).spots().size());
+    }
+
+    @Test
     void cubesThatShareABlockClashAndOneTestsOwnCubesDoNot() {
         // 1,013 - 2 is past 1,008 + 2: a block apart. Another level's cube at the same numbers is another place.
         assertEquals(Set.of(), clashes(scan("Tests", TWO_TESTS.formatted(13, "")).spots()));
