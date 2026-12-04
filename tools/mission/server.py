@@ -99,7 +99,7 @@ def slim(snap):
 PAGE_LANES = 6        # the page shows this many lanes before "older lanes" (LANES_SHOWN in index.html)...
 PAGE_HOURS = 12.0     # ...and the slim snapshot keeps an older finished lane only when it ended in the last 12 hours: the default of
                       # page_hours in tools/mission/thresholds.json, which the glance carries as limits.page_hours
-PAGE_LIMITS = ("stuck_agent_min", "stuck_lock_min", "late_refresh_s", "stale_fetch_hours")  # the alert limits index.html draws; the slim snapshot keeps only these
+PAGE_LIMITS = ("silent_agent_min", "stuck_lock_min", "late_refresh_s", "stale_fetch_hours")  # the alert limits index.html draws; the slim snapshot keeps only these
 ARG_MOST = 160        # of an agent's last tool argument, the slim snapshot keeps this many characters
 TEXT_MOST = 400       # ...and of an error, a summary or a timeline line
 CARD_FIELDS = ("id", "label", "state", "model", "effort", "tier_tag", "worktree", "branch", "context_tokens", "output_tokens",

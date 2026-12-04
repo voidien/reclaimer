@@ -56,6 +56,7 @@ FULL_MAX = 1_500_000      # a transcript up to this size is read whole (exact ou
 TAIL_BYTES = 262_144      # else only this much of its end
 HEAD_BYTES = 65_536       # the start of a transcript, where the prompt names the worktree
 ASSISTANT = re.compile(rb'"type"\s*:\s*"assistant"')
+TOOL_RESULT = re.compile(rb'"type"\s*:\s*"tool_result"')
 TIER_LABEL = re.compile(r"^(?P<kind>[^\[:]*)\[(?P<tag>[^\]]*)\]:?(?P<slug>.*)$")
 FIRST_STAMP = re.compile(r'"timestamp"\s*:\s*"([^"]+)"')
 WORKTREE = re.compile(r"reclaimer-w\d+")
@@ -67,6 +68,9 @@ BRANCH = re.compile(r"on branch[ `\\\"']*([A-Za-z0-9][A-Za-z0-9._/-]*)")
 SCRIPT = re.compile(r"^(?P<name>.*)-(?P<run>wf_[A-Za-z0-9-]+)\.js$")
 SCRIPT_NAME = re.compile(r"""\bname\s*:\s*['"]([^'"]+)['"]""")
 PLACEHOLDER = re.compile(r"^[A-Z][A-Z0-9_]*$")  # NAME, BRANCH: a quoted example in a prompt, never a real branch
+# Calls an agent may sit in for a long while without writing: a command that waits its turn on a lock or runs a check, a monitor, a helper.
+WAIT_COMMAND = re.compile(r"tools/(?:heavy|light|ship|verify|land|ci-local)\.sh|tools/fault\.py|gradlew")
+WAIT_TOOLS = {"Monitor": "a monitor", "Agent": "a helper", "Task": "a helper"}
 ENDING_TOOLS = ("StructuredOutput", "SubagentHandback")  # the tool an agent ends with: a workflow agent's answer, a subagent's handback
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
@@ -148,14 +152,36 @@ def tool_summary(block, limit=80):
     return block.get("name"), " ".join(arg.split())[:limit]
 
 
+def pending_wait(name, arg):
+    """Why a call that is still running is a known wait ("a command that waits its turn", "a monitor", "a helper"), else None. `arg` is the
+    call's input: the whole command is read here, not the 80 characters tool_summary keeps."""
+    if name == "Bash" and isinstance(arg, dict) and isinstance(arg.get("command"), str) and WAIT_COMMAND.search(arg["command"]):
+        return "a command that waits its turn"
+    return WAIT_TOOLS.get(name)
+
+
+def call_timeout_s(arg):
+    """The seconds a call says it may run before its tool stops it (Bash and a monitor name it in milliseconds), else None: a call that
+    names none has no timeout Mission Control can hold it to."""
+    if isinstance(arg, dict):
+        for key in ("timeout", "timeout_ms"):
+            value = arg.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+                return value / 1000.0
+    return None
+
+
 def summarize_transcript(records, partial=False):
     """What one agent or session transcript says, from its parsed lines (any lines; only the assistant ones count):
     model and context size of the last turn, the last tool, the last time, output tokens (a message split over several lines counts
-    once), the stop reason of the last turn. `partial` marks records that are only the file's tail."""
+    once), the stop reason of the last turn. `partial` marks records that are only the file's tail. User records count too, for the ids of
+    the tool results: `pending_tool` is the last call (tool, arg, since, timeout_s, wait) that has no result yet, or None."""
     out = {"model": None, "context_tokens": None, "last_ts": None, "last_tool": None, "last_tool_arg": None,
            "output_tokens": 0, "output_partial": partial, "stop_reason": None, "turns": 0, "cwd": None, "git_branch": None,
-           "structured": None}
+           "structured": None, "pending_tool": None}
     by_message = {}
+    answered = set()
+    calls = []
     anon = 0
     for record in records:
         if not isinstance(record, dict):
@@ -163,6 +189,12 @@ def summarize_transcript(records, partial=False):
         stamp = parse_time(record.get("timestamp"))
         if stamp is not None and (out["last_ts"] is None or stamp > out["last_ts"]):
             out["last_ts"] = stamp
+        if record.get("type") == "user":
+            user = record.get("message")
+            for block in (user.get("content") if isinstance(user, dict) else None) or ():
+                if isinstance(block, dict) and block.get("type") == "tool_result" and isinstance(block.get("tool_use_id"), str):
+                    answered.add(block["tool_use_id"])
+            continue
         if record.get("type") != "assistant":
             continue
         message = record.get("message")
@@ -192,6 +224,14 @@ def summarize_transcript(records, partial=False):
                     out["last_tool"], out["last_tool_arg"] = tool_summary(block)
                     # The structured answer is an agent's last act: it ended with it, whatever the journal says.
                     out["structured"] = block.get("input") if block.get("name") in ENDING_TOOLS else None
+                    if isinstance(block.get("id"), str) and block.get("name") not in ENDING_TOOLS:
+                        calls.append((block["id"], block, stamp))
+    for call_id, block, stamp in reversed(calls):
+        if call_id not in answered:
+            name, arg = tool_summary(block)
+            out["pending_tool"] = {"tool": name, "arg": arg, "since": stamp, "timeout_s": call_timeout_s(block.get("input")),
+                                   "wait": pending_wait(name, block.get("input"))}
+            break
     out["output_tokens"] = sum(by_message.values())
     return out
 
@@ -275,6 +315,19 @@ def worktree_and_branch(*texts):
     return worktree, branch
 
 
+def fill_waits(cards, queue):
+    """A working agent whose worktree holds the heavy queue or waits on it is in a wait, whatever it was last seen doing: its job is the
+    one the queue is running or holding for it. `queue` is parse_queue's dict (None: not known)."""
+    folders = set()
+    for entry in [(queue or {}).get("holder")] + list((queue or {}).get("waiters") or []):
+        if isinstance(entry, dict) and isinstance(entry.get("folder"), str):
+            folders.update(part for part in entry["folder"].split("/") if part.startswith("reclaimer"))
+    for card in cards:
+        if card.get("state") == "started" and not card.get("wait") and card.get("worktree") and os.path.basename(card["worktree"]) in folders:
+            card["wait"] = "the heavy queue"
+    return cards
+
+
 def fill_branches(cards, worktree_branches, landed=()):
     """A card whose prompt names no branch: a working agent gets the branch now checked out in its worktree ({"reclaimer-w4": "x"});
     a finished one the branch of its slug's merge on main (`landed` names the slugs merged), else none, since its worktree has
@@ -302,9 +355,12 @@ def unreadable_card(source, agent_id, path, error, now, mtime=None, run=None, se
             "error": ("%s: %s" % (type(error).__name__, error))[:200]}
 
 
-def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None, usage_cost=None):
+def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None, usage_cost=None,
+               live_sessions=None):
     """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt, and
-    `usage_cost` (cost.cost_of: what it probably cost, whole-transcript figures, or None)."""
+    `usage_cost` (cost.cost_of: what it probably cost, whole-transcript figures, or None). `pending_tool` is the call it is still in
+    ({tool, arg, age_s, timeout_s, wait}: `wait` says why it is a known wait), only while it is working. `live_sessions` is the ids of the
+    sessions that are running (None: not known): a subagent with no journal whose session is not among them has `session_ended`."""
     label = (journal or {}).get("label") or (meta or {}).get("description") or agent_id
     parts = parse_label(label)
     worktree, branch = worktree_and_branch(label, head)
@@ -335,6 +391,14 @@ def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=Non
     }
     if state == "failed" and card["result"] is None:
         card["result"] = result_summary(result)
+    pending = summary.get("pending_tool") if state == "started" else None
+    if pending:
+        since = pending["since"] if pending.get("since") is not None else last
+        pending = {"tool": pending["tool"], "arg": pending["arg"], "timeout_s": pending["timeout_s"], "wait": pending["wait"],
+                   "age_s": None if since is None else max(0, int(now - since))}
+    card["pending_tool"] = pending
+    card["wait"] = pending["wait"] if pending else None
+    card["session_ended"] = bool(state == "started" and journal is None and live_sessions is not None and session and session not in live_sessions)
     return card
 
 
@@ -747,10 +811,12 @@ def read_lines(path, tail_bytes=None):
         return []
 
 
-def parse_assistant_lines(lines):
+def parse_assistant_lines(lines, results=False):
+    """The assistant records of a transcript's lines; with `results` also the user records that carry a tool result (they say which
+    calls have ended)."""
     records = []
     for line in lines:
-        if not ASSISTANT.search(line):
+        if not (ASSISTANT.search(line) or results and TOOL_RESULT.search(line)):
             continue
         try:
             records.append(json.loads(line))
@@ -767,10 +833,10 @@ def read_transcript(path):
         return summarize_transcript([], True)
     partial = size > FULL_MAX
     lines = read_lines(path, TAIL_BYTES if partial else None)
-    records = parse_assistant_lines(lines)
-    if partial and not records:
-        records = parse_assistant_lines(read_lines(path, TAIL_BYTES * 8))
-    # A user line (the tool result) also carries the time of the last activity, but is never parsed: read the last line's stamp.
+    records = parse_assistant_lines(lines, True)
+    if partial and not any(record.get("type") == "assistant" for record in records if isinstance(record, dict)):
+        records = parse_assistant_lines(read_lines(path, TAIL_BYTES * 8), True)
+    # A user line that is not a tool result is never parsed but also carries the time of the last activity: read the last line's stamp.
     summary = summarize_transcript(records, partial)
     for line in reversed(lines):
         found = re.search(rb'"timestamp"\s*:\s*"([^"]+)"', line)
@@ -1026,8 +1092,34 @@ def read_prices(sources=None):
     return prices
 
 
+def read_live_sessions(projects):
+    """The ids of the Claude sessions whose process is still running, from the session files beside the projects folder
+    (~/.claude/sessions/*.json: pid and sessionId); None when that folder is not there to read, so no session is called ended unread."""
+    folder = os.path.join(os.path.dirname(os.path.dirname(projects.rstrip(os.sep))), "sessions")
+    try:
+        names = [name for name in os.listdir(folder) if name.endswith(".json")]
+    except OSError:
+        return None
+    live = set()
+    for name in names:
+        record = read_json(os.path.join(folder, name))
+        if not isinstance(record, dict) or not isinstance(record.get("sessionId"), str):
+            continue
+        pid = record.get("pid")
+        if isinstance(pid, int) and not isinstance(pid, bool) and pid > 0:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                continue
+            except OSError:
+                pass  # alive but not ours to signal
+        live.add(record["sessionId"])
+    return live
+
+
 def collect_agents(projects, now, hours, prices=READ):
     cards = []
+    live = read_live_sessions(projects)
     journals = {}
     if prices is READ:
         prices = read_prices()
@@ -1042,7 +1134,8 @@ def collect_agents(projects, now, hours, prices=READ):
             meta = sibling_meta(projects, path)
             cards.append(agent_card("workflow", agent_id, run_journal(projects, run, journals).get(agent_id), read_transcript(path),
                                     read_head(path), now, meta=meta, run=run, workflow=names.get(run), session=session, mtime=mtime,
-                                    usage_cost=cost.cost_of(cost.read_usage(path), prices)))
+                                    usage_cost=cost.cost_of(cost.read_usage(path), prices),
+                                    live_sessions=live))
         except Exception as error:  # one odd file shows as unreadable, the rest of the snapshot stands
             cards.append(unreadable_card("workflow", agent_id, path, error, now, mtime, run, session))
     subagent_paths = glob.glob(os.path.join(projects, "*", "subagents", "agent-*.jsonl"))
@@ -1053,7 +1146,8 @@ def collect_agents(projects, now, hours, prices=READ):
             meta = read_json(path[:-len(".jsonl")] + ".meta.json")
             cards.append(agent_card("subagent", agent_id, None, read_transcript(path), read_head(path), now,
                                     meta=meta if isinstance(meta, dict) else None, session=session, mtime=mtime,
-                                    usage_cost=cost.cost_of(cost.read_usage(path), prices)))
+                                    usage_cost=cost.cost_of(cost.read_usage(path), prices),
+                                    live_sessions=live))
         except Exception as error:
             cards.append(unreadable_card("subagent", agent_id, path, error, now, mtime, None, session))
     order = {"started": 0, "unreadable": 1, "failed": 2, "finished": 3}
@@ -1380,6 +1474,7 @@ def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, in
             sources.good("worktrees", "the list of work folders", None, "%d folders" % len(parse_worktrees(tree_text)))
         trees_found = parse_worktrees(tree_text)
         collect_checkout(trees_found[0]["path"] if trees_found else repo, sources, now, limits)  # git lists the main checkout first
+        fill_waits(agents, queue.result())
         fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(tree_text)},
                       landed_slugs(merges))
         common = common_dir(repo)

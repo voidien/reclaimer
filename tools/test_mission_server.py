@@ -1454,11 +1454,11 @@ class PageRuns(unittest.TestCase):
 
     def test_the_help_numbers_come_from_the_limits(self):
         out = self.run_page()
-        self.assertEqual((out["limit-stuck-agent"], out["limit-stuck-lock"]), ("30", "75"))
-        snap = dict(FIXTURE, glance=dict(FIXTURE["glance"], limits=dict(collect.glance.DEFAULTS, stuck_agent_min=45, stuck_lock_min=90)))
+        self.assertEqual((out["limit-stuck-agent"], out["limit-stuck-lock"]), ("15", "75"))
+        snap = dict(FIXTURE, glance=dict(FIXTURE["glance"], limits=dict(collect.glance.DEFAULTS, silent_agent_min=45, stuck_lock_min=90)))
         out = self.run_page(snapshot=snap)
         self.assertEqual((out["limit-stuck-agent"], out["limit-stuck-lock"]), ("45", "90"))
-        bad = dict(FIXTURE, glance=dict(FIXTURE["glance"], limits={"stuck_agent_min": "x"}))
+        bad = dict(FIXTURE, glance=dict(FIXTURE["glance"], limits={"silent_agent_min": "x"}))
         self.assertEqual(self.run_page(snapshot=bad)["limit-stuck-agent"], "", "a bad value leaves the page's own number (the harness starts empty)")
 
     def older_days(self):

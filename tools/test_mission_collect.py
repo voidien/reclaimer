@@ -17,6 +17,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "mission"))
 import collect  # noqa: E402
 import sections  # noqa: E402
+from test_mission_sections import plain_problems  # noqa: E402
 
 NOW = collect.parse_time("2026-12-04T03:00:00Z")
 
@@ -573,7 +574,8 @@ class Glance(unittest.TestCase):
         # One snapshot that raises every kind: a red and an overdue CI, a stuck lock, a silent, a failed and an unreadable agent,
         # unshipped work, a worktree holding work and a source that failed to read.
         agents = [gcard("build:broke", state="failed", error="crashed"), gcard("build:odd", state="unreadable", error="TypeError: odd"),
-                  gcard("build:made", merged=False, commit="abc1234567"), gcard("build:slow", state="started", idle_s=3600, run="wf_b")]
+                  gcard("build:made", merged=False, commit="abc1234567"), gcard("build:slow", state="started", idle_s=3600, run="wf_b"),
+                  dict(gcard("build:gone", state="started", idle_s=600, run="wf_c"), session_ended=True)]
         timeline = [{"kind": "agent-finished", "ts": collect.parse_time("2026-12-04T02:00:00Z"),
                      "agent": {"label": "build:made", "slug": "made", "unshipped": True, "commit": "abc1234567"}}]
         trees = [{"path": "/x/reclaimer-w9", "branch": "parked", "ahead": 0, "dirty_files": 2}]
@@ -583,8 +585,8 @@ class Glance(unittest.TestCase):
         snap["sources"] = {"queue": {"ok": False, "label": "the heavy queue", "error": "boom"}}
         glance = glance_of(snap)
         hows = [(item["kind"], item["how"]) for item in glance["needs_you"]]
-        self.assertEqual(hows, [("ci", "failed"), ("ci_due", "heads_up"), ("lock", "stalled"), ("silent", "stalled"), ("failed", "failed"),
-                                ("unreadable", "unread"), ("unshipped", "heads_up"), ("worktree", "heads_up"), ("source", "unread")])
+        self.assertEqual(hows, [("ci", "failed"), ("ci_due", "heads_up"), ("lock", "stalled"), ("silent", "stalled"), ("ended", "heads_up"),
+                                ("failed", "failed"), ("unreadable", "unread"), ("unshipped", "heads_up"), ("worktree", "heads_up"), ("source", "unread")])
         self.assertEqual(set(collect.glance.HOW), {kind for kind, _ in hows}, "every kind in HOW is one the snapshot can raise")
         self.assertTrue(set(collect.glance.HOW.values()) <= set(collect.glance.HOWS))
         texts = {item["kind"]: item["text"] for item in glance["needs_you"]}
@@ -787,14 +789,14 @@ class Limits(unittest.TestCase):
         self.assertEqual(errors, [])
         limits, problems = collect.glance.read_limits(raw)
         self.assertEqual((limits, problems), (collect.glance.DEFAULTS, []))
-        self.assertEqual((limits["stuck_agent_min"], limits["stuck_lock_min"], limits["look_hours"], limits["late_refresh_s"]), (30, 75, 12, 20))
+        self.assertEqual((limits["silent_agent_min"], limits["stuck_lock_min"], limits["look_hours"], limits["late_refresh_s"]), (15, 75, 12, 20))
         self.assertIn("as_of", raw)
 
     def test_a_lower_stuck_agent_limit_marks_an_agent_quiet_for_two_minutes(self):
-        self.assertEqual(self.quiet_agent()["last_12h"]["stalled"], 0, "the default is 30 minutes")
-        glance = self.quiet_agent(**dict(collect.glance.DEFAULTS, stuck_agent_min=1))
+        self.assertEqual(self.quiet_agent()["last_12h"]["stalled"], 0, "the default is 15 minutes")
+        glance = self.quiet_agent(**dict(collect.glance.DEFAULTS, silent_agent_min=1))
         self.assertEqual(glance["last_12h"]["stalled"], 1)
-        self.assertEqual((glance["limits"]["stuck_agent_min"], glance["limits_errors"]), (1, []))
+        self.assertEqual((glance["limits"]["silent_agent_min"], glance["limits_errors"]), (1, []))
 
     def test_the_quiet_line_and_the_lock_and_the_worktree_follow_their_limits(self):
         quiet = self.quiet_agent(**dict(collect.glance.DEFAULTS, quiet_s=300))
@@ -821,17 +823,174 @@ class Limits(unittest.TestCase):
         glance = collect.glance.glance(gsnap([]), collect.parse_time, limits=raw, limits_errors=errors)
         self.assertEqual((glance["limits"], glance["limits_errors"]), (collect.glance.DEFAULTS, errors))
         self.assertEqual(collect.load_limits(os.path.join(tmp, "gone.json"))[0], None)
-        odd = dict(collect.glance.DEFAULTS, stuck_agent_min="ten", quiet_s=-1, usual_runs=2.5, stuck_lock_min=True, typo_key=3)
+        odd = dict(collect.glance.DEFAULTS, silent_agent_min="ten", quiet_s=-1, usual_runs=2.5, stuck_lock_min=True, typo_key=3)
         del odd["look_hours"]
         limits, problems = collect.glance.read_limits(odd)
         self.assertEqual(limits, collect.glance.DEFAULTS)
         self.assertEqual(len(problems), 6, problems)
-        for words in ("look_hours is missing", "stuck_agent_min is 'ten'", "quiet_s is -1", "usual_runs is 2.5, not a positive whole number",
+        for words in ("look_hours is missing", "silent_agent_min is 'ten'", "quiet_s is -1", "usual_runs is 2.5, not a positive whole number",
                       "stuck_lock_min is True", "typo_key is not a limit"):
             self.assertTrue(any(words in line for line in problems), (words, problems))
         self.assertEqual(collect.glance.read_limits([1, 2])[0], collect.glance.DEFAULTS)
         self.assertEqual(len(collect.glance.read_limits("x")[1]), 1)
         self.assertEqual(collect.glance.glance(gsnap([]), collect.parse_time, limits=[1])["limits"], collect.glance.DEFAULTS)
+
+
+def call(stamp, message_id, call_id, name, arg):
+    """An assistant record with one tool call that has an id (so a later result can answer it)."""
+    return assistant(stamp, message_id, usage(), [{"type": "tool_use", "id": call_id, "name": name, "input": arg}])
+
+
+def result(stamp, call_id):
+    return {"type": "user", "timestamp": stamp, "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": call_id, "content": "ok"}]}}
+
+
+class PendingCall(unittest.TestCase):
+    """The call an agent is still in: the last tool_use with no tool_result after it (mission-silent-agent)."""
+
+    def test_a_call_with_no_result_is_pending_and_one_with_a_result_is_not(self):
+        records = [call("2026-12-04T02:00:00Z", "m1", "t1", "Bash", {"command": "ls"})]
+        pending = collect.summarize_transcript(records)["pending_tool"]
+        self.assertEqual((pending["tool"], pending["arg"], pending["since"], pending["timeout_s"], pending["wait"]),
+                         ("Bash", "ls", collect.parse_time("2026-12-04T02:00:00Z"), None, None))
+        self.assertIsNone(collect.summarize_transcript(records + [result("2026-12-04T02:00:05Z", "t1")])["pending_tool"])
+
+    def test_the_pending_call_is_the_last_one_whose_result_has_not_come(self):
+        records = [call("2026-12-04T02:00:00Z", "m1", "t1", "Read", {"file_path": "/a"}), call("2026-12-04T02:00:01Z", "m2", "t2", "Bash", {"command": "ls"}),
+                   result("2026-12-04T02:00:02Z", "t2")]
+        self.assertEqual(collect.summarize_transcript(records)["pending_tool"]["tool"], "Read", "t1 is still out, t2 came back")
+
+    def test_a_calls_own_timeout_is_read_in_seconds_and_a_call_that_names_none_has_none(self):
+        records = [call("2026-12-04T02:00:00Z", "m1", "t1", "Bash", {"command": "sleep 1", "timeout": 300000})]
+        self.assertEqual(collect.summarize_transcript(records)["pending_tool"]["timeout_s"], 300)
+        records = [call("2026-12-04T02:00:00Z", "m1", "t1", "Monitor", {"command": "tail -f x"})]
+        self.assertEqual(collect.summarize_transcript(records)["pending_tool"]["timeout_s"], None)
+
+    def test_the_known_waits(self):
+        wait = lambda name, arg: collect.summarize_transcript([call("2026-12-04T02:00:00Z", "m1", "t1", name, arg)])["pending_tool"]["wait"]
+        for command in ("cd /x/reclaimer-w4 && tools/heavy.sh --wait /tmp/log 240", "tools/light.sh python3 tools/test_fault.py",
+                        "CLAUDE_SESSION_URL=u " + "x " * 30 + "tools/ship.sh a b c", "tools/verify.sh", "python3 tools/fault.py unit x y z", "./gradlew build"):
+            self.assertEqual(wait("Bash", {"command": command}), "a command that waits its turn", command)
+        self.assertIsNone(wait("Bash", {"command": "git status"}))
+        self.assertEqual(wait("Monitor", {"command": "tail -f x"}), "a monitor")
+        self.assertEqual(wait("Agent", {"prompt": "go"}), "a helper")
+        self.assertIsNone(wait("Edit", {"file_path": "/a"}))
+
+    def test_a_structured_answer_is_never_pending(self):
+        records = [call("2026-12-04T02:00:00Z", "m1", "t1", "StructuredOutput", {"merged": True})]
+        self.assertIsNone(collect.summarize_transcript(records)["pending_tool"])
+
+
+class SilentAgent(unittest.TestCase):
+    """A working agent that has written nothing for silent_agent_min and is in no known wait is raised as silent (mission-silent-agent)."""
+    setUp, agent = Edges.setUp, Edges.agent
+    cards, journal = Edges.cards, Edges.journal
+
+    def silent(self, command, minutes, timeout=None, queue=None, name="Bash"):
+        """The needs_you items of one working agent whose last act, `minutes` before NOW, was a call with no result."""
+        stamp = collect.iso(NOW - minutes * 60)
+        arg = {"command": command}
+        if timeout:
+            arg["timeout"] = timeout
+        self.journal({"type": "started", "agentId": "r1", "label": "build[sonnet-high]:mission-x", "phase": "Build"})
+        self.agent("r1", "build[sonnet-high]:mission-x", [call(stamp, "m1", "t1", name, arg)], mtime_age=minutes * 60)
+        cards = list(self.cards().values())
+        collect.fill_waits(cards, queue)
+        glance = collect.glance.glance(gsnap(cards), collect.parse_time)
+        self.assertEqual(glance["last_12h"]["stalled"], len([item for item in glance["needs_you"] if item["kind"] == "silent"]))
+        return [item for item in glance["needs_you"] if item["kind"] == "silent"]
+
+    def test_a_command_17_minutes_old_is_silent_in_plain_words_with_the_command_behind_the_tap(self):
+        items = self.silent("sleep 9999 && echo done", 17)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["text"], "The build agent of mission x has been quiet for 17 min while running a command; it may be stalled.")
+        self.assertEqual((items[0]["how"], items[0]["detail"]), ("stalled", "sleep 9999 && echo done"))
+        self.assertEqual(plain_problems(items[0]["text"], (), {"mission-x"}), [])
+
+    def test_five_minutes_of_quiet_is_not_silent(self):
+        self.assertEqual(self.silent("sleep 9999", 5), [])
+
+    def test_the_same_wait_on_a_lock_or_a_check_is_not_silent(self):
+        self.assertEqual(self.silent("tools/light.sh python3 tools/test_mission_collect.py", 17), [])
+        self.assertEqual(self.silent("tools/heavy.sh --wait /tmp/ship.log 240", 17), [])
+        self.assertEqual(self.silent("tail -f x", 17, name="Monitor"), [])
+
+    def test_a_call_three_minutes_past_its_timeout_is_silent_even_in_a_wait(self):
+        items = self.silent("tools/heavy.sh --wait /tmp/ship.log 240", 8, timeout=300000 - 120000)  # 3 min allowed, 8 min gone
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["text"], "The build agent of mission x has waited 8 min on a command that should have ended after 3 min; it may be stalled.")
+        self.assertEqual(plain_problems(items[0]["text"], (), {"mission-x"}), [])
+        self.assertEqual(self.silent("tools/heavy.sh --wait /tmp/ship.log 240", 4, timeout=120000), [], "2 min past its 2 min allowance is not 2 min more")
+
+    def test_a_worktree_holding_or_waiting_on_the_queue_is_not_silent(self):
+        queue = {"holder": {"pid": 1, "held_for": "20m", "folder": "~/Projects/reclaimer-w4", "command": "tools/verify.sh"}, "waiters": []}
+        self.assertEqual(self.silent("sleep 9999", 40, queue=queue), [])
+        queue = {"holder": None, "waiters": [{"pid": 2, "asked_ago": "3m", "folder": "~/Projects/reclaimer-w4", "command": "tools/ship.sh"}]}
+        self.assertEqual(self.silent("sleep 9999", 40, queue=queue), [])
+        queue = {"holder": {"pid": 1, "held_for": "20m", "folder": "~/Projects/reclaimer-w9", "command": "tools/verify.sh"}, "waiters": []}
+        self.assertEqual(len(self.silent("sleep 9999", 40, queue=queue)), 1, "another worktree's job is no wait of this one's")
+
+    def test_the_limit_is_silent_agent_min(self):
+        self.assertEqual(collect.glance.DEFAULTS["silent_agent_min"], 15)
+        self.assertNotIn("stuck_agent_min", collect.glance.DEFAULTS)
+        raw, errors = collect.load_limits()
+        self.assertEqual((errors, raw["silent_agent_min"]), ([], 15))
+
+
+class EndedWithoutResult(unittest.TestCase):
+    """A subagent with no journal whose conversation is over reads "ended without a result" (a heads-up), never silent (mission-silent-agent)."""
+
+    def setUp(self):
+        base = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, base, True)
+        self.projects = os.path.join(base, "projects", "-proj")
+        self.sessions = os.path.join(base, "sessions")
+        os.makedirs(self.sessions)
+
+    def session_file(self, session_id, pid):
+        with open(os.path.join(self.sessions, "%d.json" % pid), "w") as handle:
+            json.dump({"pid": pid, "sessionId": session_id}, handle)
+
+    def subagent(self, session_id, minutes=10):
+        path = os.path.join(self.projects, session_id, "subagents", "agent-s1.jsonl")
+        write_lines(path, [{"type": "user", "timestamp": "2026-12-04T01:00:00Z", "message": {"role": "user", "content": "Work in /home/void/Projects/reclaimer-w4. Go."}},
+                           call(collect.iso(NOW - minutes * 60), "m1", "t1", "Read", {"file_path": "/a"})])
+        age(path, minutes * 60)
+        with open(path[:-6] + ".meta.json", "w") as handle:
+            json.dump({"description": "build[sonnet-high]:mission-x", "agentType": "builder"}, handle)
+
+    def glance_items(self):
+        cards = collect.collect_agents(self.projects, NOW, 24)
+        return cards, collect.glance.glance(gsnap(cards), collect.parse_time)["needs_you"]
+
+    def test_a_subagent_of_a_dead_session_ended_without_a_result(self):
+        self.session_file("alive-1", os.getpid())
+        self.session_file("dead-1", 2 ** 22 + 12345)
+        self.subagent("dead-1")
+        cards, items = self.glance_items()
+        self.assertTrue(cards[0]["session_ended"])
+        self.assertEqual([(item["kind"], item["how"], item["text"]) for item in items],
+                         [("ended", "heads_up", "The build agent of mission x ended without a result: the conversation that started it is over.")])
+        self.assertEqual(plain_problems(items[0]["text"], (), {"mission-x"}), [])
+
+    def test_a_subagent_of_a_running_session_is_still_working(self):
+        self.session_file("alive-1", os.getpid())
+        self.subagent("alive-1")
+        cards, items = self.glance_items()
+        self.assertFalse(cards[0]["session_ended"])
+        self.assertEqual(items, [])
+
+    def test_with_no_session_files_to_read_no_one_is_called_ended(self):
+        shutil.rmtree(self.sessions)
+        self.subagent("dead-1")
+        self.assertIsNone(collect.read_live_sessions(self.projects))
+        cards, items = self.glance_items()
+        self.assertFalse(cards[0]["session_ended"])
+
+    def test_a_workflow_agent_with_a_journal_is_never_called_ended(self):
+        card = collect.agent_card("workflow", "a", {"label": "build:x", "phase": None, "state": "started", "result": None, "error": None},
+                                  collect.summarize_transcript([]), "", NOW, session="dead-1", live_sessions={"alive-1"})
+        self.assertFalse(card["session_ended"])
 
 
 class Cost(unittest.TestCase):
@@ -1024,7 +1183,7 @@ class CostOnCards(Edges):
         self.addCleanup(shutil.rmtree, repo, True)
         limits = os.path.join(repo, "thresholds.json")
         with open(limits, "w", encoding="utf-8") as handle:
-            json.dump(dict(collect.glance.DEFAULTS, stuck_agent_min=7, quiet_s="soon"), handle)
+            json.dump(dict(collect.glance.DEFAULTS, silent_agent_min=7, quiet_s="soon"), handle)
         collect.cost.load_prices = counted
         try:
             snap = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull, joblog=os.devnull,
@@ -1034,7 +1193,7 @@ class CostOnCards(Edges):
         self.assertEqual(len(calls), 1)
         self.assertIsNotNone(snap["agents"][0]["cost"])
         self.assertIn("not a bill", snap["glance"]["cost_note"])
-        self.assertEqual((snap["glance"]["limits"]["stuck_agent_min"], snap["glance"]["limits"]["quiet_s"]), (7, 120))
+        self.assertEqual((snap["glance"]["limits"]["silent_agent_min"], snap["glance"]["limits"]["quiet_s"]), (7, 120))
         self.assertEqual(len(snap["glance"]["limits_errors"]), 1)
         self.assertEqual(collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull,
                                           joblog=os.devnull)["glance"]["limits_errors"], [], "the real file reads clean")

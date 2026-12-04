@@ -144,7 +144,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     <section class="box" id="box-last">
       <h2>Last 12 hours <details class="what"><summary>What is this?</summary>Landed: merges on main. Failed: agents that ended
         with an error. Maybe stalled: the items marked "maybe stalled" above, that is agents quiet for over
-        <span id="limit-stuck-agent">30</span> minutes while still marked working, and the heavy lock held over
+        <span id="limit-stuck-agent">15</span> minutes in no known wait (not while a command waits its turn, a monitor or a helper runs), and the heavy lock held over
         <span id="limit-stuck-lock">75</span> minutes, far past its usual time, or with no job running.</details></h2>
       <div class="counts" id="last12"></div>
     </section>
@@ -308,7 +308,7 @@ function renderLimits(limits) {
   // The help folds' numbers and the late-refresh limit come from tools/mission/thresholds.json, through the glance.
   limits = limits || {};
   var number = function (value) { return typeof value === "number" && value > 0 ? String(Math.round(value * 10) / 10) : null; };
-  if (number(limits.stuck_agent_min)) $("limit-stuck-agent").textContent = number(limits.stuck_agent_min);
+  if (number(limits.silent_agent_min)) $("limit-stuck-agent").textContent = number(limits.silent_agent_min);
   if (number(limits.stuck_lock_min)) $("limit-stuck-lock").textContent = number(limits.stuck_lock_min);
   if (number(limits.late_refresh_s)) LATE_REFRESH_S = limits.late_refresh_s;
   if (number(limits.stale_fetch_hours)) STALE_FETCH_HOURS = limits.stale_fetch_hours;
