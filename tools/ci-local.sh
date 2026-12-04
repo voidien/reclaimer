@@ -60,6 +60,8 @@ note_result "running on $(git rev-parse --short "$commit") since $started$scope"
 
 # A line per step in the shared run log (tools/run_log.py), from this script's own checkout: the commit under test may be older than the tool.
 run_log_tool=$(cd "$(dirname "$0")" && pwd)/run_log.py
+# The result also goes to Mission Control's inbox (tools/ci_post.py, ci-post-result), from this script's own checkout like run_log_tool.
+ci_post_tool=$(cd "$(dirname "$0")" && pwd)/ci_post.py
 # The batch-order seed goes on the main suite's lines (the steps named gametests...) and on the whole run's line: the other steps are not shuffled.
 run_log() {
     [ -f "$run_log_tool" ] || return 0
@@ -203,7 +205,12 @@ for pid in "${lane_pids[@]}"; do wait "$pid" || { failed=1; failed_steps+=" (a r
 echo "      $tests restart tests in $lanes lane(s), $(grep -c . <<< "$plan") steps: $((SECONDS - restart_at))s"
 git checkout -q -- src/generated 2>/dev/null
 verdict=$([ "$failed" = 0 ] && echo green || echo red)
-[ ! -f "$run_log_tool" ] || VR_SHUFFLE="$seed" python3 "$run_log_tool" append ci all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))" --sha "$commit" || true
+# Only a run of the whole scope is the suite "all", which the run log's readers count as a full run; one without the main restart tests is
+# "all-no-restart" and posts as "ci-partial", so it can never stand for a passed full run (ci-post-result).
+ci_scope=$([ "$restart" = 1 ] && echo all || echo no-restart)
+[ ! -f "$run_log_tool" ] || VR_SHUFFLE="$seed" python3 "$run_log_tool" append ci "$([ "$restart" = 1 ] && echo all || echo all-no-restart)" "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))" --sha "$commit" || true
+# A post that fails never changes the exit status (it exits 0 and is cut off after 5 s); it prints one line.
+[ ! -f "$ci_post_tool" ] || python3 "$ci_post_tool" --machine "$(hostname)" --result "$verdict" --commit "$(git rev-parse --short "$commit")" --seconds "$((SECONDS - start))" --seed "$seed" --scope "$ci_scope" --failed "$failed_steps" || true
 note_result "$verdict on $(git rev-parse --short "$commit") in $((SECONDS - start)) s, from $started$scope, batch order seed $seed${failed_steps:+; failed:$failed_steps}"
 # A red main suite in a shuffled order is a real failure: never run again until green. First the same order, then the fixed one
 # (docs/testing.md, "A red run in a shuffled order").
