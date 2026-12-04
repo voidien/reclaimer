@@ -152,6 +152,20 @@ public final class PhotoScript {
                                     com.voidreclaimer.client.debug.DebugScreens.open(StringArgumentType.getString(c, "name"), StringArgumentType.getString(c, "state"));
                                     return 1;
                                 }))))
+                // Every vanilla twin on one picture (client/debug/TwinSheet): `twinsheet [states] [name]`, screenshots/twin-sheet[-name].png.
+                .then(Commands.literal("twinsheet").executes(c -> {
+                    com.voidreclaimer.client.debug.TwinSheet.begin(false, null);
+                    return 1;
+                }).then(Commands.literal("states").executes(c -> {
+                    com.voidreclaimer.client.debug.TwinSheet.begin(true, null);
+                    return 1;
+                }).then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
+                    com.voidreclaimer.client.debug.TwinSheet.begin(true, StringArgumentType.getString(c, "name"));
+                    return 1;
+                }))).then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
+                    com.voidreclaimer.client.debug.TwinSheet.begin(false, StringArgumentType.getString(c, "name"));
+                    return 1;
+                })))
                 .then(Commands.literal("overlay").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
                     boolean on = BoolArgumentType.getBool(c, "on");
                     later(mc -> PhotoDebug.setOverlay(on));
