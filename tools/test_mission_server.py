@@ -6,6 +6,7 @@ element ids, loads nothing from outside, builds the DOM with textContent only, r
     python3 tools/test_mission_server.py
 """
 import contextlib
+import datetime
 import gzip
 import http.client
 import io
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from html.parser import HTMLParser
 from unittest import mock
@@ -37,7 +39,7 @@ REQUIRED_IDS = ("refreshed", "status", "now-lanes", "now-lock", "needs", "box-ne
                 "lanes-older", "cost-note", "older-count", "older-lanes", "problems", "problems-more", "problems-older", "problems-count", "problems-routine", "routine-count", "ov-quick",
                 "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
                 "timeline-count", "view-now", "view-overnight", "nav-now", "nav-overnight", "ov-since", "ov-links", "ov-counts",
-                "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count")
+                "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count", "sources-box", "sources", "sources-count")
 
 
 def card(label, state, idle, **extra):
@@ -1326,6 +1328,10 @@ setTimeout(async () => {
   const out = { asked, replaced };
   ids.forEach(id => { out[id] = nodes[id].textContent; });
   out.status_shown = nodes.status.style.display === 'block';
+  out.cls = {};
+  ids.forEach(id => { out.cls[id] = nodes[id].className; });
+  out.sources = nodes.sources.children.map(c => ({cls: c.className, own: c._text,
+    details: (c.children.find(d => d.tagName === 'DETAILS') || {textContent: null}).textContent}));
   out.views = { now: nodes['view-now'].style.display, overnight: nodes['view-overnight'].style.display };
   out.nav = { now: nodes['nav-now'].className, overnight: nodes['nav-overnight'].className };
   out.links = nodes['ov-links'].children.map(c => c.href);
@@ -1352,7 +1358,8 @@ setTimeout(async () => {
     const details = spot && spot.children.find(c => c.tagName === 'DETAILS');
     out.jumped = spot ? {id: ids[0] || null, cls: spot.className, text: spot.textContent.slice(0, 80), details_open: details ? !!details.open : null,
                          open: walk(nodes.lanes).concat(walk(nodes['lanes-older'])).filter(n => n.tagName === 'DETAILS' && n.open).length,
-                         older_open: !!nodes['older-lanes'].open, timeline_open: !!nodes['timeline-box'].open, branches_open: !!nodes['branches-box'].open} : null;
+                         older_open: !!nodes['older-lanes'].open, timeline_open: !!nodes['timeline-box'].open, branches_open: !!nodes['branches-box'].open,
+                         sources_open: !!nodes['sources-box'].open} : null;
     timers.forEach(fn => fn());
     out.after_flash = spot ? spot.className : null;
   }
@@ -1510,6 +1517,69 @@ class PageRuns(unittest.TestCase):
         out = self.run_page(snapshot=server.page_view(with_glance(FIXTURE)), whole=FIXTURE, older="tap")["older"]
         self.assertEqual(out["before"]["shown"], "none")
 
+    def sourced(self, sources, generated_s=3, limits=None):
+        """FIXTURE collected `generated_s` seconds ago with these sources, its glance recomputed and cut as the page gets it."""
+        now = time.time()
+        stamp = lambda seconds: datetime.datetime.fromtimestamp(now - seconds, datetime.timezone.utc).isoformat()
+        snap = dict(FIXTURE, generated=stamp(generated_s),
+                    sources={name: dict(source, as_of=stamp(source["as_of"]) if isinstance(source.get("as_of"), (int, float)) else None)
+                             for name, source in sources.items()})
+        snap = with_glance(snap)
+        if limits:
+            snap["glance"]["limits"] = dict(snap["glance"]["limits"], **limits)
+        return server.page_view(snap)
+
+    def test_the_header_says_when_the_snapshot_was_collected_and_turns_red_when_late(self):
+        out = self.run_page(snapshot=self.sourced({}, generated_s=3))
+        self.assertRegex(out["refreshed"], r"^Updated .+, (just now|\d seconds? ago)$")
+        self.assertEqual(out["cls"]["refreshed"], "", "a fresh snapshot with every source read is not red")
+        out = self.run_page(snapshot=self.sourced({}, generated_s=600))
+        self.assertRegex(out["refreshed"], r"^Updated .+, 10 minutes ago$")
+        self.assertEqual(out["cls"]["refreshed"], "red", "a snapshot collected 10 minutes ago is late")
+        out = self.run_page(snapshot=self.sourced({}, generated_s=600, limits={"late_refresh_s": 900}))
+        self.assertEqual(out["cls"]["refreshed"], "", "the late limit comes from the thresholds")
+
+    def test_a_failed_source_is_a_red_sentence_with_its_error_behind_details(self):
+        sources = {"ci_due": {"ok": False, "as_of": None, "error": "exit 2: tools/ci_due.py: no such file", "detail": None,
+                              "label": "the full-check schedule"},
+                   "run_log": {"ok": True, "as_of": 7200, "error": None, "detail": None, "label": "the log of checks and runs"}}
+        out = self.run_page(snapshot=self.sourced(sources))
+        first = out["sources"][0]
+        self.assertEqual((first["cls"], first["own"]), ("red", "The full-check schedule could not be read."))
+        self.assertIn("exit 2: tools/ci_due.py: no such file", first["details"])
+        self.assertNotIn("ci_due.py", out["sources"][0]["own"] + out["sources"][1]["own"], "the raw error stays behind the tap")
+        self.assertEqual(out["sources"][1]["own"], "The log of checks and runs last changed 2 hours ago.")
+        self.assertEqual(out["sources-count"], "Where the data comes from (2, 1 could not be read)")
+        self.assertEqual(out["cls"]["sources-count"], "red")
+        self.assertTrue(out["refreshed"].endswith(", 1 source could not be read"), out["refreshed"])
+        self.assertEqual(out["cls"]["refreshed"], "red", "a failed source turns the header red even when the snapshot is fresh")
+
+    def test_the_needs_item_for_a_failed_source_opens_the_sources_box(self):
+        sources = {"heavy_queue": {"ok": False, "as_of": None, "error": "heavy.sh is missing", "detail": None, "label": "the heavy lock queue"}}
+        snap = self.sourced(sources)
+        index = [item["kind"] for item in snap["glance"]["needs_you"]].index("source")
+        self.assertEqual(snap["glance"]["needs_you"][index]["target"], {"box": "sources"})
+        out = self.run_page(snapshot=snap, need=index)
+        self.assertEqual(out["jumped"]["id"], "sources-box")
+        self.assertTrue(out["jumped"]["sources_open"])
+
+    def test_an_old_fetch_of_main_is_amber_and_an_old_log_is_not(self):
+        def source(label, hours, detail=None):
+            return {"ok": True, "as_of": hours * 3600, "error": None, "detail": detail, "label": label}
+        sources = {"origin_main": source("the list of merges on main", 7), "run_log": source("the log of checks and runs", 30),
+                   "jobs_log": {"ok": True, "as_of": None, "error": None, "detail": "nothing written yet", "label": "the log of big jobs"}}
+        out = self.run_page(snapshot=self.sourced(sources))
+        by = {item["own"]: item["cls"] for item in out["sources"]}
+        self.assertEqual(by["The list of merges on main last changed 7 hours ago."], "amber")
+        self.assertEqual(by["The log of checks and runs last changed 1 day ago."], "", "a source with no limit is never amber")
+        self.assertEqual(by["The log of big jobs: nothing written yet."], "")
+        self.assertEqual(out["sources-count"], "Where the data comes from (3)")
+        self.assertEqual(out["cls"]["refreshed"], "", "an old fetch alone does not turn the header red")
+        out = self.run_page(snapshot=self.sourced(dict(sources, origin_main=source("the list of merges on main", 3))))
+        self.assertEqual(out["sources"][1]["cls"], "", "a fetch inside the limit is not amber")
+        out = self.run_page(snapshot=self.sourced(sources, limits={"stale_fetch_hours": 8}))
+        self.assertEqual(out["sources"][1]["cls"], "", "the limit comes from the thresholds through the slim snapshot")
+
     def test_the_script_is_valid(self):
         run = subprocess.run(["node", "--check", os.path.join(self.tmp, "page.js")], capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -1536,7 +1606,7 @@ class PageRuns(unittest.TestCase):
         self.assertIn("tools/ship.sh x", out["queue"])
         self.assertIn("tools/verify.sh", out["queue"])
         self.assertIn("context 800k", out["sessions"])
-        self.assertTrue(out["refreshed"].startswith("updated"))
+        self.assertTrue(out["refreshed"].startswith("Updated "), out["refreshed"])
 
     def test_a_quiet_day_says_nothing_runs_and_nothing_needs_you(self):
         quiet = with_glance(dict(FIXTURE, agents=[], pipeline=dict(FIXTURE["pipeline"], worktrees=[]),

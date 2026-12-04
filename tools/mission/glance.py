@@ -393,8 +393,8 @@ def worktree_words(trees):
 def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, sources=None):
     """What waits on the owner, newest first in each kind: [{kind, text, lane, slug, target}]. Empty when nothing does. `target` is where
     a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
-    {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work and {"box": "timeline"} for unshipped work whose lane is
-    not in the snapshot. A data source that failed to read (`sources`, the snapshot's) is a "source" item, so a blank part of the page is
+    {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work, {"box": "sources"} for a source that failed to read and
+    {"box": "timeline"} for unshipped work whose lane is not in the snapshot. A data source that failed to read (`sources`, the snapshot's) is a "source" item, so a blank part of the page is
     never taken for "nothing to report"; an old source alone is not one."""
     limits = limits or DEFAULTS
     since = now - limits["look_hours"] * 3600
@@ -446,7 +446,7 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
     for name, source in sorted((sources or {}).items()):
         if isinstance(source, dict) and source.get("ok") is False:
             out.append({"kind": "source", "text": "Mission Control could not read %s: %s." % (source.get("label") or name,
-                        str(source.get("error") or "no reason given").rstrip(". ")[:160]), "target": {"box": "health"}})
+                        str(source.get("error") or "no reason given").rstrip(". ")[:160]), "target": {"box": "sources"}})
     return out
 
 

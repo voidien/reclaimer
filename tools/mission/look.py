@@ -20,7 +20,7 @@ protocol (a WebSocket it speaks itself), so nothing is installed. It touches no 
                     wait:SECONDS         wait
     --dark        the dark colour scheme (prefers-color-scheme), else light
     --width, --height, --scale   the phone: 390 x 844 CSS pixels at scale 1 by default
-    --ready JS    when the page counts as drawn (default: Mission Control's refreshed line says "updated"; "" waits for the load only)
+    --ready JS    when the page counts as drawn (default: Mission Control's refreshed line says "Updated"; "" waits for the load only)
     --prefix      the shots' names start with this (default: the branch name, as tools/client-test/look_lib.sh does, so two PRs never
                   overwrite each other's shots)
     --out         where the shots go (default build/client-shots, the look library's folder)
@@ -52,7 +52,7 @@ sys.dont_write_bytecode = True
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHOT_DIR = os.path.join("build", "client-shots")  # the look library's folder (tools/client-test/look_lib.sh)
-MISSION_READY = '/^updated/.test((document.getElementById("refreshed") || {}).textContent || "")'
+MISSION_READY = '/^updated/i.test((document.getElementById("refreshed") || {}).textContent || "")'
 SHELL_GLOB = "~/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux/headless_shell"
 
 
