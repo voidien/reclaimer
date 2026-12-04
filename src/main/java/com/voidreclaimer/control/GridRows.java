@@ -56,6 +56,19 @@ public final class GridRows {
         return shown;
     }
 
+    /**
+     * Each of {@code groups} without the rows {@code hidden} says, each group in {@link #ORDER}, the groups one after another in the
+     * order given: a new list. A grid's own rows come first and each ship a Mag Clamp of its holds after, so a cap cuts a held ship's rows
+     * before the holder's own (row {@code n1203s-grid-clamped-ship-cap}).
+     */
+    public static List<Row> sortedGroups(List<? extends Iterable<Row>> groups, Predicate<Row> hidden) {
+        List<Row> shown = new ArrayList<>();
+        for (Iterable<Row> group : groups) {
+            shown.addAll(sorted(group, hidden));
+        }
+        return shown;
+    }
+
     /** The first {@code cap} of {@code shown}, kept in their order, and how many more the cap cut. */
     public static Rows cut(List<Row> shown, int cap) {
         int kept = Math.min(shown.size(), Math.max(0, cap));
