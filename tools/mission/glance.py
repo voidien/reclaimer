@@ -19,7 +19,9 @@ import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 import cost  # noqa: E402  (its pure sums over the cards' own cost: no file is read here)
 
 LOOK_HOURS = 12.0            # the "last 12 hours" counts, and how far back a failure or unshipped work still needs the owner
@@ -30,6 +32,16 @@ STUCK_FACTOR = 3             # a job also counts as stuck past this many times i
 STUCK_SLACK_S = 15 * 60      # at least this long past it (a 2-minute job held for 7 minutes is not stuck), when the guess comes from
 USUAL_RUNS = 3               # at least this many past runs of its kind
 WORKTREE_HOURS = 24.0        # a worktree with commits not on main needs a look when its newest commit is this recent (one with changed files always)
+PAGE_HOURS = 12.0            # the slim snapshot keeps an older finished lane when it ended this recently (server.page_view)
+LATE_REFRESH_S = 20          # the page's "updated" line turns red when the last good refresh is older than this
+
+# The alert limits as tools/mission/thresholds.json writes them (minutes for the long ones), with the constants above as the defaults.
+# collect.snapshot() reads the file and hands its dict to glance(); read_limits() keeps every good key and falls back on a bad one.
+DEFAULTS = {"look_hours": LOOK_HOURS, "stuck_agent_min": STUCK_AGENT_S // 60, "quiet_s": QUIET_S, "stuck_lock_min": STUCK_LOCK_S // 60,
+            "stuck_factor": STUCK_FACTOR, "stuck_slack_min": STUCK_SLACK_S // 60, "usual_runs": USUAL_RUNS,
+            "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S}
+WHOLE = ("usual_runs",)                  # a count of runs: a whole number
+NOTES = ("as_of", "comment")             # the file's own notes, not limits
 SHIPPERS = ("build", "land", "fix", "apply")  # the kinds of agent that merge: only they ever say merged or not merged
 CHECKERS = ("check", "review", "rereview", "verify", "critic", "critique", "probe", "audit", "judge", "quality")
 STAGE_ORDER = ("build", "fix", "check", "land")
@@ -54,6 +66,37 @@ ROUTINE = [re.compile(pattern, re.I) for pattern in (
 
 
 OWNER = re.compile(r"\bthe owner\b|\bowner's\b|\bmain session\b|\bneeds? (?:you|a decision|an answer)\b", re.I)
+
+
+def read_limits(raw):
+    """The alert limits from thresholds.json's dict: (limits, errors). Every key of DEFAULTS is there; a missing one, or one that is not
+    a positive number (a whole one for usual_runs), takes its default and gets one plain line in `errors`, as does a key nobody reads."""
+    limits, errors = dict(DEFAULTS), []
+    if raw is None:
+        return limits, errors
+    if not isinstance(raw, dict):
+        return limits, ["the limits are not a JSON object, so every limit is its default"]
+    for key, default in DEFAULTS.items():
+        if key not in raw:
+            errors.append("%s is missing, so it is %s" % (key, default))
+            continue
+        value = raw[key]
+        good = isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 and value == value and value != float("inf")
+        if good and key in WHOLE and value != int(value):
+            good = False
+        if not good:
+            errors.append("%s is %s, not a positive %s, so it is %s" % (key, json_words(value), "whole number" if key in WHOLE else "number", default))
+            continue
+        limits[key] = int(value) if key in WHOLE else value
+    for key in raw:
+        if key not in DEFAULTS and key not in NOTES:
+            errors.append("%s is not a limit anything reads" % key)
+    return limits, errors
+
+
+def json_words(value):
+    """A bad value as short text for an error line."""
+    return repr(value)[:40]
 
 
 def problem_text(line):
@@ -118,11 +161,12 @@ def lane_key(card):
     return "agent:" + str(card.get("id"))
 
 
-def doing(card):
+def doing(card, limits=None):
     """What a working agent is doing now, in words: its last tool as a verb, and how long it has been quiet."""
+    limits = limits or DEFAULTS
     verb = VERBS.get(card.get("last_tool") or "", "working" if not card.get("last_tool") else "using " + str(card["last_tool"]))
     idle = card.get("idle_s")
-    if isinstance(idle, int) and idle >= QUIET_S:
+    if isinstance(idle, int) and idle >= limits["quiet_s"]:
         return "%s, quiet for %s" % (verb, words_span(idle))
     return verb
 
@@ -137,7 +181,7 @@ def words_span(seconds):
     return "%.1f h" % (seconds / 3600)
 
 
-def pr_line(slug, cards, titles):
+def pr_line(slug, cards, titles, limits=None):
     """One PR's line from the agents that share its slug (oldest first)."""
     cards = sorted(cards, key=lambda card: card.get("started") or card.get("last_activity") or "")
     merge = titles.get(slug)
@@ -169,14 +213,14 @@ def pr_line(slug, cards, titles):
         "landed": landed if shipping or landed else None,
         "hash": short(merge["sha"] if merge else merged_hash),
         "stages": stages, "agents": [card.get("id") for card in cards],
-        "running": bool(working), "now": doing(working[-1]) if working else None,
+        "running": bool(working), "now": doing(working[-1], limits) if working else None,
         "failed": any(card.get("state") in ("failed", "unreadable") for card in cards) and not landed,
         "ended": max((card.get("last_activity") or "" for card in cards), default="") or None,
         "problems": problems,
     }
 
 
-def build_lanes(cards, titles):
+def build_lanes(cards, titles, limits=None):
     """The lanes, newest first, each with its PR lines (newest first) and its tally."""
     groups = {}
     for card in cards:
@@ -186,7 +230,7 @@ def build_lanes(cards, titles):
         by_slug = {}
         for card in members:
             by_slug.setdefault(pr_slug(card), []).append(card)
-        prs = [pr_line(slug, group, titles) for slug, group in by_slug.items()]
+        prs = [pr_line(slug, group, titles, limits) for slug, group in by_slug.items()]
         prs.sort(key=lambda line: line["ended"] or "", reverse=True)
         prs.sort(key=lambda line: not line["running"])
         first = members[0]
@@ -227,10 +271,11 @@ def usual_run(queue):
     return None
 
 
-def lock_state(queue):
-    """The heavy lock in words: {busy, what, folder, held_s, waiting, stuck, usual_s, idle}. `stuck`: held over STUCK_LOCK_S, or over
-    STUCK_FACTOR times its kind's usual run (and STUCK_SLACK_S past it) when USUAL_RUNS or more past runs give that run. `idle`: the lock
+def lock_state(queue, limits=None):
+    """The heavy lock in words: {busy, what, folder, held_s, waiting, stuck, usual_s, idle}. `stuck`: held over stuck_lock_min, or over
+    stuck_factor times its kind's usual run (and stuck_slack_min past it) when usual_runs or more past runs give that run. `idle`: the lock
     is held but no job it can name is running (heavy.sh sees a holder with no command)."""
+    limits = limits or DEFAULTS
     queue = queue or {}
     holder = queue.get("holder")
     waiting = len(queue.get("waiters") or [])
@@ -239,10 +284,10 @@ def lock_state(queue):
                 "usual_s": None, "idle": False, "pid": None}
     held = held_seconds(holder.get("held_for"))
     usual = usual_run(queue)
-    usual_s = usual["seconds"] if usual and usual["runs"] >= USUAL_RUNS else None
-    over_usual = held is not None and usual_s is not None and held > max(STUCK_FACTOR * usual_s, usual_s + STUCK_SLACK_S)
+    usual_s = usual["seconds"] if usual and usual["runs"] >= limits["usual_runs"] else None
+    over_usual = held is not None and usual_s is not None and held > max(limits["stuck_factor"] * usual_s, usual_s + limits["stuck_slack_min"] * 60)
     return {"busy": True, "known": True, "what": job_words(holder.get("command")), "folder": holder.get("folder"), "held_s": held,
-            "waiting": waiting, "stuck": held is not None and (held > STUCK_LOCK_S or over_usual), "usual_s": usual_s,
+            "waiting": waiting, "stuck": held is not None and (held > limits["stuck_lock_min"] * 60 or over_usual), "usual_s": usual_s,
             "idle": not holder.get("command"), "pid": holder.get("pid")}
 
 
@@ -305,9 +350,10 @@ def unshipped_events(timeline, since):
             and event["agent"].get("unshipped") and (event.get("ts") or 0) >= since]
 
 
-def unshipped_worktrees(worktrees, cards, now):
+def unshipped_worktrees(worktrees, cards, now, limits=None):
     """The worktrees that hold work not on main with no agent working in them, to be looked at: ones with changed files, and ones with
-    commits ahead whose newest commit is under WORKTREE_HOURS old (an older parked branch is not news). [{name, branch, ahead, dirty}]."""
+    commits ahead whose newest commit is under worktree_hours old (an older parked branch is not news). [{name, branch, ahead, dirty}]."""
+    limits = limits or DEFAULTS
     working = {(card.get("worktree"), card.get("branch")) for card in cards if card.get("state") == "started"}
     busy_trees = {tree for tree, _ in working if tree}
     busy_branches = {branch for _, branch in working if branch}
@@ -320,7 +366,7 @@ def unshipped_worktrees(worktrees, cards, now):
             continue
         ahead, dirty = tree.get("ahead") or 0, tree.get("dirty_files") or 0
         newest = tree.get("last_commit_ts")
-        recent = isinstance(newest, (int, float)) and newest >= now - WORKTREE_HOURS * 3600
+        recent = isinstance(newest, (int, float)) and newest >= now - limits["worktree_hours"] * 3600
         if dirty or (ahead and recent):
             out.append({"name": name, "branch": tree.get("branch"), "ahead": ahead, "dirty": dirty})
     return out
@@ -342,12 +388,13 @@ def worktree_words(trees):
         " and %d more" % more if more > 0 else "")
 
 
-def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=()):
+def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None):
     """What waits on the owner, newest first in each kind: [{kind, text, lane, slug, target}]. Empty when nothing does. `target` is where
     a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
     {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work and {"box": "timeline"} for unshipped work whose lane is
     not in the snapshot."""
-    since = now - LOOK_HOURS * 3600
+    limits = limits or DEFAULTS
+    since = now - limits["look_hours"] * 3600
     out = []
     if ci["passed"] is False:
         out.append({"kind": "ci", "text": "The last full CI failed" + (": " + ", ".join(ci["failing"]) if ci["failing"] else "."),
@@ -390,7 +437,7 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=()):
                     % (who(card or agent), short(agent.get("commit")) or "?"), "lane": lane["name"] if lane else None,
                     "slug": agent.get("slug"),
                     "target": {"lane": lane["key"], "slug": line["slug"]} if lane is not None and line is not None else {"box": "timeline"}})
-    trees = unshipped_worktrees(worktrees, cards, now)
+    trees = unshipped_worktrees(worktrees, cards, now, limits)
     if trees:
         out.append({"kind": "worktree", "text": worktree_words(trees), "target": {"box": "branches"}})
     return out
@@ -446,9 +493,11 @@ def plan_name(plan):
     return name[:1].upper() + name[1:]
 
 
-def glance(snap, parse_time, history=None):
+def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     """The at-a-glance part of a snapshot. `parse_time` turns the snapshot's ISO times into seconds (collect.parse_time); `history` is
-    main's first-parent merges, newest first (more than the pipeline's 15), for titles and the landed count."""
+    main's first-parent merges, newest first (more than the pipeline's 15), for titles and the landed count. `limits` is
+    thresholds.json's dict (None: the defaults); `limits_errors` are the reader's own lines (the file could not be read), put first."""
+    limits, errors = read_limits(limits)
     now = parse_time(snap.get("generated")) or 0
     cards = []
     for card in snap.get("agents") or []:
@@ -457,22 +506,24 @@ def glance(snap, parse_time, history=None):
         cards.append(copy)
     history = history if history is not None else (snap.get("pipeline") or {}).get("merges") or []
     titles = merge_titles(history)
-    lanes = build_lanes(cards, titles)
-    lock = lock_state(snap.get("queue"))
+    lanes = build_lanes(cards, titles, limits)
+    lock = lock_state(snap.get("queue"), limits)
     pipe = snap.get("pipeline") or {}
     ci = ci_health(pipe.get("last_ci"), pipe.get("ci_due"))
-    since = now - LOOK_HOURS * 3600
-    stuck_agents = sum(1 for card in cards if card.get("state") == "started" and (card.get("idle_s") or 0) >= STUCK_AGENT_S)
+    since = now - limits["look_hours"] * 3600
+    stuck_agents = sum(1 for card in cards if card.get("state") == "started" and (card.get("idle_s") or 0) >= limits["stuck_agent_min"] * 60)
     return {
         "right_now": right_now(lanes, lock),
-        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees")),
+        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits),
         "health": {"ci": ci, "plans": [{"name": plan_name(plan), "landed": plan.get("landed"), "total": plan.get("total")}
                                        for plan in pipe.get("plans") or []]},
-        "last_12h": {"hours": LOOK_HOURS,
+        "last_12h": {"hours": limits["look_hours"],
                      "landed": sum(1 for merge in history if (parse_time(merge.get("time")) or 0) >= since),
                      "failed": sum(1 for card in cards if card.get("state") in ("failed", "unreadable")
                                    and (card["_ended_ts"] or 0) >= since),
                      "stuck": stuck_agents + (1 if lock["stuck"] else 0)},
         "lanes": lanes,
         "problems": problems(lanes),
+        "limits": limits,
+        "limits_errors": list(limits_errors) + errors,
     }

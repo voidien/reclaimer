@@ -97,7 +97,9 @@ def slim(snap):
 
 
 PAGE_LANES = 6        # the page shows this many lanes before "older lanes" (LANES_SHOWN in index.html)...
-PAGE_HOURS = 12.0     # ...and the slim snapshot keeps an older finished lane only when it ended in the last 12 hours (the glance's window)
+PAGE_HOURS = 12.0     # ...and the slim snapshot keeps an older finished lane only when it ended in the last 12 hours: the default of
+                      # page_hours in tools/mission/thresholds.json, which the glance carries as limits.page_hours
+PAGE_LIMITS = ("stuck_agent_min", "stuck_lock_min", "late_refresh_s")  # the alert limits index.html draws; the slim snapshot keeps only these
 ARG_MOST = 160        # of an agent's last tool argument, the slim snapshot keeps this many characters
 TEXT_MOST = 400       # ...and of an error, a summary or a timeline line
 CARD_FIELDS = ("id", "label", "state", "model", "effort", "tier_tag", "worktree", "branch", "context_tokens", "output_tokens",
@@ -132,10 +134,17 @@ def page_line(line):
                 problems=[{"text": item.get("text"), "routine": item.get("routine")} for item in line.get("problems") or []])
 
 
+def page_hours(glance):
+    """How far back the slim snapshot keeps an older finished lane: the glance's limits.page_hours, else PAGE_HOURS."""
+    limits = glance.get("limits")
+    hours = limits.get("page_hours") if isinstance(limits, dict) else None
+    return hours if isinstance(hours, (int, float)) and not isinstance(hours, bool) and hours > 0 else PAGE_HOURS
+
+
 def page_view(snap):
     """The smaller snapshot the page asks for (/api/snapshot?slim=1; the owner, 2026-12-04, "a smaller snapshot for the phone"): the
     timeline cut as slim() does, each event with only what the timeline draws; the lanes the page shows (the newest PAGE_LANES, a
-    running one, one a Needs you item jumps to, and any that ended in the last PAGE_HOURS; `lanes_left_out` counts the rest) and only their agents and problems (`problems.left_out` counts the problems of the lanes left out; the page fetches them from the whole snapshot on a tap); every
+    running one, one a Needs you item jumps to, and any that ended in the last page_hours of the limits; `lanes_left_out` counts the rest) and only their agents and problems (`problems.left_out` counts the problems of the lanes left out; the page fetches them from the whole snapshot on a tap); every
     agent as Details draws it (page_card). The whole snapshot stays at /api/snapshot."""
     snap = slim(snap)
     if not isinstance(snap, dict):
@@ -144,7 +153,7 @@ def page_view(snap):
     out = dict(snap, slim=True)
     glance = snap.get("glance")
     if isinstance(glance, dict) and isinstance(glance.get("lanes"), list):
-        since = (collect.parse_time(snap.get("generated")) or 0) - PAGE_HOURS * 3600
+        since = (collect.parse_time(snap.get("generated")) or 0) - page_hours(glance) * 3600
         needed = {(item.get("target") or {}).get("lane") for item in glance.get("needs_you") or [] if isinstance(item, dict)}
         kept = [lane for index, lane in enumerate(glance["lanes"])
                 if index < PAGE_LANES or lane.get("running") or lane.get("key") in needed
@@ -157,6 +166,8 @@ def page_view(snap):
                  if (item.get("key"), item.get("slug")) in shown]
         out["glance"] = dict(glance, lanes=[dict(lane, prs=[page_line(line) for line in lane.get("prs") or []]) for lane in kept],
                              lanes_left_out=len(glance["lanes"]) - len(kept),
+                             limits={key: value for key, value in (glance.get("limits") or {}).items() if key in PAGE_LIMITS}
+                             if isinstance(glance.get("limits"), dict) else None,
                              problems={"worth": sum(1 for item in items if not item["routine"]),
                                        "routine": sum(1 for item in items if item["routine"]), "items": items,
                                        "left_out": {"worth": (problems.get("worth") or 0) - sum(1 for item in items if not item["routine"]),

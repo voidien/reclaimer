@@ -41,6 +41,7 @@ sys.dont_write_bytecode = True  # it writes nothing, not even a .pyc of plan_pro
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+THRESHOLDS_FILE = os.path.join(HERE, "thresholds.json")  # the alert limits (glance.read_limits says which keys)
 PROJECTS = os.path.expanduser("~/.claude/projects/-home-void-Projects-reclaimer")
 AUDIT = os.path.expanduser("~/Projects/reclaimer-audit")
 if os.path.join(ROOT, "tools") not in sys.path:
@@ -935,13 +936,31 @@ def sibling_meta(projects, path):
     return meta
 
 
-def collect_agents(projects, now, hours):
+READ = object()  # collect_agents' prices when its caller has not read them: it reads the file itself
+
+
+def load_limits(path=THRESHOLDS_FILE):
+    """thresholds.json as (its dict, []), or (None, [one plain line]) when it cannot be read: glance then uses every default."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle), []
+    except (OSError, ValueError) as error:
+        return None, ["the limits file %s could not be read (%s), so every limit is its default" % (os.path.basename(path), error)]
+
+
+def read_prices():
+    """The prices file, or None when it is broken (a broken prices file costs nothing else: the cards just have no cost)."""
+    try:
+        return cost.load_prices()
+    except ValueError:
+        return None
+
+
+def collect_agents(projects, now, hours, prices=READ):
     cards = []
     journals = {}
-    try:
-        prices = cost.load_prices()
-    except ValueError:  # a broken prices file costs nothing else: the cards just have no cost
-        prices = None
+    if prices is READ:
+        prices = read_prices()
     workflow_paths = glob.glob(os.path.join(projects, "*", "subagents", "workflows", "*", "agent-*.jsonl"))
     workflow_copies = newest_copies(workflow_paths, now, hours, lambda p: (os.path.basename(os.path.dirname(p)), os.path.basename(p)))
     names = script_names(projects, sorted({os.path.basename(os.path.dirname(path)) for path, _ in workflow_copies}))
@@ -1163,14 +1182,16 @@ def collect_queue(repo):
     return parse_queue(run_command(["bash", os.path.join(repo, "tools", "heavy.sh"), "--queue"], repo))
 
 
-def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, inbox=None, joblog=None):
+def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, inbox=None, joblog=None, thresholds=THRESHOLDS_FILE):
     now = time.time() if now is None else now
+    prices = read_prices()  # once per snapshot: the cards' cost and the page's note both use it
+    limits, limits_errors = load_limits(thresholds)
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         pipeline = pool.submit(collect_pipeline, repo, audit)
         queue = pool.submit(collect_queue, repo)
         trees = pool.submit(git, repo, "worktree", "list", "--porcelain")
         history = pool.submit(main_history, repo)
-        agents = collect_agents(projects, now, hours)
+        agents = collect_agents(projects, now, hours, prices)
         sessions = collect_sessions(projects, now, hours)
         merges = history.result()
         fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(trees.result())},
@@ -1178,11 +1199,8 @@ def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, in
         timeline = collect_timeline(repo, projects, now, hours, agents, inbox, joblog, merges)
         snap = {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
                 "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline}
-        snap["glance"] = glance.glance(snap, parse_time, merges)
-        try:
-            snap["glance"]["cost_note"] = cost.note(cost.load_prices())
-        except ValueError:
-            snap["glance"]["cost_note"] = None
+        snap["glance"] = glance.glance(snap, parse_time, merges, limits, limits_errors)
+        snap["glance"]["cost_note"] = cost.note(prices)
         return snap
 
 
