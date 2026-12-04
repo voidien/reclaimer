@@ -329,6 +329,27 @@ class Slim(unittest.TestCase):
                                                                        if "old" not in agent["label"]])))
         self.assertEqual(quiet["glance"]["problems"]["left_out"], {"worth": 0, "routine": 0})
 
+    def test_problems_match_their_lane_by_key_not_by_name(self):
+        """Two lanes with one name and one PR slug (a workflow run twice): only the kept lane's problems show, the other's are counted."""
+        base = busy_day()
+        old = next(card for card in base["agents"] if card["label"] == "build:old20")
+        twin = dict(old, id="build:old20:again", run="wf_old20_again", last_activity="2026-12-04T02:00:00Z", started="2026-12-04T02:00:00Z",
+                    result=dict(old["result"], problems=["The twin kept note", "Not shipped, as asked."]))
+        full = with_glance(dict(base, agents=base["agents"] + [twin]))
+        lanes = [lane for lane in full["glance"]["lanes"] if lane["name"] == "lane-old20"]
+        self.assertEqual(len(lanes), 2)
+        self.assertEqual(len({lane["key"] for lane in lanes}), 2)
+        self.assertTrue(all("key" in item for item in full["glance"]["problems"]["items"]))
+        page = server.page_view(full)
+        texts = [item["text"] for item in page["glance"]["problems"]["items"]]
+        self.assertIn("The twin kept note", texts)
+        self.assertNotIn("The owner must pick for old20", texts)
+        self.assertTrue(all(item["key"] in {lane["key"] for lane in page["glance"]["lanes"]} for item in page["glance"]["problems"]["items"]))
+        whole = full["glance"]["problems"]
+        left = page["glance"]["problems"]["left_out"]
+        self.assertEqual(page["glance"]["problems"]["worth"] + left["worth"], whole["worth"])
+        self.assertGreaterEqual(left["worth"] + left["routine"], 4)  # old14 and old20: one worth, one routine each
+
     def test_a_lane_a_needs_you_item_jumps_to_stays_however_old(self):
         snap = dict(self.full, glance=dict(self.full["glance"], needs_you=[
             {"kind": "failed", "text": "x", "target": {"lane": "run:wf_old20", "slug": "old20"}}]))
@@ -834,6 +855,25 @@ class KeyHints(unittest.TestCase):
             lines = server.key_lines(given, env)
             self.assertEqual(len(lines), 1, given)
             self.assertNotIn("--new-token", lines[0])
+
+    def test_a_token_file_at_the_default_path_gets_no_new_token_hint(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        env = {"XDG_CONFIG_HOME": folder}
+        server.lan_token(None, env)  # makes the default file
+        path = access.default_path(env)
+        _, where = server.lan_token(path, env)  # the same file, given with --token-file
+        self.assertEqual(where.kind, "token-file")
+        lines = server.key_lines(where, env)
+        self.assertEqual(len(lines), 1)
+        self.assertNotIn("--new-token", lines[0])
+        self.assertNotIn(" old", lines[0])
+        # the default case keeps its hint, made now or not
+        for made in (True, False):
+            _, default = server.lan_token(None, env)
+            self.assertEqual(default.kind, "default")
+            self.assertIn("--new-token", server.key_lines(default, env)[-1])
+        self.assertEqual(server.lan_token(None, {"VR_MISSION_TOKEN": "stable-token-0123456"})[1].kind, "env")
 
     def test_a_refused_browser_gets_a_small_readable_page(self):
         live = Live(self, token=self.TOKEN, lan=True)
