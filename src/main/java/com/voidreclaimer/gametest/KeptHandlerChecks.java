@@ -51,7 +51,7 @@ public final class KeptHandlerChecks {
      * left out of what it is sent); without, a client is sent no slots at all.
      */
     public static void check(GameTestHelper helper, BlockPos pos, BlockState state, boolean sendsSlots, List<Slots> slots) {
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HolderLookup.Provider registries = level.registryAccess();
             place(level, pos, state);
