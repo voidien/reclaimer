@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
@@ -29,14 +30,14 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * is kept as saved, written back after the handler's own stacks, never sent to a client, carried by the block's own item when it breaks
  * and kept again when that item is set down; what it kept and can read now drops with its slots.
  */
-final class KeptHandlerChecks {
+public final class KeptHandlerChecks {
     private static final List<String> UNREAD = List.of("gone_mod:part", "minecraft:iron_pickaxe");
 
     private KeptHandlerChecks() {
     }
 
     /** One of a block's item handlers: the key it is saved under, and the handler. */
-    record Slots(String key, Function<BlockEntity, ItemStackHandler> of) {
+    public record Slots(String key, Function<BlockEntity, ItemStackHandler> of) {
     }
 
     /**
@@ -49,8 +50,8 @@ final class KeptHandlerChecks {
      * of them and its item carries nothing. With {@code sendsSlots}, a client is sent the stick in each handler (only the kept stacks are
      * left out of what it is sent); without, a client is sent no slots at all.
      */
-    static void check(GameTestHelper helper, BlockPos pos, BlockState state, boolean sendsSlots, List<Slots> slots) {
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+    public static void check(GameTestHelper helper, BlockPos pos, BlockState state, boolean sendsSlots, List<Slots> slots) {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HolderLookup.Provider registries = level.registryAccess();
             place(level, pos, state);

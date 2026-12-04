@@ -1,0 +1,68 @@
+package com.voidreclaimer.gametest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+
+/**
+ * The chunk areas a GameTest works in: force the chunk (or its 3 x 3), wait for it to tick, clear a cube round the spot and run the test
+ * body. Moved here from {@code NaniteGameTests} (gametest-test-areas, 2026-12-04), where nearly every other class reached for them, so a
+ * class in an area folder ({@code gametest/cc/}) imports a root harness class rather than the replicator's tests; {@code NaniteGameTests}
+ * keeps one-line delegates until the last move batch rewrites its callers. {@code GameTestSpotsTest} reads every call to
+ * {@code inLoadedArea} and {@code inEntityTickingArea} by the method's name, whichever class it is called through.
+ */
+public final class TestAreas {
+    private TestAreas() {}
+
+    /** Force-loads the chunk at {@code pos}, waits for it to tick entities, then runs the test body with a fresh area. */
+    public static void inLoadedArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        // Scheduled ticks set before this are dropped, so wait a few ticks; then wait for the chunk to really tick, which on a
+        // slow machine (CI) or a fresh world takes longer than a fixed delay. A chunk that never ticks gives up after 100 ticks:
+        // block tests do not need entity ticking. Tests that look up entities use inEntityTickingArea.
+        helper.runAfterDelay(5, () -> waitTicking(helper, space, pos, 0, () -> {
+            BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
+                    .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            body.run();
+        }));
+    }
+
+    /**
+     * Like {@link #inLoadedArea}, but never starts before the chunk ticks entities, however long that takes (the test's own
+     * timeout ends the wait): entities in a chunk that does not tick them neither move nor appear in lookups.
+     */
+    public static void inEntityTickingArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
+        inEntityTickingArea(helper, TestPlayers.deepSpace(helper), pos, radius, body);
+    }
+
+    /** The same on any level. */
+    public static void inEntityTickingArea(GameTestHelper helper, ServerLevel space, BlockPos pos, int radius, Runnable body) {
+        // A chunk ticks entities once its 5 x 5 is at full status. Forcing the eight neighbours loads them on the spot, so
+        // only the outer ring is left to wait for.
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                space.setChunkForced((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz, true);
+            }
+        }
+        helper.runAfterDelay(5, () -> whenEntitiesTick(helper, space, pos, () -> {
+            BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
+                    .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            body.run();
+        }));
+    }
+
+    /** Runs {@code then} once the chunk at {@code pos} ticks entities, however long that takes: the test's own timeout ends the wait. */
+    public static void whenEntitiesTick(GameTestHelper helper, ServerLevel level, BlockPos pos, Runnable then) {
+        waitTicking(helper, level, pos, -100_000, then);
+    }
+
+    public static void waitTicking(GameTestHelper helper, ServerLevel space, BlockPos pos, int waited, Runnable then) {
+        if (space.isPositionEntityTicking(pos) || waited >= 100) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> waitTicking(helper, space, pos, waited + 1, then));
+        }
+    }
+}

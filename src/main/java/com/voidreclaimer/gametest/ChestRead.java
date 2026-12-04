@@ -10,11 +10,11 @@ import net.neoforged.neoforge.items.IItemHandler;
  * {@code list()} were deleted, {@code t1118a-core-own-list-shadowed}): the slot number of each slot that holds something, and its stack.
  * A test reads the same handler the real computer's {@code list()} does.
  */
-final class ChestRead {
+public final class ChestRead {
     private ChestRead() {}
 
     /** The filled slots of {@code chest}, by slot number. */
-    static Map<Integer, ItemStack> filled(IItemHandler chest) {
+    public static Map<Integer, ItemStack> filled(IItemHandler chest) {
         Map<Integer, ItemStack> out = new LinkedHashMap<>();
         for (int slot = 0; slot < chest.getSlots(); slot++) {
             ItemStack stack = chest.getStackInSlot(slot);

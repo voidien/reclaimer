@@ -22,7 +22,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * buttons, each checked at once against the items in the block, the player's inventory, the cursor and the items thrown into the world:
  * none may be made or lost. Seeded, so a failure can be run again.
  */
-final class MenuFuzz {
+public final class MenuFuzz {
     /** How far from the player thrown items are counted, in blocks. */
     private static final double THROWN = 16.0;
     /** How many of the last clicks a failure names. */
@@ -36,7 +36,7 @@ final class MenuFuzz {
      * clicks before it.
      */
     @Nullable
-    static String fuzz(ServerPlayer player, AbstractContainerMenu menu, IItemHandler block, int clicks, long seed, int buttons) {
+    public static String fuzz(ServerPlayer player, AbstractContainerMenu menu, IItemHandler block, int clicks, long seed, int buttons) {
         Random random = new Random(seed);
         Map<Item, Integer> before = count(player, menu, block);
         Deque<String> last = new ArrayDeque<>();
@@ -101,7 +101,7 @@ final class MenuFuzz {
     }
 
     /** Every item in the block, the player's inventory, the cursor and thrown near the player, by kind. */
-    static Map<Item, Integer> count(ServerPlayer player, AbstractContainerMenu menu, IItemHandler block) {
+    public static Map<Item, Integer> count(ServerPlayer player, AbstractContainerMenu menu, IItemHandler block) {
         Map<Item, Integer> counts = new HashMap<>();
         for (int i = 0; i < block.getSlots(); i++) {
             add(counts, block.getStackInSlot(i));

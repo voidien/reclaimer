@@ -25,29 +25,29 @@ import org.joml.Vector3d;
  * A deck for the held-body spike: a square of iron assembled as a Sable ship and turned, with its top in the ship's own coordinates so a
  * test can put bodies on it and read how far they rest above it. Shared by {@code HeldFrameGameTests} and {@code HeldFrameBench}.
  */
-final class HeldDecks {
+public final class HeldDecks {
     /** Normal gravity, as a Gravity Generator's full strength pulls. */
-    static final double PULL = 0.08;
+    public static final double PULL = 0.08;
 
     /** The deck as a ship, and the middle of its top face in the ship's coordinates, where up is {@link Direction#UP}. */
-    record Deck(ServerSubLevel ship, Vec3 top) {
+    public record Deck(ServerSubLevel ship, Vec3 top) {
         /** A point at {@code along} across the deck and {@code above} its top, in the ship's coordinates. */
-        Vec3 local(double x, double above, double z) {
+        public Vec3 local(double x, double above, double z) {
             return top.add(x, above, z);
         }
 
-        Vec3 world(Vec3 local) {
+        public Vec3 world(Vec3 local) {
             return ship.logicalPose().transformPosition(local);
         }
 
         /** How far {@code entity}'s feet are above the deck, in the ship's coordinates. */
-        double above(Entity entity) {
+        public double above(Entity entity) {
             var hold = Holds.of(entity);
             Vec3 feet = hold != null ? hold.feet : ship.logicalPose().transformPositionInverse(entity.position());
             return feet.y - top.y;
         }
 
-        void remove(ServerLevel level) {
+        public void remove(ServerLevel level) {
             SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         }
     }
@@ -58,7 +58,7 @@ final class HeldDecks {
      * The ships of {@code level}, not removed, whose middle is within {@code reach} blocks of {@code pos} along each axis: a test that built
      * its decks there finds none once it has removed them, a piece broken off one included.
      */
-    static List<ServerSubLevel> shipsNear(ServerLevel level, BlockPos pos, double reach) {
+    public static List<ServerSubLevel> shipsNear(ServerLevel level, BlockPos pos, double reach) {
         List<ServerSubLevel> near = new ArrayList<>();
         for (ServerSubLevel ship : List.copyOf(SubLevelContainer.getContainer(level).getAllSubLevels())) {
             var at = ship.logicalPose().position();
@@ -74,7 +74,7 @@ final class HeldDecks {
      * Removes every ship {@link #shipsNear} finds: for a batch's {@code @AfterBatch}, which runs after a failed test too, so the decks a test
      * did not get to remove do not stay loaded for the rest of the run.
      */
-    static void removeShipsNear(ServerLevel level, BlockPos pos, double reach) {
+    public static void removeShipsNear(ServerLevel level, BlockPos pos, double reach) {
         for (ServerSubLevel ship : shipsNear(level, pos, reach)) {
             SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         }
@@ -86,7 +86,7 @@ final class HeldDecks {
      * own count, 20 ticks after a ship last held the chunk, so a test that ends on the tick it removes a moved deck leaves these behind for
      * the batch.
      */
-    static int shipHeldChunksNear(ServerLevel level, BlockPos pos, int radius) {
+    public static int shipHeldChunksNear(ServerLevel level, BlockPos pos, int radius) {
         ChunkPos middle = new ChunkPos(pos);
         int held = 0;
         var tickets = ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).void_reclaimer$tickets();
@@ -103,14 +103,14 @@ final class HeldDecks {
     private static final String SHIP_TICKET = "sable_sub_level_loaded";
 
     /** How far past the deck's own half-width {@link #build} clears each way when it is not told: room for a deck turned a little. */
-    static final int CLEAR = 4;
+    public static final int CLEAR = 4;
 
     /**
      * Clears around {@code pos}, lays a deck {@code 2 * half + 1} blocks square on it (and whatever {@code extra} adds on its top, at
      * offsets from the middle block above it), assembles it and turns it by {@code turn} about its middle. Clears {@link #CLEAR} blocks
      * past the deck's half-width each way, up and down too.
      */
-    static Deck build(ServerLevel level, BlockPos pos, int half, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {
+    public static Deck build(ServerLevel level, BlockPos pos, int half, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {
         return build(level, pos, half, CLEAR, turn, extra);
     }
 
@@ -119,7 +119,7 @@ final class HeldDecks {
      * way, up and down too, for a deck that turns to swing its corners further (a turned deck under a Titan's own reach): the default four
      * leaves whatever the world holds beyond it for the corners to run into (n1117f-heldecks-clear-height).
      */
-    static Deck build(ServerLevel level, BlockPos pos, int half, int clear, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {
+    public static Deck build(ServerLevel level, BlockPos pos, int half, int clear, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {
         int reach = half + clear;
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-reach, -reach, -reach), pos.offset(reach, reach, reach))) {
             if (!level.getBlockState(at).isAir()) {
@@ -143,7 +143,7 @@ final class HeldDecks {
      * Puts {@code entity} at {@code local} on the deck, held to it and pulled at normal gravity, adding it to {@code level} unless it is
      * there already (a shell, which {@code BodyHost.spawn} adds). A mob loses its goals: it falls but doesn't wander.
      */
-    static <T extends Entity> T heldAt(ServerLevel level, Deck deck, T entity, Vec3 local) {
+    public static <T extends Entity> T heldAt(ServerLevel level, Deck deck, T entity, Vec3 local) {
         Vec3 world = deck.world(local);
         entity.moveTo(world.x, world.y, world.z, 0f, 0f);
         if (entity instanceof Mob mob) {
@@ -160,7 +160,7 @@ final class HeldDecks {
      * Lays a running plane-mode Gravity Generator on the deck's top at {@code offset} from its middle, facing up, with a full buffer and
      * a field of {@code radius}: for {@link #build}'s {@code extra}, so it is aboard when the deck is assembled.
      */
-    static void generatorOn(ServerLevel level, BlockPos top, BlockPos offset, int radius) {
+    public static void generatorOn(ServerLevel level, BlockPos top, BlockPos offset, int radius) {
         BlockPos at = top.offset(offset);
         level.setBlock(at, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
         if (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
@@ -170,7 +170,7 @@ final class HeldDecks {
     }
 
     /** The Gravity Generator aboard the deck, in its plot, or null. */
-    static com.voidreclaimer.station.GravityGeneratorBlockEntity generatorAboard(ServerLevel level, Deck deck) {
+    public static com.voidreclaimer.station.GravityGeneratorBlockEntity generatorAboard(ServerLevel level, Deck deck) {
         for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(level, deck.ship())) {
             if (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
                 return generator;
@@ -180,14 +180,14 @@ final class HeldDecks {
     }
 
     /** Spins the deck about its own up and moves it along, from now on (nothing slows a ship in deep space). */
-    static void setMoving(Deck deck, double spin, Vec3 drift) {
+    public static void setMoving(Deck deck, double spin, Vec3 drift) {
         RigidBodyHandle handle = RigidBodyHandle.of(deck.ship());
         Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
         handle.addLinearAndAngularVelocity(new Vector3d(drift.x, drift.y, drift.z), new Vector3d(up.x, up.y, up.z).mul(spin));
     }
 
     /** How far the deck has turned since {@code before}, in degrees. */
-    static double turnedSince(Deck deck, Quaterniond before) {
+    public static double turnedSince(Deck deck, Quaterniond before) {
         Quaterniond now = new Quaterniond(deck.ship().logicalPose().orientation());
         return Math.toDegrees(now.difference(before, new Quaterniond()).angle());
     }

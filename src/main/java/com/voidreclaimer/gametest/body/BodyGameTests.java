@@ -1,0 +1,707 @@
+package com.voidreclaimer.gametest.body;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.body.BodySplit;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.Cosmetics;
+import com.voidreclaimer.body.InventoryLock;
+import com.voidreclaimer.body.Modules;
+import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.nanite.Nanites;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The modular body: sections and modules, install rules, chassis swap, save migration, inventory lock, Expansion. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BodyGameTests {
+    private static final BodyData.Mount HULL_STORAGE = new BodyData.Mount("hull", ModuleKind.STORAGE, 0);
+    private static final BodyData.Mount HULL_CORE = new BodyData.Mount("hull", ModuleKind.CORE, 0);
+
+    private BodyGameTests() {}
+
+    @GameTest(template = "empty")
+    public static void theRemoveCommandTakesOffASectionOrOneModule(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        Bodies.store(player, Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE));
+        var commands = player.server.getCommands();
+        var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+        BodyData.Mount thruster = new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0);
+        helper.assertFalse(Bodies.data(player).module(thruster).isEmpty(), "the preset has no thruster there, so this proves nothing");
+        commands.performPrefixedCommand(source, "void_reclaimer body remove @s rotor_front_left no_such_kind 0");
+        helper.assertFalse(Bodies.data(player).module(thruster).isEmpty(), "an unknown kind took something off");
+        commands.performPrefixedCommand(source, "void_reclaimer body remove @s rotor_front_left thruster 0");
+        helper.assertTrue(Bodies.data(player).module(thruster).isEmpty(), "the module stayed on");
+        helper.assertFalse(Bodies.data(player).section("rotor_front_left").isEmpty(), "the section went with the module");
+        commands.performPrefixedCommand(source, "void_reclaimer body remove @s rotor_front_left");
+        helper.assertTrue(Bodies.data(player).section("rotor_front_left").isEmpty(), "the section stayed on");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
+     * {@code body fit <player> <module> <socket> <index>} (p1116-debug-batch): with a Signal Mapper fitted by the plain form on the first
+     * sensor mount, a Storm Scanner named into the second goes there and leaves the Mapper on, which the plain form cannot (it takes the
+     * first mount that takes it, replacing the Mapper); a mount the body has not got changes nothing.
+     */
+    @GameTest(template = "empty")
+    public static void theFitCommandPutsAModuleInANamedMount(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 64_500.5, 80, 0.5);
+        try {
+            BodyData body = null;
+            List<BodyData.Mount> sensors = List.of();
+            for (var chassis : List.of(com.voidreclaimer.body.BuiltinBodies.MECH, com.voidreclaimer.body.BuiltinBodies.SHIP, com.voidreclaimer.body.BuiltinBodies.SHUTTLE)) {
+                Bodies.store(player, Bodies.preset(chassis));
+                sensors = Bodies.view(player).mounts().stream().filter(mount -> mount.kind() == ModuleKind.SENSOR).toList();
+                if (sensors.size() >= 2) {
+                    body = Bodies.data(player);
+                    break;
+                }
+            }
+            helper.assertTrue(body != null, "no preset has two sensor mounts, so this proves nothing");
+            var commands = player.server.getCommands();
+            var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+            commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:signal_mapper");
+            BodyData fitted = Bodies.data(player);
+            BodyData.Mount first = sensors.stream().filter(mount -> fitted.module(mount).is(com.voidreclaimer.registry.ModItems.SIGNAL_MAPPER.get()))
+                    .findFirst().orElse(null);
+            helper.assertTrue(first != null, "the plain form fitted no Signal Mapper: " + fitted.modules());
+            BodyData.Mount second = sensors.stream().filter(mount -> !mount.equals(first)).findFirst().orElseThrow();
+            commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:storm_scanner " + second.socket() + " " + second.index());
+            helper.assertTrue(Bodies.data(player).module(second).is(com.voidreclaimer.registry.ModItems.STORM_SCANNER.get())
+                            && Bodies.data(player).module(first).is(com.voidreclaimer.registry.ModItems.SIGNAL_MAPPER.get()),
+                    "the named form did not put the Scanner on " + second + " beside the Mapper: " + Bodies.data(player).modules());
+            String before = fittedItems(Bodies.data(player));
+            commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:storm_scanner no_such_socket 0");
+            helper.assertTrue(fittedItems(Bodies.data(player)).equals(before), "a mount the body has not got changed it: " + fittedItems(Bodies.data(player)));
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Each mount's module as its item id, in a fixed order, to compare two bodies by. */
+    private static String fittedItems(BodyData body) {
+        return body.modules().entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.getValue().getItem()))
+                .sorted().toList().toString();
+    }
+
+    private static int put(ServerPlayer player, int slot, ItemStack stack) {
+        player.getInventory().items.set(slot, stack);
+        return slot;
+    }
+
+    @GameTest(template = "empty")
+    public static void starterBodyIsAppliedOnJoin(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 61_000.5, 80, 0.5);
+        try {
+            Bodies.apply(player);
+            helper.assertTrue(Bodies.view(player).missing().isEmpty(), "starter drone has empty sockets");
+            helper.assertTrue(Bodies.data(player).sections().size() == 7, "starter drone sections");
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.4) < 1e-6, "not drone scale");
+            helper.assertTrue(player.getMaxHealth() == 12f, "drone health " + player.getMaxHealth());
+            helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 100f, "energy capacity");
+            helper.assertTrue(Bodies.stats(player).inventorySlots() == 18, "starter inventory");
+            FlightStats flight = Handling.of(player);
+            helper.assertTrue(Math.abs(flight.acceleration() - 0.03) < 1e-6 && Math.abs(flight.maxSpeed() - 0.5) < 1e-6,
+                    "starter handling changed: " + flight);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void modulesInstallAndRemoveByMount(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 62_000.5, 80, 0.5);
+        try {
+            int slot = put(player, 3, new ItemStack(ModItems.STORAGE_MK1.get()));
+            helper.assertTrue(Bodies.installModule(player, HULL_STORAGE, slot) == BodyRules.Check.OK, "install failed");
+            helper.assertTrue(player.getInventory().items.get(slot).isEmpty(), "module not taken from the inventory");
+            helper.assertTrue(Bodies.stats(player).inventorySlots() == 27, "storage didn't add a row");
+            helper.assertTrue(DustData.capacity(player) > 200f, "storage didn't add dust capacity");
+
+            put(player, 4, new ItemStack(ModItems.THRUSTER_MK1.get()));
+            helper.assertTrue(Bodies.installModule(player, HULL_STORAGE, 4) == BodyRules.Check.WRONG_MOUNT, "thruster on a storage mount");
+            helper.assertTrue(Bodies.installModule(player, new BodyData.Mount("hull", ModuleKind.THRUSTER, 0), 4)
+                    == BodyRules.Check.NO_SUCH_MOUNT, "the hull has no thruster mount");
+            put(player, 5, new ItemStack(ModItems.THRUSTER_MK2.get()));
+            helper.assertTrue(Bodies.installModule(player, new BodyData.Mount("rotor_front_right", ModuleKind.THRUSTER, 0), 5)
+                    == BodyRules.Check.TIER_TOO_HIGH, "Mk II on a Mk I core");
+
+            helper.assertTrue(Bodies.removeModule(player, HULL_STORAGE) == BodyRules.Check.OK, "remove failed");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.STORAGE_MK1.get())), "removed module not returned");
+            helper.assertTrue(Bodies.removeModule(player, HULL_CORE) == BodyRules.Check.REQUIRED, "core module removed");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void sectionsComeOffWithTheirModules(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 62_500.5, 80, 0.5);
+        try {
+            helper.assertTrue(Bodies.removeSection(player, "rotor_front_left") == BodyRules.Check.OK, "remove failed");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.ROTOR_ARM.get())), "section not returned");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.THRUSTER_MK1.get())), "its thruster not returned");
+            helper.assertTrue(Handling.of(player).acceleration() == 0.0, "still thrusting without the arm");
+            helper.assertTrue(Bodies.view(player).missing().size() == 1, "missing count");
+            helper.assertTrue(Bodies.removeSection(player, "hull") == BodyRules.Check.REQUIRED, "core section removed");
+
+            int claw = put(player, 8, new ItemStack(ModItems.TOOL_CLAW.get()));
+            helper.assertTrue(Bodies.installSection(player, "rotor_front_left", claw) == BodyRules.Check.WRONG_SOCKET, "claw on a rotor socket");
+            int arm = TestPlayers.slotOf(player.getInventory(), ModItems.ROTOR_ARM.get());
+            helper.assertTrue(Bodies.installSection(player, "rotor_front_left", arm) == BodyRules.Check.OK, "arm not reinstalled");
+            helper.assertTrue(Bodies.view(player).missing().isEmpty(), "socket still empty");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void mechTorsoSwitchesTheLayout(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
+        try {
+            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.DUST_SENSOR.get()));
+            put(player, 0, new ItemStack(ModItems.MECH_TORSO.get()));
+            helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.TIER_TOO_HIGH, "mech torso on a Mk I core");
+
+            put(player, 1, new ItemStack(ModItems.CORE_MK2.get()));
+            helper.assertTrue(Bodies.installModule(player, HULL_CORE, 1) == BodyRules.Check.OK, "core swap failed");
+            helper.assertTrue(player.getInventory().items.get(1).is(ModItems.CORE_MK1.get()), "old core not returned to the slot");
+            helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 250f, "Mk II capacity not applied");
+
+            // What the swap will name as come off: the modules among what it returns, which is what the inventory gains (n1124c-swap-returns-modules).
+            java.util.List<ItemStack> preview = BodyRules.modulesAmong(BodyRules.installSection(Bodies.view(player), "hull", new ItemStack(ModItems.MECH_TORSO.get())).returned());
+            int said = preview.size();
+            // Their names as they read before they are given back: a stack the inventory has taken in is empty, and an empty stack reads as Air.
+            java.util.List<String> sayNames = preview.stream().limit(BodyRules.MODULES_NAMED).map(stack -> stack.getHoverName().getString()).toList();
+            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            long held = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count();
+            helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "torso swap failed");
+            long gained = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count() - held;
+            helper.assertTrue(said >= 2 && said == gained, "the swap names " + said + " modules returned, the inventory gained " + gained);
+            String told = chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
+                    .collect(java.util.stream.Collectors.joining(" | "));
+            helper.assertTrue(sayNames.stream().allMatch(told::contains) && !told.contains("Air"),
+                    "the swap's chat line should name " + sayNames + " and not Air; the chat said: " + told);
+            BodyData body = Bodies.data(player);
+            helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
+            helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
+            helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core module lost");
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.2) < 1e-6, "scale not applied");
+            helper.assertTrue(body.sections().size() == 1, "drone sections stayed on a mech: " + body.sections().keySet());
+            Inventory inventory = player.getInventory();
+            helper.assertTrue(inventory.countItem(ModItems.ROTOR_ARM.get()) == 4, "rotor arms not returned");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.DRONE_HULL.get())), "hull not returned");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.DUST_SENSOR.get())), "sensor not returned with its dome");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.THRUSTER_MK1.get())), "thruster not returned with its arm");
+            helper.assertTrue(Bodies.view(player).missing().size() == 15, "mech missing count");
+
+            // The back socket takes a Drone rotor arm as a jetpack.
+            int arm = TestPlayers.slotOf(inventory, ModItems.ROTOR_ARM.get());
+            helper.assertTrue(Bodies.installSection(player, "back", arm) == BodyRules.Check.OK, "jetpack refused");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** A body saved before sections (a Mech frame and parts per kind) loads as a Mech with its parts on mounts. */
+    @GameTest(template = "empty")
+    public static void preSectionBodiesMigrate(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_500.5, 80, 0.5);
+        try {
+            CompoundTag old = new CompoundTag();
+            old.put("frame", item("void_reclaimer:mech_frame"));
+            CompoundTag parts = new CompoundTag();
+            parts.put("core", list(item("void_reclaimer:core_mk2")));
+            parts.put("thruster", list(item("void_reclaimer:thruster_mk1"), item("void_reclaimer:thruster_mk2"), item("void_reclaimer:thruster_mk1")));
+            parts.put("tool", list(item("void_reclaimer:salvage_tool"), item("void_reclaimer:nanite_swarm"), item("void_reclaimer:salvage_tool")));
+            old.put("parts", parts);
+            old.putInt("active_tool", 1);
+            RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
+            BodyData body = BodyData.CODEC.parse(ops, old).getOrThrow();
+
+            helper.assertTrue(body.coreSocket().equals("torso"), "not migrated to a Mech: " + body.coreSocket());
+            helper.assertTrue(body.core().is(ModItems.MECH_TORSO.get()), "frame didn't become the torso");
+            helper.assertTrue(body.sections().size() == 15, "basic Mech sections: " + body.sections().size());
+            helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core not placed");
+            helper.assertTrue(body.modules().keySet().stream().filter(m -> m.kind() == ModuleKind.THRUSTER).count() == 3, "thrusters not placed");
+            // A basic Mech has two tool mounts (its hands): the third tool waits to be handed back.
+            helper.assertTrue(body.pending().size() == 1 && body.pending().get(0).is(ModItems.SALVAGE_TOOL.get()), "leftovers: " + body.pending());
+
+            player.setData(ModAttachments.BODY, body);
+            player.doTick();
+            helper.assertTrue(Bodies.data(player).pending().isEmpty(), "leftover not handed out");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.SALVAGE_TOOL.get())), "leftover not in the inventory");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A part from a mod that has gone is kept as saved, in a socket, on a mount or waiting to be handed back, and written back unchanged,
+     * so it comes back when its mod does: into its place, or handed back if another part took the place meanwhile.
+     */
+    @GameTest(template = "empty")
+    public static void aGoneModsPartsAreKeptAsSaved(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, access);
+        BodyData starter = Bodies.starter();
+        CompoundTag saved = (CompoundTag) BodyData.CODEC.encodeStart(ops, starter).getOrThrow();
+        ListTag sections = saved.getList("sections", Tag.TAG_COMPOUND);
+        ListTag modules = saved.getList("modules", Tag.TAG_COMPOUND);
+        helper.assertTrue(!sections.isEmpty() && !modules.isEmpty() && !saved.contains("pending"), "the starter saved oddly: " + saved);
+        // A gone section on a socket a part fills now, a gone thruster on a free mount, and a gone item waiting to be handed back.
+        CompoundTag goneSection = sections.getCompound(0).copy();
+        String takenSocket = goneSection.getString("socket");
+        goneSection.put("item", item("gone_mod:part"));
+        sections.add(goneSection);
+        CompoundTag goneModule = modules.getCompound(0).copy();
+        BodyData.Mount freeMount = new BodyData.Mount("rotor_front_right", ModuleKind.THRUSTER, 0);
+        goneModule.put("mount", BodyData.Mount.CODEC.encodeStart(ops, freeMount).getOrThrow());
+        goneModule.put("item", item("gone_mod:part"));
+        modules.add(goneModule);
+        saved.put("pending", list(item("gone_mod:part")));
+
+        BodyData body = BodyData.CODEC.parse(ops, saved).getOrThrow();
+        helper.assertTrue(body.sections().size() == starter.sections().size() && ItemStack.matches(body.section(takenSocket), starter.section(takenSocket)),
+                "the readable sections changed: " + body.sections());
+        helper.assertTrue(body.modules().size() == starter.modules().size() && body.module(freeMount).isEmpty(),
+                "the readable modules changed: " + body.modules());
+        helper.assertTrue(body.pending().isEmpty(), "something unreadable was handed back: " + body.pending());
+        BodyData.Unread unread = body.unread();
+        helper.assertTrue(unread.sections().size() == 1 && unread.modules().size() == 1 && unread.pending().size() == 1,
+                "not kept as saved: " + unread);
+
+        Tag again = BodyData.CODEC.encodeStart(ops, body).getOrThrow();
+        helper.assertTrue(again.equals(saved), "not written back as saved:\n" + again + "\n" + saved);
+        helper.assertTrue(body.withActiveTool(0).unread().equals(unread), "a change of tool lost the kept entries");
+        // Handing out what waits does this every tick a player has something waiting.
+        helper.assertTrue(body.withPending(List.of()).unread().equals(unread), "handing out what was waiting lost the kept entries");
+        var view = Bodies.preview(body, access);
+        String core = view.chassis().coreSocket();
+        helper.assertTrue(BodyRules.installSection(view, core, body.section(core).copy()).body().unread().equals(unread),
+                "fitting a core again lost the kept entries");
+        BodySplit.Parts parts = BodySplit.split(body, view.chassis());
+        helper.assertTrue(parts.rest().unread().equals(unread), "the body the player stays in lost the kept entries in a split");
+        helper.assertTrue(parts.half().unread().equals(BodyData.Unread.NONE), "the half that left took the kept entries too: " + parts.half().unread());
+        var snapshot = new com.voidreclaimer.link.BodySnapshot(body, com.voidreclaimer.energy.EnergyData.createDefault(),
+                com.voidreclaimer.tether.TetherData.NONE, new ListTag(), 0, 20f, new ListTag());
+        helper.assertTrue(com.voidreclaimer.link.BodySnapshot.load(snapshot.save(access), access).orElseThrow().body().unread().equals(unread),
+                "a body moved by a link lost the kept entries");
+        helper.assertTrue(BodyRules.normalize(body, Bodies.preview(body, access).chassis()).body().unread().equals(unread),
+                "normalizing lost the kept entries");
+        BodyData half = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of(), unread, null);
+        BodyData.Unread joined = BodySplit.join(body, half).unread();
+        helper.assertTrue(joined.sections().size() == 2 && joined.modules().size() == 2 && joined.pending().size() == 2,
+                "joining two halves lost kept entries: " + joined);
+
+        // The mod is back (stone stands in for its part).
+        CompoundTag back = (CompoundTag) again.copy();
+        for (String key : List.of("sections", "modules", "pending")) {
+            ListTag entries = back.getList(key, Tag.TAG_COMPOUND);
+            CompoundTag last = entries.getCompound(entries.size() - 1);
+            (key.equals("pending") ? last : last.getCompound("item")).putString("id", "minecraft:stone");
+        }
+        BodyData returned = BodyData.CODEC.parse(ops, back).getOrThrow();
+        helper.assertTrue(returned.unread().equals(BodyData.Unread.NONE), "still kept as saved: " + returned.unread());
+        helper.assertTrue(ItemStack.matches(returned.section(takenSocket), starter.section(takenSocket)), "the part in the socket was pushed out");
+        helper.assertTrue(returned.module(freeMount).is(Items.STONE), "the thruster didn't come back to its mount");
+        helper.assertTrue(returned.pending().size() == 2 && returned.pending().stream().allMatch(stack -> stack.is(Items.STONE)),
+                "the section whose socket was taken, and the item waiting, aren't both handed back: " + returned.pending());
+        helper.succeed();
+    }
+
+    /**
+     * A Mech docked in a Titan, with a Drone docked in the Mech (modular body PR 1b), goes wherever the Titan's body goes: saved with real
+     * parts and read back, a section fitted or taken off, normalized, split (it stays with the body the player is in) and joined, and moved
+     * by a link. Two halves that each hold a docked body don't join, as a frame holds one.
+     */
+    @GameTest(template = "empty")
+    public static void aDockedBodyGoesWhereverItsFrameGoes(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, access);
+        BodyData mech = Bodies.preset(BuiltinBodies.MECH).withDocked(Bodies.preset(BuiltinBodies.DRONE));
+        BodyData titan = Bodies.preset(BuiltinBodies.TITAN).withDocked(mech);
+        BodyData read = BodyData.CODEC.parse(ops, BodyData.CODEC.encodeStart(ops, titan).getOrThrow()).getOrThrow();
+        helper.assertTrue(read.equals(titan) && mech.equals(read.docked()), "the Titan read back holds " + read.docked());
+
+        var view = Bodies.preview(titan, access);
+        String core = view.chassis().coreSocket();
+        String other = titan.sections().keySet().stream().filter(socket -> !socket.equals(core)).findFirst().orElseThrow();
+        helper.assertTrue(mech.equals(BodyRules.installSection(view, core, titan.section(core).copy()).body().docked()),
+                "fitting a core again lost the docked Mech");
+        helper.assertTrue(mech.equals(BodyRules.removeSection(view, other).body().docked()), "taking off the " + other + " lost the docked Mech");
+        helper.assertTrue(mech.equals(BodyRules.normalize(titan, view.chassis()).body().docked()), "normalizing lost the docked Mech");
+
+        BodySplit.Parts parts = BodySplit.split(titan, BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN_DRIVE));
+        helper.assertTrue(mech.equals(parts.rest().docked()), "the body the player stays in lost the docked Mech in a split");
+        helper.assertTrue(parts.half().docked() == null, "the half that left took the docked Mech");
+        helper.assertTrue(BodySplit.canJoin(parts.rest(), parts.half()) && mech.equals(BodySplit.join(parts.rest(), parts.half()).docked()),
+                "joining the halves lost the docked Mech");
+        helper.assertTrue(mech.equals(BodySplit.join(parts.rest().withDocked(null), parts.half().withDocked(mech)).docked()),
+                "a docked body on the half that came back was lost in the join");
+        helper.assertFalse(BodySplit.canJoin(parts.rest(), parts.half().withDocked(Bodies.preset(BuiltinBodies.DRONE))),
+                "two halves that each hold a docked body may join, and one would be lost");
+
+        var snapshot = new com.voidreclaimer.link.BodySnapshot(titan, com.voidreclaimer.energy.EnergyData.createDefault(),
+                com.voidreclaimer.tether.TetherData.NONE, new ListTag(), 0, 20f, new ListTag());
+        helper.assertTrue(mech.equals(com.voidreclaimer.link.BodySnapshot.load(snapshot.save(access), access).orElseThrow().body().docked()),
+                "a body moved by a link lost the docked Mech");
+        helper.succeed();
+    }
+
+    /**
+     * A Titan saved before its neck took a core (a save with no {@code format}) gets a Core Mk I on that empty mount as it loads, and is
+     * written with the format, so only once; one saved since keeps an empty neck mount empty, and a mount a gone mod's core still holds is
+     * left for that core. Two cores add up, and the weakest sets the tier.
+     */
+    @GameTest(template = "empty")
+    public static void anOldTitanGetsACoreInItsNeckOnce(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, access);
+        BodyData.Mount neck = new BodyData.Mount("neck", ModuleKind.CORE, 0);
+        BodyData.Mount saucer = new BodyData.Mount("saucer", ModuleKind.CORE, 0);
+        BodyData whole = Bodies.preset(BuiltinBodies.TITAN);
+        helper.assertTrue(whole.module(neck).is(ModItems.CORE_MK4.get()) && whole.module(saucer).is(ModItems.CORE_MK4.get()),
+                "a Titan has not a Mk IV core on the saucer and the neck: " + whole.modules().keySet());
+        BodyData emptyNeck = whole.withModule(neck, ItemStack.EMPTY);
+        CompoundTag saved = (CompoundTag) BodyData.CODEC.encodeStart(ops, emptyNeck).getOrThrow();
+        helper.assertTrue(saved.getInt("format") == 2, "the format is not written: " + saved.get("format"));
+        helper.assertTrue(BodyData.CODEC.parse(ops, saved).getOrThrow().module(neck).isEmpty(), "a body saved since got a core on its neck");
+
+        CompoundTag old = saved.copy();
+        old.remove("format");
+        BodyData migrated = BodyData.CODEC.parse(ops, old).getOrThrow();
+        helper.assertTrue(migrated.module(neck).is(ModItems.CORE_MK1.get()) && migrated.module(neck).getCount() == 1, "the old neck has " + migrated.module(neck));
+        helper.assertTrue(migrated.module(saucer).is(ModItems.CORE_MK4.get()) && migrated.modules().size() == whole.modules().size(),
+                "other modules changed: " + migrated.modules().keySet());
+        CompoundTag again = (CompoundTag) BodyData.CODEC.encodeStart(ops, migrated).getOrThrow();
+        helper.assertTrue(again.getInt("format") == 2, "the migrated body is not written with the format");
+
+        CompoundTag gone = old.copy();
+        CompoundTag goneCore = new CompoundTag();
+        goneCore.put("mount", BodyData.Mount.CODEC.encodeStart(ops, neck).getOrThrow());
+        goneCore.put("item", item("gone_mod:core"));
+        gone.getList("modules", Tag.TAG_COMPOUND).add(goneCore);
+        BodyData waiting = BodyData.CODEC.parse(ops, gone).getOrThrow();
+        helper.assertTrue(waiting.module(neck).isEmpty() && waiting.unread().modules().size() == 1,
+                "a gone mod's core lost its mount: " + waiting.module(neck) + ", " + waiting.unread().modules().size() + " kept");
+
+        CompoundTag noSaucerCore = (CompoundTag) BodyData.CODEC.encodeStart(ops, whole.withModule(saucer, ItemStack.EMPTY)).getOrThrow();
+        noSaucerCore.remove("format");
+        BodyData coreSocketLeft = BodyData.CODEC.parse(ops, noSaucerCore).getOrThrow();
+        helper.assertTrue(coreSocketLeft.module(saucer).isEmpty() && coreSocketLeft.module(neck).is(ModItems.CORE_MK4.get()),
+                "an empty core mount off a Titan neck (as a datapack section's extra one) was filled: " + coreSocketLeft.module(saucer));
+        BodyData driveHalf = com.voidreclaimer.body.BodySplit.split(emptyNeck,
+                com.voidreclaimer.body.BuiltinBodies.CHASSIS.get(com.voidreclaimer.body.BuiltinBodies.TITAN_DRIVE)).half();
+        CompoundTag oldHalf = (CompoundTag) BodyData.CODEC.encodeStart(ops, driveHalf).getOrThrow();
+        oldHalf.remove("format");
+        helper.assertTrue(BodyData.CODEC.parse(ops, oldHalf).getOrThrow().module(neck).is(ModItems.CORE_MK1.get()),
+                "an old drive half, whose core socket is the neck, got no core: " + driveHalf.coreSocket());
+
+        float one = Bodies.preview(emptyNeck, access).stats().energyCapacity();
+        float two = Bodies.preview(whole, access).stats().energyCapacity();
+        helper.assertTrue(Math.abs(two - 2f * one) < 0.01f, "two Mk IV cores hold " + two + ", one holds " + one);
+        helper.assertTrue(Bodies.preview(migrated, access).stats().coreTier() == 1, "the old Titan's weakest core does not set its tier");
+        helper.succeed();
+    }
+
+    private static CompoundTag item(String id) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", id);
+        tag.putInt("count", 1);
+        return tag;
+    }
+
+    private static ListTag list(CompoundTag... items) {
+        ListTag list = new ListTag();
+        for (CompoundTag item : items) {
+            list.add(item);
+        }
+        return list;
+    }
+
+    @GameTest(template = "empty")
+    public static void lockedSlotsTakeNothingNewButCanBeEmptied(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 64_000.5, 80, 0.5);
+        try {
+            Inventory inventory = player.getInventory();
+            inventory.items.set(30, new ItemStack(Items.DIRT, 5)); // a legacy item in a now-locked row
+            for (int i = 0; i < 18; i++) {
+                inventory.items.set(i, new ItemStack(Items.STONE, 64));
+            }
+            helper.assertTrue(InventoryLock.isLocked(player, 18) && !InventoryLock.isLocked(player, 17), "lock boundary");
+            helper.assertFalse(inventory.add(new ItemStack(Items.COBBLESTONE)), "added into a locked slot");
+            helper.assertFalse(inventory.add(new ItemStack(Items.DIRT)), "merged into a locked slot");
+            for (int i = 18; i < 36; i++) {
+                if (i != 30) {
+                    helper.assertTrue(inventory.items.get(i).isEmpty(), "locked slot " + i + " filled");
+                }
+            }
+            Slot locked = player.inventoryMenu.slots.stream()
+                    .filter(s -> s.container == inventory && s.getContainerSlot() == 30).findFirst().orElseThrow();
+            helper.assertFalse(locked.mayPlace(new ItemStack(Items.STONE)), "menu slot accepts items");
+            helper.assertTrue(locked.mayPickup(player), "legacy item trapped");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void naniteModuleBuildsWithAnEmptyHand(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(65_000, 80, 0);
+        TestAreas.inLoadedArea(helper, origin, 8, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.NANITE_SWARM.get()));
+                put(player, 5, new ItemStack(ModItems.SCAFFOLD.get(), 4));
+                BlockPos target = Nanites.target(player, Modules.naniteRange(player));
+
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+                Modules.use(player);
+                helper.assertTrue(player.serverLevel().getBlockState(target).isAir(), "built with a busy hand");
+
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                Modules.use(player);
+                helper.assertTrue(player.serverLevel().getBlockState(target).is(ModBlocks.SCAFFOLD.get()), "module didn't build");
+                helper.assertTrue(player.getCooldowns().isOnCooldown(ModItems.NANITE_SWARM.get()), "no cooldown");
+
+                Modules.setNaniteRange(player, 6);
+                helper.assertTrue(Modules.naniteRange(player) == 6, "range not stored on the module");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void gatheringOneKindReachesExpansion(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 66_000.5, 80, 0.5);
+        try {
+            // Gathered, not held: a full store of dust given back (a refund) does not count, and 200 spread over kinds does not either.
+            player.setData(ModAttachments.DUST, DustData.of(DustData.capacity(player), 0, 0, 0));
+            player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST - 1f, Milestones.EXPANSION_DUST - 1f, 0, 0));
+            Replicator.checkMilestones(player);
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "unlocked below 200 of one kind");
+            player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST, 0, 0, 0));
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "not unlocked at 200 of one kind");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Taking off a storage module locks its own rows again, so room is counted without them. */
+    @GameTest(template = "empty")
+    public static void removingStorageIsRefusedWhenItsRowsWereTheOnlyRoom(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 81_000.5, 80, 0.5);
+        try {
+            Inventory inventory = player.getInventory();
+            put(player, 0, new ItemStack(ModItems.STORAGE_MK1.get()));
+            helper.assertTrue(Bodies.installModule(player, HULL_STORAGE, 0) == BodyRules.Check.OK, "storage not installed");
+            helper.assertTrue(Bodies.stats(player).inventorySlots() > 18, "storage added no rows");
+            for (int i = 0; i < 18; i++) {
+                put(player, i, new ItemStack(Items.STONE, 64));
+            }
+            helper.assertTrue(Bodies.removeModule(player, HULL_STORAGE) != BodyRules.Check.OK, "removal accepted with no room left");
+            helper.assertTrue(Bodies.data(player).module(HULL_STORAGE).is(ModItems.STORAGE_MK1.get()), "module lost on a refused removal");
+            helper.assertTrue(player.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(player.blockPosition()).inflate(8)).isEmpty(),
+                    "the module was dropped into space");
+
+            put(player, 0, ItemStack.EMPTY);
+            helper.assertTrue(Bodies.removeModule(player, HULL_STORAGE) == BodyRules.Check.OK, "removal refused with a free slot");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.STORAGE_MK1.get())), "module not returned");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** A transient max health modifier is not saved, and vanilla clamps the saved health to the max it finds at load. */
+    @GameTest(template = "empty")
+    public static void bodyHealthModifierIsSavedWithThePlayer(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 82_000.5, 80, 0.5);
+        try {
+            Bodies.apply(player);
+            CompoundTag saved = player.saveWithoutId(new CompoundTag());
+            boolean found = false;
+            for (Tag tag : saved.getList("attributes", Tag.TAG_COMPOUND)) {
+                CompoundTag attribute = (CompoundTag) tag;
+                if (attribute.getString("id").equals("minecraft:generic.max_health")) {
+                    found = !attribute.getList("modifiers", Tag.TAG_COMPOUND).isEmpty();
+                }
+            }
+            helper.assertTrue(found, "the body's max health is not in the saved attributes: " + saved.get("attributes"));
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Thruster flight hides the sneak key from the server, so the client reports it with the tool use. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void naniteBuildsAgainstABlockOnTheReportedSneak(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(83_000, 80, 0);
+        TestAreas.inLoadedArea(helper, origin, 8, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.NANITE_SWARM.get()));
+                put(player, 5, new ItemStack(ModItems.SCAFFOLD.get(), 4));
+                player.setYRot(0f);
+                player.setXRot(0f);
+                BlockPos wall = BlockPos.containing(player.getEyePosition().add(0, 0, 2));
+                player.serverLevel().setBlock(wall, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                BlockPos built = wall.north();
+
+                helper.assertFalse(player.isShiftKeyDown(), "the test player is sneaking");
+                Modules.use(player, false);
+                helper.assertTrue(player.serverLevel().getBlockState(built).isAir(), "built against a block without sneak");
+                Modules.use(player, true);
+                helper.assertTrue(player.serverLevel().getBlockState(built).is(ModBlocks.SCAFFOLD.get()), "no build on the reported sneak");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** The assembly view's hover preview has to say what really happens when the part goes in. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aPreviewMatchesWhatInstallingReallyDoes(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 94_500.5, 80, 0.5);
+        try {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.STORAGE_MK1.get()));
+            var view = Bodies.view(player);
+            var mount = view.mounts().stream().filter(m -> m.kind() == com.voidreclaimer.api.body.ModuleKind.STORAGE && view.data().module(m).isEmpty()).findFirst().orElse(null);
+            helper.assertTrue(mount != null, "the starter body has no free storage mount");
+            var stack = player.getMainHandItem();
+            var preview = Bodies.withModule(view, mount, stack, player.registryAccess());
+            helper.assertTrue(view.data().module(mount).isEmpty(), "the preview changed the real body");
+            helper.assertTrue(Bodies.installModule(player, mount, player.getInventory().selected) == com.voidreclaimer.body.BodyRules.Check.OK, "the install was refused");
+            var real = Bodies.stats(player);
+            helper.assertTrue(real.equals(preview.stats()), "preview " + preview.stats() + " but really " + real);
+            helper.assertFalse(com.voidreclaimer.body.assembly.StatDelta.between(view.stats(), real).isEmpty(), "storage changed nothing, so this checks nothing");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** The assembly view marks what a held Blueprint wants changed. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aBlueprintKnowsWhichSocketsDifferFromTheBody(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 94_600.5, 80, 0.5);
+        try {
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+            var paper = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.BODY_BLUEPRINT.get());
+            com.voidreclaimer.body.Blueprints.save(player, paper);
+            var design = paper.get(com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get());
+            helper.assertTrue(design != null, "nothing was saved");
+            helper.assertTrue(design.differsFrom(Bodies.data(player)).isEmpty(), "a body differs from its own design: " + design.differsFrom(Bodies.data(player)));
+            var view = Bodies.view(player);
+            var changed = com.voidreclaimer.body.BodyRules.removeSection(view, "left_hand").body();
+            helper.assertTrue(design.differsFrom(changed).equals(java.util.Set.of("left_hand")), "after taking a hand off: " + design.differsFrom(changed));
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Save on the Body tab works on any item in {@code #void_reclaimer:body_blueprints}: the test pack adds Paper; a Stick is refused. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void anyItemInTheBlueprintTagHoldsADesign(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 94_700.5, 80, 0.5);
+        try {
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+            player.getInventory().clearContent();
+            player.getInventory().setItem(3, new ItemStack(Items.PAPER));
+            player.getInventory().setItem(4, new ItemStack(Items.STICK));
+            var save = com.voidreclaimer.network.BodyActionPayload.Action.BLUEPRINT_SAVE;
+            com.voidreclaimer.network.BodyActionPayload.applyBlueprint(player, com.voidreclaimer.network.BodyActionPayload.blueprint(save, 3));
+            com.voidreclaimer.network.BodyActionPayload.applyBlueprint(player, com.voidreclaimer.network.BodyActionPayload.blueprint(save, 4));
+            var blueprint = com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get();
+            helper.assertTrue(player.getInventory().getItem(3).has(blueprint), "Paper is in the tag but held no design");
+            helper.assertFalse(player.getInventory().getItem(4).has(blueprint), "a Stick is not in the tag but took a design");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * The chassis codec's two checks on a basic body (api/body/Chassis): the Mech's own chassis reads back as written; with a section
+     * for a socket the chassis does not have, or with nothing in its core socket, it is refused, and the error says which.
+     */
+    @GameTest(template = "empty")
+    public static void aChassisRefusesABasicBodyThatDoesNotFitIt(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        com.voidreclaimer.api.body.Chassis mech = access.registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).get(BuiltinBodies.MECH);
+        helper.assertTrue(mech != null && mech.basicBody().isPresent(), "the Mech's chassis has no basic body to test with");
+        RegistryOps<com.google.gson.JsonElement> ops = RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
+        com.google.gson.JsonObject written = com.voidreclaimer.api.body.Chassis.CODEC.encodeStart(ops, mech).getOrThrow().getAsJsonObject();
+        var back = com.voidreclaimer.api.body.Chassis.CODEC.parse(ops, written);
+        helper.assertTrue(back.isSuccess(), "the Mech's own chassis did not read back: " + back.error().map(e -> e.message()).orElse(""));
+        helper.assertTrue(back.getOrThrow().basicBody().get().sections().keySet().equals(mech.basicBody().get().sections().keySet()),
+                "the basic body's sections changed on the way: " + back.getOrThrow().basicBody().get().sections().keySet());
+        String core = written.get("core_socket").getAsString();
+
+        com.google.gson.JsonObject extra = written.deepCopy();
+        com.google.gson.JsonObject extraSections = extra.getAsJsonObject("basic_body").getAsJsonObject("sections");
+        extraSections.add("no_such_socket", extraSections.get(core).deepCopy());
+        var refusedExtra = com.voidreclaimer.api.body.Chassis.CODEC.parse(ops, extra);
+        String extraError = refusedExtra.error().map(e -> e.message()).orElse("no error");
+        helper.assertTrue(refusedExtra.isError() && extraError.contains("basic body has a section for unknown socket no_such_socket"),
+                "a section for an unknown socket gave: " + extraError);
+
+        com.google.gson.JsonObject hollow = written.deepCopy();
+        hollow.getAsJsonObject("basic_body").getAsJsonObject("sections").remove(core);
+        var refusedHollow = com.voidreclaimer.api.body.Chassis.CODEC.parse(ops, hollow);
+        String hollowError = refusedHollow.error().map(e -> e.message()).orElse("no error");
+        helper.assertTrue(refusedHollow.isError() && hollowError.contains("basic body has no section in the core socket " + core),
+                "a basic body with nothing in the core socket gave: " + hollowError);
+        helper.succeed();
+    }
+}

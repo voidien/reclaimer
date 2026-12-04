@@ -18,21 +18,21 @@ import net.minecraft.world.item.crafting.RecipeType;
  * {@code assets/void_reclaimer/ponder/<name>.nbt}, written from its layout by {@code tools/ponder_structures.py}. A test places it in
  * deep space, where a player builds, and a creative motor drives it, so Create's own network and machines do the work.
  */
-final class Rigs {
+public final class Rigs {
     private Rigs() {}
 
     /** Places a Ponder structure with its lowest corner at {@code corner} ({@link com.voidreclaimer.debug.PonderStructures}). */
-    static void place(ServerLevel level, BlockPos corner, String name) {
+    public static void place(ServerLevel level, BlockPos corner, String name) {
         com.voidreclaimer.debug.PonderStructures.place(level, corner, name);
     }
 
     /** Sets a rig's creative motor turning. It starts at 16 RPM. */
-    static void turn(ServerLevel level, BlockPos motor, int rpm) {
+    public static void turn(ServerLevel level, BlockPos motor, int rpm) {
         ((CreativeMotorBlockEntity) level.getBlockEntity(motor)).generatedSpeed.setValue(rpm);
     }
 
     /** Every recipe of a type that we ship, in a fixed order. */
-    static List<RecipeHolder<?>> recipes(ServerLevel level, RecipeType<?> type) {
+    public static List<RecipeHolder<?>> recipes(ServerLevel level, RecipeType<?> type) {
         return level.getRecipeManager().getRecipes().stream()
                 .filter(holder -> holder.value().getType() == type && holder.id().getNamespace().equals(VoidReclaimer.MOD_ID))
                 .sorted(Comparator.comparing(holder -> holder.id().toString()))
@@ -47,7 +47,7 @@ final class Rigs {
      * @param result null while it runs, then an empty text if it worked or what went wrong
      * @param clear  empties the rig for the next job, whatever happened
      */
-    static <T> void runAll(GameTestHelper helper, List<T> jobs, int limit, Function<T, String> name, Consumer<T> start, Function<T, String> result, Consumer<T> clear) {
+    public static <T> void runAll(GameTestHelper helper, List<T> jobs, int limit, Function<T, String> name, Consumer<T> start, Function<T, String> result, Consumer<T> clear) {
         helper.assertTrue(!jobs.isEmpty(), "no jobs for this rig");
         step(helper, jobs, 0, 0, limit, name, start, result, clear, new ArrayList<>());
     }

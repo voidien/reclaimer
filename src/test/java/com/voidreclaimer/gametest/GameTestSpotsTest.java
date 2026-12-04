@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * No two GameTests clear the same blocks (the owner's yes of 2026-11-12). {@code NaniteGameTests.inLoadedArea} and
+ * No two GameTests clear the same blocks (the owner's yes of 2026-11-12). {@code TestAreas.inLoadedArea} and
  * {@code inEntityTickingArea} set a whole cube to air before the body runs, and the tests of a batch run side by side, so a test
  * whose cube reaches into another's wipes that test's blocks in the middle of its run: a failure that comes and goes with the
  * order the server starts them in. Tests in batches of different names never run together, and a restart test
@@ -611,6 +611,16 @@ class GameTestSpotsTest {
                 new Spot("Tests.second", "\"own\"", "deep space", 1_008, 82, 0, 1),
                 new Spot("Tests.shared", "", "earth", 1_000, 80, 0, 2)), scan.spots());
         assertEquals(1, scan.leftOut(), "a parameter is no spot, and a restart test runs alone");
+    }
+
+    @Test
+    void aCallThroughTestAreasIsReadLikeOneThroughNaniteGameTests() {
+        // gametest-test-areas (2026-12-04) moved the area helpers to TestAreas; the moved classes call them there.
+        String old = TWO_TESTS.formatted(13, ", batch = \"own\"");
+        String throughTestAreas = old.replace("NaniteGameTests.", "TestAreas.");
+        assertTrue(throughTestAreas.contains("TestAreas.inLoadedArea") && !throughTestAreas.contains("NaniteGameTests"));
+        assertEquals(scan("Tests", old), scan("Tests", throughTestAreas));
+        assertEquals(4, scan("Tests", throughTestAreas).spots().size());
     }
 
     @Test
