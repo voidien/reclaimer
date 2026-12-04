@@ -1,5 +1,5 @@
 """The socket edges the Mission Control tests share (mission-test-hygiene, 2026-12-04): start a server on a free port and wait until it
-answers, stop it and check that its port is closed, send raw bytes and read to the close, and a listening socket for a fake peer.
+answers, stop it and check that its socket is closed and its thread ended, send raw bytes and read to the close, and a listening socket for a fake peer.
 Not a test and not part of the dashboard: tools/test_mission_server.py, tools/test_mission_timeline.py and tools/test_mission_look.py import it.
 """
 import socket
@@ -43,13 +43,15 @@ def start(test, httpd):
 
 
 def stop(test, httpd, thread=None):
-    """Shuts the server down and checks that its port is closed afterwards (the port is checked, so a server that kept its socket fails)."""
-    port = httpd.server_address[1]
+    """Shuts the server down and checks that it let go: its own listening socket is closed and its serving thread has ended. The server's
+    objects are checked, not the port number: once the socket is closed another job on this machine may take the same free port at once,
+    and a connect to it would then blame a server that did close (mission-r2-nits)."""
     httpd.shutdown()
     httpd.server_close()
     if thread is not None:
         thread.join(5)
-    test.assertFalse(listening(port), "port %d still accepts connections after the server was closed" % port)
+        test.assertFalse(thread.is_alive(), "the server's thread still runs after the server was shut down")
+    test.assertEqual(httpd.socket.fileno(), -1, "the server's socket is still open after the server was closed")
 
 
 def exchange(port, request):

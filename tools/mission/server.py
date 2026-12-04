@@ -116,7 +116,9 @@ def cut(value, most):
 def page_card(card):
     """An agent as the page's Details draws it: its fields, the tool argument and error cut short, the result's summary alone."""
     out = {key: card.get(key) for key in CARD_FIELDS if key in card}
-    out["cost_usd"] = (card.get("cost") or {}).get("usd")  # what the agent probably cost (cost.py), for Details
+    cost = card.get("cost") if isinstance(card.get("cost"), dict) else {}
+    out["cost_usd"] = cost.get("usd")  # what the agent probably cost (cost.py), for Details
+    out["cost_unpriced"] = list(cost.get("unpriced") or [])  # its models with no price ([] when every one has one): the page never shows $0.00 for them
     out["last_tool_arg"] = cut(card.get("last_tool_arg"), ARG_MOST)
     out["error"] = cut(card.get("error"), TEXT_MOST)
     result = card.get("result") if isinstance(card.get("result"), dict) else {}

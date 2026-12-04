@@ -21,6 +21,7 @@ import tempfile
 import threading
 import unittest
 from html.parser import HTMLParser
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -129,25 +130,59 @@ class NetEdges(unittest.TestCase):
                 live = Live(case)
                 results["port"] = live.port
                 results["answering"] = nettest.listening(live.port)
+                results["live"] = live
         outcome = unittest.TestResult()
         Case().run(outcome)
         self.assertEqual(outcome.errors + outcome.failures, [])
         self.assertTrue(results["answering"])
-        self.assertFalse(nettest.listening(results["port"]))
+        # The server's own socket and thread, not the port number: another job may take the freed port at once (mission-r2-nits).
+        self.assertEqual(results["live"].server.socket.fileno(), -1)
+        self.assertFalse(results["live"].thread.is_alive())
 
-    def test_stop_fails_for_a_server_that_kept_its_port_open(self):
-        sock, port = nettest.listener(self)
-
-        class Stuck:
-            server_address = ("127.0.0.1", port)
+    def fake_server(self, sock):
+        class Fake:
+            socket = sock
+            server_address = sock.getsockname()
 
             def shutdown(self):
                 pass
 
             def server_close(self):
                 pass
+        return Fake()
+
+    def test_stop_fails_for_a_server_that_kept_its_port_open(self):
+        sock, port = nettest.listener(self)
         with self.assertRaises(AssertionError):
-            nettest.stop(self, Stuck())
+            nettest.stop(self, self.fake_server(sock))
+
+    def test_stop_fails_while_the_serving_thread_still_runs(self):
+        sock, port = nettest.listener(self)
+        fake = self.fake_server(sock)
+        sock.close()  # the socket let go, the thread did not
+        release = threading.Event()
+        self.addCleanup(release.set)
+        thread = threading.Thread(target=release.wait, daemon=True)
+        thread.start()
+        with mock.patch.object(thread, "join"):  # the stuck thread is not waited for
+            with self.assertRaises(AssertionError):
+                nettest.stop(self, fake, thread)
+
+    def test_stop_passes_when_another_job_took_the_freed_port(self):
+        # mission-r2-nits: a server that closed passes even if its port number answers again, as it does when another light job binds the
+        # freed ephemeral port at once; the old check connected to the port and failed here although the server had closed.
+        closed = socket.socket()
+        closed.bind(("127.0.0.1", 0))
+        port = closed.getsockname()[1]
+        fake = self.fake_server(closed)
+        closed.close()
+        other = socket.socket()
+        self.addCleanup(other.close)
+        other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        other.bind(("127.0.0.1", port))
+        other.listen(1)
+        self.assertTrue(nettest.listening(port))
+        nettest.stop(self, fake)
 
     def test_wait_listening_gives_up_on_a_closed_port(self):
         sock, port = nettest.listener(self)
@@ -275,6 +310,12 @@ class Slim(unittest.TestCase):
         self.assertNotIn("cost", page["agents"][0])  # the page gets the one number, not the whole dict
         self.assertEqual(page["glance"]["lanes"][0]["cost"]["usd"], 1.23)
         self.assertIsNone(server.page_card({"id": "x", "label": "x"})["cost_usd"])
+        self.assertEqual(page["agents"][0]["cost_unpriced"], [])  # every model priced: an empty list
+        self.assertEqual(server.page_card({"id": "x", "label": "x"})["cost_unpriced"], [])
+
+    def test_a_card_keeps_its_unpriced_models(self):
+        card = {"id": "x", "label": "x", "cost": {"usd": 0.0, "output": 9, "by_family": {}, "unpriced": ["claude-haiku-9"]}}
+        self.assertEqual(server.page_card(card)["cost_unpriced"], ["claude-haiku-9"])
 
     def test_it_counts_the_problems_of_the_lanes_it_left_out(self):
         problems = self.page["glance"]["problems"]
@@ -303,7 +344,7 @@ class Slim(unittest.TestCase):
 
     def test_each_agent_keeps_what_details_draws_and_drops_the_rest(self):
         for card in self.page["agents"]:
-            self.assertLessEqual(set(card), set(server.CARD_FIELDS) | {"result", "cost_usd"})
+            self.assertLessEqual(set(card), set(server.CARD_FIELDS) | {"result", "cost_usd", "cost_unpriced"})
             self.assertNotIn("session", card)
             self.assertEqual(len(card["last_tool_arg"]), server.ARG_MOST)
             self.assertTrue(card["last_tool_arg"].endswith("\u2026"))
@@ -1206,14 +1247,14 @@ Object.defineProperty(Node.prototype, 'textContent', {
   set(v) { this._text = String(v); this.children = []; } });
 const nodes = {};
 ids.forEach(id => { nodes[id] = new Node('div'); });
-let asked = [], replaced = [], timers = [];
+let asked = [], replaced = [], timers = [], intervals = [];
 const context = {
   console, URLSearchParams, Date, Math, String, Array, Error, isNaN, encodeURIComponent, Promise,
   document: { hidden: false, getElementById: id => nodes[id] || null, createElement: t => new Node(t), createTextNode: s => { const n = new Node('#text'); n._text = s; return n; },
               addEventListener() {} },
   location: { search: process.argv[5] || '', hash: process.argv[7] || '', pathname: '/' },
   history: { replaceState(state, title, url) { replaced.push(url); } },
-  setInterval() { return 1; },
+  setInterval(fn) { intervals.push(fn); return 1; },
   setTimeout(fn) { timers.push(fn); return 1; },
   fetch: url => {
     asked.push(url);
@@ -1292,6 +1333,17 @@ setTimeout(async () => {
     lists.forEach(n => { n.open = false; n.ontoggle(); n.open = true; n.ontoggle(); });
     await pause();
     out.tools_asked_again = asked.filter(u => u.indexOf('/api/agent') === 0);
+    if (toolsMode === 'tools-state') {
+      // The running agents finish; the next refresh rebuilds the page with their new state, and one after it changes nothing.
+      const refreshes = () => intervals.forEach(fn => fn());
+      snapshot.agents.forEach(a => { if (a.state === 'started') a.state = 'finished'; });
+      refreshes();
+      await pause();
+      out.tools_asked_state = asked.filter(u => u.indexOf('/api/agent') === 0);
+      refreshes();
+      await pause();
+      out.tools_asked_settled = asked.filter(u => u.indexOf('/api/agent') === 0);
+    }
   }
   console.log(JSON.stringify(out));
 }, 100);
@@ -1644,12 +1696,41 @@ class PageRuns(unittest.TestCase):
     def test_a_lane_says_what_it_probably_cost_and_that_it_is_an_estimate(self):
         out = self.run_page(snapshot=self.costed())
         first = out["lanes"][0]["text"]
-        self.assertIn("1 PR in hand, about $12", first)  # the end of the summary line
-        self.assertIn("Cost about $12 (estimate), output 83k tokens, largest context 246k, opus $11 (2 agents), sonnet $1.50 (1 agent), "
-                      "no price for claude-haiku-9", first)
+        self.assertIn("1 PR in hand, about $12 + unpriced", first)  # the end of the summary line
+        self.assertIn("Cost about $12 + unpriced (estimate), output 83k tokens, largest context 246k, opus $11 (2 agents), "
+                      "sonnet $1.50 (1 agent), no price is known for Haiku 9", first)
+        self.assertNotIn("claude-haiku-9", first)  # a family name, never the model id
         self.assertIn("An estimate from token counts", out["cost-note"])  # once, above the lanes
         self.assertIn("not a bill", out["cost-note"])
         self.assertNotIn("An estimate from token counts", first)
+
+    def test_a_lane_whose_every_model_is_unpriced_reads_a_question_mark_not_nothing(self):
+        snap = self.costed()
+        snap["glance"]["lanes"][0]["cost"].update(usd=0.0, by_family={}, unpriced=["claude-haiku-9", "claude-sonnet-4-5-20250929"])
+        first = self.run_page(snapshot=snap)["lanes"][0]["text"]
+        self.assertIn("1 PR in hand, cost ?", first)
+        self.assertIn("Cost ?, output 83k tokens", first)
+        self.assertIn("no price is known for Haiku 9, Sonnet 4.5", first)
+        self.assertNotIn("$0", first)
+        self.assertNotIn("about", first)
+
+    def test_a_lane_with_every_model_priced_has_no_unpriced_mark(self):
+        snap = self.costed()
+        snap["glance"]["lanes"][0]["cost"]["unpriced"] = []
+        first = self.run_page(snapshot=snap)["lanes"][0]["text"]
+        self.assertIn("1 PR in hand, about $12", first)
+        self.assertNotIn("unpriced", first)
+        self.assertNotIn("no price", first)
+
+    def test_an_agent_with_an_unpriced_model_never_reads_zero_dollars(self):
+        snap = self.costed()
+        snap["agents"][0].update(cost_usd=2.5, cost_unpriced=["claude-haiku-9"])
+        snap["agents"][1].update(cost_usd=0.0, cost_unpriced=["claude-haiku-9[1m]", "claude-haiku-9"])
+        text = " ".join(lane["text"] for lane in self.run_page(snapshot=snap)["lanes"])
+        self.assertIn("cost about $2.50 + unpriced", text)
+        self.assertIn("cost ?,", text)
+        self.assertNotIn("$0.00", text)
+        self.assertEqual(text.count("No price is known for Haiku 9."), 2, "one line per agent, the family named once")
 
     def test_a_lane_without_a_cost_shows_no_cost_line(self):
         out = self.run_page()
@@ -1677,6 +1758,16 @@ class PageRuns(unittest.TestCase):
         self.assertTrue(all("Loading" in text for text in out["tools_loading"]))
         self.assertTrue(all("Last tool calls" in text for text in out["tools"]))
         self.assertEqual(out["tools_asked_again"], out["tools_asked"], "a finished or fresh list is not fetched again on a second open")
+
+    def test_an_open_list_is_fetched_once_more_when_its_agent_changes_state(self):
+        # mission-r2-nits: a list opened while its agent ran was refetched only while the card was "started", so it kept missing the
+        # agent's last calls once it finished. A change of state fetches it once more; the refresh after that does not.
+        agent = {"id": "x", "partial": False, "calls": [{"ts": 1, "time": "2026-12-04T02:00:11Z", "tool": "Bash", "arg": "ls"}]}
+        out = self.run_page(snapshot=with_glance(FIXTURE), tools="tools-state", agent=agent)
+        before = out["tools_asked_again"]
+        changed = sorted(out["tools_asked_state"][len(before):])
+        self.assertEqual(changed, ["/api/agent?id=running%20one", "/api/agent?id=waiting%20one"])
+        self.assertEqual(out["tools_asked_settled"], out["tools_asked_state"], "a list is fetched once per change of state, not at every refresh")
 
     def test_the_snapshot_request_stays_the_only_one_until_a_list_is_opened(self):
         out = self.run_page(snapshot=with_glance(FIXTURE))

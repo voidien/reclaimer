@@ -237,7 +237,7 @@ grep -q "landed entry" <<< "$out" || fail "a branch that adds an entry lands: $o
 git checkout -q uncounted
 
 # SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay. The stand-in fold reads no note.
-printf 'import pathlib, sys\nif sys.argv[1:2] in (["--check"], ["--near-cap"]):\n    sys.exit(0)\nopen("../fold-args", "w").write(" ".join(sys.argv[1:]))\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
+printf 'import pathlib, sys\nif __name__ != "__main__":\n    raise ImportError("a stand-in")\nif sys.argv[1:2] in (["--check"], ["--near-cap"]):\n    sys.exit(0)\nopen("../fold-args", "w").write(" ".join(sys.argv[1:]))\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
 mkdir -p docs/progress
 echo "## A note" > docs/progress/one.md
 out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a ship with a note: $out"
@@ -495,6 +495,73 @@ echo stray > docs/stray.md
 VR_VERIFY_DOES=unstray bash tools/real-verify.sh > /dev/null 2>&1 || fail "the real tools/verify.sh in a dirty tree"
 [ ! -e docs/stray.md ] || fail "the stand-in left the stray file"
 [ "$(lines)" = "$n" ] || fail "tools/verify.sh started in a dirty work tree recorded a tree"
+
+# A branch that builds an approved idea is hinted to name it on a Closes line (idea 12 of the Mission Control round 3, ship-closes-hint).
+# Warned, never stopped; whole words only; a struck line, a passing mention and an id inside a longer id do not count.
+git checkout -q -b approved-setup origin/main
+mkdir -p docs/progress docs/history
+cat > docs/approved-ideas.md <<'APPROVED'
+# Approved ideas
+
+## Build it
+
+### Workflow and tools
+
+- (n1204x-open-idea) **An open idea** (the owner): text.
+- ~~(n1204x-struck-idea) **A struck idea**: text.~~ **Built (2026-12-01, `struck-idea`).**
+- (n1204x-closed-idea) **An idea closed by a note**: text.
+- (n1204x-landed-idea) **An idea closed on main already**: text.
+- (i0360) **A longer id**: text.
+- (i500, n1204x-two-ids) **Two ids in a bracket**: text.
+
+## Waiting on the owner
+
+- (n1204x-waiting) **Not under Build it**: text.
+APPROVED
+cat > docs/history/running-decisions-answered.md <<'ANSWERED'
+- `n1204x-idea-answered-row` An answered row: **Build it** Build it: yes.
+  Closes: n1204x-landed-idea
+ANSWERED
+g add -A && g commit -q -m "approved list" && git push -q origin HEAD:main
+hint="seems to build approved idea"
+note() { printf '%s\n' "$2" "- Said." > "docs/progress/$1.md"; }
+hinted() { git checkout -q -b "$1" origin/main; shift; note "$@"; }
+hinted open-idea open-idea "## Open idea (2026-12-04, open-idea)"
+out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "a slug that matches an open id: $out"
+grep -q "$hint n1204x-open-idea; add \"Closes: n1204x-open-idea\"" <<< "$out" || fail "a slug that matches an open id is hinted: $out"
+grep -q "landed open-idea" <<< "$out" || fail "a hinted ship still lands: $out"
+hinted closed-note unrelated "## Builds n1204x-closed-idea (2026-12-04, closed-note)"
+printf 'Closes: n1204x-closed-idea\n' >> docs/progress/unrelated.md
+out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "a note with a Closes line: $out"
+grep -q "$hint" <<< "$out" && fail "a Closes line does not stop the hint: $out"
+hinted landed-idea landed-idea "## Landed (2026-12-04, landed-idea)"
+out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "an idea closed on main already: $out"
+grep -q "$hint" <<< "$out" && fail "an idea whose Closes line is on main already is hinted: $out"
+hinted pen-idea pen-idea "## Part of a slug (2026-12-04, pen-idea)"
+out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "a slug that ends an id in the middle of a word: $out"
+grep -q "$hint" <<< "$out" && fail "a slug ending an id with no dash before it is hinted: $out"
+hinted by-heading unrelated "## Builds n1204x-open-idea (2026-12-04, by-heading)"
+out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) || fail "an id in the first heading: $out"
+grep -q "$hint n1204x-open-idea" <<< "$out" || fail "an id in the first heading is hinted: $out"
+hinted in-passing unrelated "## Something else (2026-12-04, in-passing)"
+printf -- '- It follows n1204x-open-idea and i500 in passing.\n' >> docs/progress/unrelated.md
+out=$(bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "an id named in the body: $out"
+grep -q "$hint" <<< "$out" && fail "an id named only in the body is hinted: $out"
+hinted struck-idea struck "## Struck (2026-12-04, struck-idea)"
+out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) || fail "a struck line: $out"
+grep -q "$hint" <<< "$out" && fail "an id on a struck line is hinted: $out"
+hinted i036 i036 "## Art (2026-12-04, i036)"
+out=$(bash tools/ship.sh "i" "I" ../body.md 2>&1) || fail "an id inside a longer id: $out"
+grep -q "$hint" <<< "$out" && fail "i036 inside i0360 is hinted: $out"
+hinted waiting waiting "## Waiting (2026-12-04, waiting)"
+out=$(bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "a line outside Build it: $out"
+grep -q "$hint" <<< "$out" && fail "an id outside Build it is hinted: $out"
+hinted two-ids two-ids "## Two (2026-12-04, two-ids)"
+out=$(bash tools/ship.sh "t" "T" ../body.md 2>&1) || fail "the second id of a bracket: $out"
+grep -q "$hint n1204x-two-ids" <<< "$out" || fail "the second id of a bracket is hinted: $out"
+hinted answered-row answered-row "## Answered (2026-12-04, answered-row)"
+out=$(bash tools/ship.sh "a" "A" ../body.md 2>&1) || fail "an answered Build-it row: $out"
+grep -q "$hint n1204x-idea-answered-row" <<< "$out" || fail "an answered Build-it row is hinted: $out"
 
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main

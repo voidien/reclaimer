@@ -4,13 +4,14 @@ import copy
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import json
 import tempfile
 
-from build import answer, answered, build, extract, markdown, problems, trim
+from build import answer, answered, build, extract, known_sections, main, markdown, problems, section_notes, trim
 
 ROW = {"id": "n1116a-box", "t": "A miner's reach is a box", "have": "<b>Built:</b> a box.", "take": "<b>Why:</b> it is how the drone searches.",
        "opts": ["Keep: a box (recommended)", "A sphere"]}
@@ -154,6 +155,78 @@ class BuildTest(unittest.TestCase):
         page["answered"] = ["<code>n1121b-a</code> New: <b>Keep</b> Kept."]
         self.assertEqual(trim(page, "kept", "1119", "2026-11-21"), (page, "kept"))
         self.assertEqual(markdown("<code>a&lt;b</code> <b>x</b>"), "`a<b` **x**")
+
+
+KNOWN = {"ships", "held", "held bodies", "world", "tooling"}
+
+
+def with_section(name, row_id="n1204a-sec"):
+    page = copy.deepcopy(PAGE)
+    page["sections"][0]["items"].append(dict(ROW, id=row_id, section=name))
+    return page
+
+
+class SectionTest(unittest.TestCase):
+    def test_a_known_section_builds_and_shows_as_a_tag(self):
+        page = with_section("ships")
+        text = build(page, new={"n1204a-sec"}, known=KNOWN)
+        self.assertIn('"section": "ships"', text)
+        self.assertIn("if(it.section)head.append(el('span','sec',it.section))", text, "the page shows the tag after the title")
+        self.assertEqual(extract(text), page, "a rebuilt page keeps the field")
+
+    def test_an_alias_and_a_retired_id_build(self):
+        self.assertEqual(problems(with_section("held bodies"), {"n1204a-sec"}, KNOWN), [])
+        self.assertEqual(problems(with_section("Held"), {"n1204a-sec"}, KNOWN), [], "the case does not matter")
+        with tempfile.TemporaryDirectory() as folder:
+            (pathlib.Path(folder) / "tools/mission").mkdir(parents=True)
+            (pathlib.Path(folder) / "tools/mission/sections.json").write_text(json.dumps(
+                {"sections": [{"id": "ships"}], "aliases": {"stations": "ships"}, "retired": {"gone": "ships"}}))
+            known = known_sections(folder)
+        self.assertEqual(known, {"ships", "stations", "gone"}, "ids, aliases and retired ids; no git here, so the disk file is read")
+        self.assertEqual(problems(with_section("gone"), {"n1204a-sec"}, known), [], "a retired id still builds")
+
+    def test_a_new_row_with_an_unknown_section_is_refused_and_the_known_ids_are_named(self):
+        page = with_section("nowhere")
+        wrong = problems(page, {"n1204a-sec"}, KNOWN)
+        self.assertEqual(len(wrong), 1)
+        self.assertIn("nowhere", wrong[0])
+        self.assertIn("ships", wrong[0], "the known ids are named")
+        with self.assertRaises(ValueError):
+            build(page, new={"n1204a-sec"}, known=KNOWN)
+
+    def test_a_row_already_on_the_page_only_warns(self):
+        page = with_section("nowhere")
+        warnings = []
+        text = build(page, new=set(), known=KNOWN, warnings=warnings)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("nowhere", warnings[0])
+        self.assertIn('"section": "nowhere"', text, "the page still builds, with the row as it was")
+
+    def test_an_empty_section_is_refused(self):
+        self.assertTrue(problems(with_section(""), (), KNOWN))
+        self.assertTrue(problems(with_section(5), (), KNOWN))
+
+    def test_a_missing_map_skips_the_check_with_a_warning(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(known_sections(folder, ref="no-such-ref"), "no git ref and no file: nothing to check against")
+        with mock.patch("build.known_sections", return_value=None):
+            errors, warnings = section_notes(with_section("nowhere"), {"n1204a-sec"})
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1, "the page still builds, with one line saying the sections were not checked")
+
+    def test_answered_keeps_the_section_tag(self):
+        page = with_section("ships")
+        with tempfile.TemporaryDirectory() as folder:
+            (pathlib.Path(folder) / "n1204a-sec.json").write_text(json.dumps({"picks": ["Keep: a box (recommended)"], "note": ""}))
+            self.assertEqual(answered(page, folder)[0], "n1204a-sec [ships]: as recommended: Keep: a box (recommended)")
+
+    def test_the_command_line_takes_new_rows_and_refuses_a_stray_flag(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src, out = pathlib.Path(folder) / "page.json", pathlib.Path(folder) / "out.html"
+            src.write_text(json.dumps(with_section("nowhere-at-all")))
+            self.assertEqual(main(["build", str(src), str(out)]), 0, "a rebuild only warns")
+            self.assertEqual(main(["build", str(src), str(out), "--new", "n1204a-sec"]), 1, "a new row is refused")
+            self.assertEqual(main(["build", str(src), str(out), "--old", "n1204a-sec"]), 2)
 
 
 if __name__ == "__main__":
