@@ -20,6 +20,8 @@ Accept-Encoding allows it (Vary: Accept-Encoding always). Python standard librar
            2026-12-04): --token-file names a file the owner made (read, never written), else VR_MISSION_TOKEN, else the default key
            file ~/.config/void-reclaimer/mission-token, made once at 0600 and refused if others may read it (access.py);
            --new-token writes a new key there when the link leaked. It must be 16 or more of A-Z a-z 0-9 _ -.
+           When tailscale is installed and up, a second line gives the same link at this machine's tailnet address (mission-tailscale);
+           access.classify() names a peer address local, tailnet, lan or other, for the buttons to come (local and tailnet only).
            The phone keeps the key after its first visit: the page asked for with a right ?t= sets an HttpOnly, SameSite=Strict
            cookie (mission_key_PORT, 400 days), and the page then takes ?t= out of its address (history.replaceState), so the key
            leaves the address bar, the history entry and a screenshot. GET and HEAD take the key from ?t= or that cookie; the one
@@ -498,6 +500,13 @@ def lan_address():
         probe.close()
 
 
+def tailnet_line(address, port, token):
+    """The start line with the tailnet link (mission-tailscale), or None when this machine has no tailnet address (tailscale missing or down)."""
+    if not address:
+        return None
+    return "Mission Control on the tailnet: http://%s:%d/?t=%s" % (address, port, token)
+
+
 STABLE_TOKEN = re.compile(r"[A-Za-z0-9_-]{16,256}")
 
 
@@ -563,6 +572,9 @@ def main(argv=None):
         print("Mission Control on the home network: %s" % link)
         notes = key_lines(where)
         print(notes[0])
+        tailnet = tailnet_line(access.tailnet_address(), port, token)
+        if tailnet:
+            print(tailnet)
         drawn = access.qr_lines(link)
         if drawn:
             print(drawn)

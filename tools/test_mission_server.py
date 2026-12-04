@@ -687,6 +687,63 @@ class KeyFile(unittest.TestCase):
         self.assertTrue(drawn and len(drawn.splitlines()) > 10, drawn)
 
 
+class Tailnet(unittest.TestCase):
+    """access.classify names where a peer is (local, tailnet, lan, other) and the start line gives the tailnet link (mission-tailscale, 2026-12-04)."""
+
+    def test_the_tailnet_ranges_are_their_own_class(self):
+        for address in ("100.64.0.0", "100.107.131.110", "100.127.255.255", "fd7a:115c:a1e0::cf3b:836f", "fd7a:115c:a1e0:ab12::1",
+                        "::ffff:100.107.131.110"):
+            self.assertEqual(access.classify(address), "tailnet", address)
+        for address in ("100.63.255.255", "100.128.0.0", "fd7a:115c:a1e1::1"):
+            self.assertNotEqual(access.classify(address), "tailnet", address)
+
+    def test_local_lan_and_other(self):
+        for address in ("127.0.0.1", "127.9.9.9", "::1", "::ffff:127.0.0.1"):
+            self.assertEqual(access.classify(address), "local", address)
+        for address in ("192.168.1.20", "10.0.0.5", "172.16.3.4", "172.31.255.255", "169.254.1.1", "fe80::1", "fe80::1%eth0", "fc00::1"):
+            self.assertEqual(access.classify(address), "lan", address)
+        for address in ("8.8.8.8", "172.32.0.1", "2606:4700::1111", "", "not an address", None, "100.64.0.0/10"):
+            self.assertEqual(access.classify(address), "other", address)
+
+    def test_only_local_and_the_tailnet_may_use_controls(self):
+        self.assertEqual(access.CONTROL_CLASSES, ("local", "tailnet"))
+        for address, wanted in (("127.0.0.1", True), ("::1", True), ("100.107.131.110", True), ("fd7a:115c:a1e0::1", True),
+                                ("192.168.1.20", False), ("10.1.2.3", False), ("8.8.8.8", False), ("junk", False)):
+            self.assertEqual(access.allows_controls(address), wanted, address)
+
+    STATUS = {"BackendState": "Running", "Self": {"TailscaleIPs": ["fd7a:115c:a1e0::1", "100.107.131.110"]}}
+
+    @staticmethod
+    def fake(status=None, code=0, out=None):
+        def run(command, **kwargs):
+            run.command = command
+            return subprocess.CompletedProcess(command, code, json.dumps(status) if out is None else out, "")
+        return run
+
+    def test_the_tailnet_address_comes_from_a_running_status(self):
+        run = self.fake(self.STATUS)
+        self.assertEqual(access.tailnet_address(run, which=lambda name: "/usr/bin/tailscale"), "100.107.131.110")
+        self.assertEqual(run.command, ["/usr/bin/tailscale", "status", "--json"], "read only: status, nothing that changes state")
+
+    def test_no_tailnet_address_when_tailscale_is_missing_down_or_odd(self):
+        there = lambda name: "/usr/bin/tailscale"  # noqa: E731
+        self.assertIsNone(access.tailnet_address(self.fake(self.STATUS), which=lambda name: None))
+        self.assertIsNone(access.tailnet_address(self.fake(dict(self.STATUS, BackendState="Stopped")), which=there))
+        self.assertIsNone(access.tailnet_address(self.fake(self.STATUS, code=1), which=there))
+        self.assertIsNone(access.tailnet_address(self.fake(out="not json"), which=there))
+        self.assertIsNone(access.tailnet_address(self.fake(["a list"]), which=there))
+        self.assertIsNone(access.tailnet_address(self.fake({"BackendState": "Running", "Self": {"TailscaleIPs": ["192.168.1.2"]}}), which=there))
+
+        def broken(command, **kwargs):
+            raise subprocess.TimeoutExpired(command, 5)
+        self.assertIsNone(access.tailnet_address(broken, which=there))
+
+    def test_the_start_line_holds_the_tailnet_link(self):
+        self.assertEqual(server.tailnet_line("100.107.131.110", 8765, "abc"),
+                         "Mission Control on the tailnet: http://100.107.131.110:8765/?t=abc")
+        self.assertIsNone(server.tailnet_line(None, 8765, "abc"))
+
+
 class KeyHints(unittest.TestCase):
     """The start lines say how old the key file is and how to replace a leaked key; a refusal is a readable page (mission-key-hints, 2026-12-04)."""
     TOKEN = "s3cret-key-0123456"
@@ -866,15 +923,24 @@ class KeptKey(unittest.TestCase):
 class Command(unittest.TestCase):
     """The tool as it is started: the printed address, and the token that only --lan has."""
 
-    def start(self, *flags, path=None):
+    def shim(self, body):
+        """A folder holding a `tailscale` script with `body`, for the front of PATH: the start lines never depend on this machine's tailnet."""
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        script = os.path.join(folder, "tailscale")
+        with open(script, "w") as handle:
+            handle.write("#!/bin/sh\n" + body + "\n")
+        os.chmod(script, 0o755)
+        return folder
+
+    def start(self, *flags, path=None, tailscale="exit 1"):
         # Never the owner's key file: the default key file goes in a folder of this test.
         if not hasattr(self, "config"):
             self.config = tempfile.mkdtemp()
             self.addCleanup(shutil.rmtree, self.config, True)
         env = {key: value for key, value in os.environ.items() if key != "VR_MISSION_TOKEN"}
         env.update(XDG_CONFIG_HOME=self.config, HOME=self.config)
-        if path is not None:
-            env["PATH"] = path
+        env["PATH"] = path if path is not None else self.shim(tailscale) + os.pathsep + env.get("PATH", "")
         process = subprocess.Popen([sys.executable, "-B", os.path.join(HERE, "mission", "server.py"), "--port", "0", *flags],
                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
         self.addCleanup(process.stdout.close)
@@ -938,6 +1004,19 @@ class Command(unittest.TestCase):
         process = self.start("--lan")
         self.assertEqual(process.stdout.read(), "")
         self.assertEqual(process.wait(timeout=30), 2)
+
+    def test_lan_prints_the_tailnet_link_only_when_tailscale_is_up(self):
+        up = "printf '%s' '%s'" % ("%s", json.dumps({"BackendState": "Running", "Self": {"TailscaleIPs": ["100.107.131.110"]}}))
+        out = self.start("--lan", tailscale=up).stdout
+        lan, _, tailnet = out.readline(), out.readline(), out.readline()
+        token = re.search(r"t=([\w-]+)", lan).group(1)
+        self.assertRegex(tailnet.rstrip("\n"), r"^Mission Control on the tailnet: http://100\.107\.131\.110:\d+/\?t=" + token + r"$")
+        down = self.start("--lan", tailscale="exit 1").stdout
+        self.assertNotIn("tailnet", "".join(down.readline() for _ in range(3)))
+        stopped = "printf '%s' '%s'" % ("%s", json.dumps({"BackendState": "Stopped"}))
+        out = self.start("--lan", tailscale=stopped).stdout
+        self.assertNotIn("tailnet", "".join(out.readline() for _ in range(3)))
+        self.assertNotIn("tailnet", self.start().stdout.readline(), "without --lan there is no tailnet line")
 
     def test_the_qr_code_is_printed_or_skipped(self):
         empty = tempfile.mkdtemp()
