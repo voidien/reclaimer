@@ -607,9 +607,21 @@ def handoff_events(items):
     return [make_event(handoff_time(name, mtime), "handoff", "handoff written: %s" % name, "info", file=name) for name, mtime in items]
 
 
+CI_POST_KINDS = ("full-ci", "ci-partial")   # what tools/ci_post.py posts; its text is a sentence that says "passed" or "failed"
+
+
+def posted_tone(kind, text):
+    """The tone of a posted event. A tools/ci_post.py kind takes it from its text ("passed" or an older leading "green" is ok, "failed"
+    or "red" bad); any other kind ends in -green or -ok for good news and -red or -fail for bad."""
+    if kind in CI_POST_KINDS:
+        word = re.search(r"\b(passed|failed)\b", text) or re.match(r"\s*(green|red)\b", text)
+        return "info" if not word else "ok" if word.group(1) in ("passed", "green") else "bad"
+    return "ok" if kind.endswith(("-green", "-ok")) else "bad" if kind.endswith(("-red", "-fail")) else "info"
+
+
 def inbox_events(lines):
-    """Events the other machine posted (inbox.py's lines). A line that does not parse is skipped. The posted kind ends in -green or -ok
-    for good news and -red or -fail for bad, and sets the tone."""
+    """Events the other machine posted (inbox.py's lines). A line that does not parse is skipped. The tone: posted_tone. The text shows
+    "[kind] " first, except for the kinds of tools/ci_post.py, whose text already says what it is."""
     events = []
     for line in lines:
         try:
@@ -622,9 +634,10 @@ def inbox_events(lines):
         if ts is None or not isinstance(record.get("text"), str):
             continue
         sub = str(record.get("kind") or "note")
-        tone = "ok" if sub.endswith(("-green", "-ok")) else "bad" if sub.endswith(("-red", "-fail")) else "info"
+        tone = posted_tone(sub, record["text"])
         machine = str(record.get("machine") or "?")
-        events.append(make_event(ts, "inbox", "[%s] %s" % (sub, record["text"]), tone, machine=machine,
+        shown = record["text"] if sub in CI_POST_KINDS else "[%s] %s" % (sub, record["text"])
+        events.append(make_event(ts, "inbox", shown, tone, machine=machine,
                                  hash=record.get("hash") if isinstance(record.get("hash"), str) else None, posted_kind=sub))
     return events
 
@@ -646,7 +659,8 @@ def build_timeline(parts, cutoff):
 
 
 def is_ci_event(event):
-    return event["kind"] == "ci" or (event["kind"] == "inbox" and str(event.get("posted_kind", "")).startswith("ci"))
+    posted = str(event.get("posted_kind", ""))
+    return event["kind"] == "ci" or (event["kind"] == "inbox" and (posted in CI_POST_KINDS or posted.startswith("ci")))
 
 
 def resolve_since(param, now, hours, events):
