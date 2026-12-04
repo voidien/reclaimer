@@ -27,55 +27,29 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class NaniteGameTests {
     private NaniteGameTests() {}
 
-    /** Force-loads the chunk at {@code pos}, waits for it to tick entities, then runs the test body with a fresh area. */
+    /** Delegates to {@link TestAreas#inLoadedArea}, until the last move batch rewrites the callers (gametest-test-areas, 2026-12-04). */
     public static void inLoadedArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
-        ServerLevel space = TestPlayers.deepSpace(helper);
-        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
-        // Scheduled ticks set before this are dropped, so wait a few ticks; then wait for the chunk to really tick, which on a
-        // slow machine (CI) or a fresh world takes longer than a fixed delay. A chunk that never ticks gives up after 100 ticks:
-        // block tests do not need entity ticking. Tests that look up entities use inEntityTickingArea.
-        helper.runAfterDelay(5, () -> waitTicking(helper, space, pos, 0, () -> {
-            BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
-                    .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
-            body.run();
-        }));
+        TestAreas.inLoadedArea(helper, pos, radius, body);
     }
 
-    /**
-     * Like {@link #inLoadedArea}, but never starts before the chunk ticks entities, however long that takes (the test's own
-     * timeout ends the wait): entities in a chunk that does not tick them neither move nor appear in lookups.
-     */
+    /** Delegates to {@link TestAreas#inEntityTickingArea(GameTestHelper, BlockPos, int, Runnable)}. */
     public static void inEntityTickingArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
-        inEntityTickingArea(helper, TestPlayers.deepSpace(helper), pos, radius, body);
+        TestAreas.inEntityTickingArea(helper, pos, radius, body);
     }
 
-    /** The same on any level. */
+    /** Delegates to {@link TestAreas#inEntityTickingArea(GameTestHelper, ServerLevel, BlockPos, int, Runnable)}. */
     public static void inEntityTickingArea(GameTestHelper helper, ServerLevel space, BlockPos pos, int radius, Runnable body) {
-        // A chunk ticks entities once its 5 x 5 is at full status. Forcing the eight neighbours loads them on the spot, so
-        // only the outer ring is left to wait for.
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                space.setChunkForced((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz, true);
-            }
-        }
-        helper.runAfterDelay(5, () -> whenEntitiesTick(helper, space, pos, () -> {
-            BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
-                    .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
-            body.run();
-        }));
+        TestAreas.inEntityTickingArea(helper, space, pos, radius, body);
     }
 
-    /** Runs {@code then} once the chunk at {@code pos} ticks entities, however long that takes: the test's own timeout ends the wait. */
+    /** Delegates to {@link TestAreas#whenEntitiesTick}. */
     public static void whenEntitiesTick(GameTestHelper helper, ServerLevel level, BlockPos pos, Runnable then) {
-        waitTicking(helper, level, pos, -100_000, then);
+        TestAreas.whenEntitiesTick(helper, level, pos, then);
     }
 
+    /** Delegates to {@link TestAreas#waitTicking}. */
     public static void waitTicking(GameTestHelper helper, ServerLevel space, BlockPos pos, int waited, Runnable then) {
-        if (space.isPositionEntityTicking(pos) || waited >= 100) {
-            then.run();
-        } else {
-            helper.runAfterDelay(1, () -> waitTicking(helper, space, pos, waited + 1, then));
-        }
+        TestAreas.waitTicking(helper, space, pos, waited, then);
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
