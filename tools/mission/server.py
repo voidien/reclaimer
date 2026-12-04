@@ -248,18 +248,17 @@ def plan_detail(snap, key):
     return None
 
 
-SECTION_MEMO = 64     # section panels kept (by id, sections_rev, a newer failed run and the day)
+SECTION_MEMO = 64     # section panels kept (by id and sections_rev)
 
 
 def section_key(snap, sid):
-    """What a section panel is kept by: the id, the sections' rev (the origin sha, the map, the last green run, the plans and the live
-    work), a newer failed full run and the day (the 7-day count moves with it); None when the snapshot has no sections."""
+    """What a section panel is kept by: the id and the sections' rev (collect.collect_sections: the origin sha, the map, the last green
+    run, a newer failed one, the day, the plans and the live work), the same rev the page fetches again on; None when the snapshot has
+    no sections."""
     data = snap.get("sections") if isinstance(snap, dict) else None
     if not isinstance(data, dict) or not data.get("ok"):
         return None
-    green = (snap.get("pipeline") or {}).get("green") or {}
-    red = (green.get("last_red") or {}).get("sha")
-    return (sid, data.get("rev"), red, time.strftime("%Y-%m-%d"))
+    return (sid, data.get("rev"))
 
 
 def section_answer(snap, sid, memo, lock=None, repo=None):
