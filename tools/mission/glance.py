@@ -881,11 +881,13 @@ def plan_health(plan, live):
 def section_view(data):
     """The sections as the slim snapshot carries them (collect.collect_sections' answer cut down; the panel reads the whole one): {sections:
     [{id, label, group, landed_7d, landed_30d, last_landed_at, live: [{tree, branch, slug, agent_ids}], open_issues, ideas_exact,
-    cuts_across}] in the map's order, sections_unplaced: the live work no section claims, sections_rev}. `open_issues` and `ideas_exact` are
-    None until their sources are read (None is "no source", never 0). A map that could not be read gives empty lists and a None rev. It holds no
-    idle time or alert, so its rev changes only when the answer does."""
+    cuts_across}] in the map's order, sections_unplaced: the live work no section claims, sections_next: HANDOFF.md's Next list and
+    sections_any_area: the problems of the two areas that cut across every section (each {total, rows}, at most 10 rows), sections_rev}.
+    `open_issues` and `ideas_exact` count only the rows placed exactly (collect.collect_section_notes); each is None when its source could
+    not be read, and `open_issues` also for a section the map gives no known-issue area (None is "no source", never 0). A map that could not
+    be read gives empty lists and a None rev. It holds no idle time or alert, so its rev changes only when the answer does."""
     if not isinstance(data, dict) or not data.get("ok"):
-        return {"sections": [], "sections_unplaced": [], "sections_rev": None}
+        return {"sections": [], "sections_unplaced": [], "sections_rev": None, "sections_next": None, "sections_any_area": None}
     out = []
     for sid in data.get("order") or []:
         entry = data["by_id"][sid]
@@ -893,10 +895,23 @@ def section_view(data):
                     "landed_30d": entry["landed_30d"], "last_landed_at": entry["last_landed_at"],
                     "live": [{"tree": item["tree"], "branch": item["branch"], "slug": item["slug"], "agent_ids": item["agents"]}
                              for item in entry["live"]],
-                    "open_issues": None, "ideas_exact": None, "cuts_across": entry["cuts_across"]})
+                    "open_issues": exact_count(entry, "broken"), "ideas_exact": exact_count(entry, "ideas"), "cuts_across": entry["cuts_across"]})
+    notes = data.get("notes") or {}
+    labels = {sid: data["by_id"][sid]["label"] for sid in data.get("order") or []}
+    any_area = notes.get("any_area") if notes.get("ok") else None
     return {"sections": out, "sections_unplaced": [{"tree": item["tree"], "slug": item["slug"], "label": item["label"], "why": item["why"]}
                                                    for item in data.get("unplaced") or []],
+            "sections_next": notes.get("next") if notes.get("ok") else None,
+            "sections_any_area": {"total": any_area["total"], "rows": [{"title": row["title"], "section": labels.get(row.get("section"))}
+                                                                       for row in any_area["rows"]]} if any_area else None,
             "sections_rev": data.get("rev")}
+
+
+def exact_count(entry, kind):
+    """The rows of one kind of a section's notes placed exactly, or None when its source was not read (or, for problems, the map gives the
+    section no known-issue area)."""
+    group = (entry.get("notes") or {}).get(kind)
+    return group["exact"] if group and group.get("tracked") else None
 
 
 def glance(snap, parse_time, history=None, limits=None, limits_errors=()):

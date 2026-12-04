@@ -7,8 +7,8 @@ through diffs, JSON or CI logs").
 
 prints one section's panel as the page shows it (read only: it collects a snapshot as the server does and reads git; no file is written).
 
-Every template gives lines {text, cites, ages, quoted}: `cites` are the evidence ids (m:<sha8>, plan:<slug>, ci:<sha8>, doc:<section>,
-n:<count key>), `ages` the times behind '{age:KEY}' placeholders, which the browser fills (so an age is right at every render), and `quoted`
+Every template gives lines {text, cites, ages, quoted} (and `row` for one problem or idea of a list, mission-section-ideas): `cites` are the
+evidence ids (m:<sha8>, plan:<slug>, ci:<sha8>, doc:<section>, note:<id or file>, n:<count key>), `ages` the times behind '{age:KEY}' placeholders, which the browser fills (so an age is right at every render), and `quoted`
 the cleaned titles a sentence quotes. plain_problems() is the plain-English lint: the quoted titles are taken out, then a hex run, a known
 slug, a path, a file extension, a backtick or a brace is refused. Titles go through sections.title_plain; the full titles, slugs, hashes and
 paths stay in `details`, behind a tap.
@@ -215,6 +215,79 @@ def planned_lines(entry, known_slugs=()):
     return out
 
 
+def row_line(row, known_slugs=()):
+    """One problem or idea as a row of its list: its plain title, quoted whole (a row is a title, not a sentence)."""
+    title = quote(row.get("title"), known_slugs) or "an untitled note"
+    return dict(line(title, ["note:%s" % (row.get("ref") or row.get("source") or "")], quoted=[title]), row=True)
+
+
+def guessed_words(number, first):
+    """'3 more were matched by keyword and may be wrong.' ('3 were ...' when nothing was placed exactly)."""
+    return "%d %s%s matched by keyword and may be wrong." % (number, "more " if not first else "", verb(number, "was", "were"))
+
+
+def rows_lines(group, known_slugs=()):
+    """The rows of a group, exact first, and 'And N more.' for the rest of its total."""
+    out = [row_line(row, known_slugs) for row in group.get("rows") or []]
+    rest = group.get("total", 0) - len(group.get("rows") or [])
+    if rest > 0:
+        out.append(line("And %d more." % rest, ["n:notes"]))
+    return out
+
+
+def broken_lines(sec, notes, known_slugs=()):
+    """Broken: how many known problems are open, the guessed ones counted apart, then one row each (its first clause)."""
+    label = sec.get("label") or sec["id"]
+    group = (notes or {}).get("broken")
+    if group is None:
+        return [line("The known problems could not be read.", ["n:broken"])]
+    exact, guessed = group.get("exact", 0), group.get("guessed", 0)
+    if not group.get("tracked"):
+        text = "Problems are not tracked for %s." % label
+        if guessed:
+            text += " %s from other areas %s placed here by keyword and may be wrong." % (count(guessed, "problem"), verb(guessed, "was", "were"))
+    elif exact:
+        text = "%s %s open." % (count(exact, "known problem"), verb(exact, "is", "are"))
+        if guessed:
+            text += " " + guessed_words(guessed, False)
+    else:
+        text = "No known problems are open."
+        if guessed:
+            text += " " + guessed_words(guessed, True)
+    return [line(text, ["n:broken"])] + rows_lines(group, known_slugs)
+
+
+def approved_lines(notes, known_slugs=()):
+    """The approved ideas and the handoff's Next items placed here, for the end of Planned; nothing when there are none."""
+    group = (notes or {}).get("planned")
+    if not group or not group.get("total"):
+        return []
+    exact, guessed = group.get("exact", 0), group.get("guessed", 0)
+    if exact:
+        text = "%s %s approved and %s to be built." % (count(exact, "idea"), verb(exact, "is", "are"), verb(exact, "waits", "wait"))
+        if guessed:
+            text += " " + guessed_words(guessed, False)
+    else:
+        text = "No approved idea is placed here for sure; %d %s matched by keyword and may be wrong." % (guessed, verb(guessed, "was", "were"))
+    return [line(text, ["n:planned_ideas"])] + rows_lines(group, known_slugs)
+
+
+def ideas_lines(notes, known_slugs=()):
+    """Ideas: '5 ideas wait for later; 3 more were matched by keyword and may be wrong.', then one row each."""
+    group = (notes or {}).get("ideas")
+    if group is None:
+        return [line("The ideas could not be read.", ["n:ideas"])]
+    exact, guessed = group.get("exact", 0), group.get("guessed", 0)
+    if exact:
+        text = "%s %s for later" % (count(exact, "idea"), verb(exact, "waits", "wait"))
+        text += "; %d more %s matched by keyword and may be wrong." % (guessed, verb(guessed, "was", "were")) if guessed else "."
+    elif guessed:
+        text = "No idea is placed here for sure; %d %s matched by keyword and may be wrong." % (guessed, verb(guessed, "was", "were"))
+    else:
+        text = "No idea waits for it."
+    return [line(text, ["n:ideas"])] + rows_lines(group, known_slugs)
+
+
 def marks(sec, entry, checked):
     """The small marks under the header, each a plain phrase."""
     out = []
@@ -228,12 +301,17 @@ def marks(sec, entry, checked):
 
 
 def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
-    """The whole panel of one section: {id, header, marks, groups: [{key, title, lines}], details}. Groups with no source yet (Broken,
-    Ideas) are left out; the page draws the groups it is given in this order."""
+    """The whole panel of one section: {id, header, marks, groups: [{key, title, lines}], details}. Broken and Ideas are left out of an
+    entry with no notes (an older snapshot); a line with `row` is one problem or idea of a list. The page draws the groups it is given in this
+    order."""
     starts = starts or {}
+    notes = entry.get("notes")
     groups = {"now": now_lines(sec, facts), "verified": verified_lines(sec, entry, green, checked),
               "unverified": unverified_lines(sec, entry, green, checked), "active": active_lines(entry, starts, known_slugs),
-              "planned": planned_lines(entry, known_slugs)}
+              "planned": planned_lines(entry, known_slugs) + approved_lines(notes, known_slugs)}
+    if "notes" in entry:
+        groups["broken"] = broken_lines(sec, notes, known_slugs)
+        groups["ideas"] = ideas_lines(notes, known_slugs)
     header = {"id": sec["id"], "label": sec.get("label") or sec["id"], "name": sec.get("name") or sec.get("label") or sec["id"],
               "group": sec.get("group"), "landed_7d": entry.get("landed_7d", 0), "landed_30d": entry.get("landed_30d", 0),
               "live": len(entry.get("live") or []), "last_landed_at": entry.get("last_landed_at")}
@@ -246,6 +324,8 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
                         for item in entry.get("live") or []],
                "green": {key: (green or {}).get(key) for key in ("sha", "time", "source")} if green else None,
                "red": (green or {}).get("last_red"),
+               "notes": [dict({key: row.get(key) for key in ("title", "text", "source", "ref", "how")}, kind=kind)
+                         for kind in ("broken", "planned", "ideas") for row in (((notes or {}).get(kind) or {}).get("rows") or [])],
                "paths": list(sec.get("paths") or []), "design_docs": list(sec.get("design_docs") or [])}
     return {"id": sec["id"], "header": header, "marks": marks(sec, entry, checked),
             "groups": [{"key": key, "title": title, "lines": groups[key]} for key, title in GROUPS if key in groups],
@@ -260,13 +340,13 @@ def fit(found, limit=BODY_LIMIT):
     """The panel as JSON bytes of at most `limit`: the details lists are cut first (newest kept), then the planned and active lines."""
     def size():
         return len(json.dumps(found, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
-    for key in ("landed", "planned", "live"):
+    for key in ("notes", "landed", "planned", "live"):
         rows = found["details"].get(key) or []
         while rows and size() > limit:
             rows.pop()
             found["details"]["cut"] = True
     for group in found["groups"]:
-        while group["key"] in ("planned", "active") and len(group["lines"]) > 1 and size() > limit:
+        while group["key"] in ("planned", "active", "broken", "ideas") and len(group["lines"]) > 1 and size() > limit:
             group["lines"].pop()
     return json.dumps(found, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 

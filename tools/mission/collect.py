@@ -22,7 +22,8 @@ The snapshot is a dict printed as JSON (--json) or as a short text table:
             main, a full CI run, a heavy job's end with its exit, and the events another machine posted to the inbox, inbox.py); and
             overnight_report(), the counts and lists of what happened since a time (the server's /api/overnight).
   sections  for each section of the map (sections.json) the merges of the last 30 days placed in it, the live work and the plan PRs
-            not built; glance.sections is its slim view (mission-sections-collect).
+            not built (mission-sections-collect), and its open problems, approved ideas and ideas from the docs at origin/main and
+            the Running page's file (collect_section_notes, mission-section-ideas); glance.sections is its slim view.
   glance    what the page shows first (tools/mission/glance.py, 2026-12-04): right now, needs you, health, the last 12 hours, the work
             by lane with one line per PR, and the problems worth a look apart from the routine ones.
 
@@ -2020,15 +2021,17 @@ def place_planned(smap, plans, busy):
     return out
 
 
-def collect_sections(repo, pipe, live, now, sources=None, map_path=None):
+def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=None):
     """What each section of the map has landed in the last 30 days and what is being worked on: {ok, error, tip, order, by_id, unplaced, rev}.
     `by_id[id]` holds label, group, cuts_across, `landed` (its newest 15 merges: sha, time, title, how, tags, shared_with, ci, look), landed_7d,
     landed_30d, moves_30d (merges of pure renames, counted here and not in landed), last_landed_at, `live` and `planned` (lists),
     waiting_ci (merges after the last green full run), verified_recent (merges that run covers), ci_unknown (when no run is known; the three
     add up to landed_30d), not_looked (merges with player text and no client look seen) and other_count (merges placed by a guess: a keyword or nothing).
-    A merge counts in its own section and in each section it is tagged for. `unplaced` is the live work no section claims. `rev` is a hash
-    that changes only when the answer does: the origin sha, the map, the last green run, a newer failed one, the day, the plans' files and the
-    live (tree, branch, files). The client-look state needs nothing more: it is read from the merges' own commits, which the sha covers.
+    A merge counts in its own section and in each section it is tagged for. `unplaced` is the live work no section claims. Each entry's `notes`
+    are its open problems, approved ideas and ideas ({broken, planned, ideas}, collect_section_notes, read from the docs at origin/main and the
+    Running page's file in `audit`), and `notes` at the top holds the any-area problems, HANDOFF.md's Next list and the headings of the
+    approved ideas it does not know. `rev` is a hash that changes only when the answer does: the origin sha, the map, the last green run, a
+    newer failed one, the day, the plans' files, the live (tree, branch, files) and the Running page's file. The client-look state needs nothing more: it is read from the merges' own commits, which the sha covers.
     A map or a log that cannot be read gives ok False and nothing else, the reason in the 'sections' source."""
     label = "the map of sections"
     smap = sections.load_map(map_path)
@@ -2104,11 +2107,409 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None):
                   for item in live or [] if isinstance(item, dict) and item.get("live"))
     red = (green or {}).get("last_red") or {}
     day = time.strftime("%Y-%m-%d", time.localtime(now))  # the 7- and 30-day windows move with the day
-    rev = hashlib.sha1(json.dumps([tip, stamp, green.get("sha") if green else None, red.get("sha"), red.get("time"), day, plan_files, work],
+    running = newest_running(audit) if audit else None
+    notes = collect_section_notes(repo, tip, smap, stamp, running, log["slugs"], sources)
+    for sid, entry in by_id.items():
+        entry["notes"] = notes["by_id"].get(sid)
+    running_stamp = [running, mtime_of(running)] if running else None
+    rev = hashlib.sha1(json.dumps([tip, stamp, green.get("sha") if green else None, red.get("sha"), red.get("time"), day, plan_files, work,
+                                   running_stamp],
                                   default=str).encode()).hexdigest()[:16]
     if sources is not None:
         sources.good("sections", label, mtime_of(path), "%d merges in %d days placed, %d live folders, %d not placed" % (len(rows), SECTION_DAYS, len(placed), len(unplaced)))
-    return {"ok": True, "error": None, "tip": tip, "order": list(smap.order), "by_id": by_id, "unplaced": unplaced, "rev": rev}
+    return {"ok": True, "error": None, "tip": tip, "order": list(smap.order), "by_id": by_id, "unplaced": unplaced, "rev": rev,
+            "notes": {"ok": notes["ok"], "any_area": notes["any_area"], "next": notes["next"], "stray_headings": notes["stray_headings"]}}
+
+
+# ---- the section notes: what is broken, what is approved and which ideas wait (mission-section-ideas) -------------------------------
+NOTES_SHOWN = 10         # the rows one list carries; the rest are counted in its total
+TITLE_LIMIT = 80         # a row's title: the first clause, cut at a word boundary to at most this
+LABEL_WORDS = 6          # a bold opening that ends with ':' and has fewer words is a label: the first clause after it is added
+CLAUSE_WORDS = 4         # a first clause of fewer words runs on to the next ':' or ';' ("Earth: A crash ...", "CC: Tweaked ...")
+ISSUES_DIR = "docs/known-issues/"
+IDEAS_FILE = "docs/approved-ideas.md"
+ANSWERED_FILE = "docs/history/running-decisions-answered.md"
+BACKLOG_FILE = "docs/debug-tools-backlog.md"
+APPROVED_HEADINGS = {"## Build it": "planned", "## Waiting on the owner": "planned", "## Later": "ideas"}  # matched exactly
+BACKLOG_HEADINGS = ("## Next (the selector's order)", "## The rest, by size and risk")
+RUNNING_NAME = re.compile(r"^running-(\d{4})([a-z]+)\.json$")   # running-1204b.json; a draft or a versioned copy is never read
+SECTION_TAG = re.compile(r"\(section:\s*([\w -]+?)\s*\)\s*\.?\s*$")
+ROW_ID = re.compile(r"^\(([\w-]+)\)\s*")
+STRUCK = re.compile(r"\*\*(?:Built|Done|Closed)\b")
+_NOTES = {}              # (repo, sha, map stamp, running name and stamp) -> the answer of collect_section_notes
+
+
+def _clause(text):
+    """Text up to its first ':' or ';' that is outside brackets and has CLAUSE_WORDS words or more before it (a shorter opening such as
+    'Earth' or 'CC' runs on to the next one), else the whole text."""
+    depth = 0
+    for index, char in enumerate(text):
+        if char in "([":
+            depth += 1
+        elif char in ")]":
+            depth = max(0, depth - 1)
+        elif char in ":;" and depth == 0 and (index + 1 == len(text) or text[index + 1].isspace()):
+            if len(text[:index].split()) >= CLAUSE_WORDS:
+                return text[:index]
+    return text
+
+
+def first_clause(text, known_slugs=()):
+    """A row title from free text, at most TITLE_LIMIT characters: a leading '(id, ...)' goes; a bold opening ('**Title** ...') is the
+    title, or, when it is a short label ('**Hazards:**'), the label and the first clause after it; else the first clause (_clause). It is
+    made plain by sections.title_plain and cut at a word boundary with an ellipsis, a bracket left open by the cut taken off."""
+    text = re.sub(r"<[^>]+>", "", str(text or "")).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").strip()
+    text = re.sub(r"^\([^()]*\)\s*", "", text)
+    bold = re.match(r"^\*\*(.+?)\*\*", text)
+    if bold:
+        head, rest = bold.group(1).strip().rstrip(" :."), text[bold.end():].lstrip(" :.")
+        rest = re.sub(r"\*\*|~~", "", rest).strip()
+        label = bold.group(1).rstrip().endswith(":") or text[bold.end():].lstrip().startswith(":")
+        short = len(head.split()) < (LABEL_WORDS if label else CLAUSE_WORDS)
+        clause = "%s: %s" % (head, _clause(rest)) if short and rest else head
+    else:
+        clause = _clause(re.sub(r"\*\*|~~", "", text))
+    full = sections.title_plain(clause, known_slugs)[1].rstrip(" .")
+    if len(full) > TITLE_LIMIT:
+        cut = full[:TITLE_LIMIT - 1]
+        space = cut.rfind(" ")
+        if space >= TITLE_LIMIT // 2:
+            cut = cut[:space]
+        full = cut.rstrip(" ,;:-(.") + "…"
+    if full.count("(") > full.count(")"):
+        full = full[:full.rfind("(")].rstrip(" ,;:-.") + ("…" if full.endswith("…") else "")
+    return full
+
+
+def bullet_title(text, known_slugs=()):
+    """A bullet's title (first_clause)."""
+    return first_clause(text, known_slugs)
+
+
+def bullets(lines):
+    """The '- ' bullets of a list as whole texts: an indented line runs on the bullet above it. Yields (heading path, text) where the
+    heading path is the ('## ', '### ') headings above it."""
+    top, sub, current = None, None, None
+    for raw in lines:
+        if raw.startswith("## ") or raw.startswith("# "):
+            if current:
+                yield (top, sub), current
+            current = None
+            top, sub = (raw.rstrip() if raw.startswith("## ") else None), None
+            continue
+        if raw.startswith("### "):
+            if current:
+                yield (top, sub), current
+            current, sub = None, raw[4:].strip()
+            continue
+        if raw.startswith("- "):
+            if current:
+                yield (top, sub), current
+            current = raw[2:].strip()
+        elif current is not None and raw.startswith((" ", "\t")) and raw.strip():
+            current += " " + raw.strip()
+        elif current is not None and not raw.strip():
+            yield (top, sub), current
+            current = None
+    if current:
+        yield (top, sub), current
+
+
+def is_struck(text):
+    """A bullet that is done: struck through at its start, or marked Built, Done or Closed."""
+    return re.sub(r"^\([^()]*\)\s*", "", text.strip()).startswith("~~") or bool(STRUCK.search(text))
+
+
+def tagged_section(smap, text):
+    """The section a '(section: ID)' tag at a text's end names (an id, alias or retired id), or None."""
+    match = SECTION_TAG.search(text)
+    return smap.words.get(sections.norm(match.group(1))) if match else None
+
+
+def note_row(smap, text, source, kind, ref=None, heading=None, exact=None, fallback=None, known_slugs=(), title=None):
+    """One row: {title, text, source, ref, kind, section, how}. A '(section: ID)' tag or `exact` places it exactly; else the heading when the
+    map lists it; else a guess from its words (the fallback when they name nothing)."""
+    plain = re.sub(r"<[^>]+>", "", text)
+    sid, how = tagged_section(smap, plain), "exact"
+    if sid is None and exact:
+        sid = exact
+    if sid is None and heading:
+        sid, how = sections.classify_heading(heading, smap)
+        if how != "exact":
+            sid = None
+    if sid is None:
+        sid, how = sections.classify_text(plain, (), smap)[0], "guessed"
+        sid = sid or fallback
+    return {"title": title or bullet_title(plain, known_slugs), "text": plain[:600], "source": source, "ref": ref, "kind": kind,
+            "section": sid, "how": how}
+
+
+def issue_rows(smap, layout, files, known_slugs=()):
+    """The open known issues as rows, and the any-area ones apart: (rows, any_area rows). `files` are (name, text) of docs/known-issues/;
+    a file whose area is a heading under 'Fixed since' in `layout` (_layout.md's text) is a kept record and left out."""
+    fixed, under = set(), False
+    for raw in layout.splitlines():
+        match = re.match(r"^(#{2,3}) (.+)$", raw)
+        if match:
+            if match.group(1) == "##":
+                under = match.group(2).strip().startswith("Fixed since")
+            if under:
+                fixed.add(match.group(2).strip())
+    rows, any_area = [], []
+    for name, text in files:
+        head, _sep, body = text.replace("\r\n", "\n").partition("\n")
+        if not head.startswith("area: ") or not body.strip():
+            continue
+        area = head[len("area: "):].strip()
+        if area in fixed:
+            continue
+        body = " ".join(body.split())
+        sid, how = sections.classify_issue(area, body, (), smap)
+        row = {"title": first_clause(body, known_slugs), "text": body[:600], "source": "known issue", "ref": name, "kind": "broken",
+               "section": sid if sid in smap.by_id else None, "how": how, "area": area}
+        if sections.is_any_area(area, smap):
+            any_area.append(row)
+        if row["section"]:
+            rows.append(row)
+    return rows, any_area
+
+
+def approved_rows(smap, text, known_slugs=()):
+    """The rows of docs/approved-ideas.md and the headings it holds that are none of the three it knows: (rows, stray headings). '## Build
+    it' and '## Waiting on the owner' are approved, '## Later' is ideas, matched exactly; a line under any other heading is an idea placed
+    by a guess. Struck and Built lines are left out."""
+    rows, stray = [], []
+    for (top, sub), body in bullets(text.splitlines()):
+        if top is None or is_struck(body):
+            continue
+        kind = APPROVED_HEADINGS.get(top)
+        if kind is None and top not in stray:
+            stray.append(top)
+        found = ROW_ID.match(body)
+        row = note_row(smap, body, "approved ideas", kind or "ideas", found.group(1) if found else None,
+                       sub if kind else None, known_slugs=known_slugs)
+        rows.append(row)
+    return rows, [heading[3:] for heading in stray]
+
+
+def answered_rows(smap, text, landed_text, known_ids, known_slugs=()):
+    """The Build-it answers of the Running page's archive not built yet: a row with an id ('- `ID` ...: **Build it** ...') that no note,
+    PROGRESS.md entry or approved-ideas line names (`landed_text`, `known_ids`)."""
+    rows = []
+    for raw in text.splitlines():
+        match = re.match(r"^- `([\w-]+)` (.*?):\s*\*\*Build it[^*]*\*\*", raw)
+        if not match or "-da-" in match.group(1) or match.group(1) in known_ids or match.group(1) in landed_text:
+            continue
+        rows.append(note_row(smap, match.group(2), "answered on the Running page", "planned", match.group(1), known_slugs=known_slugs,
+                             title=first_clause(match.group(2), known_slugs)))
+    return rows
+
+
+def running_rows(smap, data, known_slugs=()):
+    """The open rows of the Running page's file, decided-alone rows ('-da-') left out; a row's own `section` field places it exactly."""
+    rows = []
+    for group in (data or {}).get("sections") or []:
+        for item in (group or {}).get("items") or []:
+            rid = str(item.get("id") or "")
+            if not rid or "-da-" in rid:
+                continue
+            sid = item.get("section")
+            sid = smap.words.get(sections.norm(sid)) if isinstance(sid, str) else None
+            text = "%s. %s" % (item.get("t") or "", item.get("have") or "")
+            rows.append(note_row(smap, text, "the Running page", "ideas", rid, exact=sid, known_slugs=known_slugs,
+                                 title=first_clause(item.get("t") or rid, known_slugs)))
+    return rows
+
+
+def progress_rows(smap, text, known_slugs=()):
+    """The bullets of PROGRESS.md's 'Ideas for the owner' as idea rows."""
+    start = text.find("\n## Ideas for the owner")
+    if start < 0:
+        return []
+    end = text.find("\n## ", start + 5)
+    lines = text[start + 1:end if end > 0 else len(text)].splitlines()[1:]
+    return [note_row(smap, body, "ideas for the owner", "ideas", (ROW_ID.match(body) or [None, None])[1], known_slugs=known_slugs)
+            for _head, body in bullets(lines) if not is_struck(body)]
+
+
+def backlog_rows(smap, text, known_slugs=()):
+    """The debug-tools backlog's 'Next' and 'The rest' bullets as idea rows; one its words place nowhere goes to the section of debug tools."""
+    debug, _how = sections.classify_heading("Debug tools", smap)
+    rows = []
+    for (top, _sub), body in bullets(text.splitlines()):
+        if top in BACKLOG_HEADINGS and not is_struck(body):
+            found = ROW_ID.match(body) or re.match(r"^([a-z]\d{4}[\w-]+)", body)
+            rows.append(note_row(smap, body, "the debug-tools backlog", "ideas", found.group(1) if found else None, fallback=debug,
+                                 known_slugs=known_slugs))
+    return rows
+
+
+def handoff_next(text, known_slugs=()):
+    """The bullets of HANDOFF.md's '**The Next list:**' (up to the first blank line or heading) as {title, text}."""
+    lines = text.splitlines()
+    for index, raw in enumerate(lines):
+        if raw.strip().startswith("**The Next list"):
+            found = []
+            for row in lines[index + 1:]:
+                if row.startswith("- "):
+                    found.append(row[2:].strip())
+                elif found and row.startswith((" ", "\t")) and row.strip():
+                    found[-1] += " " + row.strip()
+                elif not row.strip() or row.startswith("#"):
+                    break
+            return [{"title": bullet_title(body, known_slugs), "text": re.sub(r"\*\*", "", body)[:600]} for body in found]
+    return []
+
+
+def read_blobs(repo, sha, paths):
+    """{path: text} of the files at commit `sha`, read with one `git cat-file --batch`; a path git does not have is left out. None when git
+    cannot be run."""
+    if not paths:
+        return {}
+    try:
+        run = subprocess.run(["git", "--no-optional-locks", "-C", repo, "cat-file", "--batch"], capture_output=True, timeout=30,
+                             input="".join("%s:%s\n" % (sha, path) for path in paths).encode("utf-8"))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if run.returncode != 0:
+        return None
+    data, pos, out = run.stdout, 0, {}
+    for path in paths:
+        end = data.find(b"\n", pos)
+        if end < 0:
+            break
+        head = data[pos:end].decode("utf-8", "replace").split()
+        pos = end + 1
+        if len(head) != 3 or not head[2].isdigit():
+            continue  # "<name> missing"
+        size = int(head[2])
+        out[path] = data[pos:pos + size].decode("utf-8", "replace")
+        pos += size + 1
+    return out
+
+
+def newest_running(audit):
+    """The Running page's file: the highest well-formed name running-MMDD<letters>.json in the audit folder (a later letter, then a longer
+    one, wins: 1204z before 1204aa), never the newest by time, so a draft or a versioned copy saved later is not read. None when there is none."""
+    try:
+        names = os.listdir(audit)
+    except (OSError, TypeError):
+        return None
+    found = [(match.group(1), len(match.group(2)), match.group(2), name) for name in names for match in [RUNNING_NAME.match(name)] if match]
+    return os.path.join(audit, max(found)[3]) if found else None
+
+
+def note_group(rows, tracked=True):
+    """One group of a section's notes: {tracked, exact, guessed, total, rows}, the exact rows first and NOTES_SHOWN kept."""
+    rows = sorted(rows, key=lambda row: row["how"] != "exact")
+    exact = sum(1 for row in rows if row["how"] == "exact")
+    return {"tracked": tracked, "exact": exact, "guessed": len(rows) - exact, "total": len(rows),
+            "rows": [{key: row.get(key) for key in ("title", "text", "source", "ref", "how")} for row in rows[:NOTES_SHOWN]]}
+
+
+def collect_section_notes(repo, sha, smap, stamp=None, running=None, known_slugs=(), sources=None):
+    """What each section has open, read from the docs at commit `sha` (origin/main) and the Running page's file `running` (newest_running):
+    {ok, error, by_id: {sid: {broken, planned, ideas}}, any_area: {total, rows}, next: {total, rows}, stray_headings, read: [names]}.
+    `broken` is None when the known issues could not be read; it is {tracked: False ...} for a section the map gives no known-issue area,
+    whose rows are only those placed there by a guess. `planned` (approved ideas, Build-it answers not built, HANDOFF.md's Next list) and
+    `ideas` (Later ideas, the Running page's open rows, PROGRESS.md's ideas, the debug-tools backlog) are None when none of their sources
+    could be read. Cached for each sha, map and Running file."""
+    rstamp = (running, mtime_of(running)) if running else None
+    key = (repo, sha, stamp, rstamp)
+    if key not in _NOTES:
+        if len(_NOTES) > 8:
+            _NOTES.clear()
+        _NOTES[key] = _section_notes(repo, sha, smap, running, known_slugs)
+    found = _NOTES[key]
+    if sources is not None:
+        label = "the problems and ideas of each section"
+        if not found["ok"]:
+            sources.bad("section_notes", label, found["error"])
+        else:
+            detail = "%d open problems, %d approved ideas and %d ideas read" % (found["counts"]["broken"], found["counts"]["planned"], found["counts"]["ideas"])
+            for heading in found["stray_headings"]:
+                detail += '; the approved ideas have a heading it does not know ("%s"), so its lines count as guessed ideas' % heading
+            sources.good("section_notes", label, mtime_of(running) if running else None, detail)
+    return found
+
+
+def _section_notes(repo, sha, smap, running, known_slugs):
+    empty = {"ok": False, "by_id": {}, "any_area": {"total": 0, "rows": []}, "next": {"total": 0, "rows": []}, "stray_headings": [],
+             "read": [], "counts": {"broken": 0, "planned": 0, "ideas": 0}}
+    if not sha:
+        return dict(empty, error="origin/main could not be read")
+    listing, error = git_checked(repo, "ls-tree", "--name-only", sha, ISSUES_DIR, "docs/progress/")
+    if error:
+        return dict(empty, error="the docs could not be listed (%s)" % error[:160])
+    names = [path for path in listing.splitlines() if path.endswith(".md")]
+    issues = [path for path in names if path.startswith(ISSUES_DIR) and not os.path.basename(path).startswith(("_", "."))]
+    notes = [path for path in names if path.startswith("docs/progress/")]
+    layout = ISSUES_DIR + "_layout.md"
+    texts = read_blobs(repo, sha, issues + notes + [layout, IDEAS_FILE, ANSWERED_FILE, BACKLOG_FILE, "PROGRESS.md", "HANDOFF.md"])
+    if texts is None:
+        return dict(empty, error="git could not read the docs")
+    rows, read = [], []
+    any_area = []
+    if layout in texts:
+        found, any_area = issue_rows(smap, texts[layout], [(os.path.basename(path)[:-3], texts[path]) for path in issues if path in texts], known_slugs)
+        rows += found
+        read.append("known issues")
+    stray = []
+    if IDEAS_FILE in texts:
+        found, stray = approved_rows(smap, texts[IDEAS_FILE], known_slugs)
+        rows += found
+        read.append("approved ideas")
+    if ANSWERED_FILE in texts:
+        landed = "\n".join(texts[path] for path in notes if path in texts) + texts.get("PROGRESS.md", "")
+        rows += answered_rows(smap, texts[ANSWERED_FILE], landed, texts.get(IDEAS_FILE, ""), known_slugs)
+        read.append("answered rows")
+    nexts = handoff_next(texts.get("HANDOFF.md", ""), known_slugs)
+    if "HANDOFF.md" in texts:
+        for item in nexts:
+            sid = sections.classify_text(item["text"], (), smap)[0]
+            if sid:
+                rows.append({"title": item["title"], "text": item["text"], "source": "the handoff's Next list", "ref": None, "kind": "planned",
+                             "section": sid, "how": "guessed"})
+        read.append("handoff")
+    if running:
+        try:
+            with open(running, encoding="utf-8") as handle:
+                rows += running_rows(smap, json.load(handle), known_slugs)
+            read.append("running page")
+        except (OSError, ValueError):
+            pass
+    if "\n## Ideas for the owner" in texts.get("PROGRESS.md", ""):
+        rows += progress_rows(smap, texts["PROGRESS.md"], known_slugs)
+        read.append("progress ideas")
+    if BACKLOG_FILE in texts:
+        rows += backlog_rows(smap, texts[BACKLOG_FILE], known_slugs)
+        read.append("debug-tools backlog")
+    seen, kept = set(), []
+    for row in rows:  # one id once in a kind: the first source read wins (approved ideas before the archive and the Running page)
+        mark = (row["kind"], row["ref"]) if row.get("ref") else None
+        if mark and mark in seen:
+            continue
+        seen.add(mark)
+        kept.append(row)
+    has = {"broken": "known issues" in read,
+           "planned": bool({"approved ideas", "answered rows", "handoff"} & set(read)),
+           "ideas": bool({"approved ideas", "running page", "progress ideas", "debug-tools backlog"} & set(read))}
+    by_id = {}
+    for sid in smap.order:
+        mine = [row for row in kept if row["section"] == sid]
+        entry = {}
+        for kind in ("broken", "planned", "ideas"):
+            if not has[kind]:
+                entry[kind] = None
+                continue
+            tracked = kind != "broken" or bool(smap.by_id[sid].get("known_issue_areas"))
+            entry[kind] = note_group([row for row in mine if row["kind"] == kind], tracked)
+        by_id[sid] = entry
+    counts = {kind: sum(1 for row in kept if row["kind"] == kind) for kind in ("broken", "planned", "ideas")}
+    return {"ok": True, "error": None, "by_id": by_id, "stray_headings": stray, "read": read, "counts": counts,
+            "any_area": {"total": len(any_area), "rows": [{"title": row["title"], "area": row["area"], "section": row["section"], "ref": row["ref"]}
+                                                          for row in any_area[:NOTES_SHOWN]]},
+            "next": {"total": len(nexts), "rows": [{"title": item["title"]} for item in nexts[:NOTES_SHOWN]]}}
 
 
 def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None, history=None, sources=None):
@@ -2216,7 +2617,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
                                              glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
-        snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources)
+        snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources, audit=audit)
         snap["sources"] = sources.as_dict()  # again: the sections' source was recorded after the first copy
         snap["glance"].update(glance.section_view(snap["sections"]))
         return snap

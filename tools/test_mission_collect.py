@@ -1437,7 +1437,7 @@ class DataSources(unittest.TestCase):
         snap = collect.snapshot(now=NOW, hours=24, projects=projects, repo=repo, audit=self.tmp, inbox=os.path.join(self.tmp, "none"),
                                 joblog=os.path.join(self.tmp, "none-either"))
         names = ("transcripts", "origin_main", "worktrees", "run_log", "jobs_log", "inbox", "heavy_queue", "ci_due", "handoffs",
-                 "prices", "thresholds", "last_full_ci", "checkout", "sections", "plan:broken-plan-1204/b-plan-final.json",
+                 "prices", "thresholds", "last_full_ci", "checkout", "sections", "section_notes", "plan:broken-plan-1204/b-plan-final.json",
                  "plan:control-panel-plan-1203/cp-plan-final.json", "plan:vanilla-kit3-plan-1203/vk3-plan-final.json")
         self.assertEqual(sorted(snap["sources"]), sorted(names))
         self.assertEqual([snap["sources"]["plan:" + key]["label"] for key in ("control-panel-plan-1203/cp-plan-final.json",
@@ -2569,7 +2569,8 @@ class SectionsCollect(TempRepo):
         self.assertEqual((found["by_id"], found["unplaced"], found["rev"]), ({}, [], None))
         self.assertFalse(self.sources["sections"]["ok"])
         self.assertIn("map", self.sources["sections"]["error"])
-        self.assertEqual(glance.section_view(found), {"sections": [], "sections_unplaced": [], "sections_rev": None})
+        self.assertEqual(glance.section_view(found), {"sections": [], "sections_unplaced": [], "sections_rev": None, "sections_next": None,
+                                                      "sections_any_area": None})
         self.assertEqual(glance.section_view(None)["sections"], [])
 
     def test_a_good_read_is_a_good_source(self):
@@ -2666,6 +2667,272 @@ class SectionsCollect(TempRepo):
                          (1, [{"tree": "w1", "branch": "w1", "slug": "w1", "agent_ids": ["a1"]}], None, None))
         self.assertEqual([item["tree"] for item in view["sections_unplaced"]], ["w2"])
         self.assertEqual(view["sections_rev"], found["rev"])
+
+
+NOTE_LAYOUT = """# Known issues
+
+## Can strand a player or lose items (any area)
+
+<!-- issues -->
+
+## Ships and stations (Sable, Aeronautics, the ship layer)
+
+<!-- issues -->
+
+## Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)
+
+<!-- issues -->
+
+## Fixed since (for the record)
+
+### Ships, tugs, blueprints and black holes
+
+<!-- issues -->
+"""
+
+NOTE_IDEAS = """# Approved ideas
+
+Intro text, not a list.
+
+## Build it
+
+### Ships and stations
+
+- (n1-helm-auto) **A Helm autopilot that docks on its own** at the nearest port.
+- ~~(n1-struck) **A struck ship idea**~~ gone.
+- (n1-built) **A ship idea built already** **Built (2026-12-01, `x`):** done.
+
+## Waiting on the owner
+
+- (n1-wait) **Ship paint colours wait on the owner** for a palette.
+
+## Later
+
+### Ships and stations
+
+- (n1-later-a) **A ship horn** that sounds on docking.
+- (n1-later-b) **A ship flag** on the mast.
+
+### Workflow and tools
+
+- (n1-later-tagged) **A tagged screen idea for the HUD** (section: ui)
+
+## Build it,Later,No
+
+### Ships and stations
+
+- (n1-stray) **A stray ship idea under the odd heading** for a ship.
+"""
+
+NOTE_ANSWERED = """# Running Decisions: answered, archived
+
+## Moved 2026-12-04: 3 answers
+
+- `n2-open` A ship hangar that shows the parked ships: **Build it** Build it: being built next.
+- `n2-landed` A ship radar for the Helm: **Build it** Build it: being built next.
+- `n2-da-thing` A decided ship row: **Build it** Kept.
+"""
+
+NOTE_PROGRESS = """# Progress
+
+## Ideas for the owner
+Intro.
+- **A ship mirror for the Helm (2026-12-01):** so a pilot sees behind.
+- **Something with no section words at all:** plain.
+
+## Decisions pending (for the owner)
+- **Not an idea:** a ship decision.
+"""
+
+NOTE_HANDOFF = """# Handoff
+
+## Where things stand
+**The Next list:**
+- Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
+- The T14 runs only the full CI.
+
+**Full CI** last ran.
+"""
+
+
+class SectionNotes(TempRepo):
+    """What each section has open (mission-section-ideas): problems, approved ideas and ideas, from temp docs at origin/main and a temp
+    Running file."""
+
+    def setUp(self):
+        super().setUp()
+        self.audit = os.path.join(self.tmp, "audit")
+        os.makedirs(self.audit)
+        self.docs = {
+            "docs/known-issues/_layout.md": NOTE_LAYOUT,
+            "docs/known-issues/ship-a.md": "area: Ships and stations (Sable, Aeronautics, the ship layer)\n\nA docked ship drifts: it slides 1 block an hour. (`ship-a`, 2026-12-01)\n",
+            "docs/known-issues/ship-b.md": "area: Ships and stations (Sable, Aeronautics, the ship layer)\n\n**Station Core chest:** a spectator sees only page 1; the rest is hidden. (`ship-b`, 2026-12-01)\n",
+            "docs/known-issues/old-fixed.md": "area: Ships, tugs, blueprints and black holes\n\nA fixed ship tug bug kept for the record. (`old`, 2026-11-01)\n",
+            "docs/known-issues/strand.md": "area: Can strand a player or lose items (any area)\n\nA body held in `space/hold` can lose its items on a crash: a held Mech. (`strand`, 2026-12-01)\n",
+            "docs/approved-ideas.md": NOTE_IDEAS,
+            "docs/history/running-decisions-answered.md": NOTE_ANSWERED,
+            "docs/progress/radar.md": "## Ship radar (2026-12-03, radar)\nCloses: n2-landed\n",
+            "docs/debug-tools-backlog.md": "# Backlog\n\n## Next (the selector's order)\n\n- (n3-debug-ship) **debug ship drift** prints a ship's drift.\n\n## Built\n\n- (n3-old) **debug old** built.\n",
+            "PROGRESS.md": NOTE_PROGRESS,
+            "HANDOFF.md": NOTE_HANDOFF,
+        }
+        self.land("notes", "Docs, the notes", self.docs)
+        self.running("running-1204a.json", [{"id": "n4-old-row", "t": "An old ship row", "have": "", "section": "ships"}], later=True)
+        self.running("running-1204b.json", [{"id": "n4-row", "t": "A <code>ship</code> row with its section", "have": "from a builder", "section": "ui"},
+                                            {"id": "n4-da-row", "t": "A decided ship row", "have": ""}])
+        self.running("draft.json", [{"id": "n4-draft", "t": "A draft ship row", "have": "", "section": "ships"}], later=True)
+
+    def running(self, name, items, later=False):
+        path = os.path.join(self.audit, name)
+        with open(path, "w") as handle:
+            json.dump({"sections": [{"h": "A group", "items": items}]}, handle)
+        when = self.clock + (7200 if later else 0)
+        os.utime(path, (when, when))
+
+    def notes(self):
+        collect._NOTES.clear()
+        self.sources = collect.Sources()
+        found = collect.collect_sections(self.repo, {"green": None, "plans": []}, [], self.clock + 3600, self.sources, audit=self.audit)
+        self.assertTrue(found["ok"], found["error"])
+        return found
+
+    def refs(self, found, sid, kind):
+        return [row["ref"] for row in found["by_id"][sid]["notes"][kind]["rows"]]
+
+    def test_the_counts_of_each_section(self):
+        found = self.notes()
+        ships = found["by_id"]["ships"]["notes"]
+        self.assertEqual((ships["broken"]["exact"], ships["broken"]["guessed"]), (2, 0))
+        self.assertEqual(self.refs(found, "ships", "broken"), ["ship-a", "ship-b"])
+        self.assertEqual([row["title"] for row in ships["broken"]["rows"]],
+                         ["A docked ship drifts", "Station Core chest: a spectator sees only page 1"], "the first clause of each")
+        self.assertEqual((ships["planned"]["exact"], ships["ideas"]["exact"]), (1, 2), "Build it is approved, Later is ideas, by their ### headings")
+        self.assertEqual(self.refs(found, "ships", "planned")[0], "n1-helm-auto", "exact first")
+        self.assertIn("n1-wait", self.refs(found, "ships", "planned"), "Waiting on the owner is approved too; with no ### heading, as a guess")
+        self.assertIn("n2-open", self.refs(found, "ships", "planned"), "a Build-it answer not built is approved")
+        view = glance.section_view(found)
+        chips = {item["id"]: item for item in view["sections"]}
+        self.assertEqual((chips["ships"]["open_issues"], chips["ships"]["ideas_exact"]), (2, 2), "the chips count exact rows only")
+        self.assertEqual(view["sections_next"]["total"], 2)
+        self.assertEqual(view["sections_next"]["rows"][1]["title"], "The T14 runs only the full CI")
+
+    def test_a_fixed_since_file_is_left_out(self):
+        found = self.notes()
+        every = [row["ref"] for entry in found["by_id"].values() for row in entry["notes"]["broken"]["rows"]]
+        self.assertNotIn("old-fixed", every)
+        self.assertEqual(sorted(every), ["ship-a", "ship-b", "strand"])
+
+    def test_an_any_area_problem_is_placed_by_its_paths_as_a_guess(self):
+        found = self.notes()
+        held = found["by_id"]["held"]["notes"]["broken"]
+        self.assertEqual((held["exact"], held["guessed"], held["rows"][0]["ref"]), (0, 1, "strand"))
+        self.assertEqual(found["notes"]["any_area"]["total"], 1)
+        self.assertEqual(found["notes"]["any_area"]["rows"][0]["section"], "held")
+        view = glance.section_view(found)
+        self.assertEqual(view["sections_any_area"]["rows"][0]["section"], "Held")
+        self.assertEqual([item["open_issues"] for item in view["sections"] if item["id"] == "held"], [0], "a guessed problem is not in the chip")
+
+    def test_struck_and_built_lines_are_left_out(self):
+        found = self.notes()
+        every = [row["ref"] for entry in found["by_id"].values() for kind in ("planned", "ideas") for row in entry["notes"][kind]["rows"]]
+        self.assertNotIn("n1-struck", every)
+        self.assertNotIn("n1-built", every)
+        self.assertNotIn("n3-old", every, "the backlog's other headings are not read")
+
+    def test_the_stray_heading_is_reported_and_its_lines_are_not_exact(self):
+        found = self.notes()
+        self.assertEqual(found["notes"]["stray_headings"], ["Build it,Later,No"])
+        self.assertIn('("Build it,Later,No")', self.sources.as_dict()["section_notes"]["detail"])
+        rows = {row["ref"]: row for entry in found["by_id"].values() for row in entry["notes"]["ideas"]["rows"]}
+        self.assertEqual(rows["n1-stray"]["how"], "guessed")
+        self.assertNotIn("n1-stray", self.refs(found, "ships", "planned"), "a line under a heading it does not know is not approved")
+
+    def test_a_section_tag_is_exact(self):
+        found = self.notes()
+        ui = found["by_id"]["ui"]["notes"]["ideas"]
+        self.assertIn("n1-later-tagged", [row["ref"] for row in ui["rows"] if row["how"] == "exact"])
+
+    def test_the_running_row_with_a_section_field_is_exact_from_the_best_named_file(self):
+        self.assertEqual(os.path.basename(collect.newest_running(self.audit)), "running-1204b.json")
+        found = self.notes()
+        ui = found["by_id"]["ui"]["notes"]["ideas"]
+        self.assertIn(("n4-row", "exact"), [(row["ref"], row["how"]) for row in ui["rows"]])
+        self.assertEqual([row["title"] for row in ui["rows"] if row["ref"] == "n4-row"], ["A ship row with its section"])
+        every = [row["ref"] for entry in found["by_id"].values() for row in entry["notes"]["ideas"]["rows"]]
+        self.assertNotIn("n4-old-row", every, "an older Running file is not read, though it was saved later")
+        self.assertNotIn("n4-draft", every, "a newer draft is not read")
+
+    def test_decided_alone_rows_are_left_out(self):
+        found = self.notes()
+        every = [row["ref"] for entry in found["by_id"].values() for kind in ("planned", "ideas") for row in entry["notes"][kind]["rows"]]
+        self.assertNotIn("n4-da-row", every)
+        self.assertNotIn("n2-da-thing", every)
+        self.assertNotIn("n2-landed", every, "an answer a note closes has landed")
+
+    def test_perf_has_no_problem_source(self):
+        found = self.notes()
+        perf = found["by_id"]["perf"]["notes"]
+        self.assertFalse(perf["broken"]["tracked"])
+        chips = {item["id"]: item for item in glance.section_view(found)["sections"]}
+        self.assertIsNone(chips["perf"]["open_issues"], "'-' on the chip, never 0")
+        self.assertEqual(chips["perf"]["ideas_exact"], 0)
+
+    def test_a_new_running_file_changes_the_rev(self):
+        before = self.notes()["rev"]
+        self.running("running-1204c.json", [{"id": "n5-row", "t": "A new ship row", "have": ""}])
+        self.assertNotEqual(self.notes()["rev"], before)
+
+    def test_a_repo_with_no_docs_gives_none_not_zero(self):
+        collect._NOTES.clear()
+        self.git("rm", "-q", "-r", "docs")
+        self.git("commit", "-q", "-m", "no docs", when=self.clock + 60)
+        self.update()
+        found = self.notes()
+        ships = found["by_id"]["ships"]["notes"]
+        self.assertIsNone(ships["broken"], "no known issues read is None, never 0")
+        self.assertIsNotNone(ships["ideas"], "PROGRESS.md and the Running file are still read")
+
+
+class SectionNoteTitles(unittest.TestCase):
+    """Row titles from free text (collect.first_clause)."""
+
+    def test_the_first_clause_and_its_cut(self):
+        self.assertEqual(collect.first_clause("Earth: A crash can lose a Spire's sector claim; more text."), "Earth: A crash can lose a Spire's sector claim")
+        self.assertEqual(collect.first_clause("**Hazards:** Sable already hurts a living entity: more."), "Hazards: Sable already hurts a living entity")
+        self.assertEqual(collect.first_clause("(n1-x) **One ship broke up in flight and it never came back:** text"),
+                         "One ship broke up in flight and it never came back")
+        self.assertEqual(collect.first_clause("A lamp (see `ship/Lamp.java`: the dye) stays white: long."), "A lamp (see Lamp: the dye) stays white")
+        long = collect.first_clause("word " * 40)
+        self.assertLessEqual(len(long), collect.TITLE_LIMIT)
+        self.assertTrue(long.endswith("…"))
+
+    def test_every_open_known_issue_title_at_origin_main_is_plain_and_short(self):
+        repo = collect.ROOT
+        sha = collect.full_sha(repo, "origin/main")
+        if not sha:
+            self.skipTest("no origin/main here")
+        listing = collect.git(repo, "ls-tree", "--name-only", sha, collect.ISSUES_DIR).split()
+        texts = collect.read_blobs(repo, sha, listing)
+        layout = texts.pop(collect.ISSUES_DIR + "_layout.md")
+        rows, any_area = collect.issue_rows(sections.load_map(), layout, [(os.path.basename(path)[:-3], text) for path, text in texts.items()
+                                                                          if not os.path.basename(path).startswith("_")])
+        self.assertGreater(len(rows), 20)
+        for row in rows + any_area:
+            self.assertTrue(row["title"], row["ref"])
+            self.assertLessEqual(len(row["title"]), collect.TITLE_LIMIT, row["ref"])
+            self.assertEqual(plain_problems(row["title"]), [], "%s: %r" % (row["ref"], row["title"]))
+
+    def test_every_row_shown_from_origin_main_is_plain_and_short(self):
+        sha = collect.full_sha(collect.ROOT, "origin/main")
+        if not sha:
+            self.skipTest("no origin/main here")
+        found = collect._section_notes(collect.ROOT, sha, sections.load_map(), None, ())
+        self.assertTrue(found["ok"], found["error"])
+        rows = [row for entry in found["by_id"].values() for group in entry.values() if group for row in group["rows"]]
+        self.assertGreater(len(rows), 50)
+        for row in rows + found["next"]["rows"]:
+            self.assertLessEqual(len(row["title"]), collect.TITLE_LIMIT, row)
+            self.assertEqual(plain_problems(row["title"]), [], row)
 
 
 if __name__ == "__main__":
