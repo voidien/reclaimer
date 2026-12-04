@@ -7,7 +7,7 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.compat.cc.CCEventBridge;
 import com.voidreclaimer.compat.cc.HelmPeripheral;
 import com.voidreclaimer.compat.cc.ListeningComputers;
-import com.voidreclaimer.gametest.BlackHoleKnownGameTests;
+import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;

@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.helper.Collecting;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;

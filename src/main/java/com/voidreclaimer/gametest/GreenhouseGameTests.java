@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SkyEra;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.machine.GreenhouseBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;

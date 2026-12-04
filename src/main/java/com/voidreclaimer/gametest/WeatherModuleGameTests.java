@@ -11,6 +11,7 @@ import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.earth.AcidDrizzle;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModTags;

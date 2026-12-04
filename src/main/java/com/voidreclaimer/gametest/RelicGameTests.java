@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.relic.RelicDesign;
 import com.voidreclaimer.api.relic.RelicShape;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.relic.BuiltinRelics;

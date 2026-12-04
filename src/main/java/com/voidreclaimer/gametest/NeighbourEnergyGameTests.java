@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.NeighbourEnergy;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.WiredPlateBlockEntity;

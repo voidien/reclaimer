@@ -21,7 +21,7 @@ import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.HoloGameTests;
 import com.voidreclaimer.gametest.ShipCrashGameTests;
 import com.voidreclaimer.gametest.ShipSpeedLimitGameTests;
-import com.voidreclaimer.gametest.SpireTowerGameTests;
+import com.voidreclaimer.gametest.earth.SpireTowerGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;

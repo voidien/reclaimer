@@ -5,6 +5,7 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.ship.ShipTickets;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.HashSet;

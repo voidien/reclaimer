@@ -10,6 +10,7 @@ import com.voidreclaimer.blackhole.ExtractorReading;
 import com.voidreclaimer.blackhole.MatterExtractorBlock;
 import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import java.util.List;

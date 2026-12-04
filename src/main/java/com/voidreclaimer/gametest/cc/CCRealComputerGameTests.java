@@ -8,7 +8,7 @@ import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
 import com.voidreclaimer.compat.cc.ListeningComputers;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.gametest.AeronauticsGameTests;
-import com.voidreclaimer.gametest.BlackHoleKnownGameTests;
+import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.HoloGameTests;
 import com.voidreclaimer.gametest.StationGameTests;
