@@ -22,7 +22,8 @@ and its traceback: a SyntaxError, IndentationError or TabError is a fault that p
 compiled .pyc beside its source and trusts it while the source's size and modification second are what it recorded, so a fault written in
 the same second as the code before it, at the same size (a 2 for a 1), would run as the good code, and the good code put back would run
 as the fault. A tool's run therefore drops the __pycache__ of every folder a fault touches before the run and after the restore, and
-runs with PYTHONDONTWRITEBYTECODE set. Each old text has to be in its file exactly once, and the new text
+runs with PYTHONDONTWRITEBYTECODE set. Every Python file a fault goes into or comes back out of (also by `--restore`) loses its own .pyc and
+has its modification second moved off the one before (`write_apart`), so no kind of run can take the old code for the new. Each old text has to be in its file exactly once, and the new text
 can be empty. Files go back afterwards, whatever happens: an error, its timeout, or SIGTERM, SIGINT or SIGHUP (a Bash timeout sends
 one), which also stops the run it started. Before the fault goes in, the files are written to .fault-backup.json, so even a SIGKILL
 loses nothing: `tools/fault.py --restore` puts them back, and tools/ship.sh and tools/verify.sh refuse to run while that file is there.
@@ -244,6 +245,21 @@ def plan(edits):
     return changes
 
 
+def write_apart(path, text):
+    """Writes `text` to `path` so that Python cannot take the compiled code of the text before it for this one (n1203u-idea-fault-no-pyc).
+    A .py file's own .pyc is taken away, and its modification second is made to differ from the one before, because Python trusts a
+    .pyc while its source's size and second are what the .pyc recorded: a fault put in (or the code put back) within the second of the
+    text before it, at the same size, would otherwise run as that text. Every way a fault goes in or comes out passes here, so the
+    `--restore` after a SIGKILL and any kind of run are covered, not only a tool's own."""
+    before = int(path.stat().st_mtime) if path.is_file() else None
+    path.write_text(text)
+    if path.suffix == ".py":
+        for stale in (path.parent / "__pycache__").glob(f"{path.stem}.*.pyc"):
+            stale.unlink(missing_ok=True)
+        if before is not None and int(path.stat().st_mtime) == before:
+            os.utime(path, (before + 1, before + 1))
+
+
 def apply(changes, backup=BACKUP):
     """Writes the backup, then the fault. Refuses while an earlier run's backup is there: its fault may still be in."""
     if backup.exists():
@@ -251,7 +267,7 @@ def apply(changes, backup=BACKUP):
     backup.write_text(json.dumps([{"path": str(path), "original": original, "faulted": faulted}
                                   for path, (original, faulted) in changes.items()]))
     for path, (_, faulted) in changes.items():
-        path.write_text(faulted)
+        write_apart(path, faulted)
 
 
 def restore(backup=BACKUP):
@@ -264,7 +280,7 @@ def restore(backup=BACKUP):
         path = Path(entry["path"])
         now = path.read_text() if path.is_file() else None
         if now == entry["faulted"]:
-            path.write_text(entry["original"])
+            write_apart(path, entry["original"])
         elif now != entry["original"]:
             left.append(str(path))
     if not left:
