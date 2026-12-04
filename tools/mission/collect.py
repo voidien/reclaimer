@@ -1636,8 +1636,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
                 "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline, "sources": sources.as_dict()}
         snap["glance"] = glance.glance(snap, parse_time, merges, limits, limits_errors)
         snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
-                                             {slug: title for plan in snap["pipeline"]["plans"] for slug, title in (plan.get("titles") or {}).items()},
-                                             now, limits)
+                                             glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
         return snap
 
