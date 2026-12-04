@@ -118,6 +118,8 @@
     "BookViewScreenKitMixin",
     "LecternScreenKitMixin",
     "PageButtonKitMixin",
+    "CreativeModeInventoryScreenAccessor",
+    "CreativeInventoryKitMixin",
     "RecipeBookHideMixin",
     "ImageButtonAccessor"
   ],

@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.debug;
 
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientInventoryController;
+import com.voidreclaimer.mixin.CreativeModeInventoryScreenAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +17,7 @@ import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
@@ -31,9 +34,11 @@ import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
@@ -86,8 +91,9 @@ import net.minecraft.world.level.saveddata.maps.MapId;
  * Vanilla's own container screens with made-up contents, under {@code /vrphoto screen vanilla_*}: the "twins" the UI redo looks at to draw
  * vanilla's screens in kit 3 ({@code docs/design/ui.md}, the vanilla kit 3 bullet), with no block to place and fill first. Each opens vanilla's
  * screen class over a client-side stub menu with {@link DebugScreens#FAKE_ID}, as our own twins in {@link DebugScreens} do, so a click sends
- * a container id the server ignores and nothing made up reaches a save. The one exception is LIVE and says so in its about text:
- * {@code vanilla_inventory} is vanilla's inventory over the player's real {@code inventoryMenu}, so it is looked at in a copy of the save.
+ * a container id the server ignores and nothing made up reaches a save. The two exceptions are LIVE and say so in their about text:
+ * {@code vanilla_inventory} is vanilla's inventory over the player's real {@code inventoryMenu}, and {@code vanilla_creative} the creative
+ * inventory over it (in creative only), so each is looked at in a copy of the save.
  *
  * <p>Every Minecraft object (a stack, a container, a menu, a title) is built inside the maker methods, never in a static field: the unit
  * tests read {@link #ENTRIES} ({@code VanillaScreensTest}, {@code DebugScreensTest}) without booting Minecraft. Each later PR of the vanilla
@@ -183,6 +189,14 @@ public final class VanillaScreens {
     static final int LECTERN_FIRST = 0;
     static final int LECTERN_MIDDLE = 1;
 
+    /** The creative tabs the twin opens on, by registry id: vanilla's building blocks (an item tab), search, survival inventory, and ours. */
+    static final String CREATIVE_ITEMS_TAB = "minecraft:building_blocks";
+    static final String CREATIVE_SEARCH_TAB = "minecraft:search";
+    static final String CREATIVE_INVENTORY_TAB = "minecraft:inventory";
+    static final String CREATIVE_OUR_TAB = VoidReclaimer.MOD_ID + ":main";
+    /** What the creative twin says outside creative, where vanilla's creative screen swaps itself for the survival inventory. */
+    static final String CREATIVE_ONLY = "vanilla_creative opens only in creative: /gamemode creative first (in a copy of the save)";
+
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
             new DebugScreens.Entry("vanilla_chest", "vanilla's chest screen over three rows of made-up stacks, some wells left empty", mc -> chest(mc, 3),
@@ -262,7 +276,14 @@ public final class VanillaScreens {
                     List.of(new DebugScreens.State("middle", "the same book at its middle page: both arrows, a word in dark blue and one in gold (the book's own colours, kept)",
                             mc -> lectern(mc, LECTERN_MIDDLE)))),
             new DebugScreens.Entry("vanilla_inventory", "LIVE: vanilla's survival inventory over your real inventory (not made up: a click moves real items; look in a copy of the save), the effect column showing only effects you really have; in survival (creative opens the creative inventory)",
-                    VanillaScreens::inventory));
+                    VanillaScreens::inventory),
+            new DebugScreens.Entry("vanilla_creative", "LIVE: vanilla's creative inventory over your real inventory (not made up: a click moves, makes or bins real items; look in a copy of the save), on the building blocks tab with every tab of the page round it; in creative only (outside creative it says so and opens nothing)",
+                    mc -> creative(mc, CREATIVE_ITEMS_TAB),
+                    List.of(new DebugScreens.State("search", "the search tab: the search box's face and the scroll strip", mc -> creative(mc, CREATIVE_SEARCH_TAB)),
+                            new DebugScreens.State("inventory", "the survival inventory tab: the armour, offhand, inventory and hotbar wells, the model's pane and the bin",
+                                    mc -> creative(mc, CREATIVE_INVENTORY_TAB)),
+                            new DebugScreens.State("ours", "Void Reclaimer's own tab, on whichever page it falls (past ten tabs NeoForge's page buttons show)",
+                                    mc -> creative(mc, CREATIVE_OUR_TAB)))));
 
     private VanillaScreens() {}
 
@@ -621,6 +642,23 @@ public final class VanillaScreens {
         InventoryScreen screen = new InventoryScreen(mc.player);
         ClientInventoryController.letThrough(screen);
         return screen;
+    }
+
+    /**
+     * Vanilla's creative inventory, built as vanilla builds it ({@code InventoryScreen.init}): over the player's own inventory and the
+     * creative item picker, so it is LIVE, not a picture, and a click moves, makes or bins real items (row n1203i-da-vkit-live-twins). The
+     * tab is set first ({@code selectedTab}, which vanilla keeps between openings), so {@code init} opens it and the page it is on. Outside
+     * creative vanilla's {@code init} would swap it for the survival inventory, so it says so in chat and opens nothing.
+     */
+    @javax.annotation.Nullable
+    private static Screen creative(Minecraft mc, String tab) {
+        if (mc.gameMode == null || !mc.gameMode.hasInfiniteItems()) {
+            mc.gui.getChat().addMessage(Component.literal(CREATIVE_ONLY));
+            return null;
+        }
+        BuiltInRegistries.CREATIVE_MODE_TAB.getOptional(ResourceLocation.parse(tab))
+                .ifPresent(CreativeModeInventoryScreenAccessor::void_reclaimer$setSelectedTab);
+        return new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get());
     }
 
     /**
