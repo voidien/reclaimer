@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Builds a decisions page for the owner from a JSON file of rows (the `decision-page` skill says when and how).
 
-  python3 tools/decision-page/build.py build PAGE.json OUT.html     the page, ready to publish
+  python3 tools/decision-page/build.py build PAGE.json OUT.html [--new ID ...]
+                                                                    the page, ready to publish; each --new names a row added on this
+                                                                    build, whose "section" must be a known Mission Control section
   python3 tools/decision-page/build.py extract LIVE.html PAGE.json  the rows of a page saved from an Artifact read
   python3 tools/decision-page/build.py answer PAGE.json ID 'the boxes ticked' 'what came of it'
                                                                     moves an answered row to the top of "Answered already"
@@ -15,8 +17,12 @@
                                                                     names it. Since 2026-12-03 (the owner) it is always "all":
                                                                     answered rows leave the page, which only points at the archive
 
-PAGE.json: {"title", "heading", "lead", "sections": [{"h", "s", "items": [{"id", "t", "have", "take", "opts"}]}],
+PAGE.json: {"title", "heading", "lead", "sections": [{"h", "s", "items": [{"id", "t", "have", "take", "opts", "section"?}]}],
 "answered": ["a line of HTML", ...]}. `have`, `take` and the answered lines are HTML (<b>, <code>); the rest is plain text.
+A row's optional `section` names the Mission Control section it belongs to (an id, alias or retired id of
+tools/mission/sections.json, read from origin/main so a checkout that is behind still knows new ids; the file on disk is the
+fallback). The page shows it as a small grey tag after the title. A row given with --new and an unknown section is refused, naming the
+known ids; a row already on the page, or a rebuild, only warns, so a later change to the map never blocks a rebuild.
 A row's id is the machine's mark (n for the Omen, t for the T14), the month and day, the batch's letter and a slug, as
 n1116z-batch-readouts (the owner, 2026-11-16, p1116-row-letters), so two machines' rows never share an answer; a page made
 before that rule, with ids such as p1116-line-width, says "legacy_ids": true. An answered line starts with its row's id
@@ -26,8 +32,11 @@ import html
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
+REPO = pathlib.Path(__file__).resolve().parents[2]
+SECTION_MAP = "tools/mission/sections.json"
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "template.html"
 SECTIONS = re.compile(r"const SECTIONS=(\[.*?\]);\nconst answers", re.S)
 RECOMMENDED = " (recommended)"
@@ -37,9 +46,45 @@ ARCHIVE_NAMED = re.compile(r'<h2 id="s-answered">.*?kept word for word in <code>
 LINE_DAY = re.compile(r"^<code>[nt](\d{4})[a-z]-")
 
 
-def problems(page):
+def known_sections(root=REPO, ref="origin/main"):
+    """The section names a row may carry: each id, alias and retired id of the map, lower case. The map is read from `ref` with
+    `git show`, so a checkout that is behind still knows new ids; the file on disk under `root` is the fallback. None when neither
+    can be read (the section check is then skipped)."""
+    for read in (lambda: subprocess.run(["git", "-C", str(root), "show", f"{ref}:{SECTION_MAP}"], capture_output=True, text=True,
+                                        timeout=20, check=True).stdout,
+                 lambda: (pathlib.Path(root) / SECTION_MAP).read_text()):
+        try:
+            data = json.loads(read())
+            names = {sec["id"] for sec in data["sections"]} | set(data.get("aliases", {})) | set(data.get("retired", {}))
+            return {str(n).strip().lower() for n in names}
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            continue
+    return None
+
+
+def section_notes(page, new=(), known=None):
+    """(errors, warnings) about the rows' `section`. An unknown one is an error for a row id in `new` and a warning for any other."""
+    errors, warnings = [], []
+    rows = [(item, item.get("id", "?")) for sec in page.get("sections", []) for item in sec.get("items", []) if "section" in item]
+    for item, row in rows:
+        if not isinstance(item["section"], str) or not item["section"].strip():
+            errors.append(f"{row}: section is the name of a Mission Control section, as ships")
+    rows = [(i, r) for i, r in rows if isinstance(i["section"], str) and i["section"].strip()]
+    if not rows:
+        return errors, warnings
+    known = known_sections() if known is None else known
+    if known is None:
+        return errors, ["tools/mission/sections.json could not be read: the sections were not checked"]
+    for item, row in rows:
+        if item["section"].strip().lower() not in known:
+            line = f"{row}: section \"{item['section']}\" is not a Mission Control section (known: {', '.join(sorted(known))})"
+            (errors if row in new else warnings).append(line)
+    return errors, warnings
+
+
+def problems(page, new=(), known=None):
     """What is wrong with a page's rows, as lines; empty when it can be built."""
-    out = []
+    out = section_notes(page, new, known)[0]
     if not 2 <= len(page.get("title", "").split()) <= 4:
         out.append("title: a name of two to four words")
     seen = set()
@@ -69,8 +114,12 @@ def problems(page):
     return out
 
 
-def build(page):
-    wrong = problems(page)
+def build(page, new=(), known=None, warnings=None):
+    """The page's HTML. `new` are the ids of rows added on this build (an unknown section is refused for them); a warning about any
+    other row's section is added to the list `warnings`, if one is given."""
+    wrong = problems(page, new, known)
+    if warnings is not None:
+        warnings.extend(section_notes(page, new, known)[1])
     if wrong:
         raise ValueError("\n".join(wrong))
     answered = ""
@@ -176,16 +225,20 @@ def answered(page, folder):
             same = picks == [o for o in item["opts"] if o.endswith(RECOMMENDED)] and not note
             changes += not same
             text = "; ".join(picks) or "no box ticked"
-            lines.append(f"{item['id']}: {'as recommended' if same else 'CHANGE'}: {text}" + (f' | note: "{note}"' if note else ""))
+            tag = f" [{item['section']}]" if item.get("section") else ""
+            lines.append(f"{item['id']}{tag}: {'as recommended' if same else 'CHANGE'}: {text}" + (f' | note: "{note}"' if note else ""))
     lines.append(f"{len(lines)} of {total} open rows answered; {changes} not as recommended or with a note")
     return lines
 
 
 def main(argv):
     try:
-        if len(argv) == 3 and argv[0] == "build":
+        if len(argv) >= 3 and argv[0] == "build" and (len(argv) - 3) % 2 == 0 and all(a == "--new" for a in argv[3::2]):
             page = json.loads(pathlib.Path(argv[1]).read_text())
-            text = build(page)
+            warnings = []
+            text = build(page, new=set(argv[4::2]), warnings=warnings)
+            for line in warnings:
+                print("warning: " + line, file=sys.stderr)
             pathlib.Path(argv[2]).write_text(text)
             print(f"{sum(len(s['items']) for s in page.get('sections', []))} open rows; {len(page.get('answered', []))} answered; {len(text)} bytes")
         elif len(argv) == 3 and argv[0] == "extract":
