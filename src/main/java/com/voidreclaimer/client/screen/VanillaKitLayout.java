@@ -307,6 +307,31 @@ public final class VanillaKitLayout {
         };
     }
 
+    /** The horse, donkey, mule and llama screen's background texture ({@code HorseInventoryScreen}; any other keeps its art). */
+    public static final Set<String> HORSE_TEXTURES = Set.of("minecraft:textures/gui/container/horse.png");
+    /** The chest's slot grid vanilla draws over its texture when the animal carries one: the kit's wells stand there instead. */
+    public static final String HORSE_CHEST_SLOTS = "minecraft:container/horse/chest_slots";
+    /** The saddle's, the horse armour's and the llama's carpet's slot sprites, each a slot frame with its hint on it. */
+    public static final String HORSE_SADDLE = "minecraft:container/horse/saddle_slot";
+    public static final String HORSE_ARMOR = "minecraft:container/horse/armor_slot";
+    public static final String HORSE_LLAMA_ARMOR = "minecraft:container/horse/llama_armor_slot";
+    /** The three slot sprites the kit draws as hints; any other id keeps its art. */
+    public static final Set<String> HORSE_HINTS = Set.of(HORSE_SADDLE, HORSE_ARMOR, HORSE_LLAMA_ARMOR);
+
+    /**
+     * Whether the slot whose 18 x 18 well stands at x, y in the image is shown and holds nothing, so a hint may be drawn on its well (the
+     * horse screen's saddle, armour and carpet glyphs, row n1203i-da-vkit-horse). False where no shown slot stands, so a hint never lies on
+     * bare panel.
+     */
+    public static boolean emptyWellAt(List<SlotSpot> slots, int x, int y) {
+        for (SlotSpot slot : slots) {
+            if (slot.active() && slot.x() - 1 == x && slot.y() - 1 == y) {
+                return !slot.hasItem();
+            }
+        }
+        return false;
+    }
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.

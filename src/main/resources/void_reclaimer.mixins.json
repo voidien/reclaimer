@@ -111,7 +111,8 @@
     "LoomScreenKitMixin",
     "MerchantScreenAccessor",
     "MerchantScreenKitMixin",
-    "TradeOfferButtonKitMixin"
+    "TradeOfferButtonKitMixin",
+    "HorseInventoryScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

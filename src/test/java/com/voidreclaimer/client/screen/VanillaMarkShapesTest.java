@@ -1298,4 +1298,93 @@ class VanillaMarkShapesTest {
         both.retainAll(b);
         return both;
     }
+
+    /** The horse screen's image, and its two labels' boxes: the animal's name from 8, 6 and "Inventory" from 8, 72, room for 100 px each. */
+    private static final Rect HORSE_IMAGE = new Rect(0, 0, VanillaMarkShapes.HORSE_WIDTH, VanillaMarkShapes.HORSE_HEIGHT);
+    private static final Rect HORSE_TITLE = new Rect(8, 6, 100, 8);
+    private static final Rect HORSE_INVENTORY_LABEL = new Rect(8, 72, 100, 8);
+    /** Where vanilla clips the animal ({@code renderEntityInInventoryFollowsMouse}: 26, 18 to 78, 70). */
+    private static final Rect HORSE_CLIP = new Rect(26, 18, 52, 52);
+
+    /**
+     * The horse screen's panes (row n1203i-da-vkit-horse): the preview's pane frames vanilla's clip with a 1 px edge, inside the image, clear
+     * of every well and both labels, for a horse, a donkey with its chest and a llama with its chest. The chest's pane stands only while the
+     * animal carries a chest; its edge lies just outside the chest's wells (so they fill it), clear of every well and of the labels, inside
+     * the image, and off the preview's clip, sharing at most the preview's edge.
+     */
+    @Test
+    void theHorsePanesFrameThePreviewAndOnlyACarriedChest() {
+        assertEquals(new Rect(HORSE_CLIP.x() - 1, HORSE_CLIP.y() - 1, HORSE_CLIP.width() + 2, HORSE_CLIP.height() + 2), VanillaMarkShapes.HORSE_PREVIEW,
+                "the preview's pane is vanilla's clip and a 1 px edge");
+        assertEquals(null, VanillaMarkShapes.horseChestPane(VanillaKitLayoutTest.horseSlots(true, true, 0, false)), "a horse carries no chest: no pane");
+        assertEquals(null, VanillaMarkShapes.horseChestPane(VanillaKitLayoutTest.horseSlots(true, false, 0, false)), "nor a donkey with no chest");
+        int[][] animals = {{1, 1, 0}, {1, 0, 5}, {0, 1, 3}, {0, 1, 1}};
+        for (int[] animal : animals) {
+            List<SlotSpot> slots = VanillaKitLayoutTest.horseSlots(animal[0] == 1, animal[1] == 1, animal[2], false);
+            List<Rect> wells = VanillaKitLayout.wells(slots, HORSE_IMAGE.width(), HORSE_IMAGE.height());
+            Rect preview = VanillaMarkShapes.HORSE_PREVIEW;
+            assertTrue(VanillaMarkShapes.within(preview, HORSE_IMAGE), "the preview lies in the image");
+            assertTrue(VanillaMarkShapes.clear(preview, wells), "the preview overlaps no well with " + animal[2] + " columns");
+            assertFalse(VanillaMarkShapes.overlaps(preview, HORSE_TITLE) || VanillaMarkShapes.overlaps(preview, HORSE_INVENTORY_LABEL),
+                    "the preview clears both labels");
+            Rect chest = VanillaMarkShapes.horseChestPane(slots);
+            if (animal[2] == 0) {
+                assertEquals(null, chest, "no chest, no pane");
+                continue;
+            }
+            assertEquals(new Rect(78, 16, animal[2] * 18 + 2, 56), chest, "the pane's edge just outside the chest's " + animal[2] + " columns of wells");
+            assertTrue(VanillaMarkShapes.within(chest, HORSE_IMAGE), "the chest's pane lies in the image");
+            List<Rect> edge = VanillaMarkShapes.edge(chest);
+            assertTrue(VanillaMarkShapes.clearAll(edge, wells), "the chest's edge overlaps no well");
+            for (Rect part : edge) {
+                assertFalse(VanillaMarkShapes.overlaps(part, HORSE_TITLE) || VanillaMarkShapes.overlaps(part, HORSE_INVENTORY_LABEL), part + " clears the labels");
+                assertFalse(VanillaMarkShapes.overlaps(part, HORSE_CLIP), part + " stays off the animal's clip");
+            }
+            for (Rect well : wells) {
+                if (well.x() >= 79 && well.y() < 72) {
+                    assertTrue(VanillaMarkShapes.within(well, VanillaMarkShapes.inside(chest)), well + " lies inside the chest's pane");
+                }
+            }
+        }
+    }
+
+    /**
+     * The horse screen's three hints (row n1203i-da-vkit-horse): each a drawing of its own, lying in its slot's 16 px item square a pixel
+     * inside the 18 x 18 sprite place, centred on it within a pixel, an outline rather than a fill (under half the square drawn), sharing no
+     * pixel; any other sprite gets none.
+     */
+    @Test
+    void theHorseHintsSitCentredInTheirSlotsAndDiffer() {
+        Set<Set<Integer>> seen = new HashSet<>();
+        int[][] places = {{7, 17}, {7, 35}, {7, 35}};
+        String[] hints = {VanillaKitLayout.HORSE_SADDLE, VanillaKitLayout.HORSE_ARMOR, VanillaKitLayout.HORSE_LLAMA_ARMOR};
+        for (int index = 0; index < hints.length; index++) {
+            int x = places[index][0];
+            int y = places[index][1];
+            List<Rect> glyph = VanillaMarkShapes.horseHint(hints[index], x, y);
+            assertFalse(glyph.isEmpty(), hints[index] + " has a glyph");
+            Set<Integer> filled = pixels(glyph);
+            Rect item = new Rect(x + 1, y + 1, 16, 16);
+            int left = Integer.MAX_VALUE;
+            int top = Integer.MAX_VALUE;
+            int right = Integer.MIN_VALUE;
+            int bottom = Integer.MIN_VALUE;
+            for (Rect part : glyph) {
+                assertTrue(VanillaMarkShapes.within(part, item), "the glyph's " + part + " lies in its item square");
+                assertTrue(VanillaMarkShapes.within(part, new Rect(x, y, 18, 18)), "the glyph's " + part + " lies in its 18 x 18 slot");
+                left = Math.min(left, part.x());
+                top = Math.min(top, part.y());
+                right = Math.max(right, part.x() + part.width());
+                bottom = Math.max(bottom, part.y() + part.height());
+            }
+            double centreX = (left + right) / 2.0;
+            double centreY = (top + bottom) / 2.0;
+            assertTrue(Math.abs(centreX - (x + 9)) < 1 && Math.abs(centreY - (y + 9)) < 1,
+                    hints[index] + " is centred on its slot within a pixel: " + centreX + ", " + centreY + " for " + (x + 9) + ", " + (y + 9));
+            assertTrue(filled.size() < 128, hints[index] + " is an outline, not a fill: " + filled.size() + " of 256");
+            assertTrue(seen.add(pixels(VanillaMarkShapes.horseHint(hints[index], 0, 0))), hints[index] + " differs from the others");
+        }
+        assertTrue(VanillaMarkShapes.horseHint("somemod:container/horse/saddle_slot", 0, 0).isEmpty(), "a mod's sprite gets no glyph");
+        assertTrue(VanillaMarkShapes.horseHint(VanillaKitLayout.HORSE_CHEST_SLOTS, 0, 0).isEmpty(), "the chest's grid is no hint");
+    }
 }
