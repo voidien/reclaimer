@@ -564,6 +564,54 @@ public final class KitMarks {
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
+    /**
+     * The horse, donkey, mule and llama screen in kit 3, the image's top left at x, y on screen (vanilla's 176 x 166, which the panel covers
+     * exactly): the panel and a well at every shown slot (no saddle well on a llama, donkey or mule, no armour well on a donkey or mule, as
+     * {@code Slot.isActive} says), then, each only while no well overlaps it, the preview's pane ({@link VanillaMarkShapes#HORSE_PREVIEW})
+     * and, only while the animal carries a chest, a 1 px {@link Kit#ANDESITE} edge round the chest's wells
+     * ({@link VanillaMarkShapes#horseChestPane}). The preview's pane is solid {@link Kit#HUD_GROUND} whatever the screen opacity (row
+     * n1203l-da-vkit-horse-preview), so a white horse never stands on the bright world behind a see-through panel. The animal is vanilla's
+     * own, drawn next; the hints are drawn where vanilla draws its slot sprites ({@link #horseHint}).
+     */
+    public static void horse(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<VanillaKitLayout.SlotSpot> spots = VanillaKit.spots(screen);
+        List<Rect> wells = VanillaKitLayout.wells(spots, screen.getXSize(), screen.getYSize());
+        Rect preview = VanillaMarkShapes.HORSE_PREVIEW;
+        if (VanillaMarkShapes.clear(preview, wells)) {
+            int x0 = x + preview.x();
+            int y0 = y + preview.y();
+            graphics.fill(x0, y0, x0 + preview.width(), y0 + preview.height(), Kit.HUD_GROUND);
+            graphics.renderOutline(x0, y0, preview.width(), preview.height(), Kit.ANDESITE);
+        }
+        Rect chest = VanillaMarkShapes.horseChestPane(spots);
+        if (chest != null) {
+            List<Rect> edge = VanillaMarkShapes.edge(chest);
+            if (VanillaMarkShapes.clearAll(edge, wells)) {
+                List<Rect> placed = new ArrayList<>(edge.size());
+                for (Rect part : edge) {
+                    placed.add(new Rect(x + part.x(), y + part.y(), part.width(), part.height()));
+                }
+                fills(graphics, placed, Kit.ANDESITE);
+            }
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A horse screen hint in place of vanilla's slot sprite ({@code sprite}, one of {@link VanillaKitLayout#HORSE_HINTS}) at its own 18 x 18
+     * place x, y on screen: a {@link Kit#DIM} saddle, armour plate or carpet ({@link VanillaMarkShapes#horseHint}) on the slot's kit well,
+     * only while the slot holds nothing ({@link VanillaKitLayout#emptyWellAt}); a filled slot shows its item on the plain well.
+     */
+    public static void horseHint(GuiGraphics graphics, AbstractContainerScreen<?> screen, String sprite, int x, int y) {
+        long started = FrameCost.start();
+        if (VanillaKitLayout.emptyWellAt(VanillaKit.spots(screen), x - screen.getGuiLeft(), y - screen.getGuiTop())) {
+            fills(graphics, VanillaMarkShapes.horseHint(sprite, x, y), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
     /** A list's pane (the kit's {@link Kit#pane} round its cells) and its scroll strip's {@link Kit#OUTLINE} track, each while clear. */
     private static void drawList(GuiGraphics graphics, Rect list, Rect track, List<Rect> wells, int x, int y) {
         Rect pane = VanillaMarkShapes.listPane(list);
