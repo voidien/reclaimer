@@ -9,12 +9,15 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 sys.dont_write_bytecode = True
@@ -51,6 +54,20 @@ class Pure(unittest.TestCase):
         with self.assertRaises(look.LookError) as why:
             look.find_shell({}, tempfile.mkdtemp())
         self.assertIn("VR_HEADLESS_SHELL", str(why.exception))
+
+    def test_the_exit_stops_the_browsers_helpers_too_before_the_profile_goes(self):
+        # A stand-in browser whose helper outlives it, as chromium's do for a moment (one still writing raced the profile's removal).
+        page = look.Look("http://127.0.0.1:1/", shell="/bin/sh", prefix="x")
+        page.profile = tempfile.mkdtemp(prefix="mission-look-test-")
+        page.process = subprocess.Popen(["/bin/sh", "-c", "sleep 60 & echo $!; wait"], stdout=subprocess.PIPE, text=True)
+        helper = int(page.process.stdout.readline())
+        page.process.stdout.close()
+        tree = [(helper, start_time(helper))]
+        self.addCleanup(stop_all, tree)
+        profile = page.profile
+        page.__exit__(None, None, None)
+        self.assertEqual(still_running(tree, wait=0), [], "the helper is stopped and gone when the exit returns")
+        self.assertFalse(os.path.exists(profile))
 
     def test_the_shot_prefix_is_the_look_librarys(self):
         self.assertEqual(look.shot_prefix("Mission_Look/Two"), "mission-look-two")
@@ -163,6 +180,70 @@ class Pure(unittest.TestCase):
         self.assertNotIn("import requests", source)
 
 
+def start_time(pid):
+    """A process's start (in clock ticks since boot), so a reused pid is not taken for the one seen; None once it is gone."""
+    try:
+        with open("/proc/%d/stat" % pid) as stat:
+            return int(stat.read().rsplit(")", 1)[1].split()[19])
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def cmdline(pid):
+    try:
+        with open("/proc/%d/cmdline" % pid, "rb") as line:
+            return [arg.decode(errors="replace") for arg in line.read().split(b"\0") if arg]
+    except OSError:
+        return []
+
+
+def browser_tree(pid):
+    """(pid, start) of a process and all it started, by walking /proc/PID/task/*/children: only this run's browser, never another look's."""
+    found, todo = [], [pid]
+    while todo:
+        one = todo.pop(0)
+        started = start_time(one)
+        if started is None:
+            continue
+        found.append((one, started))
+        try:
+            tasks = os.listdir("/proc/%d/task" % one)
+        except OSError:
+            continue
+        for task in tasks:
+            try:
+                with open("/proc/%d/task/%s/children" % (one, task)) as children:
+                    todo.extend(int(child) for child in children.read().split())
+            except OSError:
+                pass
+    return found
+
+
+def still_running(tree, wait=5.0):
+    """The processes of a tree still alive (not zombies) after up to WAIT seconds. The tests ask with no wait: Look's exit waits for them
+    itself, since a helper still writing races the profile's removal."""
+    deadline = time.monotonic() + wait
+    while True:
+        alive = [pid for pid, started in tree if start_time(pid) == started and not zombie(pid)]
+        if not alive or time.monotonic() > deadline:
+            return alive
+        time.sleep(0.1)
+
+
+def zombie(pid):
+    try:
+        with open("/proc/%d/stat" % pid) as stat:
+            return stat.read().rsplit(")", 1)[1].split()[0] == "Z"
+    except OSError:
+        return True
+
+
+def stop_all(tree):
+    for pid in still_running(tree, wait=0):
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGKILL)
+
+
 @unittest.skipUnless(SHELL, "no headless shell is installed")
 class Browser(unittest.TestCase):
     """A real look at Mission Control's page, served from busy_day on a free port with a key (as --lan does)."""
@@ -253,12 +334,41 @@ class Browser(unittest.TestCase):
             self.assertIn("no size", str(why.exception))
 
     def test_a_page_that_never_draws_times_out_and_the_browser_stops(self):
-        before = subprocess.run(["pgrep", "-fc", "mission-look-"], capture_output=True, text=True).stdout.strip()
+        class Recording(look.Look):
+            def connect(self, log_path):
+                super().connect(log_path)
+                self.tree = browser_tree(self.process.pid)
+                self.kept = self.profile
+
+        recording = Recording(self.url, out=self.out, prefix="x", timeout=2, ready="false")
+        recording.tree = []
+        self.addCleanup(lambda: stop_all(recording.tree))
         with self.assertRaises(look.LookError):
-            with look.Look(self.url, out=self.out, prefix="x", timeout=2, ready="false"):
+            with recording:
                 pass
-        after = subprocess.run(["pgrep", "-fc", "mission-look-"], capture_output=True, text=True).stdout.strip()
-        self.assertEqual(before, after, "a failed start leaves no browser behind")
+        self.assertGreater(len(recording.tree), 1, "the browser and its helpers were seen")
+        self.assertEqual(still_running(recording.tree, wait=0), [], "a failed start leaves no browser behind, not even a helper on its way out")
+        self.assertFalse(os.path.exists(recording.kept), "nor its profile")
+
+    def test_a_terminated_look_stops_its_browser_and_removes_its_profile(self):
+        run = subprocess.Popen([sys.executable, "-I", "-u", os.path.join(HERE, "mission", "look.py"), self.url, "--out", self.out,
+                                "--prefix", "term", "shot:one", "wait:60"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        tree = []
+        self.addCleanup(stop_all, tree)
+        self.addCleanup(run.kill)
+        line = run.stdout.readline()  # the shot is taken: the browser is up and the steps are running
+        self.assertIn("term-one.png", line, run.stderr.read() if not line else line)
+        tree.extend(browser_tree(run.pid)[1:])
+        self.assertGreater(len(tree), 1, "the browser and its helpers were seen")
+        profiles = {found for pid, _ in tree for found in re.findall(r"--user-data-dir=(\S+)", " ".join(cmdline(pid)))}  # chromium joins its own
+        self.assertEqual(len(profiles), 1, [cmdline(pid) for pid, _ in tree])
+        profile = profiles.pop()
+        self.assertIn("mission-look-", profile)
+        run.send_signal(signal.SIGTERM)
+        run.communicate(timeout=30)
+        self.assertEqual(run.returncode, 128 + signal.SIGTERM, "the signal became a clean exit, not a kill")
+        self.assertEqual(still_running(tree, wait=0), [], "no browser process is left, not even a helper on its way out")
+        self.assertFalse(os.path.exists(os.path.dirname(profile)), "nor its profile folder")
 
     def test_the_command_line_runs_the_steps_prints_the_paths_and_never_the_key(self):
         run = subprocess.run([sys.executable, "-I", os.path.join(HERE, "mission", "look.py"), self.url, "--out", self.out, "--prefix", "cli",
