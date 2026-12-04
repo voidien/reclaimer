@@ -1208,10 +1208,11 @@ class DataSources(unittest.TestCase):
         snap = collect.snapshot(now=NOW, hours=24, projects=projects, repo=repo, audit=self.tmp, inbox=os.path.join(self.tmp, "none"),
                                 joblog=os.path.join(self.tmp, "none-either"))
         names = ("transcripts", "origin_main", "worktrees", "run_log", "jobs_log", "inbox", "heavy_queue", "ci_due", "plans", "handoffs",
-                 "prices", "thresholds", "last_full_ci")
+                 "prices", "thresholds", "last_full_ci", "checkout")
         self.assertEqual(sorted(snap["sources"]), sorted(names))
         for name, source in snap["sources"].items():
-            self.assertEqual(sorted(source), ["as_of", "detail", "error", "label", "ok"], name)
+            self.assertEqual([key for key in sorted(source) if key in ("as_of", "detail", "error", "label", "ok")],
+                             ["as_of", "detail", "error", "label", "ok"], name)
             self.assertTrue(source["label"].strip(), name)
             self.assertEqual(sections.title_plain(source["label"]), (source["label"], source["label"]), name)
             self.assertEqual(source["ok"], source["error"] is None, name)
@@ -1228,6 +1229,103 @@ class DataSources(unittest.TestCase):
         collect.load_limits(path, sources)
         self.assertFalse(sources.as_dict()["thresholds"]["ok"])
         self.assertEqual(len(self.source_items(sources)), 1)
+
+
+
+class Checkout(unittest.TestCase):
+    """The main checkout against main (mission-checkout-behind): behind counts main's merges it lacks, amber needs the limit and the minutes."""
+
+    ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.repo = os.path.join(self.tmp, "repo")
+        os.makedirs(self.repo)
+        self.git("init", "-q", "-b", "main")
+
+    def git(self, *args, when=None):
+        env = dict(self.ENV, GIT_COMMITTER_DATE="@%d +0000" % when, GIT_AUTHOR_DATE="@%d +0000" % when) if when else self.ENV
+        return subprocess.run(["git", "-C", self.repo, *args], check=True, env=env, capture_output=True, text=True).stdout
+
+    def main_with(self, ages_minutes):
+        """main gets one merge commit per age (minutes before NOW, oldest first); the checkout stays at the first commit, origin/main is the tip."""
+        self.git("commit", "-q", "--allow-empty", "-m", "Merge base: base", when=NOW - 99 * 86400)
+        base = self.git("rev-parse", "HEAD").strip()
+        for number, minutes in enumerate(ages_minutes):
+            self.git("commit", "-q", "--allow-empty", "-m", "Merge m%d: m%d" % (number, number), when=NOW - minutes * 60)
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("reset", "-q", "--hard", base)
+
+    def read(self, limits=None):
+        sources = collect.Sources()
+        collect.collect_checkout(self.repo, sources, NOW, limits)
+        return sources.as_dict()["checkout"]
+
+    def test_a_checkout_two_merges_behind_counts_two_and_turns_amber_after_the_minutes(self):
+        self.main_with([90, 60])
+        found = self.read()
+        self.assertEqual((found["ok"], found["behind"], found["amber"], found["label"]), (True, 2, True, "the main checkout"))
+        self.assertEqual(found["detail"], "2 changes behind main, so a session reading it sees older docs; Mission itself reads main")
+        self.assertEqual(found["as_of"], None)
+
+    def test_a_checkout_that_fell_behind_a_moment_ago_is_not_amber_yet(self):
+        self.main_with([20, 5])
+        found = self.read()
+        self.assertEqual((found["behind"], found["amber"]), (2, False), "30 minutes is the grace")
+        self.assertTrue(self.read(dict(collect.glance.DEFAULTS, checkout_behind_min=10))["amber"])
+
+    def test_the_count_limit_holds_amber_back_until_it_is_passed(self):
+        self.main_with([90, 60])
+        self.assertFalse(self.read(dict(collect.glance.DEFAULTS, checkout_behind_max=2))["amber"], "two is not more than two")
+        self.assertTrue(self.read(dict(collect.glance.DEFAULTS, checkout_behind_max=1))["amber"])
+
+    def test_a_checkout_level_with_main_says_zero_and_is_never_amber(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "Merge base: base", when=NOW - 99 * 86400)
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        found = self.read()
+        self.assertEqual((found["ok"], found["behind"], found["amber"], found["detail"]), (True, 0, False, "level with main"))
+
+    def test_a_detached_head_on_main_is_fine(self):
+        self.main_with([90, 60])
+        self.git("checkout", "-q", "--detach", "origin/main")
+        found = self.read()
+        self.assertEqual((found["behind"], found["amber"], found["on_main"], found["branch"], found["detail"]), (0, False, True, None, "level with main"))
+
+    def test_a_branch_off_main_says_so_and_counts_what_it_lacks(self):
+        self.main_with([90])
+        self.git("checkout", "-q", "-b", "side")
+        self.git("commit", "-q", "--allow-empty", "-m", "side work", when=NOW - 5)
+        found = self.read()
+        self.assertEqual((found["behind"], found["on_main"], found["branch"]), (1, False, "side"))
+        self.assertTrue(found["detail"].startswith("on a branch that is not on main, 1 change behind main"), found["detail"])
+
+    def test_a_folder_with_no_main_to_compare_is_a_failed_source_not_a_crash(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "x")
+        found = self.read()
+        self.assertFalse(found["ok"])
+        self.assertIn("could not be read", found["error"])
+
+    def test_it_raises_no_alert_and_the_snapshot_carries_it(self):
+        self.main_with([90, 60])
+        sources = collect.Sources()
+        collect.collect_checkout(self.repo, sources, NOW)
+        snap = gsnap([])
+        snap["sources"] = sources.as_dict()
+        self.assertEqual([item for item in glance_of(snap)["needs_you"] if item["kind"] == "source"], [])
+        projects = os.path.join(self.tmp, "projects")
+        os.makedirs(projects)
+        full = collect.snapshot(now=NOW, hours=24, projects=projects, repo=self.repo, audit=self.tmp, inbox=os.devnull, joblog=os.devnull)
+        self.assertEqual((full["sources"]["checkout"]["behind"], full["sources"]["checkout"]["amber"]), (2, True))
+
+    def test_the_limits_are_in_the_file_and_zero_is_a_good_count(self):
+        raw, errors = collect.load_limits()
+        self.assertEqual((errors, raw["checkout_behind_max"], raw["checkout_behind_min"]), ([], 0, 30))
+        limits, problems = collect.glance.read_limits(dict(raw, checkout_behind_max=0))
+        self.assertEqual((limits["checkout_behind_max"], problems), (0, []))
+        limits, problems = collect.glance.read_limits(dict(raw, checkout_behind_max=-1, checkout_behind_min=0))
+        self.assertEqual((limits["checkout_behind_max"], limits["checkout_behind_min"]), (0, 30))
+        self.assertEqual(len(problems), 2, problems)
 
 
 if __name__ == "__main__":

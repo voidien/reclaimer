@@ -950,13 +950,13 @@ class Sources:
         self.items = {}
         self.lock = threading.Lock()
 
-    def put(self, name, label, ok=True, as_of=None, error=None, detail=None):
+    def put(self, name, label, ok=True, as_of=None, error=None, detail=None, **extra):
         with self.lock:
-            self.items[name] = {"ok": bool(ok), "as_of": iso(as_of), "error": None if ok else (error or "could not be read"),
-                                "detail": detail, "label": label}
+            self.items[name] = dict({"ok": bool(ok), "as_of": iso(as_of), "error": None if ok else (error or "could not be read"),
+                                     "detail": detail, "label": label}, **extra)  # extra: a source's own facts (the checkout's behind and amber)
 
-    def good(self, name, label, as_of=None, detail=None):
-        self.put(name, label, True, as_of, None, detail)
+    def good(self, name, label, as_of=None, detail=None, **extra):
+        self.put(name, label, True, as_of, None, detail, **extra)
 
     def bad(self, name, label, error, as_of=None, detail=None):
         self.put(name, label, False, as_of, error, detail)
@@ -1116,6 +1116,38 @@ def collect_worktrees(repo):
                          "ahead": int(ahead) if ahead.isdigit() else None, "dirty_files": dirty,
                          "last_commit_ts": int(newest) if newest.isdigit() else None})
     return off_main
+
+
+def checkout_words(behind, on_main):
+    """The main checkout's line as the page shows it after "The main checkout is": where it stands against main, in plain words."""
+    where = "" if on_main else "on a branch that is not on main, "
+    if behind == 0:
+        return where + "level with main"
+    return "%s%d change%s behind main, so a session reading it sees older docs; Mission itself reads main" % (where, behind, "" if behind == 1 else "s")
+
+
+def checkout_amber(behind, oldest, now, limits):
+    """True when the checkout is more than checkout_behind_max changes behind main and has been for longer than checkout_behind_min minutes
+    (`oldest`: when the first change it lacks reached main, as seconds; None when it lacks none)."""
+    limits = glance.read_limits(limits)[0]
+    return bool(behind > limits["checkout_behind_max"] and oldest is not None and now - oldest > limits["checkout_behind_min"] * 60)
+
+
+def collect_checkout(path, sources, now, limits=None):
+    """The main checkout against main (the owner, 2026-12-04, "is the checkout a session reads behind?"): how many of main's merges it lacks
+    (`behind`), and `amber` once that is over the limit for long enough. It never fails the snapshot: unreadable is a failed source."""
+    label = "the main checkout"
+    text, error = git_checked(path, "rev-list", "--count", "--first-parent", "HEAD..origin/main")
+    if error or not text.strip().isdigit():
+        sources.bad("checkout", label, "its place against main could not be read (%s)" % (error or "no count came back"))
+        return
+    behind = int(text.strip())
+    stamps = git(path, "log", "--first-parent", "--format=%ct", "HEAD..origin/main").split()
+    oldest = int(stamps[-1]) if stamps and stamps[-1].isdigit() else None
+    on_main = git_checked(path, "merge-base", "--is-ancestor", "HEAD", "origin/main")[1] is None  # a detached HEAD on main is fine
+    branch = git(path, "symbolic-ref", "--quiet", "--short", "HEAD").strip() or None
+    sources.good("checkout", label, None, checkout_words(behind, on_main), behind=behind, amber=checkout_amber(behind, oldest, now, limits),
+                 branch=branch, on_main=on_main)
 
 
 def collect_plans(repo, audit, sources=None):
@@ -1343,6 +1375,8 @@ def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, in
             sources.bad("worktrees", "the list of work folders", tree_error)
         else:
             sources.good("worktrees", "the list of work folders", None, "%d folders" % len(parse_worktrees(tree_text)))
+        trees_found = parse_worktrees(tree_text)
+        collect_checkout(trees_found[0]["path"] if trees_found else repo, sources, now, limits)  # git lists the main checkout first
         fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(tree_text)},
                       landed_slugs(merges))
         common = common_dir(repo)

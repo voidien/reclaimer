@@ -36,13 +36,17 @@ PAGE_HOURS = 12.0            # the slim snapshot keeps an older finished lane wh
 LATE_REFRESH_S = 20          # the page's "updated" line turns red when the last good refresh is older than this
 STALE_FETCH_HOURS = 6        # the age of the last fetch of origin/main that the page colours amber (no alert: a quiet night is not a fault)
 
+CHECKOUT_BEHIND_MAX = 0      # the main checkout counts as behind main past this many changes (no alert: the Sources list shows it amber)
+CHECKOUT_BEHIND_MIN = 30     # ... once it has been behind this many minutes
+
 # The alert limits as tools/mission/thresholds.json writes them (minutes for the long ones), with the constants above as the defaults.
 # collect.snapshot() reads the file and hands its dict to glance(); read_limits() keeps every good key and falls back on a bad one.
 DEFAULTS = {"look_hours": LOOK_HOURS, "stuck_agent_min": STUCK_AGENT_S // 60, "quiet_s": QUIET_S, "stuck_lock_min": STUCK_LOCK_S // 60,
             "stuck_factor": STUCK_FACTOR, "stuck_slack_min": STUCK_SLACK_S // 60, "usual_runs": USUAL_RUNS,
             "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S,
-            "stale_fetch_hours": STALE_FETCH_HOURS}
-WHOLE = ("usual_runs",)                  # a count of runs: a whole number
+            "stale_fetch_hours": STALE_FETCH_HOURS, "checkout_behind_max": CHECKOUT_BEHIND_MAX, "checkout_behind_min": CHECKOUT_BEHIND_MIN}
+WHOLE = ("usual_runs", "checkout_behind_max")  # a count: a whole number
+ZERO_OK = ("checkout_behind_max",)      # zero is a real limit here: any change behind counts
 NOTES = ("as_of", "comment")             # the file's own notes, not limits
 SHIPPERS = ("build", "land", "fix", "apply")  # the kinds of agent that merge: only they ever say merged or not merged
 CHECKERS = ("check", "review", "rereview", "verify", "critic", "critique", "probe", "audit", "judge", "quality")
@@ -83,11 +87,12 @@ def read_limits(raw):
             errors.append("%s is missing, so it is %s" % (key, default))
             continue
         value = raw[key]
-        good = isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 and value == value and value != float("inf")
+        good = isinstance(value, (int, float)) and not isinstance(value, bool) and (value >= 0 if key in ZERO_OK else value > 0) and value == value and value != float("inf")
         if good and key in WHOLE and value != int(value):
             good = False
         if not good:
-            errors.append("%s is %s, not a positive %s, so it is %s" % (key, json_words(value), "whole number" if key in WHOLE else "number", default))
+            kind = ("whole number, zero or more" if key in ZERO_OK else "positive whole number") if key in WHOLE else "positive number"
+            errors.append("%s is %s, not a %s, so it is %s" % (key, json_words(value), kind, default))
             continue
         limits[key] = int(value) if key in WHOLE else value
     for key in raw:

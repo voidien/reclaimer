@@ -1580,6 +1580,19 @@ class PageRuns(unittest.TestCase):
         out = self.run_page(snapshot=self.sourced(sources, limits={"stale_fetch_hours": 8}))
         self.assertEqual(out["sources"][1]["cls"], "", "the limit comes from the thresholds through the slim snapshot")
 
+    def test_the_main_checkout_reads_as_a_sentence_and_is_amber_only_when_collect_says_so(self):
+        def checkout(behind, amber, detail):
+            return {"ok": True, "as_of": None, "error": None, "detail": detail, "label": "the main checkout", "behind": behind, "amber": amber}
+        said = "12 changes behind main, so a session reading it sees older docs; Mission itself reads main"
+        out = self.run_page(snapshot=self.sourced({"checkout": checkout(12, True, said)}))
+        self.assertEqual((out["sources"][0]["own"], out["sources"][0]["cls"]),
+                         ("The main checkout is 12 changes behind main, so a session reading it sees older docs; Mission itself reads main.", "amber"))
+        out = self.run_page(snapshot=self.sourced({"checkout": checkout(12, False, said)}))
+        self.assertEqual(out["sources"][0]["cls"], "", "behind but inside its grace: not amber")
+        out = self.run_page(snapshot=self.sourced({"checkout": checkout(0, False, "level with main")}))
+        self.assertEqual(out["sources"][0]["own"], "The main checkout is level with main.")
+        self.assertEqual(out["sources-count"], "Where the data comes from (1)", "never counted as a failure")
+
     def test_the_script_is_valid(self):
         run = subprocess.run(["node", "--check", os.path.join(self.tmp, "page.js")], capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
