@@ -104,7 +104,9 @@
     "BeaconSpriteButtonKitMixin",
     "ItemCombinerScreenKitMixin",
     "AnvilScreenKitMixin",
-    "SmithingScreenKitMixin"
+    "SmithingScreenKitMixin",
+    "GrindstoneScreenKitMixin",
+    "CartographyTableScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -7,16 +7,19 @@ import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
+import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.client.gui.screens.inventory.SmokerScreen;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.effect.MobEffects;
@@ -25,11 +28,13 @@ import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.inventory.BlastFurnaceMenu;
 import net.minecraft.world.inventory.BrewingStandMenu;
+import net.minecraft.world.inventory.CartographyTableMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.FurnaceMenu;
+import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
@@ -40,6 +45,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.saveddata.maps.MapId;
 
 /**
  * Vanilla's own container screens with made-up contents, under {@code /vrphoto screen vanilla_*}: the "twins" the UI redo looks at to draw
@@ -94,6 +101,19 @@ public final class VanillaScreens {
     static final int SMITHING_UPGRADE = 0;
     static final int SMITHING_ERROR = 1;
     static final int SMITHING_TEMPLATE = 2;
+    /**
+     * The made-up cartography table's looks ({@link #cartography}): the map alone, with an empty map (two copies), with paper (scaled out)
+     * and with a glass pane (locked).
+     */
+    static final int CARTOGRAPHY_MAP = 0;
+    static final int CARTOGRAPHY_COPY = 1;
+    static final int CARTOGRAPHY_SCALE = 2;
+    static final int CARTOGRAPHY_LOCKED = 3;
+    /**
+     * The made-up filled map's number: one no world here has drawn, so the client has no map data for it and the preview shows its kit
+     * cards empty (a real map's pixels show on a real table).
+     */
+    static final int MADE_UP_MAP = 999_999;
 
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
@@ -134,7 +154,17 @@ public final class VanillaScreens {
                     mc -> smithing(mc, SMITHING_UPGRADE),
                     List.of(new DebugScreens.State("error", "a diamond chestplate with an iron ingot, which no recipe takes: the refused mark over the arrow",
                                     mc -> smithing(mc, SMITHING_ERROR)),
-                            new DebugScreens.State("template", "only the template in: the empty slots' cycling icons", mc -> smithing(mc, SMITHING_TEMPLATE)))));
+                            new DebugScreens.State("template", "only the template in: the empty slots' cycling icons", mc -> smithing(mc, SMITHING_TEMPLATE)))),
+            new DebugScreens.Entry("vanilla_grindstone", "vanilla's grindstone screen disenchanting a diamond pickaxe with Efficiency III: the plain pickaxe in its result",
+                    mc -> grindstone(mc, false),
+                    List.of(new DebugScreens.State("error", "a diamond sword and a diamond pickaxe, which do not merge: no result, the refused mark over the arrow",
+                            mc -> grindstone(mc, true)))),
+            new DebugScreens.Entry("vanilla_cartography", "vanilla's cartography table screen with a made-up filled map alone: the map's card, empty (the client has no data for a made-up map)",
+                    mc -> cartography(mc, CARTOGRAPHY_MAP),
+                    List.of(new DebugScreens.State("copy", "the map with an empty map: the two copies' cards, two maps in the result", mc -> cartography(mc, CARTOGRAPHY_COPY)),
+                            new DebugScreens.State("scale", "the map with paper: the scaled map's card, its dashed outline round the wider area",
+                                    mc -> cartography(mc, CARTOGRAPHY_SCALE)),
+                            new DebugScreens.State("locked", "the map with a glass pane: the map's card and the padlock", mc -> cartography(mc, CARTOGRAPHY_LOCKED)))));
 
     private VanillaScreens() {}
 
@@ -305,6 +335,47 @@ public final class VanillaScreens {
             menu.getSlot(2).set(new ItemStack(look == SMITHING_ERROR ? Items.IRON_INGOT : Items.NETHERITE_INGOT));
         }
         return new SmithingScreen(menu, mc.player.getInventory(), Component.translatable("container.upgrade"));
+    }
+
+    /**
+     * The grindstone's client menu: its inputs set as the server's sync sets them, and the menu works its result out itself, as a client's
+     * grindstone does. The disenchant is a diamond pickaxe with Efficiency III alone (the plain pickaxe in the result); the error a diamond
+     * sword and a diamond pickaxe, two different items, which make nothing.
+     */
+    private static Screen grindstone(Minecraft mc, boolean error) {
+        GrindstoneMenu menu = new GrindstoneMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        if (error) {
+            menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+            menu.getSlot(1).set(pickaxe);
+        } else {
+            pickaxe.enchant(mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY), 3);
+            menu.getSlot(0).set(pickaxe);
+        }
+        return new GrindstoneScreen(menu, mc.player.getInventory(), Component.translatable("container.grindstone_title"));
+    }
+
+    /**
+     * The cartography table's client menu: a filled map of {@link #MADE_UP_MAP} in the map slot and the look's second input, set as the
+     * server's sync sets them. A client's table never works its result out (its menu has no level), so the result is set as the server
+     * would send it: two maps for a copy, the map for a scale or a lock.
+     */
+    private static Screen cartography(Minecraft mc, int look) {
+        CartographyTableMenu menu = new CartographyTableMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        ItemStack map = new ItemStack(Items.FILLED_MAP);
+        map.set(DataComponents.MAP_ID, new MapId(MADE_UP_MAP));
+        menu.getSlot(0).set(map);
+        Item second = switch (look) {
+            case CARTOGRAPHY_COPY -> Items.MAP;
+            case CARTOGRAPHY_SCALE -> Items.PAPER;
+            case CARTOGRAPHY_LOCKED -> Items.GLASS_PANE;
+            default -> null;
+        };
+        if (second != null) {
+            menu.getSlot(1).set(new ItemStack(second));
+            menu.getSlot(CartographyTableMenu.RESULT_SLOT).set(map.copyWithCount(look == CARTOGRAPHY_COPY ? 2 : 1));
+        }
+        return new CartographyTableScreen(menu, mc.player.getInventory(), Component.translatable("container.cartography_table"));
     }
 
     /**

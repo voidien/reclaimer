@@ -37,7 +37,9 @@ class VanillaScreensTest {
             Map.entry("BrewingStandScreenKitMixin", List.of("vanilla_brewing")),
             Map.entry("BeaconScreenKitMixin", List.of("vanilla_beacon")),
             Map.entry("AnvilScreenKitMixin", List.of("vanilla_anvil")),
-            Map.entry("SmithingScreenKitMixin", List.of("vanilla_smithing")));
+            Map.entry("SmithingScreenKitMixin", List.of("vanilla_smithing")),
+            Map.entry("GrindstoneScreenKitMixin", List.of("vanilla_grindstone")),
+            Map.entry("CartographyTableScreenKitMixin", List.of("vanilla_cartography")));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(

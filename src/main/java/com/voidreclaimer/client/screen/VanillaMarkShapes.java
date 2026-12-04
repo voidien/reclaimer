@@ -726,6 +726,192 @@ public final class VanillaMarkShapes {
         return out;
     }
 
+    /*
+     * The grindstone (GrindstoneScreen's 176 x 166 image; its inputs at 49, 19 and 49, 40, the result 129, 34) and the cartography table
+     * (CartographyTableScreen's 176 x 166; the map at 15, 15, the paper, map or pane at 15, 52, the result 145, 39). Laid out where vanilla's
+     * marks stand and drawn as plain rectangles designed fresh: the grindstone's housing a thin outline, the arrows, the cartography table's
+     * plus, and the map preview's cards and padlock (row n1203i-da-vkit-cartography).
+     */
+    /** The grindstone's arrow to its result, vanilla's 22 x 15: inside JEI's grindstone recipe area there (92, 31, 28 x 21). */
+    public static final Rect GRINDSTONE_ARROW = new Rect(95, 34, 22, 15);
+    /** The grindstone's error box ({@code GrindstoneScreen.renderBg}: 28 x 21 at 92, 31), round the arrow; JEI's recipe area is the same box. */
+    public static final Rect GRINDSTONE_ERROR = new Rect(92, 31, 28, 21);
+    /** The grindstone's housing: the body round both inputs' wells, vanilla's 34 x 45 at 40, 15, below the title's row. */
+    public static final Rect GRINDSTONE_BODY = new Rect(40, 15, 34, 45);
+    /** Its two legs, each 11 x 46, sharing a side column with the body and standing 11 px below it (vanilla's places). */
+    public static final Rect GRINDSTONE_LEFT_LEG = new Rect(30, 25, 11, 46);
+    public static final Rect GRINDSTONE_RIGHT_LEG = new Rect(73, 25, 11, 46);
+    /** The cartography table's plus between its two inputs, vanilla's 13 x 13. */
+    public static final Rect CARTOGRAPHY_PLUS = new Rect(16, 35, 13, 13);
+    /** The cartography table's arrow, from the inputs to the preview, vanilla's 22 x 15. */
+    public static final Rect CARTOGRAPHY_ARROW = new Rect(38, 34, 22, 15);
+    /** The cartography table's error box ({@code CartographyTableScreen.renderBg}: 28 x 21 at 35, 31), round the arrow. */
+    public static final Rect CARTOGRAPHY_ERROR = new Rect(35, 31, 28, 21);
+    /*
+     * Where CartographyTableScreen.renderResultingMap draws its cards (each sprite's box) and the map on each (128 px scaled by the call's
+     * own factor, rounded up): the map alone or with a pane (66 x 66 at 67, 13; the map at 0.45, at 71, 17), the scaled map's (the same
+     * card; the map at 0.226, at 85, 31) and the two copies (50 x 66 boxes at 83, 13 and 67, 29, of which vanilla's sprite fills the top
+     * 50 x 50; the maps at 0.34, at 86, 16 and 70, 32).
+     */
+    /** The map card's box, for the map alone, with a pane, and scaled. */
+    public static final Rect MAP_CARD = new Rect(67, 13, 66, 66);
+    /** The map on it, alone or with a pane: 4 px in from the card's sides. */
+    public static final Rect MAP_ART = new Rect(71, 17, 58, 58);
+    /** The map on the scaled card: the old map, smaller, in the wider one's middle. */
+    public static final Rect SCALED_MAP_ART = new Rect(85, 31, 29, 29);
+    /** The copies' boxes and maps: the back one first, then the front one vanilla draws a step nearer. */
+    public static final Rect COPY_BACK_CARD = new Rect(83, 13, 50, 66);
+    public static final Rect COPY_BACK_ART = new Rect(86, 16, 44, 44);
+    public static final Rect COPY_FRONT_CARD = new Rect(67, 29, 50, 66);
+    public static final Rect COPY_FRONT_ART = new Rect(70, 32, 44, 44);
+    /** How far the scaled map's dashed outline stands in from its card's outer side: inside the card's edge, round the wider area. */
+    public static final int SCALED_DASH_INSET = 4;
+    /** The dashed outline's dash and gap, in pixels along its line. */
+    public static final int DASH = 3;
+    public static final int DASH_GAP = 2;
+    /** The padlock's box, vanilla's locked sprite's: 10 x 14, at the map card's bottom right (118, 60). */
+    public static final Rect PADLOCK = new Rect(118, 60, 10, 14);
+
+    /**
+     * The grindstone's housing outline, 1 px, in the image: the body's four sides and each leg's three outer sides with its inner side below
+     * the body (above it the body's side is the leg's), as rectangles sharing no pixel.
+     */
+    public static List<Rect> grindstoneHousing() {
+        List<Rect> rects = new ArrayList<>(edge(GRINDSTONE_BODY));
+        int bodyBottom = GRINDSTONE_BODY.y() + GRINDSTONE_BODY.height();
+        for (Rect leg : List.of(GRINDSTONE_LEFT_LEG, GRINDSTONE_RIGHT_LEG)) {
+            boolean left = leg.x() < GRINDSTONE_BODY.x();
+            int outer = left ? leg.x() : leg.x() + leg.width() - 1;
+            int inner = left ? leg.x() + leg.width() - 1 : leg.x();
+            int bottom = leg.y() + leg.height() - 1;
+            // The top stops short of the body's side, which runs through that pixel; the bottom runs the leg's whole width.
+            rects.add(new Rect(left ? leg.x() : leg.x() + 1, leg.y(), leg.width() - 1, 1));
+            rects.add(new Rect(leg.x(), bottom, leg.width(), 1));
+            rects.add(new Rect(outer, leg.y() + 1, 1, bottom - leg.y() - 1));
+            rects.add(new Rect(inner, bodyBottom, 1, bottom - bodyBottom));
+        }
+        return rects;
+    }
+
+    /**
+     * A map preview card in vanilla's sprite box at x, y of w x h: the square of the box's width at its top left, so the copies' 50 x 66
+     * boxes give 50 x 50 cards (the part vanilla's sprite fills) and no card reaches down over the inventory's wells.
+     */
+    public static Rect mapCard(int x, int y, int width, int height) {
+        int side = Math.min(width, height);
+        return new Rect(x, y, side, side);
+    }
+
+    /** {@link #mapCard(int, int, int, int)} for the sprite box {@code box}. */
+    public static Rect mapCard(Rect box) {
+        return mapCard(box.x(), box.y(), box.width(), box.height());
+    }
+
+    /** The card's face: the card less its 1 px edge ({@link #edge}), where its map lies. */
+    public static Rect cardFace(Rect card) {
+        return inside(card);
+    }
+
+    /**
+     * The scaled map's dashed outline on its card ({@link #mapCard}): the square {@link #SCALED_DASH_INSET} in from the card's side, as
+     * dashes of {@link #DASH} with gaps of {@link #DASH_GAP} walked round it clockwise from its top left, a dash that turns a corner split
+     * there, so no pixel is filled twice.
+     */
+    public static List<Rect> scaledDashes(Rect card) {
+        Rect line = new Rect(card.x() + SCALED_DASH_INSET, card.y() + SCALED_DASH_INSET, card.width() - 2 * SCALED_DASH_INSET,
+                card.height() - 2 * SCALED_DASH_INSET);
+        int right = line.x() + line.width() - 1;
+        int bottom = line.y() + line.height() - 1;
+        List<Rect> rects = new ArrayList<>();
+        // Top left to right, the right side down, the bottom right to left, the left side up: each corner pixel walked once.
+        int step = dashRun(rects, 0, line.x(), line.y(), 1, 0, line.width());
+        step = dashRun(rects, step, right, line.y() + 1, 0, 1, line.height() - 1);
+        step = dashRun(rects, step, right - 1, bottom, -1, 0, line.width() - 1);
+        dashRun(rects, step, line.x(), bottom - 1, 0, -1, line.height() - 2);
+        return rects;
+    }
+
+    /** One side of {@link #scaledDashes}: {@code count} pixels from x, y by dx, dy, those on a dash as runs; the walk's step after it. */
+    private static int dashRun(List<Rect> rects, int step, int x, int y, int dx, int dy, int count) {
+        int runStart = -1;
+        for (int index = 0; index <= count; index++) {
+            boolean on = index < count && (step + index) % (DASH + DASH_GAP) < DASH;
+            if (on && runStart < 0) {
+                runStart = index;
+            } else if (!on && runStart >= 0) {
+                int fromX = x + dx * runStart;
+                int fromY = y + dy * runStart;
+                int toX = x + dx * (index - 1);
+                int toY = y + dy * (index - 1);
+                rects.add(new Rect(Math.min(fromX, toX), Math.min(fromY, toY), Math.abs(toX - fromX) + 1, Math.abs(toY - fromY) + 1));
+                runStart = -1;
+            }
+        }
+        return step + count;
+    }
+
+    /**
+     * The scaled map's own place on its card: a 1 px frame round where the smaller map is drawn ({@link #SCALED_MAP_ART}), at its offset
+     * from the card's top left, so it reads as the old map inside the wider one even before the map's pixels are drawn.
+     */
+    public static List<Rect> scaledFrame(Rect card) {
+        int dx = SCALED_MAP_ART.x() - MAP_CARD.x();
+        int dy = SCALED_MAP_ART.y() - MAP_CARD.y();
+        return edge(new Rect(card.x() + dx - 1, card.y() + dy - 1, SCALED_MAP_ART.width() + 2, SCALED_MAP_ART.height() + 2));
+    }
+
+    /**
+     * The padlock, designed fresh in its {@link #PADLOCK} box, a row a string: {@code D} its face (a 2 px shackle on a body with a keyhole),
+     * {@code #} the dark rim round it that keeps it readable on any map's pixels, and the keyhole; {@code .} bare (the corners and the
+     * shackle's opening, where the card or the map shows).
+     */
+    private static final String[] PADLOCK_ROWS = {
+            ".########.",
+            ".#DDDDDD#.",
+            ".#DDDDDD#.",
+            ".#DD..DD#.",
+            ".#DD..DD#.",
+            "##DD##DD##",
+            "#DDDDDDDD#",
+            "#DDDDDDDD#",
+            "#DDD##DDD#",
+            "#DDD##DDD#",
+            "#DDD##DDD#",
+            "#DDDDDDDD#",
+            "#DDDDDDDD#",
+            "##########"};
+
+    /** The padlock's face in its box at x, y: the shackle and the body, one run a row a piece ({@link #PADLOCK_ROWS}'s {@code D}). */
+    public static List<Rect> padlockFace(int x, int y) {
+        return glyphRuns(PADLOCK_ROWS, 'D', x, y);
+    }
+
+    /** The padlock's dark rim and keyhole in its box at x, y ({@link #PADLOCK_ROWS}'s {@code #}), sharing no pixel with its face. */
+    public static List<Rect> padlockRim(int x, int y) {
+        return glyphRuns(PADLOCK_ROWS, '#', x, y);
+    }
+
+    /** The runs of {@code mark} in a glyph's rows, the first row's first column at x, y: one rectangle a run, sharing no pixel. */
+    private static List<Rect> glyphRuns(String[] rows, char mark, int x, int y) {
+        List<Rect> rects = new ArrayList<>();
+        for (int row = 0; row < rows.length; row++) {
+            String line = rows[row];
+            int col = 0;
+            while (col < line.length()) {
+                if (line.charAt(col) != mark) {
+                    col++;
+                    continue;
+                }
+                int from = col;
+                while (col < line.length() && line.charAt(col) == mark) {
+                    col++;
+                }
+                rects.add(new Rect(x + from, y + row, col - from, 1));
+            }
+        }
+        return rects;
+    }
+
     /** Whether two rectangles share a pixel. */
     public static boolean overlaps(Rect a, Rect b) {
         return a.x() < b.x() + b.width() && b.x() < a.x() + a.width() && a.y() < b.y() + b.height() && b.y() < a.y() + a.height();
