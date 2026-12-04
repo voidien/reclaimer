@@ -2021,7 +2021,8 @@ class OverlapAlert(unittest.TestCase):
         trees = self.live_tree()
         found = self.ahead([self.pr("helm-keeps", ["a/A.java", "x/New.java"], "Helm keeps its target")], trees, self.busy(trees))
         self.assertEqual(len(found), 1)
-        self.assertEqual(found[0]["text"], 'The next Ships plan change, "Helm keeps its target", would change files the Held bodies fixes lane is changing now.')
+        self.assertEqual(found[0]["text"], 'The next Ships plan change, "Helm keeps its target", would change files the lane building '
+                                           '"Held bodies fixes" is changing now.', "a tree on a plan PR is named by its work, not as a lane")
         self.assertEqual((found[0]["how"], found[0]["target"], found[0]["detail"]), ("heads_up", {"box": "branches"}, "a/A.java"))
         self.assertEqual(plain_problems(found[0]["text"], list(self.TITLES.values()), {"helm-keeps", "held-bodies"}), [])
 
@@ -2029,7 +2030,50 @@ class OverlapAlert(unittest.TestCase):
         trees = [self.tree("helm-controls", ["a/A.java"]), self.tree("held-bodies", ["a/A.java"])]
         found = self.ahead([self.pr("helm-keeps", ["a/A.java"], "Helm keeps its target")], trees, self.busy(trees))
         self.assertEqual([item["text"] for item in found], ['The next Ships plan change, "Helm keeps its target", would change files '
-                                                            'the Helm controls and Held bodies fixes lanes are changing now.'])
+                                                            'the lane building "Helm controls" and the lane building "Held bodies fixes" '
+                                                            'are changing now.'])
+
+    def test_lanes_plan_work_and_the_main_checkout_are_each_named_as_what_they_are(self):
+        main = dict(self.tree("main", ["a/A.java"], name="reclaimer"), on_main=True)
+        trees = [self.tree("frame-lag", ["a/A.java"]), main, self.tree("bin-sorter", ["a/A.java"]), self.tree("held-bodies", ["a/A.java"])]
+        found = self.ahead([self.pr("helm-keeps", ["a/A.java"], "Helm keeps its target")], trees, self.busy(trees[3:]))
+        text = found[0]["text"]
+        self.assertEqual(text, 'The next Ships plan change, "Helm keeps its target", would change files the main checkout, the frame lag '
+                               'and bin sorter lanes and the lane building "Held bodies fixes" are changing now.')
+        self.assertEqual(plain_problems(text, list(self.TITLES.values()) + ["Helm keeps its target"], {"helm-keeps", "held-bodies"}), [])
+        only_main = self.ahead([self.pr("helm-keeps", ["a/A.java"], "Helm keeps its target")], [main])
+        self.assertEqual(only_main[0]["text"], 'The next Ships plan change, "Helm keeps its target", would change files the main checkout '
+                                               'is changing now.')
+
+    def test_a_long_plan_title_on_a_live_tree_is_quoted_whole_and_reads_plainly(self):
+        long_title = "Tools, Mission Control's Sections tab opens each section with plain sentences: what it is and what is tested"
+        trees = [self.tree("section-page", ["a/A.java"])]
+        snap_titles = dict(self.TITLES, **{"section-page": long_title})
+        snap = gsnap(self.busy(trees), worktrees=trees)
+        snap["pipeline"]["plans"] = [{"name": "p", "file": "/a/ships-plan-1204/x-plan-final.json", "landed": 0, "total": 1,
+                                      "titles": snap_titles, "prs": [self.pr("helm-keeps", ["a/A.java"], "Helm keeps its target")]}]
+        found = [item for item in collect.glance.glance(snap, collect.parse_time)["needs_you"] if item["kind"] == "plan_overlap"]
+        text = found[0]["text"]
+        self.assertIn('would change files the lane building "', text)
+        self.assertTrue(text.endswith('" is changing now.'), text)
+        quoted = text.split('the lane building "')[1].rsplit('" is changing now.')[0]
+        self.assertEqual(plain_problems(text, [quoted, "Helm keeps its target"], {"helm-keeps", "section-page"}), [])
+        self.assertNotIn(" lane is ", text, "the plan title is not used as a lane's name")
+
+    def test_two_ready_prs_of_one_plan_are_not_both_the_next(self):
+        trees = self.live_tree()
+        found = self.ahead([self.pr("ships-a", ["a/A.java"], "Ships, A"), self.pr("ships-b", ["a/A.java"], "Ships, B")], trees,
+                           self.busy(trees))
+        self.assertEqual([item["text"] for item in found],
+                         ['A Ships plan change that can start now, "Ships, A", would change files the lane building "Held bodies fixes" '
+                          'is changing now.',
+                          'A Ships plan change that can start now, "Ships, B", would change files the lane building "Held bodies fixes" '
+                          'is changing now.'])
+        for item in found:
+            self.assertEqual(plain_problems(item["text"], list(self.TITLES.values()) + ["Ships, A", "Ships, B"], {"ships-a", "ships-b"}), [])
+        one = self.ahead([self.pr("ships-a", ["a/A.java"], "Ships, A"), self.pr("ships-b", ["z.java"], "Ships, B", depends=["ships-a"])],
+                         trees, self.busy(trees))
+        self.assertTrue(one[0]["text"].startswith("The next Ships plan change"), "a PR waiting on another is not ready, so one is next")
 
     def test_a_plan_pr_whose_dependency_has_not_landed_gives_none(self):
         trees = self.live_tree()

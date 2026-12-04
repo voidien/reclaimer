@@ -426,7 +426,8 @@ def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
     """The trees that hold work, each as [{tree, branch, slug, files, files_more, agents, live, label}] (a tree is a worktree's folder name).
     `agents` are the ids of the agents working in it (tree_agents). `stacked_on` names the trees below it in a stack. A tree is live when a started
     shipper works in it, it has changed files, or its newest commit is under worktree_hours old. The label is the plan PR's title when the
-    slug is a plan PR, else the name of the lane working in it, else the branch in words; it goes through sections.title_plain."""
+    slug is a plan PR (then `plan_pr` is true), else the name of the lane working in it, else the branch in words; it goes through
+    sections.title_plain."""
     limits = limits or DEFAULTS
     lane_of = lanes_by_agent(lanes or [])
     out = []
@@ -454,6 +455,7 @@ def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
         out.append({"tree": name, "branch": tree.get("branch"), "slug": slug, "files": list(tree.get("files") or []),
                     "files_more": tree.get("files_more") or 0, "agents": [card.get("id") for card in working],
                     "live": bool(shippers or tree.get("dirty_files") or recent), "stacked_on": list(tree.get("stacked_on") or []),
+                    "plan_pr": label != MAIN_CHECKOUT and slug in (plan_titles or {}),
                     "label": label if label == MAIN_CHECKOUT else sections.title_plain(label)[0] or label})
     return out
 
@@ -553,23 +555,36 @@ def tree_labels(trees):
     return ["%s (in %s)" % (label, tree["tree"]) if labels.count(label) > 1 else label for label, tree in zip(labels, trees)]
 
 
-def plan_overlap_words(plan, pr, trees):
+def trees_phrase(trees, cap=4):
+    """Who is changing the files, as the subject of a sentence and its verb: the main checkout is a place ("the main checkout"), a tree
+    building a plan PR is named by its work ('the lane building "Helm keeps its target"') and the other lanes by name together ("the Held
+    bodies and CC item 4 lanes"); past `cap` trees, "and N more". ("the main checkout", "is") for one tree, (..., "are") for more."""
+    labels = tree_labels(trees)
+    shown = list(zip(trees, labels))[:cap]
+    places = [MAIN_CHECKOUT for tree, _ in shown if tree.get("label") == MAIN_CHECKOUT]
+    lanes = [label for tree, label in shown if tree.get("label") != MAIN_CHECKOUT and not tree.get("plan_pr")]
+    plans = ['the lane building "%s"' % label for tree, label in shown if tree.get("label") != MAIN_CHECKOUT and tree.get("plan_pr")]
+    if lanes:
+        joined = ", ".join(lanes[:-1]) + " and " + lanes[-1] if len(lanes) > 1 else lanes[0]
+        places.append("the %s %s" % (joined, "lane" if len(lanes) == 1 else "lanes"))
+    places += plans
+    more = len(trees) - len(shown)
+    if more > 0:
+        places.append("%d more" % more)
+    subject = ", ".join(places[:-1]) + " and " + places[-1] if len(places) > 1 else places[0]
+    return subject, "is" if len(trees) == 1 else "are"
+
+
+def plan_overlap_words(plan, pr, trees, first=True):
     """One plan PR's heads-up in a sentence: 'The next Ships plan change, "Helm keeps its target", would change files the Held bodies
-    lane is changing now.' The files are the item's detail, not the sentence."""
+    lane is changing now.' `first` is false when another PR of the same plan can start now too; then it is not "the next" but "a Ships
+    plan change that can start now". The files are the item's detail, not the sentence."""
     name = plan_name(plan)
     name = name if name.lower().endswith("plan") else name + " plan"
     title = sections.title_plain(pr.get("title") or pr["slug"])[0] or pr["slug"]
-    labels = tree_labels(trees)
-    named = labels[:4]
-    more = len(labels) - len(named)
-    who_ = ", ".join(named) + " and %d more" % more if more > 0 else ", ".join(named[:-1]) + " and " + named[-1] if len(named) > 1 else named[0]
-    # the main checkout is a place, not a lane: "the main checkout is", a lane "the Held bodies lane is"
-    lone = len(labels) == 1
-    if lone and trees[0].get("label") == MAIN_CHECKOUT:
-        subject, verb = who_, "is"
-    else:
-        subject, verb = "the %s %s" % (who_, "lane" if lone else "lanes"), "is" if lone else "are"
-    return 'The next %s change, "%s", would change files %s %s changing now.' % (name, title, subject, verb)
+    subject, verb = trees_phrase(trees)
+    lead = "The next %s change" % name if first else "A %s change that can start now" % name
+    return '%s, "%s", would change files %s %s changing now.' % (lead, title, subject, verb)
 
 
 def path_hit(pr_path, path):
@@ -591,11 +606,9 @@ def plan_overlap_items(plans, live, lanes, limits=None):
     busy = {line.get("slug") for lane in lanes or [] for line in lane.get("prs") or []} | {tree.get("slug") for tree in trees}
     out = []
     for plan in plans or []:
-        for pr in plan.get("prs") or []:
-            if (pr.get("stages") or {}).get("landed", pr.get("landed")) or pr.get("slug") in busy:
-                continue
-            if any(dep not in landed for dep in pr.get("depends_on") or []):
-                continue
+        ready = [pr for pr in plan.get("prs") or [] if not (pr.get("stages") or {}).get("landed", pr.get("landed"))
+                 and pr.get("slug") not in busy and all(dep in landed for dep in pr.get("depends_on") or [])]
+        for pr in ready:
             mine = pr.get("files") or []
             shared, owners = [], []
             for tree in trees:
@@ -605,7 +618,7 @@ def plan_overlap_items(plans, live, lanes, limits=None):
                     owners.append(tree)
                     shared.extend(path for path in hit if path not in shared)
             if owners:
-                out.append(need_item("plan_overlap", plan_overlap_words(plan, pr, owners), {"box": "branches"},
+                out.append(need_item("plan_overlap", plan_overlap_words(plan, pr, owners, first=len(ready) == 1), {"box": "branches"},
                                      detail=overlap_detail({"files": sorted(shared)}), slug=pr["slug"]))
     return out
 
