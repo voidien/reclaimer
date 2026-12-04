@@ -112,7 +112,9 @@
     "MerchantScreenAccessor",
     "MerchantScreenKitMixin",
     "TradeOfferButtonKitMixin",
-    "HorseInventoryScreenKitMixin"
+    "HorseInventoryScreenKitMixin",
+    "InventoryScreenKitMixin",
+    "EffectColumnKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

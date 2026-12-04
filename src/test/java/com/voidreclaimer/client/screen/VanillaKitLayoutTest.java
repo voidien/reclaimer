@@ -520,4 +520,15 @@ class VanillaKitLayoutTest {
         }
         assertEquals(3, VanillaKitLayout.HORSE_HINTS.size(), "the saddle's, the armour's and the carpet's");
     }
+
+    /**
+     * The effect column's names and times are drawn in {@link Kit#TEXT} and {@link Kit#DIM} ({@code EffectColumnKitMixin}); were the label
+     * funnel ever on round them, it would pass both unchanged, so the name stays brighter than the time.
+     */
+    @Test
+    void theEffectColumnsColoursPassTheFunnelUnchanged() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(Kit.TEXT), "the effect's name");
+        assertEquals(Kit.DIM, VanillaKitLayout.labelColour(Kit.DIM), "the effect's time left");
+        assertTrue(Contrast.ratio(Kit.DIM, Kit.HUD_GROUND) >= Contrast.READABLE, "the time left reads on the effect box's face");
+    }
 }

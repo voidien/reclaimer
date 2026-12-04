@@ -1387,4 +1387,127 @@ class VanillaMarkShapesTest {
         assertTrue(VanillaMarkShapes.horseHint("somemod:container/horse/saddle_slot", 0, 0).isEmpty(), "a mod's sprite gets no glyph");
         assertTrue(VanillaMarkShapes.horseHint(VanillaKitLayout.HORSE_CHEST_SLOTS, 0, 0).isEmpty(), "the chest's grid is no hint");
     }
+
+    /** {@code InventoryScreen}'s image. */
+    private static final Rect INVENTORY_IMAGE = new Rect(0, 0, 176, 166);
+    /** {@code InventoryMenu}'s result slot item, as vanilla places it. */
+    private static final int INVENTORY_RESULT_X = 154;
+    private static final int INVENTORY_RESULT_Y = 28;
+    /** JEI's "Show all recipes" area on vanilla's inventory screen, in the image (JEI 19's vanilla plugin: 137, 29, 10 x 13). */
+    private static final Rect JEI_INVENTORY_AREA = new Rect(137, 29, 10, 13);
+
+    /**
+     * {@code InventoryMenu}'s slots as vanilla places them: the result, the 2 x 2 grid at 98 + col x 18, 18 + row x 18, the four armour
+     * slots at 8, 8 + i x 18, the player's 36 and the offhand at 77, 62.
+     */
+    private static List<SlotSpot> inventorySlots() {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(INVENTORY_RESULT_X, INVENTORY_RESULT_Y, true, false, false, false));
+        for (int row = 0; row < 2; row++) {
+            for (int col = 0; col < 2; col++) {
+                slots.add(new SlotSpot(98 + col * 18, 18 + row * 18, true, false, false, false));
+            }
+        }
+        for (int armour = 0; armour < 4; armour++) {
+            slots.add(new SlotSpot(8, 8 + armour * 18, true, true, false, false));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, false));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, false));
+        }
+        slots.add(new SlotSpot(77, 62, true, true, false, false));
+        return slots;
+    }
+
+    /** The inventory's wells and its result well, as {@code KitMarks.inventory} weighs its marks against them. */
+    private static List<Rect> inventoryWells() {
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(inventorySlots(), INVENTORY_IMAGE.width(), INVENTORY_IMAGE.height()));
+        wells.add(VanillaMarkShapes.resultWell(INVENTORY_RESULT_X, INVENTORY_RESULT_Y));
+        return wells;
+    }
+
+    @Test
+    void theInventorysModelPaneIsVanillasClipAndA1pxEdgeClearOfEveryWell() {
+        Rect pane = VanillaMarkShapes.INVENTORY_MODEL;
+        assertEquals(new Rect(26, 8, 49, 70), VanillaMarkShapes.inside(pane),
+                "the pane's inside should be the clip renderEntityInInventoryFollowsMouse draws the player in (26, 8 to 75, 78)");
+        assertTrue(VanillaMarkShapes.within(pane, INVENTORY_IMAGE), "the model's pane should lie inside the 176 x 166 image");
+        List<Rect> wells = inventoryWells();
+        assertEquals(47, wells.size(), "the inventory shows 46 wells (the result, the grid's 4, the armour's 4, the player's 36, the offhand) and the result well");
+        assertTrue(VanillaMarkShapes.clear(pane, wells), "the model's pane should overlap no well: it stands between the armour and the offhand");
+        assertTrue(VanillaMarkShapes.clear(new Rect(97, 6, 40, 8), List.of(pane)), "and clear of the title \"Crafting\" at 97, 6");
+    }
+
+    @Test
+    void theInventorysArrowAndResultWellKeepToTheImageAndOffEveryWell() {
+        Rect resultWell = VanillaMarkShapes.resultWell(INVENTORY_RESULT_X, INVENTORY_RESULT_Y);
+        assertTrue(VanillaMarkShapes.within(resultWell, INVENTORY_IMAGE), "the result well should lie inside the image: " + resultWell);
+        Rect arrow = VanillaMarkShapes.INVENTORY_ARROW;
+        assertTrue(VanillaMarkShapes.clear(arrow, inventoryWells()), "the arrow should overlap no well, the result well included: " + arrow);
+        assertTrue(VanillaMarkShapes.within(JEI_INVENTORY_AREA, arrow),
+                "the arrow should cover JEI's inventory click area (137, 29, 10 x 13), so a hover over the mark still says \"Show all recipes\"");
+        for (Rect part : VanillaMarkShapes.arrowRight(arrow)) {
+            assertTrue(VanillaMarkShapes.within(part, arrow), "every part of the arrow should keep to its box: " + part);
+        }
+        assertEquals(1, arrow.height() % 2, "an odd height, so the tip sits on one middle row");
+    }
+
+    /** Vanilla's step between effect boxes ({@code EffectRenderingInventoryScreen.renderEffects}): 33, or 132 / (n - 1) past five. */
+    private static int vanillaStep(int count) {
+        return count > 5 ? 132 / (count - 1) : 33;
+    }
+
+    /** The boxes vanilla's {@code renderEffects} asks for beside a 176 x 166 image centred on a screen w x h, with no recipe book open. */
+    private static List<Rect> vanillaColumn(int screenWidth, int screenHeight, int count) {
+        int left = (screenWidth - 176) / 2;
+        int top = (screenHeight - 166) / 2;
+        int x = left + 176 + 2;
+        boolean wide = screenWidth - x >= 120;
+        return VanillaMarkShapes.effectBoxes(x, top, vanillaStep(count), count, wide);
+    }
+
+    @Test
+    void anEffectBoxIsWideWhenVanillasFlagIsSet() {
+        assertEquals(new Rect(10, 20, 120, 32), VanillaMarkShapes.effectBox(10, 20, true),
+                "vanilla's isSmall means the wide box with the name beside the icon: 120 x 32");
+        assertEquals(new Rect(10, 20, 32, 32), VanillaMarkShapes.effectBox(10, 20, false), "and the narrow box, the icon alone, without it: 32 x 32");
+    }
+
+    @Test
+    void theEffectColumnStaysOnTheScreenFor0To8Effects() {
+        // GUI scale 2 of an 854 x 480 window (room for the wide boxes), and a narrower screen that gives the narrow ones.
+        for (int[] screen : new int[][] {{427, 240}, {340, 240}}) {
+            Rect whole = new Rect(0, 0, screen[0], screen[1]);
+            int imageBottom = (screen[1] - 166) / 2 + 166;
+            for (int count : new int[] {0, 3, 8}) {
+                List<Rect> boxes = vanillaColumn(screen[0], screen[1], count);
+                assertEquals(count, boxes.size(), "a box per effect");
+                for (Rect box : boxes) {
+                    assertTrue(VanillaMarkShapes.within(box, whole), count + " effects on " + screen[0] + " x " + screen[1] + ": " + box + " leaves the screen");
+                    assertTrue(box.y() + box.height() <= imageBottom, count + " effects: " + box + " reaches below the image");
+                    assertTrue(box.x() >= (screen[0] - 176) / 2 + 176, count + " effects: " + box + " overlaps the image");
+                }
+            }
+        }
+        assertEquals(VanillaMarkShapes.EFFECT_NARROW, vanillaColumn(340, 240, 3).get(0).width(), "80 px beside the image: the narrow boxes");
+        assertEquals(VanillaMarkShapes.EFFECT_WIDE, vanillaColumn(427, 240, 3).get(0).width(), "124 px beside the image: the wide boxes");
+    }
+
+    @Test
+    void eightEffectsOverlapAndEachBoxIsSolid() {
+        List<Rect> boxes = vanillaColumn(427, 240, 8);
+        for (int index = 1; index < boxes.size(); index++) {
+            assertTrue(boxes.get(index).y() > boxes.get(index - 1).y(), "each later box lower than the last, so it is drawn over it");
+            assertTrue(VanillaMarkShapes.overlaps(boxes.get(index), boxes.get(index - 1)), "eight boxes 18 px apart overlap: " + boxes.get(index));
+        }
+        assertEquals(0xFF, KitMarks.EFFECT_FACE >>> 24, "the boxes' face should be solid, so an overlapped box's text never shows through the next");
+        List<Rect> five = vanillaColumn(427, 240, 5);
+        for (int index = 1; index < five.size(); index++) {
+            assertFalse(VanillaMarkShapes.overlaps(five.get(index), five.get(index - 1)), "five boxes 33 px apart never overlap: " + five.get(index));
+        }
+    }
 }
