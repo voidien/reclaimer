@@ -1,0 +1,12 @@
+## Tools, Mission Control's plain titles keep one-word slugs as words, and the real-history tests read the commit under test (2026-12-04, mission-sections-slug-shape)
+- **The bug (a).** `title_plain` dropped every word that was a known merge slug, and one-word slugs (formation, greenhouse, readme, rota, stowage, vrtickcost) are also plain words. Two real titles lost their subject: "a real-computer GameTest for stowage, as found and mended" read "a real-computer GameTest, as found and mended", and "formation runs on a real computer beside a real Helm" lost "formation". Found by review, reproduced over the last 2,500 merges.
+- **Fix (a).** A known slug is dropped only when it has the slug shape (`SLUGGY`, which needs a hyphen). The test's local plain-title lint follows the same rule, or it would flag the kept words.
+- **The bug (b).** `RealHistory` read the live origin/main, so a later merge on the remote could turn an unrelated branch red, `tools/ci-local.sh COMMIT` tested an older commit against newer titles, and a depth-1 checkout still had origin/main and failed on the 1,500-merge floor.
+- **Fix (b).** `RealHistory` reads `HEAD` (`git_merges(2500, ref="HEAD")`) and skips when HEAD has under 2,500 first-parent commits. The command line stays on origin/main for live reports.
+- Tests: `tools/test_mission_sections.py`, `TitlePlain`: both real titles keep their words beside the known slugs `stowage`, `formation` and `formation-real`.
+- Seen to fail (`tools/fault.py` through `tools/light.sh`): 1 fault, caught, its failure read: the shape check dropped ("a real-computer GameTest, as found and mended"). Fix (b) has no fault check: HEAD and origin/main hold the same history on a fresh branch, so no test here can tell them apart; the skip guard was checked by hand (2,500: true; 10^9: false).
+- Not seen in a client: the page draws no new text; two merge titles read whole where they were cut.
+
+## Decisions pending (for the owner)
+- Decided alone, yours to undo: n1204t-da-mission-sections-slug-shape-1: a one-word slug is never dropped from a title, even when it is the slug itself, because a plain word reads fine and a wrongly dropped one loses the subject.
+- Decided alone, yours to undo: n1204t-da-mission-sections-slug-shape-2: the real-history tests skip below 2,500 commits of HEAD history rather than read fewer, because their floors (1,500 merges, 30 held) assume the long history.

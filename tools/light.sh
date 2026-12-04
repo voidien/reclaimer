@@ -27,7 +27,7 @@ lock=${VR_LIGHT_LOCK:-/tmp/void-reclaimer-light.lock}
 # only read a script's text; the three test_mission_*.py start a local web server on port 0 and node, read the repo's files and write only to
 # their own temp folders; test_look_lib.sh stubs quick.sh and xt.py, 2026-12-04; test_mission_look.py starts one headless Chromium shell
 # (no game, about 150 MB) for a few seconds beside a local web server on port 0, and writes only to its own temp folders, 2026-12-04;
-# test_mission_sections.py is pure: temp folders only, and a read-only git log over origin/main, 2026-12-04).
+# test_mission_sections.py is pure: temp folders only, and a read-only git log over HEAD and origin/main, 2026-12-04).
 # test_ci_post.py starts a local HTTP server on port 0, runs ci_post.py as a child and writes only to its own temp folders (2026-12-04).
 # A new tool test is heavy until it is read and added here.
 LIGHT_TOOL_TESTS="test_bench_report.py test_ci_due.py test_ci_post.py test_ci_lanes.sh test_ci_reset.py test_client_probe.sh test_config_stale_check.py
