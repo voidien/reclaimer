@@ -455,6 +455,23 @@ class Loading(unittest.TestCase):
         self.assertEqual(sections.classify_merge("Merge a-b: a-b: a thing", [("M", JAVA + "ship/A.java")], empty)["primary"], "other")
         self.assertEqual(sections.classify_issue("area: x", "text", [], empty), ("other", "guessed"))
 
+    def test_an_extra_gametest_folder_maps_to_its_section_and_is_checked(self):
+        # gametest/debug/ is no section id: the map's gametest_extra_folders sends it to tests, with or without the gametest_prefixes
+        self.assertEqual(SMAP.data["gametest_extra_folders"], {"debug": "tests"})
+        for name in ("ZzzNewThingGameTests.java", "WorldDebugGameTests.java"):
+            self.assertEqual(SMAP.path_section(JAVA + "gametest/debug/" + name), "tests", name)
+        data = json.loads(json.dumps(SMAP.data))
+        for sec in data["sections"]:
+            sec["gametest_prefixes"] = []
+            sec["paths"] = [p for p in sec["paths"] if not p.startswith("@gametest")]
+        self.assertEqual(sections.SectionMap(data).path_section(JAVA + "gametest/debug/ZzzNewThingGameTests.java"), "tests")
+        data["gametest_extra_folders"] = {"ships": "tests", "junk": "no-such-section"}
+        errors = sections.SectionMap(data).errors
+        self.assertTrue(any("'ships' is already a section id" in e for e in errors), errors)
+        self.assertTrue(any("'junk' names the unknown section" in e for e in errors), errors)
+        data["gametest_extra_folders"] = ["debug"]
+        self.assertTrue(any("must be an object" in e for e in sections.SectionMap(data).errors))
+
     def test_a_clash_is_reported_with_its_words(self):
         data = json.loads(json.dumps(SMAP.data))
         data["aliases"]["nowhere"] = "no-such-section"

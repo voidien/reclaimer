@@ -131,6 +131,18 @@ class SectionMap:
                 self.rules.append((pattern, sid, len(pattern.replace("*", ""))))
         for rule_id in self.order:
             self.rules.append(("src/main/java/com/voidreclaimer/gametest/%s/" % rule_id, rule_id, 10 ** 3))
+        # GameTest folders that are not a section id (debug/), each naming its section; GameTestPlacementTest reads the same names.
+        extra = data.get("gametest_extra_folders", {})
+        if not isinstance(extra, dict):
+            self._err("gametest_extra_folders must be an object")
+            extra = {}
+        for folder, target in extra.items():
+            if folder in self.by_id:
+                self._err("gametest_extra_folders: %r is already a section id, so it needs no entry" % folder)
+            elif target not in self.by_id:
+                self._err("gametest_extra_folders: %r names the unknown section %r" % (folder, target))
+            else:
+                self.rules.append(("src/main/java/com/voidreclaimer/gametest/%s/" % folder, target, 10 ** 3))
         self.rules.sort(key=lambda rule: -rule[2])
         for table in ("aliases", "retired"):
             value = data.get(table, {})
