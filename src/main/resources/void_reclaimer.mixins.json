@@ -106,7 +106,9 @@
     "AnvilScreenKitMixin",
     "SmithingScreenKitMixin",
     "GrindstoneScreenKitMixin",
-    "CartographyTableScreenKitMixin"
+    "CartographyTableScreenKitMixin",
+    "StonecutterScreenKitMixin",
+    "LoomScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -214,6 +214,55 @@ public final class VanillaKitLayout {
         return MAP_SPRITE.equals(sprite) || COPY_SPRITE.equals(sprite) || SCALED_SPRITE.equals(sprite);
     }
 
+    /** The stonecutter's background texture and the loom's ({@code StonecutterScreen}, {@code LoomScreen}; any other keeps its art). */
+    public static final Set<String> STONECUTTER_TEXTURES = Set.of("minecraft:textures/gui/container/stonecutter.png");
+    public static final Set<String> LOOM_TEXTURES = Set.of("minecraft:textures/gui/container/loom.png");
+    /** The two screens' scroll thumbs: live while the list can scroll (the stonecutter) or shows (the loom), and the disabled one. */
+    public static final String STONECUTTER_SCROLLER = "minecraft:container/stonecutter/scroller";
+    public static final String STONECUTTER_SCROLLER_OFF = "minecraft:container/stonecutter/scroller_disabled";
+    public static final String LOOM_SCROLLER = "minecraft:container/loom/scroller";
+    public static final String LOOM_SCROLLER_OFF = "minecraft:container/loom/scroller_disabled";
+    /** The stonecutter's recipe cells: chosen, under the mouse, and plain. */
+    public static final String RECIPE_SELECTED = "minecraft:container/stonecutter/recipe_selected";
+    public static final String RECIPE_HIGHLIGHTED = "minecraft:container/stonecutter/recipe_highlighted";
+    public static final String RECIPE = "minecraft:container/stonecutter/recipe";
+    /** The loom's pattern cells: chosen, under the mouse, and plain. */
+    public static final String PATTERN_SELECTED = "minecraft:container/loom/pattern_selected";
+    public static final String PATTERN_HIGHLIGHTED = "minecraft:container/loom/pattern_highlighted";
+    public static final String PATTERN = "minecraft:container/loom/pattern";
+    /** The loom's three opaque ghost sprites over its empty input slots, and its error over the result (a banner with six layers). */
+    public static final String LOOM_BANNER_GHOST = "minecraft:container/loom/banner_slot";
+    public static final String LOOM_DYE_GHOST = "minecraft:container/loom/dye_slot";
+    public static final String LOOM_PATTERN_GHOST = "minecraft:container/loom/pattern_slot";
+    public static final String LOOM_ERROR = "minecraft:container/loom/error";
+
+    /** A list cell's look ({@code KitMarks.listCell}): the plain cell, the one under the mouse, the chosen one. Ints, not an enum. */
+    public static final int CELL_PLAIN = 0;
+    public static final int CELL_HIGHLIGHTED = 1;
+    public static final int CELL_SELECTED = 2;
+
+    /**
+     * The look of a stonecutter recipe cell or a loom pattern cell by vanilla's sprite id ({@link #CELL_PLAIN}, {@link #CELL_HIGHLIGHTED},
+     * {@link #CELL_SELECTED}), or -1 for an id that is not one of vanilla's cell sprites, which then keeps its art.
+     */
+    public static int cellLook(String sprite) {
+        return switch (sprite) {
+            case RECIPE, PATTERN -> CELL_PLAIN;
+            case RECIPE_HIGHLIGHTED, PATTERN_HIGHLIGHTED -> CELL_HIGHLIGHTED;
+            case RECIPE_SELECTED, PATTERN_SELECTED -> CELL_SELECTED;
+            default -> -1;
+        };
+    }
+
+    /** Whether a sprite is one of the two screens' live scroll thumbs (1), a disabled one (0), or neither (-1, which keeps its art). */
+    public static int thumbLive(String sprite) {
+        return switch (sprite) {
+            case STONECUTTER_SCROLLER, LOOM_SCROLLER -> 1;
+            case STONECUTTER_SCROLLER_OFF, LOOM_SCROLLER_OFF -> 0;
+            default -> -1;
+        };
+    }
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.

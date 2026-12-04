@@ -19,6 +19,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Vanilla's container screens drawn in kit 3 (the owner, 2026-12-03; {@code docs/design/ui.md}, "Vanilla screens in kit 3"): each kit mixin
@@ -94,6 +95,14 @@ public final class VanillaKit {
     /** Whether the kit drew this screen's background this frame, so its other background blits draw nothing. */
     public static boolean drawnBy(Screen screen) {
         return screen != null && drawnBy == screen;
+    }
+
+    /**
+     * Whether the left mouse button is down now, read from GLFW: {@code MouseHandler.isLeftPressed} is only kept while no screen is open,
+     * so a screen's drag cannot be read there. For a list's thumb, cyan while it is dragged ({@link KitMarks#listThumb}).
+     */
+    public static boolean leftButtonDown() {
+        return GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
     }
 
     /** Whether the label funnel is on: a kitted screen is drawing its labels. */
