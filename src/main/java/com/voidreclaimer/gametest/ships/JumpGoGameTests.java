@@ -6,7 +6,6 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.NaniteGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -649,7 +648,7 @@ public final class JumpGoGameTests {
         return entity;
     }
 
-    /** Lets go of the chunks {@link NaniteGameTests#inEntityTickingArea} forced round {@code at}, so they unload. */
+    /** Lets go of the chunks {@link TestAreas#inEntityTickingArea} forced round {@code at}, so they unload. */
     static void letGo(ServerLevel level, BlockPos at) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {

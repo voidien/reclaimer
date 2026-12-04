@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * No two GameTests clear the same blocks (the owner's yes of 2026-11-12). {@code NaniteGameTests.inLoadedArea} and
+ * No two GameTests clear the same blocks (the owner's yes of 2026-11-12). {@code TestAreas.inLoadedArea} and
  * {@code inEntityTickingArea} set a whole cube to air before the body runs, and the tests of a batch run side by side, so a test
  * whose cube reaches into another's wipes that test's blocks in the middle of its run: a failure that comes and goes with the
  * order the server starts them in. Tests in batches of different names never run together, and a restart test
