@@ -370,6 +370,10 @@ bash "$heavy" --wait 2>/dev/null; check "--wait with no target is refused" 2 $?
 bash "$heavy" --wait "$tmp/wr.log" 1 2 2>/dev/null; check "--wait with a third word is refused" 2 $?
 bash "$heavy" --wait "$tmp/no-such.log" 1 2>/dev/null; check "--wait on a file that is not there is refused" 2 $?
 bash "$heavy" --wait "$tmp/wr.log" 270 > /dev/null; check "270 seconds is allowed (a finished job answers at once)" 0 $?
+# A number past bash's integers once skipped the refusal and left the wait unbounded, and 08 crashed as bad octal (review of 2026-12-03).
+bash "$heavy" --wait "$tmp/wr.log" 99999999999999999999 2>/dev/null; check "--wait refuses a 20-digit time" 2 $?
+bash "$heavy" --wait "$tmp/wr.log" 0271 2>/dev/null; check "--wait refuses 0271 (more than 270 with a leading 0)" 2 $?
+out=$(bash "$heavy" --wait "$tmp/wr.log" 08 2>&1); check "--wait reads 08 as eight seconds, not as bad octal" "0 done: exit 0" "$? $(head -n 1 <<< "$out")"
 
 # A log no heavy job wrote to, and a process id no job has, are none (status 3). A job killed while it queued ends with no record:
 # --wait that saw it queue says its status is unknown.
@@ -388,11 +392,33 @@ wait
 # It reads, it does not make: with no lock or queue yet, --wait leaves nothing behind.
 VR_HEAVY_LOCK=$tmp/fresh2/heavy.lock bash "$heavy" --wait "$tmp/plain.log" 1 >/dev/null
 check "and --wait makes no ticket, lock file or record" "" "$(ls -A "$tmp/fresh2" 2>/dev/null)"
-# The record of a job is kept for two days at most; an empty VR_HEAVY_JOBLOG writes none (the "logs nothing" check above).
+# The record of a job is kept for two days at most; an empty VR_HEAVY_JOBLOG writes none.
+mkdir -p "$tmp/norec"
+VR_HEAVY_LOCK=$tmp/norec/heavy.lock VR_HEAVY_JOBLOG="" bash "$heavy" true 2>/dev/null
+check "an empty VR_HEAVY_JOBLOG writes no record" no "$([ -e "$tmp/norec/heavy.lock.done" ] && echo yes || echo no)"
 touch -d '3 days ago' "$tmp/heavy.lock.done/1"
 bash "$heavy" true 2>/dev/null
 check "a record older than two days goes with the next job's" "no" "$([ -e "$tmp/heavy.lock.done/1" ] && echo yes || echo no)"
 check "records are one file for each job, in the lock's own folder" "yes" "$([ -n "$(ls "$tmp/heavy.lock.done")" ] && echo yes || echo no)"
+
+# A script that runs heavy.sh twice, with light work between, is not done between its heavy steps, though the first left a record:
+# it is "running, not at the heavy lock" while any process still writes to the log (review of 2026-12-03). A log whose name has
+# glob characters is found as itself.
+rm -f "$tmp/between" "$tmp/wt["*
+cat > "$tmp/twice.sh" <<SCRIPT
+bash "$heavy" bash -c 'echo one'
+touch "$tmp/between"; sleep 3
+bash "$heavy" bash -c 'echo two; exit 5'
+SCRIPT
+bash "$tmp/twice.sh" > "$tmp/wt[1].log" 2>&1 &
+twice=$!
+for _ in $(seq 1 100); do [ -e "$tmp/between" ] && break; sleep 0.1; done
+out=$(bash "$heavy" --wait "$tmp/wt[1].log" 1)
+check "a script between its heavy steps is running, not done" 1 "$(grep -cE "^running, not at the heavy lock: pid $twice, in " <<< "$out")"
+check "and by its process id too" 1 "$(bash "$heavy" --wait "$twice" 1 | grep -cE "^running, not at the heavy lock: pid $twice, in ")"
+out=$(bash "$heavy" --wait "$tmp/wt[1].log" 20)
+check "once the script ends, --wait says the last step's status" "done: exit 5" "$(head -n 1 <<< "$out")"
+wait "$twice"
 
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"

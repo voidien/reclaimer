@@ -41,9 +41,11 @@
 # an idle wait of 15 to 60 minutes makes the next turn rewrite its whole context (the owner, 2026-12-03, heavy-wait-warm). TARGET is
 # the job's log file (what a background run writes to; found by the process that has it open as its output, or, once the job is gone,
 # by the record it left) or a process id (that of tools/heavy.sh, or of a shell that started it). It returns when the job is done or
-# the time is up, with "queued, position N of M (ahead: ...)", "running for 3m05s, in FOLDER: COMMAND", or "done: exit S" (S is
+# the time is up, with "queued, position N of M (ahead: ...)", "running for 3m05s, in FOLDER: COMMAND", "running, not at the heavy
+# lock: pid P, ..." (a script around heavy.sh, between or after its heavy steps: never done while it still writes), or "done: exit S" (S is
 # "unknown" for a job killed while it queued or with SIGKILL) followed by the log's last 8 lines; "none: ..." with status 3 when no
-# job has that log or pid. It never joins the queue, takes no ticket and no lock, drops no ticket and kills nothing: it reads /proc,
+# job has that log or pid. Run it in the foreground with the Bash tool's timeout at 300000 ms (its default, 120000, ends the 240 s
+# wait early with no line). It never joins the queue, takes no ticket and no lock, drops no ticket and kills nothing: it reads /proc,
 # the queue's file names and the lock's table, as --queue does. A job that got the lock leaves "$lock.done/PID" (status, end time
 # and its output file, tab separated) as it ends, for --wait to read; files older than two days go with the next job's. With no
 # job log (VR_HEAVY_JOBLOG empty) the record is not written either.
@@ -415,6 +417,23 @@ family() { # PID: the process and its descendants
     for p in $(pgrep -P "$1" 2>/dev/null); do family "$p"; done
 }
 
+writers() { # FILE: the processes whose output (fd 1 or 2) goes to FILE, compared as strings, so a name with [, * or ? is no glob
+    local l pid
+    for l in /proc/[0-9]*/fd/1 /proc/[0-9]*/fd/2; do
+        [ "$(readlink "$l" 2>/dev/null)" = "$1" ] || continue
+        pid=${l#/proc/}; echo "${pid%%/*}"
+    done | sort -un
+}
+
+is_heavy() { # PID: this script itself (bash heavy.sh, or heavy.sh run by its path) or the flock it became, not a shell that runs it
+    local args=()
+    [ "$(cat "/proc/$1/comm" 2>/dev/null)" = flock ] && return 0
+    mapfile -d '' -t args 2>/dev/null < "/proc/$1/cmdline"
+    case "${args[0]:-}" in heavy.sh | */heavy.sh) return 0 ;; esac
+    case "${args[1]:-}" in heavy.sh | */heavy.sh) return 0 ;; esac
+    return 1
+}
+
 # Sets wstate (queued, running, done or none) and wline (the words), for the job named by $wtarget ($wkind: file or pid).
 wait_state() {
     local c cands t pid table holder tickets live=0 rank=0 n=0 found="" took child ahead="" shown=0 more=0 rec st ended out f
@@ -422,7 +441,7 @@ wait_state() {
     if [ "$wkind" = pid ]; then
         cands=$(family "$wtarget")
     else
-        cands=$(find /proc/[0-9]*/fd -maxdepth 1 -name '[12]' -lname "$wreal" 2>/dev/null | sed -n 's|^/proc/\([0-9]*\)/.*|\1|p' | sort -un)
+        cands=$(writers "$wreal")
     fi
     table=$(lock_table 2>/dev/null) || table=""
     holder=$(awk '$1 == "held" { print $2; exit }' <<< "$table")
@@ -467,11 +486,19 @@ wait_state() {
     fi
     # A live process of this script with no ticket and not at the lock: one that could make no ticket, or one in the moment between.
     for c in $cands; do
-        if [ ! -e "$donedir/$c" ] && alive "x-$c"; then
+        if [ ! -e "$donedir/$c" ] && kill -0 "$c" 2>/dev/null && is_heavy "$c"; then
             wstate=queued
             wline="queued, position unknown (pid $c has no ticket${holder:+; the lock is held by pid $holder$(named "$holder")})"
             return 0
         fi
+    done
+    # Any other live process still writing to the file, or of the process named: a script that runs heavy.sh more than once, or does
+    # light work before or after it (review of 2026-12-03). It is not done while it runs, whatever an earlier inner job's record says.
+    for c in $cands; do
+        kill -0 "$c" 2>/dev/null || continue
+        wstate=running
+        wline="running, not at the heavy lock: pid $c$(named "$c")"
+        return 0
     done
     # Gone, or never was: its record, by process id or by the output file it wrote to.
     rec=""
@@ -507,21 +534,26 @@ wait_state() {
 }
 
 wait_job() { # TARGET [SECONDS]
-    local limit=${2:-240} deadline rem
+    local limit=${2:-240} asked=${2:-240} deadline rem
     [ $# -ge 1 ] && [ $# -le 2 ] || usage
     case "$limit" in '' | *[!0-9]*) echo "heavy.sh: --wait takes a number of seconds, not $limit" >&2; usage ;; esac
+    # More than three digits is over 270 whatever it says (a 20-digit number would overflow the test and leave the wait unbounded);
+    # 10# reads 08 and 09 as decimal, not as bad octal (review of 2026-12-03).
+    case "$limit" in ????*) limit=271 ;; *) limit=$((10#$limit)) ;; esac
     if [ "$limit" -gt 270 ]; then
-        echo "heavy.sh: --wait waits at most 270 seconds (an agent's prompt cache lasts 5 minutes), not $limit; ask again after it returns" >&2
+        echo "heavy.sh: --wait waits at most 270 seconds (an agent's prompt cache lasts 5 minutes), not $asked; ask again after it returns" >&2
         exit 2
     fi
     wtarget=$1 wasseen="" wreal="" wout=""
     donedir="$lock.done"
     case "$wtarget" in
-        '' | *[!0-9]*)
-            wkind=file
+        '' | *[!0-9]* | */*) wkind=file ;;
+        *) [ -f "$wtarget" ] && wkind=file || wkind=pid ;;
+    esac
+    case "$wkind" in
+        file)
             wreal=$(readlink -f "$wtarget" 2>/dev/null)
             [ -f "$wreal" ] || { echo "heavy.sh: --wait: no such file: $wtarget" >&2; exit 2; } ;;
-        *) wkind=pid ;;
     esac
     deadline=$((SECONDS + limit))
     while :; do
