@@ -2,6 +2,7 @@ package com.voidreclaimer.client.debug;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -85,6 +86,12 @@ public final class TwinSheet {
 
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        tick();
+        FrameCost.end(FrameCost.TWIN_SHEET_TICK, started);
+    }
+
+    private static void tick() {
         Run current = run;
         if (current == null) {
             return;
@@ -228,6 +235,12 @@ public final class TwinSheet {
     /** Draws each twin's name over its panel while it is being shot, so the sheet says which panel is which. */
     @SubscribeEvent
     static void onRender(ScreenEvent.Render.Post event) {
+        long started = FrameCost.start();
+        label(event);
+        FrameCost.end(FrameCost.TWIN_SHEET_SCREEN, started);
+    }
+
+    private static void label(ScreenEvent.Render.Post event) {
         Run current = run;
         if (current == null || current.label == null || event.getScreen() != current.screen) {
             return;
