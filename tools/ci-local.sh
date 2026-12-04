@@ -59,9 +59,10 @@ scope=$([ "$restart" = 1 ] || echo ", no main restart tests")
 note_result "running on $(git rev-parse --short "$commit") since $started$scope"
 
 # A line per step in the shared run log (tools/run_log.py), from this script's own checkout: the commit under test may be older than the tool.
-run_log_tool=$(cd "$(dirname "$0")" && pwd)/run_log.py
+# $here was found before the cd into the CI worktree, so a relative $0 (tools/ci-local.sh) still names this checkout.
+run_log_tool=$here/tools/run_log.py
 # The result also goes to Mission Control's inbox (tools/ci_post.py, ci-post-result), from this script's own checkout like run_log_tool.
-ci_post_tool=$(cd "$(dirname "$0")" && pwd)/ci_post.py
+ci_post_tool=$here/tools/ci_post.py
 # The batch-order seed goes on the main suite's lines (the steps named gametests...) and on the whole run's line: the other steps are not shuffled.
 run_log() {
     [ -f "$run_log_tool" ] || return 0
