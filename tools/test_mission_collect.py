@@ -8,6 +8,7 @@ copies of a resumed run, the heavy queue's text and the git lists.
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -413,11 +414,11 @@ def gcard(label, state="finished", run="wf_a", workflow="lane-a", ended="2026-12
 
 
 def gsnap(agents, merges=(), timeline=(), last_ci=None, ci_due="Full CI: not due: 2 of 10 game-code merges, no saved-data change.",
-          holder=None):
+          holder=None, lines=(), worktrees=()):
     return {"generated": "2026-12-04T03:00:00Z", "hours": 24.0, "agents": list(agents), "timeline": list(timeline),
             "pipeline": {"merges": list(merges), "last_ci": last_ci or {"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "ok"},
-                         "ci_due": ci_due, "plans": []},
-            "queue": {"holder": holder, "free": holder is None, "waiters": []}}
+                         "ci_due": ci_due, "plans": [], "worktrees": list(worktrees)},
+            "queue": {"holder": holder, "free": holder is None, "waiters": [], "lines": list(lines)}}
 
 
 def merge(slug, title, sha="5331cb82f", when="2026-12-04T02:30:00Z"):
@@ -494,6 +495,105 @@ class Glance(unittest.TestCase):
             self.assertIn(words, texts)
         self.assertEqual(glance["last_12h"]["failed"], 1)
         self.assertEqual(glance["last_12h"]["stuck"], 1)
+
+    GUESS = "        guess: ends about 10:42 (in 3m10s), runs about 6m00s (guess from 12 runs of 'verify.sh')"
+
+    def lock_items(self, held_for, lines=(), command="tools/verify.sh"):
+        holder = {"pid": 5, "held_for": held_for, "folder": "~/x", "command": command}
+        return [item for item in glance_of(gsnap([], holder=holder, lines=lines))["needs_you"] if item["kind"] == "lock"]
+
+    def test_the_usual_run_is_read_from_heavy_shs_guess_line(self):
+        self.assertEqual(collect.glance.usual_run({"lines": [self.GUESS]}), {"seconds": 360, "runs": 12, "kind": "verify.sh"})
+        self.assertEqual(collect.glance.usual_run({"lines": ["        guess: ends about 10:42, runs about 1h02m (guess from 1 run of 'ci-local.sh')"]}),
+                         {"seconds": 3720, "runs": 1, "kind": "ci-local.sh"})
+        self.assertIsNone(collect.glance.usual_run({"lines": ["        guess: no past runs of 'x', so no guess when it ends"]}))
+        self.assertIsNone(collect.glance.usual_run({}))
+
+    def test_a_job_far_past_its_usual_time_is_stuck_before_the_fixed_limit(self):
+        lines = [self.GUESS]
+        self.assertEqual(self.lock_items("12m00s", lines), [], "twice the usual is not far past it")
+        self.assertEqual(self.lock_items("20m00s", lines), [], "3 times is 18 minutes, and the slack makes it 21")
+        found = self.lock_items("25m00s", lines)
+        self.assertEqual(len(found), 1)
+        self.assertIn("a verify for 25 min; that kind of job usually takes about 6 min; it may be stuck", found[0]["text"])
+        self.assertEqual(found[0]["target"], {"box": "now"})
+        self.assertEqual(glance_of(gsnap([], holder={"pid": 5, "held_for": "25m00s", "folder": "~/x", "command": "tools/verify.sh"},
+                                         lines=lines))["last_12h"]["stuck"], 1)
+
+    def test_a_usual_run_from_fewer_than_three_runs_is_not_trusted(self):
+        thin = ["        guess: ends about 10:42, runs about 1m00s (guess from 2 runs of 'verify.sh')"]
+        self.assertEqual(self.lock_items("40m00s", thin), [])
+        self.assertEqual(len(self.lock_items("1h20m", thin)), 1, "the fixed 75-minute limit still holds")
+        self.assertEqual(self.lock_items("40m00s"), [], "no guess line, no usual time")
+
+    def test_a_lock_held_with_nothing_running_needs_a_look(self):
+        for lines in ([], ["lock:   HELD (/tmp/x.lock) by pid 12, a process this shell cannot see"]):
+            queue = collect.parse_queue("\n".join(lines))
+            queue["lines"] = lines
+            snap = gsnap([], lines=lines)
+            snap["queue"] = dict(queue, holder={"pid": 12, "held_for": None, "folder": None, "command": None})
+            found = [item for item in glance_of(snap)["needs_you"] if item["kind"] == "lock"]
+            self.assertEqual(len(found), 1)
+            self.assertIn("held (pid 12) but no job it can name is running", found[0]["text"])
+            self.assertEqual(found[0]["target"], {"box": "now"})
+        self.assertEqual(self.lock_items("3m00s"), [], "a lock held by a job it can name is not idle")
+
+    NOW = collect.parse_time("2026-12-04T03:00:00Z")
+
+    def tree(self, name, branch="b", ahead=2, dirty=0, hours=1.0):
+        return {"path": "/p/" + name, "branch": branch, "head": "abc", "ahead": ahead, "dirty_files": dirty,
+                "last_commit_ts": int(self.NOW - hours * 3600)}
+
+    def tree_items(self, trees, agents=()):
+        found = glance_of(gsnap(list(agents), worktrees=trees))["needs_you"]
+        return [item for item in found if item["kind"] == "worktree"]
+
+    def test_a_worktree_with_recent_commits_not_on_main_needs_a_look(self):
+        found = self.tree_items([self.tree("reclaimer-w3", "mission-x", ahead=1)])
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["text"], "One worktree holds work that is not on main: reclaimer-w3 (mission-x, 1 commit ahead).")
+        self.assertEqual(found[0]["target"], {"box": "branches"})
+
+    def test_changed_files_count_whatever_the_age_and_an_old_parked_branch_does_not(self):
+        self.assertEqual(self.tree_items([self.tree("reclaimer-w65", ahead=6, hours=24 * 5)]), [])
+        found = self.tree_items([self.tree("reclaimer-w8", ahead=0, dirty=3, hours=24 * 5)])
+        self.assertIn("reclaimer-w8 (b, 3 changed files)", found[0]["text"])
+        self.assertEqual(self.tree_items([self.tree("reclaimer-w9", ahead=0, dirty=0)]), [])
+
+    def test_a_worktree_an_agent_works_in_is_not_news(self):
+        working = gcard("build:x", state="started")
+        working["worktree"] = "reclaimer-w3"
+        self.assertEqual(self.tree_items([self.tree("reclaimer-w3")], [working]), [])
+        on_branch = gcard("build:y", state="started")
+        on_branch["branch"] = "mission-y"
+        self.assertEqual(self.tree_items([self.tree("reclaimer-w4", "mission-y")], [on_branch]), [])
+        done = gcard("build:z")
+        done["worktree"] = "reclaimer-w5"
+        self.assertEqual(len(self.tree_items([self.tree("reclaimer-w5")], [done])), 1, "a finished agent's worktree still holds the work")
+
+    def test_many_worktrees_are_one_item_naming_three(self):
+        found = self.tree_items([self.tree("reclaimer-w%d" % n, "b%d" % n) for n in range(1, 6)])
+        self.assertEqual(len(found), 1)
+        self.assertTrue(found[0]["text"].startswith("5 worktrees hold work that is not on main: reclaimer-w1 (b1"))
+        self.assertTrue(found[0]["text"].endswith("and 2 more."))
+        self.assertNotIn("reclaimer-w4", found[0]["text"])
+
+    def test_the_worktree_list_carries_the_time_of_its_newest_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "r")
+            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+                       GIT_AUTHOR_DATE="2026-12-04T01:00:00Z", GIT_COMMITTER_DATE="2026-12-04T01:00:00Z")
+            def run(*args, **kw):
+                subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, env=dict(env, **kw))
+            os.makedirs(repo)
+            run("init", "-q", "-b", "main")
+            run("commit", "-q", "--allow-empty", "-m", "base")
+            run("update-ref", "refs/remotes/origin/main", "HEAD")
+            run("checkout", "-q", "-b", "work")
+            run("commit", "-q", "--allow-empty", "-m", "ahead", GIT_COMMITTER_DATE="2026-12-04T02:00:00Z")
+            trees = collect.collect_worktrees(repo)
+        self.assertEqual([(t["branch"], t["ahead"]) for t in trees], [("work", 1)])
+        self.assertEqual(trees[0]["last_commit_ts"], collect.parse_time("2026-12-04T02:00:00Z"))
 
     def test_each_needs_you_item_carries_a_target_the_page_can_jump_to(self):
         failed = gcard("build[sonnet-high]:broke", state="failed", error="agent crashed", run="wf_9", workflow="lane-9")
