@@ -987,10 +987,31 @@ class EndedWithoutResult(unittest.TestCase):
         cards, items = self.glance_items()
         self.assertFalse(cards[0]["session_ended"])
 
-    def test_a_workflow_agent_with_a_journal_is_never_called_ended(self):
-        card = collect.agent_card("workflow", "a", {"label": "build:x", "phase": None, "state": "started", "result": None, "error": None},
-                                  collect.summarize_transcript([]), "", NOW, session="dead-1", live_sessions={"alive-1"})
-        self.assertFalse(card["session_ended"])
+    def workflow_agent(self, session_id, minutes=200, run="wf_r-1"):
+        folder = os.path.join(self.projects, session_id, "subagents", "workflows", run)
+        write_lines(os.path.join(folder, "journal.jsonl"), [{"type": "started", "agentId": "w1", "label": "build[sonnet-high]:mission-y", "phase": "x"}])
+        path = os.path.join(folder, "agent-w1.jsonl")
+        write_lines(path, [{"type": "user", "timestamp": "2026-12-04T00:00:00Z", "message": {"role": "user", "content": "Work in /home/void/Projects/reclaimer-w5. Go."}},
+                           call(collect.iso(NOW - minutes * 60), "m1", "t1", "Read", {"file_path": "/a"})])
+        age(path, minutes * 60)
+
+    def test_a_workflow_agent_still_started_in_its_journal_but_of_a_dead_session_ended_and_is_not_silent(self):
+        self.session_file("alive-1", os.getpid())
+        self.session_file("dead-1", 2 ** 22 + 12345)
+        self.workflow_agent("dead-1")
+        cards, items = self.glance_items()
+        self.assertEqual((cards[0]["state"], cards[0]["session_ended"]), ("started", True))
+        self.assertEqual([(item["kind"], item["how"], item["text"]) for item in items],
+                         [("ended", "heads_up", "The build agent of mission y ended without a result: the conversation that started it is over.")])
+
+    def test_a_workflow_resumed_in_a_live_session_is_read_from_its_newest_copy_there(self):
+        self.session_file("alive-1", os.getpid())
+        self.session_file("dead-1", 2 ** 22 + 12345)
+        self.workflow_agent("dead-1", minutes=200)
+        self.workflow_agent("alive-1", minutes=5)
+        cards, items = self.glance_items()
+        self.assertEqual([(card["session"], card["session_ended"]) for card in cards], [("alive-1", False)])
+        self.assertEqual(items, [])
 
 
 class Cost(unittest.TestCase):
@@ -1642,6 +1663,19 @@ class ReadersHoldNoTree(Edges):
         for name in ("Edit", "Write"):
             card = self.one("e" + name, "plan[opus-high]:" + name, ("Read", {"file_path": "/x/a.py"}), (name, {"file_path": "/x/b.py"}))
             self.assertEqual((card["reader"], card["worktree"]), (False, "reclaimer-w4"), name)
+
+    def test_a_landing_or_a_tree_changing_command_keeps_the_tree_of_a_reading_kind(self):
+        for n, command in enumerate(("tools/heavy.sh tools/ship.sh \"t\" \"t\" body.md", "tools/land.sh mybranch", "python3 tools/fault.py unit x",
+                                     "git merge origin/main", "git -C /p/reclaimer-w4 push origin HEAD", "git rebase origin/main",
+                                     "git cherry-pick abc", "git am p.patch", "git reset --hard origin/main", "git apply p.diff",
+                                     "git stash pop", "sed -i s/a/b/ x.py", "sed -E -i.bak s/a/b/ x.py", "sed --in-place s/a/b/ x.py")):
+            card = self.one("w%d" % n, "check[opus-high]:land%d" % n, ("Bash", {"command": command}))
+            self.assertEqual((card["reader"], card["worktree"]), (False, "reclaimer-w4"), command)
+
+    def test_reading_commands_that_look_alike_leave_a_reader(self):
+        for n, command in enumerate(("sed -n 1,5p x.py", "git log --oneline --grep merge", "git diff --stat origin/main", "grep -n merge docs/x.md")):
+            card = self.one("l%d" % n, "check[opus-high]:look%d" % n, ("Bash", {"command": command}))
+            self.assertEqual((card["reader"], card["worktree"]), (True, None), command)
 
     def test_a_check_that_only_looked_and_an_explorer_are_readers_a_commit_word_in_a_search_is_not_a_commit(self):
         card = self.one("c2", "check[opus-high]:look", ("Bash", {"command": "git log --oneline --grep commit"}))

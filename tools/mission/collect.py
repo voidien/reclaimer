@@ -130,7 +130,11 @@ WAIT_TOOLS = {"Monitor": "a monitor", "Agent": "a helper", "Task": "a helper"}
 ENDING_TOOLS = ("StructuredOutput", "SubagentHandback")  # the tool an agent ends with: a workflow agent's answer, a subagent's handback
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 WRITING_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")  # a call of these changes a file
-GIT_COMMIT = re.compile(r"\bgit(?:\s+(?:-[cC]\s+\S+|--\S+|-\w))*\s+commit\b")  # "git commit", "git -c user.name=x commit"
+# A Bash command that changes the tree or lands: a commit or other git step that moves a branch ("git -c user.name=x commit", "git -C
+# dir merge"), the landing scripts (ship.sh commits inside), the fault tool (it edits and restores source), an in-place sed.
+WRITE_COMMAND = re.compile(r"tools/(?:ship|land)\.sh|tools/fault\.py"
+                           r"|\bgit(?:\s+(?:-[cC]\s+\S+|--\S+|-\w))*\s+(?:commit|merge|push|rebase|cherry-pick|am|reset|apply|stash)\b"
+                           r"|\bsed\s+(?:-[A-Za-z]+\s+)*(?:-[A-Za-z]*i|--in-place)")
 
 
 # ---- pure functions: lines and dicts in, dicts out ----------------------------------------------------------------------------
@@ -230,11 +234,11 @@ def call_timeout_s(arg):
 
 
 def writes(block):
-    """Whether a tool_use block changes a file (Edit, Write) or commits (a Bash call with `git commit`)."""
+    """Whether a tool_use block changes a file (Edit, Write) or the tree (a Bash call WRITE_COMMAND matches: a commit, a merge, a landing)."""
     if block.get("name") in WRITING_TOOLS:
         return True
     arg = block.get("input")
-    return block.get("name") == "Bash" and isinstance(arg, dict) and isinstance(arg.get("command"), str) and bool(GIT_COMMIT.search(arg["command"]))
+    return block.get("name") == "Bash" and isinstance(arg, dict) and isinstance(arg.get("command"), str) and bool(WRITE_COMMAND.search(arg["command"]))
 
 
 def summarize_transcript(records, partial=False):
@@ -426,7 +430,8 @@ def unreadable_card(source, agent_id, path, error, now, mtime=None, run=None, se
 
 def is_reader(label, kind, meta, summary):
     """Whether an agent only reads, by what it did and not what it is called: its kind is a reading one (read, plan, a checker's, or
-    agentType explorer) and its transcript has no Edit or Write call and no `git commit`. A transcript read only in part (a long one)
+    agentType explorer) and its transcript has no Edit or Write call and no WRITE_COMMAND (a commit, a merge, ship.sh, land.sh,
+    fault.py, sed -i). A transcript read only in part (a long one)
     may hide an early write, so it proves nothing: its agent keeps its worktree."""
     word = glance.stage_of({"kind": kind, "label": label})
     reading = word in ("read", "plan", "check") or (meta or {}).get("agentType") == "explorer"
@@ -438,7 +443,8 @@ def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=Non
     """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt, and
     `usage_cost` (cost.cost_of: what it probably cost, whole-transcript figures, or None). `pending_tool` is the call it is still in
     ({tool, arg, age_s, timeout_s, wait}: `wait` says why it is a known wait), only while it is working. `live_sessions` is the ids of the
-    sessions that are running (None: not known): a subagent with no journal whose session is not among them has `session_ended`."""
+    sessions that are running (None: not known): a working agent whose session is not among them has `session_ended`, a workflow
+    agent with a "started" journal too (a workflow resumed in a live session has its newest copy there, and that is the one read)."""
     label = (journal or {}).get("label") or (meta or {}).get("description") or agent_id
     parts = parse_label(label)
     worktree, branch = worktree_and_branch(label, head)
@@ -481,7 +487,7 @@ def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=Non
                    "age_s": None if since is None else max(0, int(now - since))}
     card["pending_tool"] = pending
     card["wait"] = pending["wait"] if pending else None
-    card["session_ended"] = bool(state == "started" and journal is None and live_sessions is not None and session and session not in live_sessions)
+    card["session_ended"] = bool(state == "started" and live_sessions is not None and session and session not in live_sessions)
     return card
 
 

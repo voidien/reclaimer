@@ -469,7 +469,7 @@ def silent_reason(card, limits, name=None):
 
 
 def ended_items(lanes, cards, limits=None):
-    """A subagent whose session has ended and that never handed anything back: heads-up, nothing broke that Mission Control can see."""
+    """An agent (a subagent or a workflow's) whose session has ended and that never handed anything back: heads-up, nothing broke that Mission Control can see."""
     limits = limits or DEFAULTS
     lane_of = lanes_by_agent(lanes)
     out = []
