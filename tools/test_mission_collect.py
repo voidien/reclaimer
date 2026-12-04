@@ -7,6 +7,7 @@ copies of a resumed run, the heavy queue's text and the git lists.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -661,6 +662,11 @@ class Glance(unittest.TestCase):
         self.assertEqual(collect.glance.plan_name({"file": "/a/control-panel-plan-1203/cp-plan-final.json"}), "Control panel plan")
 
 
+# A Claude model id as transcripts carry it (claude-opus-5-5, claude-haiku-9); and the ones a test names to show they are not priced.
+MODEL_ID = re.compile(r"\bclaude-(?:opus|sonnet|haiku|fable|mythos)-\d+(?:-\d+)?\b")
+UNPRICED_ON_PURPOSE = {"claude-haiku-9", "claude-haiku-4-5", "claude-fable-5-1"}
+
+
 class Cost(unittest.TestCase):
     """What an agent probably cost (mission-cost, 2026-12-04): token counts from the transcript times the prices in prices.json."""
 
@@ -688,6 +694,41 @@ class Cost(unittest.TestCase):
         self.assertEqual(self.cost_of([record])["usd"], 4 + 20 + 0.2 + 5 + 8)
         sonnet = dict(record, message=dict(record["message"], model="claude-sonnet-5-5"))
         self.assertEqual(self.cost_of([sonnet])["usd"], (4 + 20 + 0.2 + 5 + 8) / 2)
+
+    def test_haiku_5_5_and_fable_5_2_have_their_list_prices_and_older_ones_are_not_guessed(self):
+        haiku, fable = self.prices["models"]["haiku"], self.prices["models"]["fable"]
+        self.assertEqual([haiku[key] for key in self.cost.RATES], [0.1, 0.5, 0.01, 0.125, 0.2])
+        self.assertEqual([fable[key] for key in self.cost.RATES], [8, 40, 0.2, 10, 16])
+        for rates in (haiku, fable):
+            self.assertIn("claude-api skill", rates["source"])
+        self.assertIn("100K", haiku["note"])
+        self.assertIn("usage.speed", self.prices["note"])
+        record = assistant("2026-12-04T02:00:00Z", "m1", {"input_tokens": 1_000_000, "output_tokens": 1_000_000,
+                                                          "cache_read_input_tokens": 1_000_000, "cache_creation_input_tokens": 2_000_000,
+                                                          "cache_creation": {"ephemeral_5m_input_tokens": 1_000_000,
+                                                                             "ephemeral_1h_input_tokens": 1_000_000}})
+        for model, usd in (("claude-haiku-5-5", 0.1 + 0.5 + 0.01 + 0.125 + 0.2), ("claude-fable-5-2", 8 + 40 + 0.2 + 10 + 16)):
+            out = self.cost_of([dict(record, message=dict(record["message"], model=model))])
+            self.assertAlmostEqual(out["usd"], usd, places=9, msg=model)
+            self.assertEqual(out["unpriced"], [], model)
+        for model in sorted(UNPRICED_ON_PURPOSE - {"claude-haiku-9"}):  # an older model at another price stays unpriced, not guessed
+            self.assertIsNone(self.cost.family(model, self.prices), model)
+
+    def test_every_model_id_in_the_tools_fixtures_has_a_price(self):
+        tools = os.path.dirname(os.path.abspath(__file__))
+        seen = {}
+        for folder, dirs, files in os.walk(tools):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", "node_modules", "claude-mods")]
+            for name in files:
+                if not name.endswith((".py", ".json", ".jsonl", ".js", ".sh", ".md")):
+                    continue
+                path = os.path.join(folder, name)
+                with open(path, encoding="utf-8", errors="replace") as handle:
+                    for model in MODEL_ID.findall(handle.read()):
+                        seen.setdefault(model, os.path.relpath(path, tools))
+        self.assertIn("claude-opus-5-5", seen, "the scan finds the fixtures' models")
+        missing = {model: where for model, where in seen.items() if model not in UNPRICED_ON_PURPOSE and self.cost.family(model, self.prices) is None}
+        self.assertEqual(missing, {}, "a model a fixture names has no price in tools/mission/prices.json")
 
     def test_a_write_with_no_split_is_a_five_minute_write(self):
         record = assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 1_000_000, 0))

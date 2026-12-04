@@ -2,10 +2,12 @@
   "source": "/home/void/Projects/reclaimer-audit/token-audit-1203/proposal.md, section 3 (\"Prices: Opus 5.5 at $4 input, $20 output, $0.20 cache read, $5 for a 5-minute write and $8 for a 1-hour write. Sonnet 5.5 is exactly half on every part.\")",
   "as_of": "2026-12-03",
   "unit": "US dollars per million tokens",
-  "note": "List prices as the token audit of 2026-12-03 states them. Mission Control multiplies token counts from the agents' transcripts by these: an estimate, not a bill (no discount, no plan limit, no tool or web-search charge). Change a number here, or add a model family, and the page follows at the next refresh.",
+  "note": "List prices as the token audit of 2026-12-03 states them. Mission Control multiplies token counts from the agents' transcripts by these: an estimate, not a bill (no discount, no plan limit, no tool or web-search charge). Change a number here, or add a model family, and the page follows at the next refresh. Opus and Sonnet are from the token audit (\"source\"); Haiku 5.5 and Fable 5.2 carry their own source and date. Not modelled, so the figure leans low there: Haiku 5.5 bills $0.50 input and $2.50 output (cache parts in the same ratios) for a prompt over 100K tokens; fast mode (a turn whose usage.speed is \"fast\") bills more, Opus 5.5 $8 / $40 and Fable 5.2 $16 / $80.",
   "models": {
     "opus": {
-      "match": ["opus"],
+      "match": [
+        "opus"
+      ],
       "input": 4.0,
       "output": 20.0,
       "cache_read": 0.2,
@@ -13,12 +15,40 @@
       "cache_write_1h": 8.0
     },
     "sonnet": {
-      "match": ["sonnet"],
+      "match": [
+        "sonnet"
+      ],
       "input": 2.0,
       "output": 10.0,
       "cache_read": 0.1,
       "cache_write_5m": 2.5,
       "cache_write_1h": 4.0
+    },
+    "haiku": {
+      "match": [
+        "haiku-5-5"
+      ],
+      "source": "Claude API reference of the claude-api skill (cached 2026-11-03): the models table and shared/models.md; cache reads, the 1.25x 5-minute and 2x 1-hour writes from shared/prompt-caching.md and shared/model-migration.md",
+      "as_of": "2026-12-04",
+      "note": "The rates for a prompt of 100K tokens or fewer; above that $0.50 input, $2.50 output (not modelled). Only Haiku 5.5: Haiku 4.5 is $1 / $5.",
+      "input": 0.1,
+      "output": 0.5,
+      "cache_read": 0.01,
+      "cache_write_5m": 0.125,
+      "cache_write_1h": 0.2
+    },
+    "fable": {
+      "match": [
+        "fable-5-2"
+      ],
+      "source": "Claude API reference of the claude-api skill (cached 2026-11-03): the models table and shared/models.md; cache reads, the 1.25x 5-minute and 2x 1-hour writes from shared/prompt-caching.md and shared/model-migration.md",
+      "as_of": "2026-12-04",
+      "note": "Cache reads are 0.025x the input rate on Fable 5.2. Only Fable 5.2: Fable 5.1 and 5 are $10 / $50.",
+      "input": 8.0,
+      "output": 40.0,
+      "cache_read": 0.2,
+      "cache_write_5m": 10.0,
+      "cache_write_1h": 16.0
     }
   }
 }
