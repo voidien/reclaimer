@@ -243,6 +243,25 @@ function money(usd) {
   if (usd > 0 && usd < 0.01) return "under $0.01";
   return "$" + (usd >= 10 ? String(Math.round(usd)) : usd.toFixed(2));
 }
+function familyName(id) {
+  // A model's family as a person names it, never its id: "claude-opus-5-5" reads "Opus 5.5", "claude-sonnet-4-5-20250929" "Sonnet 4.5".
+  var parts = String(id || "").replace(/\[.*\]$/, "").toLowerCase().split("-").filter(function (part) {
+    return part && part !== "claude" && !/^\d{8}$/.test(part);
+  });
+  var words = parts.filter(function (part) { return !/^\d+$/.test(part); }).map(function (part) { return part.charAt(0).toUpperCase() + part.slice(1); });
+  var numbers = parts.filter(function (part) { return /^\d+$/.test(part); });
+  return (words.join(" ") + (numbers.length ? " " + numbers.join(".") : "")).trim() || "a model with no name";
+}
+function unpricedNames(ids) {
+  var names = [];
+  (ids || []).forEach(function (id) { var name = familyName(id); if (names.indexOf(name) < 0) names.push(name); });
+  return names.join(", ");
+}
+function costText(usd, unpriced, priced) {
+  // A cost as it reads: "about $3.20"; "about $3.20 + unpriced" when some model has no price; "?" when none has one (never "$0.00" for it).
+  if ((unpriced || []).length) return priced ? "about " + money(usd) + " + unpriced" : "?";
+  return "about " + money(usd);
+}
 function when(value) {
   // "2026-12-03T18:49:30-0600" (no colon in the offset) is not read by every browser.
   var time = Date.parse(String(value || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
@@ -345,9 +364,10 @@ function agentBlock(card) {
   var bits = [card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
               card.worktree ? "worktree " + card.worktree : null, card.branch ? "branch " + card.branch : null,
               "context " + tokens(card.context_tokens), "output " + tokens(card.output_tokens) + (card.output_partial ? "+" : ""),
-              card.cost_usd === null || card.cost_usd === undefined ? null : "cost about " + money(card.cost_usd),
+              card.cost_usd === null || card.cost_usd === undefined ? null : "cost " + costText(card.cost_usd, card.cost_unpriced, card.cost_usd > 0),
               card.state === "started" ? "quiet " + span(card.idle_s) : "ended " + clockOf(card.last_activity)];
   add(box, el("div", "", bits.filter(function (bit) { return bit; }).join(", ")));
+  if ((card.cost_unpriced || []).length) add(box, el("div", "", "No price is known for " + unpricedNames(card.cost_unpriced) + "."));
   if (card.last_tool) add(box, el("div", "mono", card.last_tool + ": " + (card.last_tool_arg || "")));
   if (card.error) add(box, el("div", "red", card.error));
   var result = card.result || {};
@@ -458,19 +478,25 @@ function laneSummary(lane) {
     bits.push("done " + clockOf(lane.ended));
   }
   if (lane.failed) bits.push(lane.failed + " failed");
-  if (lane.cost) bits.push("about " + money(lane.cost.usd));
+  if (lane.cost) {
+    var spent = costText(lane.cost.usd, lane.cost.unpriced, lanePriced(lane.cost));
+    bits.push(spent === "?" ? "cost ?" : spent);
+  }
   return bits.join(", ");
 }
+
+function lanePriced(cost) { return Object.keys(cost.by_family || {}).length > 0; }
 
 function costLine(cost) {
   // One lane's cost line: the total, the output, the largest context and each price family's share ("estimate": the note above the lanes says how).
   var box = el("div", "cost");
-  var parts = ["Cost about " + money(cost.usd) + " (estimate)", "output " + tokens(cost.output) + " tokens", "largest context " + tokens(cost.largest_context)];
+  var spent = costText(cost.usd, cost.unpriced, lanePriced(cost));
+  var parts = ["Cost " + spent + (spent === "?" ? "" : " (estimate)"), "output " + tokens(cost.output) + " tokens", "largest context " + tokens(cost.largest_context)];
   Object.keys(cost.by_family || {}).sort().forEach(function (name) {
     var part = cost.by_family[name];
     parts.push(name + " " + money(part.usd) + " (" + part.agents + " agent" + (part.agents === 1 ? "" : "s") + ")");
   });
-  if ((cost.unpriced || []).length) parts.push("no price for " + cost.unpriced.join(", "));
+  if ((cost.unpriced || []).length) parts.push("no price is known for " + unpricedNames(cost.unpriced));
   add(box, el("div", "", parts.join(", ")));
   return box;
 }
