@@ -16,6 +16,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "mission"))
 import collect  # noqa: E402
+import glance  # noqa: E402
 import sections  # noqa: E402
 from test_mission_sections import plain_problems  # noqa: E402
 
@@ -1447,6 +1448,9 @@ class DataSources(unittest.TestCase):
             self.assertTrue(source["label"].strip(), name)
             self.assertEqual(sections.title_plain(source["label"]), (source["label"], source["label"]), name)
             self.assertEqual(source["ok"], source["error"] is None, name)
+        self.assertEqual(sorted(plan["key"] for plan in snap["glance"]["health"]["plans"]), ["control-panel-plan-1203", "vanilla-kit3-plan-1203"],
+                         "Health's plans are keyed by folder stem, each carrying its stage counts")
+        self.assertEqual(snap["glance"]["health"]["plans"][0]["counts"]["planned"], 1)
         self.assertTrue(snap["sources"]["inbox"]["ok"] and snap["sources"]["inbox"]["as_of"] is None)
         self.assertTrue(snap["sources"]["prices"]["ok"] and snap["sources"]["thresholds"]["ok"])
         failed = {name for name, source in snap["sources"].items() if not source["ok"]}
@@ -2142,6 +2146,101 @@ class MergeEvidence(unittest.TestCase):
         health = collect.glance.ci_health(None, "", found)
         self.assertEqual((health["passed"], health["green"]["waiting"]), (True, 1))
         self.assertEqual(health["green"]["text_waiting"], "1 merge waiting for the next full test run")
+
+
+    # ---- the plans' PRs and their stages (mission-plan-stages) ----
+
+    def plan_file(self, name, prs, folder="demo-plan-1204"):
+        audit = os.path.join(self.tmp, "audit")
+        os.makedirs(os.path.join(audit, folder), exist_ok=True)
+        path = os.path.join(audit, folder, name + "-plan-final.json")
+        with open(path, "w") as handle:
+            json.dump({"prs": prs}, handle)
+        return audit
+
+    def test_a_pr_landed_days_ago_keeps_its_sha_and_ci_stage_past_the_pages_last_fifteen(self):
+        old = self.land("old-one", "Ships, the old one", when=self.BASE - 5 * DAY)
+        for number in range(17):
+            self.land("filler-%d" % number, "Ships, filler %d" % number)
+        tip = self.land("last-green", "Ships, the last green")
+        late = self.land("late-one", "Ships, after the green run")
+        audit = self.plan_file("demo", [{"slug": "old-one", "order": 1, "title": "The old one", "playerText": []},
+                                        {"slug": "late-one", "order": 2, "title": "The late one"},
+                                        {"slug": "not-yet", "order": 3, "title": "Not yet", "dependsOn": ["late-one"]}])
+        found = self.green(runs=[self.run_line(tip)])
+        self.assertGreater(len(collect.merge_log(self.repo)["merges"]), 15)
+        plans = collect.collect_plans(self.repo, audit, green=found)
+        self.assertEqual(len(plans), 1)
+        by_slug = {pr["slug"]: pr for pr in plans[0]["prs"]}
+        self.assertEqual((by_slug["old-one"]["sha"], by_slug["old-one"]["ci"]), (old[:9], "green"))
+        self.assertEqual(by_slug["old-one"]["landed_at"], collect.iso(self.BASE - 5 * DAY))
+        self.assertEqual((by_slug["late-one"]["sha"], by_slug["late-one"]["ci"]), (late[:9], "waiting"))
+        self.assertEqual((by_slug["not-yet"]["sha"], by_slug["not-yet"]["ci"], by_slug["not-yet"]["look"]), (None, None, None))
+        self.assertEqual(by_slug["not-yet"]["depends_on"], ["late-one"])
+        self.assertEqual(by_slug["old-one"]["stages"], {"planned": True, "in_lane": True, "landed": True, "ci": True, "looked": False})
+        self.assertEqual(by_slug["late-one"]["stages"]["ci"], False)
+        self.assertEqual(by_slug["not-yet"]["stages"], {"planned": True, "in_lane": False, "landed": False, "ci": False, "looked": False})
+        self.assertEqual((plans[0]["landed"], plans[0]["total"]), (2, 3))
+
+    def test_the_ci_stage_is_set_afterwards_when_the_green_run_is_known_later(self):
+        tip = self.land("one-pr", "Ships, one")
+        audit = self.plan_file("demo", [{"slug": "one-pr", "playerText": []}])
+        plans = collect.collect_plans(self.repo, audit)
+        self.assertEqual(plans[0]["prs"][0]["ci"], "unknown")
+        collect.restage_ci(self.repo, plans, self.green(runs=[self.run_line(tip)]))
+        self.assertEqual((plans[0]["prs"][0]["ci"], plans[0]["prs"][0]["stages"]["ci"]), ("green", True))
+        self.land("two-pr", "Ships, two")
+        collect.restage_ci(self.repo, plans, self.green(runs=[self.run_line(tip)]))
+        self.assertEqual(plans[0]["prs"][0]["ci"], "green", "a merge after the green run leaves an earlier one green")
+
+    def test_the_look_stage_follows_the_note_and_a_silent_player_text_pr_is_still_to_look(self):
+        self.land("seen-pr", "UI, seen", {"docs/progress/seen-pr.md": "- Client look: the bar\n", "src/main/java/a/client/hud/B.java": "x"})
+        self.land("silent-pr", "UI, silent", {"docs/progress/silent-pr.md": "- none\n", "src/main/java/a/client/hud/C.java": "x"})
+        self.land("tool-pr", "Tools, plain", {"tools/a.py": "x"})
+        audit = self.plan_file("demo", [{"slug": "seen-pr", "playerText": ["x"]}, {"slug": "silent-pr", "playerText": ["y"]}, {"slug": "tool-pr"}])
+        plan = collect.collect_plans(self.repo, audit)[0]
+        self.assertEqual([pr["look"] for pr in plan["prs"]], ["seen", "missing", "n/a"])
+        self.assertEqual([pr["stages"]["looked"] for pr in plan["prs"]], [True, False, False])
+        self.assertEqual([pr["player_text"] for pr in plan["prs"]], [True, True, False])
+        health = glance.plan_health(plan, [])
+        self.assertEqual(health["counts"], {"planned": 3, "in_lane": 3, "landed": 3, "ci": 0, "looked": 1, "to_look": 1})
+
+    def test_the_plan_is_keyed_by_its_folder_stem_not_its_display_name(self):
+        self.land("one-pr", "Ships, one")
+        audit = self.plan_file("zz", [{"slug": "one-pr"}], folder="some-plan-1204")
+        plan = collect.collect_plans(self.repo, audit)[0]
+        self.assertEqual(plan["key"], "some-plan-1204")
+        self.assertEqual(plan["name"], "zz-plan-final", "the display name is the file's, and is not the key")
+        health = glance.plan_health(plan, [])
+        self.assertEqual((health["key"], health["name"]), ("some-plan-1204", "Some plan"))
+        self.assertEqual(glance.plan_health({"file": "/a/b-plan-1204/x-plan-final.json", "name": "x"}, [])["key"], "b-plan-1204")
+
+    def test_a_plan_with_neither_player_text_field_records_a_warning_the_page_can_say(self):
+        self.land("one-pr", "Ships, one")
+        audit = self.plan_file("demo", [{"slug": "one-pr", "files": ["a.py"]}])
+        sources = collect.Sources()
+        plan = collect.collect_plans(self.repo, audit, sources)[0]
+        self.assertEqual(len(plan["warnings"]), 1)
+        self.assertEqual(glance.plan_health(plan, [])["warnings"], plan["warnings"])
+        self.assertIn(plan["warnings"][0], list(sources.as_dict().values())[0]["detail"])
+
+    def test_a_pr_a_live_work_folder_holds_is_in_a_lane_until_it_lands(self):
+        self.land("done-pr", "Ships, done")
+        audit = self.plan_file("demo", [{"slug": "done-pr", "title": "Done one", "playerText": []},
+                                        {"slug": "busy-pr", "title": "Busy, in a lane", "playerText": []},
+                                        {"slug": "idle-pr", "title": "Idle", "playerText": []}])
+        plan = collect.collect_plans(self.repo, audit)[0]
+        live = [{"slug": "busy-pr", "live": True}, {"slug": "idle-pr", "live": False}, {"slug": "done-pr", "live": True}]
+        health = glance.plan_health(plan, live)
+        self.assertEqual((health["counts"]["in_lane"], health["counts"]["landed"], health["counts"]["planned"]), (2, 1, 3))
+        self.assertEqual(health["working_now"], ["Busy, in a lane"], "a landed PR is not working now, an idle tree holds nothing")
+        for value in health["counts"].values():
+            self.assertIsInstance(value, int)
+        self.assertNotIn("percent", " ".join(health))
+
+    def test_a_plan_with_no_pr_records_still_counts_what_landed(self):
+        health = glance.plan_health({"name": "old", "landed": 4, "total": 9}, [])
+        self.assertEqual((health["counts"]["planned"], health["counts"]["landed"], health["counts"]["in_lane"]), (9, 4, 0))
 
 
 if __name__ == "__main__":
