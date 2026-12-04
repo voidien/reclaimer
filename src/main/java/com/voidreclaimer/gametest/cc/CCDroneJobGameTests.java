@@ -1,7 +1,11 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
+import com.voidreclaimer.gametest.DriftingRockGameTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
@@ -76,7 +80,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aComputerAtTheChargingPadGivesItsDronesTheirJobs(GameTestHelper helper) {
         BlockPos pos = new BlockPos(520_200, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, pos, 6, () -> {
+        TestAreas.inEntityTickingArea(helper, pos, 6, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
@@ -183,7 +187,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aRepairDroneIsLinkedToAPadAndWaitsThere(GameTestHelper helper) {
         BlockPos pos = new BlockPos(528_000, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
@@ -246,7 +250,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aWatchDroneIsLinkedToAPadAndWatchesThere(GameTestHelper helper) {
         BlockPos pos = new BlockPos(528_400, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
@@ -327,7 +331,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 500, batch = "watch_weather")
     public static void aWatchDroneTellsEachChangeOfTheWeatherAndRocksOnCourse(GameTestHelper helper) {
         BlockPos pos = new BlockPos(528_800, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
             level.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, com.voidreclaimer.weather.WeatherState.NONE);
@@ -423,7 +427,7 @@ public final class CCDroneJobGameTests {
     public static void aWatchDroneTellsOfADriftingRockComingButNotOfOneGoingAwayOrStill(GameTestHelper helper) {
         ServerLevel level = TestPlayers.deepSpace(helper);
         BlockPos pos = new BlockPos(346_200, 230, 11_000);
-        NaniteGameTests.inEntityTickingArea(helper, level, pos, 20, () -> {
+        TestAreas.inEntityTickingArea(helper, level, pos, 20, () -> {
             removeDrones(level, pos);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
             level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
@@ -495,7 +499,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aPadLoadedAgainLetsALampItNoLongerLightsGoDark(GameTestHelper helper) {
         BlockPos pos = new BlockPos(529_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos lamp = pos.east();
             level.setBlock(lamp, net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState()
@@ -552,7 +556,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aJobPointInAChunkThatIsNotLoadedIsRefusedAndNeverLoadsIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(520_400, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
@@ -589,7 +593,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aComputerAtAPadDirectsOnlyItsOwnersDrones(GameTestHelper helper) {
         BlockPos pos = new BlockPos(521_600, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
@@ -649,7 +653,7 @@ public final class CCDroneJobGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aWatchDronesOwnerIsShownTheRocksOnCourseForItsPad(GameTestHelper helper) {
         BlockPos pos = new BlockPos(530_200, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, pos);
             level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);

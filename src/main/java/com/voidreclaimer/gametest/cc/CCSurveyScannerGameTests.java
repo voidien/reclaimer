@@ -1,9 +1,11 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.OreProspector;
 import com.voidreclaimer.compat.cc.SurveyScannerPeripheral;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
@@ -74,7 +76,7 @@ public final class CCSurveyScannerGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSurveyScannerListsEveryOreInReachNearestFirst(GameTestHelper helper) {
         BlockPos pos = new BlockPos(521_200, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             SurveyScannerPeripheral scanner = scannerAt(helper, level, pos);
             helper.assertTrue(scanner.getRange() > 0 && scanner.getLimit() >= 1, "the scanner reaches nowhere or lists nothing: " + scanner.getRange() + ", " + scanner.getLimit());
@@ -122,7 +124,7 @@ public final class CCSurveyScannerGameTests {
     @GameTest(template = "empty", timeoutTicks = 800)
     public static void aSurveyScannerWaitsBetweenScans(GameTestHelper helper) {
         BlockPos pos = new BlockPos(521_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             SurveyScannerPeripheral scanner = scannerAt(helper, level, pos);
             int seconds = Config.SURVEY_COOLDOWN.get();

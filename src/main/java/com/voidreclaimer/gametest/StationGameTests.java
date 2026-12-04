@@ -3,6 +3,8 @@ package com.voidreclaimer.gametest;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
 
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
+import com.voidreclaimer.gametest.cc.CCVesselSensorGameTests;
 import com.voidreclaimer.network.StationPreviewPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;

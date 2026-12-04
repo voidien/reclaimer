@@ -1,7 +1,9 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
@@ -158,7 +160,7 @@ public final class CCDataDiskGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_data_disk")
     public static void aDataCoreInADiskDriveIsADiskOfTheLogsTheWorldHasDecoded(GameTestHelper helper) {
         BlockPos pos = new BlockPos(520_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerLevel earth = level.getServer().getLevel(RuinedEarth.DIMENSION);
             helper.assertTrue(earth != null, "no Ruined Earth to keep the archive on");
@@ -247,7 +249,7 @@ public final class CCDataDiskGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_found_scripts")
     public static void anOldProgramShowsOnTheDiskWithItsLog(GameTestHelper helper) {
         BlockPos pos = new BlockPos(522_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerLevel earth = level.getServer().getLevel(RuinedEarth.DIMENSION);
             helper.assertTrue(earth != null, "no Ruined Earth to keep the archive on");
@@ -328,7 +330,7 @@ public final class CCDataDiskGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_found_scripts")
     public static void aRealComputerRunsAnOldProgramFromADataCoreInARealDiskDrive(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(523_200, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 4, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerLevel earth = level.getServer().getLevel(RuinedEarth.DIMENSION);
             helper.assertTrue(earth != null, "no Ruined Earth to keep the archive on");

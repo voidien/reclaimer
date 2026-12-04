@@ -1,8 +1,10 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.RelayModems;
 import com.voidreclaimer.compat.cc.RelayPeripheral;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.RelayBlock;
 import com.voidreclaimer.link.RelayBlockEntity;
 import com.voidreclaimer.link.RelayList;
@@ -130,7 +132,7 @@ public final class CCRelayModemGameTests {
     @GameTest(template = "empty", timeoutTicks = 100, batch = "cc_relay_modem")
     public static void aRelayIsAModemWithCCsOwnLimits(GameTestHelper helper) {
         BlockPos pos = new BlockPos(178_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             RelayBlockEntity relay = place(level, pos);
             RelayPeripheral lua = new RelayPeripheral();
@@ -179,7 +181,7 @@ public final class CCRelayModemGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_relay_modem")
     public static void aMessageCostsTheSendingRelayAFewEnergyAndNeverItsNextTick(GameTestHelper helper) {
         BlockPos pos = new BlockPos(178_200, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             RelayBlockEntity sender = placeCharged(level, pos);
             helper.startSequence()
@@ -256,7 +258,7 @@ public final class CCRelayModemGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_relay_modem")
     public static void aMessageGoesOverTheChainOfRelaysWithPowerAndNoFurther(GameTestHelper helper) {
         BlockPos pos = new BlockPos(178_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             MinecraftServer server = level.getServer();
             RelayBlockEntity sender = placeCharged(level, pos);
@@ -348,7 +350,7 @@ public final class CCRelayModemGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_relay_modem_storm")
     public static void aStormCutsAWeakHopAndAShieldedChainHoldsIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(178_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             MinecraftServer server = level.getServer();
             RelayBlockEntity sender = placeCharged(level, pos);
@@ -402,7 +404,7 @@ public final class CCRelayModemGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_relay_modem_real")
     public static void aRealComputerHearsAnotherOverTheRelayNetworkWithRednet(GameTestHelper helper) {
         BlockPos pingAt = new BlockPos(611_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pingAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, pingAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos pingRelay = pingAt.east();
             BlockPos pongAt = pingAt.east(8);
@@ -459,7 +461,7 @@ public final class CCRelayModemGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_relay_modem_real")
     public static void aRealComputerThatSendsAllTheTimeStillHearsEveryMessage(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(613_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos ownAt = computerAt.east();
             BlockPos otherAt = computerAt.east(6);

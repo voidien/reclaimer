@@ -1,4 +1,4 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
@@ -6,6 +6,9 @@ import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustSpills;
 import com.voidreclaimer.dust.DustTankBlockEntity;
+import com.voidreclaimer.gametest.DustGameTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import dan200.computercraft.api.turtle.ITurtleAccess;
@@ -95,7 +98,7 @@ public final class CCDustCollectorTurtleGameTests {
     public static void aTurtleWithTheCloudCollectorScoopsTheCloudIntoTheTankItFaces(GameTestHelper helper) {
         DustCloud cloud = DustGameTests.findCloud(DustGameTests.field(helper));
         BlockPos pos = thinSpot(DustGameTests.field(helper), cloud);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var collector = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("dust_collector"));
             helper.assertTrue(collector != null, "CC has no turtle upgrade void_reclaimer:dust_collector: the datapack entry is not loaded");
@@ -160,7 +163,7 @@ public final class CCDustCollectorTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_dust_collector_turtle")
     public static void aTurtleOutsideEveryCloudScoopsNothing(GameTestHelper helper) {
         BlockPos pos = emptySpot(DustGameTests.field(helper));
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var collector = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("dust_collector"));
             helper.assertTrue(collector != null, "CC has no turtle upgrade void_reclaimer:dust_collector");

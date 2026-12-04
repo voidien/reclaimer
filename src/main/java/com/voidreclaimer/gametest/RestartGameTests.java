@@ -6,6 +6,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.SavedPattern;
 import com.voidreclaimer.fabricator.StockOrder;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.BodySnapshot;
 import com.voidreclaimer.link.HostRole;

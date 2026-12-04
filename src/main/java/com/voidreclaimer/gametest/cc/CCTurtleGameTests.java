@@ -1,9 +1,12 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.Drilling;
 import com.voidreclaimer.compat.cc.FuelledToolUpgrade;
 import com.voidreclaimer.compat.cc.ProspectorTurtleUpgrade;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModTags;
@@ -95,7 +98,7 @@ public final class CCTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTurtleWithTheMechanicalDrillMinesAsteroidRockAndAPickaxeCannot(GameTestHelper helper) {
         BlockPos pos = new BlockPos(520_600, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             Holder.Reference<ITurtleUpgrade> drill = upgrade(level, VoidReclaimer.id("mechanical_drill"));
             Holder.Reference<ITurtleUpgrade> pickaxe = upgrade(level, ResourceLocation.withDefaultNamespace("diamond_pickaxe"));
@@ -203,7 +206,7 @@ public final class CCTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTurtleWithTheOreProspectorScansTheOreAroundIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(521_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             Holder.Reference<ITurtleUpgrade> prospector = upgrade(level, VoidReclaimer.id("ore_prospector"));
             helper.assertTrue(prospector != null, "CC has no turtle upgrade void_reclaimer:ore_prospector: the datapack entry is not loaded");
@@ -290,7 +293,7 @@ public final class CCTurtleGameTests {
         Holder.Reference<ITurtleUpgrade> prospector = upgrade(level, VoidReclaimer.id("ore_prospector"));
         helper.assertTrue(prospector != null, "CC has no turtle upgrade void_reclaimer:ore_prospector: the datapack entry is not loaded");
         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "turtle_normal"));
-        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+        TestAreas.inEntityTickingArea(helper, level, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(level, pos, 1, new Quaterniond(), (at, top) -> at.setBlock(top, block.defaultBlockState(), 3));
             ServerSubLevel ship = deck.ship();
             ITurtleAccess turtle = null;

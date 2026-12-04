@@ -7,6 +7,7 @@ import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.monolith.MonolithBlock;
 import com.voidreclaimer.monolith.HouseSites;
