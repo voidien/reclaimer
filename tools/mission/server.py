@@ -326,7 +326,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     token = None
     lan = False
     index = INDEX
-    projects = collect.PROJECTS  # where the agent transcripts live (the same folder the snapshot reads)
+    projects = None  # where the agent transcripts live: None reads the base folder and every worktree's own (as the snapshot does)
 
     def log_message(self, format, *args):  # noqa: A002
         # The default line holds the whole request, token included: log the method and the path only.
@@ -495,7 +495,7 @@ def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, 
             return collect.snapshot(hours=hours, inbox=inbox_file)
     handler = type("MissionHandler", (Handler,), {"cache": SnapshotCache(collect_fn, ttl, clock), "token": token, "lan": lan,
                                                   "index": index, "store": inbox.Inbox(inbox_file) if inbox_file else None,
-                                                  "projects": projects or collect.PROJECTS})
+                                                  "projects": projects})
     server = http.server.ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     return server

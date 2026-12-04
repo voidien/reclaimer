@@ -1161,6 +1161,19 @@ class AgentRoute(unittest.TestCase):
         self.assertEqual(data["calls"][0]["tool"], "Bash")
         self.assertEqual(data["calls"][0]["time"], "2026-12-04T02:00:11Z")
 
+    def test_it_finds_an_agent_in_a_second_folder_when_given_a_list_of_folders(self):
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other, True)
+        path = os.path.join(other, "sess-9", "subagents", "agent-w9.jsonl")
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps({"type": "assistant", "timestamp": "2026-12-04T02:00:00Z", "message": {"id": "m1", "content": [
+                {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "echo worktree"}}]}}) + "\n")
+        live = Live(self, token="s3cret-key-0123456", lan=True, projects=[self.projects, other])
+        status, _, body = live.ask("GET", "/api/agent?id=w9&t=s3cret-key-0123456")
+        self.assertEqual((status, json.loads(body)["calls"][0]["arg"]), (200, "echo worktree"))
+        self.assertEqual(self.live.ask("GET", "/api/agent?id=w9&t=s3cret-key-0123456")[0], 404)  # the one-folder server does not know it
+
     def test_it_needs_the_key_like_every_other_route(self):
         for path in ("/api/agent?id=a1", "/api/agent?id=a1&t=wrong", "/api/agent", "/api/agent?id=a1&t="):
             status, _, body = self.live.ask("GET", path)
