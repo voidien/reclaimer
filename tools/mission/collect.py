@@ -1393,7 +1393,49 @@ def plan_titles(path):
             and isinstance(pr.get("title"), str) and pr["title"].strip()}
 
 
-def collect_plans(repo, audit, sources=None):
+PLAN_STAGES = ("planned", "in_lane", "landed", "ci", "looked")   # the order a PR goes through; Health counts the PRs that reached each
+
+
+def plan_key(path):
+    """A plan's key: the stem of its folder ("control-panel-plan-1203"), so two plans never share one and a rename of the display name keeps it."""
+    return os.path.basename(os.path.dirname(os.path.abspath(path)))
+
+
+def stage_prs(repo, prs, done, green=None):
+    """Each plan PR (plan_progress.read_prs) as the snapshot carries it: slug, order, title, kind, depends_on, paths (a count), player_text (whether),
+    and its evidence: landed (sha, time), ci ('green', 'waiting', 'unknown'; None until it lands), look ('seen', 'not seen', 'missing', 'n/a';
+    None until it lands) and stages {planned, in_lane, landed, ci, looked} as booleans. in_lane is True once it landed; glance.plan_health adds
+    the PRs a live lane works on now. A merge of any age keeps its sha and stages: the whole log of main is read, not the page's last 15."""
+    log = merge_log(repo)
+    covered = ci_sets(repo, green["sha"], log["tip"]) if green and log["tip"] else None
+    out = []
+    for pr in prs:
+        landed = pr["slug"] in done
+        row = log["by_slug"].get(pr["slug"]) if landed else None
+        ci = None if not landed else ci_stage(covered, row["sha"]) if row else "unknown"
+        look = looked(repo, row, row["slug"]) if row else None
+        out.append({"slug": pr["slug"], "order": pr["order"], "title": pr["title"], "kind": pr["kind"], "depends_on": pr["depends_on"],
+                    "paths": len(pr["paths"]), "player_text": bool(pr["player_text"]), "landed": landed,
+                    "sha": row["sha"][:9] if row else None, "landed_at": iso(row["time"]) if row else None, "ci": ci, "look": look,
+                    "stages": {"planned": True, "in_lane": landed, "landed": landed, "ci": ci == "green", "looked": look == "seen"}})
+    return out
+
+
+def restage_ci(repo, plans, green):
+    """Sets each landed plan PR's ci stage from the last green full run (known only after the plans are read). Read-only on git."""
+    log = merge_log(repo)
+    covered = ci_sets(repo, green["sha"], log["tip"]) if green and log["tip"] else None
+    for plan in plans:
+        for pr in plan.get("prs") or []:
+            if pr["landed"]:
+                row = log["by_slug"].get(pr["slug"])
+                pr["ci"] = ci_stage(covered, row["sha"]) if row else "unknown"
+                pr["stages"]["ci"] = pr["ci"] == "green"
+
+
+def collect_plans(repo, audit, sources=None, green=None):
+    """Every plan under `audit` with its PRs and their stages (stage_prs), keyed by its folder stem. `green` is the last green full run
+    (collect_last_green), which the snapshot only knows afterwards: it calls restage_ci then."""
     sources = sources if sources is not None else Sources()
     try:
         import plan_progress  # tools/ is on sys.path once, from the top of this file
@@ -1416,13 +1458,15 @@ def collect_plans(repo, audit, sources=None):
         key, label = "plan:" + os.path.relpath(path, audit), "the progress of the %s" % (named[:1].lower() + named[1:])
         try:
             name, slugs, _ = plan_progress.read_plan(path)
+            prs, warnings = plan_progress.read_prs(path)
+            staged = stage_prs(repo, prs, done, green)
         except plan_progress.PlanError as error:
             sources.bad(key, label, "the plan file is broken or could not be read", mtime_of(path), str(error)[:200])  # the path stays in the detail
             continue
-        plans.append({"name": name, "file": path, "landed": sum(1 for slug in slugs if slug in done), "total": len(slugs),
-                      "titles": plan_titles(path)})
+        plans.append({"name": name, "key": plan_key(path), "file": path, "landed": sum(1 for slug in slugs if slug in done), "total": len(slugs),
+                      "titles": plan_titles(path), "prs": staged, "warnings": warnings})
         sources.good(key, label, mtime_of(path),
-                     "%d of %d PRs landed" % (plans[-1]["landed"], len(slugs)))
+                     " ".join(["%d of %d PRs landed." % (plans[-1]["landed"], len(slugs))] + warnings))
     return plans
 
 
@@ -1818,6 +1862,14 @@ def collect_last_green(repo, sources=None, inbox=None):
     return found
 
 
+def ci_stage(covered, sha):
+    """'green' when the last green full run covers the merge, 'waiting' when it came after, else 'unknown' (`covered`: ci_sets' answer, or
+    None with no green run)."""
+    if covered is None:
+        return "unknown"
+    return "waiting" if sha in covered["waiting_set"] else "green" if sha in covered["green"] else "unknown"
+
+
 def collect_merge_evidence(repo, merges, green, limit=15):
     """Fills each of the first `limit` merges (collect.parse_merges rows, newest first) with its evidence: title, ci ('green' when the last
     green full run covers it, 'waiting' when it came after, 'unknown' with no green run), player_text and look. Read-only, cached by sha."""
@@ -1829,7 +1881,7 @@ def collect_merge_evidence(repo, merges, green, limit=15):
         if row is None:
             continue
         files = changed_in(repo, row["sha"])
-        ci = "unknown" if covered is None else "waiting" if row["sha"] in covered["waiting_set"] else "green" if row["sha"] in covered["green"] else "unknown"
+        ci = ci_stage(covered, row["sha"])
         merge["evidence"] = {"title": row["title"], "slug": row["slug"], "ci": ci, "player_text": player_text(files),
                              "look": looked(repo, row, row["slug"], files)}
 
@@ -1929,6 +1981,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         try:
             pipe["green"] = collect_last_green(repo, sources, inbox)
             collect_merge_evidence(repo, pipe["merges"], pipe["green"])
+            restage_ci(repo, pipe["plans"], pipe["green"])
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
             pipe["green"] = None
             sources.bad("last_full_ci", "the last full test run", "it could not be worked out (%s)" % (str(error) or type(error).__name__)[:100])

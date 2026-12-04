@@ -8,8 +8,9 @@ in place of a count made by hand in each report.
         --ref   the branch read, origin/main by default. It is read as it is: run `git fetch` first for the forge's latest.
 
 A plan is a JSON file holding a list of PRs, either the file itself or its "prs" list; each PR has a "slug" and may have an
-"order" (the plan's PR number: the list is sorted by it when every PR has one, else kept in the file's order). Other fields
-("kind", "dependsOn" and the rest) are not read. A plan's name is its "title" field, else its "name", else the file's name
+"order" (the plan's PR number: the list is sorted by it when every PR has one, else kept in the file's order). read_prs (used by Mission Control) reads
+the rest whole: title, kind, dependsOn or depends_on, the files from create, change or files, and the player text from playerText or
+clientLook; the command line reads only slugs and order. A plan's name is its "title" field, else its "name", else the file's name
 without ".json"; NAME=PLAN.json names it on the command line instead.
 
 A slug has landed when a merge on REF's first-parent line has the subject "Merge <slug>: ..." (how tools/land.sh merges a
@@ -46,8 +47,9 @@ def landed(cwd, ref="origin/main"):
     return slugs
 
 
-def read_plan(arg):
-    """(name, [slugs in order]) for one command-line argument: PLAN.json or NAME=PLAN.json."""
+def load_prs(arg):
+    """(name or None, the plan's data, [its PR dicts with a slug, in the plan's order], the path) for one argument: PLAN.json or
+    NAME=PLAN.json. What read_plan and read_prs both start from."""
     name = None
     path = pathlib.Path(arg)
     if "=" in arg and not path.is_file():
@@ -65,6 +67,12 @@ def read_plan(arg):
         raise PlanError("%s lists no PR with a slug" % path)
     if all(isinstance(pr.get("order"), (int, float)) for pr in prs):
         prs = sorted(prs, key=lambda pr: pr["order"])
+    return name, data, prs, path
+
+
+def read_plan(arg):
+    """(name, [slugs in order]) for one command-line argument: PLAN.json or NAME=PLAN.json."""
+    name, data, prs, path = load_prs(arg)
     if not name and isinstance(data, dict):
         name = next((data[key] for key in ("title", "name") if isinstance(data.get(key), str) and data[key].strip()), None)
     if not name:
@@ -75,6 +83,53 @@ def read_plan(arg):
             slugs.append(pr["slug"])
     orders = {pr["slug"]: pr.get("order") for pr in reversed(prs)}
     return name.strip(), slugs, orders
+
+
+def strings(value):
+    """A field as a list of non-empty strings: a list's strings, or a lone string as one."""
+    if isinstance(value, str):
+        value = [value]
+    return [item.strip() for item in value if isinstance(item, str) and item.strip()] if isinstance(value, list) else []
+
+
+def read_prs(arg):
+    """(prs, warnings) for one plan argument: every PR whole, as {slug, order, title, kind, depends_on, paths, player_text}, in the plan's
+    order, a slug once (its first entry).
+      depends_on   "dependsOn" or "depends_on" (the two schemas the plans use).
+      paths        the files the PR creates or changes: the items of "create", "change" and "files", each cut at its first " (" (the
+                   comment after the path), a path once.
+      player_text  the lines a player reads, from "playerText" or "clientLook" (the two schemas): [] when the PR has none.
+    `warnings` are plain sentences about the plan itself: today, that no PR has either player-text field, so nothing can say which PRs
+    need a look in a client."""
+    _, _, prs, _ = load_prs(arg)
+    out, seen = [], set()
+    for pr in prs:
+        if pr["slug"] in seen:
+            continue
+        seen.add(pr["slug"])
+        paths = []
+        for field in ("create", "change", "files"):
+            for item in strings(pr.get(field)):
+                path = item.split(" (")[0].strip()
+                if path and path not in paths:
+                    paths.append(path)
+        depends = []
+        for field in ("dependsOn", "depends_on"):
+            for item in strings(pr.get(field)):
+                if item not in depends:
+                    depends.append(item)
+        order = pr.get("order")
+        title = pr.get("title")
+        kind = pr.get("kind")
+        out.append({"slug": pr["slug"], "order": order if isinstance(order, (int, float)) and not isinstance(order, bool) else None,
+                    "title": title.strip() if isinstance(title, str) and title.strip() else None,
+                    "kind": kind.strip() if isinstance(kind, str) and kind.strip() else None,
+                    "depends_on": depends, "paths": paths,
+                    "player_text": strings(pr.get("playerText")) + strings(pr.get("clientLook"))})
+    warnings = []
+    if not any("playerText" in pr or "clientLook" in pr for pr in prs):
+        warnings.append("The plan has no player-text field (playerText or clientLook), so it cannot say which PRs need a look in a client.")
+    return out, warnings
 
 
 def main(argv=None, cwd=ROOT):

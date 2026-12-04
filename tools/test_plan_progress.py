@@ -114,6 +114,38 @@ class PlanProgress(unittest.TestCase):
             self.assertEqual("", out, args)
             self.assertIn("plan_progress.py:", err, args)
 
+    def test_read_prs_splits_the_path_from_its_comment_and_reads_both_schemas(self):
+        cp = {"slug": "control-tab", "order": 4, "title": " A tab ", "kind": "client", "dependsOn": ["a", "b"],
+              "create": ["src/A.java (a plain Screen, 320 x 236)", "src/B.java"], "change": ["src/A.java (again)", "docs/ui.md (line 14)"],
+              "playerText": ['tab.control = "Control"']}
+        vk = {"slug": "vkit-labels", "order": 3, "depends_on": ["vkit-base"], "files": ["tools/x.py (the lot)", "  "],
+              "clientLook": ["/vrphoto screen vanilla_chest 6: the title reads light"]}
+        prs, warnings = plan_progress.read_prs(self.plan("two.json", {"prs": [cp, vk, {"slug": "control-tab"}, {"slug": "bare"}]}))
+        self.assertEqual([pr["slug"] for pr in prs], ["control-tab", "vkit-labels", "bare"])
+        first, second, bare = prs
+        self.assertEqual(first["paths"], ["src/A.java", "src/B.java", "docs/ui.md"], "the comment is cut and a path counts once")
+        self.assertEqual((first["depends_on"], first["title"], first["kind"], first["order"]), (["a", "b"], "A tab", "client", 4))
+        self.assertEqual(first["player_text"], ['tab.control = "Control"'])
+        self.assertEqual((second["paths"], second["depends_on"]), (["tools/x.py"], ["vkit-base"]), "the files field and the depends_on spelling")
+        self.assertEqual(second["player_text"], ["/vrphoto screen vanilla_chest 6: the title reads light"])
+        self.assertEqual((bare["paths"], bare["depends_on"], bare["player_text"], bare["title"], bare["order"]), ([], [], [], None, None))
+        self.assertEqual(warnings, [])
+
+    def test_a_plan_with_neither_player_text_field_gives_a_warning(self):
+        prs, warnings = plan_progress.read_prs(self.plan("none.json", [{"slug": "a", "files": ["x.py"]}]))
+        self.assertEqual(len(prs), 1)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("player-text field", warnings[0])
+        # an empty field still counts as the schema having one
+        self.assertEqual(plan_progress.read_prs(self.plan("empty.json", [{"slug": "a", "playerText": []}]))[1], [])
+        self.assertEqual(plan_progress.read_prs(self.plan("look.json", [{"slug": "a", "clientLook": []}]))[1], [])
+
+    def test_read_prs_fails_like_read_plan_on_a_bad_file(self):
+        with self.assertRaises(plan_progress.PlanError):
+            plan_progress.read_prs(str(pathlib.Path(self.plans, "missing.json")))
+        with self.assertRaises(plan_progress.PlanError):
+            plan_progress.read_prs(self.plan("nope.json", {"prs": [{"kind": "x"}]}))
+
 
 if __name__ == "__main__":
     unittest.main()

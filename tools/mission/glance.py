@@ -721,6 +721,40 @@ def plan_titles(pipe):
     return {slug: title for plan in (pipe or {}).get("plans") or [] for slug, title in (plan.get("titles") or {}).items()}
 
 
+def plan_key(plan):
+    """A plan's key: the stem of its folder (collect.plan_key), else of its file's folder, else its own name."""
+    if plan.get("key"):
+        return str(plan["key"])
+    folder = str(plan.get("file") or "").replace("\\", "/").rstrip("/").split("/")
+    return folder[-2] if len(folder) >= 2 and folder[-2] else str(plan.get("name") or "plan")
+
+
+def plan_health(plan, live):
+    """One plan for Health: {key, name, landed, total, counts, working_now, warnings}. `counts` is how many of its PRs reached each stage
+    ({planned, in_lane, landed, ci, looked}: a PR in a lane now or landed counts for in_lane; ci is a green full test run covering it;
+    looked is a client look seen) plus `to_look`, the landed PRs with player text that no client look covers. Counts and lists, never
+    a percent. `working_now` is the titles of the PRs a live work folder holds now. `live` is live_work's trees."""
+    working = {tree["slug"] for tree in live or [] if tree.get("live") and tree.get("slug")}
+    prs = plan.get("prs") or []
+    counts = {stage: 0 for stage in ("planned", "in_lane", "landed", "ci", "looked", "to_look")}
+    now_in = []
+    for pr in prs:
+        stages = pr.get("stages") or {}
+        here = pr.get("slug") in working and not stages.get("landed")
+        counts["planned"] += 1
+        counts["in_lane"] += 1 if here or stages.get("in_lane") else 0
+        counts["landed"] += 1 if stages.get("landed") else 0
+        counts["ci"] += 1 if stages.get("ci") else 0
+        counts["looked"] += 1 if stages.get("looked") else 0
+        counts["to_look"] += 1 if stages.get("landed") and pr.get("look") in ("not seen", "missing") else 0
+        if here:
+            now_in.append(sections.title_plain(pr.get("title") or pr["slug"])[0] or pr["slug"])
+    if not prs:  # a plan with no PR records (an older snapshot): only the landed count is known
+        counts.update(planned=plan.get("total") or 0, landed=plan.get("landed") or 0)
+    return {"key": plan_key(plan), "name": plan_name(plan), "landed": plan.get("landed"), "total": plan.get("total"), "counts": counts,
+            "working_now": now_in, "warnings": list(plan.get("warnings") or [])}
+
+
 def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     """The at-a-glance part of a snapshot. `parse_time` turns the snapshot's ISO times into seconds (collect.parse_time); `history` is
     main's first-parent merges, newest first (more than the pipeline's 15), for titles and the landed count. `limits` is
@@ -739,12 +773,12 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     pipe = snap.get("pipeline") or {}
     ci = ci_health(pipe.get("last_ci"), pipe.get("ci_due"), pipe.get("green"))
     since = now - limits["look_hours"] * 3600
+    live = live_work(pipe.get("worktrees"), cards, lanes, plan_titles(pipe), now, limits)
     return {
         "right_now": right_now(lanes, lock),
         "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits, snap.get("sources"),
-                               live_work(pipe.get("worktrees"), cards, lanes, plan_titles(pipe), now, limits)),
-        "health": {"ci": ci, "plans": [{"name": plan_name(plan), "landed": plan.get("landed"), "total": plan.get("total")}
-                                       for plan in pipe.get("plans") or []]},
+                               live),
+        "health": {"ci": ci, "plans": [plan_health(plan, live) for plan in pipe.get("plans") or []]},
         "last_12h": {"hours": limits["look_hours"],
                      "landed": sum(1 for merge in history if (parse_time(merge.get("time")) or 0) >= since),
                      "failed": sum(1 for card in cards if card.get("state") in ("failed", "unreadable")
