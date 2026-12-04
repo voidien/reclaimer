@@ -407,6 +407,8 @@ class Since(unittest.TestCase):
         self.assertEqual(collect.resolve_since("22:00", self.now, 48, [])[0], self.at("22:00", 1))
         self.assertEqual(collect.resolve_since("9:05", self.now, 48, [])[0], self.at("09:05"))
         self.assertEqual(collect.resolve_since("10:00", self.now, 48, [])[0], self.at("10:00"))
+        # The clock time is read in local time, and its label says so (mission-r2-nits): the report's other times are UTC.
+        self.assertEqual(collect.resolve_since("9:05", self.now, 48, [])[2], "09:05 local time")
 
     def test_hours_ago(self):
         since, source, label, clamped = collect.resolve_since("6h", self.now, 24, [])
@@ -540,7 +542,7 @@ class OvernightText(unittest.TestCase):
 
     def test_the_text_has_the_counts_and_the_lists(self):
         text = self.text()
-        self.assertIn("since 2026-12-03T20:00:00Z (the newest handoff, night.md)", text)
+        self.assertIn("since 2026-12-03T20:00:00Z UTC (the newest handoff, night.md)", text)
         for line in ("merges 2", "agents finished 3, failed 1, handed back with work not shipped 1", "CI runs 3 (green 1, red 2)",
                      "verify runs 3 (failed 1)", "heavy jobs 2 (failed 1)", "problems listed by agents 2",
                      "NOT SHIPPED (1)", "built-not-shipped: commit c2 on b-built-not-shipped", "FAILED AGENTS (1)", "crashed: agent crashed",
@@ -550,6 +552,21 @@ class OvernightText(unittest.TestCase):
         self.assertIn("verify FAILED on b", events[1])  # newest first
         self.assertNotIn("verify passed on a", text)
         self.assertIn("[t14]", text)  # the machine that posted an inbox event
+
+    def test_each_time_names_its_zone(self):
+        # mission-r2-nits: the header said "times UTC" next to a local clock label; each time now says which zone it is in.
+        header = collect.render_overnight(collect.overnight_report(snapshot_with([]), "01:30")).splitlines()[0]
+        self.assertIn(" UTC (01:30 local time) up to 2026-12-04T03:00:00Z UTC", header)
+        self.assertIn("event times below are UTC", header)
+
+    def test_an_unshipped_row_with_no_commit_or_branch_is_said_plainly(self):
+        report = collect.overnight_report(snapshot_with([]), "12h")
+        report["unshipped"] = [{"label": "bare", "commit": None, "branch": None}, {"label": "nobranch", "commit": "c9", "branch": None},
+                               {"label": "nocommit", "commit": "", "branch": "b-x"}]
+        text = collect.render_overnight(report)
+        self.assertNotIn("None", text)
+        for line in ("  bare: no commit or branch named", "  nobranch: commit c9, no branch named", "  nocommit: work on b-x, no commit named"):
+            self.assertIn(line, text.splitlines())
 
     def test_an_empty_list_has_no_heading(self):
         text = collect.render_overnight(collect.overnight_report(snapshot_with([]), "12h"))
