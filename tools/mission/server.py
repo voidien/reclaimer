@@ -104,8 +104,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, format, *args):  # noqa: A002
         # The default line holds the whole request, token included: log the method and the path only.
-        path = urllib.parse.urlsplit(self.path).path
-        sys.stderr.write("%s %s %s\n" % (self.log_date_time_string(), self.command, path))
+        # The standard library also calls this before a request is read (an idle connection timing out, a bad request line),
+        # when the handler has no path or command yet; its message is left out too, since a bad request line it quotes can hold the token.
+        path = urllib.parse.urlsplit(getattr(self, "path", "") or "").path or "-"
+        command = getattr(self, "command", None) or "-"
+        sys.stderr.write("%s %s %s\n" % (self.log_date_time_string(), command, path))
 
     def send(self, status, body=b"", content_type="text/plain; charset=utf-8", head=False, extra=()):
         self.send_response(status)
@@ -124,12 +127,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def serve(self, head):
         split = urllib.parse.urlsplit(self.path)
         kind = route(split.path)
-        if kind == "icon":
-            return self.send(204, head=head)
         if not self.lan and host_name(self.headers.get("Host")) not in LOCAL_HOSTS:
             return self.send(403, b"forbidden host\n", head=head)
         if not token_ok(split.query, self.token):
             return self.send(403, b"forbidden: this address needs the token printed when the server started\n", head=head)
+        if kind == "icon":
+            return self.send(204, head=head)
         if kind == "page":
             try:
                 with open(self.index, "rb") as handle:

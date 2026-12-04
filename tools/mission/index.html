@@ -252,7 +252,10 @@ function render(snap) {
 
 function tick() {
   var line = $("refreshed");
-  if (lastOk === null) return;
+  if (lastOk === null) {
+    if (lastError) { line.textContent = "never refreshed, last try failed"; line.className = "item red"; }
+    return;
+  }
   var age = Math.round((Date.now() - lastOk) / 1000);
   var text = "refreshed " + new Date(lastOk).toLocaleTimeString() + " (" + age + "s ago)";
   line.textContent = lastError ? text + ", last try failed" : text;
@@ -275,7 +278,6 @@ function refresh() {
     lastError = String(error && error.message || error);
     status.textContent = "Refresh failed: " + lastError + (lastOk === null ? "" : " (showing the last good snapshot)");
     status.style.display = "block";
-    if (lastOk === null) lastOk = Date.now();
   }).then(function () {
     busy = false;
     tick();

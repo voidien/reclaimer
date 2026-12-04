@@ -214,6 +214,34 @@ class Token(unittest.TestCase):
         self.assertNotIn("s3cret", log.getvalue())
         self.assertNotIn("wrong", log.getvalue())
 
+    def test_a_bad_request_line_gets_its_400_and_logs_no_traceback_or_token(self):
+        live = Live(self, quiet=False, token="s3cret", lan=True)
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            with socket.create_connection(("127.0.0.1", live.port), timeout=10) as raw:
+                raw.sendall(b"GET /?t=s3cret HTTP/x\r\n\r\n")
+                data = b""
+                while True:
+                    chunk = raw.recv(65536)
+                    if not chunk:
+                        break
+                    data += chunk
+        self.assertTrue(data.startswith(b"HTTP/1.1 400") or data.startswith(b"HTTP/1.0 400"), data[:80])
+        self.assertNotIn("Traceback", log.getvalue())
+        self.assertNotIn("s3cret", log.getvalue())
+
+    def test_logging_before_any_request_is_read_does_not_crash(self):
+        handler = server.Handler.__new__(server.Handler)
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            handler.log_error("Request timed out: %r", "x")
+        self.assertIn("- -", log.getvalue())
+
+    def test_the_icon_needs_the_token_too(self):
+        live = Live(self, token="s3cret", lan=True)
+        self.assertEqual(live.ask("GET", "/favicon.ico")[0], 403)
+        self.assertEqual(live.ask("GET", "/favicon.ico?t=s3cret")[0], 204)
+
     def test_lan_does_not_check_the_host_but_local_does(self):
         lan = Live(self, token="s3cret", lan=True)
         self.assertEqual(lan.ask("GET", "/?t=s3cret", {"Host": "192.168.1.20:8765"})[0], 200)
@@ -295,6 +323,8 @@ class ReadOnly(unittest.TestCase):
                 self.assertTrue(name in ("do_GET", "do_HEAD") or getattr(server.Handler, name) is server.Handler.refuse, name)
 
     def test_the_server_source_opens_no_file_for_writing(self):
+        with open(os.path.join(HERE, "mission", "collect.py"), encoding="utf-8") as handle:
+            self.assertEqual(re.findall(r"open\([^)]*[\"'][wax+]", handle.read()), [], "collect.py")
         with open(os.path.join(HERE, "mission", "server.py"), encoding="utf-8") as handle:
             source = handle.read()
         self.assertEqual(re.findall(r"open\([^)]*[\"'][wax+]", source), [])
@@ -391,14 +421,20 @@ const context = {
               addEventListener() {} },
   location: { search: process.argv[5] || '' },
   setInterval() { return 1; },
-  fetch: url => { asked.push(url); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(snapshot) }); },
+  fetch: url => { asked.push(url); return Promise.resolve({ ok: !process.argv[6], status: process.argv[6] ? 500 : 200, json: () => Promise.resolve(snapshot) }); },
 };
 vm.runInNewContext(code, context);
 setTimeout(() => {
-  const out = { asked, status: nodes.status.style.display || '' };
+  const out = { asked };
   ids.forEach(id => { out[id] = nodes[id].textContent; });
+  out.status_shown = nodes.status.style.display === 'block';
   out.cards = {};
   ['running', 'waiting', 'finished'].forEach(g => { out.cards[g] = nodes['agents-' + g].children.map(c => c.className); });
+  const walk = n => [n].concat(...n.children.map(walk));
+  out.idle = {};
+  ['running', 'waiting', 'finished'].forEach(g => nodes['agents-' + g].children.forEach(c => {
+    const idle = walk(c).find(n => /^idle /.test(n._text));
+    if (c.children.length) out.idle[c.children[0].textContent] = idle ? idle.className : null; }));
   console.log(JSON.stringify(out));
 }, 100);
 """
@@ -413,13 +449,13 @@ class PageRuns(unittest.TestCase):
             with open(os.path.join(self.tmp, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
 
-    def run_page(self, query="", snapshot=None):
+    def run_page(self, query="", snapshot=None, fail=False):
         if snapshot is not None:
             with open(os.path.join(self.tmp, "snapshot.json"), "w", encoding="utf-8") as handle:
                 json.dump(snapshot, handle)
         ids = json.dumps(re.findall(r'id="([^"]+)"', page_text()))
         run = subprocess.run(["node", os.path.join(self.tmp, "harness.js"), ids, os.path.join(self.tmp, "snapshot.json"),
-                              os.path.join(self.tmp, "page.js"), query], capture_output=True, text=True, timeout=30)
+                              os.path.join(self.tmp, "page.js"), query] + (["fail"] if fail else []), capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
 
@@ -430,7 +466,7 @@ class PageRuns(unittest.TestCase):
     def test_it_renders_the_groups_the_header_and_the_pipeline(self):
         out = self.run_page()
         self.assertEqual(out["asked"], ["/api/snapshot"])
-        self.assertNotEqual(out["status"], "block")
+        self.assertFalse(out["status_shown"], out["status"])
         self.assertEqual((out["count-running"], out["count-waiting"], out["count-finished"]), ("1", "1", "2"))
         self.assertIn("running one", out["agents-running"])
         self.assertIn("waiting one", out["agents-waiting"])
@@ -451,13 +487,29 @@ class PageRuns(unittest.TestCase):
         self.assertEqual(out["queue-len"], "empty")
         self.assertEqual((out["count-running"], out["count-waiting"], out["count-finished"]), ("0", "0", "0"))
         self.assertIn("lock free", out["queue"])
-        self.assertNotEqual(out["status"], "block")
+        self.assertFalse(out["status_shown"], out["status"])
 
     def test_idle_colors_and_card_kinds(self):
         out = self.run_page()
         self.assertEqual(out["cards"]["running"], ["card running"])
         self.assertEqual(out["cards"]["waiting"], ["card waiting"])
         self.assertIn("card bad", out["cards"]["finished"])
+
+    def test_idle_turns_amber_at_four_minutes_and_red_at_fifteen(self):
+        cards = [card("fresh", "started", 60), card("quiet", "started", 200), card("amber", "started", 300),
+                 card("red", "started", 1000), collect.unreadable_card("workflow", "x", "/p/agent-x.jsonl", ValueError("bad"), 1000.0)]
+        out = self.run_page(snapshot=dict(FIXTURE, agents=cards))
+        self.assertEqual(out["idle"], {"fresh": "", "quiet": "", "amber": "amber", "red": "red", "agent-x.jsonl": None})
+        self.assertEqual(out["cards"]["waiting"], ["card waiting"] * 3)
+        self.assertEqual(out["cards"]["finished"], ["card bad"])
+        self.assertIn("ValueError: bad", out["agents-finished"])
+        self.assertFalse(out["status_shown"], out["status"])
+
+    def test_a_first_failure_says_never_refreshed(self):
+        out = self.run_page(fail=True)
+        self.assertTrue(out["status_shown"])
+        self.assertIn("HTTP 500", out["status"])
+        self.assertIn("never refreshed", out["refreshed"])
 
     def test_a_label_with_markup_stays_text(self):
         out = self.run_page()
