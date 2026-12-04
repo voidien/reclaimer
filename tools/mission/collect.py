@@ -57,6 +57,7 @@ if os.path.join(ROOT, "tools") not in sys.path:
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import glance  # noqa: E402  (pure functions over a snapshot: the page's summary and lanes)
+import progress_fold  # noqa: E402  (the fold's own Closes: pattern, read here and never copied)
 import sections  # noqa: E402  (a merge subject made into the plain title the owner reads)
 import ci_due  # noqa: E402  (LAST_RUN: the line of HANDOFF.md that names the last green full run; imported, never copied)
 import cost  # noqa: E402  (what an agent probably cost: its transcript's token counts times prices.json)
@@ -1804,6 +1805,11 @@ def note_text(repo, rev, path):
 def fold_lines(repo, merge_sha, slug):
     """What the merge adds to PROGRESS.md under the heading that names the slug ('## Title (date, slug)'): the fold's copy of a note."""
     text, _ = git_checked(repo, "diff", "-U0", "%s^1" % merge_sha, merge_sha, "--", "PROGRESS.md")
+    return fold_lines_in(text, slug)
+
+
+def fold_lines_in(text, slug):
+    """The lines a `git diff -U0` of PROGRESS.md adds under the heading that names the slug."""
     inside, kept = False, []
     for line in text.splitlines():
         if line.startswith("+## ") or line.startswith("+# "):
@@ -2352,7 +2358,7 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     red = (green or {}).get("last_red") or {}
     day = time.strftime("%Y-%m-%d", time.localtime(now))  # the 7- and 30-day windows move with the day
     running = newest_running(audit) if audit else None
-    notes = collect_section_notes(repo, tip, smap, stamp, running, log["slugs"], sources)
+    notes = collect_section_notes(repo, tip, smap, stamp, running, log["slugs"], sources, merge_closes(repo, rows))
     for sid, entry in by_id.items():
         entry["notes"] = notes["by_id"].get(sid)
     running_stamp = [running, mtime_of(running)] if running else None
@@ -2363,6 +2369,56 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
         sources.good("sections", label, mtime_of(path), "%d merges in %d days placed, %d live folders, %d not placed" % (len(rows), SECTION_DAYS, len(placed), len(unplaced)))
     return {"ok": True, "error": None, "tip": tip, "order": list(smap.order), "by_id": by_id, "unplaced": unplaced, "rev": rev,
             "notes": {"ok": notes["ok"], "any_area": notes["any_area"], "next": notes["next"], "stray_headings": notes["stray_headings"]}}
+
+
+# ---- the ideas a landed note closes (mission-closes) ------------------------------------------------------------------------------
+NOTE_PATH = re.compile(r"^docs/progress/[^/]+\.md$")
+_CLOSES = {}             # (repo, merge sha) -> the ids its note closes; a merge never changes
+
+
+def closes_ids(text):
+    """The ids the 'Closes:' lines of a note name (the fold's own pattern, progress_fold.CLOSES; commas split several, backticks go)."""
+    ids = []
+    for raw in (text or "").splitlines():
+        found = progress_fold.CLOSES.match(raw)
+        if found:
+            ids += [part.strip().strip("`") for part in found.group(2).split(",") if part.strip().strip("`")]
+    return ids
+
+
+def merge_closes(repo, rows):
+    """{id: {sha, time}} of the ideas the merges in `rows` (section_rows, newest first) close with a 'Closes: ID' line. The note is read
+    from the merge's branch tip (SHA^2:docs/progress/NAME.md, every note the merge adds or changes); a merge that deletes its note into
+    PROGRESS.md (SHIP_FOLD) is read from the lines it adds there under the note's heading (fold_lines). Read once for each merge sha."""
+    todo = [row for row in rows if (repo, row["sha"]) not in _CLOSES]
+    if len(_CLOSES) > 20000:
+        _CLOSES.clear()
+    specs = {row["sha"]: ["%s^2:%s" % (row["sha"], path) for status, path in row["files"] if NOTE_PATH.match(path) and not status.startswith("D")]
+             for row in todo}
+    texts = read_specs(repo, [spec for each in specs.values() for spec in each])
+    if texts is None:
+        texts = {}
+    folded = [row for row in todo if not specs[row["sha"]] and any(path == "PROGRESS.md" for _status, path in row["files"])
+              and sections.slug_of(row["subject"])]
+    diffs = {}
+    if folded:  # one git log for every fold, not a diff each: the merges' PROGRESS.md changes since the oldest
+        text, _error = git_checked(repo, "log", "--first-parent", "--merges", "--diff-merges=first-parent", "-p", "-U0", "--format=%x1e%H",
+                                   "--since=@%d" % (min(row["time"] for row in folded) - 1), rows[0]["sha"], "--", "PROGRESS.md")
+        for block in text.split("\x1e"):
+            head, _sep, body = block.partition("\n")
+            diffs[head.strip()] = body
+    for row in todo:
+        found = []
+        for spec in specs[row["sha"]]:
+            found += closes_ids(texts.get(spec))
+        if row in folded:
+            found += closes_ids(fold_lines_in(diffs.get(row["sha"], ""), sections.slug_of(row["subject"])))
+        _CLOSES[(repo, row["sha"])] = found
+    out = {}
+    for row in rows:
+        for ident in _CLOSES.get((repo, row["sha"])) or []:
+            out.setdefault(ident, {"sha": row["sha"], "time": row["time"]})
+    return out
 
 
 # ---- the section notes: what is broken, what is approved and which ideas wait (mission-section-ideas) -------------------------------
@@ -2626,17 +2682,26 @@ def handoff_next(text, known_slugs=()):
 def read_blobs(repo, sha, paths):
     """{path: text} of the files at commit `sha`, read with one `git cat-file --batch`; a path git does not have is left out. None when git
     cannot be run."""
-    if not paths:
+    found = read_specs(repo, ["%s:%s" % (sha, path) for path in paths]) if paths else {}
+    if found is None:
+        return None
+    return {path: found["%s:%s" % (sha, path)] for path in paths if "%s:%s" % (sha, path) in found}
+
+
+def read_specs(repo, specs):
+    """{spec: text} of the objects named by `specs` ('REV:path', 'MERGE^2:path'), read with one `git cat-file --batch`; one git does not
+    have is left out. None when git cannot be run."""
+    if not specs:
         return {}
     try:
         run = subprocess.run(["git", "--no-optional-locks", "-C", repo, "cat-file", "--batch"], capture_output=True, timeout=30,
-                             input="".join("%s:%s\n" % (sha, path) for path in paths).encode("utf-8"))
+                             input="".join("%s\n" % spec for spec in specs).encode("utf-8"))
     except (OSError, subprocess.SubprocessError):
         return None
     if run.returncode != 0:
         return None
     data, pos, out = run.stdout, 0, {}
-    for path in paths:
+    for spec in specs:
         end = data.find(b"\n", pos)
         if end < 0:
             break
@@ -2645,7 +2710,7 @@ def read_blobs(repo, sha, paths):
         if len(head) != 3 or not head[2].isdigit():
             continue  # "<name> missing"
         size = int(head[2])
-        out[path] = data[pos:pos + size].decode("utf-8", "replace")
+        out[spec] = data[pos:pos + size].decode("utf-8", "replace")
         pos += size + 1
     return out
 
@@ -2666,22 +2731,24 @@ def note_group(rows, tracked=True):
     rows = sorted(rows, key=lambda row: row["how"] != "exact")
     exact = sum(1 for row in rows if row["how"] == "exact")
     return {"tracked": tracked, "exact": exact, "guessed": len(rows) - exact, "total": len(rows),
-            "rows": [{key: row.get(key) for key in ("title", "text", "source", "ref", "how")} for row in rows[:NOTES_SHOWN]]}
+            "rows": [{key: row.get(key) for key in ("title", "text", "source", "ref", "how", "built_at") if key != "built_at" or key in row}
+                     for row in rows[:NOTES_SHOWN]]}
 
 
-def collect_section_notes(repo, sha, smap, stamp=None, running=None, known_slugs=(), sources=None):
+def collect_section_notes(repo, sha, smap, stamp=None, running=None, known_slugs=(), sources=None, closed=None):
     """What each section has open, read from the docs at commit `sha` (origin/main) and the Running page's file `running` (newest_running):
     {ok, error, by_id: {sid: {broken, planned, ideas}}, any_area: {total, rows}, next: {total, rows}, stray_headings, read: [names]}.
     `broken` is None when the known issues could not be read; it is {tracked: False ...} for a section the map gives no known-issue area,
     whose rows are only those placed there by a guess. `planned` (approved ideas, Build-it answers not built, HANDOFF.md's Next list) and
     `ideas` (Later ideas, the Running page's open rows, PROGRESS.md's ideas, the debug-tools backlog) are None when none of their sources
-    could be read. Cached for each sha, map and Running file."""
+    could be read. `closed` ({id: {time}}, merge_closes): an approved idea or Build-it answer whose id is in it moves from `planned` to
+    `built` (rows with `built_at`), in each section's entry. Cached for each sha, map, Running file and set of closed ids."""
     rstamp = (running, mtime_of(running)) if running else None
-    key = (repo, sha, stamp, rstamp)
+    key = (repo, sha, stamp, rstamp, tuple(sorted((ident, item["time"]) for ident, item in (closed or {}).items())))
     if key not in _NOTES:
         if len(_NOTES) > 8:
             _NOTES.clear()
-        _NOTES[key] = _section_notes(repo, sha, smap, running, known_slugs)
+        _NOTES[key] = _section_notes(repo, sha, smap, running, known_slugs, closed)
     found = _NOTES[key]
     if sources is not None:
         label = "the problems and ideas of each section"
@@ -2695,9 +2762,9 @@ def collect_section_notes(repo, sha, smap, stamp=None, running=None, known_slugs
     return found
 
 
-def _section_notes(repo, sha, smap, running, known_slugs):
+def _section_notes(repo, sha, smap, running, known_slugs, closed=None):
     empty = {"ok": False, "by_id": {}, "any_area": {"total": 0, "rows": []}, "next": {"total": 0, "rows": []}, "stray_headings": [],
-             "read": [], "counts": {"broken": 0, "planned": 0, "ideas": 0}}
+             "read": [], "counts": {"broken": 0, "planned": 0, "ideas": 0, "built": 0}}
     if not sha:
         return dict(empty, error="origin/main could not be read")
     listing, error = git_checked(repo, "ls-tree", "--name-only", sha, ISSUES_DIR, "docs/progress/")
@@ -2752,22 +2819,25 @@ def _section_notes(repo, sha, smap, running, known_slugs):
         if mark and mark in seen:
             continue
         seen.add(mark)
+        if row["kind"] == "planned" and row.get("ref") in (closed or {}):  # a landed note says 'Closes: ID': built, no longer planned
+            row = dict(row, kind="built", built_at=iso(closed[row["ref"]]["time"]))
         kept.append(row)
     has = {"broken": "known issues" in read,
            "planned": bool({"approved ideas", "answered rows", "handoff"} & set(read)),
            "ideas": bool({"approved ideas", "running page", "progress ideas", "debug-tools backlog"} & set(read))}
+    has["built"] = has["planned"]
     by_id = {}
     for sid in smap.order:
         mine = [row for row in kept if row["section"] == sid]
         entry = {}
-        for kind in ("broken", "planned", "ideas"):
+        for kind in ("broken", "planned", "ideas", "built"):
             if not has[kind]:
                 entry[kind] = None
                 continue
             tracked = kind != "broken" or bool(smap.by_id[sid].get("known_issue_areas"))
             entry[kind] = note_group([row for row in mine if row["kind"] == kind], tracked)
         by_id[sid] = entry
-    counts = {kind: sum(1 for row in kept if row["kind"] == kind) for kind in ("broken", "planned", "ideas")}
+    counts = {kind: sum(1 for row in kept if row["kind"] == kind) for kind in ("broken", "planned", "ideas", "built")}
     return {"ok": True, "error": None, "by_id": by_id, "stray_headings": stray, "read": read, "counts": counts,
             "any_area": {"total": len(any_area), "rows": [{"title": row["title"], "area": row["area"], "section": row["section"], "ref": row["ref"]}
                                                           for row in any_area[:NOTES_SHOWN]]},

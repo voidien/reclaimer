@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "mis
 import collect  # noqa: E402
 import glance  # noqa: E402
 import sections  # noqa: E402
+import words  # noqa: E402
 from test_mission_sections import plain_problems  # noqa: E402
 
 NOW = collect.parse_time("2026-12-04T03:00:00Z")
@@ -3124,6 +3125,57 @@ class SectionNotes(TempRepo):
         before = self.notes()["rev"]
         self.running("running-1204c.json", [{"id": "n5-row", "t": "A new ship row", "have": ""}])
         self.assertNotEqual(self.notes()["rev"], before)
+
+    def built(self, found, sid="ships"):
+        return found["by_id"][sid]["notes"]["built"]["rows"]
+
+    def test_a_landed_note_that_closes_an_approved_idea_moves_it_to_built(self):
+        self.assertIn("n1-helm-auto", self.refs(self.notes(), "ships", "planned"))
+        sha = self.land("helm-built", "A Helm autopilot", {"docs/progress/helm-built.md": "## A Helm autopilot (2026-12-02, helm-built)\n- Closes: n1-helm-auto, n9-nothing\n"})
+        found = self.notes()
+        self.assertNotIn("n1-helm-auto", self.refs(found, "ships", "planned"), "a closed idea is no longer planned")
+        self.assertEqual(self.refs(found, "ships", "planned")[0:1], ["n1-wait"], "the others stay")
+        rows = self.built(found)
+        self.assertEqual([row["ref"] for row in rows], ["n1-helm-auto"])
+        self.assertEqual(rows[0]["built_at"], collect.iso(int(self.git("log", "-1", "--format=%ct", sha).strip())))
+        self.assertEqual(found["by_id"]["ships"]["notes"]["planned"]["total"], 3 - 1, "the planned count drops by one")
+        texts = [item["text"] for item in words.built_lines(found["by_id"]["ships"]["notes"])]
+        self.assertEqual(len(texts), 1)
+        self.assertRegex(texts[0], r'^Built: "A Helm autopilot that docks on its own", \d{1,2} [A-Z][a-z]+\.$')
+        self.assertEqual(plain_problems(texts[0]), [])
+
+    def test_an_id_that_matches_nothing_changes_nothing(self):
+        before = self.notes()
+        self.land("nothing-built", "Nothing", {"docs/progress/nothing-built.md": "## Nothing (2026-12-02, nothing-built)\n- Closes: n9-no-such-idea\n"})
+        found = self.notes()
+        for sid in found["by_id"]:
+            for kind in ("planned", "ideas"):
+                self.assertEqual(self.refs(found, sid, kind), self.refs(before, sid, kind), (sid, kind))
+            self.assertEqual(self.built(found, sid), [])
+        self.assertEqual(found["by_id"]["ships"]["notes"]["built"]["total"], 0)
+        self.assertEqual(words.built_lines(found["by_id"]["ships"]["notes"]), [], "no 'Built lately' group with nothing built")
+
+    def test_a_folded_note_is_read_from_progress_md(self):
+        progress = NOTE_PROGRESS + "\n## A Helm autopilot (2026-12-02, helm-folded)\n- Closes: n1-helm-auto\n- Something else.\n"
+        self.land("helm-folded", "A Helm autopilot", {"PROGRESS.md": progress})
+        found = self.notes()
+        self.assertEqual([row["ref"] for row in self.built(found)], ["n1-helm-auto"], "a SHIP_FOLD merge has no note on its branch tip")
+        self.assertNotIn("n1-helm-auto", self.refs(found, "ships", "planned"))
+
+    def test_a_closes_line_under_another_heading_of_progress_md_is_not_this_merges(self):
+        progress = NOTE_PROGRESS + "\n## Another change (2026-12-02, other-slug)\n- Closes: n1-helm-auto\n"
+        self.land("helm-wrong", "A change", {"PROGRESS.md": progress})
+        found = self.notes()
+        self.assertEqual(self.built(found), [], "the heading names another slug")
+        self.assertIn("n1-helm-auto", self.refs(found, "ships", "planned"))
+
+    def test_a_struck_approved_line_stays_skipped_though_a_note_closes_it(self):
+        self.land("struck-built", "A struck idea", {"docs/progress/struck-built.md": "## A struck idea (2026-12-02, struck-built)\n- Closes: n1-struck\n"})
+        found = self.notes()
+        for kind in ("built", "planned"):
+            every = [row["ref"] for entry in found["by_id"].values() for row in entry["notes"][kind]["rows"]]
+            self.assertNotIn("n1-struck", every, kind)
+        self.assertEqual([row["ref"] for entry in found["by_id"].values() for row in entry["notes"]["built"]["rows"]], [])
 
     def test_a_repo_with_no_docs_gives_none_not_zero(self):
         collect._NOTES.clear()

@@ -32,7 +32,7 @@ import ci_due  # noqa: E402
 import sections  # noqa: E402
 
 GROUPS = (("now", "Now"), ("verified", "Verified"), ("unverified", "Unverified"), ("broken", "Broken"), ("active", "Active"),
-          ("planned", "Planned"), ("ideas", "Ideas"))
+          ("built", "Built lately"), ("planned", "Planned"), ("ideas", "Ideas"))
 CODE_EXTENSIONS = (".java", ".py", ".sh", ".js", ".html")
 PLANNED_SHOWN = 8     # plan PRs listed one by one; the rest are counted
 ACTIVE_SHOWN = 8
@@ -333,6 +333,24 @@ def approved_lines(notes, known_slugs=()):
     return [line(text, ["n:planned_ideas"])] + rows_lines(group, known_slugs)
 
 
+def built_lines(notes, known_slugs=()):
+    """Built lately: the approved ideas a landed note closed ('Closes: ID'), one row each as 'Built: "The idea", 2 December.'; nothing
+    when none was."""
+    group = (notes or {}).get("built")
+    if not group or not group.get("rows"):
+        return []
+    out = []
+    for row in group["rows"]:
+        title = quote(row.get("title"), known_slugs) or "an approved idea"
+        when = parse_time(row.get("built_at"))
+        out.append(dict(line('Built: "%s"%s.' % (title, ", " + day_words(when) if when is not None else ""),
+                             ["note:%s" % (row.get("ref") or row.get("source") or "")], quoted=[title]), row=True))
+    rest = group.get("total", 0) - len(group["rows"])
+    if rest > 0:
+        out.append(line("And %d more." % rest, ["n:built"]))
+    return out
+
+
 def ideas_lines(notes, known_slugs=()):
     """Ideas: '5 ideas wait for later; 3 more were matched by keyword and may be wrong.', then one row each."""
     group = (notes or {}).get("ideas")
@@ -447,6 +465,9 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
     groups = {"now": now_lines(sec, facts), "verified": verified_lines(sec, entry, green, checked),
               "unverified": unverified_lines(sec, entry, green, checked), "active": active_lines(entry, starts, known_slugs),
               "planned": planned_lines(entry, known_slugs) + approved_lines(notes, known_slugs)}
+    built = built_lines(notes, known_slugs)
+    if built:
+        groups["built"] = built
     if "notes" in entry:
         groups["broken"] = broken_lines(sec, notes, known_slugs)
         groups["ideas"] = ideas_lines(notes, known_slugs)
@@ -463,8 +484,8 @@ def panel(sec, entry, green, checked, facts=None, starts=None, known_slugs=()):
                         for item in entry.get("live") or []],
                "green": {key: (green or {}).get(key) for key in ("sha", "time", "source")} if green else None,
                "red": (green or {}).get("last_red"),
-               "notes": [dict({key: row.get(key) for key in ("title", "text", "source", "ref", "how")}, kind=kind)
-                         for kind in ("broken", "planned", "ideas") for row in (((notes or {}).get(kind) or {}).get("rows") or [])],
+               "notes": [dict({key: row.get(key) for key in ("title", "text", "source", "ref", "how", "built_at") if key in row}, kind=kind)
+                         for kind in ("broken", "planned", "ideas", "built") for row in (((notes or {}).get(kind) or {}).get("rows") or [])],
                "paths": list(sec.get("paths") or []), "design_docs": list(sec.get("design_docs") or []),
                "doc_check": entry.get("doc_check")}
     return {"id": sec["id"], "header": header, "marks": marks(sec, entry, checked),
@@ -486,7 +507,7 @@ def fit(found, limit=BODY_LIMIT):
             rows.pop()
             found["details"]["cut"] = True
     for group in found["groups"]:
-        while group["key"] in ("planned", "active", "broken", "ideas") and len(group["lines"]) > 1 and size() > limit:
+        while group["key"] in ("planned", "built", "active", "broken", "ideas") and len(group["lines"]) > 1 and size() > limit:
             group["lines"].pop()
     return json.dumps(found, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
