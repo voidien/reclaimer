@@ -6,6 +6,7 @@ import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.gametest.held.HeldPlayerGameTests;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.body.BodyRules;
