@@ -196,7 +196,8 @@ def summarize_transcript(records, partial=False):
 
 def parse_journal(lines):
     """{agentId: {label, phase, state, result, problem}} from a workflow journal. A result line makes an agent finished, unless it
-    says error (or is not a dict) or the journal has a failed/error/aborted line for the agent: then failed."""
+    says error, is empty or is neither a dict nor text, or the journal has a failed/error/aborted line for the agent: then failed. An
+    agent with no schema hands back plain text, and that text is its answer, not an error."""
     agents = {}
     for line in lines:
         try:
@@ -213,9 +214,10 @@ def parse_journal(lines):
         elif kind == "result":
             result = record.get("result")
             card["result"] = result
-            if not isinstance(result, dict) or result.get("error"):
+            answered = isinstance(result, str) and bool(result.strip())
+            if not answered and (not isinstance(result, dict) or result.get("error")):
                 card["state"] = "failed"
-                card["error"] = str(result.get("error") if isinstance(result, dict) else result)[:200]
+                card["error"] = str(result.get("error") if isinstance(result, dict) else result or "empty result")[:200]
             elif card["state"] != "failed":
                 card["state"] = "finished"
         elif kind in ("failed", "error", "aborted", "cancelled"):
@@ -225,7 +227,11 @@ def parse_journal(lines):
 
 
 def result_summary(result):
-    """merged, mergeHash and the first problem of a finished agent's structured result (what it has of them)."""
+    """merged, mergeHash and the first problem of a finished agent's structured result (what it has of them). A plain-text answer
+    keeps its text as the summary."""
+    if isinstance(result, str) and result.strip():
+        return {"merged": None, "mergeHash": None, "commit": None, "first_problem": None, "problems": [],
+                "summary": " ".join(result.split())[:160], "keys": []}
     if not isinstance(result, dict):
         return None
     problems = result.get("problems")
