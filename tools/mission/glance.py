@@ -428,12 +428,12 @@ def right_now(lanes, lock):
 
 
 def problems(lanes):
-    """Every problem the agents listed, with its lane and PR, worth-a-look ones first."""
+    """Every problem the agents listed, with its lane (its name and its key: two lanes can share a name) and PR, worth-a-look ones first."""
     out = []
     for lane in lanes:
         for line in lane["prs"]:
             for item in line["problems"]:
-                out.append({"lane": lane["name"], "slug": line["slug"], "title": line["title"], "text": item["text"], "routine": item["routine"]})
+                out.append({"lane": lane["name"], "key": lane["key"], "slug": line["slug"], "title": line["title"], "text": item["text"], "routine": item["routine"]})
     out.sort(key=lambda item: item["routine"])
     return {"worth": sum(1 for item in out if not item["routine"]), "routine": sum(1 for item in out if item["routine"]), "items": out}
 

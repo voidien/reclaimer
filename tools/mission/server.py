@@ -151,10 +151,10 @@ def page_view(snap):
                 or (collect.parse_time(lane.get("ended")) or 0) >= since]
         wanted = {agent for lane in kept for line in lane.get("prs") or [] for agent in line.get("agents") or []}
         agents = [card for card in agents if card.get("id") in wanted]
-        shown = {(lane.get("name"), line.get("slug")) for lane in kept for line in lane.get("prs") or []}
+        shown = {(lane.get("key"), line.get("slug")) for lane in kept for line in lane.get("prs") or []}
         problems = glance.get("problems") if isinstance(glance.get("problems"), dict) else {}
-        items = [{key: item.get(key) for key in ("lane", "title", "text", "routine")} for item in problems.get("items") or []
-                 if (item.get("lane"), item.get("slug")) in shown]
+        items = [{key: item.get(key) for key in ("lane", "key", "title", "text", "routine")} for item in problems.get("items") or []
+                 if (item.get("key"), item.get("slug")) in shown]
         out["glance"] = dict(glance, lanes=[dict(lane, prs=[page_line(line) for line in lane.get("prs") or []]) for lane in kept],
                              lanes_left_out=len(glance["lanes"]) - len(kept),
                              problems={"worth": sum(1 for item in items if not item["routine"]),
@@ -512,6 +512,16 @@ def tailnet_line(address, port, token):
 STABLE_TOKEN = re.compile(r"[A-Za-z0-9_-]{16,256}")
 
 
+class KeySource(str):
+    """lan_token's `where`: the words for the start line, plus `kind` ("token-file", "env" or "default"), so a --token-file that names the
+    default path is still a key the owner gave (a plain str has no kind; key_lines then goes by the path)."""
+
+    def __new__(cls, text, kind):
+        self = super().__new__(cls, text)
+        self.kind = kind
+        return self
+
+
 def lan_token(token_file=None, environ=None, new=False):
     """(token, where) for --lan: the first line of `token_file`, else VR_MISSION_TOKEN, else the default key file (access.py), made
     once and remade when `new` is set. `where` says which, for the start line. A token that is too short or holds other characters is
@@ -524,14 +534,15 @@ def lan_token(token_file=None, environ=None, new=False):
                              % ("--token-file" if token_file else "VR_MISSION_TOKEN"))
     if token_file:
         with open(token_file, encoding="utf-8") as handle:
-            given, source = handle.readline().strip(), token_file
+            given, source = handle.readline().strip(), KeySource(token_file, "token-file")
     elif environ.get("VR_MISSION_TOKEN"):
-        given, source = environ["VR_MISSION_TOKEN"].strip(), "VR_MISSION_TOKEN"
+        given, source = environ["VR_MISSION_TOKEN"].strip(), KeySource("VR_MISSION_TOKEN", "env")
     else:
         source = access.default_path(environ)
         given, made = access.load_or_make(source, new)
         if made:
             source = "%s, %s" % (source, "a new key: phones that kept the old one need this link once" if new else "made now")
+        source = KeySource(source, "default")
     if not STABLE_TOKEN.fullmatch(given):
         raise ValueError("the token in %s must be 16 to 256 of A-Z a-z 0-9 _ -" % source)
     return given, source
@@ -542,7 +553,8 @@ def key_lines(where, environ=None, now=None):
     key file they also say how old it is and that --new-token replaces it when the link leaked (a key the owner gave is theirs to change)."""
     lines = ["(the key is from %s; without it every address answers 403; the phone keeps it after the first visit)" % where]
     path = access.default_path(environ)
-    if where == path or where.startswith(path + ", "):
+    kind = getattr(where, "kind", None)
+    if kind == "default" or (kind is None and (where == path or where.startswith(path + ", "))):
         age = None if where != path else access.key_age(path, now)
         if age is not None:
             lines[0] = lines[0].replace("(the key is from %s;" % where, "(the key is from %s, %s;" % (where, access.age_text(age)), 1)
