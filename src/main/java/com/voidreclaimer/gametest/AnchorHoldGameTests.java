@@ -35,7 +35,7 @@ public final class AnchorHoldGameTests {
     }
 
     /** A deck with an Anchor on its middle, its reserve empty, a second after it was assembled: the Anchor's own station. */
-    static void withAnchoredDeck(GameTestHelper helper, BlockPos pos, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
+    public static void withAnchoredDeck(GameTestHelper helper, BlockPos pos, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
         withDeck(helper, pos, true, test);
     }
 

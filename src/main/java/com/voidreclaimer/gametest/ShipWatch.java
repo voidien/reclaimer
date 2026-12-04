@@ -66,7 +66,7 @@ public final class ShipWatch {
     }
 
     /** After {@code level}'s tick and the history's own sample of it: fills every open watch there, and drops those whose ship is gone. */
-    static void afterTick(ServerLevel level) {
+    public static void afterTick(ServerLevel level) {
         for (ShipWatch watch : OPEN) {
             if (watch.level == level) {
                 watch.take();

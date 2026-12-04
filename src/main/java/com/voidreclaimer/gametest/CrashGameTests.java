@@ -68,7 +68,7 @@ public final class CrashGameTests {
      * Wears every section and module of {@code player}'s body to half its condition, where wear stops ({@link Wear#FULL_EFFECT}), so a
      * crash takes its health at once (G-force, step 3c: a crash wears a fresh body first).
      */
-    static void wornToHalf(ServerPlayer player) {
+    public static void wornToHalf(ServerPlayer player) {
         BodyData body = Bodies.data(player);
         for (String socket : body.sections().keySet()) {
             body = body.withSection(socket, Wear.withCondition(body.section(socket), Wear.FULL_EFFECT));

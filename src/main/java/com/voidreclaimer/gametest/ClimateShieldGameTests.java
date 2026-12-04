@@ -229,7 +229,7 @@ public final class ClimateShieldGameTests {
      * charges nothing, and says so. Its own batch: it sets the Dyson Sphere, which every Receiver reads.
      */
     /** What a machine's goggles add, as plain text. */
-    static String goggles(java.util.function.Consumer<java.util.List<net.minecraft.network.chat.Component>> lines) {
+    public static String goggles(java.util.function.Consumer<java.util.List<net.minecraft.network.chat.Component>> lines) {
         java.util.List<net.minecraft.network.chat.Component> tooltip = new java.util.ArrayList<>();
         lines.accept(tooltip);
         return tooltip.stream().map(net.minecraft.network.chat.Component::getString).toList().toString();

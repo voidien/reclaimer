@@ -46,7 +46,7 @@ public final class MatterExtractorPassGameTests {
     private MatterExtractorPassGameTests() {}
 
     /** A formed extractor at {@code pos}, facing north, its casing in front of it. */
-    static MatterExtractorBlockEntity formed(ServerLevel level, BlockPos pos) {
+    public static MatterExtractorBlockEntity formed(ServerLevel level, BlockPos pos) {
         level.setBlock(pos, ModBlocks.MATTER_EXTRACTOR.get().defaultBlockState().setValue(MatterExtractorBlock.FACING, Direction.NORTH), 3);
         ExtractorCasing.casing(pos, Direction.NORTH).forEach(cell -> level.setBlock(cell, ModBlocks.PORTAL_FRAME.get().defaultBlockState(), 3));
         if (!(level.getBlockEntity(pos) instanceof MatterExtractorBlockEntity extractor) || ExtractorAssembly.form(extractor) != ExtractorAssembly.Result.FORMED) {
@@ -56,7 +56,7 @@ public final class MatterExtractorPassGameTests {
     }
 
     /** Takes the extractors and their casings away, what they made with them: nothing drops or spills in the test world. */
-    static void clear(ServerLevel level, List<BlockPos> extractors) {
+    public static void clear(ServerLevel level, List<BlockPos> extractors) {
         for (BlockPos pos : extractors) {
             if (level.getBlockEntity(pos) instanceof MatterExtractorBlockEntity extractor) {
                 extractor.clearContent();
@@ -66,11 +66,11 @@ public final class MatterExtractorPassGameTests {
         }
     }
 
-    static MatterExtractors.Aboard standing(VesselStanding.Standing standing, ResourceLocation kind, double depth, long hole) {
+    public static MatterExtractors.Aboard standing(VesselStanding.Standing standing, ResourceLocation kind, double depth, long hole) {
         return new MatterExtractors.Aboard(UUID.randomUUID(), Optional.of(new VesselStanding(standing, kind, depth, hole)));
     }
 
-    static void pass(ServerLevel level, Map<BlockPos, MatterExtractors.Aboard> stands, MatterExtractorBlockEntity... extractors) {
+    public static void pass(ServerLevel level, Map<BlockPos, MatterExtractors.Aboard> stands, MatterExtractorBlockEntity... extractors) {
         MatterExtractors.pass(level, List.of(extractors), (at, pos) -> stands.getOrDefault(pos, MatterExtractors.Aboard.NOTHING));
     }
 

@@ -272,7 +272,7 @@ public final class DustGameTests {
         return Math.toDegrees(Math.acos(Mth.clamp(a.normalize().dot(b.normalize()), -1.0, 1.0)));
     }
 
-    static DustField field(GameTestHelper helper) {
+    public static DustField field(GameTestHelper helper) {
         DustField field = DustField.of(TestPlayers.deepSpace(helper));
         if (field == null) {
             throw new IllegalStateException("no dust field in deep space");
@@ -281,7 +281,7 @@ public final class DustGameTests {
     }
 
     /** A cloud with its center comfortably inside the world height, searched outward from the origin. */
-    static DustCloud findCloud(DustField field) {
+    public static DustCloud findCloud(DustField field) {
         for (int r = 0; r < 40; r++) {
             for (int x = -r; x <= r; x++) {
                 for (int z = -r; z <= r; z++) {
@@ -313,7 +313,7 @@ public final class DustGameTests {
     }
 
     /** Moves the player in a straight line at a legal speed, one player tick per step. */
-    static void moveAndTick(ServerPlayer player, int ticks) {
+    public static void moveAndTick(ServerPlayer player, int ticks) {
         double x = player.getX();
         for (int i = 0; i < ticks; i++) {
             x += STEP;

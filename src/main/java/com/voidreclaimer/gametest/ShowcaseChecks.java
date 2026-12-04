@@ -32,13 +32,13 @@ import net.minecraft.world.phys.AABB;
  */
 public final class ShowcaseChecks {
     /** Where GameTests build exhibits: far from the world's showcase, each test 2048 blocks from the last. */
-    static final int TEST_X = 400_000;
-    static final int TEST_STEP = 2048;
+    public static final int TEST_X = 400_000;
+    public static final int TEST_STEP = 2048;
 
     private ShowcaseChecks() {}
 
     /** A GameTest for each exhibit {@code chosen} keeps, each in its own batch so one long build can't hold up another's clock. */
-    static List<TestFunction> tests(String structure, java.util.function.Predicate<Exhibit> chosen) {
+    public static List<TestFunction> tests(String structure, java.util.function.Predicate<Exhibit> chosen) {
         List<TestFunction> tests = new ArrayList<>();
         List<Exhibit> all = Showcase.all();
         for (int i = 0; i < all.size(); i++) {
@@ -72,7 +72,7 @@ public final class ShowcaseChecks {
     }
 
     /** Builds {@code site}'s exhibit through the real queue and calls {@code then} with what the builder said once it is done. */
-    static void build(GameTestHelper helper, Site site, Consumer<String> then) {
+    public static void build(GameTestHelper helper, Site site, Consumer<String> then) {
         AtomicReference<String> result = new AtomicReference<>();
         ShowcaseBuilder.build(site, text -> {
             if (text.startsWith("Built ") || text.startsWith("Could not build ")) {
@@ -119,7 +119,7 @@ public final class ShowcaseChecks {
     }
 
     /** What an exhibit left in the world: its blocks, its tagged entities by kind, its ships. */
-    static String census(Site site) {
+    public static String census(Site site) {
         ServerLevel level = site.level();
         BoundingBox box = site.bounds();
         long blocks = BlockPos.betweenClosedStream(corner(box, true), corner(box, false)).filter(at -> !level.getBlockState(at).isAir()).count();

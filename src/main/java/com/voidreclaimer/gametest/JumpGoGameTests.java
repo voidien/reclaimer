@@ -582,17 +582,17 @@ public final class JumpGoGameTests {
         });
     }
 
-    static ServerLevel space(GameTestHelper helper) {
+    public static ServerLevel space(GameTestHelper helper) {
         return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
     }
 
     /** A Helm at one corner of the deck's top and a Jump Drive at the other, for {@link HeldDecks#build}'s {@code extra}. */
-    static void helmAndDrive(ServerLevel level, BlockPos top) {
+    public static void helmAndDrive(ServerLevel level, BlockPos top) {
         level.setBlock(top.offset(2, 0, 2), ModBlocks.HELM.get().defaultBlockState(), 3);
         level.setBlock(top.offset(-2, 0, -2), ModBlocks.JUMP_DRIVE.get().defaultBlockState(), 3);
     }
 
-    static JumpDriveBlockEntity driveOn(ServerLevel level, HeldDecks.Deck deck) {
+    public static JumpDriveBlockEntity driveOn(ServerLevel level, HeldDecks.Deck deck) {
         for (BlockPos pos : Ships.blocksOf(level, deck.ship())) {
             if (level.getBlockEntity(pos) instanceof JumpDriveBlockEntity drive) {
                 return drive;
@@ -611,7 +611,7 @@ public final class JumpGoGameTests {
     }
 
     /** Fills {@code drive} to {@code fe} as a save would hold it, past its charge rate. */
-    static void charge(ServerLevel level, JumpDriveBlockEntity drive, long fe) {
+    public static void charge(ServerLevel level, JumpDriveBlockEntity drive, long fe) {
         CompoundTag tag = new CompoundTag();
         tag.putLong("charge", fe);
         drive.loadCustomOnly(tag, level.registryAccess());
@@ -619,7 +619,7 @@ public final class JumpGoGameTests {
     }
 
     /** A test player seated at the deck's Helm. */
-    static ServerPlayer seatedAt(GameTestHelper helper, ServerLevel level, HeldDecks.Deck deck) {
+    public static ServerPlayer seatedAt(GameTestHelper helper, ServerLevel level, HeldDecks.Deck deck) {
         HelmBlockEntity helm = helmOn(level, deck);
         Vec3 seat = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
         ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1.0, seat.z);
@@ -635,7 +635,7 @@ public final class JumpGoGameTests {
     }
 
     /** Adds {@code entity} at {@code at}, still and floating: a loose thing inside the hull. */
-    static <T extends net.minecraft.world.entity.Entity> T loose(ServerLevel level, T entity, Vec3 at) {
+    public static <T extends net.minecraft.world.entity.Entity> T loose(ServerLevel level, T entity, Vec3 at) {
         entity.moveTo(at.x, at.y, at.z, 0f, 0f);
         entity.setNoGravity(true);
         entity.setDeltaMovement(Vec3.ZERO);
@@ -652,7 +652,7 @@ public final class JumpGoGameTests {
         }
     }
 
-    static void clear(ServerLevel level, BlockPos middle, int reach) {
+    public static void clear(ServerLevel level, BlockPos middle, int reach) {
         for (BlockPos at : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach))) {
             if (!level.getBlockState(at).isAir()) {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
@@ -660,12 +660,12 @@ public final class JumpGoGameTests {
         }
     }
 
-    static Vec3 middle(HeldDecks.Deck deck) {
+    public static Vec3 middle(HeldDecks.Deck deck) {
         Vector3dc at = deck.ship().logicalPose().position();
         return new Vec3(at.x(), at.y(), at.z());
     }
 
-    static AABB hull(HeldDecks.Deck deck) {
+    public static AABB hull(HeldDecks.Deck deck) {
         var box = deck.ship().boundingBox();
         return new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
     }
@@ -675,7 +675,7 @@ public final class JumpGoGameTests {
         return new Vec3(speed.x, speed.y, speed.z);
     }
 
-    static void tidy(ServerLevel level, HeldDecks.Deck deck, ServerPlayer pilot) {
+    public static void tidy(ServerLevel level, HeldDecks.Deck deck, ServerPlayer pilot) {
         Jumps.cancel(level.getServer(), deck.ship().getUniqueId());
         pilot.stopRiding();
         deck.remove(level);

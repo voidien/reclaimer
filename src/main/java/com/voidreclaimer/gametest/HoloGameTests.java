@@ -64,7 +64,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class HoloGameTests {
     private HoloGameTests() {}
 
-    static HoloProjectorBlockEntity place(ServerLevel level, BlockPos pos) {
+    public static HoloProjectorBlockEntity place(ServerLevel level, BlockPos pos) {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
         return (HoloProjectorBlockEntity) level.getBlockEntity(pos);

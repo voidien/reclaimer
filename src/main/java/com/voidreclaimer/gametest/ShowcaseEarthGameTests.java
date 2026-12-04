@@ -47,14 +47,14 @@ public final class ShowcaseEarthGameTests {
         return earth;
     }
 
-    static Exhibit exhibit(GameTestHelper helper, String id) {
+    public static Exhibit exhibit(GameTestHelper helper, String id) {
         Exhibit exhibit = Showcase.byId(id).orElse(null);
         helper.assertTrue(exhibit != null, "no exhibit " + id);
         return exhibit;
     }
 
     /** Where {@code exhibit} is built in a test: deep space ones on a grid of their own, as the generated tests place them; Earth's where they stand. */
-    static Site site(GameTestHelper helper, Exhibit exhibit, Set<String> flags) {
+    public static Site site(GameTestHelper helper, Exhibit exhibit, Set<String> flags) {
         int index = Showcase.all().indexOf(exhibit);
         ShowcaseGrid grid = new ShowcaseGrid(new BlockPos(ShowcaseChecks.TEST_X + ShowcaseChecks.TEST_STEP * index, 600, 0));
         Site site = Showcase.site(helper.getLevel().getServer(), exhibit, grid, null, flags);
@@ -63,7 +63,7 @@ public final class ShowcaseEarthGameTests {
     }
 
     /** Builds {@code site}'s exhibit through the real queue, then runs {@code then}; {@code undo} runs whatever happens. */
-    static void build(GameTestHelper helper, Site site, int ticks, Runnable undo, Runnable then) {
+    public static void build(GameTestHelper helper, Site site, int ticks, Runnable undo, Runnable then) {
         AtomicReference<String> result = new AtomicReference<>();
         ShowcaseBuilder.build(site, text -> {
             if (text.startsWith("Built ") || text.startsWith("Could not build ")) {
@@ -87,7 +87,7 @@ public final class ShowcaseEarthGameTests {
     }
 
     /** Runs {@code body}, and {@code undo} if it fails, so a failed test leaves the planet as it found it. */
-    static void guarded(Runnable undo, Runnable body) {
+    public static void guarded(Runnable undo, Runnable body) {
         try {
             body.run();
         } catch (RuntimeException | AssertionError e) {
@@ -97,7 +97,7 @@ public final class ShowcaseEarthGameTests {
     }
 
     /** Builds the exhibit, checks it, builds it again and checks it is the same; then {@code then}. */
-    static void twice(GameTestHelper helper, Site site, Runnable undo, Runnable then) {
+    public static void twice(GameTestHelper helper, Site site, Runnable undo, Runnable then) {
         int ticks = Math.min(900, site.exhibit().testTicks());
         build(helper, site, ticks, undo, () -> {
             List<String> problems = ShowcaseChecks.problems(site);

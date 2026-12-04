@@ -28,7 +28,7 @@ import org.joml.Vector3d;
 public final class ShipSpeedLimitGameTests {
     private ShipSpeedLimitGameTests() {}
 
-    static ServerLevel space(GameTestHelper helper) {
+    public static ServerLevel space(GameTestHelper helper) {
         return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
     }
 
@@ -175,7 +175,7 @@ public final class ShipSpeedLimitGameTests {
      * Each sweep test's setup: the owner's 200, whatever an older config file says, and crashes breaking nothing, so a deck can't break up
      * on its way through and a deck above the plate went through it.
      */
-    static void sweepSetup() {
+    public static void sweepSetup() {
         if (limitBefore == null) {
             limitBefore = Config.SHIP_SPEED_LIMIT.get();
             breaksBefore = Config.CRASH_BREAKS_BLOCKS.get();
@@ -185,7 +185,7 @@ public final class ShipSpeedLimitGameTests {
     }
 
     /** After each sweep batch, so a test that fails can't leave its settings for the rest of the run. */
-    static void sweepRestore() {
+    public static void sweepRestore() {
         if (limitBefore != null) {
             Config.SHIP_SPEED_LIMIT.set(limitBefore);
             Config.CRASH_BREAKS_BLOCKS.set(breaksBefore);
@@ -603,13 +603,13 @@ public final class ShipSpeedLimitGameTests {
      * than 0.1 into the plate, neither goes further in any tick than the limit takes it (nothing gained speed between them), and the sweep's
      * passes never ran out with something still changing.
      */
-    static void pushIntoPlate(GameTestHelper helper, int z, int ramHalf, @javax.annotation.Nullable String ramName, int pushedHalf,
+    public static void pushIntoPlate(GameTestHelper helper, int z, int ramHalf, @javax.annotation.Nullable String ramName, int pushedHalf,
                               @javax.annotation.Nullable String pushedName, String what) {
         pushIntoPlate(helper, z, ramHalf, ramName, pushedHalf, pushedName, false, what);
     }
 
     /** The same; with {@code mustRunOut}, the sweep's passes must have run out (forced by a cap), where otherwise they never may. */
-    static void pushIntoPlate(GameTestHelper helper, int z, int ramHalf, @javax.annotation.Nullable String ramName, int pushedHalf,
+    public static void pushIntoPlate(GameTestHelper helper, int z, int ramHalf, @javax.annotation.Nullable String ramName, int pushedHalf,
                               @javax.annotation.Nullable String pushedName, boolean mustRunOut, String what) {
         ServerLevel space = space(helper);
         double[] above = {10.0, 10.6, 11.2, 11.8};

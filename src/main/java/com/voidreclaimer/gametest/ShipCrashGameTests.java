@@ -44,7 +44,7 @@ public final class ShipCrashGameTests {
      * puts them back after it with {@link #afterCrashes}: {@code ship_crash_fast}, {@code ship_crash_off}, or {@code CCPeripheralGameTests}'
      * {@code cc_ship_crash}.
      */
-    static void setup() {
+    public static void setup() {
         // Read before the sweep's setup turns breaking off, or breaksBefore is always false.
         if (mostBefore == null) {
             mostBefore = Config.CRASH_MOST_BLOCKS.get();

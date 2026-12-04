@@ -592,10 +592,10 @@ public final class AsteroidTugGameTests {
         return new Station(station, clamp);
     }
 
-    record Rig(ServerSubLevel ship, AsteroidTugBlockEntity tug) {}
+    public record Rig(ServerSubLevel ship, AsteroidTugBlockEntity tug) {}
 
     /** A hull block and a tug east of it, facing east, made a ship named {@code name}, and a rock of 27 blocks against the tug's face. */
-    static Rig rig(GameTestHelper helper, ServerLevel space, BlockPos pos, String name) {
+    public static Rig rig(GameTestHelper helper, ServerLevel space, BlockPos pos, String name) {
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(8, 6, 6))) {
             if (!space.getBlockState(at).isAir()) {
                 space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);

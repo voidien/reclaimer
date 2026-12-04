@@ -74,7 +74,7 @@ public final class LinkSignalGameTests {
     }
 
     /** Puts a player in a shell from a seat, with chunks ready {@code distance} blocks off, and then runs {@code test}. */
-    static void linked(GameTestHelper helper, BlockPos pos, double distance, java.util.function.BiConsumer<ServerPlayer, UUID> test) {
+    public static void linked(GameTestHelper helper, BlockPos pos, double distance, java.util.function.BiConsumer<ServerPlayer, UUID> test) {
         NaniteGameTests.inEntityTickingArea(helper, pos, 1, () -> {
             ServerPlayer player = player(helper, pos);
             ServerLevel level = player.serverLevel();

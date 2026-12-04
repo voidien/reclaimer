@@ -397,7 +397,7 @@ public final class TestEventListeners {
     /** This player's body can't dock or undock: the extension test of {@code BodyDockEvent}. */
     public static final String REFUSE_DOCK = "vr_test_refuse_dock";
     /** What each player's docks have done, oldest first: the event's name and the frame's id. */
-    static final Map<UUID, List<String>> DOCK_EVENTS = new ConcurrentHashMap<>();
+    public static final Map<UUID, List<String>> DOCK_EVENTS = new ConcurrentHashMap<>();
 
     private static void dockEvent(com.voidreclaimer.api.event.BodyDockEvent event, String what) {
         DOCK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(what + " " + event.getFrame());
@@ -421,7 +421,7 @@ public final class TestEventListeners {
      * (over 0.1 blocks a tick; the throw is 0.25), and whether the event read cancelled after this listener's cancel for a player tagged
      * {@link #REFUSE_DOCK}.
      */
-    static final Map<UUID, String> ESCAPE_UNDOCKS = new ConcurrentHashMap<>();
+    public static final Map<UUID, String> ESCAPE_UNDOCKS = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onUndock(com.voidreclaimer.api.event.BodyDockEvent.Undock event) {
@@ -444,7 +444,7 @@ public final class TestEventListeners {
     /** This pilot's jumps are refused: the extension test of {@code ShipJumpEvent.Pre}. */
     public static final String REFUSE_JUMP = "vr_test_refuse_jump";
     /** Each vessel's jumps, oldest first, by its Sable id: the FE paid and the riders moved, from {@code ShipJumpEvent.Post}. */
-    static final Map<UUID, List<String>> JUMPS = new ConcurrentHashMap<>();
+    public static final Map<UUID, List<String>> JUMPS = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onJumpPre(com.voidreclaimer.api.event.ShipJumpEvent.Pre event) {
@@ -462,9 +462,9 @@ public final class TestEventListeners {
     /** A vessel by this name is not caught up along its orbit: an addon cancels it, the extension test of {@code ShipCaughtUpEvent}. */
     public static final String REFUSE_CATCH_UP = "vr_test_refuse_catch_up";
     /** Each vessel's catch-ups heard, oldest first, by its Sable id: the seconds and the blocks moved, from {@code ShipCaughtUpEvent}. */
-    static final Map<UUID, List<String>> CAUGHT_UP = new ConcurrentHashMap<>();
+    public static final Map<UUID, List<String>> CAUGHT_UP = new ConcurrentHashMap<>();
     /** Where each vessel's last catch-up heard was to put its middle, by its Sable id (the event's {@code to}): the landing exactly. */
-    static final Map<UUID, net.minecraft.world.phys.Vec3> CAUGHT_UP_TO = new ConcurrentHashMap<>();
+    public static final Map<UUID, net.minecraft.world.phys.Vec3> CAUGHT_UP_TO = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onCaughtUp(com.voidreclaimer.api.event.ShipCaughtUpEvent event) {
@@ -492,7 +492,7 @@ public final class TestEventListeners {
     /** This entity's pushes are written down. */
     public static final String LOG_SHIP_PUSH = "vr_test_log_ship_push";
     /** Each push by an entity tagged {@link #LOG_SHIP_PUSH}: the pushing speed, the landing speed, and 1 for a landing. */
-    static final java.util.List<double[]> SHIP_PUSH_LOG = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final java.util.List<double[]> SHIP_PUSH_LOG = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @SubscribeEvent
     static void onShipPushed(com.voidreclaimer.api.event.ShipPushedEvent event) {
@@ -511,13 +511,13 @@ public final class TestEventListeners {
     public static final String SHIP_PUSH_THROWS = "vr_test_ship_push_throws";
 
     /** A crash at a block in this set makes the listener throw, as a broken addon's would. */
-    static final java.util.Set<net.minecraft.core.BlockPos> CRASH_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> CRASH_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * A place put in this map gets one line from each crash there, in the order they were heard: the stages its {@code ShipCrashEvent} said
      * the hit would wear the block, and "breaks" or "stays" as the event said of it.
      */
-    static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> CRASH_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> CRASH_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onShipCrash(com.voidreclaimer.api.event.ShipCrashEvent event) {
@@ -531,15 +531,15 @@ public final class TestEventListeners {
     }
 
     /** Wear at a block in this set is cancelled, as an addon's armour plating would. */
-    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> WEAR_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Wear at a block in this set goes twice as far, as an addon's brittle block would. */
-    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_DOUBLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> WEAR_DOUBLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** Wear at a block in this set makes the listener throw, as a broken addon's would. */
-    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> WEAR_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** Who broke a block at a place in this map's keys, as the block-destroy game event names them ("none" for nobody). */
-    static final java.util.Map<net.minecraft.core.BlockPos, String> BROKEN_BY = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<net.minecraft.core.BlockPos, String> BROKEN_BY = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onGameEvent(net.neoforged.neoforge.event.VanillaGameEvent event) {
@@ -552,8 +552,8 @@ public final class TestEventListeners {
     }
 
     /** A mend at a block in this set is cancelled, as an addon would; one in {@link #MEND_DOUBLED} mends twice the stages. */
-    static final java.util.Set<net.minecraft.core.BlockPos> MEND_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    static final java.util.Set<net.minecraft.core.BlockPos> MEND_DOUBLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> MEND_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> MEND_DOUBLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @SubscribeEvent
     static void onBlockMend(com.voidreclaimer.api.event.BlockMendEvent event) {
@@ -568,20 +568,20 @@ public final class TestEventListeners {
     }
 
     /** A place put in this map with any value gets the cause of the last mend there, as its {@code BlockMendEvent} said it. */
-    static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> MEND_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> MEND_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Wear at a block in this set makes the listener break the block to air itself, without cancelling, as an addon's own rule would. */
-    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_BREAKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> WEAR_BREAKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** A place put in this map with any value gets the cause of the last wear there, as its {@code BlockWearEvent} said it. */
-    static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> WEAR_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> WEAR_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * A place put in this map gets one line from each wear there, in the order they were heard: "asked" with the stages, cause and vessel
      * its {@code BlockWearEvent} said (the vessel's id, or "world"), and "worn" with the stages it went from and to, the cause, the
      * vessel and whether the block had already changed in the level when {@code BlockWornEvent} came, as an addon's listener would read it.
      */
-    static final Map<net.minecraft.core.BlockPos, List<String>> WEAR_TOLD = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, List<String>> WEAR_TOLD = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onBlockWear(com.voidreclaimer.api.event.BlockWearEvent event) {
@@ -621,7 +621,7 @@ public final class TestEventListeners {
     /** Weather does not reach this player. */
     public static final String NO_WEATHER = "vr_test_no_weather";
     /** What weather did, by id, for every level. */
-    static final java.util.List<String> WEATHER_LOG = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final java.util.List<String> WEATHER_LOG = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @SubscribeEvent
     static void onWeatherWarning(com.voidreclaimer.api.event.SpaceWeatherEvent.Warning event) {
@@ -717,7 +717,7 @@ public final class TestEventListeners {
      * {@link #DEATHS_CALLED_OFF}.
      */
     public static final String CALL_OFF_DEATH = "vr_test_call_off_death";
-    static final List<UUID> DEATHS_CALLED_OFF = new CopyOnWriteArrayList<>();
+    public static final List<UUID> DEATHS_CALLED_OFF = new CopyOnWriteArrayList<>();
 
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
     static void onDeathCalledOff(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
@@ -863,7 +863,7 @@ public final class TestEventListeners {
     }
 
     /** While set, no rock splits. It is the whole server's, so its test runs alone. */
-    static volatile boolean noFractures;
+    public static volatile boolean noFractures;
 
     @SubscribeEvent
     static void onRockFracture(com.voidreclaimer.api.event.RockFractureEvent event) {
@@ -890,21 +890,21 @@ public final class TestEventListeners {
     public static final String CHARGED_DRONE = "vr_test_charged_drone";
 
     /** Body changes per player, for every player. */
-    static final Map<UUID, Integer> BODY_CHANGES = new ConcurrentHashMap<>();
+    public static final Map<UUID, Integer> BODY_CHANGES = new ConcurrentHashMap<>();
 
     /**
      * What the last body change of a player looked like through the api's {@code BodyParts}, as an addon's listener reads it (i189): the
      * modules fitted before and after, whether a Storage module is fitted now, and the core socket now.
      */
-    record BodySeen(int modulesBefore, int modulesAfter, boolean storageAfter, String coreSocket) {}
+    public record BodySeen(int modulesBefore, int modulesAfter, boolean storageAfter, String coreSocket) {}
 
-    static final Map<UUID, BodySeen> BODY_SEEN = new ConcurrentHashMap<>();
+    public static final Map<UUID, BodySeen> BODY_SEEN = new ConcurrentHashMap<>();
 
     /** The modules fitted in the body that the last {@code BodyStatsEvent} of a TOUGH player showed, through {@code BodyParts}. */
-    static final Map<UUID, Integer> STATS_MODULES = new ConcurrentHashMap<>();
+    public static final Map<UUID, Integer> STATS_MODULES = new ConcurrentHashMap<>();
 
     /** Milestones reached per player, in order, for every player. */
-    static final Map<UUID, List<ResourceKey<Milestone>>> REACHED = new ConcurrentHashMap<>();
+    public static final Map<UUID, List<ResourceKey<Milestone>>> REACHED = new ConcurrentHashMap<>();
 
     /** Mass Drivers whose base stands at this X turn every launch into five trusses instead of the payload's own count. */
     public static final int FIVE_TRUSS_DRIVER_X = 89_256;
@@ -912,17 +912,17 @@ public final class TestEventListeners {
     public static final int CANCELLED_DRIVER_X = 89_288;
 
     /** Sectors restored, in order. */
-    static final List<Integer> SECTORS_RESTORED = new java.util.concurrent.CopyOnWriteArrayList<>();
-    static final java.util.concurrent.atomic.AtomicInteger PLANETS_RESTORED = new java.util.concurrent.atomic.AtomicInteger();
-    static final java.util.concurrent.atomic.AtomicInteger SHIELDS_RAISED = new java.util.concurrent.atomic.AtomicInteger();
+    public static final List<Integer> SECTORS_RESTORED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final java.util.concurrent.atomic.AtomicInteger PLANETS_RESTORED = new java.util.concurrent.atomic.AtomicInteger();
+    public static final java.util.concurrent.atomic.AtomicInteger SHIELDS_RAISED = new java.util.concurrent.atomic.AtomicInteger();
     /** A tribute to a Monolith here is refused. */
-    static final java.util.Set<net.minecraft.core.BlockPos> NO_TRIBUTES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> NO_TRIBUTES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Villagers who came to a village, by their ids. */
-    static final List<java.util.UUID> VILLAGERS_ARRIVED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final List<java.util.UUID> VILLAGERS_ARRIVED = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Houses villagers finished, by their corners. */
-    static final List<net.minecraft.core.BlockPos> HOUSES_BUILT = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final List<net.minecraft.core.BlockPos> HOUSES_BUILT = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Where Monoliths rose: tests in one batch can raise one each. */
-    static final List<net.minecraft.core.BlockPos> MONOLITHS_RAISED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final List<net.minecraft.core.BlockPos> MONOLITHS_RAISED = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private TestEventListeners() {}
 
@@ -932,9 +932,9 @@ public final class TestEventListeners {
     public static final String THROW_BEFORE_LINK = "vr_test_throw_before_link";
     public static final String THROW_AFTER_LINK = "vr_test_throw_after_link";
     /** What each player's links have done, oldest first. */
-    static final Map<UUID, List<String>> LINK_EVENTS = new ConcurrentHashMap<>();
+    public static final Map<UUID, List<String>> LINK_EVENTS = new ConcurrentHashMap<>();
     /** The same events with which kind of body each is about ({@code ShellLinkEvent.isDrone}, {@code Hopped.isLeftDrone}), oldest first. */
-    static final Map<UUID, List<String>> LINK_DRONES = new ConcurrentHashMap<>();
+    public static final Map<UUID, List<String>> LINK_DRONES = new ConcurrentHashMap<>();
 
     private static void linkDrone(com.voidreclaimer.api.event.ShellLinkEvent event, String what) {
         LINK_DRONES.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(what);
@@ -945,7 +945,7 @@ public final class TestEventListeners {
     }
 
     /** The last collision a test player had: how far along the move it was stopped. */
-    static final java.util.Map<java.util.UUID, java.util.UUID> WRECKS = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<java.util.UUID, java.util.UUID> WRECKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onMainBodyWrecked(com.voidreclaimer.api.event.MainBodyWreckedEvent event) {
@@ -953,14 +953,14 @@ public final class TestEventListeners {
     }
 
     /** The players whose main body was gone for good. */
-    static final java.util.Set<java.util.UUID> GONE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<java.util.UUID> GONE = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @SubscribeEvent
     static void onMainBodyGone(com.voidreclaimer.api.event.MainBodyGoneEvent event) {
         GONE.add(event.getPlayer().getUUID());
     }
 
-    static final java.util.Map<java.util.UUID, Double> COLLISIONS = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<java.util.UUID, Double> COLLISIONS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onCollision(com.voidreclaimer.api.event.BodyCollisionEvent event) {
@@ -1122,7 +1122,7 @@ public final class TestEventListeners {
     }
 
     /** Systems that came online for the first time, per player, in order, as "kind id". */
-    static final Map<UUID, List<String>> ONLINE = new ConcurrentHashMap<>();
+    public static final Map<UUID, List<String>> ONLINE = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onSystemOnline(com.voidreclaimer.api.event.SystemOnlineEvent event) {
@@ -1136,11 +1136,11 @@ public final class TestEventListeners {
     }
 
     /** A tagged test player's Fabricator jobs are refused, before anything is paid. */
-    static final String NO_FABRICATING = "vr_test_no_fabricating";
+    public static final String NO_FABRICATING = "vr_test_no_fabricating";
     /** A tagged test player's Fabricator jobs make a diamond too. */
-    static final String FABRICATOR_BONUS = "vr_test_fabricator_bonus";
+    public static final String FABRICATOR_BONUS = "vr_test_fabricator_bonus";
     /** Each owner's finished Fabricator jobs, by recipe id, as the finished event saw them. */
-    static final java.util.Map<java.util.UUID, java.util.List<net.minecraft.resources.ResourceLocation>> FABRICATED = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<java.util.UUID, java.util.List<net.minecraft.resources.ResourceLocation>> FABRICATED = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onFabricatorQueued(com.voidreclaimer.api.event.FabricatorJobQueuedEvent event) {
@@ -1281,10 +1281,10 @@ public final class TestEventListeners {
     public static final java.util.List<com.voidreclaimer.api.event.RockTowEvent> ROCK_TOWS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     /** The Spire whose pulse cost the listener changes ({@code SpirePulseCostEvent}), and how: "refuse" cancels, "free" takes nothing. Set by the test. */
-    static volatile net.minecraft.core.BlockPos SPIRE_COST_AT;
-    static volatile String SPIRE_COST_MODE = "";
+    public static volatile net.minecraft.core.BlockPos SPIRE_COST_AT;
+    public static volatile String SPIRE_COST_MODE = "";
     /** Every pulse cost asked at {@link #SPIRE_COST_AT}, in order. */
-    static final java.util.List<com.voidreclaimer.api.event.SpirePulseCostEvent> SPIRE_COSTS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final java.util.List<com.voidreclaimer.api.event.SpirePulseCostEvent> SPIRE_COSTS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @SubscribeEvent
     static void onSpirePulseCost(com.voidreclaimer.api.event.SpirePulseCostEvent event) {
@@ -1362,11 +1362,11 @@ public final class TestEventListeners {
     }
 
     /** A Matter Extractor at a place in this set earns nothing ({@code MatterExtractedEvent} cancelled), as an addon's quota would. */
-    static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** One at a place in this set earns three diamonds and no dust instead of what it rolled, as an addon's own yield would. */
-    static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_SWAPPED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> EXTRACT_SWAPPED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** What each pass at a place in this map's keys was offered, before the sets above changed it: kind, hole, share, items, dust. */
-    static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> EXTRACTED = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<String>> EXTRACTED = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onMatterExtracted(com.voidreclaimer.api.event.MatterExtractedEvent event) {

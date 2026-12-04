@@ -41,7 +41,7 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
  * mode, so survival rules apply. Their connection is not ticked by the server: call {@link ServerPlayer#doTick()}
  * to run a player tick (which fires {@code PlayerTickEvent}).
  */
-final class TestPlayers {
+public final class TestPlayers {
     private static final int SPAWN_PROTECTION_TICKS = 60;
     private static final AtomicInteger COUNTER = new AtomicInteger();
     /** The test that joined each test player still online, for {@link LeftPlayers}' line after a batch. */
@@ -51,16 +51,16 @@ final class TestPlayers {
 
     /** Joins a player through the normal login path (game test worlds default to creative). */
     /** Uses what is in {@code hand} as a click does, with vanilla's last step, which is what keeps or empties the hand. */
-    static net.minecraft.world.InteractionResult use(ServerPlayer player, net.minecraft.world.InteractionHand hand) {
+    public static net.minecraft.world.InteractionResult use(ServerPlayer player, net.minecraft.world.InteractionHand hand) {
         return player.gameMode.useItem(player, player.level(), player.getItemInHand(hand), hand);
     }
 
     /** The test that joined {@code player}, or null for one no test here joined. */
-    static String madeBy(ServerPlayer player) {
+    public static String madeBy(ServerPlayer player) {
         return MADE_BY.get(player.getUUID());
     }
 
-    static ServerPlayer join(GameTestHelper helper) {
+    public static ServerPlayer join(GameTestHelper helper) {
         return join(helper, new GameProfile(UUID.randomUUID(), "vr_test_" + COUNTER.incrementAndGet()));
     }
 
@@ -68,19 +68,19 @@ final class TestPlayers {
      * Logs {@code player} out and back in through the real save: the same account, a new {@code ServerPlayer} read from its
      * player file. The old object must not be used after this.
      */
-    static ServerPlayer rejoin(GameTestHelper helper, ServerPlayer player) {
+    public static ServerPlayer rejoin(GameTestHelper helper, ServerPlayer player) {
         GameProfile profile = player.getGameProfile();
         remove(player);
         return join(helper, profile);
     }
 
     /** The same account every time, for a test that spans a restart: its player file is what is being checked. */
-    static ServerPlayer joinAs(GameTestHelper helper, UUID id) {
+    public static ServerPlayer joinAs(GameTestHelper helper, UUID id) {
         return join(helper, new GameProfile(id, "vr_test_restart"));
     }
 
     /** The same, under {@code name}: for tests of one batch that each log a player back in at once, so no two share a name. */
-    static ServerPlayer joinAs(GameTestHelper helper, UUID id, String name) {
+    public static ServerPlayer joinAs(GameTestHelper helper, UUID id, String name) {
         return join(helper, new GameProfile(id, name));
     }
 
@@ -123,12 +123,12 @@ final class TestPlayers {
      * From now on, keeps every payload of {@code types} the server sends {@code player}, oldest first, in the list returned, until {@link
      * #stopRecording}. Everything else a test player is sent is still dropped.
      */
-    static List<CustomPacketPayload> record(ServerPlayer player, CustomPacketPayload.Type<?>... types) {
+    public static List<CustomPacketPayload> record(ServerPlayer player, CustomPacketPayload.Type<?>... types) {
         return record(player.getUUID(), types);
     }
 
     /** The same for an account that has not joined yet: what it is sent as it logs in ({@link #joinAs}) is kept too. */
-    static List<CustomPacketPayload> record(UUID account, CustomPacketPayload.Type<?>... types) {
+    public static List<CustomPacketPayload> record(UUID account, CustomPacketPayload.Type<?>... types) {
         Recording recording = new Recording(Set.of(types), new CopyOnWriteArrayList<>());
         RECORDINGS.put(account, recording);
         return recording.got();
@@ -143,17 +143,17 @@ final class TestPlayers {
      * From now on, keeps every packet of exactly these classes (titles, sounds) the server sends {@code player}, oldest first, in the list returned,
      * until {@link #stopRecording}. A bundle's packets count one by one.
      */
-    static List<Packet<?>> recordPackets(ServerPlayer player, Class<?>... kinds) {
+    public static List<Packet<?>> recordPackets(ServerPlayer player, Class<?>... kinds) {
         PacketRecording recording = new PacketRecording(Set.of(kinds), new CopyOnWriteArrayList<>());
         PACKET_RECORDINGS.put(player.getUUID(), recording);
         return recording.got();
     }
 
-    static void stopRecording(ServerPlayer player) {
+    public static void stopRecording(ServerPlayer player) {
         stopRecording(player.getUUID());
     }
 
-    static void stopRecording(UUID account) {
+    public static void stopRecording(UUID account) {
         RECORDINGS.remove(account);
         PACKET_RECORDINGS.remove(account);
     }
@@ -177,7 +177,7 @@ final class TestPlayers {
     }
 
     /** For a test about the first moments of a game: the player has not reached Awakening yet. Tests start past it, see {@link #join}. */
-    static void notYetAwake(ServerPlayer player) {
+    public static void notYetAwake(ServerPlayer player) {
         com.voidreclaimer.replicator.Replicator.store(player,
                 com.voidreclaimer.replicator.Replicator.data(player).withoutUnlocked(com.voidreclaimer.replicator.Milestones.AWAKENING));
     }
@@ -198,14 +198,14 @@ final class TestPlayers {
     }
 
     /** A new player can't be hurt for three seconds, and a test doesn't wait that long: runs those ticks of the player's own clock at once. */
-    static void endSpawnProtection(ServerPlayer player) {
+    public static void endSpawnProtection(ServerPlayer player) {
         for (int tick = 0; tick < SPAWN_PROTECTION_TICKS; tick++) {
             player.tick();
         }
     }
 
     /** A survival player floating in deep space at the given position. */
-    static ServerPlayer survivalInDeepSpace(GameTestHelper helper, double x, double y, double z) {
+    public static ServerPlayer survivalInDeepSpace(GameTestHelper helper, double x, double y, double z) {
         ServerPlayer player = join(helper);
         player.teleportTo(deepSpace(helper), x, y, z, 0f, 0f);
         // A real client acknowledges the dimension change; until then the player can't be hurt.
@@ -219,17 +219,17 @@ final class TestPlayers {
      * Answers every teleport the server is waiting for the player to confirm, as a client would, so the next move packet is read. A test
      * player has no client, and the server ignores its moves until then.
      */
-    static void acceptTeleports(ServerPlayer player) {
+    public static void acceptTeleports(ServerPlayer player) {
         ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$setAwaitingPosition(null);
     }
 
     /** Whether the server has pulled the player back since the last {@link #acceptTeleports}: it teleports it and waits for a confirmation. */
-    static boolean pulledBack(ServerPlayer player) {
+    public static boolean pulledBack(ServerPlayer player) {
         return ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$awaitingPosition() != null;
     }
 
     /** A survival player standing in the air over ruined Earth at the given position. */
-    static ServerPlayer survivalOnRuinedEarth(GameTestHelper helper, double x, double y, double z) {
+    public static ServerPlayer survivalOnRuinedEarth(GameTestHelper helper, double x, double y, double z) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
         if (earth == null) {
             throw new IllegalStateException("ruined_earth dimension is not loaded");
@@ -246,14 +246,14 @@ final class TestPlayers {
      * Installs a module straight onto the body's {@code index}-th mount of {@code kind} (bypassing the inventory and
      * the rules), e.g. a Dust Sensor or a tool.
      */
-    static void installModule(ServerPlayer player, ModuleKind kind, int index, ItemStack module) {
+    public static void installModule(ServerPlayer player, ModuleKind kind, int index, ItemStack module) {
         BodyView view = Bodies.view(player);
         BodyData.Mount mount = view.mounts().stream().filter(m -> m.kind() == kind).toList().get(index);
         Bodies.store(player, view.data().withModule(mount, module));
     }
 
     /** The first slot holding {@code item}, whatever its components (a starter body's parts are issued), or -1. */
-    static int slotOf(net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.item.Item item) {
+    public static int slotOf(net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.item.Item item) {
         for (int i = 0; i < inventory.items.size(); i++) {
             if (inventory.items.get(i).is(item)) {
                 return i;
@@ -263,7 +263,7 @@ final class TestPlayers {
     }
 
     /** The first slot holding {@code item} that {@code which} accepts, or -1. */
-    static int slotOf(net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.item.Item item,
+    public static int slotOf(net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.item.Item item,
                       java.util.function.Predicate<net.minecraft.world.item.ItemStack> which) {
         for (int i = 0; i < inventory.items.size(); i++) {
             if (inventory.items.get(i).is(item) && which.test(inventory.items.get(i))) {
@@ -273,7 +273,7 @@ final class TestPlayers {
         return -1;
     }
 
-    static ServerLevel deepSpace(GameTestHelper helper) {
+    public static ServerLevel deepSpace(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         if (level == null) {
             throw new IllegalStateException("deep_space dimension is not loaded");
@@ -281,7 +281,7 @@ final class TestPlayers {
         return level;
     }
 
-    static void remove(ServerPlayer player) {
+    public static void remove(ServerPlayer player) {
         stopRecording(player);
         MADE_BY.remove(player.getUUID());
         player.getServer().getPlayerList().remove(player);

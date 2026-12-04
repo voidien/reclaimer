@@ -197,7 +197,7 @@ public final class DriftingRockGameTests {
         return new DriftingRocks.Settings(0.25, mostNear, 1_000.0, 96.0, 0.5, 0.5, 0.0, spawn);
     }
 
-    static void remove(ServerLevel space, ServerSubLevel ship) {
+    public static void remove(ServerLevel space, ServerSubLevel ship) {
         if (!ship.isRemoved()) {
             SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         }

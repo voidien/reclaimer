@@ -38,7 +38,7 @@ public final class AnchorScreenGameTests {
      * The time left the first low warning among {@code sent} says, as its lang key's end and amount ("minutes 2"), or what it carries
      * in its place (a bare number of seconds was the old warning).
      */
-    static String lowTime(List<CustomPacketPayload> sent) {
+    public static String lowTime(List<CustomPacketPayload> sent) {
         return sent.stream().map(payload -> ((NoticePayload) payload).body().getContents())
                 .filter(contents -> contents instanceof TranslatableContents told && told.getKey().equals(WARNINGS + "low"))
                 .map(contents -> {
@@ -49,7 +49,7 @@ public final class AnchorScreenGameTests {
     }
 
     /** Sets the reserve as a save would have left it: nothing outside the block entity can take charge out. */
-    static void setReserve(ServerLevel space, StationAnchorBlockEntity anchor, int energy) {
+    public static void setReserve(ServerLevel space, StationAnchorBlockEntity anchor, int energy) {
         CompoundTag saved = anchor.saveWithFullMetadata(space.registryAccess());
         saved.putInt("energy", energy);
         anchor.loadWithComponents(saved, space.registryAccess());
