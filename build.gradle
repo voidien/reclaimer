@@ -367,8 +367,10 @@ tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn
 
 // The rule tests (ContextSizeTest, TestHooksStayInTestsTest) read the instructions every session loads: a change to one alone must run them
 // again, or a docs-only branch's fastTest is up to date and checks nothing. RequiredMixinBoundsTest reads the dependency ranges, so a
-// change to a range alone runs it again too.
+// change to a range alone runs it again too. GameTestPlacementTest takes its area folders from Mission's section map, so a branch that
+// changes only tools/mission/sections.json runs it again too.
 tasks.withType(Test).configureEach {
+    inputs.file('tools/mission/sections.json').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files('CLAUDE.md', 'HANDOFF.md').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files('gradle.properties', 'src/main/templates/META-INF/neoforge.mods.toml').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree('.claude/skills')).withPathSensitivity(PathSensitivity.RELATIVE)
