@@ -535,7 +535,8 @@ function renderLanes(glance, agents) {
   renderProblems(glance);
 }
 
-function problemKey(item) { return item.lane + "\n" + item.title + "\n" + item.text; }
+// The lane key, not its name: two lanes can share a name, a PR title and a note (a workflow run twice).
+function problemKey(item) { return (item.key || item.lane) + "\n" + item.title + "\n" + item.text; }
 
 function renderProblems(glance) {
   var problems = glance.problems || {}, items = problems.items || [];
@@ -572,7 +573,7 @@ function toggleOlderProblems() {
     return response.json();
   }).then(function (whole) {
     var all = (whole.glance && whole.glance.problems && whole.glance.problems.items) || [];
-    olderProblems.items = all.map(function (item) { return {lane: item.lane, title: item.title, text: item.text, routine: !!item.routine}; });
+    olderProblems.items = all.map(function (item) { return {key: item.key, lane: item.lane, title: item.title, text: item.text, routine: !!item.routine}; });
     olderProblems.show = true;
   }).catch(function (error) {
     olderProblems.error = String(error && error.message || error);
