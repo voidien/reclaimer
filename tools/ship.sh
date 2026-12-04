@@ -87,7 +87,7 @@ ship() {
     # The merge title opens with a word Mission Control's section map knows, so the page puts the merge in its section (owner, 2026-12-04,
     # n1204q-da-ship-area-word-1; Mission Control round 3, idea 1). The text before the first comma or colon, after any "SLUG: ", goes to
     # tools/mission/sections.py --area-word, read from this branch (sections.py ignores 'PR 6', 'Phase 5', 'part 2' and 'step 3'). A kind
-    # word (Docs, Tools, Tests, a CI record, fold) and an area word are quiet; so are a missing or broken sections.json or sections.py
+    # word (Docs, Tools, Tests, a CI record, fold), an area word and a title opening (sections.json's title_openings) are quiet; so are a missing or broken sections.json or sections.py
     # and an empty title. Otherwise one line names the nearest three area words. Warned, never stopped.
     if [ -f tools/mission/sections.py ] && [ -f tools/mission/sections.json ]; then
         local opening found
