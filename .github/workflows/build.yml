@@ -54,6 +54,7 @@ jobs:
           python3 tools/test_mission_server.py
           python3 tools/test_mission_timeline.py
           python3 tools/test_mission_look.py
+          python3 tools/test_mission_sections.py
           python3 tools/test_stretch_status.py
           python3 tools/test_ci_due.py
           python3 tools/test_ci_reset.py
