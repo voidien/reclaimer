@@ -3149,6 +3149,33 @@ class SectionNoteTitles(unittest.TestCase):
         self.assertLessEqual(len(long), collect.TITLE_LIMIT)
         self.assertTrue(long.endswith("…"))
 
+    def test_ids_flags_code_names_and_file_names_read_as_words(self):
+        clause = collect.first_clause
+        self.assertEqual(clause("`docs/approved-ideas.md`, \"Build it\", holds i089 (a look); more"), 'approved ideas, "Build it", holds (a look)')
+        self.assertEqual(clause("**`debug spires` (approved idea i166) could list the claims too**, with a way"), "debug spires could list the claims too")
+        self.assertEqual(clause("Ruined Earth's air sections could get i026's rule too: text"), "Ruined Earth's air sections could get another idea's rule too")
+        self.assertEqual(clause("(n1-k) **`tools/known_issues.py --answers DIR`** (the second triage): joins"), "known issues answers: (the second triage): joins")
+        self.assertEqual(clause("**`tools/test_heavy.sh` also runs on a real btrfs lock.** Its check"), "test heavy also runs on a real btrfs lock")
+        self.assertEqual(clause("An item carrying kept_unread stays whole; more"), "An item carrying kept unread stays whole")
+        self.assertEqual(clause("The `void_reclaimer:blueprint` component's JSON shape: text"), "The blueprint component's JSON shape")
+        for text in ("approved ideas, \"Build it\", holds", "known issues answers (the second triage)", "An item carrying kept unread"):
+            self.assertEqual(plain_problems(text), [], text)
+
+    def test_an_answer_built_under_another_slug_has_landed(self):
+        answered = "\n".join([
+            "- `n1204e-idea-mission-gzip` Mission Control: gzip the snapshot: **Build it** Build it: being built now in mission-lane-1204.",
+            "- `n1203u-idea-phone` Mission Control on the phone: **Build it** Build it: being built now (mission-phone-key, mission-phone-slim).",
+            "- `n1203u-idea-overnight` Mission Control's overnight report: as text: **Build it** Build it: being built next.",
+            "- `n1203u-idea-hangar` A ship hangar for the parked ships: **Build it** Build it: being built next."])
+        landed = ("## Gzip (2026-12-04, mission-gzip)\n## Phone key (2026-12-04, mission-phone-key)\n"
+                  "## Overnight (2026-12-04, mission-overnight)\n## A hangar door (2026-12-03, hangar-door)\n")
+        rows = collect.answered_rows(sections.load_map(), answered, landed, "")
+        self.assertEqual([row["ref"] for row in rows], ["n1203u-idea-overnight", "n1203u-idea-hangar"],
+                         "the id less its prefix is a landed slug (gzip); the answer names a landed slug (phone)")
+        self.assertEqual(rows[0]["title"], "Mission Control's overnight report (may already be built)")
+        self.assertEqual(rows[0]["maybe_built"], ["mission-overnight"])
+        self.assertEqual(rows[1]["title"], "A ship hangar for the parked ships", "a slug that only shares a word is not it")
+
     def test_every_open_known_issue_title_at_origin_main_is_plain_and_short(self):
         repo = collect.ROOT
         sha = collect.full_sha(repo, "origin/main")

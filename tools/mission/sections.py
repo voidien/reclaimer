@@ -40,6 +40,12 @@ MERGE = re.compile(r"^Merge ([\w.+-]+(?:/[\w.+-]+)*)(?::\s*(.*))?$")
 SLUGGY = re.compile(r"^[a-z0-9][a-z0-9._]*(?:-[a-z0-9._]+)+$")
 OWNER_ID = re.compile(r"^n\d{4}[a-z]+-[\w-]+$")   # the owner's row ids, n1201a-d-guard-pointers
 SHORT_ID = re.compile(r"^[a-z]-[a-z0-9-]+$")      # the tail of a list of the owner's ids, k-github-remote
+IDEA_ID = re.compile(r"^(?:i\d{3}|ap-[a-z0-9-]+)$")  # an approved idea's id (i089) or an action point's (ap-speed-cap)
+IDEA_REF = re.compile(r"\(\s*(?:the\s+)?(?:approved\s+)?ideas?\s+i\d{3}\s*\)", re.I)   # '(approved idea i166)'
+SNAKE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)+$")  # a code name, kept_unread
+FLAG = re.compile(r"^--?[a-z][\w-]*$")             # a command's flag, --answers
+PLACEHOLDER = re.compile(r"^[A-Z]{1,6}$")          # the word a flag takes, DIR
+DOC_STEMS = ("approved-ideas", "known-issues", "running-decisions", "debug-commands")   # docs named bare in a title, read as words
 HEX_RUN = re.compile(r"[0-9a-f]{7,}")
 NUMBERED = re.compile(r"\b(?:PR|Phase|part|step|item|stage)\s*[0-9]+[a-z]?\b", re.I)
 SIMPLE_KEYS = ("id", "label", "name", "group", "about", "paths", "gametest_prefixes", "area_words", "known_issue_areas", "idea_headings",
@@ -294,13 +300,26 @@ def title_plain(title, known_slugs=()):
     for _ in range(2):
         bare = re.sub(r"^[a-z0-9][a-z0-9._]*(?:-[a-z0-9._]+)+:\s+(?=\S)", "", text.strip())
         text = bare if bare else text
+    text = IDEA_REF.sub("", text)
     text = text.replace("{", " ").replace("}", " ")
-    out = []
+    out, flag = [], False
     for token in text.split():
         lead, core, tail = _core(token)
+        if flag and PLACEHOLDER.match(core):   # the word a dropped flag took
+            flag = False
+            if tail.strip(")] ") and out:
+                out[-1] += tail.strip(")] ")
+            continue
+        flag = False
+        bare_token = token.strip("()[],;:.")
+        if FLAG.match(bare_token) and len(bare_token) > 2:   # a flag reads as its word: --answers is 'answers'
+            flag = True
+            out.append(lead.replace("-", "") + core.replace("-", " ") + tail)
+            continue
         if not core:
             out.append(token)
             continue
+        named = "/" in core or bool(re.search(r"(?<=\w)\.(?:%s)\b" % EXTENSIONS, core))
         if "/" in core:
             parts = [part for part in core.split("/") if part]
             core = parts[-1] if parts else ""
@@ -308,7 +327,19 @@ def title_plain(title, known_slugs=()):
         core = core.replace("~", "")
         if not core:
             continue
+        if re.match(r"^[a-z0-9_]+:[a-z0-9_]", core):   # a namespaced id, void_reclaimer:blueprint: its name only
+            core = core.split(":", 1)[1]
         base = re.sub(r"['\u2019]s$", "", core)
+        if IDEA_ID.match(base):
+            if base != core:
+                out.append(lead + "another idea's" + tail)
+            elif out and tail.strip(")] "):
+                out[-1] += tail.strip(")] ")
+            continue
+        if SNAKE.match(base) or base in DOC_STEMS or (named and SLUGGY.match(base) and not (base in slugs or OWNER_ID.match(base) or _has_commit(base))):
+            core = core.replace("_", " ").replace("-", " ")   # a code name or a file's name reads as words: known_issues, approved-ideas
+            out.append(lead + core + tail)
+            continue
         if (base in slugs and SLUGGY.match(base)) or OWNER_ID.match(base) or SHORT_ID.match(base) or _has_commit(base):
             while out and out[-1].lower().strip(",;:") in DANGLERS:
                 out.pop()

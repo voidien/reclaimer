@@ -485,6 +485,17 @@ class SectionWords(unittest.TestCase):
         found = words.build(self.day, "tooling", self.smap)
         self.assertIn("Not in the full test run", found["marks"])
 
+    def test_a_section_the_full_run_does_not_check_but_holds_game_tests_says_only_those_are_checked(self):
+        words, sec = self.words, self.smap.by_id["tooling"]
+        tests = {"ok": True, "sha": GREEN["sha"], "tests": 7, "restart_pairs": 0, "classes": [{"name": "PerfScenes", "tests": 7}]}
+        texts = self.texts(words.verified_lines(sec, section_entry(gametests=tests), GREEN, False))
+        self.assertEqual(texts[0], "The full test run checks only Tooling's game tests; its other changes passed their own checks before they landed.")
+        self.assertNotIn("does not check", " ".join(texts), "never 'does not check' beside a count of its tests that passed in it")
+        self.assertTrue(texts[1].startswith("About 7 game tests for Tooling passed in the last full test run"), texts)
+        none = dict(tests, tests=0, classes=[])
+        self.assertEqual(self.texts(words.verified_lines(sec, section_entry(gametests=none), GREEN, False))[0],
+                         "The full test run does not check Tooling; every change passed its own checks before it landed.")
+
     def test_the_numbers_are_the_datas(self):
         found = self.words.build(self.day, "ships", self.smap)
         entry = self.day["sections"]["by_id"]["ships"]
@@ -532,11 +543,14 @@ class SectionWords(unittest.TestCase):
         lint, slugs = self.words.plain_problems, {"mission-section-page", "stowage"}
         self.assertEqual(lint("The run on origin and HEAD passed; stowage is a word."), [])
         self.assertEqual(lint("started {age:a1} ago"), [])
+        self.assertEqual(lint("A well-known step-by-step look -- in i18n, at 4-5 ships"), [], "a hyphenated word, a dash and i18n are plain")
         self.assertEqual(lint('Its design notes are "a/b".', ["a/b"]), [], "a quoted title is taken out first")
         for text, problem in (("on b8631bc598", "a hex run"), ("the mission-section-page work", "the slug mission-section-page"),
                               ("tools/ship.sh", "a path"), ("ahead of origin/main", "a path"), ("HEAD~3", "a path"),
                               ("reads words.py", "a file extension"), ("a note.md", "a file extension"), ("a `code` span", "a backtick or a brace"),
-                              ("a {brace}", "a backtick or a brace")):
+                              ("a {brace}", "a backtick or a brace"), ("An item carrying kept_unread", "a code name"),
+                              ("known issues --answers DIR", "a flag"), ("holds i089 and", "a row id"), ("see n1204e-idea-mission-gzip", "a row id"),
+                              ("the ap-speed-cap row", "a row id"), ("approved-ideas, Build it", "a file's name")):
             self.assertIn(problem, lint(text, (), slugs), text)
 
     def test_a_panel_is_cut_to_30_kb_details_first(self):
