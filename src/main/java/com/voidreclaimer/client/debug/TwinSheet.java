@@ -196,6 +196,32 @@ public final class TwinSheet {
             say(mc, "Twin sheet: no screen opened");
             return;
         }
+        // run is already null, so abort() cannot free the panels if a write below throws: they are freed here, whatever happens.
+        closingAll(current.panels.stream().map(Panel::image).toList(), () -> writeSheet(mc, current));
+    }
+
+    /** An action that may fail with an {@link IOException}. */
+    @FunctionalInterface
+    interface IoAction {
+        void run() throws IOException;
+    }
+
+    /** Runs {@code action}, then closes every one of {@code resources} however it ended (off-heap images leak otherwise). */
+    static void closingAll(List<? extends AutoCloseable> resources, IoAction action) throws IOException {
+        try {
+            action.run();
+        } finally {
+            for (AutoCloseable resource : resources) {
+                try {
+                    resource.close();
+                } catch (Exception error) {
+                    VoidReclaimer.LOGGER.warn("[twinsheet] could not free a panel: {}", error.toString());
+                }
+            }
+        }
+    }
+
+    private static void writeSheet(Minecraft mc, Run current) throws IOException {
         List<TwinSheetLayout.Rect> sizes = current.panels.stream().map(p -> new TwinSheetLayout.Rect(0, 0, p.image().getWidth(), p.image().getHeight())).toList();
         TwinSheetLayout.Sheet sheet = TwinSheetLayout.place(sizes, TwinSheetLayout.rowWidth(sizes));
         Path folder = mc.gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR);
@@ -209,7 +235,6 @@ public final class TwinSheet {
                 TwinSheetLayout.Placed at = sheet.places().get(i);
                 panel.image().copyRect(image, 0, 0, at.x(), at.y(), panel.image().getWidth(), panel.image().getHeight(), false, false);
                 index.append(String.format("%2d  %s  at %d,%d  %dx%d%n", i + 1, panel.label(), at.x(), at.y(), panel.image().getWidth(), panel.image().getHeight()));
-                panel.image().close();
             }
             image.writeToFile(file);
         }
