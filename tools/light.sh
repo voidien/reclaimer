@@ -24,10 +24,12 @@ set -u
 lock=${VR_LIGHT_LOCK:-/tmp/void-reclaimer-light.lock}
 
 # The tool tests that start no real Gradle, game or client (each read on 2026-12-02; the six that name gradlew run a stand-in for it or
-# only read a script's text). A new tool test is heavy until it is read and added here.
+# only read a script's text; the three test_mission_*.py start a local web server on port 0 and node, read the repo's files and write only to
+# their own temp folders; test_look_lib.sh stubs quick.sh and xt.py, 2026-12-04). A new tool test is heavy until it is read and added here.
 LIGHT_TOOL_TESTS="test_bench_report.py test_ci_due.py test_ci_lanes.sh test_ci_reset.py test_client_probe.sh test_config_stale_check.py
 test_datagen_cache.py test_fault.py test_fresh_world.py test_gametest.sh test_heavy.sh test_ideas_built.py test_install_mods.sh
-test_known_issues.py test_land.sh test_light.sh test_long_lines.py test_mods_refusals.py test_plan_progress.py test_progress_fold.py
+test_known_issues.py test_land.sh test_light.sh test_long_lines.py test_look_lib.sh test_mission_collect.py test_mission_server.py
+test_mission_timeline.py test_mods_refusals.py test_plan_progress.py test_progress_fold.py
 test_progression.py test_pseudo_locale.py test_quick_gui.py test_quick_idle.py test_reachability.py test_restart_batch.sh test_run_log.py
 test_ship.sh test_stretch_status.py test_verified.sh test_verify_order.py test_warm_weight.sh"
 
