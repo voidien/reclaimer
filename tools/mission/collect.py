@@ -35,6 +35,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 sys.dont_write_bytecode = True  # it writes nothing, not even a .pyc of plan_progress (a stale .pyc reruns old code)
@@ -939,21 +940,90 @@ def sibling_meta(projects, path):
 READ = object()  # collect_agents' prices when its caller has not read them: it reads the file itself
 
 
-def load_limits(path=THRESHOLDS_FILE):
+class Sources:
+    """What each part of a snapshot was read from (the owner, 2026-12-04, "which data is old or missing"): name -> {ok, as_of, error,
+    detail, label}. `as_of` is a timestamp (when the source last changed) or None, `error` says what went wrong when ok is False,
+    `detail` is one short plain line, and `label` is the plain name the page shows. One recorder is made for each snapshot and passed
+    down; nothing is kept between snapshots. A part that reads nothing for lack of a recorder is left out (collect_* take None)."""
+
+    def __init__(self):
+        self.items = {}
+        self.lock = threading.Lock()
+
+    def put(self, name, label, ok=True, as_of=None, error=None, detail=None):
+        with self.lock:
+            self.items[name] = {"ok": bool(ok), "as_of": iso(as_of), "error": None if ok else (error or "could not be read"),
+                                "detail": detail, "label": label}
+
+    def good(self, name, label, as_of=None, detail=None):
+        self.put(name, label, True, as_of, None, detail)
+
+    def bad(self, name, label, error, as_of=None, detail=None):
+        self.put(name, label, False, as_of, error, detail)
+
+    def file(self, name, label, path):
+        """A file or folder: absent is fine (as_of None, nothing wrote it yet); there but unreadable is a failure."""
+        if not path:
+            self.good(name, label, None, "not set up on this machine")
+        elif not os.path.exists(path):
+            self.good(name, label, None, "nothing written yet")
+        elif not os.access(path, os.R_OK):
+            self.bad(name, label, "it is there but not readable", mtime_of(path))
+        else:
+            self.good(name, label, mtime_of(path))
+
+    def as_dict(self):
+        with self.lock:
+            return {name: dict(self.items[name]) for name in sorted(self.items)}
+
+
+def mtime_of(path):
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return None
+
+
+def fetch_time(common):
+    """When origin/main last moved on this machine, as seconds: the newer of FETCH_HEAD's and refs/remotes/origin/main's change times,
+    else packed-refs' (a fresh clone keeps its refs there), else None (nothing fetched yet is not an error)."""
+    if not common:
+        return None
+    found = [t for t in (mtime_of(os.path.join(common, "FETCH_HEAD")), mtime_of(os.path.join(common, "refs", "remotes", "origin", "main")))
+             if t is not None]
+    if not found:
+        packed = mtime_of(os.path.join(common, "packed-refs"))
+        found = [packed] if packed is not None else []
+    return max(found) if found else None
+
+
+def load_limits(path=THRESHOLDS_FILE, sources=None):
     """thresholds.json as (its dict, []), or (None, [one plain line]) when it cannot be read: glance then uses every default."""
+    label = "the alert limits"
     try:
         with open(path, encoding="utf-8") as handle:
-            return json.load(handle), []
+            raw = json.load(handle)
     except (OSError, ValueError) as error:
+        if sources is not None:
+            sources.bad("thresholds", label, "it could not be read (%s)" % error)
         return None, ["the limits file %s could not be read (%s), so every limit is its default" % (os.path.basename(path), error)]
+    if sources is not None:
+        sources.good("thresholds", label, mtime_of(path))
+    return raw, []
 
 
-def read_prices():
+def read_prices(sources=None):
     """The prices file, or None when it is broken (a broken prices file costs nothing else: the cards just have no cost)."""
+    label = "the model price list"
     try:
-        return cost.load_prices()
-    except ValueError:
+        prices = cost.load_prices()
+    except ValueError as error:
+        if sources is not None:
+            sources.bad("prices", label, str(error))
         return None
+    if sources is not None:
+        sources.good("prices", label, mtime_of(cost.PRICES_FILE))
+    return prices
 
 
 def collect_agents(projects, now, hours, prices=READ):
@@ -1004,16 +1074,30 @@ def collect_sessions(projects, now, hours):
     return lines
 
 
-def run_command(args, cwd=ROOT, timeout=15):
+def run_command_checked(args, cwd=ROOT, timeout=15):
+    """(stdout, None) when the command ran and exited 0, else ("", one plain line that says why): so a failure can be shown, not hidden."""
     try:
         run = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)
-        return run.stdout if run.returncode == 0 else ""
-    except (OSError, subprocess.SubprocessError):
-        return ""
+    except subprocess.TimeoutExpired:
+        return "", "it did not answer within %d seconds" % timeout
+    except (OSError, subprocess.SubprocessError) as error:
+        return "", "it could not run (%s)" % (str(error) or type(error).__name__)[:120]
+    if run.returncode != 0:
+        said = (run.stderr or "").strip().splitlines()
+        return "", "it stopped with exit code %d%s" % (run.returncode, ": " + said[-1][:120] if said else "")
+    return run.stdout, None
+
+
+def run_command(args, cwd=ROOT, timeout=15):
+    return run_command_checked(args, cwd, timeout)[0]
+
+
+def git_checked(repo, *args):
+    return run_command_checked(["git", "--no-optional-locks", "-C", repo, *args], timeout=15)
 
 
 def git(repo, *args):
-    return run_command(["git", "--no-optional-locks", "-C", repo, *args], timeout=15)
+    return git_checked(repo, *args)[0]
 
 
 def collect_worktrees(repo):
@@ -1034,22 +1118,32 @@ def collect_worktrees(repo):
     return off_main
 
 
-def collect_plans(repo, audit):
+def collect_plans(repo, audit, sources=None):
+    sources = sources if sources is not None else Sources()
     try:
         import plan_progress  # tools/ is on sys.path once, from the top of this file
     except ImportError:
+        sources.bad("plans", "the progress of the plans", "the plan reader is missing")
         return []
     plans = []
     try:
         done = plan_progress.landed(repo, "origin/main")
-    except Exception:  # not a git folder, no origin/main: no plans rather than no snapshot
+    except Exception as error:  # not a git folder, no origin/main: no plans rather than no snapshot
+        sources.bad("plans", "the progress of the plans", "the list of landed work could not be read (%s)" % (str(error) or type(error).__name__)[:120])
         return []
-    for path in sorted(glob.glob(os.path.join(audit, "*", "*-plan-final.json"))):
+    paths = sorted(glob.glob(os.path.join(audit, "*", "*-plan-final.json")))
+    if not paths:
+        sources.good("plans", "the progress of the plans", None, "no plan files found")
+    for path in paths:
+        key, label = "plan:" + os.path.relpath(path, audit), "the progress of a plan"
         try:
             name, slugs, _ = plan_progress.read_plan(path)
-        except plan_progress.PlanError:
+        except plan_progress.PlanError as error:
+            sources.bad(key, label, "the plan file is broken or could not be read", mtime_of(path), str(error)[:200])  # the path stays in the detail
             continue
         plans.append({"name": name, "file": path, "landed": sum(1 for slug in slugs if slug in done), "total": len(slugs)})
+        sources.good(key, "the progress of the %s plan" % name if " " in name.strip() else label, mtime_of(path),  # a slug-like name stays out of the label
+                     "%d of %d PRs landed" % (plans[-1]["landed"], len(slugs)))
     return plans
 
 
@@ -1057,23 +1151,38 @@ def common_dir(repo):
     return git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
 
 
-def collect_handoffs(repo, count=3, hours=24 * 3650):
+def collect_handoffs(repo, count=3, hours=24 * 3650, sources=None):
     common = common_dir(repo)
     base = os.path.dirname(common) if common.endswith(".git") else repo
     found = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), time.time(), hours)
+    if sources is not None:
+        folder = os.path.join(base, ".claude", "handoffs")
+        if not os.path.isdir(folder):
+            sources.good("handoffs", "the handoff notes", None, "no handoff folder yet")
+        elif not os.access(folder, os.R_OK):
+            sources.bad("handoffs", "the handoff notes", "the folder is there but not readable")
+        else:
+            sources.good("handoffs", "the handoff notes", found[0][1] if found else mtime_of(folder), "%d notes" % len(found))
     return [{"file": os.path.basename(path), "time": iso(handoff_time(os.path.basename(path), mtime))} for path, mtime in found[:count]]
 
 
-def collect_last_ci(repo):
+def collect_last_ci(repo, sources=None):
     """The newest full CI from the run log's tail, else from the whole file (a long stretch with no full CI pushes it out of the tail)."""
+    label = "the last full check result"
     common = common_dir(repo)
     if not common:
+        if sources is not None:
+            sources.bad("last_full_ci", label, "the repository's shared folder could not be found")
         return None
     path = os.path.join(common, "void-reclaimer-runs.jsonl")
     for tail in (262_144, None):
         found = last_ci([line.decode("utf-8", "replace") for line in read_lines(path, tail)])
         if found:
+            if sources is not None:
+                sources.good("last_full_ci", label, parse_time(found.get("time")) or mtime_of(path))
             return found
+    if sources is not None:
+        sources.good("last_full_ci", label, None, "no full check in the log yet")
     return None
 
 
@@ -1143,17 +1252,24 @@ def landed_commits(repo, cards):
     return found
 
 
-def main_history(repo):
-    """main's last 300 first-parent merges, newest first ([{sha, time, subject}])."""
-    return parse_merges(git(repo, "log", "origin/main", "--first-parent", "-300", "--format=%h%x09%cI%x09%s"))
+def main_history(repo, sources=None):
+    """main's last 300 first-parent merges, newest first ([{sha, time, subject}]). With a recorder it also says how old the fetch is."""
+    text, error = git_checked(repo, "log", "origin/main", "--first-parent", "-300", "--format=%h%x09%cI%x09%s")
+    if sources is not None:
+        label, when = "the list of merges on main", fetch_time(common_dir(repo))
+        if error:
+            sources.bad("origin_main", label, "the merge list could not be read (%s)" % error, when)
+        else:
+            sources.good("origin_main", label, when, None if when is not None else "nothing fetched here yet")
+    return parse_merges(text)
 
 
-def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None, history=None):
+def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None, history=None, sources=None):
     """The timeline events of the window from the agent cards and the files and commands around them (read only)."""
     cutoff = now - hours * 3600
     common = common_dir(repo)
     base = os.path.dirname(common) if common.endswith(".git") else repo
-    merges = main_history(repo) if history is None else history
+    merges = main_history(repo, sources) if history is None else history
     landed = landed_slugs(merges) | landed_commits(repo, cards)
     merges = [merge for merge in merges if (parse_time(merge["time"]) or 0) >= cutoff]
     handoffs = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), now, hours)
@@ -1167,38 +1283,75 @@ def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None,
     return build_timeline(parts, cutoff)
 
 
-def collect_pipeline(repo, audit):
+def collect_pipeline(repo, audit, sources=None):
+    sources = sources if sources is not None else Sources()
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         merges = pool.submit(git, repo, "log", "origin/main", "--first-parent", "-15", "--format=%h%x09%cI%x09%s")
         worktrees = pool.submit(collect_worktrees, repo)
-        due = pool.submit(run_command, [sys.executable, "-B", os.path.join(repo, "tools", "ci_due.py"), "--status"], repo)
-        plans = pool.submit(collect_plans, repo, audit)
-        ci = pool.submit(collect_last_ci, repo)
-        return {"merges": parse_merges(merges.result()), "worktrees": worktrees.result(), "ci_due": due.result().strip(),
-                "last_ci": ci.result(), "plans": plans.result(), "handoffs": collect_handoffs(repo)}
+        due = pool.submit(run_command_checked, [sys.executable, "-B", os.path.join(repo, "tools", "ci_due.py"), "--status"], repo)
+        plans = pool.submit(collect_plans, repo, audit, sources)
+        ci = pool.submit(collect_last_ci, repo, sources)
+        due_text, due_error = due.result()
+        if due_error:
+            sources.bad("ci_due", "the full-check schedule", due_error)
+        else:
+            sources.good("ci_due", "the full-check schedule", None, "asked just now")
+        return {"merges": parse_merges(merges.result()), "worktrees": worktrees.result(), "ci_due": due_text.strip(),
+                "last_ci": ci.result(), "plans": plans.result(), "handoffs": collect_handoffs(repo, sources=sources)}
 
 
-def collect_queue(repo):
-    return parse_queue(run_command(["bash", os.path.join(repo, "tools", "heavy.sh"), "--queue"], repo))
+def collect_queue(repo, sources=None):
+    text, error = run_command_checked(["bash", os.path.join(repo, "tools", "heavy.sh"), "--queue"], repo)
+    if sources is not None:
+        label = "the big-job queue"
+        if error:
+            sources.bad("heavy_queue", label, error)
+        else:
+            sources.good("heavy_queue", label, None, "asked just now")
+    return parse_queue(text)
+
+
+def transcripts_source(sources, projects, agents, sessions):
+    """The agents' records: missing folder fails; an unreadable file shows on its own card, so it is only counted here."""
+    label = "the agents' records"
+    if not os.path.isdir(projects):
+        sources.bad("transcripts", label, "the folder of records is missing")
+        return
+    stamps = [parse_time(item.get("last_activity")) for item in list(agents) + list(sessions)]
+    stamps = [t for t in stamps if t is not None]
+    odd = sum(1 for card in agents if card.get("state") == "unreadable")
+    sources.good("transcripts", label, max(stamps) if stamps else mtime_of(projects),
+                 "%d agents and %d sessions read%s" % (len(agents), len(sessions), ", %d could not be read" % odd if odd else ""))
 
 
 def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, inbox=None, joblog=None, thresholds=THRESHOLDS_FILE):
     now = time.time() if now is None else now
-    prices = read_prices()  # once per snapshot: the cards' cost and the page's note both use it
-    limits, limits_errors = load_limits(thresholds)
+    sources = Sources()  # one recorder for this snapshot: each part says what it read and how old it was
+    prices = read_prices(sources)  # once per snapshot: the cards' cost and the page's note both use it
+    limits, limits_errors = load_limits(thresholds, sources)
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        pipeline = pool.submit(collect_pipeline, repo, audit)
-        queue = pool.submit(collect_queue, repo)
-        trees = pool.submit(git, repo, "worktree", "list", "--porcelain")
-        history = pool.submit(main_history, repo)
+        pipeline = pool.submit(collect_pipeline, repo, audit, sources)
+        queue = pool.submit(collect_queue, repo, sources)
+        trees = pool.submit(git_checked, repo, "worktree", "list", "--porcelain")
+        history = pool.submit(main_history, repo, sources)
         agents = collect_agents(projects, now, hours, prices)
         sessions = collect_sessions(projects, now, hours)
+        transcripts_source(sources, projects, agents, sessions)
         merges = history.result()
-        fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(trees.result())},
+        tree_text, tree_error = trees.result()
+        if tree_error:
+            sources.bad("worktrees", "the list of work folders", tree_error)
+        else:
+            sources.good("worktrees", "the list of work folders", None, "%d folders" % len(parse_worktrees(tree_text)))
+        fill_branches(agents, {os.path.basename(entry["path"]): entry["branch"] for entry in parse_worktrees(tree_text)},
                       landed_slugs(merges))
+        common = common_dir(repo)
+        sources.file("run_log", "the log of checks and runs", os.path.join(common, "void-reclaimer-runs.jsonl") if common else None)
+        sources.file("jobs_log", "the log of big jobs", jobs_path() if joblog is None else joblog)
+        sources.file("inbox", "the posts from the other machine", inbox if inbox is not None else os.path.join(common, INBOX_NAME) if common else None)
         timeline = collect_timeline(repo, projects, now, hours, agents, inbox, joblog, merges)
         snap = {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
-                "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline}
+                "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline, "sources": sources.as_dict()}
         snap["glance"] = glance.glance(snap, parse_time, merges, limits, limits_errors)
         snap["glance"]["cost_note"] = cost.note(prices)
         return snap
@@ -1250,6 +1403,10 @@ def render(snap):
         out.append("  worktree %s: %s, %s ahead, %s dirty" % (os.path.basename(tree["path"]), tree["branch"], tree["ahead"], tree["dirty_files"]))
     for merge in pipe["merges"][:15]:
         out.append("  %s %s %s" % (merge["sha"], merge["time"][:16], merge["subject"][:90]))
+    broken = [(name, item) for name, item in sorted((snap.get("sources") or {}).items()) if not item.get("ok")]
+    if broken:
+        out += ["", "SOURCES THAT COULD NOT BE READ (%d)" % len(broken)]
+        out += ["  %s: %s" % (item.get("label") or name, item.get("error")) for name, item in broken]
     events = snap.get("timeline") or []
     out += ["", "TIMELINE (%d events, newest first, the first 12)" % len(events)]
     for item in events[:12]:

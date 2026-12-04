@@ -223,7 +223,7 @@ class Snapshot(unittest.TestCase):
         status, _, body = live.ask("GET", "/api/snapshot")
         self.assertEqual(status, 200)
         data = json.loads(body)
-        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline", "glance"})
+        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline", "glance", "sources"})
         self.assertEqual(data["agents"], [])
         self.assertEqual(data["hours"], 1)
 

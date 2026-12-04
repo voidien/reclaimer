@@ -16,6 +16,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "mission"))
 import collect  # noqa: E402
+import sections  # noqa: E402
 
 NOW = collect.parse_time("2026-12-04T03:00:00Z")
 
@@ -1100,6 +1101,133 @@ class AgentTools(unittest.TestCase):
             collect.TOOL_TAILS = real
         self.assertEqual(out["calls"], [])  # the widest tail holds no call
         self.assertTrue(out["partial"])
+
+
+class DataSources(unittest.TestCase):
+    """The snapshot's "sources" (mission-sources): each part says how old it is and whether it could be read; only a failure is an alert."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def source_items(self, sources):
+        snap = gsnap([])
+        snap["sources"] = sources.as_dict()
+        return [item for item in glance_of(snap)["needs_you"] if item["kind"] == "source"]
+
+    def repo_with_origin(self):
+        """A real git folder whose origin/main exists only in packed-refs (what a fresh clone has)."""
+        repo = os.path.join(self.tmp, "repo")
+        os.makedirs(repo)
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        for args in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "Merge x: x: a"], ["update-ref", "refs/remotes/origin/main", "HEAD"],
+                     ["pack-refs", "--all"]):
+            subprocess.run(["git", "-C", repo] + args, check=True, env=env, capture_output=True)
+        return repo
+
+    def test_a_failing_command_is_a_failed_source_with_its_error_and_one_alert(self):
+        real = collect.run_command_checked
+
+        def fake(args, cwd=collect.ROOT, timeout=15):
+            if any("ci_due.py" in str(part) for part in args):
+                return "", "it stopped with exit code 2: no such file"
+            return real(args, cwd, timeout)
+        collect.run_command_checked = fake
+        self.addCleanup(setattr, collect, "run_command_checked", real)
+        sources = collect.Sources()
+        collect.collect_pipeline(self.tmp, self.tmp, sources)
+        found = sources.as_dict()["ci_due"]
+        self.assertEqual((found["ok"], found["error"], found["label"]), (False, "it stopped with exit code 2: no such file", "the full-check schedule"))
+        clean = collect.Sources()
+        clean.good("heavy_queue", "the big-job queue")
+        clean.put("ci_due", found["label"], False, None, found["error"])
+        items = self.source_items(clean)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["text"], "Mission Control could not read the full-check schedule: it stopped with exit code 2: no such file.")
+
+    def test_a_real_failing_command_says_why(self):
+        text, error = collect.run_command_checked([sys.executable, "-c", "import sys; sys.stderr.write('boom\\n'); sys.exit(3)"])
+        self.assertEqual((text, error), ("", "it stopped with exit code 3: boom"))
+        self.assertIn("could not run", collect.run_command_checked(["/no/such/command"])[1])
+        self.assertEqual(collect.run_command_checked([sys.executable, "-c", "print('hi')"]), ("hi\n", None))
+        self.assertEqual(collect.run_command([sys.executable, "-c", "import sys; sys.exit(1)"]), "")
+
+    def test_a_missing_log_is_fine_and_raises_nothing(self):
+        sources = collect.Sources()
+        sources.file("inbox", "the posts from the other machine", os.path.join(self.tmp, "none.jsonl"))
+        found = sources.as_dict()["inbox"]
+        self.assertEqual((found["ok"], found["as_of"], found["error"]), (True, None, None))
+        self.assertEqual(self.source_items(sources), [])
+        path = os.path.join(self.tmp, "there.jsonl")
+        write_lines(path, ["{}"])
+        age(path, 600)
+        sources.file("run_log", "the log of checks and runs", path)
+        self.assertEqual(sources.as_dict()["run_log"]["as_of"], collect.iso(NOW - 600))
+
+    def test_the_fetch_time_is_the_newer_of_fetch_head_and_the_ref(self):
+        common = os.path.join(self.tmp, "common")
+        write_lines(os.path.join(common, "FETCH_HEAD"), ["x"])
+        write_lines(os.path.join(common, "refs", "remotes", "origin", "main"), ["abc"])
+        write_lines(os.path.join(common, "packed-refs"), ["# pack"])
+        age(os.path.join(common, "FETCH_HEAD"), 5 * 86400)
+        age(os.path.join(common, "refs", "remotes", "origin", "main"), 3600)
+        age(os.path.join(common, "packed-refs"), 9 * 86400)
+        self.assertEqual(collect.fetch_time(common), NOW - 3600)
+        os.remove(os.path.join(common, "refs", "remotes", "origin", "main"))
+        self.assertEqual(collect.fetch_time(common), NOW - 5 * 86400)
+        os.remove(os.path.join(common, "FETCH_HEAD"))
+        self.assertEqual(collect.fetch_time(common), NOW - 9 * 86400, "packed-refs is the fallback")
+        os.remove(os.path.join(common, "packed-refs"))
+        self.assertIsNone(collect.fetch_time(common))
+        self.assertIsNone(collect.fetch_time(""))
+
+    def test_origin_main_with_packed_refs_alone_is_ok(self):
+        repo = self.repo_with_origin()
+        packed = os.path.join(repo, ".git", "packed-refs")
+        age(packed, 7200)
+        sources = collect.Sources()
+        merges = collect.main_history(repo, sources)
+        found = sources.as_dict()["origin_main"]
+        self.assertEqual(len(merges), 1)
+        self.assertEqual((found["ok"], found["as_of"], found["label"]), (True, collect.iso(NOW - 7200), "the list of merges on main"))
+        broken = collect.Sources()
+        collect.main_history(self.tmp, broken)
+        self.assertFalse(broken.as_dict()["origin_main"]["ok"], "a folder with no git cannot give main's merges")
+
+    def test_an_old_fetch_raises_no_alert_and_its_limit_is_in_the_file(self):
+        sources = collect.Sources()
+        sources.good("origin_main", "the list of merges on main", NOW - 3 * 86400)
+        self.assertEqual(self.source_items(sources), [])
+        raw, errors = collect.load_limits()
+        self.assertEqual((errors, raw["stale_fetch_hours"]), ([], 6))
+
+    def test_every_label_is_plain_and_the_snapshot_carries_each_source(self):
+        repo = self.repo_with_origin()
+        projects = os.path.join(self.tmp, "projects")
+        os.makedirs(projects)
+        snap = collect.snapshot(now=NOW, hours=24, projects=projects, repo=repo, audit=self.tmp, inbox=os.path.join(self.tmp, "none"),
+                                joblog=os.path.join(self.tmp, "none-either"))
+        names = ("transcripts", "origin_main", "worktrees", "run_log", "jobs_log", "inbox", "heavy_queue", "ci_due", "plans", "handoffs",
+                 "prices", "thresholds", "last_full_ci")
+        self.assertEqual(sorted(snap["sources"]), sorted(names))
+        for name, source in snap["sources"].items():
+            self.assertEqual(sorted(source), ["as_of", "detail", "error", "label", "ok"], name)
+            self.assertTrue(source["label"].strip(), name)
+            self.assertEqual(sections.title_plain(source["label"]), (source["label"], source["label"]), name)
+            self.assertEqual(source["ok"], source["error"] is None, name)
+        self.assertTrue(snap["sources"]["inbox"]["ok"] and snap["sources"]["inbox"]["as_of"] is None)
+        self.assertTrue(snap["sources"]["prices"]["ok"] and snap["sources"]["thresholds"]["ok"])
+        failed = {name for name, source in snap["sources"].items() if not source["ok"]}
+        self.assertEqual({item["text"] for item in snap["glance"]["needs_you"] if item["kind"] == "source"},
+                         {"Mission Control could not read %s: %s." % (snap["sources"][name]["label"], snap["sources"][name]["error"]) for name in failed})
+
+    def test_a_broken_limits_file_is_a_failed_source(self):
+        path = os.path.join(self.tmp, "t.json")
+        write_lines(path, ["{nope"])
+        sources = collect.Sources()
+        collect.load_limits(path, sources)
+        self.assertFalse(sources.as_dict()["thresholds"]["ok"])
+        self.assertEqual(len(self.source_items(sources)), 1)
 
 
 if __name__ == "__main__":

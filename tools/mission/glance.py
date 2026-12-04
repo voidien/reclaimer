@@ -34,12 +34,14 @@ USUAL_RUNS = 3               # at least this many past runs of its kind
 WORKTREE_HOURS = 24.0        # a worktree with commits not on main needs a look when its newest commit is this recent (one with changed files always)
 PAGE_HOURS = 12.0            # the slim snapshot keeps an older finished lane when it ended this recently (server.page_view)
 LATE_REFRESH_S = 20          # the page's "updated" line turns red when the last good refresh is older than this
+STALE_FETCH_HOURS = 6        # the age of the last fetch of origin/main that the page colours amber (no alert: a quiet night is not a fault)
 
 # The alert limits as tools/mission/thresholds.json writes them (minutes for the long ones), with the constants above as the defaults.
 # collect.snapshot() reads the file and hands its dict to glance(); read_limits() keeps every good key and falls back on a bad one.
 DEFAULTS = {"look_hours": LOOK_HOURS, "stuck_agent_min": STUCK_AGENT_S // 60, "quiet_s": QUIET_S, "stuck_lock_min": STUCK_LOCK_S // 60,
             "stuck_factor": STUCK_FACTOR, "stuck_slack_min": STUCK_SLACK_S // 60, "usual_runs": USUAL_RUNS,
-            "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S}
+            "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S,
+            "stale_fetch_hours": STALE_FETCH_HOURS}
 WHOLE = ("usual_runs",)                  # a count of runs: a whole number
 NOTES = ("as_of", "comment")             # the file's own notes, not limits
 SHIPPERS = ("build", "land", "fix", "apply")  # the kinds of agent that merge: only they ever say merged or not merged
@@ -388,11 +390,12 @@ def worktree_words(trees):
         " and %d more" % more if more > 0 else "")
 
 
-def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None):
+def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, sources=None):
     """What waits on the owner, newest first in each kind: [{kind, text, lane, slug, target}]. Empty when nothing does. `target` is where
     a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
     {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work and {"box": "timeline"} for unshipped work whose lane is
-    not in the snapshot."""
+    not in the snapshot. A data source that failed to read (`sources`, the snapshot's) is a "source" item, so a blank part of the page is
+    never taken for "nothing to report"; an old source alone is not one."""
     limits = limits or DEFAULTS
     since = now - limits["look_hours"] * 3600
     out = []
@@ -440,6 +443,10 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None):
     trees = unshipped_worktrees(worktrees, cards, now, limits)
     if trees:
         out.append({"kind": "worktree", "text": worktree_words(trees), "target": {"box": "branches"}})
+    for name, source in sorted((sources or {}).items()):
+        if isinstance(source, dict) and source.get("ok") is False:
+            out.append({"kind": "source", "text": "Mission Control could not read %s: %s." % (source.get("label") or name,
+                        str(source.get("error") or "no reason given").rstrip(". ")[:160]), "target": {"box": "health"}})
     return out
 
 
@@ -514,7 +521,7 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     stuck_agents = sum(1 for card in cards if card.get("state") == "started" and (card.get("idle_s") or 0) >= limits["stuck_agent_min"] * 60)
     return {
         "right_now": right_now(lanes, lock),
-        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits),
+        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits, snap.get("sources")),
         "health": {"ci": ci, "plans": [{"name": plan_name(plan), "landed": plan.get("landed"), "total": plan.get("total")}
                                        for plan in pipe.get("plans") or []]},
         "last_12h": {"hours": limits["look_hours"],
