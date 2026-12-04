@@ -7,10 +7,12 @@ import pathlib
 import shutil
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tempfile
 
+import progress_fold
 from progress_fold import CAPS_FILE, add_to_approved, answer_kind, caps, constants, room, java_length, list_length, archive_old, entry_dates, answered_ids, answers, closings, idea_id, prune_ideas, fold, known_issues, main, move_answered, note_date, sections, strike, unread
 
 PROGRESS = """# Progress
@@ -335,6 +337,94 @@ class KnownIssues(unittest.TestCase):
         self.assertIsNone(unread(note, "## Drift: done\n## Known issues\n- One.\n- Two.\n"))
         self.assertIsNone(unread(self.scratch(""), "## Drift: done\n## Known issues\n- None.\n"))
         self.assertIsNone(unread(self.scratch(None), "## Drift: done\n## Known issues\n- One.\n"))
+
+
+SECTIONS = '{"sections": [{"id": "cc"}, {"id": "ships"}], "aliases": {"cc: tweaked": "cc"}, "retired": {"old": "ships"}}'
+
+
+class SectionTag(unittest.TestCase):
+    """An idea may end with (section: ID); the check refuses an unknown one only in a note the branch adds
+    (n1204q-da-fold-idea-section-1, -2)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "docs" / "history").mkdir(parents=True)
+        (self.root / "tools" / "mission").mkdir(parents=True)
+        (self.root / "tools" / "mission" / "sections.json").write_text(SECTIONS)
+        (self.root / "PROGRESS.md").write_text(PROGRESS)
+        write_caps(self.root)
+        self.note = self.root / "docs" / "progress" / "a.md"
+
+    def write(self, idea):
+        self.note.write_text("## A: done (2026-12-04, a)\n- A.\n\n## Ideas for the owner\n" + idea + "\n")
+
+    def run_main(self, args, added=()):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(progress_fold, "branch_added", lambda root: {p.resolve() for p in added}):
+            status = main(args, self.root, today="2026-12-04")
+        return status, err.getvalue()
+
+    def test_a_known_section_folds_and_the_tag_is_kept(self):
+        for tag in ("cc", "CC: Tweaked", "old"):
+            self.write(f"- (n1204q-i-x) **An idea.** Words. (section: {tag})")
+            (self.root / "PROGRESS.md").write_text(PROGRESS)
+            self.assertEqual((0, ""), self.run_main(["--check", str(self.note)], [self.note]), tag)
+            status, said = self.run_main([])
+            self.assertEqual((0, ""), (status, said), tag)
+            self.assertIn(f"- (n1204q-i-x) **An idea.** Words. (section: {tag})\n", (self.root / "PROGRESS.md").read_text())
+
+    def test_an_unknown_section_in_a_note_the_branch_adds_fails_the_check(self):
+        self.write("- (n1204q-i-x) **An idea.** Words. (section: nowhere)")
+        status, said = self.run_main(["--check", str(self.note)], [self.note])
+        self.assertEqual(1, status)
+        self.assertIn("a.md", said)
+        self.assertIn("(section: nowhere)", said)
+        self.assertIn("refuses", said)
+
+    def test_a_tag_on_the_last_line_of_a_longer_idea_is_read(self):
+        self.write("- (n1204q-i-x) **An idea.** Words\n  and more. (section: nowhere).")
+        self.assertEqual(1, self.run_main(["--check", str(self.note)], [self.note])[0])
+
+    def test_the_same_tag_in_a_note_already_on_main_only_warns_and_the_fold_runs(self):
+        self.write("- (n1204q-i-x) **An idea.** Words. (section: nowhere)")
+        status, said = self.run_main(["--check", str(self.note)], [])
+        self.assertEqual(0, status)
+        self.assertIn("said only", said)
+        status, said = self.run_main([])
+        self.assertEqual(0, status)
+        self.assertIn("(section: nowhere)", said)
+        self.assertFalse(self.note.exists())
+        self.assertIn("(section: nowhere)", (self.root / "PROGRESS.md").read_text())
+
+    def test_the_fold_warns_even_of_a_note_the_branch_adds(self):
+        self.write("- (n1204q-i-x) **An idea.** Words. (section: nowhere)")
+        self.assertEqual(0, self.run_main([], [self.note])[0])
+
+    def test_a_tag_that_is_not_at_the_end_or_not_on_an_idea_is_not_read(self):
+        self.note.write_text("## A: done (2026-12-04, a)\n- A (section: nowhere) here.\n\n## Ideas for the owner\n"
+                             "- (n1204q-i-x) **An idea** (section: nowhere) with words after.\n")
+        self.assertEqual((0, ""), self.run_main(["--check", str(self.note)], [self.note]))
+
+    def test_a_map_that_cannot_be_read_skips_the_check(self):
+        (self.root / "tools" / "mission" / "sections.json").unlink()
+        self.write("- (n1204q-i-x) **An idea.** Words. (section: nowhere)")
+        self.assertEqual((0, ""), self.run_main(["--check", str(self.note)], [self.note]))
+
+    def test_prune_ideas_carries_the_tag_word_for_word_to_the_approved_list(self):
+        idea = "- (n1204q-i-x) **An idea.** Words. (section: cc)"
+        (self.root / "PROGRESS.md").write_text("# Progress\n\n## Ideas for the owner\n" + idea + "\n\n## Decisions pending (for the owner)\n\n## Phases\n")
+        (self.root / "docs" / "approved-ideas.md").write_text("# Approved ideas\n\n## Build it\n\n## Waiting on the owner\n\n## Later\n")
+        dump = self.root / "dump"
+        dump.mkdir()
+        (dump / "n1204q-i-x.json").write_text('{"picks": ["Build it"], "note": ""}')
+        status, _ = self.run_main(["--prune-ideas", str(dump)])
+        self.assertEqual(0, status)
+        self.assertNotIn(idea, (self.root / "PROGRESS.md").read_text())
+        self.assertIn(idea + "\n", (self.root / "docs" / "approved-ideas.md").read_text())
 
 
 class MainTest(unittest.TestCase):
