@@ -190,7 +190,7 @@ class VanillaKitLayoutTest {
      * funnel never changes a colour a screen chose for the kit: the beacon's 0xE0E0E0, the anvil's green cost 0x80FF20 and its "Too
      * Expensive!" 0xFF6060, the item count's white, and kit 3's own text colours.
      */
-    private static final List<Integer> MAPPED = List.of(0xE0E0E0, 0x80FF20, 0xFF6060, 0xFFFFFF, Kit.TEXT, Kit.DIM);
+    private static final List<Integer> MAPPED = List.of(0xE0E0E0, 0x80FF20, 0xFF6060, 0xFFFFFF, Kit.TEXT, Kit.DIM, Kit.ACCENT, Kit.OK);
 
     @Test
     void vanillasGreyLabelsBecomeKitText() {
@@ -326,5 +326,66 @@ class VanillaKitLayoutTest {
         assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/brewing_stand.png", VanillaKitLayout.BREWING_TEXTURES),
                 "vanilla's brewing stand texture is restyled");
         assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/still.png", VanillaKitLayout.BREWING_TEXTURES), "another texture keeps its art");
+    }
+
+    /**
+     * The enchanting table's options read on the kit (row n1203i-da-vkit-enchanting): every colour vanilla works out for them is mapped to a
+     * kit colour that reads on a kit row and on the panel's inset at {@link Contrast#READABLE} (vanilla's own do not: its glyph browns and its
+     * dark cost green were drawn on parchment), and that the label funnel would pass unchanged; any other colour (a mod's) is kept.
+     */
+    @Test
+    void theEnchantingOptionsReadOnTheKit() {
+        List<Integer> vanillas = List.of(VanillaKitLayout.ENCHANTING_GLYPHS, VanillaKitLayout.ENCHANTING_GLYPHS_OFF,
+                VanillaKitLayout.ENCHANTING_GLYPHS_LIT, VanillaKitLayout.ENCHANTING_COST, VanillaKitLayout.ENCHANTING_COST_OFF);
+        assertEquals(List.of(0x685E4A, 0x342F25, 0xFFFF80, 0x80FF20, 0x407F10), vanillas, "vanilla's five, as EnchantmentScreen.renderBg works them out");
+        for (int vanilla : vanillas) {
+            int kit = VanillaKitLayout.enchantingColour(vanilla);
+            String name = Integer.toHexString(vanilla) + " as " + Integer.toHexString(kit);
+            assertTrue(Contrast.ratio(kit, Kit.ROW) >= Contrast.READABLE, name + " reads on a kit row");
+            assertTrue(Contrast.ratio(kit, Kit.INSET) >= Contrast.READABLE, name + " reads on the inset");
+            assertTrue(Contrast.ratio(kit, Kit.HUD_GROUND) >= Contrast.READABLE, name + " reads on an inactive row");
+            assertEquals(kit, VanillaKitLayout.labelColour(kit), name + " passes the label funnel unchanged");
+            assertTrue(MAPPED.contains(kit), name + " is in the funnel's list of kept colours");
+        }
+        assertEquals(Kit.DIM, VanillaKitLayout.enchantingColour(VanillaKitLayout.ENCHANTING_COST_OFF), "a cost the player cannot pay is dim");
+        assertEquals(Kit.OK, VanillaKitLayout.enchantingColour(VanillaKitLayout.ENCHANTING_COST), "one they can pay is the status green");
+        assertEquals(Kit.ACCENT, VanillaKitLayout.enchantingColour(VanillaKitLayout.ENCHANTING_GLYPHS_LIT), "the glyphs under the mouse are the accent");
+        assertEquals(Kit.DIM, VanillaKitLayout.enchantingColour(VanillaKitLayout.ENCHANTING_GLYPHS), "the glyphs at rest are dim");
+        assertEquals(Kit.DIM, VanillaKitLayout.enchantingColour(VanillaKitLayout.ENCHANTING_GLYPHS_OFF), "and so are those of an option out of reach");
+        for (int other : List.of(0x123456, 0xFF6060, 0xFFFFFF, 0x404040)) {
+            assertEquals(other, VanillaKitLayout.enchantingColour(other), Integer.toHexString(other) + " is not one of the table's: kept");
+        }
+    }
+
+    /** Each enchanting sprite the wrap takes for vanilla's is one of vanilla's own files, and gives way to the row or chip it should. */
+    @Test
+    void theEnchantingIdsAreVanillasOwnFilesAndGiveWayToTheirRowOrChip() {
+        for (String texture : VanillaKitLayout.ENCHANTING_TEXTURES) {
+            String path = "assets/minecraft/" + texture.substring("minecraft:".length());
+            assertTrue(texture.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, texture + " is not one of vanilla's files");
+        }
+        List<String> sprites = new ArrayList<>(List.of(VanillaKitLayout.ENCHANTING_ROW, VanillaKitLayout.ENCHANTING_ROW_LIT, VanillaKitLayout.ENCHANTING_ROW_OFF));
+        sprites.addAll(VanillaKitLayout.ENCHANTING_LEVELS);
+        sprites.addAll(VanillaKitLayout.ENCHANTING_LEVELS_OFF);
+        for (String sprite : sprites) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        assertEquals(ThinLook.REST, VanillaKitLayout.enchantingRow(VanillaKitLayout.ENCHANTING_ROW), "an option at rest");
+        assertEquals(ThinLook.LIT, VanillaKitLayout.enchantingRow(VanillaKitLayout.ENCHANTING_ROW_LIT), "an option under the mouse");
+        assertEquals(ThinLook.INACTIVE, VanillaKitLayout.enchantingRow(VanillaKitLayout.ENCHANTING_ROW_OFF), "an option out of reach");
+        for (int level = 1; level <= 3; level++) {
+            assertEquals(level, VanillaKitLayout.enchantingPips(VanillaKitLayout.ENCHANTING_LEVELS.get(level - 1)), "level " + level + "'s pips");
+            assertEquals(level, VanillaKitLayout.enchantingPips(VanillaKitLayout.ENCHANTING_LEVELS_OFF.get(level - 1)), "level " + level + "'s pips, out of reach");
+            assertEquals(null, VanillaKitLayout.enchantingRow(VanillaKitLayout.ENCHANTING_LEVELS.get(level - 1)), "a level mark is no row");
+        }
+        for (String row : List.of(VanillaKitLayout.ENCHANTING_ROW, VanillaKitLayout.ENCHANTING_ROW_LIT, VanillaKitLayout.ENCHANTING_ROW_OFF)) {
+            assertEquals(0, VanillaKitLayout.enchantingPips(row), "a row is no level mark");
+        }
+        assertEquals(null, VanillaKitLayout.enchantingRow("somemod:container/table/row"), "another mod's row keeps its art");
+        assertEquals(0, VanillaKitLayout.enchantingPips("somemod:container/table/level_1"), "and so does its level mark");
+        assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/enchanting_table.png", VanillaKitLayout.ENCHANTING_TEXTURES),
+                "vanilla's enchanting table texture is restyled");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/altar.png", VanillaKitLayout.ENCHANTING_TEXTURES), "another texture keeps its art");
     }
 }

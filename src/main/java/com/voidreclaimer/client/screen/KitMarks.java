@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.screen.VanillaKitLayout.Rect;
 import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
@@ -222,6 +223,49 @@ public final class KitMarks {
     public static void brewingBubbles(GuiGraphics graphics, int boxX, int boxY, int shown, int full) {
         long started = FrameCost.start();
         fills(graphics, VanillaMarkShapes.bubblesShown(boxX, boxY, shown, full), Kit.ACCENT);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The enchanting table's screen in kit 3, the image's top left at x, y on screen: the panel and wells, then a pane behind the book
+     * ({@link VanillaMarkShapes#ENCHANTING_BOOK}; the book is drawn over it after) and a pane round the three options
+     * ({@link VanillaMarkShapes#ENCHANTING_OPTIONS}), each only while no well overlaps it. The rows, their level chips and their text are drawn
+     * where vanilla draws them ({@link #enchantingRow}, {@link #levelChip}).
+     */
+    public static void enchanting(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize());
+        for (Rect pane : List.of(VanillaMarkShapes.ENCHANTING_BOOK, VanillaMarkShapes.ENCHANTING_OPTIONS)) {
+            if (VanillaMarkShapes.clear(pane, wells)) {
+                Kit.pane(graphics, x + pane.x(), y + pane.y(), x + pane.x() + pane.width(), y + pane.y() + pane.height());
+            }
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * An enchanting option's row, in place of vanilla's row sprite: a kit 3 control's face and edge ({@link Kit#thin}) over the sprite's
+     * own place (vanilla's click rect), {@link ThinLook#REST}, {@link ThinLook#LIT} under the mouse or {@link ThinLook#INACTIVE} for an
+     * option the player cannot take. Fills only, so vanilla's blending round the call is left as it was.
+     */
+    public static void enchantingRow(GuiGraphics graphics, int x, int y, int width, int height, ThinLook look) {
+        long started = FrameCost.start();
+        Kit.thin(graphics, x, y, x + width, y + height, look, ClientConfig.SCREEN_OPACITY.get());
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A level chip, in place of vanilla's level sprite, its {@link VanillaMarkShapes#CHIP} square at x, y: a well's dark in a 1 px edge with
+     * 1 to 3 pips ({@link VanillaMarkShapes#chipPips}, the option's place), the edge {@link Kit#CYAN} and the pips {@link Kit#ACCENT} for an
+     * option the player can take, both {@link Kit#DIM} for one they cannot.
+     */
+    public static void levelChip(GuiGraphics graphics, int x, int y, int pips, boolean on) {
+        long started = FrameCost.start();
+        int chip = VanillaMarkShapes.CHIP;
+        graphics.fill(x + 1, y + 1, x + chip - 1, y + chip - 1, WELL_FILL);
+        fills(graphics, VanillaMarkShapes.chipEdge(x, y), on ? Kit.CYAN : Kit.DIM);
+        fills(graphics, VanillaMarkShapes.chipPips(x, y, pips), on ? Kit.ACCENT : Kit.DIM);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 

@@ -496,4 +496,118 @@ class VanillaMarkShapesTest {
         assertFalse(VanillaMarkShapes.abut(a, new Rect(3, 1, 2, 2)), "an overlap is not meeting");
         assertFalse(VanillaMarkShapes.abut(a, new Rect(5, 1, 2, 2)), "a gap is not meeting");
     }
+
+    /** {@code EnchantmentScreen}'s image. */
+    private static final Rect ENCHANTING_IMAGE = new Rect(0, 0, 176, 166);
+
+    /** {@code EnchantmentMenu}'s slots as vanilla places them: the item at 15, 47, the lapis at 35, 47, then the player's 36. */
+    private static List<Rect> enchantingWells() {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(15, 47, true, false, false, true));
+        slots.add(new SlotSpot(35, 47, true, false, false, true));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, true));
+        }
+        return VanillaKitLayout.wells(slots, ENCHANTING_IMAGE.width(), ENCHANTING_IMAGE.height());
+    }
+
+    /**
+     * The kit's option rows are vanilla's click rects ({@code EnchantmentScreen.mouseClicked}: 108 x 19 at 60, 14 + 19 x row), so a click
+     * lands where the row is drawn; together they fill the options' pane inside its 1 px edge, and no two overlap.
+     */
+    @Test
+    void theOptionRowsAreVanillasClickRectsAndFillTheirPane() {
+        Rect pane = VanillaMarkShapes.ENCHANTING_OPTIONS;
+        Rect inside = new Rect(pane.x() + 1, pane.y() + 1, pane.width() - 2, pane.height() - 2);
+        int area = 0;
+        for (int row = 0; row < 3; row++) {
+            Rect rect = VanillaMarkShapes.enchantingRow(row);
+            assertEquals(new Rect(60, 14 + 19 * row, 108, 19), rect, "row " + row + " is vanilla's click rect");
+            assertTrue(VanillaMarkShapes.within(rect, inside), "row " + row + " lies inside the pane's edge");
+            area += rect.width() * rect.height();
+            for (int other = row + 1; other < 3; other++) {
+                assertFalse(VanillaMarkShapes.overlaps(rect, VanillaMarkShapes.enchantingRow(other)), "rows " + row + " and " + other + " overlap");
+            }
+            // Vanilla draws the level sprite 1 px in from the row's top left (i1 + 1, j + 15 + 19 x row), 16 x 16.
+            Rect chip = new Rect(rect.x() + 1, rect.y() + 1, VanillaMarkShapes.CHIP, VanillaMarkShapes.CHIP);
+            assertTrue(VanillaMarkShapes.within(chip, rect), "row " + row + "'s level chip lies inside it");
+        }
+        assertEquals(inside.width() * inside.height(), area, "the three rows fill the pane's inside");
+    }
+
+    /**
+     * The two panes lie inside the image, clear of every well and of each other; the book's is centred on the book (vanilla draws it about
+     * x 33) and keeps a row clear above the item's and the lapis' wells; both tops are level and below the title's letters (6 to 12).
+     */
+    @Test
+    void theEnchantingPanesKeepClearOfTheWellsAndTheTitle() {
+        Rect book = VanillaMarkShapes.ENCHANTING_BOOK;
+        Rect options = VanillaMarkShapes.ENCHANTING_OPTIONS;
+        List<Rect> wells = enchantingWells();
+        assertEquals(38, wells.size(), "the item, the lapis and the player's 36");
+        for (Rect pane : List.of(book, options)) {
+            assertTrue(VanillaMarkShapes.within(pane, ENCHANTING_IMAGE), pane + " lies inside the image");
+            assertTrue(VanillaMarkShapes.clear(pane, wells), pane + " overlaps a well");
+            assertTrue(pane.y() > 12, pane + " keeps below the title's letters");
+        }
+        assertFalse(VanillaMarkShapes.overlaps(book, options), "the panes overlap");
+        assertEquals(options.y(), book.y(), "the panes' tops are level");
+        assertEquals(33, book.x() + (book.width() - 1) / 2, "the book's pane is centred on the book");
+        assertEquals(1, book.width() % 2, "on one middle column");
+        int wellsTop = 46;
+        assertTrue(book.y() + book.height() < wellsTop, "a row clear above the item's and lapis' wells");
+        assertTrue(book.x() < 14 && book.x() + book.width() > 52, "the book's pane is as wide as the two wells below it, and more");
+    }
+
+    /**
+     * A level chip shows its option's place in pips, as a die does: one, two or three, each 4 px, inside the chip's edge with a pixel clear,
+     * none sharing a pixel, and the set centred on the chip's middle; none for any other number. Its edge is 1 px all round, no pixel twice.
+     */
+    @Test
+    void aLevelChipShowsItsPlaceInPips() {
+        int x = 61;
+        int y = 15;
+        int chip = VanillaMarkShapes.CHIP;
+        Rect clearInside = new Rect(x + 2, y + 2, chip - 4, chip - 4);
+        for (int pips = 1; pips <= 3; pips++) {
+            List<Rect> shown = VanillaMarkShapes.chipPips(x, y, pips);
+            assertEquals(pips, shown.size(), pips + " pips");
+            int left = Integer.MAX_VALUE;
+            int top = Integer.MAX_VALUE;
+            int right = Integer.MIN_VALUE;
+            int bottom = Integer.MIN_VALUE;
+            for (int one = 0; one < shown.size(); one++) {
+                Rect pip = shown.get(one);
+                assertEquals(VanillaMarkShapes.CHIP_PIP, pip.width(), "a pip's width");
+                assertEquals(VanillaMarkShapes.CHIP_PIP, pip.height(), "a pip's height");
+                assertTrue(VanillaMarkShapes.within(pip, clearInside), pips + " pips: " + pip + " keeps a pixel clear of the edge");
+                for (int other = one + 1; other < shown.size(); other++) {
+                    assertFalse(VanillaMarkShapes.overlaps(pip, shown.get(other)), pips + " pips: two share a pixel");
+                }
+                left = Math.min(left, pip.x());
+                top = Math.min(top, pip.y());
+                right = Math.max(right, pip.x() + pip.width());
+                bottom = Math.max(bottom, pip.y() + pip.height());
+            }
+            assertEquals(2 * x + chip, left + right, pips + " pips are centred across the chip");
+            assertEquals(2 * y + chip, top + bottom, pips + " pips are centred down the chip");
+        }
+        assertEquals(List.of(), VanillaMarkShapes.chipPips(x, y, 0), "no pips for 0");
+        assertEquals(List.of(), VanillaMarkShapes.chipPips(x, y, 4), "nor for 4");
+        Set<Long> edge = new HashSet<>();
+        for (Rect rect : VanillaMarkShapes.chipEdge(x, y)) {
+            for (int px = rect.x(); px < rect.x() + rect.width(); px++) {
+                for (int py = rect.y(); py < rect.y() + rect.height(); py++) {
+                    assertTrue(px == x || px == x + chip - 1 || py == y || py == y + chip - 1, "an edge pixel inside the chip at " + px + ", " + py);
+                    assertTrue(edge.add(((long) px << 32) | py), "an edge pixel drawn twice at " + px + ", " + py);
+                }
+            }
+        }
+        assertEquals(4 * chip - 4, edge.size(), "the edge goes all round");
+    }
 }

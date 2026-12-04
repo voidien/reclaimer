@@ -98,7 +98,8 @@
     "CraftingScreenKitMixin",
     "CrafterScreenKitMixin",
     "AbstractFurnaceScreenKitMixin",
-    "BrewingStandScreenKitMixin"
+    "BrewingStandScreenKitMixin",
+    "EnchantmentScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

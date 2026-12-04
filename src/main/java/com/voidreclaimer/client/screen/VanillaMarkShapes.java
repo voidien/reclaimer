@@ -454,6 +454,54 @@ public final class VanillaMarkShapes {
                 new Rect(left + PIP - 1, top + 1, 1, PIP - 2));
     }
 
+    /*
+     * The enchanting table ({@code EnchantmentScreen}'s 176 x 166 image; its slots: the item at 15, 47 and the lapis at 35, 47). Its three
+     * option rows are vanilla's own 108 x 19 click rects at 60, 14 + 19 x row ({@code mouseClicked}), drawn at the wrapped sprite call's own
+     * place, so the kit's row is exactly where a click takes it.
+     */
+    /** The pane round the three option rows: 1 px out from them on every side, so its edge frames them and the rows fill its inside. */
+    public static final Rect ENCHANTING_OPTIONS = new Rect(59, 13, 110, 59);
+    /**
+     * The pane behind the book ({@code renderBook} draws it about 33, 31 of the image, over the background): above the item's and the lapis'
+     * wells with a row clear of them, 4 px out from them on each side, its top level with the options' pane.
+     */
+    public static final Rect ENCHANTING_BOOK = new Rect(10, 13, 47, 31);
+    /** An option row, vanilla's click rect ({@code EnchantmentScreen.mouseClicked}: 108 x 19 at 60, 14 + 19 x row), for row 0 to 2. */
+    public static Rect enchantingRow(int row) {
+        return new Rect(60, 14 + 19 * row, 108, 19);
+    }
+
+    /** A level chip's side: vanilla's 16 px level sprite, drawn 1 px in from its row's top left. */
+    public static final int CHIP = 16;
+    /** A level chip's pip: a square this wide. */
+    public static final int CHIP_PIP = 4;
+    /**
+     * The top left of each pip of a level chip, from the chip's own top left, as a die shows its one, two and three: one in the middle, two
+     * on a diagonal, three down the diagonal. Each set is centred on the chip's middle and keeps a pixel clear of its 1 px edge.
+     */
+    private static final int[][][] CHIP_PIPS = {
+            {{6, 6}},
+            {{3, 3}, {9, 9}},
+            {{2, 2}, {6, 6}, {10, 10}}};
+
+    /** A level chip's 1 px edge round its {@link #CHIP} square at x, y, as four rectangles that share no pixel. */
+    public static List<Rect> chipEdge(int x, int y) {
+        return List.of(new Rect(x, y, CHIP, 1), new Rect(x, y + CHIP - 1, CHIP, 1), new Rect(x, y + 1, 1, CHIP - 2),
+                new Rect(x + CHIP - 1, y + 1, 1, CHIP - 2));
+    }
+
+    /** The pips of a level chip at x, y for an option's place {@code pips} (1 to 3; none for any other). */
+    public static List<Rect> chipPips(int x, int y, int pips) {
+        if (pips < 1 || pips > CHIP_PIPS.length) {
+            return List.of();
+        }
+        List<Rect> rects = new ArrayList<>(pips);
+        for (int[] pip : CHIP_PIPS[pips - 1]) {
+            rects.add(new Rect(x + pip[0], y + pip[1], CHIP_PIP, CHIP_PIP));
+        }
+        return rects;
+    }
+
     /**
      * The slots as the wells read them, with every slot {@code off} says is switched off (the crafter's disabled slots, by menu index)
      * marked as not shown, so it gets no well and is bare panel under its cross. The list keeps its order and size.
