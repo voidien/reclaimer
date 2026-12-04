@@ -19,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Where a GameTest class sits (gametest-placement-check, 2026-12-04, the last PR of the GameTest split). The GameTests live in area
- * folders under {@code gametest/}, one per Mission section ({@code tools/mission/sections.json}) plus {@code debug/}; the root keeps only
- * the harness ({@link #HARNESS}). Test names use only a class's simple name, so two classes with one simple name in two folders would
+ * folders under {@code gametest/}, one per Mission section ({@code tools/mission/sections.json}) plus that map's
+ * {@code gametest_extra_folders} ({@code debug/}); the root keeps only the harness ({@link #HARNESS}). Test names use only a class's simple name, so two classes with one simple name in two folders would
  * share their test names: that is refused too. Each message names the folder to use and points at the gametest skill.
  */
 class GameTestPlacementTest {
@@ -29,9 +29,6 @@ class GameTestPlacementTest {
             "GameTestShuffle", "GameTestWatchdog", "HeldDecks", "KeptHandlerChecks", "LeftBehind", "LeftPlayers", "MenuFuzz",
             "RestartTests", "Rigs", "ShipWatch", "ShowcaseChecks", "StepThrows", "TestAreas", "TestEventListeners", "TestGrids",
             "TestPlayers", "TickReporter", "WarmRuns");
-
-    /** Area folders that are not a Mission section: the GameTests of debug tools and the showcase checks. */
-    static final Set<String> EXTRA_AREAS = Set.of("debug");
 
     private static final String HINT = " (the gametest skill, \"Where a new class goes\"; `ls src/main/java/com/voidreclaimer/gametest/` lists them)";
 
@@ -69,13 +66,27 @@ class GameTestPlacementTest {
         return found;
     }
 
-    /** The area folder names: every section id in {@code tools/mission/sections.json}, and {@link #EXTRA_AREAS}. */
+    /**
+     * The area folder names, all from {@code tools/mission/sections.json}: every section id, and every key of its
+     * {@code gametest_extra_folders} (folders that are not a section, such as {@code debug/}; Mission maps each to the section named there,
+     * so both read one list).
+     */
     static Set<String> areas() throws IOException {
-        String map = Files.readString(GameTestSources.root().resolve("tools/mission/sections.json"));
-        Set<String> areas = new TreeSet<>(EXTRA_AREAS);
+        return areas(Files.readString(GameTestSources.root().resolve("tools/mission/sections.json")));
+    }
+
+    static Set<String> areas(String map) {
+        Set<String> areas = new TreeSet<>();
         Matcher id = Pattern.compile("\"id\"\\s*:\\s*\"([a-z]+)\"").matcher(map);
         while (id.find()) {
             areas.add(id.group(1));
+        }
+        Matcher extra = Pattern.compile("\"gametest_extra_folders\"\\s*:\\s*\\{([^}]*)}").matcher(map);
+        if (extra.find()) {
+            Matcher folder = Pattern.compile("\"([a-z]+)\"\\s*:").matcher(extra.group(1));
+            while (folder.find()) {
+                areas.add(folder.group(1));
+            }
         }
         return areas;
     }
@@ -101,6 +112,13 @@ class GameTestPlacementTest {
     void theSectionMapGivesTheAreaFolders() throws IOException {
         Set<String> areas = areas();
         assertTrue(areas.containsAll(Set.of("cc", "ships", "world", "held", "body", "replicator", "debug", "perf")), "areas: " + areas);
+    }
+
+    @Test
+    void theExtraFoldersComeFromTheSectionMapAndTheirSectionsAreNoAreas() {
+        String map = "{\"gametest_extra_folders\": {\"debug\": \"tests\", \"bench\": \"perf\"}, \"sections\": [{\"id\": \"ships\"}]}";
+        assertEquals(Set.of("ships", "debug", "bench"), areas(map));
+        assertEquals(Set.of("ships"), areas("{\"sections\": [{\"id\": \"ships\"}]}"));
     }
 
     @Test
