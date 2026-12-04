@@ -1128,6 +1128,114 @@ public final class VanillaMarkShapes {
         return arrowRight(x, y, TRADE_ARROW_WIDTH, TRADE_ARROW_HEIGHT);
     }
 
+    /*
+     * The horse, donkey, mule and llama screen (HorseInventoryScreen's 176 x 166 image; the saddle slot at 8, 18, the armour or carpet slot
+     * at 8, 36, the chest's 3 rows of up to 5 columns from 80, 18, the player's inventory from 8, 84). The animal stands in its preview,
+     * which renderEntityInInventoryFollowsMouse clips to 26, 18 to 78, 70 (row n1203i-da-vkit-horse).
+     */
+    /** The horse screen's image, which the kit's panel covers exactly. */
+    public static final int HORSE_WIDTH = 176;
+    public static final int HORSE_HEIGHT = 166;
+    /** The preview's pane: vanilla's clip (26, 18 to 78, 70) and a 1 px edge round it, 25, 17 to 79, 71. */
+    public static final Rect HORSE_PREVIEW = new Rect(25, 17, 54, 54);
+    /** {@code HorseInventoryMenu}'s first chest slot: the saddle and the armour slot come first ({@code SLOT_HORSE_INVENTORY_START}). */
+    public static final int HORSE_CHEST_START = 2;
+
+    /**
+     * The chest's pane on the horse screen: a 1 px edge just outside the wells of the chest's shown slots (the menu's slots from
+     * {@link #HORSE_CHEST_START} that are not the player's), or null when the animal carries no chest, so a horse shows no empty pane.
+     */
+    public static Rect horseChestPane(List<VanillaKitLayout.SlotSpot> slots) {
+        int left = Integer.MAX_VALUE;
+        int top = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE;
+        int bottom = Integer.MIN_VALUE;
+        for (int index = HORSE_CHEST_START; index < slots.size(); index++) {
+            VanillaKitLayout.SlotSpot slot = slots.get(index);
+            if (slot.inPlayerInventory() || !slot.active()) {
+                continue;
+            }
+            left = Math.min(left, slot.x() - 1);
+            top = Math.min(top, slot.y() - 1);
+            right = Math.max(right, slot.x() - 1 + VanillaKitLayout.WELL);
+            bottom = Math.max(bottom, slot.y() - 1 + VanillaKitLayout.WELL);
+        }
+        if (left == Integer.MAX_VALUE) {
+            return null;
+        }
+        return listPane(new Rect(left, top, right - left, bottom - top));
+    }
+
+    /*
+     * The horse screen's three hints, designed fresh in the 16 px item square, a row a string, '#' drawn: a saddle from the side with its
+     * stirrup hanging, a horse's head plate (a chamfron) with its ear guards and eye holes, and a llama's carpet with its fringe. 1 px
+     * outlines, as the loom's and the brewing stand's hints are.
+     */
+    private static final String[] SADDLE_GLYPH = {
+            "................",
+            "................",
+            ".##..........##.",
+            ".#.#........#.#.",
+            ".#..########..#.",
+            ".#............#.",
+            ".##############.",
+            ".......##.......",
+            ".......##.......",
+            "......####......",
+            ".....#....#.....",
+            ".....#....#.....",
+            ".....######.....",
+            "................",
+            "................",
+            "................"};
+    private static final String[] ARMOR_GLYPH = {
+            "................",
+            "...##......##...",
+            "...#.#....#.#...",
+            "...#..####..#...",
+            "...#........#...",
+            "...#.##..##.#...",
+            "...#........#...",
+            "....#......#....",
+            "....#......#....",
+            "....#..##..#....",
+            ".....#....#.....",
+            ".....#....#.....",
+            ".....#....#.....",
+            "......####......",
+            "................",
+            "................"};
+    private static final String[] CARPET_GLYPH = {
+            "................",
+            "................",
+            "................",
+            "................",
+            ".##############.",
+            ".#............#.",
+            ".#.#..#..#..#.#.",
+            ".#............#.",
+            ".#.#..#..#..#.#.",
+            ".#............#.",
+            ".##############.",
+            "..#.#.#..#.#.#..",
+            "..#.#.#..#.#.#..",
+            "................",
+            "................",
+            "................"};
+
+    /**
+     * The horse screen's hint for vanilla's slot sprite {@code sprite} at x, y (the sprite's own 18 x 18 place, the slot's well), drawn in
+     * the 16 px item square a pixel in: the saddle's, the horse armour's or the carpet's, as runs sharing no pixel; none for another id.
+     */
+    public static List<Rect> horseHint(String sprite, int x, int y) {
+        return switch (sprite) {
+            case VanillaKitLayout.HORSE_SADDLE -> glyphRuns(SADDLE_GLYPH, '#', x + 1, y + 1);
+            case VanillaKitLayout.HORSE_ARMOR -> glyphRuns(ARMOR_GLYPH, '#', x + 1, y + 1);
+            case VanillaKitLayout.HORSE_LLAMA_ARMOR -> glyphRuns(CARPET_GLYPH, '#', x + 1, y + 1);
+            default -> List.of();
+        };
+    }
+
     /** Whether two rectangles share a pixel. */
     public static boolean overlaps(Rect a, Rect b) {
         return a.x() < b.x() + b.width() && b.x() < a.x() + a.width() && a.y() < b.y() + b.height() && b.y() < a.y() + a.height();

@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.LoomScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -29,6 +30,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.animal.horse.Llama;
+import net.minecraft.world.entity.animal.horse.Variant;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -43,6 +50,7 @@ import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.HorseInventoryMenu;
 import net.minecraft.world.inventory.LoomMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.MerchantMenu;
@@ -154,6 +162,11 @@ public final class VanillaScreens {
     /** The experience the chosen first trade gives, so the part of the bar the trade in the wells would add shows (17 of the 102 px). */
     static final int MERCHANT_TRADE_XP = 10;
 
+    /** A donkey's or a mule's chest columns ({@code AbstractChestedHorse.getInventoryColumns}): five, the widest chest the screen shows. */
+    static final int DONKEY_COLUMNS = 5;
+    /** The made-up llama's chest columns: a llama of strength 3 (a llama's are its strength, 1 to 5), so its chest is narrower than a donkey's. */
+    static final int LLAMA_COLUMNS = 3;
+
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
             new DebugScreens.Entry("vanilla_chest", "vanilla's chest screen over three rows of made-up stacks, some wells left empty", mc -> chest(mc, 3),
@@ -217,7 +230,17 @@ public final class VanillaScreens {
             new DebugScreens.Entry("vanilla_merchant", "vanilla's villager trade screen, an apprentice half way up its level: nine trades (the list scrolls), one with two payments, one discounted, one sold out; the first chosen and paid for, its result and the level it adds",
                     mc -> merchant(mc, false),
                     List.of(new DebugScreens.State("sold_out", "the first trade sold out and nothing paid: the cross over the arrow",
-                            mc -> merchant(mc, true)))));
+                            mc -> merchant(mc, true)))),
+            new DebugScreens.Entry("vanilla_horse", "vanilla's horse screen over a tame white horse with nothing on: the saddle's and the armour's hints over their empty wells, the horse in its preview",
+                    mc -> horse(mc, false),
+                    List.of(new DebugScreens.State("saddled", "the same horse with a saddle and iron horse armour in their slots: no hints",
+                            mc -> horse(mc, true)))),
+            new DebugScreens.Entry("vanilla_donkey", "vanilla's horse screen over a tame donkey carrying a chest: its five columns of made-up stacks in their pane, the saddle's hint, no armour slot",
+                    mc -> donkey(mc, true),
+                    List.of(new DebugScreens.State("no_chest", "the same donkey with no chest: no chest pane, only the saddle slot", mc -> donkey(mc, false)))),
+            new DebugScreens.Entry("vanilla_llama", "vanilla's horse screen over a tame llama of strength 3 carrying a chest: three columns of made-up stacks, the carpet's hint, no saddle slot",
+                    mc -> llama(mc, false),
+                    List.of(new DebugScreens.State("carpet", "the same llama wearing a red carpet: no hint", mc -> llama(mc, true)))));
 
     private VanillaScreens() {}
 
@@ -534,5 +557,52 @@ public final class VanillaScreens {
             menu.getSlot(0).set(new ItemStack(Items.WHEAT, 20));
         }
         return new MerchantScreen(menu, mc.player.getInventory(), Component.translatable("entity.minecraft.villager.farmer"));
+    }
+
+    /**
+     * The horse screen's client menu over {@code animal}, made here on the client and never added to the level, as the client opens it from the
+     * server's packet ({@code ClientPacketListener.handleHorseScreenOpen}): the animal's saddle and chest in a container of
+     * {@code AbstractHorse.getInventorySize(columns)} (the saddle in slot 0, the chest's stacks after it), its armour or carpet its own body
+     * slot. A made-up chest's stacks are {@link #stock}'s. Nothing is sent: a click goes out with the fake container id.
+     */
+    private static HorseInventoryMenu horseMenu(Minecraft mc, AbstractHorse animal, int columns, boolean saddled) {
+        animal.setTamed(true);
+        SimpleContainer stacks = new SimpleContainer(AbstractHorse.getInventorySize(columns));
+        if (saddled) {
+            stacks.setItem(0, new ItemStack(Items.SADDLE));
+        }
+        SimpleContainer chest = stock(columns * 3, columns * 3);
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            stacks.setItem(1 + slot, chest.getItem(slot));
+        }
+        return new HorseInventoryMenu(DebugScreens.FAKE_ID, mc.player.getInventory(), stacks, animal, columns);
+    }
+
+    /** A tame white horse: nothing on (the saddle's and the armour's hints), or {@code saddled} with a saddle and iron horse armour. */
+    private static Screen horse(Minecraft mc, boolean saddled) {
+        Horse horse = EntityType.HORSE.create(mc.level);
+        horse.setVariant(Variant.WHITE);
+        if (saddled) {
+            horse.setBodyArmorItem(new ItemStack(Items.IRON_HORSE_ARMOR));
+        }
+        return new HorseInventoryScreen(horseMenu(mc, horse, 0, saddled), mc.player.getInventory(), horse, 0);
+    }
+
+    /** A tame donkey carrying a chest of {@link #DONKEY_COLUMNS} columns, or none: the saddle's hint, and no armour slot either way. */
+    private static Screen donkey(Minecraft mc, boolean chest) {
+        AbstractChestedHorse donkey = EntityType.DONKEY.create(mc.level);
+        donkey.setChest(chest);
+        int columns = chest ? DONKEY_COLUMNS : 0;
+        return new HorseInventoryScreen(horseMenu(mc, donkey, columns, false), mc.player.getInventory(), donkey, columns);
+    }
+
+    /** A tame llama carrying a chest of {@link #LLAMA_COLUMNS} columns: the carpet's hint, or {@code carpet} wearing a red one. */
+    private static Screen llama(Minecraft mc, boolean carpet) {
+        Llama llama = EntityType.LLAMA.create(mc.level);
+        llama.setChest(true);
+        if (carpet) {
+            llama.setBodyArmorItem(new ItemStack(Items.RED_CARPET));
+        }
+        return new HorseInventoryScreen(horseMenu(mc, llama, LLAMA_COLUMNS, false), mc.player.getInventory(), llama, LLAMA_COLUMNS);
     }
 }

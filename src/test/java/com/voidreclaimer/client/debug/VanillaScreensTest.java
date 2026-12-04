@@ -42,7 +42,8 @@ class VanillaScreensTest {
             Map.entry("CartographyTableScreenKitMixin", List.of("vanilla_cartography")),
             Map.entry("StonecutterScreenKitMixin", List.of("vanilla_stonecutter")),
             Map.entry("LoomScreenKitMixin", List.of("vanilla_loom")),
-            Map.entry("MerchantScreenKitMixin", List.of("vanilla_merchant")));
+            Map.entry("MerchantScreenKitMixin", List.of("vanilla_merchant")),
+            Map.entry("HorseInventoryScreenKitMixin", List.of("vanilla_horse", "vanilla_donkey", "vanilla_llama")));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
@@ -171,6 +172,17 @@ class VanillaScreensTest {
         assertEquals(2, VanillaScreens.MERCHANT_LEVEL, "an apprentice, whose level runs from 10 to 70 experience");
         assertTrue(VanillaScreens.MERCHANT_XP > 10 && VanillaScreens.MERCHANT_XP + VanillaScreens.MERCHANT_TRADE_XP < 70,
                 "the bar part full, with the trade's experience to come on it too");
+    }
+
+    /**
+     * The made-up donkey's chest is the widest a donkey or mule carries (five columns), and the made-up llama's a llama's real width for its
+     * strength (1 to 5) and narrower, so the two twins show the chest pane at two widths.
+     */
+    @Test
+    void theMadeUpChestsShowTwoWidths() {
+        assertEquals(5, VanillaScreens.DONKEY_COLUMNS, "AbstractChestedHorse.getInventoryColumns: five while it carries a chest");
+        assertTrue(VanillaScreens.LLAMA_COLUMNS >= 1 && VanillaScreens.LLAMA_COLUMNS < VanillaScreens.DONKEY_COLUMNS,
+                "a llama's columns are its strength, 1 to 5, here narrower than the donkey's");
     }
 
     /** The made-up furnaces' data as {@code AbstractFurnaceMenu} reads it: the fuel's left over its whole, the cook's over its whole. */
