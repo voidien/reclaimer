@@ -47,6 +47,7 @@ if os.path.join(ROOT, "tools") not in sys.path:
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import glance  # noqa: E402  (pure functions over a snapshot: the page's summary and lanes)
+import cost  # noqa: E402  (what an agent probably cost: its transcript's token counts times prices.json)
 
 FULL_MAX = 1_500_000      # a transcript up to this size is read whole (exact output tokens)
 TAIL_BYTES = 262_144      # else only this much of its end
@@ -288,12 +289,13 @@ def unreadable_card(source, agent_id, path, error, now, mtime=None, run=None, se
             "kind": None, "slug": None, "tier_tag": None, "model_hint": None, "model": None, "effort": None, "phase": None,
             "state": "unreadable", "started": None, "worktree": None, "branch": None, "last_tool": None, "last_tool_arg": None,
             "last_activity": iso(mtime), "idle_s": None if mtime is None else max(0, int(now - mtime)), "context_tokens": None,
-            "output_tokens": 0, "output_partial": False, "turns": 0, "result": None, "path": path,
+            "output_tokens": 0, "output_partial": False, "turns": 0, "cost": None, "result": None, "path": path,
             "error": ("%s: %s" % (type(error).__name__, error))[:200]}
 
 
-def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None):
-    """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt."""
+def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None, usage_cost=None):
+    """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt, and
+    `usage_cost` (cost.cost_of: what it probably cost, whole-transcript figures, or None)."""
     label = (journal or {}).get("label") or (meta or {}).get("description") or agent_id
     parts = parse_label(label)
     worktree, branch = worktree_and_branch(label, head)
@@ -318,7 +320,7 @@ def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=Non
         "last_tool": summary["last_tool"], "last_tool_arg": summary["last_tool_arg"],
         "started": iso(first_time(head)), "last_activity": iso(last), "idle_s": None if last is None else max(0, int(now - last)),
         "context_tokens": summary["context_tokens"], "output_tokens": summary["output_tokens"],
-        "output_partial": summary["output_partial"], "turns": summary["turns"],
+        "output_partial": summary["output_partial"], "turns": summary["turns"], "cost": usage_cost,
         "result": result_summary(result) if state == "finished" else None,
         "error": (journal or {}).get("error"),
     }
@@ -812,6 +814,10 @@ def sibling_meta(projects, path):
 def collect_agents(projects, now, hours):
     cards = []
     journals = {}
+    try:
+        prices = cost.load_prices()
+    except ValueError:  # a broken prices file costs nothing else: the cards just have no cost
+        prices = None
     workflow_paths = glob.glob(os.path.join(projects, "*", "subagents", "workflows", "*", "agent-*.jsonl"))
     workflow_copies = newest_copies(workflow_paths, now, hours, lambda p: (os.path.basename(os.path.dirname(p)), os.path.basename(p)))
     names = script_names(projects, sorted({os.path.basename(os.path.dirname(path)) for path, _ in workflow_copies}))
@@ -822,7 +828,8 @@ def collect_agents(projects, now, hours):
         try:
             meta = sibling_meta(projects, path)
             cards.append(agent_card("workflow", agent_id, run_journal(projects, run, journals).get(agent_id), read_transcript(path),
-                                    read_head(path), now, meta=meta, run=run, workflow=names.get(run), session=session, mtime=mtime))
+                                    read_head(path), now, meta=meta, run=run, workflow=names.get(run), session=session, mtime=mtime,
+                                    usage_cost=cost.cost_of(cost.read_usage(path), prices)))
         except Exception as error:  # one odd file shows as unreadable, the rest of the snapshot stands
             cards.append(unreadable_card("workflow", agent_id, path, error, now, mtime, run, session))
     subagent_paths = glob.glob(os.path.join(projects, "*", "subagents", "agent-*.jsonl"))
@@ -832,7 +839,8 @@ def collect_agents(projects, now, hours):
         try:
             meta = read_json(path[:-len(".jsonl")] + ".meta.json")
             cards.append(agent_card("subagent", agent_id, None, read_transcript(path), read_head(path), now,
-                                    meta=meta if isinstance(meta, dict) else None, session=session, mtime=mtime))
+                                    meta=meta if isinstance(meta, dict) else None, session=session, mtime=mtime,
+                                    usage_cost=cost.cost_of(cost.read_usage(path), prices)))
         except Exception as error:
             cards.append(unreadable_card("subagent", agent_id, path, error, now, mtime, None, session))
     order = {"started": 0, "unreadable": 1, "failed": 2, "finished": 3}
@@ -1044,6 +1052,10 @@ def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, in
         snap = {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
                 "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline}
         snap["glance"] = glance.glance(snap, parse_time, merges)
+        try:
+            snap["glance"]["cost_note"] = cost.note(cost.load_prices())
+        except ValueError:
+            snap["glance"]["cost_note"] = None
         return snap
 
 

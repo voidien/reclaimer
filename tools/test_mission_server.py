@@ -9,6 +9,7 @@ import contextlib
 import gzip
 import http.client
 import io
+import copy
 import json
 import os
 import re
@@ -30,7 +31,7 @@ import server  # noqa: E402
 
 PAGE = os.path.join(HERE, "mission", "index.html")
 REQUIRED_IDS = ("refreshed", "status", "now-lanes", "now-lock", "needs", "box-needs", "health-ci", "health-plans", "last12", "lanes",
-                "lanes-older", "older-count", "older-lanes", "problems", "problems-more", "problems-older", "problems-count", "problems-routine", "routine-count", "ov-quick",
+                "lanes-older", "cost-note", "older-count", "older-lanes", "problems", "problems-more", "problems-older", "problems-count", "problems-routine", "routine-count", "ov-quick",
                 "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
                 "timeline-count", "view-now", "view-overnight", "nav-now", "nav-overnight", "ov-since", "ov-links", "ov-counts",
                 "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count")
@@ -220,6 +221,16 @@ class Slim(unittest.TestCase):
                                                                     sum(1 for item in problems["items"] if item["routine"])))
         self.assertEqual(len(problems["items"]), 16)
 
+    def test_a_card_and_a_lane_carry_their_cost(self):
+        full = busy_day()
+        full["agents"][0]["cost"] = {"usd": 1.234, "output": 5, "max_context": 6, "turns": 1, "by_family": {}, "unpriced": []}
+        full["glance"]["lanes"][0]["cost"] = {"usd": 1.23, "output": 5, "largest_context": 6, "agents": 1, "by_family": {}, "unpriced": []}
+        page = server.page_view(full)
+        self.assertEqual(page["agents"][0]["cost_usd"], 1.234)
+        self.assertNotIn("cost", page["agents"][0])  # the page gets the one number, not the whole dict
+        self.assertEqual(page["glance"]["lanes"][0]["cost"]["usd"], 1.23)
+        self.assertIsNone(server.page_card({"id": "x", "label": "x"})["cost_usd"])
+
     def test_it_counts_the_problems_of_the_lanes_it_left_out(self):
         problems = self.page["glance"]["problems"]
         whole = self.full["glance"]["problems"]
@@ -247,7 +258,7 @@ class Slim(unittest.TestCase):
 
     def test_each_agent_keeps_what_details_draws_and_drops_the_rest(self):
         for card in self.page["agents"]:
-            self.assertLessEqual(set(card), set(server.CARD_FIELDS) | {"result"})
+            self.assertLessEqual(set(card), set(server.CARD_FIELDS) | {"result", "cost_usd"})
             self.assertNotIn("session", card)
             self.assertEqual(len(card["last_tool_arg"]), server.ARG_MOST)
             self.assertTrue(card["last_tool_arg"].endswith("\u2026"))
@@ -1365,6 +1376,38 @@ class PageRuns(unittest.TestCase):
     def test_the_older_lanes_count_says_how_many_the_slim_snapshot_left_out(self):
         out = self.run_page(snapshot=server.page_view(busy_day()))
         self.assertEqual(out["older-count"], "2 older lanes (2 more ended over 12 hours ago)")
+
+    def costed(self):
+        snap = copy.deepcopy(FIXTURE)
+        snap["glance"]["lanes"][0]["cost"] = {"usd": 12.4, "output": 83000, "largest_context": 246000, "agents": 3, "unpriced": ["claude-haiku-9"],
+                                              "by_family": {"opus": {"usd": 10.9, "output": 60000, "agents": 2},
+                                                            "sonnet": {"usd": 1.5, "output": 23000, "agents": 1}}}
+        snap["glance"]["cost_note"] = "An estimate from token counts at the list prices of 2026-12-03 (tools/mission/prices.json), not a bill."
+        return snap
+
+    def test_a_lane_says_what_it_probably_cost_and_that_it_is_an_estimate(self):
+        out = self.run_page(snapshot=self.costed())
+        first = out["lanes"][0]["text"]
+        self.assertIn("1 PR in hand, about $12", first)  # the end of the summary line
+        self.assertIn("Cost about $12 (estimate), output 83k tokens, largest context 246k, opus $11 (2 agents), sonnet $1.50 (1 agent), "
+                      "no price for claude-haiku-9", first)
+        self.assertIn("An estimate from token counts", out["cost-note"])  # once, above the lanes
+        self.assertIn("not a bill", out["cost-note"])
+        self.assertNotIn("An estimate from token counts", first)
+
+    def test_a_lane_without_a_cost_shows_no_cost_line(self):
+        out = self.run_page()
+        self.assertNotIn("Cost about", out["lanes"][0]["text"])
+        self.assertNotIn("$", out["lanes"][0]["text"])
+        self.assertEqual(out["cost-note"], "")
+
+    def test_an_agents_details_name_its_cost_and_next_to_nothing_is_under_a_cent(self):
+        snap = self.costed()
+        snap["agents"][0]["cost_usd"] = 3.2
+        snap["agents"][1]["cost_usd"] = 0.004
+        text = " ".join(lane["text"] for lane in self.run_page(snapshot=snap)["lanes"])
+        self.assertIn("cost about $3.20", text)
+        self.assertIn("cost about under $0.01", text)
 
     def test_the_token_goes_on_the_snapshot_request(self):
         out = self.run_page("?x=1&t=a%2Bb")
