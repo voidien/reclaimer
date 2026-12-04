@@ -38,10 +38,10 @@ python3 tools/decision-page/build.py trim PAGE.json docs/history/running-decisio
 - An answer that asks for a change is a go for that change, and its PR's note says which row it came from.
 - **Answered rows leave the running page (the owner, 2026-12-03; it kept about a week of answers from 2026-11-21).** After moving answers, always run `python3 tools/decision-page/build.py trim PAGE.json docs/history/running-decisions-answered.md all` from a checkout's root: every answered line moves word for word (as Markdown) to the top of that archive, newest first, and the page keeps only its open rows and one line naming the archive. Then `build` and publish as usual. The archive change goes in the next PR (docs alone is fine). The answers themselves stay in the page's database: grep the archive or `ArtifactData get` for a row's answer.
 
-## Decided alone, yours to undo (a trial to 2026-12-04)
-The rule is in `CLAUDE.md`, the owner's standing rules, "Decide and log": a choice about tools, tests or debug aids, or about wording, hints or screen layout, is taken alone and logged; numbers and balance, and every other kind, stay questions. A logged row goes in a section of the Running Decisions page with `h` "Decided alone, yours to undo", after the open groups:
-- `id`: as any row's, with `-da-` after the batch letter (`n1127e-da-seed-in-record`), so the trial's rows can be counted at its end.
+## Decided alone, yours to undo
+The rule is in `CLAUDE.md`, the owner's standing rules, "Decide and log": a choice about tools, tests or debug aids, about wording, hints or screen layout, or an implementation detail with no effect a player sees, a save keeps or the API shows, is taken alone and logged; the kinds the rule names as always questions stay questions. A logged row goes in a section of the Running Decisions page with `h` "Decided alone, yours to undo", after the open groups:
+- `id`: as any row's, with `-da-` after the batch letter (`n1127e-da-seed-in-record`), so the rows can be counted by kind.
 - `t`: what was decided, in the owner's words. `have`: what it was before. `take`: the one-line reason, and the PR's hash once merged.
 - `opts`: exactly `"Keep (recommended)"` and `"Undo it"`. Never a third: a choice that needs more options was a question.
-- An untouched row is kept. Leave it in the section until the trial ends; move a row to `answered` only when the owner ticked a box. A ticked "Undo it" is built as the next thing done, and its `answered` line says so with the hash.
-- At the trial's end, count the `-da-` rows by kind (tools or wording) and how many were undone, and report it.
+- An untouched row is kept. Leave it in the section; move a row to `answered` only when the owner ticked a box. A ticked "Undo it" is built as the next thing done, and its `answered` line says so with the hash.
+- The trial (11-27 to 12-04) ended with 454 rows and 1 undo, and the owner kept and widened the rule; count the `-da-` rows by kind again only when asked.
