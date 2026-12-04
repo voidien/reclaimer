@@ -2,6 +2,14 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-04: 5 answers
+
+- `n1204e-idea-mission-403` Mission Control's 403 page says to open the link or QR code the server printed, instead of a bare line: **Build it** Build it (you said build all the phone builder's ideas): being built now in mission-lane-1204.
+- `n1204e-idea-mission-key-age` Mission Control's start line shows the key file's age and a --new-token hint, since a leaked link otherwise works forever: **Build it** Build it (you said build all the phone builder's ideas): being built now in mission-lane-1204.
+- `n1204e-idea-mission-look` Commit the DevTools-protocol driver that tapped and screenshotted Mission Control headlessly as a test helper: **Build it** Build it (you said build all the phone builder's ideas): being built now in mission-lane-1204.
+- `n1204e-idea-mission-older-problems` Mission Control: a link to the problems older than 12 h, which the slim snapshot now hides: **Build it** Build it (you said build all the phone builder's ideas): being built now in mission-lane-1204.
+- `n1204e-idea-mission-gzip` Mission Control: gzip the snapshot when the browser accepts it (about 121 KB to 20 KB every 5 s): **Build it** Build it (you said build all the phone builder's ideas): being built now in mission-lane-1204.
+
 ## Moved 2026-12-04: 42 answers
 
 - `n1203s-da-agent-tiers-rule-lean` Lean agent types list ToolSearch and StructuredOutput: **Keep (recommended)** Kept as built.
