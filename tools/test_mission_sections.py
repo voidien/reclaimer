@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """tools/mission/sections.py and tools/mission/sections.json (mission-sections-map, 2026-12-04): the matcher over real merge subjects in both
 formats, the plain titles over real titles, the area words, and the map's own checks (every id reachable, every known-issue area and idea
-heading placed, every alias and design doc real, every `about` sentence plain). Pure: temp folders only, and read-only git over origin/main
-(the real-data tests skip when it is missing).
+heading placed, every alias and design doc real, every `about` sentence plain). Pure: temp folders only, and read-only git over HEAD (the
+real-data tests, which skip when HEAD has under 2500 commits of history) and origin/main (only the command line's own run).
 
     python3 tools/test_mission_sections.py
 """
@@ -30,14 +30,14 @@ SMAP = sections.load_map()
 
 def plain_problems(text, quoted=(), known_slugs=()):
     """A local copy of the rules mission-section-page puts in words.py (A19 replaces this copy with words.plain_problems): the quoted titles
-    are taken out first, then a hex run of 7 or more, a known slug, a path, a file extension, a backtick and a brace are refused."""
+    are taken out first, then a hex run of 7 or more, a known slug with a hyphen, a path, a file extension, a backtick and a brace are refused."""
     for title in quoted:
         text = text.replace(title, " ")
     problems = []
     if re.search(r"(?<![0-9a-f])[0-9a-f]{7,}(?![0-9a-f])", text) and re.search(r"(?<![0-9a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,}(?![0-9a-f])", text):
         problems.append("a hex run")
     for word in re.findall(r"[\w.-]+", text):
-        if word in known_slugs:
+        if word in known_slugs and "-" in word:  # a one-word slug ('stowage') is also a plain word
             problems.append("the slug %s" % word)
     if re.search(r"\w/\w", text) or "HEAD~" in text:
         problems.append("a path")
@@ -48,9 +48,10 @@ def plain_problems(text, quoted=(), known_slugs=()):
     return problems
 
 
-def origin_main_exists():
-    run = subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "-q", "origin/main"], capture_output=True, text=True)
-    return run.returncode == 0
+def head_history_at_least(count):
+    """Whether HEAD has `count` first-parent commits: a shallow checkout (actions/checkout's depth 1) has too few to read real history."""
+    run = subprocess.run(["git", "-C", ROOT, "rev-list", "--count", "--first-parent", "HEAD"], capture_output=True, text=True)
+    return run.returncode == 0 and run.stdout.strip().isdigit() and int(run.stdout.strip()) >= count
 
 
 def tracked_files():
@@ -97,6 +98,13 @@ class TitlePlain(unittest.TestCase):
         self.assertEqual(sections.title_plain("Docs: fold debug-tug's note", ["debug-tug"])[0], "Docs: fold note")
         self.assertEqual(sections.title_plain("docs: kept saves (n1201a-k-saves-home, k-github-remote)")[0], "docs: kept saves")
         self.assertEqual(sections.title_plain("dead-man-peripheral: the check has its false path")[0], "the check has its false path")
+
+    def test_a_one_word_slug_is_a_plain_word_and_stays(self):
+        slugs = {"stowage", "formation", "formation-real"}
+        self.assertEqual(sections.title_plain("a real-computer GameTest for stowage, as found and mended", slugs)[0],
+                         "a real-computer GameTest for stowage, as found and mended")
+        self.assertEqual(sections.title_plain("formation-real: formation runs on a real computer beside a real Helm", slugs)[0],
+                         "formation runs on a real computer beside a real Helm")
 
     def test_a_long_title_is_cut_at_a_word_near_70_and_its_full_text_is_kept(self):
         words = ("Tools, ship.sh looks for an addon rule's old wording left in the docs, and the " * 5).strip() + "!" * 4
@@ -396,11 +404,12 @@ class Loading(unittest.TestCase):
         self.assertTrue(any("is twice" in e for e in loaded.errors), loaded.errors)
 
 
-@unittest.skipUnless(origin_main_exists(), "no origin/main in this checkout")
+@unittest.skipUnless(head_history_at_least(2500), "fewer than 2500 commits of history in this checkout (a shallow clone)")
 class RealHistory(unittest.TestCase):
+    """The history of the commit under test (HEAD), never the live origin/main: a later merge on the remote must not turn this red."""
     @classmethod
     def setUpClass(cls):
-        cls.merges = sections.git_merges(2500)
+        cls.merges = sections.git_merges(2500, ref="HEAD")
 
     def test_the_last_2500_merges_are_read(self):
         self.assertGreater(len(self.merges), 1500)
