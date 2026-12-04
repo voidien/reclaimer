@@ -84,6 +84,64 @@ ship() {
             echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (CLAUDE.md, the owner's standing rules, \"Tests\")." >&2
         fi
     fi
+    # A branch that builds an approved idea names it on a "Closes: ID" line, so the fold takes the idea off the list when it lands
+    # (owner, 2026-11-23, n1123n-fold-strikes-approved; idea 12 of the Mission Control round 3, ship-closes-hint). The hint fires only when
+    # the branch's slug is, or ends the id of, an open line under "## Build it" in docs/approved-ideas.md (or an answered Build-it row in
+    # docs/history/running-decisions-answered.md), or that id (whole word) is in the note's first heading; and no Closes line names it. Ids
+    # cited in passing in the body never trigger it. Closes lines are read with progress_fold.closings, so this and the fold agree.
+    # Warned, never stopped.
+    if [ -f tools/progress_fold.py ]; then
+        notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
+        # shellcheck disable=SC2086
+        python3 - "$branch" $notes >&2 <<'PYEOF' || true
+import pathlib, re, subprocess, sys
+sys.path.insert(0, "tools")
+try:
+    import progress_fold as pf
+except Exception:  # a copy that is not a module (a stand-in in a test): nothing to hint with
+    sys.exit(0)
+
+slug, notes = sys.argv[1], sys.argv[2:]
+if not notes:
+    sys.exit(0)
+whole = lambda ident: re.compile(r"(?<![\w-])" + re.escape(ident) + r"(?![\w-])")
+open_ids = []
+approved = pathlib.Path("docs/approved-ideas.md")
+if approved.is_file():
+    inside = False
+    for line in approved.read_text().splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Build it"
+        elif inside:
+            m = re.match(r"- \(([^()]*)\)", line)  # a struck line starts "- ~~", so it never matches
+            if m:
+                open_ids += [part.strip() for part in m.group(1).split(",") if part.strip()]
+answered = pathlib.Path("docs/history/running-decisions-answered.md")
+if answered.is_file():
+    for line in answered.read_text().splitlines():
+        m = re.match(r"- `([^`]+)`", line)
+        if m and "**Build it**" in line:
+            open_ids.append(m.group(1))
+for note in notes:
+    if not pathlib.Path(note).is_file():  # a note the fold already removed
+        continue
+    text = pathlib.Path(note).read_text()
+    head = next((ln for ln in text.splitlines() if ln.startswith("## ")), "")
+    try:
+        closed = set(pf.closings(text))
+    except ValueError:  # a note the fold's own check refuses: that check says why
+        continue
+    for ident in dict.fromkeys(open_ids):
+        if ident in closed:
+            continue
+        if not (slug == ident or ident.endswith("-" + slug) or whole(ident).search(head)):
+            continue
+        done = subprocess.run(["git", "grep", "-qE", r"Closes:.*(^|[^A-Za-z0-9_-])" + re.escape(ident) + r"([^A-Za-z0-9_-]|$)",
+                               "origin/main", "--", "docs", "PROGRESS.md"], capture_output=True).returncode == 0
+        if not done:
+            print(f'warning: This branch seems to build approved idea {ident}; add "Closes: {ident}" to its note so it leaves the approved list when it lands.')
+PYEOF
+    fi
     # A rule addons rely on, reworded, can leave its old words in another doc (owner, 2026-12-03, n1203s-i-ship-old-wording: escape-veto-high's
     # reviewer found two copies of "highest priority" the builder missed). The note names the retired words ('Old wording: "..."; "..."'),
     # tools/old_wording.py names each copy left in docs/design/, docs/*.md and the api/ javadocs, and hints when extension-points.md or an
