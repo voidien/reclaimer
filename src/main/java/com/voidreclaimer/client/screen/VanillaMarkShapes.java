@@ -1065,6 +1065,69 @@ public final class VanillaMarkShapes {
         };
     }
 
+    /*
+     * The villager trade screen (MerchantScreen's 276 x 166 image; the two payments at 136, 37 and 162, 37, the result at 220, 37, the
+     * player's inventory from 108, 84). Its trade list on the left is seven 88 x 20 buttons and a 6 px scroll strip, at the places vanilla's
+     * own maths draws and clicks them (row n1203i-da-vkit-merchant).
+     */
+    /** The trade screen's image, which the kit's panel covers exactly. */
+    public static final int MERCHANT_WIDTH = 276;
+    public static final int MERCHANT_HEIGHT = 166;
+    /** The seven trade buttons, 88 x 20 each, edge to edge down from 5, 18 ({@code MerchantScreen.init}: {@code topPos + 16 + 2}). */
+    public static final Rect MERCHANT_LIST = new Rect(5, 18, 88, 140);
+    /**
+     * The scroll strip {@code mouseClicked} reads: from x 94, 6 wide, from y 18 down by {@code SCROLL_BAR_HEIGHT} 139 and one more row
+     * ({@code mouseY <= topPos + 18 + 139 + 1}), as vanilla's thumb ({@code renderScroller}: 6 x 27 at 94, its top 18 to 18 + 113) stands.
+     */
+    public static final Rect MERCHANT_STRIP = new Rect(94, 18, 6, 140);
+    /** The kit's thumb and track: 4 px wide, a pixel in from each side of vanilla's 6 px strip, so they sit on what a press grabs. */
+    public static final int MERCHANT_THUMB_WIDTH = 4;
+    /** The thumb's height and its travel, vanilla's: 27 px, down by at most 113 ({@code renderScroller}). */
+    public static final int MERCHANT_THUMB = 27;
+    public static final int MERCHANT_THUMB_TRAVEL = 113;
+    /** The track under the thumb's whole travel: x 95, 4 wide, from 18 down by the thumb and its travel. */
+    public static final Rect MERCHANT_TRACK = new Rect(95, 18, MERCHANT_THUMB_WIDTH, MERCHANT_THUMB + MERCHANT_THUMB_TRAVEL);
+    /** The big arrow from the payments to the result, 22 x 15, 3 px inside the box vanilla's sold-out cross fills. */
+    public static final Rect MERCHANT_ARROW = new Rect(185, 38, 22, 15);
+    /** Where vanilla draws its sold-out cross ({@code renderBg}: 28 x 21 at 83 + 99, 35), round the arrow. */
+    public static final Rect MERCHANT_ERROR = new Rect(182, 35, 28, 21);
+    /** A trade row's small arrow, vanilla's 10 x 9 between the payments and the result. */
+    public static final int TRADE_ARROW_WIDTH = 10;
+    public static final int TRADE_ARROW_HEIGHT = 9;
+
+    /** The trade list's pane: the seven buttons and a 1 px edge round them, outside the buttons, so no button covers it. */
+    public static Rect merchantPane() {
+        return listPane(MERCHANT_LIST);
+    }
+
+    /** The kit's thumb in place of vanilla's 6 x 27 scroller sprite at x, y: a pixel in from its left, {@link #MERCHANT_THUMB_WIDTH} wide. */
+    public static Rect merchantThumb(int spriteX, int spriteY) {
+        return new Rect(spriteX + (6 - MERCHANT_THUMB_WIDTH) / 2, spriteY, MERCHANT_THUMB_WIDTH, MERCHANT_THUMB);
+    }
+
+    /**
+     * Where {@code MerchantScreen.renderScroller} puts its thumb's top, in the image, for {@code offers} trades scrolled by {@code scrollOff}:
+     * vanilla's own sums, for the tests (the kit draws at the wrapped call's place), so the thumb is checked at every place it stands.
+     */
+    public static int merchantThumbTop(int offers, int scrollOff) {
+        int steps = offers + 1 - 7;
+        if (steps <= 1) {
+            return 18;
+        }
+        int spare = 139 - (27 + (steps - 1) * 139 / steps);
+        int step = 1 + spare / steps + 139 / steps;
+        int down = Math.min(MERCHANT_THUMB_TRAVEL, scrollOff * step);
+        if (scrollOff == steps - 1) {
+            down = MERCHANT_THUMB_TRAVEL;
+        }
+        return 18 + down;
+    }
+
+    /** A trade row's small arrow at x, y on screen ({@link #arrowRight}, 10 x 9). */
+    public static List<Rect> tradeArrow(int x, int y) {
+        return arrowRight(x, y, TRADE_ARROW_WIDTH, TRADE_ARROW_HEIGHT);
+    }
+
     /** Whether two rectangles share a pixel. */
     public static boolean overlaps(Rect a, Rect b) {
         return a.x() < b.x() + b.width() && b.x() < a.x() + a.width() && a.y() < b.y() + b.height() && b.y() < a.y() + a.height();

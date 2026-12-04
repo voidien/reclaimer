@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.debug;
 
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.LoomScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.client.gui.screens.inventory.SmokerScreen;
@@ -43,6 +45,7 @@ import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.LoomMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.SmokerMenu;
@@ -54,6 +57,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
@@ -133,6 +139,20 @@ public final class VanillaScreens {
     static final int LOOM_EMPTY = 2;
     /** The made-up loom's chosen pattern, of those a banner takes with no pattern item: one in the second row. */
     static final int LOOM_CHOSEN = 5;
+    /** The made-up trader's trades: more than the seven rows the list shows, so its thumb is live. */
+    static final int MERCHANT_OFFERS = 9;
+    /** The trades that show each mark: one with two payments, one at a discount (its old price struck through), one sold out. */
+    static final int MERCHANT_TWO_COSTS = 1;
+    static final int MERCHANT_DISCOUNTED = 2;
+    static final int MERCHANT_SOLD_OUT = 3;
+    /** The discount on {@link #MERCHANT_DISCOUNTED}, off its price of {@link #MERCHANT_DISCOUNT_PRICE} emeralds. */
+    static final int MERCHANT_DISCOUNT = 10;
+    static final int MERCHANT_DISCOUNT_PRICE = 24;
+    /** The trader's level (an apprentice) and its experience: 40, between the level's 10 and the next's 70, so the bar is half full. */
+    static final int MERCHANT_LEVEL = 2;
+    static final int MERCHANT_XP = 40;
+    /** The experience the chosen first trade gives, so the part of the bar the trade in the wells would add shows (17 of the 102 px). */
+    static final int MERCHANT_TRADE_XP = 10;
 
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
@@ -193,7 +213,11 @@ public final class VanillaScreens {
                     List.of(new DebugScreens.State("full", "a banner with six layers already: no patterns, the refused mark over the result, the thumb dim",
                                     mc -> loom(mc, LOOM_FULL)),
                             new DebugScreens.State("empty", "nothing in it: the banner's, the dye's and the pattern's ghost glyphs, the thumb dim",
-                                    mc -> loom(mc, LOOM_EMPTY)))));
+                                    mc -> loom(mc, LOOM_EMPTY)))),
+            new DebugScreens.Entry("vanilla_merchant", "vanilla's villager trade screen, an apprentice half way up its level: nine trades (the list scrolls), one with two payments, one discounted, one sold out; the first chosen and paid for, its result and the level it adds",
+                    mc -> merchant(mc, false),
+                    List.of(new DebugScreens.State("sold_out", "the first trade sold out and nothing paid: the cross over the arrow",
+                            mc -> merchant(mc, true)))));
 
     private VanillaScreens() {}
 
@@ -472,5 +496,43 @@ public final class VanillaScreens {
         // The result slot comes last (the grid, the player's 36, then the result); a client's crafter never works its recipe out itself.
         menu.getSlot(menu.slots.size() - 1).set(new ItemStack(Items.BUCKET));
         return new CrafterScreen(menu, mc.player.getInventory(), Component.translatable("container.crafter"));
+    }
+
+    /**
+     * The trade screen's client menu over a client-side trader ({@code MerchantMenu}'s own), with {@link #MERCHANT_OFFERS} made-up trades,
+     * its level and experience set as the server's sync sets them. The screen chooses the first trade, as it does on opening; with
+     * {@code soldOut} that trade is sold out and nothing is paid, otherwise its payment is in the wells, so the result and the part of the
+     * level bar it would add show. Nothing is sent: the screen's own clicks go out with the fake container id.
+     */
+    private static Screen merchant(Minecraft mc, boolean soldOut) {
+        MerchantMenu menu = new MerchantMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        MerchantOffers offers = new MerchantOffers();
+        offers.add(new MerchantOffer(new ItemCost(Items.WHEAT, 20), Optional.empty(), new ItemStack(Items.EMERALD), 0, 16, MERCHANT_TRADE_XP, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 5), Optional.of(new ItemCost(Items.COMPASS)), new ItemStack(Items.MAP), 0, 12, 5,
+                0.05F));
+        MerchantOffer discounted = new MerchantOffer(new ItemCost(Items.EMERALD, MERCHANT_DISCOUNT_PRICE), Optional.empty(),
+                new ItemStack(Items.IRON_CHESTPLATE), 0, 12, 5, 0.2F);
+        discounted.setSpecialPriceDiff(-MERCHANT_DISCOUNT);
+        offers.add(discounted);
+        MerchantOffer gone = new MerchantOffer(new ItemCost(Items.EMERALD), Optional.empty(), new ItemStack(Items.BREAD, 6), 0, 16, 1, 0.05F);
+        gone.setToOutOfStock();
+        offers.add(gone);
+        offers.add(new MerchantOffer(new ItemCost(Items.COAL, 15), Optional.empty(), new ItemStack(Items.EMERALD), 0, 16, 2, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD), Optional.empty(), new ItemStack(Items.APPLE, 4), 0, 16, 1, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 4), Optional.empty(), new ItemStack(Items.BELL), 0, 12, 5, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.PAPER, 24), Optional.empty(), new ItemStack(Items.EMERALD), 0, 16, 2, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD), Optional.empty(), new ItemStack(Items.ARROW, 16), 0, 12, 1, 0.05F));
+        if (soldOut) {
+            offers.get(0).setToOutOfStock();
+        }
+        menu.setOffers(offers);
+        menu.setMerchantLevel(MERCHANT_LEVEL);
+        menu.setXp(MERCHANT_XP);
+        menu.setShowProgressBar(true);
+        menu.setCanRestock(true);
+        if (!soldOut) {
+            menu.getSlot(0).set(new ItemStack(Items.WHEAT, 20));
+        }
+        return new MerchantScreen(menu, mc.player.getInventory(), Component.translatable("entity.minecraft.villager.farmer"));
     }
 }

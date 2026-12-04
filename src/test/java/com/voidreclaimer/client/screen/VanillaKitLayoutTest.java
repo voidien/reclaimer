@@ -403,4 +403,43 @@ class VanillaKitLayoutTest {
         assertTrue(Contrast.ratio(off.edge(), Kit.HUD_GROUND) >= Contrast.READABLE, "the off field's edge still shows where the name goes");
         assertEquals(null, VanillaKitLayout.fieldLook("somemod:container/anvil/text_field"), "another mod's field sprite keeps its art");
     }
+
+    /**
+     * The trade screen (row n1203i-da-vkit-merchant): its labels' grey ({@code MerchantScreen.renderLabels}: 4210752, the title, "Trades"
+     * and "Inventory") becomes {@link Kit#TEXT}; {@link Kit#CRITICAL} is the colour of its three marks of a trade that cannot be had, or not
+     * at its old price (a sold-out row's arrow, the cross over the big arrow, the stroke through a discounted price), and never of text: no
+     * colour passes the label funnel as it, and it would not read as a label on the panel. Its ids are vanilla's own files, each restyled,
+     * and a mod's keep their art.
+     */
+    @Test
+    void theTradeScreensLabelsReadAndItsRedIsForMarksOnly() {
+        assertEquals(0x404040, 4210752, "MerchantScreen's label grey, as it writes it");
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(4210752), "the trade screen's labels become kit text");
+        for (int colour : List.of(4210752, 0xFF404040, 0x303030, 0x000000, 0xFF0000, Kit.CRITICAL, Kit.CRITICAL & 0xFFFFFF)) {
+            assertTrue(VanillaKitLayout.labelColour(colour) != Kit.CRITICAL, Integer.toHexString(colour) + " never becomes CRITICAL text");
+        }
+        assertTrue(Contrast.ratio(Kit.CRITICAL, Kit.HUD_GROUND) < Contrast.READABLE, "CRITICAL would not read as text on the panel");
+        List<String> red = List.of(VanillaKitLayout.MERCHANT_TRADE_ARROW_OUT, VanillaKitLayout.MERCHANT_OUT_OF_STOCK, VanillaKitLayout.MERCHANT_DISCOUNT);
+        for (String sprite : VanillaKitLayout.MERCHANT_SPRITES) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+            boolean thumb = VanillaKitLayout.thumbLive(sprite) >= 0;
+            int colour = VanillaKitLayout.merchantColour(sprite);
+            assertTrue(thumb != (colour != 0), sprite + " is drawn either as the thumb or in a colour of its own");
+            assertEquals(red.contains(sprite), colour == Kit.CRITICAL, sprite + (red.contains(sprite) ? " is a refusal: CRITICAL" : " is not a refusal"));
+        }
+        assertEquals(Kit.OUTLINE, VanillaKitLayout.merchantColour(VanillaKitLayout.MERCHANT_XP_BACKGROUND), "the level bar's track");
+        assertEquals(Kit.OK, VanillaKitLayout.merchantColour(VanillaKitLayout.MERCHANT_XP_CURRENT), "the level so far");
+        assertEquals(VanillaKitLayout.XP_TO_COME, VanillaKitLayout.merchantColour(VanillaKitLayout.MERCHANT_XP_RESULT), "the level the trade adds");
+        assertTrue(Contrast.ratio(VanillaKitLayout.XP_TO_COME, Kit.OUTLINE) > 1.5 && Contrast.ratio(Kit.OK, VanillaKitLayout.XP_TO_COME) > 1.5,
+                "the part to come reads apart from the track and from the level so far");
+        assertEquals(1, VanillaKitLayout.thumbLive(VanillaKitLayout.MERCHANT_SCROLLER));
+        assertEquals(0, VanillaKitLayout.thumbLive(VanillaKitLayout.MERCHANT_SCROLLER_OFF));
+        assertEquals(0, VanillaKitLayout.merchantColour("somemod:container/villager/trade_arrow"), "a mod's sprite keeps its art");
+        String texture = VanillaKitLayout.MERCHANT_TEXTURES.iterator().next();
+        assertTrue(getClass().getClassLoader().getResource("assets/minecraft/" + texture.substring("minecraft:".length())) != null, texture);
+        assertFalse(VanillaKitLayout.ownTexture(texture, VanillaKitLayout.MERCHANT_TEXTURES), "vanilla's trade texture is restyled");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/trader.png", VanillaKitLayout.MERCHANT_TEXTURES),
+                "a mod's own texture keeps its art");
+    }
 }

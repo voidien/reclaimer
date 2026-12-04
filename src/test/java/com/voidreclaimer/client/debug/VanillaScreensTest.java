@@ -41,7 +41,8 @@ class VanillaScreensTest {
             Map.entry("GrindstoneScreenKitMixin", List.of("vanilla_grindstone")),
             Map.entry("CartographyTableScreenKitMixin", List.of("vanilla_cartography")),
             Map.entry("StonecutterScreenKitMixin", List.of("vanilla_stonecutter")),
-            Map.entry("LoomScreenKitMixin", List.of("vanilla_loom")));
+            Map.entry("LoomScreenKitMixin", List.of("vanilla_loom")),
+            Map.entry("MerchantScreenKitMixin", List.of("vanilla_merchant")));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
@@ -49,7 +50,8 @@ class VanillaScreensTest {
             "GuiGraphicsLabelKitMixin", "GuiGraphics, not a screen: the label funnel every kitted screen's labels go through",
             "BeaconButtonKitMixin", "a widget, the beacon's buttons' faces: vanilla_beacon shows them",
             "BeaconSpriteButtonKitMixin", "a widget, the beacon's confirm and cancel icons: vanilla_beacon shows them",
-            "ItemCombinerScreenKitMixin", "abstract, the anvil's and the smithing table's base: vanilla_anvil and vanilla_smithing show it");
+            "ItemCombinerScreenKitMixin", "abstract, the anvil's and the smithing table's base: vanilla_anvil and vanilla_smithing show it",
+            "TradeOfferButtonKitMixin", "a widget, the trade screen's trade buttons' faces: vanilla_merchant shows them");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -149,6 +151,26 @@ class VanillaScreensTest {
             assertTrue(disabled >= 0 && disabled < 9, "slot " + disabled + " is not one of the crafter's nine");
         }
         assertEquals(9, VanillaScreens.CRAFTER_POWERED_DATA, "the crafter's powered flag follows its nine slot flags");
+    }
+
+    /**
+     * The made-up trader shows every mark of the trade screen: more trades than the list's seven rows (so its thumb is live), each marked
+     * trade a different one within the list, its discount leaving a price to pay, and its experience between its level's (an apprentice's
+     * 10) and the next's (70), so the bar shows part full, with the first trade's experience to come still fitting on it.
+     */
+    @Test
+    void theMadeUpTraderScrollsAndShowsEachMark() {
+        assertTrue(VanillaScreens.MERCHANT_OFFERS > 7, "more trades than the seven rows, so the list scrolls");
+        Set<Integer> marked = Set.of(VanillaScreens.MERCHANT_TWO_COSTS, VanillaScreens.MERCHANT_DISCOUNTED, VanillaScreens.MERCHANT_SOLD_OUT);
+        assertEquals(3, marked.size(), "each mark on a trade of its own");
+        for (int trade : marked) {
+            assertTrue(trade > 0 && trade < 7, "trade " + trade + " shows without a scroll, and is not the first, which is chosen");
+        }
+        assertTrue(VanillaScreens.MERCHANT_DISCOUNT > 0 && VanillaScreens.MERCHANT_DISCOUNT < VanillaScreens.MERCHANT_DISCOUNT_PRICE,
+                "the discount leaves a price to pay, so both counts show");
+        assertEquals(2, VanillaScreens.MERCHANT_LEVEL, "an apprentice, whose level runs from 10 to 70 experience");
+        assertTrue(VanillaScreens.MERCHANT_XP > 10 && VanillaScreens.MERCHANT_XP + VanillaScreens.MERCHANT_TRADE_XP < 70,
+                "the bar part full, with the trade's experience to come on it too");
     }
 
     /** The made-up furnaces' data as {@code AbstractFurnaceMenu} reads it: the fuel's left over its whole, the cook's over its whole. */

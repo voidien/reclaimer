@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.FurnaceResultSlot;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.LoomMenu;
+import net.minecraft.world.inventory.MerchantResultSlot;
 import net.minecraft.world.inventory.NonInteractiveResultSlot;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
@@ -491,6 +492,75 @@ public final class KitMarks {
     public static void loomGhost(GuiGraphics graphics, String sprite, int x, int y) {
         long started = FrameCost.start();
         fills(graphics, VanillaMarkShapes.loomGhost(sprite, x, y), Kit.DIM);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The villager trade screen in kit 3, the image's top left at x, y on screen (vanilla's 276 x 166, which the panel covers exactly): the
+     * panel and wells, a result well round the result slot (a {@link MerchantResultSlot}, at 220, 37), then, each only while no well overlaps
+     * it, a {@link Kit#pane} round the seven trade buttons ({@link VanillaMarkShapes#merchantPane}), the scroll strip's {@link Kit#OUTLINE}
+     * track ({@link VanillaMarkShapes#MERCHANT_TRACK}) and the big arrow from the payments to the result in {@link Kit#DIM}. The buttons'
+     * faces, the thumb, the rows' small arrows, the level bar, the sold-out cross and the discount stroke are drawn where vanilla draws them
+     * ({@link #tradeButton}, {@link #merchantThumb}, {@link #merchantMark}, {@link #tradeArrow}, {@link #refused}).
+     */
+    public static void merchant(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        drawResultWells(graphics, screen, x, y, slot -> slot instanceof MerchantResultSlot, wells);
+        Rect pane = VanillaMarkShapes.merchantPane();
+        if (VanillaMarkShapes.clear(pane, wells)) {
+            Kit.pane(graphics, x + pane.x(), y + pane.y(), x + pane.x() + pane.width(), y + pane.y() + pane.height());
+        }
+        Rect track = VanillaMarkShapes.MERCHANT_TRACK;
+        if (VanillaMarkShapes.clear(track, wells)) {
+            fills(graphics, List.of(new Rect(x + track.x(), y + track.y(), track.width(), track.height())), Kit.OUTLINE);
+        }
+        Rect arrow = VanillaMarkShapes.MERCHANT_ARROW;
+        if (VanillaMarkShapes.clear(arrow, wells)) {
+            drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A trade button's face in place of vanilla's button sprite, at the button's own place (88 x 20): a kit 3 thin control at the client
+     * config's screen opacity, {@link ThinLook#CHOSEN} for the trade chosen, {@link ThinLook#LIT} under the mouse. The trade's items and arrow
+     * are drawn on it next, as vanilla draws them.
+     */
+    public static void tradeButton(GuiGraphics graphics, int x, int y, int width, int height, ThinLook look) {
+        long started = FrameCost.start();
+        Kit.thin(graphics, x, y, x + width, y + height, look, ClientConfig.SCREEN_OPACITY.get());
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The trade list's thumb in place of vanilla's 6 x 27 scroller sprite at x, y on screen ({@link VanillaMarkShapes#merchantThumb}, 4 px
+     * wide on the track): while the list can scroll a solid {@link Kit#RIM} face, {@link Kit#CYAN} while it is dragged; while it cannot, a
+     * hollow {@link Kit#DIM} outline, as the stonecutter's and the loom's (row n1203i-da-vkit-list-thumb).
+     */
+    public static void merchantThumb(GuiGraphics graphics, int x, int y, boolean live, boolean held) {
+        long started = FrameCost.start();
+        Rect thumb = VanillaMarkShapes.merchantThumb(x, y);
+        fills(graphics, live ? List.of(thumb) : VanillaMarkShapes.edge(thumb), !live ? Kit.DIM : held ? Kit.CYAN : Kit.RIM);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /** A trade row's small arrow in place of vanilla's 10 x 9 sprite at x, y on screen ({@link VanillaMarkShapes#tradeArrow}), in {@code colour}. */
+    public static void tradeArrow(GuiGraphics graphics, int x, int y, int colour) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.tradeArrow(x, y), colour);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * One of the trade screen's flat marks filling vanilla's sprite's own place, w x h at x, y on screen, in {@code colour}
+     * ({@link VanillaKitLayout#merchantColour}): the level bar's track, its filled part and the part to come, and the stroke through a
+     * discounted price.
+     */
+    public static void merchantMark(GuiGraphics graphics, int x, int y, int width, int height, int colour) {
+        long started = FrameCost.start();
+        fills(graphics, List.of(new Rect(x, y, width, height)), colour);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
