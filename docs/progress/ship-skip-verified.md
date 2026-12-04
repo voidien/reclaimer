@@ -1,0 +1,13 @@
+## Tools: ship.sh skips verify when the merged tree already passed it (2026-12-03, ship-skip-verified)
+- From the token audit (2026-12-03): in a 25-hour log 19 of 22 passing verify runs were followed by a `tools/ship.sh` in the same worktree that verified the same tree again (88 minutes of running, 232 of queueing).
+- **What changed:**
+  - New `tools/verified_tree.sh`: `record MODE BASE` (called by `tools/verify.sh` after a passing run, only from a work tree with nothing changed, staged or untracked) writes the passing tree's hash, its merge-base and `all` or `branch` to `void-reclaimer-verified-trees` in the git common dir; `check [BASE]` exits 0 with one line when HEAD's tree passed and every file it differs from BASE in was among those the passing run chose its checks by (any file after a run of `all`).
+  - `tools/ship.sh`: after merging main in and `fastTest`, it asks `check origin/main`; on a yes it says `skipping tools/verify.sh: this tree ... already passed it here` and goes straight to `tools/land.sh`, with HEAD put on `tools/verified.sh`'s list as a passing run would have. A main that moved gives another tree, so verify runs as before; so does anything else in doubt. `SHIP_VERIFY_ALWAYS=1` always verifies. `tools/land.sh`, the fold, `fastTest` and the full-CI line are unchanged.
+  - `docs/debug-commands.md`: rows for the helper and the new ship.sh behaviour.
+- **Tests:** `tools/test_ship.sh`: a tree that passed skips verify and lands, with its commit on the list; a main that moved, a file added after the pass (uncommitted or committed), a pass recorded in a dirty tree, `SHIP_VERIFY_ALWAYS=1` and a pass that chose its checks by other files each verify; a run of `all` skips; a direct `check` in a changed work tree says no.
+- Seen to fail: 7 of 7 faults caught, by hand, in /home/void/Projects/reclaimer-w3 (ship never skips; any tree counts as passed; a dirty tree recorded; the file check dropped; `SHIP_VERIFY_ALWAYS` ignored; the commit not put on the list; the work-tree check in `check` dropped, which only the direct test catches, as ship commits everything first).
+- Not seen in a client: tools only.
+
+## Decisions pending (for the owner)
+- (n1203s-da-ship-skip-verified-strict) Decided alone (tool): the skip needs the same tree, a clean tree and the same or fewer changed files than the passing run chose its checks by; anything else verifies. Why: the owner asked to be strict at the merge gate.
+- (n1203s-da-ship-skip-verified-always) Decided alone (tool): `SHIP_VERIFY_ALWAYS=1` forces the verify. Why: a way back to the old behaviour for a doubt no test sees.

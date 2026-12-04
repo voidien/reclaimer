@@ -290,60 +290,69 @@ ship() {
         echo "fastTest failed: run ./gradlew fastTest to see it. Nothing was pushed." >&2
         exit 1
     fi
-    # The limit counts only tools/verify.sh's own run (the owner's "Build it" on n1203s-i-ship-verify-timeout, 2026-12-03). A second in
-    # which one of its checks waits for a lock is left out: tools/gametest.sh leaves a file in $VR_WAIT_DIR while it waits for its
-    # checkout's suite lock or one of the machine's GameTest slots. The waits are held to the limit too, so a wait that never ends still
-    # ends the run. The stop is timeout's own (SIGALRM is its alarm): the same status 124 and the same kill of verify's whole process
-    # group as when timeout's clock runs out; that clock stays, at twice the limit and a minute, should the watch below die. The wait for
-    # the heavy lock was never in it: tools/heavy.sh starts this script once it holds the lock. 0 is no limit, as timeout reads it.
-    local log=build/ship-verify.log waits=$PWD/build/ship-verify-waits
-    local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0 seconds unit
-    if [[ "$limit" =~ ^([0-9]+)([smhd]?)$ ]]; then
-        case "${BASH_REMATCH[2]}" in m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; *) unit=1 ;; esac
-        seconds=$((10#${BASH_REMATCH[1]} * unit))
+    # A tree that already passed tools/verify.sh is not checked again (owner, 2026-12-03, n1203s-ship-skip-verified): most ships ran right
+    # after a passing verify of this very tree, and the second run cost an hour a day. tools/verified_tree.sh says so only for a clean tree
+    # whose checks are the ones the passing run chose, and records the commit as a passing run does; after merging main in, a main that
+    # moved gives another tree and verify runs. Anything else: verify, as before (SHIP_VERIFY_ALWAYS=1 forces it).
+    local skipped
+    if [ -f tools/verified_tree.sh ] && skipped=$(bash tools/verified_tree.sh check origin/main); then
+        echo "$skipped" >&2
     else
-        echo "SHIP_VERIFY_TIMEOUT=$limit is not a whole number of seconds (or of minutes, hours or days with m, h or d). Nothing was pushed." >&2
-        exit 1
-    fi
-    clock() { # pid seconds waits: sends the pid SIGALRM once its own run, or its waits, reach the seconds
-        local own=0 waited=0 now last=${EPOCHREALTIME/[.,]/} cap=$(($2 * 1000000))
-        while kill -0 "$1" 2>/dev/null; do
-            sleep 0.2
-            now=${EPOCHREALTIME/[.,]/}
-            if compgen -G "$3/*" >/dev/null; then waited=$((waited + now - last)); else own=$((own + now - last)); fi
-            last=$now
-            if [ "$own" -ge "$cap" ] || [ "$waited" -ge "$cap" ]; then
-                echo "$((own / 1000000)) $((waited / 1000000))" > "$3.stopped"
-                kill -ALRM "$1" 2>/dev/null
-                return
-            fi
-        done
-    }
-    rm -rf "$waits" "$waits.stopped"
-    mkdir -p "$waits"
-    local verify watch="" own=0 waited=0
-    VR_WAIT_DIR=$waits timeout "$((seconds > 0 ? 2 * seconds + 60 : 0))" tools/verify.sh >"$log" 2>&1 &
-    verify=$!
-    if [ "$seconds" -gt 0 ]; then
-        clock "$verify" "$seconds" "$waits" &
-        watch=$!
-    fi
-    wait "$verify" || status=$?
-    [ -z "$watch" ] || { kill "$watch" 2>/dev/null; wait "$watch" 2>/dev/null; }
-    [ ! -f "$waits.stopped" ] || read -r own waited < "$waits.stopped"
-    rm -rf "$waits" "$waits.stopped"
-    if [ "$status" -eq 124 ] && [ "$waited" -ge "$seconds" ] && [ "$seconds" -gt 0 ]; then
-        echo "tools/verify.sh was stopped after waiting $waited s for a GameTest slot or its checkout's suite lock, which its $seconds s do not count (another run holds them: tools/heavy.sh --queue, tools/stretch-status.sh). Nothing was pushed." >&2
-        exit 1
-    fi
-    if [ "$status" -eq 124 ]; then
-        echo "tools/verify.sh was stopped after $seconds s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer$([ "$waited" -eq 0 ] || echo "; another $waited s it waited for a lock were not counted")). Nothing was pushed." >&2
-        exit 1
-    fi
-    if [ "$status" -ne 0 ]; then
-        echo "tools/verify.sh failed, see $log. Nothing was pushed:" >&2
-        grep -E "FAIL|failed at" "$log" | cut -c1-200 | head -8 >&2
-        exit 1
+        # The limit counts only tools/verify.sh's own run (the owner's "Build it" on n1203s-i-ship-verify-timeout, 2026-12-03). A second in
+        # which one of its checks waits for a lock is left out: tools/gametest.sh leaves a file in $VR_WAIT_DIR while it waits for its
+        # checkout's suite lock or one of the machine's GameTest slots. The waits are held to the limit too, so a wait that never ends still
+        # ends the run. The stop is timeout's own (SIGALRM is its alarm): the same status 124 and the same kill of verify's whole process
+        # group as when timeout's clock runs out; that clock stays, at twice the limit and a minute, should the watch below die. The wait for
+        # the heavy lock was never in it: tools/heavy.sh starts this script once it holds the lock. 0 is no limit, as timeout reads it.
+        local log=build/ship-verify.log waits=$PWD/build/ship-verify-waits
+        local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0 seconds unit
+        if [[ "$limit" =~ ^([0-9]+)([smhd]?)$ ]]; then
+            case "${BASH_REMATCH[2]}" in m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; *) unit=1 ;; esac
+            seconds=$((10#${BASH_REMATCH[1]} * unit))
+        else
+            echo "SHIP_VERIFY_TIMEOUT=$limit is not a whole number of seconds (or of minutes, hours or days with m, h or d). Nothing was pushed." >&2
+            exit 1
+        fi
+        clock() { # pid seconds waits: sends the pid SIGALRM once its own run, or its waits, reach the seconds
+            local own=0 waited=0 now last=${EPOCHREALTIME/[.,]/} cap=$(($2 * 1000000))
+            while kill -0 "$1" 2>/dev/null; do
+                sleep 0.2
+                now=${EPOCHREALTIME/[.,]/}
+                if compgen -G "$3/*" >/dev/null; then waited=$((waited + now - last)); else own=$((own + now - last)); fi
+                last=$now
+                if [ "$own" -ge "$cap" ] || [ "$waited" -ge "$cap" ]; then
+                    echo "$((own / 1000000)) $((waited / 1000000))" > "$3.stopped"
+                    kill -ALRM "$1" 2>/dev/null
+                    return
+                fi
+            done
+        }
+        rm -rf "$waits" "$waits.stopped"
+        mkdir -p "$waits"
+        local verify watch="" own=0 waited=0
+        VR_WAIT_DIR=$waits timeout "$((seconds > 0 ? 2 * seconds + 60 : 0))" tools/verify.sh >"$log" 2>&1 &
+        verify=$!
+        if [ "$seconds" -gt 0 ]; then
+            clock "$verify" "$seconds" "$waits" &
+            watch=$!
+        fi
+        wait "$verify" || status=$?
+        [ -z "$watch" ] || { kill "$watch" 2>/dev/null; wait "$watch" 2>/dev/null; }
+        [ ! -f "$waits.stopped" ] || read -r own waited < "$waits.stopped"
+        rm -rf "$waits" "$waits.stopped"
+        if [ "$status" -eq 124 ] && [ "$waited" -ge "$seconds" ] && [ "$seconds" -gt 0 ]; then
+            echo "tools/verify.sh was stopped after waiting $waited s for a GameTest slot or its checkout's suite lock, which its $seconds s do not count (another run holds them: tools/heavy.sh --queue, tools/stretch-status.sh). Nothing was pushed." >&2
+            exit 1
+        fi
+        if [ "$status" -eq 124 ]; then
+            echo "tools/verify.sh was stopped after $seconds s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer$([ "$waited" -eq 0 ] || echo "; another $waited s it waited for a lock were not counted")). Nothing was pushed." >&2
+            exit 1
+        fi
+        if [ "$status" -ne 0 ]; then
+            echo "tools/verify.sh failed, see $log. Nothing was pushed:" >&2
+            grep -E "FAIL|failed at" "$log" | cut -c1-200 | head -8 >&2
+            exit 1
+        fi
     fi
     local landed status=0
     landed=$(tools/land.sh "$branch" "$title" "$body") || status=$?

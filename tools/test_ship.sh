@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that tools/ship.sh stops a branch that undoes main, carries another author's address or names a model, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
+# Tests that tools/ship.sh skips a verify that already passed for the same tree, stops a branch that undoes main, carries another author's address or names a model, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
 # with stand-ins for Gradle, tools/verify.sh and tools/land.sh.
 set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
@@ -15,6 +15,7 @@ git clone -q "$dir/forge.git" "$dir/work" 2>/dev/null
 cd "$dir/work"
 mkdir tools
 cp "$here/ship.sh" tools/ship.sh
+cp "$here/verified_tree.sh" tools/verified_tree.sh
 printf '#!/bin/sh\nexit 0\n' > gradlew
 # VERIFY_DOES, when a test sets it, is what the stand-in does first: sleeps, and files in $VR_WAIT_DIR as tools/gametest.sh leaves them.
 printf '#!/bin/sh\n[ -z "${VERIFY_DOES:-}" ] || eval "$VERIFY_DOES"\necho "verify ran"\n' > tools/verify.sh
@@ -365,6 +366,74 @@ git checkout -q -b clock-word origin/main
 echo n > n.txt
 out=$(SHIP_VERIFY_TIMEOUT=soon bash tools/ship.sh "n" "N" ../body.md 2>&1) && fail "a limit that is no number went on: $out"
 grep -q "SHIP_VERIFY_TIMEOUT=soon is not a whole number of seconds" <<< "$out" || fail "a limit that is no number says so: $out"
+
+# A tree that already passed tools/verify.sh is not verified again (owner, 2026-12-03, n1203s-ship-skip-verified). The stand-in verify
+# leaves build/ship-verify.log when it runs, so the log says whether verify ran; a passing run is recorded by hand as tools/verify.sh does.
+common=$(git rev-parse --git-common-dir)
+passed() { bash tools/verified_tree.sh record "${1:-branch}" "${2:-$(git merge-base origin/main HEAD)}"; }
+verify_ran() { [ -s build/ship-verify.log ]; }
+skipbranch() { git checkout -q -b "$1" origin/main; echo "$1" > "$1.txt"; me add -A && me commit -q -m "$1"; rm -f build/ship-verify.log; }
+skipbranch skip-same
+passed
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship of a tree that passed: $out"
+grep -q "skipping tools/verify.sh: this tree" <<< "$out" || fail "a tree that passed says it skipped verify: $out"
+verify_ran && fail "a tree that passed ran verify again"
+grep -q "landed skip-same" <<< "$out" || fail "a tree that passed lands: $out"
+grep -qx "$(git rev-parse HEAD)" "$common/void-reclaimer-verified" || fail "the skipped commit is on the list tools/land.sh reads"
+# Main moved: the merge makes another tree, so verify runs.
+skipbranch skip-moved
+passed
+git checkout -q -b main-moves origin/main && echo m > m.txt && me add -A && me commit -q -m "main moves" && git push -q origin HEAD:main
+git checkout -q skip-moved && rm -f build/ship-verify.log
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship after main moved: $out"
+grep -q "skipping tools/verify.sh" <<< "$out" && fail "a ship after main moved skipped verify: $out"
+verify_ran || fail "a ship after main moved did not run verify"
+# Changed since the pass: a file added after it, uncommitted (ship commits it) or committed, is another tree.
+skipbranch skip-dirty
+passed
+echo more > more.txt
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship with a file added after the pass: $out"
+grep -q "skipping tools/verify.sh" <<< "$out" && fail "a ship with an uncommitted file added after the pass skipped verify: $out"
+verify_ran || fail "a ship with a file added after the pass did not run verify"
+skipbranch skip-committed
+passed
+echo more > more.txt && me add -A && me commit -q -m more && rm -f build/ship-verify.log
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship with a commit added after the pass: $out"
+grep -q "skipping tools/verify.sh" <<< "$out" && fail "a ship with a commit added after the pass skipped verify: $out"
+verify_ran || fail "a ship with a commit added after the pass did not run verify"
+# A pass recorded in a dirty work tree is no pass: only the clean tree is the one that was checked.
+skipbranch skip-unclean
+echo stray > stray.txt
+passed
+rm stray.txt && rm -f build/ship-verify.log
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship after a pass in a dirty tree: $out"
+grep -q "skipping tools/verify.sh" <<< "$out" && fail "a pass recorded in a dirty work tree skipped verify: $out"
+# SHIP_VERIFY_ALWAYS=1 runs it anyway.
+skipbranch skip-always
+passed
+out=$(SHIP_VERIFY_ALWAYS=1 bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship with SHIP_VERIFY_ALWAYS: $out"
+grep -q "skipping tools/verify.sh" <<< "$out" && fail "SHIP_VERIFY_ALWAYS=1 skipped verify: $out"
+verify_ran || fail "SHIP_VERIFY_ALWAYS=1 did not run verify"
+# The files the checks are chosen by: a pass whose own diff saw nothing changed (its base is HEAD) says nothing about the files this
+# tree differs from main in, unless it was a run of everything.
+skipbranch skip-files
+passed branch "$(git rev-parse HEAD)"
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship after a pass that saw other files: $out"
+grep -q "skipping tools/verify.sh" <<< "$out" && fail "a pass that chose its checks by other files skipped verify: $out"
+verify_ran || fail "a pass that chose its checks by other files did not run verify"
+skipbranch skip-all
+passed all "$(git rev-parse HEAD)"
+out=$(bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a ship after a run of everything: $out"
+grep -q "skipping tools/verify.sh: this tree.*mode all" <<< "$out" || fail "a run of everything covers any files: $out"
+verify_ran && fail "a run of everything was verified again"
+
+# Asked by hand with the work tree changed, the answer is verify too (ship commits everything first, so only a direct call shows it).
+skipbranch skip-direct
+passed
+echo edited >> skip-direct.txt
+bash tools/verified_tree.sh check origin/main > /dev/null && fail "a changed work tree was said to have passed"
+git checkout -q -- skip-direct.txt
+bash tools/verified_tree.sh check origin/main > /dev/null || fail "a clean tree that passed was said not to have"
 
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main

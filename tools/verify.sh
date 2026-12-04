@@ -211,5 +211,7 @@ python3 tools/run_log.py append verify all "$([ "$failed" = 0 ] && echo ok || ec
 # What tools/land.sh asks about. Only a clean tree counts: a passing run of uncommitted work says nothing about a commit.
 if [ "$failed" = 0 ] && [ -z "$(git status --porcelain -- src tools .github build.gradle gradle.properties docs/known-issues docs/known-issues.md)" ]; then
     git rev-parse HEAD >> "$(git rev-parse --git-common-dir)/void-reclaimer-verified"
+    # The passing tree too, so tools/ship.sh skips a second run of the same tree (tools/verified_tree.sh; n1203s-ship-skip-verified).
+    bash tools/verified_tree.sh record "$([ "${1:-}" = "all" ] && echo all || echo branch)" "$base"
 fi
 exit $failed
