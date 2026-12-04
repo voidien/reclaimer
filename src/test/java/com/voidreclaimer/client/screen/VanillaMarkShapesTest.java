@@ -1036,6 +1036,160 @@ class VanillaMarkShapesTest {
         assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/cartography_table.png", VanillaKitLayout.CARTOGRAPHY_TEXTURES));
     }
 
+    /** The stonecutter's own slots as {@code StonecutterMenu} places them: the input, then the result. */
+    private static final int[][] STONECUTTER_SLOTS = {{20, 33}, {143, 33}};
+    /** The loom's own slots as {@code LoomMenu} places them: the banner, the dye, the pattern, then the result. */
+    private static final int[][] LOOM_SLOTS = {{13, 26}, {33, 26}, {23, 45}, {143, 57}};
+    /** Each title's box: from 8, its y (the stonecutter's 5, the loom's 4), eight rows of text, room for 100 px of a long translation. */
+    private static final Rect STONECUTTER_TITLE = new Rect(8, 5, 100, 8);
+    private static final Rect LOOM_TITLE = new Rect(8, 4, 100, 8);
+
+    /**
+     * The thumb stands where vanilla draws its scroller ({@code renderBg}: 12 x 15 at 119, top + (int) (41 * scrollOffs)) for every offset,
+     * at the strip's top and its foot (15 and 56 on the stonecutter, 13 and 54 on the loom), inside the track and the x of the strip
+     * {@code mouseClicked} reads (119 to 131), so a press on the thumb drags it.
+     */
+    @Test
+    void theThumbTravelsVanillasStripFromTopToFoot() {
+        Object[][] screens = {{VanillaMarkShapes.STONECUTTER_TRACK, 15, 56}, {VanillaMarkShapes.LOOM_TRACK, 13, 54}};
+        for (Object[] screen : screens) {
+            Rect track = (Rect) screen[0];
+            int top = (int) screen[1];
+            assertEquals(new Rect(119, top, 12, 15), VanillaMarkShapes.thumb(track, 0f), "the thumb at the list's top");
+            assertEquals(new Rect(119, (int) screen[2], 12, 15), VanillaMarkShapes.thumb(track, 1f), "the thumb at the list's foot");
+            for (int step = 0; step <= 20; step++) {
+                float offs = step / 20f;
+                Rect thumb = VanillaMarkShapes.thumb(track, offs);
+                assertEquals(new Rect(119, top + (int) (41.0F * offs), 12, 15), thumb, "the thumb where vanilla's scroller stands at " + offs);
+                assertTrue(VanillaMarkShapes.within(thumb, track), "the thumb " + thumb + " stays on its track " + track);
+                assertTrue(thumb.x() >= VanillaMarkShapes.SCROLL_STRIP_X && thumb.x() + thumb.width() <= VanillaMarkShapes.SCROLL_STRIP_X + 12,
+                        "the thumb " + thumb + " lies across the strip mouseClicked reads, x 119 to 131");
+            }
+            assertEquals(track.y() + track.height(), VanillaMarkShapes.thumb(track, 1f).y() + VanillaMarkShapes.THUMB,
+                    "the track ends where the thumb's travel does, so the thumb never hangs off it");
+            assertTrue(VanillaMarkShapes.within(track, COMBINER_IMAGE), "the track " + track + " lies inside the image");
+        }
+    }
+
+    /**
+     * The stonecutter's 12 recipe cells and the loom's 16 pattern cells lie edge to edge over their list, filling it with no gap and no
+     * pixel twice, each where vanilla's own maths puts it: the loom's on its click rects exactly, the stonecutter's a pixel under its
+     * click rects (vanilla draws them there), so 17 of each cell's 18 rows answer a click on it.
+     */
+    @Test
+    void theCellsTileTheirListAtVanillasClickPlaces() {
+        List<Rect> recipes = new ArrayList<>();
+        for (int index = 0; index < 12; index++) {
+            Rect cell = VanillaMarkShapes.recipeCell(index);
+            Rect click = VanillaMarkShapes.recipeClick(index);
+            assertEquals(new Rect(52 + index % 4 * 16, 14 + index / 4 * 18, 16, 18), click, "StonecutterScreen.mouseClicked's rect for " + index);
+            assertEquals(new Rect(click.x(), click.y() + 1, 16, 18), cell, "renderButtons draws the cell a pixel under its click rect");
+            assertTrue(VanillaMarkShapes.within(cell, VanillaMarkShapes.STONECUTTER_LIST), "the cell " + cell + " lies in the list");
+            recipes.add(cell);
+        }
+        Rect list = VanillaMarkShapes.STONECUTTER_LIST;
+        assertEquals(list.width() * list.height(), pixels(recipes).size(), "the recipe cells fill the stonecutter's list");
+        List<Rect> patterns = new ArrayList<>();
+        for (int index = 0; index < 16; index++) {
+            Rect cell = VanillaMarkShapes.patternCell(index);
+            assertEquals(new Rect(60 + index % 4 * 14, 13 + index / 4 * 14, 14, 14), cell, "LoomScreen's draw and click rect for " + index);
+            assertTrue(VanillaMarkShapes.within(cell, VanillaMarkShapes.LOOM_LIST), "the cell " + cell + " lies in the list");
+            patterns.add(cell);
+        }
+        list = VanillaMarkShapes.LOOM_LIST;
+        assertEquals(list.width() * list.height(), pixels(patterns).size(), "the pattern cells fill the loom's list");
+    }
+
+    /** The panes and the tracks keep inside the image, off the title and clear of every well, the result's too, and of each other. */
+    @Test
+    void theListsTracksAndPreviewKeepClearOfEveryWell() {
+        Object[][] screens = {
+                {STONECUTTER_SLOTS, VanillaMarkShapes.STONECUTTER_LIST, VanillaMarkShapes.STONECUTTER_TRACK, null, STONECUTTER_TITLE},
+                {LOOM_SLOTS, VanillaMarkShapes.LOOM_LIST, VanillaMarkShapes.LOOM_TRACK, VanillaMarkShapes.LOOM_PREVIEW, LOOM_TITLE}};
+        for (Object[] screen : screens) {
+            List<Rect> wells = combinerWells((int[][]) screen[0]);
+            List<Rect> parts = new ArrayList<>(List.of(VanillaMarkShapes.listPane((Rect) screen[1]), (Rect) screen[2]));
+            if (screen[3] != null) {
+                parts.add(VanillaMarkShapes.listPane((Rect) screen[3]));
+            }
+            pixels(parts);
+            for (Rect part : parts) {
+                assertTrue(VanillaMarkShapes.within(part, COMBINER_IMAGE), "the " + part + " lies inside the image");
+                assertTrue(VanillaMarkShapes.clear(part, wells), "the " + part + " overlaps no well");
+                assertFalse(VanillaMarkShapes.overlaps(part, (Rect) screen[4]), "the " + part + " keeps off the title");
+            }
+        }
+        assertEquals(new Rect(138, 52, 26, 26), combinerWells(LOOM_SLOTS).get(combinerWells(LOOM_SLOTS).size() - 1),
+                "the loom's result well is vanilla's error box (LoomScreen.renderBg: the result less 5, 26 x 26), so its refused mark fills it");
+    }
+
+    /**
+     * A cell is its face and a 1 px seam on its right and bottom, sharing no pixel and leaving none out; the stonecutter's item (16 px from
+     * the cell's second row) stands on the face and the seam's bottom row below it. The thumb's grip lies inside the thumb, centred.
+     */
+    @Test
+    void aCellIsAFaceAndASeamAndTheGripSitsInTheThumb() {
+        for (int[] size : new int[][] {{16, 18}, {14, 14}}) {
+            Rect cell = new Rect(40, 30, size[0], size[1]);
+            Rect face = VanillaMarkShapes.cellFace(cell.x(), cell.y(), cell.width(), cell.height());
+            List<Rect> all = new ArrayList<>(VanillaMarkShapes.cellSeam(cell.x(), cell.y(), cell.width(), cell.height()));
+            all.add(face);
+            assertEquals(pixels(List.of(cell)), pixels(all), "the face and the seam make the " + size[0] + " x " + size[1] + " cell");
+            assertEquals(new Rect(40, 30, size[0] - 1, size[1] - 1), face, "the seam is one pixel: the right column and the bottom row");
+        }
+        Rect item = new Rect(40, 31, 16, 16);
+        assertTrue(item.y() + item.height() <= 30 + 18 - 1, "the stonecutter's item ends above the cell's seam row");
+        Rect thumb = new Rect(119, 15, VanillaMarkShapes.SCROLL_STRIP, VanillaMarkShapes.THUMB);
+        List<Rect> grip = VanillaMarkShapes.thumbGrip(thumb.x(), thumb.y());
+        for (Rect line : grip) {
+            assertTrue(VanillaMarkShapes.within(line, VanillaMarkShapes.inside(thumb)), "the grip's " + line + " lies inside the thumb's edge");
+            assertEquals(thumb.x() + thumb.width() - (line.x() + line.width()), line.x() - thumb.x(), "the grip's " + line + " is centred");
+        }
+        assertEquals(3, pixels(grip).size() / VanillaMarkShapes.GRIP, "three grip lines");
+    }
+
+    /**
+     * The loom's three ghost glyphs (the banner, the dye, the pattern) lie in their slot's 16 px item square, so they sit on its well, fill no
+     * pixel twice and differ from each other; any other sprite gets none.
+     */
+    @Test
+    void theLoomsGhostGlyphsSitInTheirSlotsAndDiffer() {
+        Set<Set<Integer>> seen = new HashSet<>();
+        String[] ghosts = {VanillaKitLayout.LOOM_BANNER_GHOST, VanillaKitLayout.LOOM_DYE_GHOST, VanillaKitLayout.LOOM_PATTERN_GHOST};
+        for (int index = 0; index < ghosts.length; index++) {
+            int[] slot = LOOM_SLOTS[index];
+            List<Rect> glyph = VanillaMarkShapes.loomGhost(ghosts[index], slot[0], slot[1]);
+            assertFalse(glyph.isEmpty(), ghosts[index] + " has a glyph");
+            Set<Integer> filled = pixels(glyph);
+            for (Rect part : glyph) {
+                assertTrue(VanillaMarkShapes.within(part, new Rect(slot[0], slot[1], 16, 16)), "the glyph's " + part + " lies in its item square");
+            }
+            assertFalse(filled.contains((slot[0] + 8) * 1000 + slot[1] + 9) && filled.contains((slot[0] + 7) * 1000 + slot[1] + 9),
+                    ghosts[index] + " is an outline, not a fill");
+            assertTrue(seen.add(pixels(VanillaMarkShapes.loomGhost(ghosts[index], 0, 0))), ghosts[index] + " differs from the others");
+        }
+        assertTrue(VanillaMarkShapes.loomGhost("somemod:container/loom/banner_slot", 0, 0).isEmpty(), "a mod's sprite gets no glyph");
+    }
+
+    /** Only vanilla's cell and thumb sprites take the kit's look, each to its own; a mod's ids keep their art. */
+    @Test
+    void onlyVanillasCellAndThumbSpritesTakeTheKitsLook() {
+        assertEquals(VanillaKitLayout.CELL_PLAIN, VanillaKitLayout.cellLook("minecraft:container/stonecutter/recipe"));
+        assertEquals(VanillaKitLayout.CELL_HIGHLIGHTED, VanillaKitLayout.cellLook("minecraft:container/stonecutter/recipe_highlighted"));
+        assertEquals(VanillaKitLayout.CELL_SELECTED, VanillaKitLayout.cellLook("minecraft:container/stonecutter/recipe_selected"));
+        assertEquals(VanillaKitLayout.CELL_PLAIN, VanillaKitLayout.cellLook("minecraft:container/loom/pattern"));
+        assertEquals(VanillaKitLayout.CELL_HIGHLIGHTED, VanillaKitLayout.cellLook("minecraft:container/loom/pattern_highlighted"));
+        assertEquals(VanillaKitLayout.CELL_SELECTED, VanillaKitLayout.cellLook("minecraft:container/loom/pattern_selected"));
+        assertEquals(-1, VanillaKitLayout.cellLook("somemod:container/stonecutter/recipe"), "a mod's cell keeps its art");
+        assertEquals(1, VanillaKitLayout.thumbLive("minecraft:container/stonecutter/scroller"));
+        assertEquals(0, VanillaKitLayout.thumbLive("minecraft:container/stonecutter/scroller_disabled"));
+        assertEquals(1, VanillaKitLayout.thumbLive("minecraft:container/loom/scroller"));
+        assertEquals(0, VanillaKitLayout.thumbLive("minecraft:container/loom/scroller_disabled"));
+        assertEquals(-1, VanillaKitLayout.thumbLive("minecraft:container/loom/error"), "the error is not a thumb");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/loom.png", VanillaKitLayout.LOOM_TEXTURES));
+        assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/stonecutter.png", VanillaKitLayout.STONECUTTER_TEXTURES));
+    }
+
     /** A pane less its 1 px edge: what lies inside it. */
     private static Rect inner(Rect pane) {
         return new Rect(pane.x() + 1, pane.y() + 1, pane.width() - 2, pane.height() - 2);

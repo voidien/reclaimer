@@ -15,12 +15,17 @@ import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.LoomScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.client.gui.screens.inventory.SmokerScreen;
+import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
@@ -36,16 +41,22 @@ import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.LoomMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.SmokerMenu;
+import net.minecraft.world.inventory.StonecutterMenu;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.saveddata.maps.MapId;
 
 /**
@@ -114,6 +125,14 @@ public final class VanillaScreens {
      * cards empty (a real map's pixels show on a real table).
      */
     static final int MADE_UP_MAP = 999_999;
+    /** The made-up stonecutter's chosen recipe, of those its input gives: one in the first row, so it shows lit without a scroll. */
+    static final int STONECUTTER_CHOSEN = 2;
+    /** The made-up loom's looks ({@link #loom}): a white banner and red dye with a pattern chosen, a banner with six layers, nothing in it. */
+    static final int LOOM_PATTERN = 0;
+    static final int LOOM_FULL = 1;
+    static final int LOOM_EMPTY = 2;
+    /** The made-up loom's chosen pattern, of those a banner takes with no pattern item: one in the second row. */
+    static final int LOOM_CHOSEN = 5;
 
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
@@ -164,7 +183,17 @@ public final class VanillaScreens {
                     List.of(new DebugScreens.State("copy", "the map with an empty map: the two copies' cards, two maps in the result", mc -> cartography(mc, CARTOGRAPHY_COPY)),
                             new DebugScreens.State("scale", "the map with paper: the scaled map's card, its dashed outline round the wider area",
                                     mc -> cartography(mc, CARTOGRAPHY_SCALE)),
-                            new DebugScreens.State("locked", "the map with a glass pane: the map's card and the padlock", mc -> cartography(mc, CARTOGRAPHY_LOCKED)))));
+                            new DebugScreens.State("locked", "the map with a glass pane: the map's card and the padlock", mc -> cartography(mc, CARTOGRAPHY_LOCKED)))),
+            new DebugScreens.Entry("vanilla_stonecutter", "vanilla's stonecutter screen cutting stone: its recipes fit in three rows, one chosen, the scroll thumb dim",
+                    mc -> stonecutter(mc, false),
+                    List.of(new DebugScreens.State("long", "cobbled deepslate: more recipes than three rows, the scroll thumb live",
+                            mc -> stonecutter(mc, true)))),
+            new DebugScreens.Entry("vanilla_loom", "vanilla's loom screen with a white banner and red dye: its patterns over more rows than show, one chosen, the preview",
+                    mc -> loom(mc, LOOM_PATTERN),
+                    List.of(new DebugScreens.State("full", "a banner with six layers already: no patterns, the refused mark over the result, the thumb dim",
+                                    mc -> loom(mc, LOOM_FULL)),
+                            new DebugScreens.State("empty", "nothing in it: the banner's, the dye's and the pattern's ghost glyphs, the thumb dim",
+                                    mc -> loom(mc, LOOM_EMPTY)))));
 
     private VanillaScreens() {}
 
@@ -376,6 +405,53 @@ public final class VanillaScreens {
             menu.getSlot(CartographyTableMenu.RESULT_SLOT).set(map.copyWithCount(look == CARTOGRAPHY_COPY ? 2 : 1));
         }
         return new CartographyTableScreen(menu, mc.player.getInventory(), Component.translatable("container.cartography_table"));
+    }
+
+    /**
+     * The stonecutter's client menu: the screen is made first, so its listener hears the input go in, as in game; the menu finds the
+     * input's recipes itself from the client's recipes, as a client's stonecutter does, and {@link #STONECUTTER_CHOSEN} is chosen as a
+     * click on it chooses it (on this menu alone: nothing is sent). Stone's recipes fit in three rows; with {@code long}, cobbled deepslate's
+     * run past them, so the scroll bar is live.
+     */
+    private static Screen stonecutter(Minecraft mc, boolean longList) {
+        StonecutterMenu menu = new StonecutterMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        StonecutterScreen screen = new StonecutterScreen(menu, mc.player.getInventory(), Component.translatable("container.stonecutter"));
+        menu.getSlot(StonecutterMenu.INPUT_SLOT).set(new ItemStack(longList ? Items.COBBLED_DEEPSLATE : Items.STONE, 32));
+        menu.clickMenuButton(mc.player, STONECUTTER_CHOSEN);
+        return screen;
+    }
+
+    /**
+     * The loom's client menu: the screen is made first, so its listener hears each input go in, as in game. {@link #LOOM_PATTERN} is a white
+     * banner and red dye, the patterns any banner takes listed and {@link #LOOM_CHOSEN} chosen as a click on it chooses it (on this menu
+     * alone), so the result and its preview show; {@link #LOOM_FULL} a banner with six layers already and red dye, which vanilla refuses;
+     * {@link #LOOM_EMPTY} nothing in it.
+     */
+    private static Screen loom(Minecraft mc, int look) {
+        LoomMenu menu = new LoomMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        LoomScreen screen = new LoomScreen(menu, mc.player.getInventory(), Component.translatable("container.loom"));
+        if (look == LOOM_EMPTY) {
+            return screen;
+        }
+        ItemStack banner = new ItemStack(Items.WHITE_BANNER);
+        if (look == LOOM_FULL) {
+            HolderLookup.RegistryLookup<BannerPattern> patterns = mc.level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+            List<ResourceKey<BannerPattern>> six = List.of(BannerPatterns.STRIPE_BOTTOM, BannerPatterns.STRIPE_TOP, BannerPatterns.CROSS,
+                    BannerPatterns.BORDER, BannerPatterns.CIRCLE_MIDDLE, BannerPatterns.TRIANGLES_BOTTOM);
+            DyeColor[] colours = {DyeColor.BLUE, DyeColor.CYAN, DyeColor.BLACK, DyeColor.GRAY, DyeColor.LIGHT_BLUE, DyeColor.BLUE};
+            BannerPatternLayers.Builder layers = new BannerPatternLayers.Builder();
+            for (int index = 0; index < six.size(); index++) {
+                Holder<BannerPattern> pattern = patterns.getOrThrow(six.get(index));
+                layers.add(pattern, colours[index]);
+            }
+            banner.set(DataComponents.BANNER_PATTERNS, layers.build());
+        }
+        menu.getBannerSlot().set(banner);
+        menu.getDyeSlot().set(new ItemStack(Items.RED_DYE, 8));
+        if (look == LOOM_PATTERN) {
+            menu.clickMenuButton(mc.player, LOOM_CHOSEN);
+        }
+        return screen;
     }
 
     /**
