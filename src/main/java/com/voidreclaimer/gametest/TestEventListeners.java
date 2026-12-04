@@ -10,6 +10,7 @@ import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.event.MilestoneReachedEvent;
 import com.voidreclaimer.api.event.ReplicatorJobFinishedEvent;
 import com.voidreclaimer.api.milestone.Milestone;
+import com.voidreclaimer.gametest.world.FarRocksGameTests;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

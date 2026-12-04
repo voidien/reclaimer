@@ -7,7 +7,7 @@ import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dyson.Dyson;
 import com.voidreclaimer.dyson.DysonSphereData;
-import com.voidreclaimer.gametest.DustGameTests;
+import com.voidreclaimer.gametest.world.DustGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;

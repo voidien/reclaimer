@@ -4,7 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.asteroid.TowedRocks;
-import com.voidreclaimer.gametest.AsteroidTugGameTests;
+import com.voidreclaimer.gametest.world.AsteroidTugGameTests;
 import com.voidreclaimer.gametest.ships.ShipSpeedLimitGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;

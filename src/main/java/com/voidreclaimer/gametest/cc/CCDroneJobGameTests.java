@@ -2,7 +2,7 @@ package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
-import com.voidreclaimer.gametest.DriftingRockGameTests;
+import com.voidreclaimer.gametest.world.DriftingRockGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
