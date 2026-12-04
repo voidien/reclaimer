@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""tools/mission/look.py (mission-look, 2026-12-04): the pure parts (the shell lookup, shot names, steps, the WebSocket frames, the sheet
+command) and, when a headless shell is installed, a real look at a Mission Control page served from a fixture on a free port (the
+screenshot's size, a tap that opens a fold and one that fetches, the dark scheme, a crop, a missing element, the command line).
+
+    python3 tools/test_mission_look.py
+"""
+import contextlib
+import io
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "mission"))
+sys.path.insert(0, HERE)
+import look  # noqa: E402
+import server  # noqa: E402
+import test_mission_server as fixtures  # noqa: E402
+
+try:
+    SHELL = look.find_shell()
+except look.LookError:
+    SHELL = None
+TOKEN = "look_test_key_0123456789"
+
+
+class Pure(unittest.TestCase):
+    def test_the_shell_comes_from_the_variable_else_the_newest_in_the_cache(self):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, True)
+        for version in ("1194", "1200", "999"):
+            folder = os.path.join(home, ".cache", "ms-playwright", "chromium_headless_shell-" + version, "chrome-linux")
+            os.makedirs(folder)
+            open(os.path.join(folder, "headless_shell"), "w").close()
+        self.assertIn("chromium_headless_shell-1200", look.find_shell({}, home))
+        mine = os.path.join(home, "mine")
+        open(mine, "w").close()
+        os.chmod(mine, 0o755)
+        self.assertEqual(look.find_shell({"VR_HEADLESS_SHELL": mine}, home), mine)
+        with self.assertRaises(look.LookError) as why:
+            look.find_shell({"VR_HEADLESS_SHELL": os.path.join(home, "nope")}, home)
+        self.assertIn("VR_HEADLESS_SHELL", str(why.exception))
+        with self.assertRaises(look.LookError) as why:
+            look.find_shell({}, tempfile.mkdtemp())
+        self.assertIn("VR_HEADLESS_SHELL", str(why.exception))
+
+    def test_the_shot_prefix_is_the_look_librarys(self):
+        self.assertEqual(look.shot_prefix("Mission_Look/Two"), "mission-look-two")
+        self.assertEqual(look.shot_prefix("a b!c"), "abc")
+        self.assertEqual(look.shot_prefix(None), "")
+
+    def test_an_address_prints_without_its_key(self):
+        shown = look.plain_url("http://192.168.1.2:8765/page?t=SECRET&x=1#frag")
+        self.assertEqual(shown, "http://192.168.1.2:8765/page")
+        self.assertNotIn("SECRET", shown)
+
+    def test_steps_are_parsed_and_wrong_ones_named(self):
+        self.assertEqual(look.parse_step("tap:#a b"), ("tap", "#a b"))
+        self.assertEqual(look.parse_step("eval:1+1;x:y"), ("eval", "1+1;x:y"))
+        self.assertEqual(look.parse_step("wait:0.5"), ("wait", "0.5"))
+        for bad, word in (("click:#a", "unknown step"), ("tap", "needs an argument"), ("tap:", "needs an argument"), ("wait:soon", "number"),
+                          ("wait:-1", "number")):
+            with self.assertRaises(look.LookError) as why:
+                look.parse_step(bad)
+            self.assertIn(word, str(why.exception), bad)
+        with self.assertRaises(look.LookError):
+            look.check_steps(["tap:#a", "shot:bad name"])
+        with self.assertRaises(look.LookError):
+            look.check_steps(["shot:x@1,2,3"])
+        look.check_steps(["tap:#a", "shot:ok@0,10,390,300", "fullshot:all", "text:h1", "until:true"])
+
+    def test_a_shot_has_a_name_and_maybe_a_box(self):
+        self.assertEqual(look.parse_shot("tap-open"), ("tap-open", None))
+        self.assertEqual(look.parse_shot("part@0,10.5,390,300"), ("part", (0.0, 10.5, 390.0, 300.0)))
+        for bad in ("a/b", "x@1,2", "x@1,2,0,5", "x@a,b,c,d", "@1,2,3,4"):
+            with self.assertRaises(look.LookError, msg=bad):
+                look.parse_shot(bad)
+
+    def test_a_frame_has_the_mask_and_the_length_for_each_size(self):
+        for size, head in ((5, 2), (125, 2), (126, 4), (65535, 4), (65536, 10)):
+            frame = look.encode_frame("a" * size, mask=b"\x01\x02\x03\x04")
+            self.assertEqual(frame[0], 0x81)
+            self.assertTrue(frame[1] & 0x80, "a client frame is masked")
+            self.assertEqual(len(frame), head + 4 + size)
+            self.assertEqual(bytes(byte ^ b"\x01\x02\x03\x04"[i % 4] for i, byte in enumerate(frame[head + 4:])), b"a" * size)
+
+    def test_the_websocket_reads_split_frames_skips_pings_and_events(self):
+        # a fake DevTools end: the handshake, an event, a ping, then the answer in two frames
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        self.addCleanup(listener.close)
+        port = listener.getsockname()[1]
+
+        def peer():
+            connection, _ = listener.accept()
+            with connection:
+                data = b""
+                while b"\r\n\r\n" not in data:
+                    data += connection.recv(4096)
+                text = lambda payload, first=0x81: bytes([first, len(payload)]) + payload  # noqa: E731
+                answer = json.dumps({"id": 1, "result": {"ok": True}}).encode()
+                connection.sendall(b"HTTP/1.1 101 Switching Protocols\r\n\r\n" + text(b'{"method":"event"}') + bytes([0x89, 0])
+                                   + text(answer[:10], 0x01) + text(answer[10:], 0x80))
+                connection.recv(4096)
+
+        thread = threading.Thread(target=peer, daemon=True)
+        thread.start()
+        ws = look.WebSocket("ws://127.0.0.1:%d/x" % port, timeout=5)
+        self.assertEqual(ws.call("Some.method"), {"ok": True})
+        ws.close()
+        thread.join(5)
+
+    def test_the_sheet_command_labels_each_shot_and_a_missing_magick_is_said(self):
+        calls = []
+
+        def run(command, **kwargs):
+            calls.append(command)
+            return subprocess.CompletedProcess(command, 0, "  Font: Foo\n  Font: Noto-Sans\n  Font: DejaVu-Sans-Bold\n", "")
+        path = look.make_sheet([("one", "/s/a.png"), ("two", "/s/b.png")], "/s/sheet.png", which=lambda name: "/bin/magick", run=run)
+        self.assertEqual(path, "/s/sheet.png")
+        self.assertEqual(calls[0], ["/bin/magick", "-list", "font"])
+        command = calls[1]
+        self.assertEqual(command[command.index("-font") + 1], "Noto-Sans", "a font with letters, or the labels are boxes")
+        self.assertEqual(command[:2], ["/bin/magick", "montage"])
+        self.assertEqual([command[i + 1] for i, word in enumerate(command) if word == "-label"], ["one", "two"])
+        self.assertIn("/s/a.png", command)
+        self.assertEqual(command[-1], "/s/sheet.png")
+        with self.assertRaises(look.LookError) as why:
+            look.make_sheet([("one", "a")], "s.png", which=lambda name: None)
+        self.assertIn("magick", str(why.exception))
+        with self.assertRaises(look.LookError):
+            look.make_sheet([("one", "a")], "s.png", which=lambda name: "/bin/magick",
+                            run=lambda command, **kw: subprocess.CompletedProcess(command, 1, "", "boom"))
+
+    def test_the_locator_quotes_what_it_is_given(self):
+        self.assertEqual(look.locate_js('a[href="x"]'), 'document.querySelector("a[href=\\"x\\"]")')
+        self.assertIn('"say \\"hi\\""', look.locate_js('text=say "hi"'))
+
+    def test_a_missing_shell_is_a_clear_error_and_the_command_line_says_so(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = look.main(["http://127.0.0.1:1/?t=SECRET", "--shell", "/no/such/shell", "tap:#a"])
+        self.assertEqual(status, 1)
+        self.assertNotIn("SECRET", err.getvalue() + out.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(look.main(["http://127.0.0.1:1/", "nonsense:x"]), 1)
+        self.assertIn("unknown step", err.getvalue())
+
+    def test_the_tool_reads_no_file_but_its_shots_and_runs_no_shell(self):
+        with open(os.path.join(HERE, "mission", "look.py"), encoding="utf-8") as handle:
+            source = handle.read()
+        self.assertNotIn("shell=True", source)
+        self.assertNotIn("os.system", source)
+        self.assertNotIn("import requests", source)
+
+
+@unittest.skipUnless(SHELL, "no headless shell is installed")
+class Browser(unittest.TestCase):
+    """A real look at Mission Control's page, served from busy_day on a free port with a key (as --lan does)."""
+
+    def setUp(self):
+        self.out = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.out, True)
+        inbox_dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, inbox_dir, True)
+        self.server = server.make_server("127.0.0.1", 0, token=TOKEN, lan=True, collect_fn=fixtures.busy_day,
+                                         inbox_file=os.path.join(inbox_dir, "events.jsonl"))
+        self.server.RequestHandlerClass.log_message = lambda *args: None
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.stop)
+        self.url = "http://127.0.0.1:%d/?t=%s" % (self.server.server_address[1], TOKEN)
+
+    def stop(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def look(self, **options):
+        return look.Look(self.url, out=self.out, prefix="test-look", timeout=30, **options)
+
+    def test_a_shot_is_a_phone_wide_png_named_after_the_prefix(self):
+        with self.look() as page:
+            path = page.shot("first")
+            self.assertEqual(os.path.basename(path), "test-look-first.png")
+            self.assertEqual(look.png_size(path), (390, 844))
+            self.assertEqual(page.eval("window.innerWidth"), 390)
+            self.assertEqual(page.shots, [("first", path)])
+
+    def test_a_tap_opens_a_fold_and_a_second_tap_fetches_the_older_problems(self):
+        with self.look() as page:
+            self.assertEqual(page.eval('document.getElementById("problems-box").open'), False)
+            page.tap("#problems-box > summary")
+            self.assertEqual(page.eval('document.getElementById("problems-box").open'), True)
+            before = page.text("#problems-count")
+            self.assertIn("Show 4 more", page.text("#problems-older"))
+            page.tap("#problems-older")
+            page.until('document.getElementById("problems-older").textContent.indexOf("Hide") === 0')
+            self.assertEqual((before, page.text("#problems-count")), ("8", "10"))
+
+    def test_a_tap_by_its_words_and_the_key_stays_out_of_the_address(self):
+        with self.look() as page:
+            page.tap("text=Timeline")
+            self.assertEqual(page.eval('document.getElementById("timeline-box").open'), True)
+            self.assertNotIn(TOKEN, page.eval("location.href"))  # the page took ?t= out of its address
+
+    def test_the_dark_scheme_is_asked_for_and_light_is_the_default(self):
+        with self.look(dark=True) as page:
+            self.assertTrue(page.eval('matchMedia("(prefers-color-scheme: dark)").matches'))
+            dark = page.eval("getComputedStyle(document.body).backgroundColor")
+        with self.look() as page:
+            self.assertFalse(page.eval('matchMedia("(prefers-color-scheme: dark)").matches'))
+            self.assertNotEqual(page.eval("getComputedStyle(document.body).backgroundColor"), dark)
+
+    def test_a_crop_and_a_full_page_have_their_own_sizes(self):
+        with self.look(scale=2) as page:
+            self.assertEqual(look.png_size(page.shot("part", clip=(0, 0, 200, 100))), (400, 200))
+            full = look.png_size(page.shot("all", full=True))
+            self.assertEqual(full[0], 780)
+            self.assertGreater(full[1], 2 * 844)
+
+    def test_a_crop_is_of_what_is_on_screen_after_a_scroll(self):
+        with self.look() as page:
+            top = page.shot("top", clip=(0, 0, 390, 300))
+            page.tap("#problems-box > summary")  # scrolls the page down
+            self.assertGreater(page.eval("window.pageYOffset"), 200)
+            lower = page.shot("lower", clip=(0, 0, 390, 300))
+            self.assertEqual(look.png_size(lower), (390, 300))
+            with open(top, "rb") as one, open(lower, "rb") as two:
+                self.assertNotEqual(one.read(), two.read())
+            self.assertGreater(os.path.getsize(lower), 3000, "a blank clip compresses to almost nothing")
+
+    def test_a_missing_or_hidden_element_and_a_throwing_script_are_errors_not_hangs(self):
+        with self.look() as page:
+            with self.assertRaises(look.LookError) as why:
+                page.tap("#no-such-thing")
+            self.assertIn("no element", str(why.exception))
+            with self.assertRaises(look.LookError) as why:
+                page.eval("nonsense.thing")
+            self.assertIn("threw", str(why.exception))
+            with self.assertRaises(look.LookError):
+                page.until("false", timeout=0.5)
+            page.eval('document.getElementById("problems-box").style.display = "none"')
+            with self.assertRaises(look.LookError) as why:
+                page.tap("#problems-box")
+            self.assertIn("no size", str(why.exception))
+
+    def test_a_page_that_never_draws_times_out_and_the_browser_stops(self):
+        before = subprocess.run(["pgrep", "-fc", "mission-look-"], capture_output=True, text=True).stdout.strip()
+        with self.assertRaises(look.LookError):
+            with look.Look(self.url, out=self.out, prefix="x", timeout=2, ready="false"):
+                pass
+        after = subprocess.run(["pgrep", "-fc", "mission-look-"], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(before, after, "a failed start leaves no browser behind")
+
+    def test_the_command_line_runs_the_steps_prints_the_paths_and_never_the_key(self):
+        run = subprocess.run([sys.executable, "-I", os.path.join(HERE, "mission", "look.py"), self.url, "--out", self.out, "--prefix", "cli",
+                              "--dark", "tap:#problems-box > summary", "text:#problems-count", "shot:one@0,0,390,300", "eval:1+1"],
+                             capture_output=True, text=True, timeout=120)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(os.path.join(self.out, "cli-one.png"), run.stdout)
+        self.assertIn("#problems-count: 8", run.stdout)
+        self.assertEqual(run.stdout.strip().splitlines()[-1], "2")
+        self.assertEqual(look.png_size(os.path.join(self.out, "cli-one.png")), (390, 300))
+        self.assertNotIn(TOKEN, run.stdout + run.stderr)
+        failed = subprocess.run([sys.executable, "-I", os.path.join(HERE, "mission", "look.py"), self.url, "--out", self.out,
+                                 "tap:#no-such-thing"], capture_output=True, text=True, timeout=120)
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("no element for #no-such-thing", failed.stderr)
+        self.assertNotIn(TOKEN, failed.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
