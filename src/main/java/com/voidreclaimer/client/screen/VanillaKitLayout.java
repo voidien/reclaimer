@@ -136,6 +136,77 @@ public final class VanillaKitLayout {
     /** The brewing stand's bubbles sprite: only this gives way to the kit's bubbles. */
     public static final Set<String> BREWING_BUBBLES = Set.of("minecraft:container/brewing_stand/bubbles");
 
+    /** The enchanting table's background texture ({@code EnchantmentScreen} names its own; any other id keeps its art, {@link #ownTexture}). */
+    public static final Set<String> ENCHANTING_TEXTURES = Set.of("minecraft:textures/gui/container/enchanting_table.png");
+    /** The enchanting table's option row sprite at rest: only this gives way to the kit's row ({@link ThinLook#REST}). */
+    public static final String ENCHANTING_ROW = "minecraft:container/enchanting_table/enchantment_slot";
+    /** Its row sprite under the mouse ({@link ThinLook#LIT}). */
+    public static final String ENCHANTING_ROW_LIT = "minecraft:container/enchanting_table/enchantment_slot_highlighted";
+    /** Its row sprite for an option that cannot be taken, or is empty ({@link ThinLook#INACTIVE}). */
+    public static final String ENCHANTING_ROW_OFF = "minecraft:container/enchanting_table/enchantment_slot_disabled";
+    /** Its three level sprites, the first, second and third option's, as the player can take them. */
+    public static final List<String> ENCHANTING_LEVELS = List.of("minecraft:container/enchanting_table/level_1",
+            "minecraft:container/enchanting_table/level_2", "minecraft:container/enchanting_table/level_3");
+    /** The same three as the player cannot take them. */
+    public static final List<String> ENCHANTING_LEVELS_OFF = List.of("minecraft:container/enchanting_table/level_1_disabled",
+            "minecraft:container/enchanting_table/level_2_disabled", "minecraft:container/enchanting_table/level_3_disabled");
+
+    /**
+     * The look of the kit's row in place of an enchanting row sprite, by its id as {@code ResourceLocation} prints it: {@link ThinLook#REST}
+     * for an option the player can take, {@link ThinLook#LIT} for one under the mouse, {@link ThinLook#INACTIVE} for one they cannot take
+     * or an empty one; null for any other id (another mod's change to the call), which keeps its art.
+     */
+    public static ThinLook enchantingRow(String sprite) {
+        if (ENCHANTING_ROW.equals(sprite)) {
+            return ThinLook.REST;
+        }
+        if (ENCHANTING_ROW_LIT.equals(sprite)) {
+            return ThinLook.LIT;
+        }
+        if (ENCHANTING_ROW_OFF.equals(sprite)) {
+            return ThinLook.INACTIVE;
+        }
+        return null;
+    }
+
+    /**
+     * How many pips the kit's level chip shows in place of a level sprite: 1 to 3, its option's place, whether the player can take it or
+     * not; 0 for any other id, which keeps its art.
+     */
+    public static int enchantingPips(String sprite) {
+        int index = ENCHANTING_LEVELS.indexOf(sprite);
+        if (index < 0) {
+            index = ENCHANTING_LEVELS_OFF.indexOf(sprite);
+        }
+        return index + 1;
+    }
+
+    // EnchantmentScreen.renderBg's text colours, as vanilla works them out (row n1203i-da-vkit-enchanting).
+    /** An option's glyphs the player can take: vanilla's 6839882, a brown on its parchment. */
+    public static final int ENCHANTING_GLYPHS = 0x685E4A;
+    /** An option's glyphs the player cannot take: the same brown halved ({@code (6839882 & 16711422) >> 1}). */
+    public static final int ENCHANTING_GLYPHS_OFF = (ENCHANTING_GLYPHS & 0xFEFEFE) >> 1;
+    /** An option's glyphs under the mouse: vanilla's 16777088, a pale yellow. */
+    public static final int ENCHANTING_GLYPHS_LIT = 0xFFFF80;
+    /** A cost the player can pay: vanilla's 8453920, a green. */
+    public static final int ENCHANTING_COST = 0x80FF20;
+    /** A cost the player cannot pay: vanilla's 4226832, a dark green that reads at 2.7:1 on a kit row. */
+    public static final int ENCHANTING_COST_OFF = 0x407F10;
+
+    /**
+     * The colour kit 3 draws an enchanting option's text in, in place of vanilla's (row n1203i-da-vkit-enchanting): the glyphs
+     * {@link Kit#DIM}, or {@link Kit#ACCENT} under the mouse; a cost the player can pay {@link Kit#OK}, one they cannot {@link Kit#DIM}. Any
+     * other colour (a mod's own) is kept. Each reads on a kit row and on the panel at {@link Contrast#READABLE}.
+     */
+    public static int enchantingColour(int colour) {
+        return switch (colour & 0xFFFFFF) {
+            case ENCHANTING_GLYPHS, ENCHANTING_GLYPHS_OFF, ENCHANTING_COST_OFF -> Kit.DIM;
+            case ENCHANTING_GLYPHS_LIT -> Kit.ACCENT;
+            case ENCHANTING_COST -> Kit.OK;
+            default -> colour;
+        };
+    }
+
     /** The beacon's background texture ({@code BeaconScreen} names its own; any other id keeps its art, {@link #ownTexture}). */
     public static final Set<String> BEACON_TEXTURES = Set.of("minecraft:textures/gui/container/beacon.png");
     /** The beacon's confirm button's icon sprite: only this gives way to the kit's tick. */

@@ -35,6 +35,7 @@ class VanillaScreensTest {
             Map.entry("CrafterScreenKitMixin", List.of("vanilla_crafter")),
             Map.entry("AbstractFurnaceScreenKitMixin", List.of("vanilla_furnace", "vanilla_blast_furnace", "vanilla_smoker")),
             Map.entry("BrewingStandScreenKitMixin", List.of("vanilla_brewing")),
+            Map.entry("EnchantmentScreenKitMixin", List.of("vanilla_enchanting")),
             Map.entry("BeaconScreenKitMixin", List.of("vanilla_beacon")),
             Map.entry("AnvilScreenKitMixin", List.of("vanilla_anvil")),
             Map.entry("SmithingScreenKitMixin", List.of("vanilla_smithing")),
@@ -216,6 +217,23 @@ class VanillaScreensTest {
         assertEquals(2, VanillaScreens.BREWING_HALF.length, "a brewing stand menu has two data slots");
         assertEquals(14, (int) (28.0F * (1.0F - ticks / 400.0F)), "the arrow half full: 14 of its 28 rows");
         assertEquals(9, Math.clamp((18 * fuel + 20 - 1) / 20, 0, 18), "the trough half lit: 9 of its 18 columns");
+    }
+
+    /**
+     * The made-up enchanting table's options as {@code EnchantmentScreen.renderBg} reads them for a survival player at the look's 20 levels: the
+     * first two can be taken and the third is too dear, with lapis enough for all three so only levels stop it; each clue has its level.
+     */
+    @Test
+    void theMadeUpEnchantingTableHasTwoOptionsInReachAndOneTooDear() {
+        int levels = 20;
+        assertEquals(3, VanillaScreens.ENCHANTING_COSTS.length, "three options");
+        for (int option = 0; option < 3; option++) {
+            boolean outOfReach = VanillaScreens.ENCHANTING_LAPIS < option + 1 || levels < VanillaScreens.ENCHANTING_COSTS[option];
+            assertEquals(option == 2, outOfReach, "option " + (option + 1) + (option == 2 ? " is too dear" : " can be taken"));
+            assertTrue(VanillaScreens.ENCHANTING_COSTS[option] > 0, "option " + (option + 1) + " has a cost, so its row shows");
+            assertTrue(VanillaScreens.ENCHANTING_CLUE_LEVELS[option] >= 1, "and a clue level");
+        }
+        assertEquals(30, VanillaScreens.ENCHANTING_COSTS[2], "the third costs vanilla's highest");
     }
 
     /** The made-up beacons' levels as {@code BeaconScreen} reads them: a button is live while its tier is below the levels. */

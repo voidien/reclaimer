@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
@@ -33,6 +34,7 @@ import net.minecraft.client.gui.screens.inventory.SmokerScreen;
 import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -58,6 +60,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.DispenserMenu;
+import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HopperMenu;
@@ -78,6 +81,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -126,6 +130,15 @@ public final class VanillaScreens {
      */
     static final int[] BREWING_HALF = {200, 10};
 
+    /**
+     * The made-up enchanting table's three costs, in levels ({@code EnchantmentMenu.costs}): the first cheap, the third vanilla's highest, so
+     * a player between 15 and 29 levels (the look sets 20) can take the first two and finds the third too dear.
+     */
+    static final int[] ENCHANTING_COSTS = {1, 15, 30};
+    /** Its lapis: three, enough for every option, so only the player's levels stop one. */
+    static final int ENCHANTING_LAPIS = 3;
+    /** The level of each option's clue, the tooltip's "Sharpness I", "Unbreaking II" and "Looting III". */
+    static final int[] ENCHANTING_CLUE_LEVELS = {1, 2, 3};
     /** The made-up beacon's levels ({@code BeaconMenu}'s first data slot): a full pyramid, every effect button live and the secondary row too. */
     static final int BEACON_FULL = 4;
     /** The same for a beacon on one layer: only the first primary row live, the rest of the buttons inactive. */
@@ -221,6 +234,9 @@ public final class VanillaScreens {
             new DebugScreens.Entry("vanilla_brewing", "vanilla's brewing stand screen brewing three water bottles with nether wart: half its fuel, the arrow half full",
                     mc -> brewing(mc, true),
                     List.of(new DebugScreens.State("empty", "the same stand empty, out of fuel and not brewing: the hints over the empty wells", mc -> brewing(mc, false)))),
+            new DebugScreens.Entry("vanilla_enchanting", "vanilla's enchanting table screen with a diamond sword and three lapis: options of 1, 15 and 30 levels "
+                    + "(at 15 to 29 levels the third is too dear)", mc -> enchanting(mc, true),
+                    List.of(new DebugScreens.State("empty", "the same table with nothing in it: three empty rows, the book closed", mc -> enchanting(mc, false)))),
             new DebugScreens.Entry("vanilla_beacon", "vanilla's beacon screen on a full pyramid: Speed and Regeneration chosen, an iron ingot paid, the confirm live",
                     mc -> beacon(mc, BEACON_FULL, true),
                     List.of(new DebugScreens.State("one_layer", "the same beacon on one layer, nothing chosen or paid: the higher rows and the confirm inactive",
@@ -400,6 +416,30 @@ public final class VanillaScreens {
             }
         }
         return new BrewingStandScreen(menu, mc.player.getInventory(), Component.translatable("container.brewing"));
+    }
+
+    /**
+     * The enchanting table's client menu: with {@code stocked}, a diamond sword and lapis ({@link #ENCHANTING_LAPIS}) and its data slots set as
+     * the server's sync sets them: the three costs ({@link #ENCHANTING_COSTS}), then each option's clue, Sharpness, Unbreaking and Looting at
+     * {@link #ENCHANTING_CLUE_LEVELS} (by their ids in the client's registry, as the tooltip reads them back). Without, nothing in it and every
+     * cost 0. The menu's seed is the player's own, so the glyphs are the ones a real table shows them.
+     */
+    private static Screen enchanting(Minecraft mc, boolean stocked) {
+        EnchantmentMenu menu = new EnchantmentMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        if (stocked) {
+            // The item, then the lapis (EnchantmentMenu: the two, then the player's 36); a client's menu works out no costs itself.
+            menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+            menu.getSlot(1).set(new ItemStack(Items.LAPIS_LAZULI, ENCHANTING_LAPIS));
+            Registry<Enchantment> enchantments = mc.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+            List<ResourceKey<Enchantment>> clues = List.of(Enchantments.SHARPNESS, Enchantments.UNBREAKING, Enchantments.LOOTING);
+            for (int option = 0; option < 3; option++) {
+                // The data slots: the three costs, the seed, the three clues, the three clue levels.
+                menu.setData(option, ENCHANTING_COSTS[option]);
+                menu.setData(4 + option, enchantments.getId(enchantments.getOrThrow(clues.get(option))));
+                menu.setData(7 + option, ENCHANTING_CLUE_LEVELS[option]);
+            }
+        }
+        return new EnchantmentScreen(menu, mc.player.getInventory(), Component.translatable("container.enchant"));
     }
 
     /**

@@ -99,6 +99,7 @@
     "CrafterScreenKitMixin",
     "AbstractFurnaceScreenKitMixin",
     "BrewingStandScreenKitMixin",
+    "EnchantmentScreenKitMixin",
     "BeaconScreenKitMixin",
     "BeaconButtonKitMixin",
     "BeaconSpriteButtonKitMixin",
