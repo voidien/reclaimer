@@ -33,6 +33,11 @@ public final class KitMarks {
     public static final int WELL_FILL = 0xD706090E;
     /** The face of the cartography table's preview cards: the redo's space iron, solid (row n1203i-da-vkit-cartography). */
     public static final int CARD_FACE = Kit.HUD_GROUND;
+    /**
+     * The face of an effect box beside a kitted screen: the redo's space iron, solid whatever the screen opacity, so where more than five
+     * boxes overlap each later one hides the one above it (row n1203i-da-vkit-inventory).
+     */
+    public static final int EFFECT_FACE = Kit.HUD_GROUND;
 
     private KitMarks() {}
 
@@ -578,13 +583,7 @@ public final class KitMarks {
         long started = FrameCost.start();
         List<VanillaKitLayout.SlotSpot> spots = VanillaKit.spots(screen);
         List<Rect> wells = VanillaKitLayout.wells(spots, screen.getXSize(), screen.getYSize());
-        Rect preview = VanillaMarkShapes.HORSE_PREVIEW;
-        if (VanillaMarkShapes.clear(preview, wells)) {
-            int x0 = x + preview.x();
-            int y0 = y + preview.y();
-            graphics.fill(x0, y0, x0 + preview.width(), y0 + preview.height(), Kit.HUD_GROUND);
-            graphics.renderOutline(x0, y0, preview.width(), preview.height(), Kit.ANDESITE);
-        }
+        drawPreview(graphics, VanillaMarkShapes.HORSE_PREVIEW, wells, x, y);
         Rect chest = VanillaMarkShapes.horseChestPane(spots);
         if (chest != null) {
             List<Rect> edge = VanillaMarkShapes.edge(chest);
@@ -610,6 +609,51 @@ public final class KitMarks {
             fills(graphics, VanillaMarkShapes.horseHint(sprite, x, y), Kit.DIM);
         }
         FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * Vanilla's inventory screen in kit 3 (survival's {@code InventoryScreen}, the image's top left at x, y on screen, which the recipe book
+     * moves): the panel and a well at every shown slot, a result well round the result slot (154, 28), then, each only while no well
+     * overlaps it, the model's pane ({@link VanillaMarkShapes#INVENTORY_MODEL}, solid like the horse's preview, row
+     * n1203l-da-vkit-inventory-effects-pane) and a static arrow ({@link VanillaMarkShapes#INVENTORY_ARROW}) in {@link Kit#DIM}: the 2 x 2
+     * grid crafts at once, with nothing to fill. The player in the pane is vanilla's own, drawn next.
+     */
+    public static void inventory(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        drawResultWells(graphics, screen, x, y, slot -> slot instanceof ResultSlot, wells);
+        drawPreview(graphics, VanillaMarkShapes.INVENTORY_MODEL, wells, x, y);
+        Rect arrow = VanillaMarkShapes.INVENTORY_ARROW;
+        if (VanillaMarkShapes.clear(arrow, wells)) {
+            drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The effect column of a kitted {@code EffectRenderingInventoryScreen}, in place of vanilla's box sprites: {@code count} boxes at x from
+     * {@code top} down, {@code step} apart ({@link VanillaMarkShapes#effectBoxes}), each solid {@link #EFFECT_FACE} in a 1 px
+     * {@link Kit#ANDESITE} edge whatever the screen opacity, so where more than five overlap each later box hides the one above, as
+     * vanilla's do. Vanilla's icons and labels are drawn over them next.
+     */
+    public static void effectBoxes(GuiGraphics graphics, int x, int top, int step, int count, boolean wide) {
+        long started = FrameCost.start();
+        for (Rect box : VanillaMarkShapes.effectBoxes(x, top, step, count, wide)) {
+            graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), EFFECT_FACE);
+            graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), Kit.ANDESITE);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /** A model's pane given in the image's coordinates at x, y on screen: solid {@link Kit#HUD_GROUND} in a 1 px {@link Kit#ANDESITE} edge, while clear. */
+    private static void drawPreview(GuiGraphics graphics, Rect pane, List<Rect> wells, int x, int y) {
+        if (VanillaMarkShapes.clear(pane, wells)) {
+            int x0 = x + pane.x();
+            int y0 = y + pane.y();
+            graphics.fill(x0, y0, x0 + pane.width(), y0 + pane.height(), Kit.HUD_GROUND);
+            graphics.renderOutline(x0, y0, pane.width(), pane.height(), Kit.ANDESITE);
+        }
     }
 
     /** A list's pane (the kit's {@link Kit#pane} round its cells) and its scroll strip's {@link Kit#OUTLINE} track, each while clear. */

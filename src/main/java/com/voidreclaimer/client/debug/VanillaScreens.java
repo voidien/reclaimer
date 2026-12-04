@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.debug;
 
+import com.voidreclaimer.client.input.ClientInventoryController;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.LoomScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -77,7 +79,8 @@ import net.minecraft.world.level.saveddata.maps.MapId;
  * Vanilla's own container screens with made-up contents, under {@code /vrphoto screen vanilla_*}: the "twins" the UI redo looks at to draw
  * vanilla's screens in kit 3 ({@code docs/design/ui.md}, the vanilla kit 3 bullet), with no block to place and fill first. Each opens vanilla's
  * screen class over a client-side stub menu with {@link DebugScreens#FAKE_ID}, as our own twins in {@link DebugScreens} do, so a click sends
- * a container id the server ignores and nothing made up reaches a save.
+ * a container id the server ignores and nothing made up reaches a save. The one exception is LIVE and says so in its about text:
+ * {@code vanilla_inventory} is vanilla's inventory over the player's real {@code inventoryMenu}, so it is looked at in a copy of the save.
  *
  * <p>Every Minecraft object (a stack, a container, a menu, a title) is built inside the maker methods, never in a static field: the unit
  * tests read {@link #ENTRIES} ({@code VanillaScreensTest}, {@code DebugScreensTest}) without booting Minecraft. Each later PR of the vanilla
@@ -240,7 +243,9 @@ public final class VanillaScreens {
                     List.of(new DebugScreens.State("no_chest", "the same donkey with no chest: no chest pane, only the saddle slot", mc -> donkey(mc, false)))),
             new DebugScreens.Entry("vanilla_llama", "vanilla's horse screen over a tame llama of strength 3 carrying a chest: three columns of made-up stacks, the carpet's hint, no saddle slot",
                     mc -> llama(mc, false),
-                    List.of(new DebugScreens.State("carpet", "the same llama wearing a red carpet: no hint", mc -> llama(mc, true)))));
+                    List.of(new DebugScreens.State("carpet", "the same llama wearing a red carpet: no hint", mc -> llama(mc, true)))),
+            new DebugScreens.Entry("vanilla_inventory", "LIVE: vanilla's survival inventory over your real inventory (not made up: a click moves real items; look in a copy of the save), the effect column showing only effects you really have; in survival (creative opens the creative inventory)",
+                    VanillaScreens::inventory));
 
     private VanillaScreens() {}
 
@@ -586,6 +591,19 @@ public final class VanillaScreens {
             horse.setBodyArmorItem(new ItemStack(Items.IRON_HORSE_ARMOR));
         }
         return new HorseInventoryScreen(horseMenu(mc, horse, 0, saddled), mc.player.getInventory(), horse, 0);
+    }
+
+    /**
+     * Vanilla's survival inventory, built as vanilla builds it: over the player's own {@code inventoryMenu} (container id 0), so it is LIVE,
+     * not a picture, and a click moves real items (row n1203i-da-vkit-live-twins). The body inventory takes vanilla's place in survival
+     * ({@code ClientInventoryController}), which lets this one screen through. No made-up effects are put on the player: the effect column
+     * shows the ones the player really has (row n1203i-da-vkit-effects-look). In creative vanilla's {@code init} swaps it for the creative
+     * inventory.
+     */
+    private static Screen inventory(Minecraft mc) {
+        InventoryScreen screen = new InventoryScreen(mc.player);
+        ClientInventoryController.letThrough(screen);
+        return screen;
     }
 
     /** A tame donkey carrying a chest of {@link #DONKEY_COLUMNS} columns, or none: the saddle's hint, and no armour slot either way. */

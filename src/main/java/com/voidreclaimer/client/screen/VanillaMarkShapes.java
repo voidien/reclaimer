@@ -1236,6 +1236,48 @@ public final class VanillaMarkShapes {
         };
     }
 
+    /*
+     * Vanilla's inventory screen (InventoryScreen's 176 x 166 image; the armour slots at 8, 8 to 8, 62, the offhand at 77, 62, the 2 x 2
+     * grid from 98, 18, the result at 154, 28, the player's inventory from 8, 84). The player stands in its model pane, which
+     * renderEntityInInventoryFollowsMouse clips to 26, 8 to 75, 78 (row n1203i-da-vkit-inventory).
+     */
+    /** The model's pane: vanilla's clip (26, 8 to 75, 78) and a 1 px edge round it, 25, 7 to 76, 79, between the armour and offhand wells. */
+    public static final Rect INVENTORY_MODEL = new Rect(25, 7, 51, 72);
+    /**
+     * The inventory's arrow, where vanilla's stands (from 135, 29), between the grid's wells (to 133) and the result well (from 149), 2 px
+     * clear of each; 13 px tall, odd, so its tip sits on one middle row, and over JEI's "Show all recipes" area there (137, 29, 10 x 13).
+     */
+    public static final Rect INVENTORY_ARROW = new Rect(135, 29, 12, 13);
+
+    /*
+     * The effect column right of an EffectRenderingInventoryScreen (vanilla's inventory, the creative inventory, a mod's screen built on
+     * it): a box per effect, from the screen's top down, each yOffset below the last. Vanilla's own flag for a box with the name beside its
+     * icon is called isSmall, but it means the wide box: 120 px when it is set, 32 px (the icon alone) when it is not.
+     */
+    /** An effect box's width with the name and time beside the icon (vanilla's isSmall set). */
+    public static final int EFFECT_WIDE = 120;
+    /** An effect box's width with the icon alone, the name in a tooltip (vanilla's isSmall not set). */
+    public static final int EFFECT_NARROW = 32;
+    /** An effect box's height, either way. */
+    public static final int EFFECT_HEIGHT = 32;
+
+    /** The effect box at x, y on screen: {@link #EFFECT_WIDE} wide with vanilla's flag set ({@code isSmall}, which means wide), else narrow. */
+    public static Rect effectBox(int x, int y, boolean wide) {
+        return new Rect(x, y, wide ? EFFECT_WIDE : EFFECT_NARROW, EFFECT_HEIGHT);
+    }
+
+    /**
+     * The column's {@code count} boxes at x, from {@code top} down, each {@code step} below the last (vanilla's yOffset: 33, or less once
+     * more than five effects must fit, so the boxes then overlap), in vanilla's drawing order: each later box lies over the one above it.
+     */
+    public static List<Rect> effectBoxes(int x, int top, int step, int count, boolean wide) {
+        List<Rect> boxes = new ArrayList<>(Math.max(0, count));
+        for (int index = 0; index < count; index++) {
+            boxes.add(effectBox(x, top + index * step, wide));
+        }
+        return boxes;
+    }
+
     /** Whether two rectangles share a pixel. */
     public static boolean overlaps(Rect a, Rect b) {
         return a.x() < b.x() + b.width() && b.x() < a.x() + a.width() && a.y() < b.y() + b.height() && b.y() < a.y() + a.height();

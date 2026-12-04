@@ -43,7 +43,8 @@ class VanillaScreensTest {
             Map.entry("StonecutterScreenKitMixin", List.of("vanilla_stonecutter")),
             Map.entry("LoomScreenKitMixin", List.of("vanilla_loom")),
             Map.entry("MerchantScreenKitMixin", List.of("vanilla_merchant")),
-            Map.entry("HorseInventoryScreenKitMixin", List.of("vanilla_horse", "vanilla_donkey", "vanilla_llama")));
+            Map.entry("HorseInventoryScreenKitMixin", List.of("vanilla_horse", "vanilla_donkey", "vanilla_llama")),
+            Map.entry("InventoryScreenKitMixin", List.of("vanilla_inventory")));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
@@ -52,7 +53,8 @@ class VanillaScreensTest {
             "BeaconButtonKitMixin", "a widget, the beacon's buttons' faces: vanilla_beacon shows them",
             "BeaconSpriteButtonKitMixin", "a widget, the beacon's confirm and cancel icons: vanilla_beacon shows them",
             "ItemCombinerScreenKitMixin", "abstract, the anvil's and the smithing table's base: vanilla_anvil and vanilla_smithing show it",
-            "TradeOfferButtonKitMixin", "a widget, the trade screen's trade buttons' faces: vanilla_merchant shows them");
+            "TradeOfferButtonKitMixin", "a widget, the trade screen's trade buttons' faces: vanilla_merchant shows them",
+            "EffectColumnKitMixin", "abstract, the effect column of EffectRenderingInventoryScreen: vanilla_inventory shows it (and vanilla_creative later)");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -218,6 +220,19 @@ class VanillaScreensTest {
         assertEquals(4, VanillaScreens.BEACON_FULL, "a full pyramid's four levels make every row live, the secondary's (tier 3) too");
         assertTrue(0 < VanillaScreens.BEACON_ONE_LAYER && 1 >= VanillaScreens.BEACON_ONE_LAYER,
                 "one layer makes only the first primary row (tier 0) live");
+    }
+
+    /**
+     * The twins over the player's real menu rather than a made-up one, whose clicks move real items: each says LIVE first in its about text,
+     * so whoever lists the twins knows to look in a copy of the save (row n1203i-da-vkit-live-twins).
+     */
+    @Test
+    void theLiveTwinSaysSoFirst() {
+        DebugScreens.Entry inventory = VanillaScreens.ENTRIES.stream().filter(entry -> entry.name().equals("vanilla_inventory")).findFirst()
+                .orElseThrow();
+        assertTrue(inventory.about().startsWith("LIVE: "), "vanilla_inventory acts on the real inventory, and its about text should say so first: "
+                + inventory.about());
+        assertTrue(inventory.about().contains("copy of the save"), "and say where to look at it");
     }
 
     @Test
