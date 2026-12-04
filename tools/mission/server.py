@@ -53,6 +53,7 @@ LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 ALLOWED = "GET, HEAD"
 SHOWN_EVENTS = 150     # of the timeline, /api/snapshot sends the page this many newest events that are not heavy jobs...
 SHOWN_HEAVY = 60       # ...and this many newest heavy-job ends (a busy day has hundreds)
+SHOWN_VERIFY = 40      # ...and this many newest verify results (over a hundred a day)
 DRAIN_MAX = 65536      # of a refused body, this much is read and dropped so the client sees the answer, not a reset
 POLICY = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; "
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -88,8 +89,9 @@ def slim(snap):
     if not isinstance(events, list):
         return snap
     heavy = [event for event in events if event.get("kind") == "heavy"][:SHOWN_HEAVY]
-    other = [event for event in events if event.get("kind") != "heavy"][:SHOWN_EVENTS]
-    return dict(snap, timeline=sorted(heavy + other, key=lambda event: -event["ts"]))
+    verify = [event for event in events if event.get("kind") == "verify"][:SHOWN_VERIFY]
+    other = [event for event in events if event.get("kind") not in ("heavy", "verify")][:SHOWN_EVENTS]
+    return dict(snap, timeline=sorted(heavy + verify + other, key=lambda event: -event["ts"]))
 
 
 PAGE_LANES = 6        # the page shows this many lanes before "older lanes" (LANES_SHOWN in index.html)...

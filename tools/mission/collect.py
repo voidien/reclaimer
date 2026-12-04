@@ -399,6 +399,7 @@ def last_ci(lines):
 INBOX_NAME = "void-reclaimer-events.jsonl"
 EVENT_CAP = 1000        # events kept in a snapshot (the server sends the page fewer)
 HEAVY_CAP = 400         # of them at most this many heavy-job ends (the newest; the report's heavy count is exact below it)
+VERIFY_CAP = 400        # ...and this many verify results (a busy day has over a hundred)
 CLIP = 160              # characters of one line of text
 DEFAULT_OVERNIGHT_HOURS = 12.0
 
@@ -531,6 +532,32 @@ def ci_events(lines):
     return events
 
 
+def verify_events(lines):
+    """A tools/verify.sh run (tool verify, suite all: the line verify.sh writes once for the whole run, as it writes one for each suite)
+    as passed or failed, with its branch, commit, time taken and machine. Read from the run log that is already kept: no new state."""
+    events = []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(record, dict) or record.get("tool") != "verify" or record.get("suite") != "all":
+            continue
+        ts = parse_time(record.get("time"))
+        if ts is None:
+            continue
+        passed = record.get("result") == "ok"
+        seconds = record.get("seconds")
+        text = "verify %s%s%s%s" % ("passed" if passed else "FAILED", " on %s" % record["branch"] if record.get("branch") else "",
+                                    " (%s)" % glance.short(record["sha"]) if record.get("sha") else "",
+                                    " in %s" % span(seconds) if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) else "")
+        failing = record.get("failing") if isinstance(record.get("failing"), list) else []
+        if failing:
+            text += ", failing: " + ", ".join(str(name) for name in failing[:3])
+        events.append(make_event(ts, "verify", text, "ok" if passed else "bad", machine=record.get("machine"), hash=record.get("sha")))
+    return events
+
+
 def heavy_events(lines):
     """The end of a heavy job from the job log's tab-separated lines (asked, started, ended, exit, folder, command)."""
     events = []
@@ -595,14 +622,16 @@ def inbox_events(lines):
 
 
 def build_timeline(parts, cutoff):
-    """All events of the lists in `parts` since `cutoff`, newest first: at most HEAVY_CAP heavy-job ends (the newest) and EVENT_CAP in all."""
+    """All events of the lists in `parts` since `cutoff`, newest first: at most HEAVY_CAP heavy-job ends and VERIFY_CAP verify results
+    (the newest of each) and EVENT_CAP in all."""
     events = [event for part in parts for event in part if event["ts"] >= cutoff]
     events.sort(key=lambda event: -event["ts"])
-    kept, heavy = [], 0
+    kept, seen = [], {"heavy": 0, "verify": 0}
+    caps = {"heavy": HEAVY_CAP, "verify": VERIFY_CAP}
     for event in events:
-        if event["kind"] == "heavy":
-            heavy += 1
-            if heavy > HEAVY_CAP:
+        if event["kind"] in caps:
+            seen[event["kind"]] += 1
+            if seen[event["kind"]] > caps[event["kind"]]:
                 continue
         kept.append(event)
     return kept[:EVENT_CAP]
@@ -652,9 +681,10 @@ def overnight_report(snap, param=None):
     agents = [event["agent"] for event in inside if event["kind"] == "agent-finished" and event.get("agent")]
     ci = [event for event in inside if is_ci_event(event)]
     heavy = [event for event in inside if event["kind"] == "heavy"]
+    verify = [event for event in inside if event["kind"] == "verify"]
     problems = [{"label": event["agent"]["label"], "text": line, "time": event["time"]} for event in inside
                 if event["kind"] == "agent-finished" and event.get("agent") for line in event["agent"]["problems"]]
-    shown = [event for event in inside if event["kind"] != "heavy" or event["tone"] != "ok"]
+    shown = [event for event in inside if event["kind"] not in ("heavy", "verify") or event["tone"] != "ok"]
     return {
         "generated": snap.get("generated"), "since": iso(since), "since_source": source, "since_label": label,
         "clamped": clamped,
@@ -665,9 +695,11 @@ def overnight_report(snap, param=None):
                    "ci_runs": len(ci), "ci_green": sum(1 for event in ci if event["tone"] == "ok"),
                    "ci_red": sum(1 for event in ci if event["tone"] == "bad"),
                    "heavy_jobs": len(heavy), "heavy_failed": sum(1 for event in heavy if event["tone"] == "bad"),
+                   "verify_runs": len(verify), "verify_failed": sum(1 for event in verify if event["tone"] == "bad"),
                    "problems": len(problems), "events": len(inside)},
         # the timeline keeps HEAVY_CAP heavy jobs: at the cap the counts are lower bounds
         "heavy_capped": sum(1 for event in events if event["kind"] == "heavy") >= HEAVY_CAP,
+        "verify_capped": sum(1 for event in events if event["kind"] == "verify") >= VERIFY_CAP,
         "unshipped": [{"label": agent["label"], "commit": agent["commit"], "branch": agent["branch"], "slug": agent.get("slug")}
                       for agent in agents if agent["unshipped"]],
         "failed": [{"label": agent["label"], "error": agent["error"]} for agent in agents if agent["state"] == "failed"],
@@ -1015,9 +1047,10 @@ def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None,
     merges = [merge for merge in merges if (parse_time(merge["time"]) or 0) >= cutoff]
     handoffs = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), now, hours)
     runs = os.path.join(common, "void-reclaimer-runs.jsonl") if common else None
+    run_lines = lines_since(runs, cutoff, json_stamp)  # the run log (tools/run_log.py): full CIs and verifies come from it
     parts = [agent_events(cards, landed), workflow_events(cards), merge_events(merges),
              handoff_events([(os.path.basename(path), mtime) for path, mtime in handoffs]),
-             ci_events(lines_since(runs, cutoff, json_stamp)),
+             ci_events(run_lines), verify_events(run_lines),
              heavy_events(lines_since(jobs_path() if joblog is None else joblog, cutoff, jobs_stamp)),
              inbox_events(lines_since(inbox if inbox is not None else os.path.join(common, INBOX_NAME) if common else None, cutoff, json_stamp))]
     return build_timeline(parts, cutoff)
