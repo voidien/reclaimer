@@ -603,6 +603,104 @@ class KeyFile(unittest.TestCase):
         self.assertTrue(drawn and len(drawn.splitlines()) > 10, drawn)
 
 
+class KeyHints(unittest.TestCase):
+    """The start lines say how old the key file is and how to replace a leaked key; a refusal is a readable page (mission-key-hints, 2026-12-04)."""
+    TOKEN = "s3cret-key-0123456"
+    BROWSER = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
+
+    def test_the_age_reads_in_hours_then_days(self):
+        for seconds, wanted in ((-50, "under an hour old"), (0, "under an hour old"), (3599, "under an hour old"), (3600, "1 hour old"),
+                                (5 * 3600 + 59, "5 hours old"), (47 * 3600, "47 hours old"), (48 * 3600, "2 days old"),
+                                (12 * 86400 + 5, "12 days old")):
+            self.assertEqual(access.age_text(seconds), wanted, seconds)
+
+    def test_the_key_file_age_comes_from_its_modification_time(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "k")
+        with open(path, "w") as handle:
+            handle.write("x")
+        os.utime(path, (1000, 1000))
+        self.assertEqual(access.key_age(path, now=1000 + 3 * 86400), 3 * 86400)
+        self.assertIsNone(access.key_age(os.path.join(folder, "missing")))
+
+    def test_the_default_key_file_start_line_has_its_age_and_the_new_token_hint(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        env = {"XDG_CONFIG_HOME": folder}
+        token, _ = server.lan_token(None, env)
+        _, where = server.lan_token(None, env)
+        path = access.default_path(env)
+        os.utime(path, (1000, 1000))
+        lines = server.key_lines(where, env, now=1000 + 12 * 86400)
+        self.assertEqual(len(lines), 2)
+        self.assertIn("%s, 12 days old;" % path, lines[0])
+        self.assertIn("--new-token", lines[1])
+        self.assertIn("phones need the new link once", lines[1])
+        self.assertFalse([line for line in lines if token in line], "the key is never in a start line")
+
+    def test_a_key_made_or_given_has_no_age_and_only_the_default_file_gets_the_hint(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        env = {"XDG_CONFIG_HOME": folder}
+        _, made = server.lan_token(None, env)
+        lines = server.key_lines(made, env)
+        self.assertIn("made now", lines[0])
+        self.assertNotIn(" old", lines[0])
+        self.assertIn("--new-token", lines[-1])
+        for given in ("VR_MISSION_TOKEN", os.path.join(folder, "mine")):
+            lines = server.key_lines(given, env)
+            self.assertEqual(len(lines), 1, given)
+            self.assertNotIn("--new-token", lines[0])
+
+    def test_a_refused_browser_gets_a_small_readable_page(self):
+        live = Live(self, token=self.TOKEN, lan=True)
+        for path in ("/", "/index.html", "/api/snapshot", "/?t=wrong"):
+            status, headers, body = live.ask("GET", path, self.BROWSER)
+            self.assertEqual(status, 403, path)
+            self.assertTrue(headers["content-type"].startswith("text/html"), path)
+            self.assertEqual(headers["referrer-policy"], "no-referrer")
+            self.assertEqual(headers["cache-control"], "no-store")
+            self.assertIn("default-src 'none'", headers["content-security-policy"])
+            self.assertNotIn("content-encoding", headers)
+            text = body.decode("utf-8")
+            self.assertIn("needs its key", text)
+            self.assertIn("link", text)
+            self.assertIn("QR code", text)
+            self.assertIn("--new-token", text)
+            self.assertIn("width=device-width", text)
+        self.assertEqual(live.calls, 0)
+
+    def test_the_refusal_page_echoes_no_key_and_loads_nothing_from_outside(self):
+        live = Live(self, token=self.TOKEN, lan=True)
+        _, _, body = live.ask("GET", "/?t=" + "z" * 18 + "&x=<script>", self.BROWSER)
+        text = body.decode("utf-8")
+        for secret in (self.TOKEN, "z" * 18, "<script"):
+            self.assertNotIn(secret, text)
+        self.assertEqual(re.findall(r"https?:|//|\burl\(|<script|<link|<img|<iframe|\bsrc=|\bhref=|@import", text), [])
+
+    def test_a_script_and_the_page_without_an_accept_get_the_right_kind_of_refusal(self):
+        live = Live(self, token=self.TOKEN, lan=True)
+        status, headers, body = live.ask("GET", "/api/snapshot", {"Accept": "*/*"})
+        self.assertEqual(status, 403)
+        self.assertTrue(headers["content-type"].startswith("text/plain"))
+        self.assertIn(b"forbidden", body)
+        status, headers, _ = live.ask("GET", "/")
+        self.assertEqual((status, headers["content-type"].split(";")[0]), (403, "text/html"))  # the page itself is a person's
+        status, headers, body = live.ask("HEAD", "/", self.BROWSER)
+        self.assertEqual((status, body), (403, b""))
+        self.assertEqual(int(headers["content-length"]), len(server.KEY_PAGE))
+
+    def test_the_right_key_still_gets_the_page_and_a_wrong_host_stays_plain(self):
+        live = Live(self, token=self.TOKEN, lan=True)
+        status, headers, _ = live.ask("GET", "/?t=" + self.TOKEN, self.BROWSER)
+        self.assertEqual((status, headers["content-type"].split(";")[0]), (200, "text/html"))
+        local = Live(self)
+        status, headers, body = local.ask("GET", "/", dict(self.BROWSER, Host="evil.example"))
+        self.assertEqual(status, 403)
+        self.assertEqual(body, b"forbidden host\n")
+
+
 class KeptKey(unittest.TestCase):
     """The phone keeps the key: the page asked for with ?t= hands it to an HttpOnly, SameSite=Strict cookie, which GET and HEAD take."""
 
@@ -734,6 +832,21 @@ class Command(unittest.TestCase):
         fresh = self.key("--new-token")
         self.assertNotEqual(fresh, first)
         self.assertEqual(self.key(), fresh)
+
+    def test_the_start_says_how_old_the_key_is_and_what_replaces_it(self):
+        first = self.start("--lan").stdout
+        link = first.readline()
+        token = re.search(r"t=([\w-]+)", link).group(1)
+        self.assertIn("made now", first.readline())
+        self.assertIn("install qrencode" if not shutil.which("qrencode") else "\u2588", first.readline())
+        process = self.start("--lan")
+        self.assertIn(token, process.stdout.readline())
+        line = process.stdout.readline()
+        self.assertRegex(line, r"mission-token, under an hour old;")
+        self.assertNotIn(token, line)
+        process.kill()  # all the start lines went out in one flush, so the rest reads to the end without waiting
+        rest = process.stdout.read().rstrip("\n").split("\n")
+        self.assertIn("--new-token", rest[-1])  # the hint comes below the QR code, the last line printed
 
     def test_a_loose_key_file_stops_the_start(self):
         self.key()
