@@ -10,7 +10,7 @@ import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.gametest.AeronauticsGameTests;
 import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.HoloGameTests;
+import com.voidreclaimer.gametest.control.HoloGameTests;
 import com.voidreclaimer.gametest.StationGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;

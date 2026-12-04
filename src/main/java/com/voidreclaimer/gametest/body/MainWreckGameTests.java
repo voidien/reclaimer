@@ -8,7 +8,7 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.gametest.AeronauticsGameTests;
-import com.voidreclaimer.gametest.LinkOutboxGameTests;
+import com.voidreclaimer.gametest.control.LinkOutboxGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;

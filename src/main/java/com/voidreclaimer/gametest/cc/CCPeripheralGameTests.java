@@ -18,7 +18,7 @@ import com.voidreclaimer.gametest.AeronauticsGameTests;
 import com.voidreclaimer.gametest.ChestRead;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.HoloGameTests;
+import com.voidreclaimer.gametest.control.HoloGameTests;
 import com.voidreclaimer.gametest.ShipCrashGameTests;
 import com.voidreclaimer.gametest.ShipSpeedLimitGameTests;
 import com.voidreclaimer.gametest.earth.SpireTowerGameTests;

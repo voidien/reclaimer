@@ -10,6 +10,7 @@ import com.voidreclaimer.debug.HeavyShips;
 import com.voidreclaimer.debug.PerfScenes;
 import com.voidreclaimer.debug.ShipCost;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.gametest.control.LinkSignalGameTests;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.RelayList;
 import com.voidreclaimer.link.Relays;
