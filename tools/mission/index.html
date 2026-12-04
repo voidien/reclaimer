@@ -57,6 +57,9 @@ main { padding: 12px 16px 24px; max-width: 1100px; margin: 0 auto; }
 .amber, .warn { color: var(--amber); }
 .red, .bad { color: var(--red); }
 .empty { color: var(--dim); font-style: italic; }
+.more { margin: 4px 0 8px; }
+.more button { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; color: var(--accent); text-align: left; cursor: pointer; }
+.more button:disabled { color: var(--dim); }
 .mono, .sha { font-family: var(--mono); font-size: 13px; color: var(--dim); }
 details.lane, details.fold { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 8px; min-width: 0; }
 details.lane > summary, details.fold > summary { cursor: pointer; padding: 8px 12px; min-height: 44px; }
@@ -146,6 +149,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
   <details class="fold" id="problems-box"><summary>Problems worth a look (<span id="problems-count">0</span>)<span class="sub">What
     the agents reported that may need a decision. Routine builder notes are in their own list inside.</span></summary>
     <div class="body"><ul class="list" id="problems"></ul>
+      <div class="more" id="problems-more" style="display:none"><button type="button" id="problems-older"></button></div>
       <details class="tech"><summary>Routine notes (<span id="routine-count">0</span>)</summary><ul class="list" id="problems-routine"></ul></details>
     </div></details>
   <details class="fold" id="timeline-box"><summary>Timeline (<span id="timeline-count">0</span>)<span class="sub">Everything that happened, newest
@@ -194,6 +198,9 @@ cleanAddress();
 var lastOk = null, lastError = null, busy = false, shownView = null;
 var hiddenKinds = {heavy: true};
 var laneNodes = {};  // a lane's key: its node, whether it sits under "older lanes", and its PR lines by slug (for a Needs you tap)
+// The smaller snapshot leaves out the problems of lanes that ended over 12 hours ago; one tap fetches the whole snapshot once and shows them.
+var olderProblems = {show: false, items: null, loading: false, error: null};
+var lastGlance = null;
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
 function $(id) { return document.getElementById(id); }
@@ -388,12 +395,57 @@ function renderLanes(glance, agents) {
   $("older-count").textContent = older.length + " older lane" + (older.length === 1 ? "" : "s") +
     (left ? " (" + left + " more ended over 12 hours ago)" : "");
   $("older-lanes").style.display = older.length || left ? "block" : "none";
-  var problems = glance.problems || {}, items = problems.items || [];
-  $("problems-count").textContent = String(problems.worth || 0);
-  $("routine-count").textContent = String(problems.routine || 0);
-  fill("problems", items.filter(function (item) { return !item.routine; }).map(problemItem), "none");
-  fill("problems-routine", items.filter(function (item) { return item.routine; }).map(problemItem), "none");
+  lastGlance = glance;
+  renderProblems(glance);
 }
+
+function problemKey(item) { return item.lane + "\n" + item.title + "\n" + item.text; }
+
+function renderProblems(glance) {
+  var problems = glance.problems || {}, items = problems.items || [];
+  var left = problems.left_out || {}, leftCount = (left.worth || 0) + (left.routine || 0);
+  if (olderProblems.show && olderProblems.items) {
+    var have = {};
+    items.forEach(function (item) { have[problemKey(item)] = true; });
+    items = items.concat(olderProblems.items.filter(function (item) { return !have[problemKey(item)]; }));
+  }
+  var worth = items.filter(function (item) { return !item.routine; }), routine = items.filter(function (item) { return item.routine; });
+  $("problems-count").textContent = String(worth.length);
+  $("routine-count").textContent = String(routine.length);
+  fill("problems", worth.map(problemItem), "none");
+  fill("problems-routine", routine.map(problemItem), "none");
+  var button = $("problems-older");
+  $("problems-more").style.display = leftCount || olderProblems.show ? "block" : "none";
+  button.disabled = olderProblems.loading;
+  button.textContent = olderProblems.loading ? "Loading the older problems..."
+    : olderProblems.show ? "Hide the problems of lanes that ended over 12 hours ago"
+    : (olderProblems.error ? "Could not load them (" + olderProblems.error + "): tap to try again. "
+       : "") + "Show " + leftCount + " more from lanes that ended over 12 hours ago (" + (left.worth || 0) + " worth a look, " +
+      (left.routine || 0) + " routine)";
+}
+
+function toggleOlderProblems() {
+  if (olderProblems.show) { olderProblems.show = false; if (lastGlance) renderProblems(lastGlance); return; }
+  if (olderProblems.items) { olderProblems.show = true; if (lastGlance) renderProblems(lastGlance); return; }
+  olderProblems.loading = true;
+  olderProblems.error = null;
+  renderProblems(lastGlance || {});
+  // the whole snapshot, once: only its problems are read
+  fetch("/api/snapshot" + (token ? "?t=" + encodeURIComponent(token) : ""), {cache: "no-store"}).then(function (response) {
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  }).then(function (whole) {
+    var all = (whole.glance && whole.glance.problems && whole.glance.problems.items) || [];
+    olderProblems.items = all.map(function (item) { return {lane: item.lane, title: item.title, text: item.text, routine: !!item.routine}; });
+    olderProblems.show = true;
+  }).catch(function (error) {
+    olderProblems.error = String(error && error.message || error);
+  }).then(function () {
+    olderProblems.loading = false;
+    renderProblems(lastGlance || {});
+  });
+}
+$("problems-older").onclick = toggleOlderProblems;
 
 // ---- the folded sections ----
 function mergeTitle(subject) {
