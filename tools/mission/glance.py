@@ -4,7 +4,9 @@ looking at exactly"; the phone is the main screen). Pure functions over a collec
   right_now   one plain sentence per lane that has an agent working, and the heavy lock (one big job at a time): free, or busy with
               what and for how long, and how many wait.
   needs_you   only what waits on the owner: a failed agent whose PR has not landed, work handed back unmerged that has not landed later
-              (once its lane stopped), a red or overdue full CI, a heavy job holding the lock too long.
+              (once its lane stopped), a red or overdue full CI, a heavy job holding the lock too long (or far past its usual time),
+              the lock held with no job it can name, a worktree holding work not on main with no agent in it. The page draws it as
+              the attention strip at the top, hidden when empty.
   health      the last full CI and when the next one is due, and the PR plans' progress.
   last_12h    counts: landed on main, failed agents, stuck agents and heavy jobs.
   lanes       the work grouped by lane (a workflow run, or one Agent-tool agent alone), newest first, and inside a lane one line per PR:
@@ -24,6 +26,10 @@ LOOK_HOURS = 12.0            # the "last 12 hours" counts, and how far back a fa
 STUCK_AGENT_S = 30 * 60      # an agent still marked working that has been quiet this long is counted stuck
 QUIET_S = 120                # quieter than this, a working agent's sentence says how long
 STUCK_LOCK_S = 75 * 60       # the heavy lock held longer than this needs the owner (a full CI is about 25 minutes, a ship under an hour)
+STUCK_FACTOR = 3             # a job also counts as stuck past this many times its kind's usual run (tools/heavy.sh --queue's guess), and
+STUCK_SLACK_S = 15 * 60      # at least this long past it (a 2-minute job held for 7 minutes is not stuck), when the guess comes from
+USUAL_RUNS = 3               # at least this many past runs of its kind
+WORKTREE_HOURS = 24.0        # a worktree with commits not on main needs a look when its newest commit is this recent (one with changed files always)
 SHIPPERS = ("build", "land", "fix", "apply")  # the kinds of agent that merge: only they ever say merged or not merged
 CHECKERS = ("check", "review", "rereview", "verify", "critic", "critique", "probe", "audit", "judge", "quality")
 STAGE_ORDER = ("build", "fix", "check", "land")
@@ -34,6 +40,7 @@ VERBS = {"Bash": "running a command", "Read": "reading a file", "Edit": "editing
          "StructuredOutput": "handing in its answer", "SubagentHandback": "handing in its answer"}
 MERGE_SUBJECT = re.compile(r"^Merge ([\w.+-]+(?:/[\w.+-]+)*):\s*(.*)$")
 HELD = re.compile(r"(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$")
+GUESS = re.compile(r"\bguess:.*?\bruns about (\S+?)\s*\(guess from (\d+) runs? of '([^']*)'\)")  # heavy.sh --queue's line under the holder
 
 # Lines a builder writes on almost every run: true, but nothing for the owner to do. They stay one tap away, out of the count.
 ROUTINE = [re.compile(pattern, re.I) for pattern in (
@@ -208,16 +215,35 @@ def held_seconds(text):
     return days * 86400 + hours * 3600 + minutes * 60 + seconds
 
 
+def usual_run(queue):
+    """What `tools/heavy.sh --queue` says the holder's kind of job usually takes: {seconds, runs, kind}, or None. It is the median of the
+    last 15 runs of that kind in the job log, which heavy.sh already works out; its line is read here, nothing is counted again."""
+    for line in (queue or {}).get("lines") or []:
+        found = GUESS.search(line) if isinstance(line, str) else None
+        if found:
+            seconds = held_seconds(found.group(1))
+            if seconds:
+                return {"seconds": seconds, "runs": int(found.group(2)), "kind": found.group(3)}
+    return None
+
+
 def lock_state(queue):
-    """The heavy lock in words: {busy, what, folder, held_s, waiting, stuck}."""
+    """The heavy lock in words: {busy, what, folder, held_s, waiting, stuck, usual_s, idle}. `stuck`: held over STUCK_LOCK_S, or over
+    STUCK_FACTOR times its kind's usual run (and STUCK_SLACK_S past it) when USUAL_RUNS or more past runs give that run. `idle`: the lock
+    is held but no job it can name is running (heavy.sh sees a holder with no command)."""
     queue = queue or {}
     holder = queue.get("holder")
     waiting = len(queue.get("waiters") or [])
     if not holder:
-        return {"busy": False, "known": bool(queue.get("free")), "what": None, "folder": None, "held_s": None, "waiting": waiting, "stuck": False}
+        return {"busy": False, "known": bool(queue.get("free")), "what": None, "folder": None, "held_s": None, "waiting": waiting, "stuck": False,
+                "usual_s": None, "idle": False, "pid": None}
     held = held_seconds(holder.get("held_for"))
+    usual = usual_run(queue)
+    usual_s = usual["seconds"] if usual and usual["runs"] >= USUAL_RUNS else None
+    over_usual = held is not None and usual_s is not None and held > max(STUCK_FACTOR * usual_s, usual_s + STUCK_SLACK_S)
     return {"busy": True, "known": True, "what": job_words(holder.get("command")), "folder": holder.get("folder"), "held_s": held,
-            "waiting": waiting, "stuck": held is not None and held > STUCK_LOCK_S}
+            "waiting": waiting, "stuck": held is not None and (held > STUCK_LOCK_S or over_usual), "usual_s": usual_s,
+            "idle": not holder.get("command"), "pid": holder.get("pid")}
 
 
 def job_words(command):
@@ -279,10 +305,48 @@ def unshipped_events(timeline, since):
             and event["agent"].get("unshipped") and (event.get("ts") or 0) >= since]
 
 
-def needs_you(lanes, cards, timeline, ci, lock, now):
+def unshipped_worktrees(worktrees, cards, now):
+    """The worktrees that hold work not on main with no agent working in them, to be looked at: ones with changed files, and ones with
+    commits ahead whose newest commit is under WORKTREE_HOURS old (an older parked branch is not news). [{name, branch, ahead, dirty}]."""
+    working = {(card.get("worktree"), card.get("branch")) for card in cards if card.get("state") == "started"}
+    busy_trees = {tree for tree, _ in working if tree}
+    busy_branches = {branch for _, branch in working if branch}
+    out = []
+    for tree in worktrees or []:
+        if not isinstance(tree, dict):
+            continue
+        name = os.path.basename(str(tree.get("path") or "").rstrip("/")) or "a worktree"
+        if name in busy_trees or tree.get("branch") in busy_branches:
+            continue
+        ahead, dirty = tree.get("ahead") or 0, tree.get("dirty_files") or 0
+        newest = tree.get("last_commit_ts")
+        recent = isinstance(newest, (int, float)) and newest >= now - WORKTREE_HOURS * 3600
+        if dirty or (ahead and recent):
+            out.append({"name": name, "branch": tree.get("branch"), "ahead": ahead, "dirty": dirty})
+    return out
+
+
+def worktree_words(trees):
+    """Worktrees in one sentence: "2 worktrees hold work that is not on main: w3 (a-branch, 2 commits ahead, 3 changed files), w9 (...)"."""
+    named = []
+    for tree in trees[:3]:
+        bits = []
+        if tree["ahead"]:
+            bits.append("%d commit%s ahead" % (tree["ahead"], "" if tree["ahead"] == 1 else "s"))
+        if tree["dirty"]:
+            bits.append("%d changed file%s" % (tree["dirty"], "" if tree["dirty"] == 1 else "s"))
+        named.append("%s (%s%s)" % (tree["name"], tree["branch"] + ", " if tree["branch"] and tree["branch"] != "(detached)" else "", ", ".join(bits)))
+    more = len(trees) - len(named)
+    return "%s hold%s work that is not on main: %s%s." % (
+        "%d worktrees" % len(trees) if len(trees) != 1 else "One worktree", "" if len(trees) != 1 else "s", ", ".join(named),
+        " and %d more" % more if more > 0 else "")
+
+
+def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=()):
     """What waits on the owner, newest first in each kind: [{kind, text, lane, slug, target}]. Empty when nothing does. `target` is where
     a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
-    {"box": "now"} for the lock, and {"box": "timeline"} for unshipped work whose lane is not in the snapshot."""
+    {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work and {"box": "timeline"} for unshipped work whose lane is
+    not in the snapshot."""
     since = now - LOOK_HOURS * 3600
     out = []
     if ci["passed"] is False:
@@ -291,8 +355,12 @@ def needs_you(lanes, cards, timeline, ci, lock, now):
     if ci["due"] == "overdue":
         out.append({"kind": "ci", "text": "The full CI is overdue: nobody has run it yet.", "target": {"box": "health"}})
     if lock["stuck"]:
-        out.append({"kind": "lock", "text": "The heavy lock (one big job at a time) has been held by %s for %s; it may be stuck."
-                    % (lock["what"], words_span(lock["held_s"])), "target": {"box": "now"}})
+        usual = "; that kind of job usually takes about %s" % words_span(lock["usual_s"]) if lock.get("usual_s") else ""
+        out.append({"kind": "lock", "text": "The heavy lock (one big job at a time) has been held by %s for %s%s; it may be stuck."
+                    % (lock["what"], words_span(lock["held_s"]), usual), "target": {"box": "now"}})
+    elif lock.get("idle"):
+        out.append({"kind": "lock", "text": "The heavy lock is held (pid %s) but no job it can name is running; it may be left over." % (lock.get("pid") or "?"),
+                    "target": {"box": "now"}})
     lane_of = {}
     for lane in lanes:
         for line in lane["prs"]:
@@ -322,6 +390,9 @@ def needs_you(lanes, cards, timeline, ci, lock, now):
                     % (who(card or agent), short(agent.get("commit")) or "?"), "lane": lane["name"] if lane else None,
                     "slug": agent.get("slug"),
                     "target": {"lane": lane["key"], "slug": line["slug"]} if lane is not None and line is not None else {"box": "timeline"}})
+    trees = unshipped_worktrees(worktrees, cards, now)
+    if trees:
+        out.append({"kind": "worktree", "text": worktree_words(trees), "target": {"box": "branches"}})
     return out
 
 
@@ -394,7 +465,7 @@ def glance(snap, parse_time, history=None):
     stuck_agents = sum(1 for card in cards if card.get("state") == "started" and (card.get("idle_s") or 0) >= STUCK_AGENT_S)
     return {
         "right_now": right_now(lanes, lock),
-        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now),
+        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees")),
         "health": {"ci": ci, "plans": [{"name": plan_name(plan), "landed": plan.get("landed"), "total": plan.get("total")}
                                        for plan in pipe.get("plans") or []]},
         "last_12h": {"hours": LOOK_HOURS,

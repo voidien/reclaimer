@@ -884,8 +884,10 @@ def collect_worktrees(repo):
             continue
         ahead = git(entry["path"], "rev-list", "--count", "origin/main..HEAD").strip()
         dirty = len(git(entry["path"], "status", "--porcelain").splitlines())
+        newest = git(entry["path"], "log", "-1", "--format=%ct").strip()  # when its newest commit was made: an old parked branch is not news
         off_main.append({"path": entry["path"], "branch": entry["branch"] or "(detached)", "head": entry["head"],
-                         "ahead": int(ahead) if ahead.isdigit() else None, "dirty_files": dirty})
+                         "ahead": int(ahead) if ahead.isdigit() else None, "dirty_files": dirty,
+                         "last_commit_ts": int(newest) if newest.isdigit() else None})
     return off_main
 
 

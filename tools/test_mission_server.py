@@ -30,7 +30,7 @@ import collect  # noqa: E402
 import server  # noqa: E402
 
 PAGE = os.path.join(HERE, "mission", "index.html")
-REQUIRED_IDS = ("refreshed", "status", "now-lanes", "now-lock", "needs", "box-needs", "health-ci", "health-plans", "last12", "lanes",
+REQUIRED_IDS = ("refreshed", "status", "now-lanes", "now-lock", "needs", "box-needs", "needs-title", "branches-box", "health-ci", "health-plans", "last12", "lanes",
                 "lanes-older", "cost-note", "older-count", "older-lanes", "problems", "problems-more", "problems-older", "problems-count", "problems-routine", "routine-count", "ov-quick",
                 "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
                 "timeline-count", "view-now", "view-overnight", "nav-now", "nav-overnight", "ov-since", "ov-links", "ov-counts",
@@ -421,6 +421,29 @@ class Cache(unittest.TestCase):
             thread.join(10)
         self.assertEqual(results, [200] * 8)
         self.assertEqual(live.calls, 1)
+
+    def test_a_failing_slim_view_sends_the_whole_snapshot_and_logs_it(self):
+        live = Live(self)
+        real, errors = server.page_view, io.StringIO()
+        def broken(snap):
+            raise KeyError("lanes")
+        server.page_view = broken
+        self.addCleanup(setattr, server, "page_view", real)
+        old, sys.stderr = sys.stderr, errors
+        try:
+            status, _, body = live.ask("GET", "/api/snapshot?slim=1")
+            whole = live.ask("GET", "/api/snapshot")[2]
+        finally:
+            sys.stderr = old
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["agents"], FIXTURE["agents"], "the whole snapshot, not the slim one")
+        self.assertEqual(body, whole)
+        self.assertIn("page_view failed, sending the whole snapshot: KeyError", errors.getvalue())
+
+    def test_a_failing_collect_is_still_an_error_answer(self):
+        live = Live(self)
+        live.fail = "boom"
+        self.assertEqual(live.ask("GET", "/api/snapshot?slim=1")[0], 500)
 
     def test_the_default_ttl_is_three_seconds(self):
         self.assertEqual(server.CACHE_SECONDS, 3.0)
@@ -1045,6 +1068,7 @@ setTimeout(async () => {
   out.lanes = nodes.lanes.children.map(c => ({cls: c.className, open: !!c.open, text: c.textContent,
     ticks: walk(c).filter(n => /^tick /.test(n.className)).map(n => n.className.slice(5) + '|' + n.textContent)}));
   out.needs_class = nodes['box-needs'].className;
+  out.needs_display = nodes['box-needs'].style.display;
   const needIndex = process.argv[10];
   if (needIndex) {
     const item = nodes.needs.children[Number(needIndex)];
@@ -1055,7 +1079,7 @@ setTimeout(async () => {
     const details = spot && spot.children.find(c => c.tagName === 'DETAILS');
     out.jumped = spot ? {id: ids[0] || null, cls: spot.className, text: spot.textContent.slice(0, 80), details_open: details ? !!details.open : null,
                          open: walk(nodes.lanes).concat(walk(nodes['lanes-older'])).filter(n => n.tagName === 'DETAILS' && n.open).length,
-                         older_open: !!nodes['older-lanes'].open, timeline_open: !!nodes['timeline-box'].open} : null;
+                         older_open: !!nodes['older-lanes'].open, timeline_open: !!nodes['timeline-box'].open, branches_open: !!nodes['branches-box'].open} : null;
     timers.forEach(fn => fn());
     out.after_flash = spot ? spot.className : null;
   }
@@ -1166,7 +1190,9 @@ class PageRuns(unittest.TestCase):
         self.assertIn("busy: a ship in w11, for 30 s", out["now-lock"])
         self.assertIn("1 job is waiting", out["now-lock"])
         self.assertIn("failed: Boom", out["needs"])
-        self.assertEqual(out["needs_class"], "box alert")
+        self.assertEqual(out["needs_display"], "block")
+        self.assertEqual(out["needs-title"], "2 things need you")
+        self.assertIn("One worktree holds work that is not on main: reclaimer-w11 (vkit-merchant", out["needs"])
         self.assertIn("Full CI passed", out["health-ci"])
         self.assertIn("(on b8631bc)", out["health-ci"])
         self.assertIn("next due after 5 more game-code merges", out["health-ci"])
@@ -1181,12 +1207,13 @@ class PageRuns(unittest.TestCase):
         self.assertTrue(out["refreshed"].startswith("updated"))
 
     def test_a_quiet_day_says_nothing_runs_and_nothing_needs_you(self):
-        quiet = with_glance(dict(FIXTURE, agents=[], queue={"held": False, "free": True, "holder": None, "waiters": [], "lines": []}))
+        quiet = with_glance(dict(FIXTURE, agents=[], pipeline=dict(FIXTURE["pipeline"], worktrees=[]),
+                                 queue={"held": False, "free": True, "holder": None, "waiters": [], "lines": []}))
         out = self.run_page(snapshot=quiet)
         self.assertEqual(out["now-lanes"], "Nothing is running.")
         self.assertIn("The heavy lock (one big job at a time) is free.", out["now-lock"])
-        self.assertEqual(out["needs"], "Nothing needs you.")
-        self.assertEqual(out["needs_class"], "box calm")
+        self.assertEqual(out["needs"], "")
+        self.assertEqual(out["needs_display"], "none", "the attention strip is hidden when nothing waits")
         self.assertIn("The lock is free.", out["queue"])
         self.assertIn("No agent ran", out["lanes"][0]["text"])
         self.assertFalse(out["status_shown"], out["status"])
@@ -1343,7 +1370,7 @@ class PageRuns(unittest.TestCase):
 
     def test_needs_you_items_are_taps(self):
         snap = self.trouble()
-        self.assertEqual([item["kind"] for item in snap["glance"]["needs_you"]], ["ci", "failed"])
+        self.assertEqual([item["kind"] for item in snap["glance"]["needs_you"]], ["ci", "failed", "worktree"])
         out = self.run_page(snapshot=snap, need=0)
         self.assertEqual(out["need"], {"cls": "red jump", "tab": 0})
 
@@ -1356,6 +1383,22 @@ class PageRuns(unittest.TestCase):
         self.assertTrue(jumped["older_open"], "its lane is under older lanes, which opens")
         self.assertGreaterEqual(jumped["open"], 2)
         self.assertEqual(out["after_flash"], "pr")
+
+    def test_the_strip_counts_its_items_in_words(self):
+        snap = self.trouble()
+        snap["glance"]["needs_you"] = snap["glance"]["needs_you"][:1]
+        out = self.run_page(snapshot=snap)
+        self.assertEqual((out["needs-title"], out["needs_display"]), ("1 thing needs you", "block"))
+        self.assertEqual(self.run_page(snapshot=self.trouble())["needs-title"], "3 things need you")
+
+    def test_a_tap_on_the_worktree_item_opens_the_open_branches_fold(self):
+        snap = self.trouble()
+        self.assertEqual(snap["glance"]["needs_you"][2]["target"], {"box": "branches"})
+        out = self.run_page(snapshot=snap, need=2)
+        self.assertEqual((out["jumped"]["id"], out["jumped"]["cls"].strip()), ("branches-box", "flash"))
+        self.assertEqual(out["need"]["cls"], "amber jump")
+        self.assertTrue(out["jumped"]["branches_open"])
+        self.assertFalse(out["jumped"]["timeline_open"])
 
     def test_a_tap_on_a_red_ci_goes_to_the_health_box(self):
         out = self.run_page(snapshot=self.trouble(), need=0)
