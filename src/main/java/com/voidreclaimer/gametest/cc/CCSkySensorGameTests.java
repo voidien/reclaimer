@@ -1,4 +1,4 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.CCEventBridge;
@@ -7,6 +7,9 @@ import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dyson.Dyson;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.gametest.DustGameTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.weather.SpaceWeatherTicker;
@@ -61,7 +64,7 @@ public final class CCSkySensorGameTests {
         DustField field = DustGameTests.field(helper);
         DustCloud cloud = DustGameTests.findCloud(field);
         BlockPos inside = BlockPos.containing(cloud.center());
-        NaniteGameTests.inLoadedArea(helper, inside, 2, () -> {
+        TestAreas.inLoadedArea(helper, inside, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             SkySensorPeripheral sensor = sensorAt(helper, level, inside);
             DustField.Sample expected = field.sample(Vec3.atCenterOf(inside));
@@ -73,7 +76,7 @@ public final class CCSkySensorGameTests {
                     "density " + reading + ", the field says " + expected.density());
 
             BlockPos outside = emptySpace(field);
-            NaniteGameTests.inLoadedArea(helper, outside, 2, () -> {
+            TestAreas.inLoadedArea(helper, outside, 2, () -> {
                 SkySensorPeripheral far = sensorAt(helper, level, outside);
                 Map<String, Object> none = far.getCloud();
                 helper.assertTrue(Boolean.FALSE.equals(none.get("inside")) && !none.containsKey("kind") && Double.valueOf(0.0).equals(none.get("density")),
@@ -103,7 +106,7 @@ public final class CCSkySensorGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_sky_weather")
     public static void aSkySensorReadsTheWeatherAndTheSphereAndTellsOfTheWeather(GameTestHelper helper) {
         BlockPos pos = new BlockPos(520_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             DysonSphereData savedSphere = DysonSphereData.of(level);
             level.setData(ModAttachments.WEATHER, WeatherState.NONE);

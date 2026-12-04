@@ -1,6 +1,8 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
+import com.voidreclaimer.gametest.cc.CCRealComputerGameTests;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.List;

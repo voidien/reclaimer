@@ -1,4 +1,4 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
@@ -7,6 +7,10 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.compat.cc.CCEventBridge;
 import com.voidreclaimer.compat.cc.HelmPeripheral;
 import com.voidreclaimer.compat.cc.ListeningComputers;
+import com.voidreclaimer.gametest.BlackHoleKnownGameTests;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
@@ -53,7 +57,7 @@ public final class CCBlackHoleGameTests {
     public static void aHelmsComputerHearsOfAndListsAFoundBlackHole(GameTestHelper helper) {
         BlockPos pos = new BlockPos(316_600, 80, 0);
         BlockPos plain = pos.east();
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 31);
             helper.assertTrue(hole != null, "no black hole 31 regions east of spawn");
@@ -112,7 +116,7 @@ public final class CCBlackHoleGameTests {
     public static void aVesselsComputerHearsItsOrbitBeginAndEnd(GameTestHelper helper) {
         BlockPos at = new BlockPos(341_600, 80, 0);
         BlockPos alone = at.offset(0, 0, 4);
-        NaniteGameTests.inEntityTickingArea(helper, at, 5, () -> {
+        TestAreas.inEntityTickingArea(helper, at, 5, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             for (BlockPos pos : BlockPos.betweenClosed(at.west(), at.east())) {
                 space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 2);
@@ -178,7 +182,7 @@ public final class CCBlackHoleGameTests {
     public static void onlyTheFindersOwnVesselHearsOfAFoundBlackHole(GameTestHelper helper) {
         BlockPos at = new BlockPos(340_600, 80, 0);
         BlockPos alone = at.offset(0, 0, 4);
-        NaniteGameTests.inEntityTickingArea(helper, at, 5, () -> {
+        TestAreas.inEntityTickingArea(helper, at, 5, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 33);
             helper.assertTrue(hole != null, "no black hole 33 regions east of spawn");
@@ -248,7 +252,7 @@ public final class CCBlackHoleGameTests {
         BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 35);
         helper.assertTrue(hole != null, "no black hole 35 regions east of spawn");
         BlockPos pos = BlockPos.containing(hole.centre().add(hole.reach() / 2, 0, 0));
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             BlackHoles.forget(space, hole.spot());
             space.setBlock(pos, ModBlocks.HELM.get().defaultBlockState(), 3);
             HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(pos);
@@ -292,7 +296,7 @@ public final class CCBlackHoleGameTests {
         BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 37);
         helper.assertTrue(hole != null, "no black hole 37 regions east of spawn");
         BlockPos pos = BlockPos.containing(hole.centre().add(hole.reach() + 12, 0, 0));
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             BlackHoles.forget(space, hole.spot());
             space.setBlock(pos, ModBlocks.HELM.get().defaultBlockState(), 3);
             HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(pos);
@@ -320,7 +324,7 @@ public final class CCBlackHoleGameTests {
         BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 39);
         helper.assertTrue(hole != null, "no black hole 39 regions east of spawn");
         BlockPos pos = BlockPos.containing(hole.centre().add(-hole.reach() / 2, 0, 0));
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             BlackHoles.forget(space, hole.spot());
             helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
@@ -367,7 +371,7 @@ public final class CCBlackHoleGameTests {
         BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 39);
         helper.assertTrue(hole != null, "no black hole 39 regions east of spawn");
         BlockPos pos = BlockPos.containing(hole.centre().add(hole.reach() / 2, 0, 0));
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             BlackHoles.forget(space, hole.spot());
             helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),

@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dyson.Dyson;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.launch.LaunchComplex;
 import com.voidreclaimer.launch.LaunchControllerBlockEntity;
 import com.voidreclaimer.launch.LaunchPad;

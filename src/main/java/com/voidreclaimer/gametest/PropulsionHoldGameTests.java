@@ -9,6 +9,7 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.shipNamed;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.HelmPeripheral;
 import com.voidreclaimer.debug.PropulsionReadout;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.ship.HelmBlock;

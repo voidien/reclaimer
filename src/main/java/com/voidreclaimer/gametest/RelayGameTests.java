@@ -8,6 +8,7 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.shipSelector;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.link.RelayBlock;
 import com.voidreclaimer.link.RelayBlockEntity;
 import com.voidreclaimer.link.RelayList;

@@ -1,9 +1,13 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.asteroid.TowedRocks;
+import com.voidreclaimer.gametest.AsteroidTugGameTests;
+import com.voidreclaimer.gametest.ShipSpeedLimitGameTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationAssembly;
@@ -145,7 +149,7 @@ public final class CCRealTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_turtle")
     public static void aRealTurtleMinesTheOreItIsToldToFaceThroughRockAndComesHome(GameTestHelper helper) {
         BlockPos at = new BlockPos(524_008, 80, 8);
-        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(at.north(), ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), 3);
             level.setBlock(at.north(3), ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
@@ -188,7 +192,7 @@ public final class CCRealTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_turtle")
     public static void aRealTurtleThatIsNotToldGoesByWhatItsProspectorSaysAndComesHome(GameTestHelper helper) {
         BlockPos at = new BlockPos(524_208, 80, 8);
-        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(at.east(2), ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
             WritableMount folder;
@@ -236,7 +240,7 @@ public final class CCRealTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_count")
     public static void aRealTurtleCountsWhatACloudSiphonMadeIntoTheChestBelowIt(GameTestHelper helper) {
         BlockPos at = new BlockPos(525_008, 80, 8);
-        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(at.north(), ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
             level.setBlock(at.below(), Blocks.CHEST.defaultBlockState(), 3);
@@ -309,7 +313,7 @@ public final class CCRealTurtleGameTests {
     public static void aRealTurtleCantDigARockATugHoldsTillItIsLetGo(GameTestHelper helper) {
         ShipSpeedLimitGameTests.sweepSetup();
         ServerLevel space = TestPlayers.deepSpace(helper);
-        NaniteGameTests.inEntityTickingArea(helper, space, TOW_AREA, 2, () -> {
+        TestAreas.inEntityTickingArea(helper, space, TOW_AREA, 2, () -> {
             AsteroidTugGameTests.Rig rig = AsteroidTugGameTests.rig(helper, space, TOW_AREA, "vr_test_tow_turtle");
             helper.assertTrue(rig.tug().grab() == AsteroidTugBlockEntity.Status.HOLDING, "the grab: " + rig.tug().status());
             ServerSubLevel rock = (ServerSubLevel) SubLevelContainer.getContainer(space).getSubLevel(rig.tug().rock());
@@ -432,7 +436,7 @@ public final class CCRealTurtleGameTests {
      * {@code fuelLeft} fuel in the turtle, to the unit. With {@code bagFilled} slots 1 to 15 start with an item, so the first block dug fills the last.
      */
     private static void lastBurn(GameTestHelper helper, BlockPos at, int id, int fuel, String command, int rock, Block after, boolean bagFilled, int dug, int fuelLeft, String... said) {
-        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             for (int n = 1; n <= BURN_CELLS; n++) {
                 Block block = n <= rock ? ModBlocks.ASTEROID_SILICATE.get() : n == rock + 1 ? after : Blocks.AIR;

@@ -1,4 +1,4 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.BodyStats;
@@ -8,6 +8,8 @@ import com.voidreclaimer.compat.cc.CortexPocketUpgrade;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.weather.WeatherState;
@@ -111,7 +113,7 @@ public final class CCRealPocketGameTests {
     @GameTest(template = "empty", timeoutTicks = 1200, batch = "cc_real_pocket")
     public static void aRealPocketComputerReadsTheBodyThatHoldsItThroughTheCortex(GameTestHelper helper) {
         BlockPos at = new BlockPos(524_608, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.join(helper);
             player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
@@ -168,7 +170,7 @@ public final class CCRealPocketGameTests {
     @GameTest(template = "empty", timeoutTicks = 1200, batch = "cc_real_pocket")
     public static void aRealPocketComputerRunsTheStatusProgramOfTheRom(GameTestHelper helper) {
         BlockPos at = new BlockPos(524_408, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.join(helper);
             // a quarter of a block off a block's middle, so no number to be said in whole blocks is a tie that two roundings could split

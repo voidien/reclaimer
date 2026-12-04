@@ -1,4 +1,4 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.CCCompat;
@@ -14,6 +14,17 @@ import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ChestRead;
+import com.voidreclaimer.gametest.GameTestPack;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.HoloGameTests;
+import com.voidreclaimer.gametest.ShipCrashGameTests;
+import com.voidreclaimer.gametest.ShipSpeedLimitGameTests;
+import com.voidreclaimer.gametest.SpireTowerGameTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
+import com.voidreclaimer.gametest.TestPlayers;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.ObjectArguments;
 import com.voidreclaimer.launch.LaunchComplex;
@@ -197,7 +208,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theFactoryMachinesArePeripherals(GameTestHelper helper) {
         BlockPos base = new BlockPos(60_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, base, 6, () -> {
+        TestAreas.inLoadedArea(helper, base, 6, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             MachinePeripheral lua = new MachinePeripheral();
 
@@ -239,7 +250,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theDysonLaunchChainIsAPeripheral(GameTestHelper helper) {
         BlockPos base = new BlockPos(60_100, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, base, 6, () -> {
+        TestAreas.inLoadedArea(helper, base, 6, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             DysonPeripheral lua = new DysonPeripheral();
             MassDriverBaseBlockEntity driver = place(level, base, ModBlocks.KINETIC_DRIVE_BASE.get(), MassDriverBaseBlockEntity.class);
@@ -279,7 +290,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSolarTrackerIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(325_104, 80, 8);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             com.voidreclaimer.compat.cc.SolarTrackerPeripheral lua = new com.voidreclaimer.compat.cc.SolarTrackerPeripheral();
             var tracker = place(level, pos, ModBlocks.SOLAR_TRACKER.get(), com.voidreclaimer.machine.SolarTrackerBlockEntity.class);
@@ -303,7 +314,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSolarPanelIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(330_008, 80, 8);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             com.voidreclaimer.compat.cc.SolarPanelPeripheral lua = new com.voidreclaimer.compat.cc.SolarPanelPeripheral();
             var panel = place(level, pos, ModBlocks.SOLAR_PANEL.get(), com.voidreclaimer.machine.SolarPanelBlockEntity.class);
@@ -324,7 +335,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theGreenhouseIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(330_608, 80, 8);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             com.voidreclaimer.compat.cc.GreenhousePeripheral lua = new com.voidreclaimer.compat.cc.GreenhousePeripheral();
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
@@ -351,7 +362,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSteamTurbineIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(329_104, 80, 8);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             com.voidreclaimer.compat.cc.SteamTurbinePeripheral lua = new com.voidreclaimer.compat.cc.SteamTurbinePeripheral();
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
@@ -379,7 +390,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theLaunchComplexIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_904, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             DysonPeripheral lua = new DysonPeripheral();
             net.minecraft.core.Direction facing = net.minecraft.core.Direction.SOUTH;
@@ -418,7 +429,7 @@ public final class CCPeripheralGameTests {
         SpirePeripheral lua = new SpirePeripheral();
         // In deep space the Spire refuses, as it does for a right-click.
         BlockPos spacePos = new BlockPos(60_200, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, spacePos, 2, () -> {
+        TestAreas.inLoadedArea(helper, spacePos, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             SpireBlockEntity idle = place(space, spacePos, ModBlocks.TERRAFORMING_SPIRE.get(), SpireBlockEntity.class);
             requireMethods(helper, Lookup.of(space, spacePos), "Terraforming Spire",
@@ -497,7 +508,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSpawnAndTravelBlocksArePeripherals(GameTestHelper helper) {
         BlockPos base = new BlockPos(60_300, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, base, 8, () -> {
+        TestAreas.inLoadedArea(helper, base, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var coreLua = new SpawnTravelPeripherals.BackupCore();
 
@@ -563,7 +574,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theChemicalThrusterIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ThrusterPeripheral lua = new ThrusterPeripheral();
             ChemicalThrusterBlockEntity thruster = place(level, pos, ModBlocks.CHEMICAL_THRUSTER.get(), ChemicalThrusterBlockEntity.class);
@@ -582,7 +593,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theIonThrusterIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_500, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ThrusterPeripheral lua = new ThrusterPeripheral();
             IonThrusterBlockEntity thruster = place(level, pos, ModBlocks.ION_THRUSTER.get(), IonThrusterBlockEntity.class);
@@ -616,7 +627,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theUplinkSeatIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(61_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.UplinkSeatPeripheral();
             var seat = place(level, pos, ModBlocks.UPLINK_SEAT.get(), com.voidreclaimer.link.UplinkSeatBlockEntity.class);
@@ -632,7 +643,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void theMonolithIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(195_608, 300, 8);
-        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+        TestAreas.inLoadedArea(helper, pos, 1, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.MonolithPeripheral();
             var monolith = place(level, pos, ModBlocks.DATA_MONOLITH.get(), com.voidreclaimer.monolith.MonolithBlockEntity.class);
@@ -651,7 +662,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theRelayIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_432, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.RelayPeripheral();
             var relay = place(level, pos, ModBlocks.RELAY.get(), com.voidreclaimer.link.RelayBlockEntity.class);
@@ -675,7 +686,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theGravityGeneratorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(290_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.GravityGeneratorPeripheral();
             var generator = place(level, pos, ModBlocks.GRAVITY_GENERATOR.get(), com.voidreclaimer.station.GravityGeneratorBlockEntity.class);
@@ -739,7 +750,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theArtificialMassIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(291_700, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             var lua = new com.voidreclaimer.compat.cc.ArtificialMassPeripheral();
@@ -780,7 +791,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHullDoorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_160, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.HULL_HATCH.get().defaultBlockState(), 3);
             var peripheral = capability(level, pos);
@@ -808,7 +819,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSlidingHatchIsAPeripheral(GameTestHelper helper) {
         BlockPos west = new BlockPos(275_852, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, west.east(2), 3, () -> {
+        TestAreas.inLoadedArea(helper, west.east(2), 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var east = ModBlocks.SLIDING_HATCH.get().defaultBlockState().setValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS, Direction.Axis.Z)
                     .setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, Direction.EAST);
@@ -848,7 +859,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theIrisHatchIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_204, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             for (int x = 0; x < 2; x++) {
                 for (int y = 0; y < 2; y++) {
@@ -882,7 +893,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theShipLightIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_176, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.ShipLightPeripheral();
             var light = place(level, pos, ModBlocks.HULL_LAMP.get(), com.voidreclaimer.hull.ShipLightBlockEntity.class);
@@ -925,7 +936,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredHullPlateIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_300, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.WiredPlatePeripheral();
             var plate = place(level, pos, ModBlocks.WIRED_HULL_PLATE.get(), com.voidreclaimer.hull.WiredPlateBlockEntity.class);
@@ -944,7 +955,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theHullBatteryIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_370, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.HullBatteryPeripheral();
             var battery = place(level, pos, ModBlocks.HULL_BATTERY.get(), com.voidreclaimer.hull.HullBatteryBlockEntity.class);
@@ -963,7 +974,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theJumpDriveIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_250, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.JumpDrivePeripheral();
             var drive = place(level, pos, ModBlocks.JUMP_DRIVE.get(), com.voidreclaimer.ship.jump.JumpDriveBlockEntity.class);
@@ -988,7 +999,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theMatterExtractorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_860, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.MatterExtractorPeripheral();
             var extractor = place(level, pos, ModBlocks.MATTER_EXTRACTOR.get(), com.voidreclaimer.blackhole.MatterExtractorBlockEntity.class);
@@ -1019,7 +1030,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredConduitIsAPeripheralToo(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_340, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.WiredPlatePeripheral();
             var conduit = place(level, pos, ModBlocks.WIRED_CONDUIT.get(), com.voidreclaimer.hull.WiredPlateBlockEntity.class);
@@ -1035,7 +1046,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theFabricatorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(270_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -1094,7 +1105,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aComputerCraftsFromTheStorageTouchingAFabricator(GameTestHelper helper) {
         BlockPos pos = new BlockPos(271_100, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -1196,7 +1207,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_orders_queue_size")
     public static void aComputerGivesAFabricatorStandingOrders(GameTestHelper helper) {
         BlockPos pos = new BlockPos(271_300, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -1301,7 +1312,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_stock_orders_cc")
     public static void aComputerCanLetGoOfStandingOrdersAFabricatorCantRead(GameTestHelper helper) {
         BlockPos pos = new BlockPos(271_700, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -1356,7 +1367,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_patterns_cc")
     public static void aComputerSavesAndForgetsFabricatorPatterns(GameTestHelper helper) {
         BlockPos pos = new BlockPos(601_200, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -1510,7 +1521,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aListeningComputerHearsAFabricatorFinish(GameTestHelper helper) {
         BlockPos pos = new BlockPos(271_500, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
@@ -1593,7 +1604,7 @@ public final class CCPeripheralGameTests {
         ServerLevel space = ShipSpeedLimitGameTests.space(helper);
         BlockPos pos = new BlockPos(5_000, 200, 6_400);
         double sent = 60.0;
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
             for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(24, 8, 8))) {
                 if (!space.getBlockState(at).isAir()) {
                     space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
@@ -1664,7 +1675,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void listeningComputersHearAClampKeepAndLetGoOfARock(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_400, 80, 200);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             place(level, pos, ModBlocks.DOCKING_CLAMP.get(), com.voidreclaimer.station.DockingClampBlockEntity.class);
@@ -1700,7 +1711,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void listeningComputersHearAMagClampHoldAndLetGoOfAVessel(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_450, 80, 200);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             place(level, pos, ModBlocks.MAG_CLAMP.get(), com.voidreclaimer.ship.MagClampBlockEntity.class);
@@ -1752,7 +1763,7 @@ public final class CCPeripheralGameTests {
     public static void listeningComputersHearARailgunShotAndItsArrival(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_400, 80, 0);
         BlockPos far = pos.south(20);
-        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             Runnable clear = () -> {
                 com.voidreclaimer.railgun.RailgunFlights.of(level).stream().filter(flight -> flight.link().catcher().pos().equals(far))
@@ -1838,7 +1849,7 @@ public final class CCPeripheralGameTests {
     public static void aCatchersComputerHearsOfACrateKnockedOffCourse(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_400, 80, 600);
         BlockPos far = pos.south(20);
-        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             java.util.function.Supplier<List<com.voidreclaimer.railgun.RailgunFlight>> flights = () -> com.voidreclaimer.railgun.RailgunFlights.of(level).stream()
                     .filter(flight -> flight.link().catcher().pos().equals(far)).toList();
@@ -1903,7 +1914,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aListeningComputerHearsAProbeFired(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             var launcher = place(level, pos, ModBlocks.PROBE_LAUNCHER.get(), com.voidreclaimer.probe.ProbeLauncherBlockEntity.class);
@@ -1957,7 +1968,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theChargingPadIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_936, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
             var pad = place(level, pos, ModBlocks.CHARGING_PAD.get(), com.voidreclaimer.helper.ChargingPadBlockEntity.class);
@@ -1977,7 +1988,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theBlueprintPrinterIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(62_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.BlueprintPrinterPeripheral();
             var printer = place(level, pos, ModBlocks.BLUEPRINT_PRINTER.get(), com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity.class);
@@ -2003,7 +2014,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theRailgunIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(61_048, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.RailgunPeripheral();
             var gun = place(level, pos, ModBlocks.CARGO_RAILGUN.get(), com.voidreclaimer.railgun.CargoRailgunBlockEntity.class);
@@ -2030,7 +2041,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theProbeLauncherIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(61_040, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.ProbeLauncherPeripheral();
             var launcher = place(level, pos, ModBlocks.PROBE_LAUNCHER.get(), com.voidreclaimer.probe.ProbeLauncherBlockEntity.class);
@@ -2053,7 +2064,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theDockingClampIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.DockingClampPeripheral();
             var clamp = place(level, pos, ModBlocks.DOCKING_CLAMP.get(), com.voidreclaimer.station.DockingClampBlockEntity.class);
@@ -2073,7 +2084,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theAsteroidTugIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_968, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.AsteroidTugPeripheral();
             var tug = place(level, pos, ModBlocks.ASTEROID_TUG.get(), com.voidreclaimer.asteroid.AsteroidTugBlockEntity.class);
@@ -2089,7 +2100,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theMagClampIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(62_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.MagClampPeripheral();
             var clamp = place(level, pos, ModBlocks.MAG_CLAMP.get(), com.voidreclaimer.ship.MagClampBlockEntity.class);
@@ -2114,7 +2125,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theStationCoreIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_700, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
             var core = place(level, pos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
@@ -2139,7 +2150,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theStationAnchorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(68_000, 80, 600);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
@@ -2166,7 +2177,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHoloProjectorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_868, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HoloPeripheral lua = new HoloPeripheral();
             HoloProjectorBlockEntity holo = HoloGameTests.place(level, pos);
@@ -2283,7 +2294,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHelmIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_600, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HelmPeripheral lua = new HelmPeripheral();
             HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
@@ -2320,7 +2331,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aHelmOnNoShipTellsItsEndsAndAGoneOneNone(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_600, 80, 600);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HelmPeripheral lua = new HelmPeripheral();
             TestComputer computer = new TestComputer("back");
@@ -2361,7 +2372,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theDebugHelmAtAPositionNamesTheScriptFlyingIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_600, 80, 1_200);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             net.minecraft.server.MinecraftServer server = level.getServer();
             HelmPeripheral lua = new HelmPeripheral();
@@ -2398,7 +2409,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aComputerSetsWhereAFabricatorPaysAndPutsItsOutput(GameTestHelper helper) {
         BlockPos pos = new BlockPos(285_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -2437,7 +2448,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theDustTankIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(276_520, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.DustTankPeripheral();
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
@@ -2465,7 +2476,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_tree_queue_full")
     public static void aComputerPlansAndQueuesATree(GameTestHelper helper) {
         BlockPos pos = new BlockPos(604_200, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -2559,7 +2570,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aComputersTreeOfAnOwnRecipePaysItsDustFromATank(GameTestHelper helper) {
         BlockPos pos = new BlockPos(604_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
@@ -2626,7 +2637,7 @@ public final class CCPeripheralGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aComputersTreeThatWouldNotFitTheOutputTakesNothing(GameTestHelper helper) {
         BlockPos pos = new BlockPos(604_600, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);

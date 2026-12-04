@@ -7,6 +7,7 @@ import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.earth.SkyEra;
 import com.voidreclaimer.earth.SkyLook;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;

@@ -1,8 +1,11 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.DustTankBlockEntity;
+import com.voidreclaimer.gametest.KeptItemsGameTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
@@ -100,7 +103,7 @@ public final class CCSalvageTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
     public static void aTurtleWithTheSalvageToolTakesABlockApartIntoATankBesideIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(521_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
             helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool: the datapack entry is not loaded");
@@ -183,7 +186,7 @@ public final class CCSalvageTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
     public static void aTurtleWithTheSalvageToolCutsACoreOutWholeIntoItsInventory(GameTestHelper helper) {
         BlockPos pos = new BlockPos(521_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
             helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool");
@@ -232,7 +235,7 @@ public final class CCSalvageTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
     public static void aTurtleTakingARelayApartLetsGoOfItsShields(GameTestHelper helper) {
         BlockPos pos = new BlockPos(522_700, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var registries = level.registryAccess();
             var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
@@ -285,7 +288,7 @@ public final class CCSalvageTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
     public static void aTurtleNeverTakesApartALockerThatKeepsWhatItCantRead(GameTestHelper helper) {
         BlockPos pos = new BlockPos(476_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
             helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool: the datapack entry is not loaded");
@@ -323,7 +326,7 @@ public final class CCSalvageTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
     public static void aTurtleNeverTakesApartABoxWhoseItemCarriesWhatItHolds(GameTestHelper helper) {
         BlockPos pos = new BlockPos(476_300, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
             helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool: the datapack entry is not loaded");

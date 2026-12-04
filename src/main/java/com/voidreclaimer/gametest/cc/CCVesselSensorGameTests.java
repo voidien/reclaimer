@@ -1,8 +1,11 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.CCEventBridge;
 import com.voidreclaimer.compat.cc.VesselSensorPeripheral;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
@@ -95,7 +98,7 @@ public final class CCVesselSensorGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_vessel_sensor")
     public static void aVesselSensorListsTheVesselsAroundItNearestFirst(GameTestHelper helper) {
         BlockPos sensorPos = LISTING_SPOT;
-        NaniteGameTests.inEntityTickingArea(helper, sensorPos, 2, () -> {
+        TestAreas.inEntityTickingArea(helper, sensorPos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             // Three small decks: one 6 blocks west with a sensor of its own on top, one 12 east, one 24 south.
             HeldDecks.Deck own = HeldDecks.build(level, sensorPos.west(6), 1, new Quaterniond(),
@@ -172,7 +175,7 @@ public final class CCVesselSensorGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_vessel_sensor")
     public static void aVesselSensorNeedsPowerForEachScan(GameTestHelper helper) {
         BlockPos sensorPos = new BlockPos(523_400, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, sensorPos, 2, () -> {
+        TestAreas.inLoadedArea(helper, sensorPos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
             for (String name : new String[] {"getEnergy", "getEnergyCapacity", "getScanCost"}) {
@@ -234,7 +237,7 @@ public final class CCVesselSensorGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_vessel_sensor")
     public static void aListeningVesselSensorTellsOfVesselsComingAndGoing(GameTestHelper helper) {
         BlockPos sensorPos = COMING_SPOT;
-        NaniteGameTests.inEntityTickingArea(helper, sensorPos, 2, () -> {
+        TestAreas.inEntityTickingArea(helper, sensorPos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HeldDecks.Deck there = HeldDecks.build(level, sensorPos.west(8), 1, new Quaterniond(), (l, top) -> {});
             level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);

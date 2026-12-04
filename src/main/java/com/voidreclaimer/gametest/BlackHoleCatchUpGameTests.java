@@ -8,6 +8,7 @@ import com.voidreclaimer.blackhole.CatchUpTides;
 import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.compat.cc.CCEventBridge;
 import com.voidreclaimer.compat.cc.ListeningComputers;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.network.AddSpeedPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDamageTypes;

@@ -1,4 +1,4 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
@@ -7,6 +7,14 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
 import com.voidreclaimer.compat.cc.ListeningComputers;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
+import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.BlackHoleKnownGameTests;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.HoloGameTests;
+import com.voidreclaimer.gametest.StationGameTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
@@ -274,7 +282,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerRunsSurveyBesideARealScanner(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(522_600, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos scannerAt = computerAt.east();
             level.setBlock(scannerAt, ModBlocks.SURVEY_SCANNER.get().defaultBlockState(), 3);
@@ -310,7 +318,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerRunsVesselsBesideARealSensor(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(522_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos sensorAt = computerAt.west();
             level.setBlock(sensorAt, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
@@ -341,7 +349,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerRunsRollCallBesideARealRelayAndARealSeat(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(523_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos relayAt = computerAt.east();
             BlockPos seatAt = computerAt.west();
@@ -381,7 +389,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_computer")
     public static void aRealComputerRunsRollCallBesideTwoRelaysThatChangeInTheSameTickAndHearsBoth(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(523_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos firstAt = computerAt.east();
             BlockPos secondAt = computerAt.north();
@@ -450,7 +458,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerRunsAdvisoryBesideARealEnergyStore(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(523_200, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos relayAt = computerAt.east();
             level.setBlock(relayAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
@@ -486,7 +494,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_inherited")
     public static void aRealComputerCallsWhatTheBioEngineAndTheSolarTrackerMk2HaveFromTheirParents(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(537_000, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos engineAt = computerAt.east();
             BlockPos trackerAt = computerAt.west();
@@ -636,7 +644,7 @@ public final class CCRealComputerGameTests {
         helper.assertTrue(hole != null, "no black hole 41 to 49 regions east of spawn");
         BlackHoles.Hole found = hole;
         BlockPos pos = BlockPos.containing(found.centre().add(found.reach() / 2, 0, 0));
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             BlackHoles.forget(space, found.spot());
             helper.assertTrue(BlackHoles.find(space, found, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
@@ -713,7 +721,7 @@ public final class CCRealComputerGameTests {
                 space.setChunkForced((pos.getX() >> 4) + across, (pos.getZ() >> 4) + along, true);
             }
         }
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             BlackHoles.forget(space, found.spot());
             helper.assertTrue(BlackHoles.find(space, found, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
             AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
@@ -825,7 +833,7 @@ public final class CCRealComputerGameTests {
         BlockPos pos = new BlockPos(429_000, 200, 3_000);
         BlockPos leadAt = pos.east(9);
         String leadName = "vr_test_" + pos.getX() + "_lead";
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
             var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
             dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
@@ -927,7 +935,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerReadsTheStationCoresChestWithItsOwnMethodsAndCCsInventoryMethods(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(523_600, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos coreAt = computerAt.east();
             level.setBlock(coreAt, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
@@ -992,7 +1000,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerReadsTheStationAnchorsChestWithItsOwnMethodsAndCCsInventoryMethods(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(525_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos anchorAt = computerAt.east();
             level.setBlock(anchorAt, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
@@ -1074,7 +1082,7 @@ public final class CCRealComputerGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         MinecraftServer server = space.getServer();
         BlockPos pos = new BlockPos(438_000, 200, 3_000);
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
             var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
             dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
@@ -1214,7 +1222,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_shelter")
     public static void aRealComputerRunsShelterShutsTheOpenDoorForAStormAndOpensItWhenItEnds(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(524_800, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setData(ModAttachments.WEATHER, WeatherState.NONE);
             BlockPos skyAt = computerAt.east();
@@ -1290,7 +1298,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_furnaces")
     public static void aRealComputerRunsFurnacesBesideRealMachinesAndWritesTheBoardOnARealProjector(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(525_208, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos siphonAt = computerAt.east();
             BlockPos electrolyzerAt = computerAt.west();
@@ -1361,7 +1369,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_ledger")
     public static void aRealComputerRunsLedgerBesideTwoRealChestsAndWritesTheTradeInTheBook(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(525_608, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos eastAt = computerAt.east();
             BlockPos westAt = computerAt.west();
@@ -1441,7 +1449,7 @@ public final class CCRealComputerGameTests {
         helper.assertTrue(hole != null, "no black hole 41 to 49 regions east of spawn");
         BlackHoles.Hole found = hole;
         BlockPos pos = BlockPos.containing(found.centre().add(found.reach() / 2, 0, 0));
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             BlackHoles.forget(space, found.spot());
             helper.assertTrue(BlackHoles.find(space, found, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
@@ -1502,7 +1510,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_completion")
     public static void aRealComputerCompletesVrAndMineWithTab(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(525_408, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             WritableMount folder;
             try {
@@ -1550,7 +1558,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_rota")
     public static void aRealComputerRunsRotaBesideARealChargingPadAndGivesARealDroneItsFerry(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(430_000, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+        TestAreas.inEntityTickingArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.getEntitiesOfClass(HelperDrone.class, new AABB(computerAt).inflate(60)).forEach(HelperDrone::discard);
             BlockPos padAt = computerAt.east();
@@ -1617,7 +1625,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsStowageAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneCountsTheLastSlot(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(431_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             stowageChest(level, foundAt.east());
             stowageChest(level, mendedAt.east());
@@ -1675,7 +1683,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsWorthAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneSaysWhatItIsWorth(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(440_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             worthChest(level, foundAt.east());
             worthChest(level, mendedAt.east());
@@ -1726,7 +1734,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsStokeAsFoundAndMendedBesideASignalAndOnlyTheMendedOneCountsIt(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(438_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             WritableMount found;
             WritableMount mended;
@@ -1794,7 +1802,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsDeskAsFoundAndMendedBesideARealDiskDriveAndOnlyTheMendedOneSaysTheDiskIn(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(439_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             Block driveBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "disk_drive"));
             helper.assertTrue(driveBlock != Blocks.AIR, "CC's Disk Drive block is not registered");
@@ -1894,7 +1902,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsWeatherNoteAsFoundAndMendedBesideARealSkySensorAndOnlyTheMendedOneFindsIt(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(432_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setData(ModAttachments.WEATHER, WeatherState.NONE);
             for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
@@ -1945,7 +1953,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsFuelGaugeAsFoundAndMendedAgainstARealHelmAndOnlyTheMendedOneReadsTheTanks(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos pos = new BlockPos(433_000, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
                     (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
             BlockPos helmAt = null;
@@ -2010,7 +2018,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_manifest")
     public static void aRealComputerRunsManifestBesideARealChargingPadCountsARealDroneAndSaysWhenItsJobChanges(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(434_000, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+        TestAreas.inEntityTickingArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.getEntitiesOfClass(HelperDrone.class, new AABB(computerAt).inflate(60)).forEach(HelperDrone::discard);
             BlockPos padAt = computerAt.east();
@@ -2098,7 +2106,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_square")
     public static void aRealComputerRunsSquareBesideARealBatteryPadAndSkySensorAndWritesTheBoardOnARealProjectorAgainWhenEachOneChanges(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(435_000, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+        TestAreas.inEntityTickingArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.getEntitiesOfClass(HelperDrone.class, new AABB(computerAt).inflate(60)).forEach(HelperDrone::discard);
             level.setData(ModAttachments.WEATHER, WeatherState.NONE);
@@ -2243,7 +2251,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_dispatch")
     public static void aRealComputerRunsDispatchBesideARealRailgunAndCatcherSaysOnceWhenTheGunHasNoEnergyThenFiresAndHearsItCaught(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(436_000, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+        TestAreas.inEntityTickingArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             clearDispatch(level, computerAt);
             BlockPos catcherAt = computerAt.east();
@@ -2309,7 +2317,7 @@ public final class CCRealComputerGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_dispatch_knock")
     public static void aRealComputerRunsDispatchBesideARealRailgunAndCatcherAndSaysWhenTheCrateIsKnockedOffCourse(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(437_000, 80, 0);
-        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+        TestAreas.inEntityTickingArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             clearDispatch(level, computerAt);
             BlockPos catcherAt = computerAt.east();
@@ -2402,7 +2410,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsShortAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneListsWhatIsShort(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(443_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             shortChest(level, foundAt.east());
             shortChest(level, mendedAt.east());
@@ -2451,7 +2459,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsShareAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneAddsUpWhatIsOver(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(449_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             shortChest(level, foundAt.east());
             shortChest(level, mendedAt.east());
@@ -2513,7 +2521,7 @@ public final class CCRealComputerGameTests {
     public static void aRealComputerRunsStockAsFoundAndMendedBesideARealChestWithAGapAndOnlyTheMendedOneCountsPastIt(GameTestHelper helper) {
         BlockPos foundAt = new BlockPos(450_000, 80, 0);
         BlockPos mendedAt = foundAt.south(6);
-        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+        TestAreas.inLoadedArea(helper, foundAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             stockChest(level, foundAt.east());
             stockChest(level, mendedAt.east());

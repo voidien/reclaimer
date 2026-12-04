@@ -1,7 +1,9 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.StorageLinkCablePeripheral;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.PeripheralCapability;
@@ -30,7 +32,7 @@ public final class CCStorageLinkCableGameTests {
     public static void aStorageLinkCableTellsAComputerWhatItsRunReaches(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos pos = new BlockPos(289_600, 80, 0);
-        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
             space.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
             space.setBlock(pos.east(1), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 2);
             space.setBlock(pos.east(2), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 2);
