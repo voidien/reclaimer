@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mission Control's web server (the owner's go, 2026-12-03): the dashboard page and the collector's snapshot, read only but for one inbox.
 
-    python3 tools/mission/server.py [--port 8765] [--lan] [--hours N]
+    python3 tools/mission/server.py [--port 8765] [--lan [--token-file FILE]] [--hours N]
 
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
 tabs cost one collect), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
@@ -13,12 +13,15 @@ shows. Every other method and path is answered 405. Python standard library only
            through a rebound name).
   --lan    binds 0.0.0.0, for a phone on the home network, and needs a random token printed at the start: the URL ends in ?t=TOKEN,
            and a request without it is refused with 403, because the snapshot names branches and tasks. The token is not logged.
+           It is new at each start, unless --token-file names a file the owner made (read, never written) or VR_MISSION_TOKEN is
+           set: a stable token keeps the other machine's posts working across restarts. It must be 16 or more of A-Z a-z 0-9 _ -.
 """
 import argparse
 import hmac
 import http.server
 import json
 import os
+import re
 import secrets
 import socket
 import sys
@@ -299,18 +302,44 @@ def lan_address():
         probe.close()
 
 
+STABLE_TOKEN = re.compile(r"[A-Za-z0-9_-]{16,256}")
+
+
+def lan_token(token_file=None, environ=None):
+    """(token, stable) for --lan: the first line of `token_file`, else VR_MISSION_TOKEN, else a new random one (not stable). A stable
+    token that is too short or holds other characters is a ValueError (it goes in a URL)."""
+    environ = os.environ if environ is None else environ
+    if token_file:
+        with open(token_file, encoding="utf-8") as handle:
+            given, source = handle.readline().strip(), token_file
+    elif environ.get("VR_MISSION_TOKEN"):
+        given, source = environ["VR_MISSION_TOKEN"].strip(), "VR_MISSION_TOKEN"
+    else:
+        return secrets.token_urlsafe(12), False
+    if not STABLE_TOKEN.fullmatch(given):
+        raise ValueError("the token in %s must be 16 to 256 of A-Z a-z 0-9 _ -" % source)
+    return given, True
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Mission Control: a read-only dashboard of the mod's development.")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--lan", action="store_true", help="bind 0.0.0.0 for a phone, with a random token in the URL")
+    parser.add_argument("--token-file", help="with --lan: read a stable token from this file (else VR_MISSION_TOKEN, else a new one)")
     parser.add_argument("--hours", type=float, default=24.0, help="only agents and sessions changed in the last N hours (default 24)")
     args = parser.parse_args(argv)
-    token = secrets.token_urlsafe(12) if args.lan else None
+    token, stable = None, False
+    if args.lan:
+        try:
+            token, stable = lan_token(args.token_file)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     server = make_server("0.0.0.0" if args.lan else "127.0.0.1", args.port, token, args.lan, args.hours)
     port = server.server_address[1]
     if args.lan:
         print("Mission Control on the home network: http://%s:%d/?t=%s" % (lan_address(), port, token))
-        print("(the token is new at every start; without it every address answers 403)")
+        print("(the token is %s; without it every address answers 403)" % ("stable, from --token-file or VR_MISSION_TOKEN" if stable
+                                                                             else "new at every start (--token-file keeps one)"))
     else:
         print("Mission Control: http://127.0.0.1:%d/" % port)
     sys.stdout.flush()

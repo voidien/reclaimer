@@ -27,6 +27,7 @@ import concurrent.futures
 import datetime
 import glob
 import json
+import math
 import os
 import re
 import subprocess
@@ -395,8 +396,31 @@ def is_unshipped(result):
     return isinstance(result, dict) and result.get("merged") is False and bool(result.get("commit"))
 
 
-def agent_events(cards):
-    """Started and finished or failed events of the agent cards. A finished one carries `agent` for the overnight report."""
+MERGE_SLUG = re.compile(r"^Merge ([\w.+-]+(?:/[\w.+-]+)*):")
+
+
+def landed_slugs(merges):
+    """The branch slugs main's first-parent merges name ("Merge <slug>: ..."), as tools/land.sh writes them."""
+    return {match.group(1) for match in (MERGE_SLUG.match(merge.get("subject") or "") for merge in merges) if match}
+
+
+def card_keys(card):
+    """What can tie a card to a landing: its slug, the branch its prompt names (not one guessed from the worktree) and its commit."""
+    result = card.get("result") if isinstance(card.get("result"), dict) else {}
+    keys = {card.get("slug"), result.get("commit") or None}
+    if card.get("branch_from") != "worktree":
+        keys.add(card.get("branch"))
+    return {key for key in keys if isinstance(key, str) and key}
+
+
+def agent_events(cards, landed=()):
+    """Started and finished or failed events of the agent cards. A finished one carries `agent` for the overnight report. Work handed back
+    unmerged is not unshipped when it landed after all: `landed` names landed slugs or commits (a merge on main, a commit main holds),
+    and another card with the same slug that merged counts too (a builder hands back, a checker lands)."""
+    landed = set(landed)
+    for card in cards:
+        if isinstance(card.get("result"), dict) and card["result"].get("merged"):
+            landed.update(key for key in (card.get("slug"), card.get("branch") if card.get("branch_from") != "worktree" else None) if key)
     events = []
     for card in cards:
         label = card.get("label") or card.get("id")
@@ -408,9 +432,12 @@ def agent_events(cards):
         if card.get("state") not in ("finished", "failed") or ended is None:
             continue
         result = card.get("result") or {}
-        agent = {"label": label, "state": card["state"], "branch": card.get("branch"), "merged": result.get("merged"),
+        built = is_unshipped(result)
+        later = built and bool(card_keys(card) & landed)
+        agent = {"label": label, "state": card["state"], "slug": card.get("slug"),
+                 "branch": card.get("branch") if card.get("branch_from") != "worktree" else None, "merged": result.get("merged"),
                  "mergeHash": result.get("mergeHash"), "commit": result.get("commit"), "problems": result.get("problems") or [],
-                 "error": card.get("error"), "unshipped": is_unshipped(result)}
+                 "error": card.get("error"), "unshipped": built and not later, "landed_later": later}
         if card["state"] == "failed":
             events.append(make_event(ended, "agent-finished", "%s failed: %s" % (label, card.get("error") or "no reason given"), "bad",
                                      agent=agent))
@@ -419,6 +446,8 @@ def agent_events(cards):
             text, tone = "%s finished, merged %s" % (label, result.get("mergeHash") or ""), "ok"
         elif agent["unshipped"]:
             text, tone = "%s finished, not merged, commit %s" % (label, result["commit"]), "warn"
+        elif later:
+            text, tone = "%s finished, handed back commit %s, landed later" % (label, result["commit"]), "info"
         else:
             text, tone = "%s finished" % label, "info"
         if agent["problems"]:
@@ -467,7 +496,7 @@ def ci_events(lines):
     for line in lines:
         try:
             record = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if not isinstance(record, dict) or record.get("tool") != "ci" or record.get("suite") != "all":
             continue
@@ -494,6 +523,8 @@ def heavy_events(lines):
             started, ended = float(parts[1]), float(parts[2])
         except ValueError:
             continue
+        if not (math.isfinite(started) and math.isfinite(ended) and 0 <= started <= ended < 1e11):
+            continue  # a bad number on one line must not take the snapshot down
         status = parts[3]
         tone = "ok" if status == "0" else "warn" if status == "killed" else "bad"
         text = "heavy job %s after %s in %s: %s" % ("exit " + status if status != "killed" else "killed", span(int(max(0, ended - started))),
@@ -502,9 +533,24 @@ def heavy_events(lines):
     return events
 
 
+HANDOFF_NAME = re.compile(r"^(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)")
+
+
+def handoff_time(name, mtime):
+    """When a handoff was written: the local time its name starts with (YYYY-MM-DD-HHMM), else its modification time (a handoff is
+    edited later, so the time it was changed says little)."""
+    match = HANDOFF_NAME.match(name)
+    if match:
+        try:
+            return datetime.datetime(*(int(part) for part in match.groups())).timestamp()
+        except ValueError:
+            pass
+    return mtime
+
+
 def handoff_events(items):
-    """Handoff files written: [(file name, mtime seconds)]."""
-    return [make_event(mtime, "handoff", "handoff written: %s" % name, "info", file=name) for name, mtime in items]
+    """Handoff files written: [(file name, mtime seconds)], at the time their name gives."""
+    return [make_event(handoff_time(name, mtime), "handoff", "handoff written: %s" % name, "info", file=name) for name, mtime in items]
 
 
 def inbox_events(lines):
@@ -514,7 +560,7 @@ def inbox_events(lines):
     for line in lines:
         try:
             record = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if not isinstance(record, dict):
             continue
@@ -548,14 +594,14 @@ def is_ci_event(event):
 
 
 def resolve_since(param, now, hours, events):
-    """(seconds, source, label, clamped) of where an overnight report starts. `param` is None or "handoff" (the newest handoff file in the events,
-    else the last 12 h), "HH:MM" (the latest such time that is not in the future, local time), or "12h" / "6.5h" (that long ago).
+    """(seconds, source, label, clamped) of where an overnight report starts. `param` is None (the last 12 h), "handoff" (the newest handoff
+    in the events, else the last 12 h), "HH:MM" (the latest such time that is not in the future, local time), or "12h" / "6.5h" (that long ago).
     The start is never earlier than the window the collector read (clamped says it was moved up to it). A param that is none of these is a ValueError."""
     floor = now - hours * 3600
     handoffs = [event for event in events if event["kind"] == "handoff" and floor <= event["ts"] <= now]
     param = (param or "").strip()
     if param in ("", "handoff"):
-        if handoffs:
+        if handoffs and param == "handoff":
             newest = max(handoffs, key=lambda event: event["ts"])
             return newest["ts"], "handoff", "the newest handoff, %s" % newest.get("file"), False
         since, source, label = now - DEFAULT_OVERNIGHT_HOURS * 3600, "hours", "the last %g h" % DEFAULT_OVERNIGHT_HOURS
@@ -601,7 +647,10 @@ def overnight_report(snap, param=None):
                    "ci_red": sum(1 for event in ci if event["tone"] == "bad"),
                    "heavy_jobs": len(heavy), "heavy_failed": sum(1 for event in heavy if event["tone"] == "bad"),
                    "problems": len(problems), "events": len(inside)},
-        "unshipped": [{"label": agent["label"], "commit": agent["commit"], "branch": agent["branch"]} for agent in agents if agent["unshipped"]],
+        # the timeline keeps HEAVY_CAP heavy jobs: at the cap the counts are lower bounds
+        "heavy_capped": sum(1 for event in events if event["kind"] == "heavy") >= HEAVY_CAP,
+        "unshipped": [{"label": agent["label"], "commit": agent["commit"], "branch": agent["branch"], "slug": agent.get("slug")}
+                      for agent in agents if agent["unshipped"]],
         "failed": [{"label": agent["label"], "error": agent["error"]} for agent in agents if agent["state"] == "failed"],
         "problems": problems,
         "events": shown,
@@ -842,7 +891,7 @@ def collect_handoffs(repo, count=3, hours=24 * 3650):
     common = common_dir(repo)
     base = os.path.dirname(common) if common.endswith(".git") else repo
     found = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), time.time(), hours)
-    return [{"file": os.path.basename(path), "time": iso(mtime)} for path, mtime in found[:count]]
+    return [{"file": os.path.basename(path), "time": iso(handoff_time(os.path.basename(path), mtime))} for path, mtime in found[:count]]
 
 
 def collect_last_ci(repo):
@@ -894,7 +943,7 @@ def lines_since(path, cutoff, stamp):
 def json_stamp(line):
     try:
         record = json.loads(line)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     return parse_time(record.get("time")) if isinstance(record, dict) else None
 
@@ -907,15 +956,34 @@ def jobs_stamp(line):
         return None
 
 
+def landed_commits(repo, cards):
+    """The commits handed back unmerged that origin/main holds (a lander merged them as they were); a few git calls at most."""
+    found = set()
+    for card in cards:
+        result = card.get("result") if isinstance(card.get("result"), dict) else {}
+        commit = result.get("commit")
+        if is_unshipped(result) and isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{7,40}", commit):
+            try:
+                probe = subprocess.run(["git", "--no-optional-locks", "-C", repo, "merge-base", "--is-ancestor", commit, "origin/main"],
+                                       capture_output=True, timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if probe.returncode == 0:
+                found.add(commit)
+    return found
+
+
 def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None):
     """The timeline events of the window from the agent cards and the files and commands around them (read only)."""
     cutoff = now - hours * 3600
     common = common_dir(repo)
     base = os.path.dirname(common) if common.endswith(".git") else repo
-    merges = parse_merges(git(repo, "log", "origin/main", "--first-parent", "-300", "--since=@%d" % int(cutoff), "--format=%h%x09%cI%x09%s"))
+    merges = parse_merges(git(repo, "log", "origin/main", "--first-parent", "-300", "--format=%h%x09%cI%x09%s"))
+    landed = landed_slugs(merges) | landed_commits(repo, cards)
+    merges = [merge for merge in merges if (parse_time(merge["time"]) or 0) >= cutoff]
     handoffs = recent(glob.glob(os.path.join(base, ".claude", "handoffs", "*.md")), now, hours)
     runs = os.path.join(common, "void-reclaimer-runs.jsonl") if common else None
-    parts = [agent_events(cards), workflow_events(cards), merge_events(merges),
+    parts = [agent_events(cards, landed), workflow_events(cards), merge_events(merges),
              handoff_events([(os.path.basename(path), mtime) for path, mtime in handoffs]),
              ci_events(lines_since(runs, cutoff, json_stamp)),
              heavy_events(lines_since(jobs_path() if joblog is None else joblog, cutoff, jobs_stamp)),

@@ -331,7 +331,7 @@ function renderOvernight(report) {
     ["failed " + counts.agents_failed, counts.agents_failed ? "bad" : ""],
     ["unshipped " + counts.agents_unshipped, counts.agents_unshipped ? "warn" : ""],
     ["CI runs " + counts.ci_runs + " (" + counts.ci_green + " green, " + counts.ci_red + " red)", counts.ci_red ? "bad" : ""],
-    ["heavy jobs " + counts.heavy_jobs + " (" + counts.heavy_failed + " failed)", counts.heavy_failed ? "warn" : ""],
+    ["heavy jobs " + (report.heavy_capped ? "at least " : "") + counts.heavy_jobs + " (" + counts.heavy_failed + " failed)", counts.heavy_failed ? "warn" : ""],
     ["problems " + counts.problems, counts.problems ? "warn" : ""]
   ];
   fill("ov-counts", chips.map(function (pair) { return el("span", "chip " + (pair[1] || ""), pair[0]); }));
@@ -342,7 +342,7 @@ function renderOvernight(report) {
     return link;
   }));
   fill("ov-unshipped", (report.unshipped || []).map(function (agent) {
-    return plain(agent.label + ", commit " + agent.commit + (agent.branch ? " on " + agent.branch : ""), "warn");
+    return plain(agent.label + ", commit " + agent.commit + (agent.branch ? " on " + agent.branch : agent.slug ? " (" + agent.slug + ")" : ""), "warn");
   }), "none");
   fill("ov-failed", (report.failed || []).map(function (agent) { return plain(agent.label + ": " + (agent.error || "failed"), "bad"); }), "none");
   fill("ov-problems", (report.problems || []).map(function (problem) { return plain(problem.label + ": " + problem.text); }), "none");

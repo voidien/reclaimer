@@ -71,6 +71,9 @@ class Live:
         self.fail = None
         self.delay = 0.0
         options.setdefault("collect_fn", self.collect)
+        inbox_dir = tempfile.mkdtemp()  # never the live inbox in the git common dir
+        test.addCleanup(shutil.rmtree, inbox_dir, True)
+        options.setdefault("inbox_file", os.path.join(inbox_dir, "events.jsonl"))
         self.server = server.make_server("127.0.0.1", 0, **options)
         self.port = self.server.server_address[1]
         if quiet:
@@ -267,6 +270,36 @@ class Token(unittest.TestCase):
         self.assertTrue(server.token_ok("t=a%2Bb", "a+b"))
         self.assertFalse(server.token_ok("", "a"))
         self.assertFalse(server.token_ok("t=b", "a"))
+
+
+class StableToken(unittest.TestCase):
+    """--lan's token from a file or VR_MISSION_TOKEN, so the other machine's posts keep working across restarts."""
+
+    def test_a_token_file_then_the_variable_then_a_new_one(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "token")
+        with open(path, "w") as handle:
+            handle.write("abcdefghijklmnop_-12\nsecond line\n")
+        env = {"VR_MISSION_TOKEN": "fromtheenvironment0"}
+        self.assertEqual(server.lan_token(path, env), ("abcdefghijklmnop_-12", True))
+        self.assertEqual(server.lan_token(None, env), ("fromtheenvironment0", True))
+        token, stable = server.lan_token(None, {})
+        self.assertFalse(stable)
+        self.assertNotEqual(token, server.lan_token(None, {})[0])
+
+    def test_a_short_or_odd_token_is_refused(self):
+        for bad in ("short", "has space in it 12345", "slash/slash/slash/123", "a" * 257):
+            with self.assertRaises(ValueError, msg=bad):
+                server.lan_token(None, {"VR_MISSION_TOKEN": bad})
+        with self.assertRaises(OSError):
+            server.lan_token("/nonexistent/void-reclaimer-token", {})
+
+    def test_the_stable_token_is_the_one_enforced(self):
+        token, _ = server.lan_token(None, {"VR_MISSION_TOKEN": "stable-token-0123456"})
+        live = Live(self, token=token, lan=True)
+        self.assertEqual(live.ask("GET", "/api/snapshot")[0], 403)
+        self.assertEqual(live.ask("GET", "/api/snapshot?t=stable-token-0123456")[0], 200)
 
 
 class Command(unittest.TestCase):

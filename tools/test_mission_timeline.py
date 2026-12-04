@@ -120,6 +120,34 @@ class Agents(unittest.TestCase):
                                  ({"merged": None, "commit": "c1"}, False), ({"merged": True, "commit": "c1"}, False), ("text", False), (None, False)):
             self.assertEqual(collect.is_unshipped(result), expected, result)
 
+    def test_work_handed_back_that_landed_later_is_not_unshipped(self):
+        def card(slug, label, commit="abc1234", merged=False, branch=None, branch_from=None, when="2026-12-04T01:00:00Z"):
+            return {"label": label, "slug": slug, "state": "finished", "last_activity": when, "branch": branch, "branch_from": branch_from,
+                    "error": None, "result": {"merged": merged, "commit": commit, "mergeHash": "m1" if merged else ""}}
+
+        def unshipped(cards, landed=()):
+            return [e["agent"]["label"] for e in collect.agent_events(cards, landed) if e["kind"] == "agent-finished" and e["agent"]["unshipped"]]
+
+        built = card("slug-a", "build:slug-a")
+        self.assertEqual(unshipped([built]), ["build:slug-a"])
+        # main has "Merge slug-a: ...", the commit is on main, or the checker of the same slug merged it
+        merges = [{"subject": "Merge slug-a: slug-a: Tools, a thing"}, {"subject": "Merge remote-tracking branch 'origin/main' into x"}]
+        self.assertEqual(collect.landed_slugs(merges), {"slug-a"})
+        self.assertEqual(unshipped([built], collect.landed_slugs(merges)), [])
+        self.assertEqual(unshipped([built], {"abc1234"}), [])
+        self.assertEqual(unshipped([built, card("slug-a", "check:slug-a", merged=True)]), [])
+        landed = [e for e in collect.agent_events([built], {"slug-a"}) if e["kind"] == "agent-finished"][0]
+        self.assertEqual((landed["tone"], landed["agent"]["landed_later"]), ("info", True))
+        self.assertIn("landed later", landed["text"])
+        # another slug landing changes nothing, nor does a branch only guessed from the worktree
+        self.assertEqual(unshipped([built], {"slug-b", "def5678"}), ["build:slug-a"])
+        guessed = card("slug-c", "build:slug-c", branch="slug-a", branch_from="worktree")
+        self.assertEqual(unshipped([guessed], {"slug-a"}), ["build:slug-c"])
+        self.assertEqual(unshipped([guessed, card("slug-x", "check:x", merged=True, branch="slug-c", branch_from="worktree")]), ["build:slug-c"])
+        # a branch the prompt names is a key, and a guessed branch is not shown as the agent's
+        self.assertEqual(unshipped([card("s", "build:s", branch="named", branch_from="prompt")], {"named"}), [])
+        self.assertIsNone(collect.agent_events([guessed])[0]["agent"]["branch"])
+
     def test_a_workflow_starts_with_its_first_agent_and_finishes_when_none_is_running(self):
         self.build(running=True)
         running = collect.workflow_events(self.cards())
@@ -172,6 +200,24 @@ class Sources(unittest.TestCase):
     def test_handoffs_written(self):
         events = collect.handoff_events([("2026-12-03-1235-x.md", NOW - 100)])
         self.assertEqual([(e["kind"], e["text"], e["file"]) for e in events], [("handoff", "handoff written: 2026-12-03-1235-x.md", "2026-12-03-1235-x.md")])
+
+    def test_a_handoff_is_at_the_time_its_name_gives_else_its_modification_time(self):
+        # A handoff is edited after it is written, so its name, not its modification time, says when (local time).
+        named = datetime.datetime(2026, 12, 3, 12, 35).timestamp()
+        self.assertEqual(collect.handoff_events([("2026-12-03-1235-x.md", NOW - 100)])[0]["ts"], named)
+        self.assertEqual(collect.handoff_events([("notes.md", NOW - 100)])[0]["ts"], NOW - 100)
+        self.assertEqual(collect.handoff_events([("2026-13-03-1235-x.md", NOW - 100)])[0]["ts"], NOW - 100)
+
+    def test_a_bad_number_in_the_job_log_is_skipped(self):
+        good = "%d\t%d\t%d\t0\t/p/reclaimer-w4\ttools/verify.sh" % (NOW - 900, NOW - 800, NOW - 300)
+        bad = ["1\tnan\t5\t0\t/p\tx", "1\t2\tinf\t0\t/p\tx", "1\t2\t1e20\t0\t/p\tx", "1\t9\t2\t0\t/p\tx"]
+        self.assertEqual(len(collect.heavy_events(bad + [good])), 1)
+
+    def test_a_deeply_nested_json_line_is_skipped(self):
+        deep = "[" * 100000 + "]" * 100000
+        self.assertEqual(collect.ci_events([deep]), [])
+        self.assertEqual(collect.inbox_events([deep]), [])
+        self.assertIsNone(collect.json_stamp(deep))
 
     def test_inbox_events_carry_the_machine_and_a_tone_from_the_kind(self):
         lines = [json.dumps({"time": "2026-12-04T02:00:00-0600", "machine": "t14", "kind": "ci-green", "text": "full CI green", "hash": "abc1234"}),
@@ -318,14 +364,16 @@ class Since(unittest.TestCase):
         self.assertEqual((since, source, clamped), (self.now - 6 * 3600, "hours", False))
         self.assertEqual(collect.resolve_since("1.5h", self.now, 24, [])[0], self.now - 5400)
 
-    def test_default_is_the_newest_handoff_else_twelve_hours(self):
+    def test_default_is_twelve_hours_and_handoff_the_newest_handoff(self):
         handoffs = [collect.make_event(self.now - 7200, "handoff", "old", file="old.md"), collect.make_event(self.now - 3600, "handoff", "new", file="new.md")]
-        since, source, label, _ = collect.resolve_since(None, self.now, 24, handoffs)
+        # A stretch writes a handoff every hour or so: the default is the night, not the span since the last one.
+        self.assertEqual(collect.resolve_since(None, self.now, 24, handoffs)[:2], (self.now - 12 * 3600, "hours"))
+        self.assertEqual(collect.resolve_since("", self.now, 24, handoffs)[:2], (self.now - 12 * 3600, "hours"))
+        since, source, label, _ = collect.resolve_since("handoff", self.now, 24, handoffs)
         self.assertEqual((since, source), (self.now - 3600, "handoff"))
         self.assertIn("new.md", label)
-        self.assertEqual(collect.resolve_since("handoff", self.now, 24, handoffs)[0], self.now - 3600)
-        self.assertEqual(collect.resolve_since("", self.now, 24, [])[:2], (self.now - 12 * 3600, "hours"))
-        self.assertEqual(collect.resolve_since(None, self.now, 24, [collect.make_event(self.now + 5, "handoff", "future", file="f.md")])[1], "hours")
+        self.assertEqual(collect.resolve_since("handoff", self.now, 24, [])[:2], (self.now - 12 * 3600, "hours"))
+        self.assertEqual(collect.resolve_since("handoff", self.now, 24, [collect.make_event(self.now + 5, "handoff", "future", file="f.md")])[1], "hours")
 
     def test_never_earlier_than_the_window(self):
         since, _, _, clamped = collect.resolve_since("30h", self.now, 24, [])
@@ -370,14 +418,14 @@ class Overnight(unittest.TestCase):
         ])
 
     def test_the_counts_since_the_newest_handoff(self):
-        report = collect.overnight_report(self.snap())
+        report = collect.overnight_report(self.snap(), "handoff")
         self.assertEqual((report["since_source"], report["since"]), ("handoff", "2026-12-03T20:00:00Z"))
         self.assertEqual(report["counts"], {"merges": 2, "agents_finished": 3, "agents_failed": 1, "agents_unshipped": 1, "ci_runs": 3, "ci_green": 1,
                                             "ci_red": 2, "heavy_jobs": 2, "heavy_failed": 1, "problems": 2, "events": report["counts"]["events"]})
 
     def test_the_lists(self):
-        report = collect.overnight_report(self.snap())
-        self.assertEqual(report["unshipped"], [{"label": "built-not-shipped", "commit": "c2", "branch": "b-built-not-shipped"}])
+        report = collect.overnight_report(self.snap(), "handoff")
+        self.assertEqual(report["unshipped"], [{"label": "built-not-shipped", "commit": "c2", "branch": "b-built-not-shipped", "slug": None}])
         self.assertEqual(report["failed"], [{"label": "crashed", "error": "agent crashed"}])
         self.assertEqual([(p["label"], p["text"]) for p in report["problems"]], [("built-and-merged", "owner must pick"), ("built-and-merged", "another")])
         texts = [e["text"] for e in report["events"]]
@@ -394,8 +442,18 @@ class Overnight(unittest.TestCase):
         short = collect.overnight_report(snap, "1h")
         self.assertEqual((short["counts"]["merges"], short["counts"]["ci_runs"], short["counts"]["agents_finished"]), (0, 0, 0))
 
-    def test_the_other_machines_ci_counts_and_a_note_does_not(self):
+    def test_the_default_is_the_last_twelve_hours(self):
         report = collect.overnight_report(self.snap())
+        self.assertEqual((report["since_source"], report["since"]), ("hours", "2026-12-03T15:00:00Z"))
+        self.assertFalse(report["heavy_capped"])
+
+    def test_heavy_counts_at_the_cap_say_they_are_lower_bounds(self):
+        events = [event("2026-12-04T02:00:00Z", "heavy", "ok", "job %d" % n) for n in range(collect.HEAVY_CAP)]
+        self.assertTrue(collect.overnight_report(snapshot_with(events), "12h")["heavy_capped"])
+        self.assertFalse(collect.overnight_report(snapshot_with(events[1:]), "12h")["heavy_capped"])
+
+    def test_the_other_machines_ci_counts_and_a_note_does_not(self):
+        report = collect.overnight_report(self.snap(), "handoff")
         self.assertEqual(report["counts"]["ci_runs"], 3)  # two of ours and the inbox's ci-red; the note is not a CI run
 
     def test_a_bad_since_raises(self):
