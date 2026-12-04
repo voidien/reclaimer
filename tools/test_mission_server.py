@@ -310,6 +310,12 @@ class Slim(unittest.TestCase):
         self.assertNotIn("cost", page["agents"][0])  # the page gets the one number, not the whole dict
         self.assertEqual(page["glance"]["lanes"][0]["cost"]["usd"], 1.23)
         self.assertIsNone(server.page_card({"id": "x", "label": "x"})["cost_usd"])
+        self.assertEqual(page["agents"][0]["cost_unpriced"], [])  # every model priced: an empty list
+        self.assertEqual(server.page_card({"id": "x", "label": "x"})["cost_unpriced"], [])
+
+    def test_a_card_keeps_its_unpriced_models(self):
+        card = {"id": "x", "label": "x", "cost": {"usd": 0.0, "output": 9, "by_family": {}, "unpriced": ["claude-haiku-9"]}}
+        self.assertEqual(server.page_card(card)["cost_unpriced"], ["claude-haiku-9"])
 
     def test_it_counts_the_problems_of_the_lanes_it_left_out(self):
         problems = self.page["glance"]["problems"]
@@ -338,7 +344,7 @@ class Slim(unittest.TestCase):
 
     def test_each_agent_keeps_what_details_draws_and_drops_the_rest(self):
         for card in self.page["agents"]:
-            self.assertLessEqual(set(card), set(server.CARD_FIELDS) | {"result", "cost_usd"})
+            self.assertLessEqual(set(card), set(server.CARD_FIELDS) | {"result", "cost_usd", "cost_unpriced"})
             self.assertNotIn("session", card)
             self.assertEqual(len(card["last_tool_arg"]), server.ARG_MOST)
             self.assertTrue(card["last_tool_arg"].endswith("\u2026"))
@@ -1690,12 +1696,41 @@ class PageRuns(unittest.TestCase):
     def test_a_lane_says_what_it_probably_cost_and_that_it_is_an_estimate(self):
         out = self.run_page(snapshot=self.costed())
         first = out["lanes"][0]["text"]
-        self.assertIn("1 PR in hand, about $12", first)  # the end of the summary line
-        self.assertIn("Cost about $12 (estimate), output 83k tokens, largest context 246k, opus $11 (2 agents), sonnet $1.50 (1 agent), "
-                      "no price for claude-haiku-9", first)
+        self.assertIn("1 PR in hand, about $12 + unpriced", first)  # the end of the summary line
+        self.assertIn("Cost about $12 + unpriced (estimate), output 83k tokens, largest context 246k, opus $11 (2 agents), "
+                      "sonnet $1.50 (1 agent), no price is known for Haiku 9", first)
+        self.assertNotIn("claude-haiku-9", first)  # a family name, never the model id
         self.assertIn("An estimate from token counts", out["cost-note"])  # once, above the lanes
         self.assertIn("not a bill", out["cost-note"])
         self.assertNotIn("An estimate from token counts", first)
+
+    def test_a_lane_whose_every_model_is_unpriced_reads_a_question_mark_not_nothing(self):
+        snap = self.costed()
+        snap["glance"]["lanes"][0]["cost"].update(usd=0.0, by_family={}, unpriced=["claude-haiku-9", "claude-sonnet-4-5-20250929"])
+        first = self.run_page(snapshot=snap)["lanes"][0]["text"]
+        self.assertIn("1 PR in hand, cost ?", first)
+        self.assertIn("Cost ?, output 83k tokens", first)
+        self.assertIn("no price is known for Haiku 9, Sonnet 4.5", first)
+        self.assertNotIn("$0", first)
+        self.assertNotIn("about", first)
+
+    def test_a_lane_with_every_model_priced_has_no_unpriced_mark(self):
+        snap = self.costed()
+        snap["glance"]["lanes"][0]["cost"]["unpriced"] = []
+        first = self.run_page(snapshot=snap)["lanes"][0]["text"]
+        self.assertIn("1 PR in hand, about $12", first)
+        self.assertNotIn("unpriced", first)
+        self.assertNotIn("no price", first)
+
+    def test_an_agent_with_an_unpriced_model_never_reads_zero_dollars(self):
+        snap = self.costed()
+        snap["agents"][0].update(cost_usd=2.5, cost_unpriced=["claude-haiku-9"])
+        snap["agents"][1].update(cost_usd=0.0, cost_unpriced=["claude-haiku-9[1m]", "claude-haiku-9"])
+        text = " ".join(lane["text"] for lane in self.run_page(snapshot=snap)["lanes"])
+        self.assertIn("cost about $2.50 + unpriced", text)
+        self.assertIn("cost ?,", text)
+        self.assertNotIn("$0.00", text)
+        self.assertEqual(text.count("No price is known for Haiku 9."), 2, "one line per agent, the family named once")
 
     def test_a_lane_without_a_cost_shows_no_cost_line(self):
         out = self.run_page()
