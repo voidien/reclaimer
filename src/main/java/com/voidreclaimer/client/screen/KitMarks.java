@@ -15,9 +15,11 @@ import net.minecraft.world.inventory.CrafterSlot;
 import net.minecraft.world.inventory.FurnaceResultSlot;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.ItemCombinerMenu;
+import net.minecraft.world.inventory.LoomMenu;
 import net.minecraft.world.inventory.NonInteractiveResultSlot;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.StonecutterMenu;
 
 /**
  * Kit 3's own marks on vanilla's container screens, drawn in code where vanilla blits its arrows and frames ({@code docs/design/ui.md},
@@ -406,6 +408,101 @@ public final class KitMarks {
         fills(graphics, VanillaMarkShapes.padlockRim(x, y), Kit.OUTLINE);
         fills(graphics, VanillaMarkShapes.padlockFace(x, y), Kit.DIM);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The stonecutter's screen in kit 3, the image's top left at x, y on screen: the panel and wells, a result well round the result slot
+     * ({@code StonecutterMenu.RESULT_SLOT}, at 143, 33), then, each only while no well overlaps it, the recipe list's pane
+     * ({@link VanillaMarkShapes#STONECUTTER_LIST}) and the scroll strip's track ({@link VanillaMarkShapes#STONECUTTER_TRACK}). The cells
+     * and the thumb are drawn where vanilla draws their sprites ({@link #listCell}, {@link #listThumb}).
+     */
+    public static void stonecutter(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        if (screen.getMenu() instanceof StonecutterMenu) {
+            drawResultWells(graphics, screen, x, y, slot -> slot.index == StonecutterMenu.RESULT_SLOT, wells);
+        }
+        drawList(graphics, VanillaMarkShapes.STONECUTTER_LIST, VanillaMarkShapes.STONECUTTER_TRACK, wells, x, y);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The loom's screen in kit 3, the image's top left at x, y on screen: the panel and wells, a result well round the result slot (143,
+     * 57), then, each only while no well overlaps it, the pattern list's pane ({@link VanillaMarkShapes#LOOM_LIST}), the scroll strip's
+     * track ({@link VanillaMarkShapes#LOOM_TRACK}) and a pane round the banner preview ({@link VanillaMarkShapes#LOOM_PREVIEW}). The
+     * cells, the thumb, the ghost glyphs and the refused mark are drawn where vanilla draws their sprites ({@link #listCell},
+     * {@link #listThumb}, {@link #loomGhost}, {@link #refused}); the banners vanilla draws between them are its own.
+     */
+    public static void loom(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        if (screen.getMenu() instanceof LoomMenu menu) {
+            Slot result = menu.getResultSlot();
+            drawResultWells(graphics, screen, x, y, slot -> slot == result, wells);
+        }
+        drawList(graphics, VanillaMarkShapes.LOOM_LIST, VanillaMarkShapes.LOOM_TRACK, wells, x, y);
+        Rect preview = VanillaMarkShapes.listPane(VanillaMarkShapes.LOOM_PREVIEW);
+        if (VanillaMarkShapes.clear(preview, wells)) {
+            Kit.pane(graphics, x + preview.x(), y + preview.y(), x + preview.x() + preview.width(), y + preview.y() + preview.height());
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A stonecutter recipe cell or a loom pattern cell in place of vanilla's sprite, at the wrapped call's own place: a face in
+     * {@link Kit#ROW} ({@link Kit#ROW_SELECTED} for the chosen one, a 1 px {@link Kit#RIM} edge round it for the one under the mouse) and a
+     * 1 px {@link Kit#OUTLINE} seam on its right and bottom ({@link VanillaMarkShapes#cellFace}, {@link VanillaMarkShapes#cellSeam}), solid,
+     * so the item or the pattern vanilla draws next reads on it. {@code look} is one of {@link VanillaKitLayout#cellLook}'s.
+     */
+    public static void listCell(GuiGraphics graphics, int x, int y, int width, int height, int look) {
+        long started = FrameCost.start();
+        Rect face = VanillaMarkShapes.cellFace(x, y, width, height);
+        fills(graphics, List.of(face), look == VanillaKitLayout.CELL_SELECTED ? Kit.ROW_SELECTED : Kit.ROW);
+        if (look == VanillaKitLayout.CELL_HIGHLIGHTED) {
+            fills(graphics, VanillaMarkShapes.edge(face), Kit.RIM);
+        }
+        fills(graphics, VanillaMarkShapes.cellSeam(x, y, width, height), Kit.OUTLINE);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The scroll thumb in place of vanilla's sprite, at the wrapped call's own place (vanilla's 12 x 15 at its travel): while the list can
+     * scroll a solid {@link Kit#RIM} face ({@link Kit#CYAN} while it is dragged) with three {@link Kit#OUTLINE} grip lines
+     * ({@link VanillaMarkShapes#thumbGrip}); while it cannot, a hollow {@link Kit#DIM} outline (row n1203i-da-vkit-list-thumb).
+     */
+    public static void listThumb(GuiGraphics graphics, int x, int y, int width, int height, boolean live, boolean held) {
+        long started = FrameCost.start();
+        Rect thumb = new Rect(x, y, width, height);
+        if (live) {
+            fills(graphics, List.of(thumb), held ? Kit.CYAN : Kit.RIM);
+            fills(graphics, VanillaMarkShapes.thumbGrip(x, y), Kit.OUTLINE);
+        } else {
+            fills(graphics, VanillaMarkShapes.edge(thumb), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The loom's ghost glyph in place of vanilla's opaque ghost sprite over an empty input slot, its item's top left at x, y on screen: a
+     * {@link Kit#DIM} banner, dye drop or pattern sheet ({@link VanillaMarkShapes#loomGhost}) on the slot's own kit well.
+     */
+    public static void loomGhost(GuiGraphics graphics, String sprite, int x, int y) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.loomGhost(sprite, x, y), Kit.DIM);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /** A list's pane (the kit's {@link Kit#pane} round its cells) and its scroll strip's {@link Kit#OUTLINE} track, each while clear. */
+    private static void drawList(GuiGraphics graphics, Rect list, Rect track, List<Rect> wells, int x, int y) {
+        Rect pane = VanillaMarkShapes.listPane(list);
+        if (VanillaMarkShapes.clear(pane, wells)) {
+            Kit.pane(graphics, x + pane.x(), y + pane.y(), x + pane.x() + pane.width(), y + pane.y() + pane.height());
+        }
+        if (VanillaMarkShapes.clear(track, wells)) {
+            fills(graphics, List.of(new Rect(x + track.x(), y + track.y(), track.width(), track.height())), Kit.OUTLINE);
+        }
     }
 
     /** Draws a group of marks given in the image's coordinates at x, y on screen, whole, only while no well overlaps any of it. */

@@ -912,6 +912,159 @@ public final class VanillaMarkShapes {
         return rects;
     }
 
+    /*
+     * The stonecutter (StonecutterScreen's 176 x 166 image; the input at 20, 33, the result 143, 33) and the loom (LoomScreen's 176 x 166;
+     * the banner at 13, 26, the dye 33, 26, the pattern 23, 45, the result 143, 57). Each has a list of cells and a scroll strip, at the
+     * places vanilla's own maths draws and clicks them (row n1203i-da-vkit-list-thumb): the list pane round the cells, the track under the
+     * thumb's whole travel, and the loom's preview pane round the banner it draws.
+     */
+    /** The stonecutter's 4 x 3 recipe cells, 16 x 18 each, edge to edge: where {@code renderButtons} draws them (from 52, 14 + 2 - 1). */
+    public static final Rect STONECUTTER_LIST = new Rect(52, 15, 64, 54);
+    /** The loom's 4 x 4 pattern cells, 14 x 14 each, edge to edge, where {@code renderBg} draws and {@code mouseClicked} reads them. */
+    public static final Rect LOOM_LIST = new Rect(60, 13, 56, 56);
+    /** The stonecutter's recipe cell: 16 x 18, and its columns and rows. */
+    public static final int RECIPE_CELL_WIDTH = 16;
+    public static final int RECIPE_CELL_HEIGHT = 18;
+    /** The loom's pattern cell, square. */
+    public static final int PATTERN_CELL = 14;
+    public static final int LIST_COLUMNS = 4;
+    /** The scroll strip's width, the thumb's height and how far it travels: vanilla's {@code (int) (41 * scrollOffs)} on both screens. */
+    public static final int SCROLL_STRIP = 12;
+    public static final int THUMB = 15;
+    public static final int THUMB_TRAVEL = 41;
+    /**
+     * The track under the thumb's whole travel, the strip's width at x 119, where both screens' {@code mouseClicked} starts its strip (from
+     * the image's y 9): from the thumb's top at the list's top ({@code renderBg}: 15 on the stonecutter, 13 on the loom) down by the
+     * thumb and its travel.
+     */
+    public static final Rect STONECUTTER_TRACK = new Rect(119, 15, SCROLL_STRIP, THUMB + THUMB_TRAVEL);
+    public static final Rect LOOM_TRACK = new Rect(119, 13, SCROLL_STRIP, THUMB + THUMB_TRAVEL);
+    /** The x of the click strip both screens' {@code mouseClicked} reads (12 wide from 119). */
+    public static final int SCROLL_STRIP_X = 119;
+    /** Where the loom draws its banner preview (a 20 x 40 flag from 139 + 12 - 10, 52 - 12 - 32 at 2/3 of 24 px a block). */
+    public static final Rect LOOM_PREVIEW = new Rect(141, 8, 20, 40);
+    /** The thumb's grip: three 1 px lines this wide, centred, two rows apart, in the thumb's middle. */
+    public static final int GRIP = 6;
+
+    /** A list's pane: the list's cells and a 1 px edge round them, outside the cells, so no cell covers it. */
+    public static Rect listPane(Rect list) {
+        return new Rect(list.x() - 1, list.y() - 1, list.width() + 2, list.height() + 2);
+    }
+
+    /** The thumb on {@code track} at vanilla's {@code scrollOffs} (0 to 1): the strip's width, {@link #THUMB} tall, down by its travel. */
+    public static Rect thumb(Rect track, float scrollOffs) {
+        return new Rect(track.x(), track.y() + (int) (THUMB_TRAVEL * scrollOffs), track.width(), THUMB);
+    }
+
+    /**
+     * The stonecutter's recipe cell {@code index} of those shown (0 to 11, row by row), as {@code renderButtons} draws it: from the list's
+     * 52, 14, the row's 18 px, plus 2, less 1.
+     */
+    public static Rect recipeCell(int index) {
+        return new Rect(52 + index % LIST_COLUMNS * RECIPE_CELL_WIDTH, 14 + index / LIST_COLUMNS * RECIPE_CELL_HEIGHT + 2 - 1,
+                RECIPE_CELL_WIDTH, RECIPE_CELL_HEIGHT);
+    }
+
+    /** Where the stonecutter's {@code mouseClicked} reads recipe {@code index} of those shown: 16 x 18 from 52, 14, a pixel above the cell. */
+    public static Rect recipeClick(int index) {
+        return new Rect(52 + index % LIST_COLUMNS * RECIPE_CELL_WIDTH, 14 + index / LIST_COLUMNS * RECIPE_CELL_HEIGHT, RECIPE_CELL_WIDTH,
+                RECIPE_CELL_HEIGHT);
+    }
+
+    /** The loom's pattern cell {@code index} of those shown (0 to 15, row by row), where it is drawn and clicked alike. */
+    public static Rect patternCell(int index) {
+        return new Rect(60 + index % LIST_COLUMNS * PATTERN_CELL, 13 + index / LIST_COLUMNS * PATTERN_CELL, PATTERN_CELL, PATTERN_CELL);
+    }
+
+    /** A list cell's face at x, y of w x h: the cell less its right column and bottom row, the seam. */
+    public static Rect cellFace(int x, int y, int width, int height) {
+        return new Rect(x, y, width - 1, height - 1);
+    }
+
+    /**
+     * A list cell's 1 px seam at x, y of w x h: its right column and its bottom row, darker, so cells laid edge to edge read apart and every
+     * click still lands on the cell it shows; two rectangles sharing no pixel with each other or with the face.
+     */
+    public static List<Rect> cellSeam(int x, int y, int width, int height) {
+        return List.of(new Rect(x + width - 1, y, 1, height), new Rect(x, y + height - 1, width - 1, 1));
+    }
+
+    /** The thumb's grip at x, y (the thumb's top left): three 1 px lines {@link #GRIP} wide, centred across it, rows 5, 7 and 9. */
+    public static List<Rect> thumbGrip(int x, int y) {
+        int left = x + (SCROLL_STRIP - GRIP) / 2;
+        return List.of(new Rect(left, y + 5, GRIP, 1), new Rect(left, y + 7, GRIP, 1), new Rect(left, y + 9, GRIP, 1));
+    }
+
+    /*
+     * The loom's three ghost glyphs, designed fresh in the 16 px item square, a row a string, '#' drawn: a banner hanging from its bar with a
+     * swallowtail foot, a drop of dye, and a pattern sheet with a turned corner and a diamond on it. 1 px outlines, as the brewing stand's
+     * hints are.
+     */
+    private static final String[] BANNER_GLYPH = {
+            "................",
+            ".##############.",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..#....##....#..",
+            "..#...#..#...#..",
+            "..#..#....#..#..",
+            "..####....####.."};
+    private static final String[] DYE_GLYPH = {
+            "................",
+            ".......##.......",
+            "......#..#......",
+            "......#..#......",
+            ".....#....#.....",
+            ".....#....#.....",
+            "....#......#....",
+            "....#......#....",
+            "...#........#...",
+            "...#........#...",
+            "...#........#...",
+            "...#........#...",
+            "....#......#....",
+            ".....#....#.....",
+            "......####......",
+            "................"};
+    private static final String[] PATTERN_GLYPH = {
+            "................",
+            "..#########.....",
+            "..#.......##....",
+            "..#.......#.#...",
+            "..#.......####..",
+            "..#..........#..",
+            "..#....##....#..",
+            "..#...#..#...#..",
+            "..#..#....#..#..",
+            "..#..#....#..#..",
+            "..#...#..#...#..",
+            "..#....##....#..",
+            "..#..........#..",
+            "..#..........#..",
+            "..############..",
+            "................"};
+
+    /**
+     * The loom's ghost glyph for vanilla's ghost sprite {@code sprite} in the 16 px item square at x, y: the banner's, the dye's or the
+     * pattern's, as runs sharing no pixel; none for another id.
+     */
+    public static List<Rect> loomGhost(String sprite, int x, int y) {
+        return switch (sprite) {
+            case VanillaKitLayout.LOOM_BANNER_GHOST -> glyphRuns(BANNER_GLYPH, '#', x, y);
+            case VanillaKitLayout.LOOM_DYE_GHOST -> glyphRuns(DYE_GLYPH, '#', x, y);
+            case VanillaKitLayout.LOOM_PATTERN_GHOST -> glyphRuns(PATTERN_GLYPH, '#', x, y);
+            default -> List.of();
+        };
+    }
+
     /** Whether two rectangles share a pixel. */
     public static boolean overlaps(Rect a, Rect b) {
         return a.x() < b.x() + b.width() && b.x() < a.x() + a.width() && a.y() < b.y() + b.height() && b.y() < a.y() + a.height();
