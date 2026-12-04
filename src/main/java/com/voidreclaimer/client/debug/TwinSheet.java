@@ -124,7 +124,7 @@ public final class TwinSheet {
             current.label = shot.label();
             current.screen = made;
             current.waited = 0;
-            mc.setScreen(made);
+            TwinOptions.show(mc, made);
             if (mc.screen != made) {
                 current.skipped.add(shot.label());
                 current.screen = null;
@@ -201,7 +201,7 @@ public final class TwinSheet {
         Path folder = mc.gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR);
         Files.createDirectories(folder);
         Path file = folder.resolve(current.fileName + ".png");
-        StringBuilder index = new StringBuilder();
+        StringBuilder index = new StringBuilder(TwinOptions.settings().describe()).append('\n');
         try (NativeImage image = new NativeImage(sheet.width(), sheet.height(), false)) {
             image.fillRect(0, 0, sheet.width(), sheet.height(), 0xFF1F1B1B);
             for (int i = 0; i < current.panels.size(); i++) {

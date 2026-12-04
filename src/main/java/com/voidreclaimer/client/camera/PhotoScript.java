@@ -152,6 +152,18 @@ public final class PhotoScript {
                                     com.voidreclaimer.client.debug.DebugScreens.open(StringArgumentType.getString(c, "name"), StringArgumentType.getString(c, "state"));
                                     return 1;
                                 }))))
+                // How the vanilla twins are dressed beyond their states (client/debug/TwinOptions): a filled inventory, a trade, a name, map art.
+                .then(Commands.literal("twinoption").executes(c -> {
+                    com.voidreclaimer.client.debug.TwinOptions.set("");
+                    return 1;
+                }).then(Commands.argument("words", StringArgumentType.greedyString())
+                        .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                java.util.List.of("inventory filled", "inventory real", "trade 3", "trade none",
+                                        "anvilname Sunblade", "anvilname none", "map art", "map bare", "reset"), builder))
+                        .executes(c -> {
+                            com.voidreclaimer.client.debug.TwinOptions.set(StringArgumentType.getString(c, "words"));
+                            return 1;
+                        })))
                 // Every vanilla twin on one picture (client/debug/TwinSheet): `twinsheet [states] [name]`, screenshots/twin-sheet[-name].png.
                 .then(Commands.literal("twinsheet").executes(c -> {
                     com.voidreclaimer.client.debug.TwinSheet.begin(false, null);
