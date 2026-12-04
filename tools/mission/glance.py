@@ -274,16 +274,19 @@ def unshipped_events(timeline, since):
 
 
 def needs_you(lanes, cards, timeline, ci, lock, now):
-    """What waits on the owner, newest first in each kind: [{kind, text, lane, slug}]. Empty when nothing does."""
+    """What waits on the owner, newest first in each kind: [{kind, text, lane, slug, target}]. Empty when nothing does. `target` is where
+    a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
+    {"box": "now"} for the lock, and {"box": "timeline"} for unshipped work whose lane is not in the snapshot."""
     since = now - LOOK_HOURS * 3600
     out = []
     if ci["passed"] is False:
-        out.append({"kind": "ci", "text": "The last full CI failed" + (": " + ", ".join(ci["failing"]) if ci["failing"] else ".")})
+        out.append({"kind": "ci", "text": "The last full CI failed" + (": " + ", ".join(ci["failing"]) if ci["failing"] else "."),
+                    "target": {"box": "health"}})
     if ci["due"] == "overdue":
-        out.append({"kind": "ci", "text": "The full CI is overdue: nobody has run it yet."})
+        out.append({"kind": "ci", "text": "The full CI is overdue: nobody has run it yet.", "target": {"box": "health"}})
     if lock["stuck"]:
         out.append({"kind": "lock", "text": "The heavy lock (one big job at a time) has been held by %s for %s; it may be stuck."
-                    % (lock["what"], words_span(lock["held_s"]))})
+                    % (lock["what"], words_span(lock["held_s"])), "target": {"box": "now"}})
     lane_of = {}
     for lane in lanes:
         for line in lane["prs"]:
@@ -298,7 +301,7 @@ def needs_you(lanes, cards, timeline, ci, lock, now):
             continue
         why = card.get("error") or "no reason given"
         out.append({"kind": "failed", "text": "%s failed: %s" % (who(card), why[:160]),
-                    "lane": lane["name"], "slug": line["slug"]})
+                    "lane": lane["name"], "slug": line["slug"], "target": {"lane": lane["key"], "slug": line["slug"]}})
     by_label = {}
     for card in cards:
         by_label.setdefault(card.get("label"), card)
@@ -311,7 +314,8 @@ def needs_you(lanes, cards, timeline, ci, lock, now):
             continue
         out.append({"kind": "unshipped", "text": "%s handed back commit %s without merging it, and it has not landed since."
                     % (who(card or agent), short(agent.get("commit")) or "?"), "lane": lane["name"] if lane else None,
-                    "slug": agent.get("slug")})
+                    "slug": agent.get("slug"),
+                    "target": {"lane": lane["key"], "slug": line["slug"]} if lane is not None and line is not None else {"box": "timeline"}})
     return out
 
 

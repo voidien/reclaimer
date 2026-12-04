@@ -181,6 +181,113 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(live.calls, 0)
 
 
+def busy_day():
+    """A snapshot with a running lane that started 20 h ago, seven lanes that ended 1 to 7 h ago and two that ended 14 and 20 h ago,
+    each agent with a long tool argument, a raw field the page never draws and a full result."""
+    def agent(name, hours_ago, state="finished", **extra):
+        ended = "2026-12-04T%02d:00:00Z" % (3 - hours_ago) if hours_ago <= 3 else \
+            "2026-12-03T%02d:00:00Z" % (27 - hours_ago)
+        return card("build:" + name, state, 60, slug=name, source="workflow", run="wf_" + name, workflow="lane-" + name,
+                    last_activity=ended, started=ended, session="s" * 200, turns=40, last_tool_arg="x" * 1000,
+                    result={"merged": False, "commit": "abc1234", "summary": "did " + name, "keys": ["k" * 50] * 5,
+                            "first_problem": "p" * 300, "problems": ["The owner must pick for " + name, "Not shipped, as asked."]},
+                    **extra)
+    agents = [agent("live", 20, state="started")] + [agent("near%d" % hours, hours) for hours in range(1, 8)] + \
+        [agent("old14", 14), agent("old20", 20)]
+    timeline = [{"time": "2026-12-04T02:00:00Z", "ts": collect.parse_time("2026-12-04T02:00:00Z"), "kind": "agent-finished",
+                 "tone": "ok", "text": "t" * 900, "machine": None, "hash": None, "agent": {"label": "build:near1", "summary": "z" * 500},
+                 "status": "0", "file": "/x"}]
+    return with_glance(dict(FIXTURE, agents=agents, timeline=timeline))
+
+
+class Slim(unittest.TestCase):
+    """The smaller snapshot the page asks for (/api/snapshot?slim=1, mission-phone-slim): what it drops and what it keeps."""
+
+    def setUp(self):
+        self.full = busy_day()
+        self.page = server.page_view(self.full)
+
+    def test_it_keeps_the_lanes_the_page_shows_and_counts_the_rest(self):
+        names = [lane["name"] for lane in self.page["glance"]["lanes"]]
+        self.assertEqual(names, ["lane-live"] + ["lane-near%d" % hours for hours in range(1, 8)])
+        self.assertEqual(self.page["glance"]["lanes_left_out"], 2)
+        self.assertEqual(sorted(card["label"] for card in self.page["agents"]),
+                         sorted(["build:live"] + ["build:near%d" % hours for hours in range(1, 8)]))
+        problems = self.page["glance"]["problems"]
+        self.assertFalse(any("old" in item["text"] for item in problems["items"]))
+        self.assertEqual((problems["worth"], problems["routine"]), (sum(1 for item in problems["items"] if not item["routine"]),
+                                                                    sum(1 for item in problems["items"] if item["routine"])))
+        self.assertEqual(len(problems["items"]), 16)
+
+    def test_a_lane_a_needs_you_item_jumps_to_stays_however_old(self):
+        snap = dict(self.full, glance=dict(self.full["glance"], needs_you=[
+            {"kind": "failed", "text": "x", "target": {"lane": "run:wf_old20", "slug": "old20"}}]))
+        names = [lane["name"] for lane in server.page_view(snap)["glance"]["lanes"]]
+        self.assertIn("lane-old20", names)
+        self.assertNotIn("lane-old14", names)
+
+    def test_at_least_the_newest_six_lanes_stay_however_old(self):
+        snap = dict(self.full, generated="2026-12-06T03:00:00Z")
+        page = server.page_view(snap)
+        self.assertEqual(len(page["glance"]["lanes"]), 6)
+        self.assertEqual(page["glance"]["lanes_left_out"], 4)
+
+    def test_each_agent_keeps_what_details_draws_and_drops_the_rest(self):
+        for card in self.page["agents"]:
+            self.assertLessEqual(set(card), set(server.CARD_FIELDS) | {"result"})
+            self.assertNotIn("session", card)
+            self.assertEqual(len(card["last_tool_arg"]), server.ARG_MOST)
+            self.assertTrue(card["last_tool_arg"].endswith("\u2026"))
+            self.assertEqual(card["result"], {"summary": "did " + card["label"].split(":")[1]})
+            for key in ("label", "state", "model", "worktree", "branch", "context_tokens", "output_tokens", "idle_s", "last_activity", "run"):
+                self.assertIn(key, card)
+        line = self.page["glance"]["lanes"][1]["prs"][0]
+        self.assertEqual(set(line["stages"][0]), {"stage", "state"})
+        self.assertEqual(set(line["problems"][0]), {"text", "routine"})
+        self.assertEqual(line["agents"], ["build:near1"])
+
+    def test_the_timeline_keeps_what_it_draws(self):
+        event = self.page["timeline"][0]
+        self.assertEqual(set(event), set(server.EVENT_FIELDS))
+        self.assertEqual(len(event["text"]), server.TEXT_MOST)
+
+    def test_the_summary_and_the_folds_stay_whole(self):
+        for key in ("right_now", "needs_you", "health", "last_12h"):
+            self.assertEqual(self.page["glance"][key], self.full["glance"][key], key)
+        for key in ("pipeline", "queue", "sessions", "generated", "hours"):
+            self.assertEqual(self.page[key], self.full[key], key)
+        self.assertTrue(self.page["slim"])
+        self.assertNotIn("slim", self.full)
+
+    def test_it_is_much_smaller(self):
+        full = len(json.dumps(server.slim(self.full)))
+        self.assertLess(len(json.dumps(self.page, separators=(",", ":"))), full / 3)
+
+    def test_a_snapshot_without_a_glance_still_slims_its_agents(self):
+        bare = {key: value for key, value in self.full.items() if key != "glance"}
+        page = server.page_view(bare)
+        self.assertEqual(len(page["agents"]), 10)
+        self.assertNotIn("glance", page)
+        self.assertEqual(page["agents"][0]["result"], {"summary": "did live"})
+
+    def test_the_server_sends_it_for_slim_1_and_the_whole_one_otherwise(self):
+        live = Live(self)
+        live.collect = lambda: (setattr(live, "calls", live.calls + 1), busy_day())[1]
+        live.server.RequestHandlerClass.cache.collect_fn = live.collect
+        status, headers, body = live.ask("GET", "/api/snapshot?slim=1")
+        self.assertEqual(status, 200)
+        self.assertTrue(headers["content-type"].startswith("application/json"))
+        page = json.loads(body)
+        self.assertTrue(page["slim"])
+        self.assertEqual(page["glance"]["lanes_left_out"], 2)
+        whole = json.loads(live.ask("GET", "/api/snapshot")[2])
+        self.assertNotIn("slim", whole)
+        self.assertEqual(len(whole["agents"]), 10)
+        self.assertIn("problems", whole["agents"][0]["result"])
+        self.assertEqual(live.calls, 1, "both shapes come from one collect")
+        self.assertEqual(json.loads(live.ask("GET", "/api/snapshot?slim=0")[2]).get("slim"), None)
+
+
 class Cache(unittest.TestCase):
     def test_two_requests_inside_three_seconds_collect_once(self):
         now = [100.0]
@@ -671,12 +778,14 @@ const ids = JSON.parse(process.argv[2]), snapshot = JSON.parse(fs.readFileSync(p
 function Node(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.className = ''; this.style = {}; this._text = ''; }
 Node.prototype.appendChild = function (c) { this.children.push(c); return c; };
 Node.prototype.replaceChildren = function () { this.children = Array.prototype.slice.call(arguments); };
+let scrolled = [];
+Node.prototype.scrollIntoView = function () { scrolled.push(this); };
 Object.defineProperty(Node.prototype, 'textContent', {
   get() { return this._text + this.children.map(c => c.textContent).join(''); },
   set(v) { this._text = String(v); this.children = []; } });
 const nodes = {};
 ids.forEach(id => { nodes[id] = new Node('div'); });
-let asked = [], replaced = [];
+let asked = [], replaced = [], timers = [];
 const context = {
   console, URLSearchParams, Date, Math, String, Array, Error, isNaN, encodeURIComponent, Promise,
   document: { hidden: false, getElementById: id => nodes[id] || null, createElement: t => new Node(t), createTextNode: s => { const n = new Node('#text'); n._text = s; return n; },
@@ -684,6 +793,7 @@ const context = {
   location: { search: process.argv[5] || '', hash: process.argv[7] || '', pathname: '/' },
   history: { replaceState(state, title, url) { replaced.push(url); } },
   setInterval() { return 1; },
+  setTimeout(fn) { timers.push(fn); return 1; },
   fetch: url => {
     asked.push(url);
     const report = url.indexOf('/api/overnight') === 0 && overnightFile ? JSON.parse(fs.readFileSync(overnightFile, 'utf8')) : null;
@@ -711,6 +821,20 @@ setTimeout(() => {
   out.lanes = nodes.lanes.children.map(c => ({cls: c.className, open: !!c.open, text: c.textContent,
     ticks: walk(c).filter(n => /^tick /.test(n.className)).map(n => n.className.slice(5) + '|' + n.textContent)}));
   out.needs_class = nodes['box-needs'].className;
+  const needIndex = process.argv[10];
+  if (needIndex) {
+    const item = nodes.needs.children[Number(needIndex)];
+    out.need = {cls: item.className, tab: item.tabIndex};
+    item.onclick();
+    const spot = scrolled[scrolled.length - 1];
+    const ids = Object.keys(nodes).filter(id => nodes[id] === spot);
+    const details = spot && spot.children.find(c => c.tagName === 'DETAILS');
+    out.jumped = spot ? {id: ids[0] || null, cls: spot.className, text: spot.textContent.slice(0, 80), details_open: details ? !!details.open : null,
+                         open: walk(nodes.lanes).concat(walk(nodes['lanes-older'])).filter(n => n.tagName === 'DETAILS' && n.open).length,
+                         older_open: !!nodes['older-lanes'].open, timeline_open: !!nodes['timeline-box'].open} : null;
+    timers.forEach(fn => fn());
+    out.after_flash = spot ? spot.className : null;
+  }
   console.log(JSON.stringify(out));
 }, 100);
 """
@@ -725,7 +849,7 @@ class PageRuns(unittest.TestCase):
             with open(os.path.join(self.tmp, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
 
-    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click=""):
+    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click="", need=""):
         if snapshot is not None:
             with open(os.path.join(self.tmp, "snapshot.json"), "w", encoding="utf-8") as handle:
                 json.dump(snapshot, handle)
@@ -735,7 +859,7 @@ class PageRuns(unittest.TestCase):
         ids = json.dumps(re.findall(r'id="([^"]+)"', page_text()))
         run = subprocess.run(["node", os.path.join(self.tmp, "harness.js"), ids, os.path.join(self.tmp, "snapshot.json"),
                               os.path.join(self.tmp, "page.js"), query, "fail" if fail else fail_mode, view,
-                              os.path.join(self.tmp, "overnight.json") if overnight is not None else "", click],
+                              os.path.join(self.tmp, "overnight.json") if overnight is not None else "", click, str(need)],
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
@@ -746,7 +870,7 @@ class PageRuns(unittest.TestCase):
 
     def test_it_renders_the_summary_the_lanes_and_the_folds(self):
         out = self.run_page()
-        self.assertEqual(out["asked"], ["/api/snapshot"])
+        self.assertEqual(out["asked"], ["/api/snapshot?slim=1"])
         self.assertFalse(out["status_shown"], out["status"])
         self.assertIn("running one", out["now-lanes"])
         self.assertIn("busy: a ship in w11, for 30 s", out["now-lock"])
@@ -872,13 +996,13 @@ class PageRuns(unittest.TestCase):
 
     def test_the_default_view_is_now_and_asks_only_for_the_snapshot(self):
         out = self.run_page()
-        self.assertEqual(out["asked"], ["/api/snapshot"])
+        self.assertEqual(out["asked"], ["/api/snapshot?slim=1"])
         self.assertEqual(out["views"], {"now": "block", "overnight": "none"})
         self.assertEqual(out["nav"], {"now": "on", "overnight": ""})
 
     def test_the_overnight_view_asks_for_the_report_and_shows_it(self):
         out = self.run_page(view="#overnight", overnight=self.REPORT)
-        self.assertEqual(out["asked"], ["/api/snapshot", "/api/overnight?"])
+        self.assertEqual(out["asked"], ["/api/snapshot?slim=1", "/api/overnight?"])
         self.assertEqual(out["views"], {"now": "none", "overnight": "block"})
         self.assertEqual(out["nav"], {"now": "", "overnight": "on"})
         self.assertIn("the newest handoff, night.md", out["ov-since"])
@@ -895,7 +1019,7 @@ class PageRuns(unittest.TestCase):
 
     def test_the_since_and_the_token_go_on_the_report_request_but_not_the_links(self):
         out = self.run_page("?since=21:30&t=a%2Bb", view="#overnight", overnight=self.REPORT)
-        self.assertEqual(out["asked"], ["/api/snapshot?t=a%2Bb", "/api/overnight?since=21%3A30&t=a%2Bb"])
+        self.assertEqual(out["asked"], ["/api/snapshot?slim=1&t=a%2Bb", "/api/overnight?since=21%3A30&t=a%2Bb"])
         self.assertEqual(out["links"][1], "?since=12h#overnight")
 
     def test_the_key_leaves_the_address_after_the_first_visit(self):
@@ -919,9 +1043,53 @@ class PageRuns(unittest.TestCase):
         self.assertIn("HTTP 500", out["status"])
         self.assertIn("Merge x: y", out["timeline"])
 
+    def trouble(self):
+        """The fixture with a red CI and eight lanes ahead of the failed agent's, so its lane sits under "older lanes"."""
+        extra = [card("build:fresh%d" % number, "finished", 60, slug="fresh%d" % number, last_activity="2026-12-04T02:%02d:00Z" % number)
+                 for number in range(6)]
+        pipeline = dict(FIXTURE["pipeline"], last_ci={"time": "2026-12-03T18:49:30-0600", "sha": "b8631bc598", "result": "failed",
+                                                      "failing": ["RestartSuite"]})
+        return server.page_view(with_glance(dict(FIXTURE, agents=FIXTURE["agents"] + extra, pipeline=pipeline)))
+
+    def test_needs_you_items_are_taps(self):
+        snap = self.trouble()
+        self.assertEqual([item["kind"] for item in snap["glance"]["needs_you"]], ["ci", "failed"])
+        out = self.run_page(snapshot=snap, need=0)
+        self.assertEqual(out["need"], {"cls": "red jump", "tab": 0})
+
+    def test_a_tap_on_a_failed_agent_opens_its_lane_and_pr_details_and_flashes_it(self):
+        out = self.run_page(snapshot=self.trouble(), need=1)
+        jumped = out["jumped"]
+        self.assertEqual(jumped["cls"], "pr flash")
+        self.assertIn("<img src=x onerror=alert(1)>", jumped["text"])
+        self.assertTrue(jumped["details_open"])
+        self.assertTrue(jumped["older_open"], "its lane is under older lanes, which opens")
+        self.assertGreaterEqual(jumped["open"], 2)
+        self.assertEqual(out["after_flash"], "pr")
+
+    def test_a_tap_on_a_red_ci_goes_to_the_health_box(self):
+        out = self.run_page(snapshot=self.trouble(), need=0)
+        self.assertEqual((out["jumped"]["id"], out["jumped"]["cls"].strip()), ("box-health", "flash"))
+        self.assertFalse(out["jumped"]["older_open"])
+        self.assertEqual(out["after_flash"].strip(), "")
+
+    def test_a_tap_on_a_lane_the_page_lacks_goes_to_the_timeline(self):
+        snap = self.trouble()
+        snap["glance"]["needs_you"] = [{"kind": "unshipped", "text": "gone", "target": {"lane": "agent:gone", "slug": "gone"}},
+                                       {"kind": "lock", "text": "stuck", "target": {"box": "now"}}, {"kind": "old", "text": "no target"}]
+        out = self.run_page(snapshot=snap, need=0)
+        self.assertEqual(out["jumped"]["id"], "timeline-box")
+        self.assertTrue(out["jumped"]["timeline_open"])
+        self.assertEqual(self.run_page(snapshot=snap, need=1)["jumped"]["id"], "box-now")
+        self.assertEqual(self.run_page(snapshot=snap, need=2)["jumped"]["id"], "timeline-box")
+
+    def test_the_older_lanes_count_says_how_many_the_slim_snapshot_left_out(self):
+        out = self.run_page(snapshot=server.page_view(busy_day()))
+        self.assertEqual(out["older-count"], "2 older lanes (2 more ended over 12 hours ago)")
+
     def test_the_token_goes_on_the_snapshot_request(self):
         out = self.run_page("?x=1&t=a%2Bb")
-        self.assertEqual(out["asked"], ["/api/snapshot?t=a%2Bb"])
+        self.assertEqual(out["asked"], ["/api/snapshot?slim=1&t=a%2Bb"])
 
 
 if __name__ == "__main__":
