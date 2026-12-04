@@ -7,116 +7,178 @@
 <title>Mission Control</title>
 <style>
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --ink: #1c2230; --dim: #5d6678; --line: #d9dde5; --accent: #2a5bd7;
-  --ok: #1d7a46; --amber: #a86400; --red: #b3261e; --chip: #e8ecf4; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --bg: #f4f5f7; --panel: #ffffff; --ink: #1c2230; --dim: #5a6375; --line: #d9dde5; --accent: #2a5bd7;
+  --ok: #1d7a46; --amber: #9a5c00; --red: #b3261e; --chip: #e8ecf4; --okbg: #e3f3ea; --redbg: #fbe9e7; --amberbg: #fdf1dc;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12151c; --panel: #1b202b; --ink: #e4e8f0; --dim: #97a1b5; --line: #2c3342; --accent: #7aa2ff;
-    --ok: #5ec98a; --amber: #f0b44c; --red: #ff7b72; --chip: #262d3c;
+    --bg: #12151c; --panel: #1b202b; --ink: #e6eaf2; --dim: #a3acbf; --line: #2e3545; --accent: #8fb0ff;
+    --ok: #66d19a; --amber: #f2b955; --red: #ff8a80; --chip: #283042; --okbg: #183526; --redbg: #3a1d1c; --amberbg: #3a2c14;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, sans-serif; }
-header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 12px;
-         display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
-header h1 { font-size: 16px; margin: 0; }
-header .item { color: var(--dim); }
-header .item b { color: var(--ink); font-weight: 600; }
-progress { width: 70px; height: 8px; vertical-align: middle; accent-color: var(--accent); }
-main { padding: 12px; max-width: 1400px; margin: 0 auto; }
-h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin: 18px 0 8px; }
-h2 .n { color: var(--ink); }
-#status { display: none; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--red); color: var(--red); border-radius: 6px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 6px; padding: 8px 10px;
-        min-width: 0; }
-.card.running { border-left-color: var(--ok); }
-.card.waiting { border-left-color: var(--amber); }
-.card.bad { border-left-color: var(--red); }
-.card .title { font-weight: 600; overflow-wrap: anywhere; }
-.chips { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { background: var(--chip); border-radius: 10px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
-.row { color: var(--dim); font-size: 13px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.tool { font-family: var(--mono); font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-        margin-top: 4px; }
-.amber { color: var(--amber); font-weight: 600; }
-.red { color: var(--red); font-weight: 600; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 4px 16px 0;
+         display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; }
+header h1 { font-size: 17px; margin: 0; flex: 1 1 auto; }
+#refreshed { color: var(--dim); font-size: 13px; }
+nav { display: flex; gap: 4px; width: 100%; }
+nav a { color: var(--accent); text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; padding: 0 12px 0 0; }
+nav a.on { color: var(--ink); font-weight: 600; }
+main { padding: 12px 16px 24px; max-width: 1100px; margin: 0 auto; }
+#status { display: none; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--red); color: var(--red); border-radius: 8px; }
+.summary { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 900px) { .summary { grid-template-columns: 1fr 1fr; } }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 10px; min-width: 0; }
+.box.alert { border-color: var(--red); background: var(--redbg); }
+.box.calm { border-color: var(--ok); }
+.box h2, .sect { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0; display: flex;
+                 align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sect { margin: 18px 0 6px; }
+.box p { margin: 4px 0; }
+.box ul { list-style: none; margin: 0; padding: 0; }
+.box li { padding: 4px 0; }
+.box li + li { border-top: 1px solid var(--line); }
+.lanename { font-weight: 600; }
+.counts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.count { flex: 1 1 0; min-width: 80px; text-align: center; background: var(--chip); border-radius: 8px; padding: 4px 6px; }
+.count b { display: block; font-size: 22px; line-height: 1.2; }
+.count.bad { background: var(--redbg); color: var(--red); }
+.count.warn { background: var(--amberbg); color: var(--amber); }
+.what { font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: normal; color: var(--ink); }
+.what > summary { list-style: none; cursor: pointer; color: var(--accent); min-height: 40px; display: flex; align-items: center;
+                  justify-content: flex-end; }
+.what > summary::-webkit-details-marker { display: none; }
+.what[open] { flex-basis: 100%; }
+.what[open] > summary { font-weight: 600; }
 .ok { color: var(--ok); }
+.amber, .warn { color: var(--amber); }
+.red, .bad { color: var(--red); }
 .empty { color: var(--dim); font-style: italic; }
-.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; }
-.panel h3 { font-size: 13px; margin: 0 0 6px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { padding: 3px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; }
-li:first-child { border-top: 0; }
-li .sha, li .mono { font-family: var(--mono); font-size: 12px; color: var(--dim); }
-.chip.kind { cursor: pointer; }
+.mono, .sha { font-family: var(--mono); font-size: 13px; color: var(--dim); }
+details.lane, details.fold { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 8px; min-width: 0; }
+details.lane > summary, details.fold > summary { cursor: pointer; padding: 8px 12px; min-height: 44px; }
+details.lane > summary .sub, details.fold > summary .sub { display: block; color: var(--dim); font-size: 14px; }
+details.lane.running { border-left: 4px solid var(--ok); }
+details.lane.badlane { border-left: 4px solid var(--red); }
+.body { padding: 0 12px 10px; }
+ul.prs { list-style: none; margin: 0; padding: 0; }
+li.pr { padding: 8px 0 0; border-top: 1px solid var(--line); }
+.prtitle { font-weight: 500; }
+.ticks { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; align-items: center; }
+.tick { font-size: 13px; border-radius: 10px; padding: 1px 8px; background: var(--chip); white-space: nowrap; }
+.tick.done { background: var(--okbg); color: var(--ok); }
+.tick.running { background: var(--amberbg); color: var(--amber); }
+.tick.failed { background: var(--redbg); color: var(--red); }
+.meta { font-size: 14px; color: var(--dim); }
+details.tech { font-size: 13px; }
+details.tech > summary { cursor: pointer; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
+.agent { border-left: 2px solid var(--line); padding: 2px 0 2px 8px; margin: 4px 0; color: var(--dim); }
+.agent b { color: var(--ink); font-weight: 600; }
+.note { margin: 4px 0; }
+.chip { display: inline-block; background: var(--chip); border-radius: 10px; padding: 0 8px; font-size: 12px; margin: 1px 2px 1px 0; }
+.chip.kind { cursor: pointer; padding: 0 10px; line-height: 36px; font-size: 13px; }
 .chip.off { opacity: .45; text-decoration: line-through; }
-.warn { color: var(--amber); }
-.bad { color: var(--red); }
-nav { display: flex; gap: 10px; }
-nav a { color: var(--accent); text-decoration: none; padding: 0 2px; }
-nav a.on { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
-.links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; font-size: 13px; }
-.links a { color: var(--accent); }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.list li:first-child { border-top: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; font-size: 15px; }
+.links a { color: var(--accent); min-height: 40px; display: inline-flex; align-items: center; }
 .big .chip { font-size: 14px; padding: 2px 10px; }
-footer { color: var(--dim); font-size: 12px; padding: 12px; text-align: center; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+.panel h3 { font-size: 13px; margin: 0 0 6px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: center; }
 </style>
 </head>
 <body>
 <header>
   <h1>Mission Control</h1>
+  <span id="refreshed">not refreshed yet</span>
   <nav><a id="nav-now" href="#now">Now</a><a id="nav-overnight" href="#overnight">Overnight report</a></nav>
-  <span class="item">snapshot <b id="clock">-</b></span>
-  <span class="item">CI <b id="ci">-</b></span>
-  <span class="item">plans <span id="plans">-</span></span>
-  <span class="item">queue <b id="queue-len">-</b></span>
-  <span class="item" id="refreshed">not refreshed yet</span>
 </header>
 <main>
   <div id="status" role="alert"></div>
 
   <div id="view-now">
-  <h2>Running <span class="n" id="count-running">0</span></h2>
-  <div class="grid" id="agents-running"></div>
-  <h2>Waiting <span class="n" id="count-waiting">0</span></h2>
-  <div class="grid" id="agents-waiting"></div>
-  <h2>Finished recently <span class="n" id="count-finished">0</span></h2>
-  <div class="grid" id="agents-finished"></div>
-
-  <h2>Pipeline</h2>
-  <div class="panels">
-    <div class="panel"><h3>Recent merges</h3><ul id="merges"></ul></div>
-    <div class="panel"><h3>Open branches</h3><ul id="branches"></ul></div>
-    <div class="panel"><h3>Heavy queue</h3><ul id="queue"></ul></div>
-    <div class="panel"><h3>Main sessions</h3><ul id="sessions"></ul></div>
+  <div class="summary">
+    <section class="box" id="box-now">
+      <h2>Right now <details class="what"><summary>What is this?</summary>The agents working at this moment, one line per lane (a
+        lane is one workflow run, or one helper agent on its own), and the heavy lock: only one big job (a build, a verify, a full
+        CI) runs at a time, the others queue for it.</details></h2>
+      <ul id="now-lanes"></ul>
+      <p id="now-lock"></p>
+    </section>
+    <section class="box" id="box-needs">
+      <h2>Needs you <details class="what"><summary>What is this?</summary>Only what waits on you: an agent that failed and whose
+        PR did not land, work handed back unmerged that never landed, a failed or overdue full CI, a big job holding the lock too
+        long. Routine notes are left out.</details></h2>
+      <ul id="needs"></ul>
+    </section>
+    <section class="box" id="box-health">
+      <h2>Health <details class="what"><summary>What is this?</summary>The full CI is the long test run on main, due after every
+        tenth merge that changes game code. A plan is the list of PRs a lane works through.</details></h2>
+      <p id="health-ci"></p>
+      <p id="health-plans"></p>
+    </section>
+    <section class="box" id="box-last">
+      <h2>Last 12 hours <details class="what"><summary>What is this?</summary>Landed: merges on main. Failed: agents that ended
+        with an error. Stuck: agents quiet for over 30 minutes while still marked working, and a big job holding the lock over 75
+        minutes.</details></h2>
+      <div class="counts" id="last12"></div>
+    </section>
   </div>
 
-  <h2>Timeline <span class="n" id="timeline-count">0</span></h2>
-  <div class="panel"><div class="chips" id="timeline-kinds"></div><ul id="timeline"></ul></div>
+  <h2 class="sect">Work by lane <details class="what"><summary>What is this?</summary>Each lane is a workflow run (or one helper
+    agent alone), newest first. Inside, one line per PR: its title, its stages (build, check, land) and its merge on main. Tap
+    "Details" for the agents' models, worktrees, branches and token counts.</details></h2>
+  <div id="lanes"></div>
+  <details class="fold" id="older-lanes"><summary><span id="older-count">Older lanes</span><span class="sub">Lanes that ended
+    earlier in the last 24 hours.</span></summary><div class="body" id="lanes-older"></div></details>
+
+  <h2 class="sect">More</h2>
+  <details class="fold" id="problems-box"><summary>Problems worth a look (<span id="problems-count">0</span>)<span class="sub">What
+    the agents reported that may need a decision. Routine builder notes are in their own list inside.</span></summary>
+    <div class="body"><ul class="list" id="problems"></ul>
+      <details class="tech"><summary>Routine notes (<span id="routine-count">0</span>)</summary><ul class="list" id="problems-routine"></ul></details>
+    </div></details>
+  <details class="fold"><summary>Timeline (<span id="timeline-count">0</span>)<span class="sub">Everything that happened, newest
+    first: agents, merges, CI runs, handoffs. Tap a kind to show or hide it.</span></summary>
+    <div class="body"><div id="timeline-kinds"></div><ul class="list" id="timeline"></ul></div></details>
+  <details class="fold"><summary>Recent merges on main<span class="sub">The last 15 PRs that landed.</span></summary>
+    <div class="body"><ul class="list" id="merges"></ul></div></details>
+  <details class="fold"><summary>Open branches<span class="sub">Worktrees with work not yet on main.</span></summary>
+    <div class="body"><ul class="list" id="branches"></ul></div></details>
+  <details class="fold"><summary>Heavy lock queue<span class="sub">The big job running now and the ones waiting for it.</span></summary>
+    <div class="body"><ul class="list" id="queue"></ul></div></details>
+  <details class="fold"><summary>Main sessions<span class="sub">The Claude conversations that start the lanes.</span></summary>
+    <div class="body"><ul class="list" id="sessions"></ul></div></details>
+  <details class="fold"><summary>Overnight report<span class="sub">What happened since a time: counts, failures and problems.</span></summary>
+    <div class="body"><div class="links" id="ov-quick"></div></div></details>
   </div>
 
   <div id="view-overnight" style="display: none">
-  <h2>Overnight report</h2>
+  <h2 class="sect">Overnight report</h2>
   <div class="panel">
     <div id="ov-since">-</div>
     <div class="links" id="ov-links"></div>
-    <div class="chips big" id="ov-counts"></div>
+    <div class="big" id="ov-counts"></div>
   </div>
   <div class="panels" style="margin-top: 10px">
-    <div class="panel"><h3>Stopped with work unshipped</h3><ul id="ov-unshipped"></ul></div>
-    <div class="panel"><h3>Failed agents</h3><ul id="ov-failed"></ul></div>
-    <div class="panel"><h3>Problems that need the owner</h3><ul id="ov-problems"></ul></div>
+    <div class="panel"><h3>Stopped with work unshipped</h3><ul class="list" id="ov-unshipped"></ul></div>
+    <div class="panel"><h3>Failed agents</h3><ul class="list" id="ov-failed"></ul></div>
+    <div class="panel"><h3>Problems that need the owner</h3><ul class="list" id="ov-problems"></ul></div>
   </div>
-  <h2>What happened <span class="n" id="ov-events-count">0</span></h2>
-  <div class="panel"><ul id="ov-events"></ul></div>
+  <h2 class="sect">What happened <span id="ov-events-count">0</span></h2>
+  <div class="panel"><ul class="list" id="ov-events"></ul></div>
   </div>
 </main>
 <footer>Read only. It reads files on disk and asks no model anything.</footer>
 <script>
 "use strict";
-var REFRESH_MS = 5000, WAITING_S = 120, AMBER_S = 240, RED_S = 900;
+var REFRESH_MS = 5000, LANES_SHOWN = 6;
 var token = new URLSearchParams(location.search).get("t");
 var since = new URLSearchParams(location.search).get("since");
 var url = "/api/snapshot" + (token ? "?t=" + encodeURIComponent(token) : "");
@@ -124,6 +186,7 @@ var overnightUrl = "/api/overnight?" + [since ? "since=" + encodeURIComponent(si
   .filter(function (part) { return part; }).join("&");
 var lastOk = null, lastError = null, busy = false, shownView = null;
 var hiddenKinds = {heavy: true};
+var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
 
 function $(id) { return document.getElementById(id); }
 function el(tag, cls, text) {
@@ -132,170 +195,217 @@ function el(tag, cls, text) {
   if (text !== undefined && text !== null) node.textContent = text;
   return node;
 }
+function add(parent) {
+  for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+  return parent;
+}
+function text(value) { return document.createTextNode(value); }
 function span(seconds) {
   if (seconds === null || seconds === undefined) return "?";
-  if (seconds < 90) return seconds + "s";
-  if (seconds < 5400) return Math.round(seconds / 60) + "m";
-  return (seconds / 3600).toFixed(1) + "h";
+  if (seconds < 90) return seconds + " s";
+  if (seconds < 5400) return Math.round(seconds / 60) + " min";
+  return (seconds / 3600).toFixed(1) + " h";
 }
 function tokens(count) {
   if (count === null || count === undefined) return "?";
   return count >= 1000 ? Math.round(count / 1000) + "k" : String(count);
 }
-function when(text) {
+function when(value) {
   // "2026-12-03T18:49:30-0600" (no colon in the offset) is not read by every browser.
-  var time = Date.parse(String(text || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+  var time = Date.parse(String(value || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
   return isNaN(time) ? null : time;
 }
-function ago(text) {
-  var time = when(text);
+function ago(value) {
+  var time = when(value);
   return time === null ? "?" : span(Math.max(0, Math.round((Date.now() - time) / 1000))) + " ago";
 }
-function idleClass(seconds) {
-  return seconds >= RED_S ? "red" : seconds >= AMBER_S ? "amber" : "";
-}
+function sha(value) { return value ? String(value).slice(0, 7) : ""; }
 function fill(id, nodes, empty) {
   var box = $(id);
   box.replaceChildren.apply(box, nodes.length ? nodes : (empty ? [el(box.tagName === "UL" ? "li" : "div", "empty", empty)] : []));
 }
-function chip(text) { return el("span", "chip", text); }
-
-function group(card) {
-  if (card.state === "started") return card.idle_s >= WAITING_S ? "waiting" : "running";
-  return "finished";
+function chip(label, cls) { return el("span", "chip" + (cls ? " " + cls : ""), label); }
+function clock(seconds) {
+  // 14:05 for today, 12-03 14:05 for another day
+  var time = new Date(seconds * 1000), today = new Date();
+  var out = ("0" + time.getHours()).slice(-2) + ":" + ("0" + time.getMinutes()).slice(-2);
+  if (time.toDateString() === today.toDateString()) return out;
+  return ("0" + (time.getMonth() + 1)).slice(-2) + "-" + ("0" + time.getDate()).slice(-2) + " " + out;
 }
-
-function agentCard(card) {
-  var kind = group(card);
-  var bad = card.state === "failed" || card.state === "unreadable";
-  var node = el("div", "card " + (bad ? "bad" : kind));
-  node.appendChild(el("div", "title", card.label || card.id));
-  var chips = el("div", "chips");
-  if (card.tier_tag) chips.appendChild(chip(card.tier_tag));
-  var model = String(card.model || "").replace(/^claude-/, "");
-  if (model) chips.appendChild(chip(model));
-  if (card.branch) chips.appendChild(chip(card.branch));
-  if (card.worktree) chips.appendChild(chip(card.worktree));
-  if (card.phase) chips.appendChild(chip(card.phase));
-  if (card.state !== "started") chips.appendChild(chip(card.state));
-  node.appendChild(chips);
-  var row = el("div", "row");
-  if (card.state === "started") {
-    row.appendChild(el("span", idleClass(card.idle_s), "idle " + span(card.idle_s)));
-  } else {
-    row.appendChild(el("span", "", "ended " + span(card.idle_s) + " ago"));
-  }
-  row.appendChild(el("span", "", "ctx " + tokens(card.context_tokens)));
-  row.appendChild(el("span", "", "out " + tokens(card.output_tokens) + (card.output_partial ? "+" : "")));
-  node.appendChild(row);
-  var result = card.result;
-  if (card.state === "finished" && result) {
-    var line = el("div", "row");
-    line.appendChild(el("span", result.merged ? "ok" : "", result.merged ? "merged " + (result.mergeHash || "") : "not merged"));
-    if (result.first_problem) line.appendChild(el("span", "amber", result.first_problem));
-    node.appendChild(line);
-  } else if (bad && card.error) {
-    node.appendChild(el("div", "row red", card.error));
-  } else if (card.last_tool) {
-    node.appendChild(el("div", "tool", card.last_tool + ": " + (card.last_tool_arg || "")));
-  }
+function clockOf(value) { var time = when(value); return time === null ? "?" : clock(time / 1000); }
+function model(name) { return String(name || "?").replace(/^claude-/, ""); }
+function remember(node, key, fallback) {
+  // A details element keeps what the reader chose across the refresh that rebuilds it.
+  node.open = key in opened ? opened[key] : fallback;
+  node.ontoggle = function () { opened[key] = node.open; };
   return node;
 }
 
-function renderAgents(agents) {
-  var groups = {running: [], waiting: [], finished: []};
-  agents.forEach(function (card) { groups[group(card)].push(card); });
-  groups.running.sort(function (a, b) { return a.idle_s - b.idle_s; });
-  groups.waiting.sort(function (a, b) { return a.idle_s - b.idle_s; });
-  groups.finished.sort(function (a, b) { return a.idle_s - b.idle_s; });
-  ["running", "waiting", "finished"].forEach(function (name) {
-    $("count-" + name).textContent = String(groups[name].length);
-    var shown = groups[name].slice(0, 30).map(agentCard);
-    fill("agents-" + name, shown, "none");
-  });
+// ---- the summary: right now, needs you, health, the last 12 hours ----
+function renderSummary(glance) {
+  var now = glance.right_now || {};
+  fill("now-lanes", (now.lanes || []).map(function (line) {
+    return add(el("li"), el("span", "lanename", line.lane + ": "), text(line.text));
+  }), "Nothing is running.");
+  $("now-lock").textContent = now.lock || "";
+  $("now-lock").className = now.lock_busy ? "amber" : "";
+  var needs = glance.needs_you || [];
+  fill("needs", needs.length ? needs.map(function (item) { return el("li", item.kind === "unshipped" ? "amber" : "red", item.text); })
+                             : [el("li", "ok", "Nothing needs you.")]);
+  $("box-needs").className = "box " + (needs.length ? "alert" : "calm");
+  var health = glance.health || {}, ci = health.ci || {};
+  var line;
+  if (ci.passed === true) line = "Full CI passed " + ago(ci.time) + " (on " + ci.sha + ")";
+  else if (ci.passed === false) line = "Full CI FAILED " + ago(ci.time) + (ci.failing && ci.failing.length ? ": " + ci.failing.join(", ") : "");
+  else line = "No full CI run recorded";
+  $("health-ci").textContent = line + "; " + (ci.text_due || "when it is due is unknown") + ".";
+  $("health-ci").className = ci.passed === false || ci.due === "overdue" ? "red" : "";
+  var plans = health.plans || [];
+  $("health-plans").textContent = plans.map(function (plan) {
+    return plan.name + ": " + plan.landed + " of " + plan.total + " PRs landed.";
+  }).join(" ");
+  var last = glance.last_12h || {};
+  fill("last12", [["landed", last.landed, ""], ["failed", last.failed, last.failed ? "bad" : ""], ["stuck", last.stuck, last.stuck ? "warn" : ""]]
+    .map(function (row) {
+      return add(el("div", "count " + row[2]), el("b", "", row[1] === undefined ? "?" : String(row[1])), text(row[0]));
+    }));
+}
+
+// ---- the lanes and their PR lines ----
+var MARK = {done: "✓ ", running: "… ", failed: "✗ "};
+
+function agentBlock(card) {
+  var box = el("div", "agent");
+  add(box, el("b", "", card.label || card.id));
+  var bits = [card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
+              card.worktree ? "worktree " + card.worktree : null, card.branch ? "branch " + card.branch : null,
+              "context " + tokens(card.context_tokens), "output " + tokens(card.output_tokens) + (card.output_partial ? "+" : ""),
+              card.state === "started" ? "quiet " + span(card.idle_s) : "ended " + clockOf(card.last_activity)];
+  add(box, el("div", "", bits.filter(function (bit) { return bit; }).join(", ")));
+  if (card.last_tool) add(box, el("div", "mono", card.last_tool + ": " + (card.last_tool_arg || "")));
+  if (card.error) add(box, el("div", "red", card.error));
+  var result = card.result || {};
+  if (result.summary) add(box, el("div", "", result.summary));
+  add(box, el("div", "mono", "agent " + card.id + (card.run ? ", run " + card.run : "")));
+  return box;
+}
+
+function prLine(line, cards, laneKey) {
+  var item = el("li", "pr");
+  add(item, el("div", "prtitle", line.title));
+  var ticks = el("div", "ticks");
+  (line.stages || []).forEach(function (stage) { ticks.appendChild(el("span", "tick " + stage.state, MARK[stage.state] + stage.stage)); });
+  if (line.landed === true) ticks.appendChild(el("span", "ok", "landed " + sha(line.hash)));
+  else if (line.landed === false && !line.running) ticks.appendChild(el("span", line.failed ? "red" : "amber", line.failed ? "failed, not landed" : "not landed"));
+  item.appendChild(ticks);
+  if (line.running && line.now) item.appendChild(el("div", "meta", "Now " + line.now + "."));
+  var count = (line.agents || []).length, notes = (line.problems || []).length;
+  var details = remember(el("details", "tech"), laneKey + "|" + line.slug, false);
+  add(details, el("summary", "", "Details (" + count + " agent" + (count === 1 ? "" : "s") + (notes ? ", " + notes + " note" + (notes === 1 ? "" : "s") : "") + ")"));
+  add(details, el("div", "mono", "slug " + line.slug + (line.hash ? ", merge " + line.hash : "")));
+  (line.agents || []).forEach(function (id) { if (cards[id]) details.appendChild(agentBlock(cards[id])); });
+  (line.problems || []).forEach(function (problem) { details.appendChild(el("div", "note" + (problem.routine ? "" : " amber"), "• " + problem.text)); });
+  item.appendChild(details);
+  return item;
+}
+
+function laneSummary(lane) {
+  var bits = [];
+  if (lane.running) {
+    var working = (lane.prs || []).filter(function (line) { return line.running; }).length;
+    bits.push("running, " + working + " PR" + (working === 1 ? "" : "s") + " in hand");
+    if (lane.total) bits.push(lane.landed + "/" + lane.total + " landed so far");
+  } else {
+    bits.push(lane.total ? lane.landed + "/" + lane.total + " landed" : lane.agents + " agent" + (lane.agents === 1 ? "" : "s") + ", nothing to land");
+    bits.push("done " + clockOf(lane.ended));
+  }
+  if (lane.failed) bits.push(lane.failed + " failed");
+  return bits.join(", ");
+}
+
+function laneNode(lane, index, cards) {
+  var node = remember(el("details", "lane" + (lane.running ? " running" : lane.failed ? " badlane" : "")), lane.key, lane.running || index === 0);
+  add(node, add(el("summary"), el("span", "lanename", lane.name), el("span", "sub", laneSummary(lane))));
+  var list = el("ul", "prs");
+  (lane.prs || []).forEach(function (line) { list.appendChild(prLine(line, cards, lane.key)); });
+  return add(node, add(el("div", "body"), list));
+}
+
+function problemItem(item) {
+  return add(el("li"), el("b", "", item.title + ": "), text(item.text + " "), el("span", "mono", "(" + item.lane + ")"));
+}
+
+function renderLanes(glance, agents) {
+  var cards = {};
+  agents.forEach(function (card) { cards[card.id] = card; });
+  var lanes = glance.lanes || [];
+  var shown = lanes.slice(0, LANES_SHOWN), older = lanes.slice(LANES_SHOWN);
+  fill("lanes", shown.map(function (lane, index) { return laneNode(lane, index, cards); }), "No agent ran in the last 24 hours.");
+  fill("lanes-older", older.map(function (lane) { return laneNode(lane, 1, cards); }));
+  $("older-count").textContent = older.length + " older lane" + (older.length === 1 ? "" : "s");
+  $("older-lanes").style.display = older.length ? "block" : "none";
+  var problems = glance.problems || {}, items = problems.items || [];
+  $("problems-count").textContent = String(problems.worth || 0);
+  $("routine-count").textContent = String(problems.routine || 0);
+  fill("problems", items.filter(function (item) { return !item.routine; }).map(problemItem), "none");
+  fill("problems-routine", items.filter(function (item) { return item.routine; }).map(problemItem), "none");
+}
+
+// ---- the folded sections ----
+function mergeTitle(subject) {
+  // "Merge slug: slug: title" as tools/land.sh writes it: the title alone
+  var found = /^Merge ([^:\s]+):\s*(.*)$/.exec(subject || "");
+  if (!found) return subject || "";
+  var rest = found[2];
+  return rest.indexOf(found[1] + ":") === 0 ? rest.slice(found[1].length + 1).trim() : rest;
 }
 
 function renderPipeline(pipe, queue, sessions) {
   fill("merges", (pipe.merges || []).map(function (merge) {
-    var item = el("li");
-    item.appendChild(el("span", "sha", merge.sha + " " + ago(merge.time) + " "));
-    item.appendChild(document.createTextNode(merge.subject));
-    return item;
+    return add(el("li"), text(mergeTitle(merge.subject) + " "), el("span", "sha", sha(merge.sha) + ", " + ago(merge.time)));
   }), "no merges");
   fill("branches", (pipe.worktrees || []).map(function (tree) {
-    var item = el("li");
-    item.appendChild(el("b", "", tree.branch));
-    item.appendChild(el("span", "mono", "  " + String(tree.path).split("/").pop() + ", " + tree.ahead + " ahead" +
-                        (tree.dirty_files ? ", " + tree.dirty_files + " dirty" : "")));
-    return item;
-  }), "every branch is on main");
+    return add(el("li"), el("b", "", tree.branch), el("span", "mono", " in " + String(tree.path).split("/").pop() + ": " + tree.ahead + " commit" +
+               (tree.ahead === 1 ? "" : "s") + " ahead of main" + (tree.dirty_files ? ", " + tree.dirty_files + " changed files" : "")));
+  }), "Every worktree is on main.");
   var lines = [];
   if (queue.holder) {
     var holder = queue.holder;
-    var item = el("li");
-    item.appendChild(el("b", "", "running "));
-    item.appendChild(el("span", "mono", "pid " + holder.pid + ", " + (holder.held_for || "?") + " "));
-    item.appendChild(document.createTextNode((holder.folder || "") + ": " + (holder.command || "")));
-    lines.push(item);
+    lines.push(add(el("li"), el("b", "", "Running "), text((holder.command || "a job") + " "),
+                   el("span", "mono", "for " + (holder.held_for || "?") + ", in " + (holder.folder || "?") + ", pid " + holder.pid)));
   } else {
-    lines.push(el("li", "empty", queue.free ? "lock free" : "lock state unknown"));
+    lines.push(el("li", "empty", queue.free ? "The lock is free." : "The lock's state is unknown."));
   }
   (queue.waiters || []).forEach(function (waiter) {
-    var wait = el("li");
-    wait.appendChild(el("b", "", "waiting "));
-    wait.appendChild(el("span", "mono", "pid " + waiter.pid + ", asked " + waiter.asked_ago + " ago "));
-    wait.appendChild(document.createTextNode((waiter.folder || "") + ": " + waiter.command));
-    lines.push(wait);
+    lines.push(add(el("li"), el("b", "", "Waiting "), text(waiter.command + " "),
+                   el("span", "mono", "asked " + waiter.asked_ago + " ago, in " + (waiter.folder || "?") + ", pid " + waiter.pid)));
   });
   fill("queue", lines);
   fill("sessions", (sessions || []).map(function (line) {
-    var item = el("li");
-    item.appendChild(el("span", "mono", String(line.id).slice(0, 8) + " "));
-    item.appendChild(document.createTextNode(String(line.model || "?").replace(/^claude-/, "") + ", ctx " + tokens(line.context_tokens) +
-                                              ", idle " + span(line.idle_s)));
-    return item;
-  }), "no session in the window");
+    return add(el("li"), text(model(line.model) + ", last active " + span(line.idle_s) + " ago, context " + tokens(line.context_tokens) +
+                              (line.git_branch ? ", on " + line.git_branch : "") + " "), el("span", "mono", String(line.id).slice(0, 8)));
+  }), "No session in the window.");
+  fill("ov-quick", overnightLinks());
 }
 
-function renderHeader(snap) {
-  var made = when(snap.generated);
-  $("clock").textContent = made === null ? "?" : new Date(made).toLocaleTimeString();
-  var pipe = snap.pipeline || {}, ci = pipe.last_ci;
-  var ciText = ci ? ci.result + " " + String(ci.sha).slice(0, 9) + " " + ago(ci.time) : "no run recorded";
-  $("ci").textContent = ciText + (pipe.ci_due ? " | " + pipe.ci_due.replace(/^Full CI:\s*/, "") : "");
-  $("ci").className = ci && ci.result !== "ok" ? "red" : "";
-  var plans = $("plans");
-  plans.replaceChildren();
-  (pipe.plans || []).forEach(function (plan) {
-    var bar = el("progress");
-    bar.max = plan.total;
-    bar.value = plan.landed;
-    plans.appendChild(el("span", "", String(plan.name).replace(/-plan-final$/, "") + " " + plan.landed + "/" + plan.total + " "));
-    plans.appendChild(bar);
-    plans.appendChild(document.createTextNode(" "));
+function overnightLinks() {
+  var suffix = token ? "&t=" + encodeURIComponent(token) : "";
+  return [["6 h", "6h"], ["12 h", "12h"], ["24 h", "24h"], ["since the newest handoff", "handoff"]].map(function (pair) {
+    var link = el("a", "", pair[0]);
+    link.href = "?since=" + pair[1] + suffix + "#overnight";
+    return link;
   });
-  if (!(pipe.plans || []).length) plans.textContent = "none";
-  var queue = snap.queue || {};
-  var waiting = (queue.waiters || []).length, running = queue.holder ? 1 : 0;
-  $("queue-len").textContent = running + waiting === 0 ? "empty" : running + " running, " + waiting + " waiting";
 }
 
-function clock(seconds) {
-  // 14:05 for today, 12-03 14:05 for another day
-  var time = new Date(seconds * 1000), today = new Date();
-  var text = ("0" + time.getHours()).slice(-2) + ":" + ("0" + time.getMinutes()).slice(-2);
-  if (time.toDateString() === today.toDateString()) return text;
-  return ("0" + (time.getMonth() + 1)).slice(-2) + "-" + ("0" + time.getDate()).slice(-2) + " " + text;
-}
 var TONE = {ok: "ok", warn: "warn", bad: "bad"};
 
 function eventItem(event) {
   var item = el("li");
   item.appendChild(el("span", "mono", clock(event.ts) + " "));
   item.appendChild(el("b", TONE[event.tone] || "", event.kind + " "));
-  item.appendChild(document.createTextNode(event.text));
-  if (event.machine) item.appendChild(el("span", "chip", event.machine));
-  if (event.hash) item.appendChild(el("span", "mono", " " + String(event.hash).slice(0, 10)));
+  item.appendChild(text(event.text));
+  if (event.machine) item.appendChild(chip(event.machine));
+  if (event.hash) item.appendChild(el("span", "mono", " " + sha(event.hash)));
   return item;
 }
 
@@ -315,10 +425,8 @@ function renderTimeline(events) {
   fill("timeline", visible.slice(0, 100).map(eventItem), "no events in the window");
 }
 
-function plain(text, cls) {
-  var item = el("li");
-  item.appendChild(el("span", cls || "", text));
-  return item;
+function plain(value, cls) {
+  return add(el("li"), el("span", cls || "", value));
 }
 
 function renderOvernight(report) {
@@ -334,13 +442,8 @@ function renderOvernight(report) {
     ["heavy jobs " + (report.heavy_capped ? "at least " : "") + counts.heavy_jobs + " (" + counts.heavy_failed + " failed)", counts.heavy_failed ? "warn" : ""],
     ["problems " + counts.problems, counts.problems ? "warn" : ""]
   ];
-  fill("ov-counts", chips.map(function (pair) { return el("span", "chip " + (pair[1] || ""), pair[0]); }));
-  var suffix = token ? "&t=" + encodeURIComponent(token) : "";
-  fill("ov-links", [["6 h", "6h"], ["12 h", "12h"], ["24 h", "24h"], ["since the newest handoff", "handoff"]].map(function (pair) {
-    var link = el("a", "", pair[0]);
-    link.href = "?since=" + pair[1] + suffix + "#overnight";
-    return link;
-  }));
+  fill("ov-counts", chips.map(function (pair) { return chip(pair[0], pair[1] || ""); }));
+  fill("ov-links", overnightLinks());
   fill("ov-unshipped", (report.unshipped || []).map(function (agent) {
     return plain(agent.label + ", commit " + agent.commit + (agent.branch ? " on " + agent.branch : agent.slug ? " (" + agent.slug + ")" : ""), "warn");
   }), "none");
@@ -352,8 +455,9 @@ function renderOvernight(report) {
 }
 
 function render(snap) {
-  renderHeader(snap);
-  renderAgents(snap.agents || []);
+  var glance = snap.glance || {};
+  renderSummary(glance);
+  renderLanes(glance, snap.agents || []);
   renderPipeline(snap.pipeline || {}, snap.queue || {}, snap.sessions);
   renderTimeline(snap.timeline || []);
 }
@@ -378,13 +482,13 @@ function tick() {
   applyView();
   var line = $("refreshed");
   if (lastOk === null) {
-    if (lastError) { line.textContent = "never refreshed, last try failed"; line.className = "item red"; }
+    if (lastError) { line.textContent = "never refreshed, last try failed"; line.className = "red"; }
     return;
   }
   var age = Math.round((Date.now() - lastOk) / 1000);
-  var text = "refreshed " + new Date(lastOk).toLocaleTimeString() + " (" + age + "s ago)";
-  line.textContent = lastError ? text + ", last try failed" : text;
-  line.className = "item " + (lastError || age > 20 ? "red" : "");
+  var shown = "updated " + new Date(lastOk).toLocaleTimeString() + (age > 10 ? " (" + age + " s ago)" : "");
+  line.textContent = lastError ? shown + ", last try failed" : shown;
+  line.className = lastError || age > 20 ? "red" : "";
 }
 
 function refresh() {

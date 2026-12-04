@@ -1,0 +1,397 @@
+"""Mission Control at a glance (the owner's words, 2026-12-04: "There is a lot of data on the screen, but it's hard to know what I am
+looking at exactly"; the phone is the main screen). Pure functions over a collect.py snapshot, no files and no commands:
+
+  right_now   one plain sentence per lane that has an agent working, and the heavy lock (one big job at a time): free, or busy with
+              what and for how long, and how many wait.
+  needs_you   only what waits on the owner: a failed agent whose PR has not landed, work handed back unmerged that has not landed later
+              (once its lane stopped), a red or overdue full CI, a heavy job holding the lock too long.
+  health      the last full CI and when the next one is due, and the PR plans' progress.
+  last_12h    counts: landed on main, failed agents, stuck agents and heavy jobs.
+  lanes       the work grouped by lane (a workflow run, or one Agent-tool agent alone), newest first, and inside a lane one line per PR:
+              the agents that share the slug after the ':' of their label (build, check, land, fix), its plain title (from its merge on
+              main when it landed) and its stages.
+  problems    the problems the finished agents listed, split into the ones worth a look and the routine ones (a builder's "Not shipped,
+              as asked", "not seen in a browser", "the full CI is due", a fold-size warning and the like).
+"""
+import re
+
+LOOK_HOURS = 12.0            # the "last 12 hours" counts, and how far back a failure or unshipped work still needs the owner
+STUCK_AGENT_S = 30 * 60      # an agent still marked working that has been quiet this long is counted stuck
+QUIET_S = 120                # quieter than this, a working agent's sentence says how long
+STUCK_LOCK_S = 75 * 60       # the heavy lock held longer than this needs the owner (a full CI is about 25 minutes, a ship under an hour)
+SHIPPERS = ("build", "land", "fix", "apply")  # the kinds of agent that merge: only they ever say merged or not merged
+CHECKERS = ("check", "review", "rereview", "verify", "critic", "critique", "probe", "audit", "judge", "quality")
+STAGE_ORDER = ("build", "fix", "check", "land")
+GERUNDS = {"build": "building", "fix": "fixing", "check": "checking", "land": "landing", "plan": "planning", "read": "reading"}
+VERBS = {"Bash": "running a command", "Read": "reading a file", "Edit": "editing", "Write": "writing a file", "Grep": "searching",
+         "Glob": "searching", "Agent": "waiting on a helper", "Task": "waiting on a helper", "Skill": "loading a skill",
+         "WebFetch": "reading a web page", "WebSearch": "searching the web", "ToolSearch": "loading a tool",
+         "StructuredOutput": "handing in its answer", "SubagentHandback": "handing in its answer"}
+MERGE_SUBJECT = re.compile(r"^Merge ([\w.+-]+(?:/[\w.+-]+)*):\s*(.*)$")
+HELD = re.compile(r"(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$")
+
+# Lines a builder writes on almost every run: true, but nothing for the owner to do. They stay one tap away, out of the count.
+ROUTINE = [re.compile(pattern, re.I) for pattern in (
+    r"\bnot shipped\b", r"\bnot ship(?:ped)? by design\b", r"\bas asked\b.*\b(?:check|ship)",
+    r"\bnot (?:yet )?(?:been )?(?:seen|opened) in a (?:real )?browser\b", r"\bno browser\b",
+    r"\bfull CI (?:is |was )?(?:due|overdue)\b", r"\bfull CI is due\b", r"\bdue now\b.*\bgame-code merges\b",
+    r"\bfold(?:ing|ed)?\b.*\b(?:cap|over)\b", r"\bDecisions pending\b.*\bcap\b", r"__pycache__|\.pyc\b",
+    r"\blight(?:\.sh)?'?s? (?:light )?list\b", r"\bdecided-alone rows?\b", r"\bRunning Decisions page\b",
+    r"\bnot seen in a client\b", r"\bClient look\b",
+)]
+
+
+OWNER = re.compile(r"\bthe owner\b|\bowner's\b|\bmain session\b|\bneeds? (?:you|a decision|an answer)\b", re.I)
+
+
+def problem_text(line):
+    """A problem as one line of text: a reviewer's {"issue": ...} gives its issue."""
+    if isinstance(line, dict):
+        for key in ("issue", "problem", "text", "summary"):
+            if isinstance(line.get(key), str):
+                return line[key]
+    return str(line)
+
+
+def short(sha):
+    return sha[:7] if isinstance(sha, str) and sha else None
+
+
+def is_routine(text):
+    """Whether a problem line is one of a builder's routine lines (see ROUTINE)."""
+    return isinstance(text, str) and any(pattern.search(text) for pattern in ROUTINE)
+
+
+def stage_of(card):
+    """The stage an agent is in a PR: build, fix, check, land, or its own kind ("plan", "read"); a label with no tag ("Review L32 diff")
+    goes by its first word."""
+    kind = (card.get("kind") or card.get("label") or "").strip()
+    word = (re.split(r"[\s\[:]", kind)[0] or "agent").lower()
+    if word in ("apply",):
+        return "fix"
+    if word in CHECKERS:
+        return "check"
+    return word
+
+
+def is_shipper(card):
+    """An agent that merges or reports a merge: a build, land or fix agent, or any whose result says merged."""
+    result = card.get("result") if isinstance(card.get("result"), dict) else {}
+    return stage_of(card) in ("build", "land", "fix") or bool(result.get("merged"))
+
+
+def merge_titles(merges):
+    """{slug: {sha, time, title}} of main's merges ("Merge <slug>: <slug>: title" as tools/land.sh writes them), the newest of a slug."""
+    out = {}
+    for merge in merges or []:
+        match = MERGE_SUBJECT.match(merge.get("subject") or "")
+        if not match or match.group(1) in out:
+            continue
+        slug, title = match.group(1), match.group(2).strip()
+        if title.startswith(slug + ":"):
+            title = title[len(slug) + 1:].strip()
+        out[slug] = {"sha": merge.get("sha"), "time": merge.get("time"), "title": title or slug}
+    return out
+
+
+def pr_slug(card):
+    """The key a card shares with the other agents of its PR: the slug after the ':' of its label, else its whole label."""
+    return card.get("slug") or card.get("label") or card.get("id")
+
+
+def lane_key(card):
+    """A workflow agent's lane is its run; an Agent-tool agent is a lane of its own."""
+    if card.get("source") == "workflow" and card.get("run"):
+        return "run:" + card["run"]
+    return "agent:" + str(card.get("id"))
+
+
+def doing(card):
+    """What a working agent is doing now, in words: its last tool as a verb, and how long it has been quiet."""
+    verb = VERBS.get(card.get("last_tool") or "", "working" if not card.get("last_tool") else "using " + str(card["last_tool"]))
+    idle = card.get("idle_s")
+    if isinstance(idle, int) and idle >= QUIET_S:
+        return "%s, quiet for %s" % (verb, words_span(idle))
+    return verb
+
+
+def words_span(seconds):
+    if seconds is None:
+        return "?"
+    if seconds < 90:
+        return "%d s" % seconds
+    if seconds < 5400:
+        return "%d min" % round(seconds / 60)
+    return "%.1f h" % (seconds / 3600)
+
+
+def pr_line(slug, cards, titles):
+    """One PR's line from the agents that share its slug (oldest first)."""
+    cards = sorted(cards, key=lambda card: card.get("started") or card.get("last_activity") or "")
+    merge = titles.get(slug)
+    merged_hash = None
+    for card in cards:
+        result = card.get("result") if isinstance(card.get("result"), dict) else {}
+        if result.get("merged"):
+            merged_hash = result.get("mergeHash") or merged_hash
+    shipping = any(is_shipper(card) for card in cards)
+    landed = bool(merge) or bool(merged_hash)
+    stages = []
+    for card in cards:
+        state = card.get("state")
+        stages.append({"stage": stage_of(card), "state": "running" if state == "started" else "failed" if state in ("failed", "unreadable")
+                       else "done", "id": card.get("id")})
+    stages.sort(key=lambda item: STAGE_ORDER.index(item["stage"]) if item["stage"] in STAGE_ORDER else len(STAGE_ORDER))
+    working = [card for card in cards if card.get("state") == "started"]
+    problems = []
+    for card in cards:
+        result = card.get("result") if isinstance(card.get("result"), dict) else {}
+        for line in result.get("problems") or []:
+            text = problem_text(line)
+            # A PR that landed shipped with its notes in its progress note, so its lines are routine unless one asks for the owner.
+            routine = is_routine(text) or (landed and not OWNER.search(text))
+            problems.append({"text": text, "routine": routine, "agent": card.get("id"), "ended": card.get("last_activity")})
+    return {
+        "slug": slug, "title": merge["title"] if merge else slug,
+        # Only a PR with an agent that merges says landed or not; a lane of readers says neither.
+        "landed": landed if shipping or landed else None,
+        "hash": short(merge["sha"] if merge else merged_hash),
+        "stages": stages, "agents": [card.get("id") for card in cards],
+        "running": bool(working), "now": doing(working[-1]) if working else None,
+        "failed": any(card.get("state") in ("failed", "unreadable") for card in cards) and not landed,
+        "ended": max((card.get("last_activity") or "" for card in cards), default="") or None,
+        "problems": problems,
+    }
+
+
+def build_lanes(cards, titles):
+    """The lanes, newest first, each with its PR lines (newest first) and its tally."""
+    groups = {}
+    for card in cards:
+        groups.setdefault(lane_key(card), []).append(card)
+    lanes = []
+    for key, members in groups.items():
+        by_slug = {}
+        for card in members:
+            by_slug.setdefault(pr_slug(card), []).append(card)
+        prs = [pr_line(slug, group, titles) for slug, group in by_slug.items()]
+        prs.sort(key=lambda line: line["ended"] or "", reverse=True)
+        prs.sort(key=lambda line: not line["running"])
+        first = members[0]
+        shipping = [line for line in prs if line["landed"] is not None]
+        lanes.append({
+            "key": key, "name": (first.get("workflow") or first.get("run")) if key.startswith("run:") else "Helper agent: " + str(pr_slug(first)),
+            "workflow": key.startswith("run:"), "running": any(card.get("state") == "started" for card in members),
+            "agents": len(members), "prs": prs, "landed": sum(1 for line in shipping if line["landed"]), "total": len(shipping),
+            "failed": sum(1 for line in prs if line["failed"]),
+            "ended": max((card.get("last_activity") or "" for card in members), default="") or None,
+        })
+    lanes.sort(key=lambda lane: lane["ended"] or "", reverse=True)
+    lanes.sort(key=lambda lane: not lane["running"])
+    return lanes
+
+
+def held_seconds(text):
+    """Seconds from heavy.sh's span ("45s", "12m30s", "1h02m", "2d03h"), or None."""
+    if not isinstance(text, str) or not text:
+        return None
+    match = HELD.match(text)
+    if not match or not any(match.groups()):
+        return None
+    days, hours, minutes, seconds = (int(part or 0) for part in match.groups())
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds
+
+
+def lock_state(queue):
+    """The heavy lock in words: {busy, what, folder, held_s, waiting, stuck}."""
+    queue = queue or {}
+    holder = queue.get("holder")
+    waiting = len(queue.get("waiters") or [])
+    if not holder:
+        return {"busy": False, "known": bool(queue.get("free")), "what": None, "folder": None, "held_s": None, "waiting": waiting, "stuck": False}
+    held = held_seconds(holder.get("held_for"))
+    return {"busy": True, "known": True, "what": job_words(holder.get("command")), "folder": holder.get("folder"), "held_s": held,
+            "waiting": waiting, "stuck": held is not None and held > STUCK_LOCK_S}
+
+
+def job_words(command):
+    """A heavy job's command in a few plain words: "a ship of <slug>", "a full CI", "a verify", else the command, cut."""
+    text = " ".join(str(command or "").split())
+    if not text:
+        return "a job it cannot name"
+    if "ci-local.sh" in text:
+        return "a full CI run"
+    if "ship.sh" in text:
+        found = re.search(r'ship\.sh\s+"?([^":]+?):', text)
+        return "shipping %s" % found.group(1) if found else "a ship"
+    if "verify.sh" in text:
+        return "a verify"
+    if "gametest" in text.lower():
+        return "a GameTest run"
+    if "fault.py" in text:
+        return "a fault check"
+    return text if len(text) <= 60 else text[:57] + "..."
+
+
+def ci_health(last_ci, due_line):
+    """{passed, time, sha, failing, due, more, text_due} from the last full-CI record and ci_due.py's line."""
+    due_line = due_line or ""
+    out = {"passed": None, "time": None, "sha": None, "failing": [], "due": "unknown", "more": None}
+    if isinstance(last_ci, dict):
+        out.update(passed=last_ci.get("result") == "ok", time=last_ci.get("time"), sha=short(last_ci.get("sha")),
+                   failing=[str(name) for name in last_ci.get("failing") or []][:3])
+    tally = re.search(r"(\d+) of (\d+) game-code merges", due_line)
+    soon = re.search(r"in (\d+) more game-code merge", due_line)
+    if "overdue" in due_line:
+        out["due"] = "overdue"
+    elif "due now" in due_line:
+        out["due"] = "now"
+    elif "due soon" in due_line:
+        out["due"], out["more"] = "soon", int(soon.group(1)) if soon else None
+    elif "not due" in due_line:
+        out["due"] = "later"
+        if tally:
+            out["more"] = max(0, int(tally.group(2)) - int(tally.group(1)))
+    if out["due"] == "later" and out["more"] is not None:
+        out["text_due"] = "next due after %d more game-code merge%s" % (out["more"], "" if out["more"] == 1 else "s")
+    elif out["due"] == "later":
+        out["text_due"] = "not due yet"
+    elif out["due"] == "soon":
+        out["text_due"] = "due soon" + (" (in %d more game-code merge%s)" % (out["more"], "" if out["more"] == 1 else "s") if out["more"] else "")
+    elif out["due"] == "now":
+        out["text_due"] = "due now"
+    elif out["due"] == "overdue":
+        out["text_due"] = "overdue: the machine that is shipping should stop and run it"
+    else:
+        out["text_due"] = "when it is due is unknown"
+    return out
+
+
+def unshipped_events(timeline, since):
+    """The agents the timeline says handed back work unmerged that has not landed later, since `since`."""
+    return [event["agent"] for event in timeline or [] if event.get("kind") == "agent-finished" and isinstance(event.get("agent"), dict)
+            and event["agent"].get("unshipped") and (event.get("ts") or 0) >= since]
+
+
+def needs_you(lanes, cards, timeline, ci, lock, now):
+    """What waits on the owner, newest first in each kind: [{kind, text, lane, slug}]. Empty when nothing does."""
+    since = now - LOOK_HOURS * 3600
+    out = []
+    if ci["passed"] is False:
+        out.append({"kind": "ci", "text": "The last full CI failed" + (": " + ", ".join(ci["failing"]) if ci["failing"] else ".")})
+    if ci["due"] == "overdue":
+        out.append({"kind": "ci", "text": "The full CI is overdue: nobody has run it yet."})
+    if lock["stuck"]:
+        out.append({"kind": "lock", "text": "The heavy lock (one big job at a time) has been held by %s for %s; it may be stuck."
+                    % (lock["what"], words_span(lock["held_s"]))})
+    lane_of = {}
+    for lane in lanes:
+        for line in lane["prs"]:
+            for agent in line["agents"]:
+                lane_of[agent] = (lane, line)
+    for card in cards:
+        if card.get("state") not in ("failed", "unreadable"):
+            continue
+        ended = card.get("_ended_ts")
+        lane, line = lane_of.get(card.get("id"), (None, None))
+        if ended is not None and ended < since or line is None or line["landed"]:
+            continue
+        why = card.get("error") or "no reason given"
+        out.append({"kind": "failed", "text": "%s failed: %s" % (who(card), why[:160]),
+                    "lane": lane["name"], "slug": line["slug"]})
+    by_label = {}
+    for card in cards:
+        by_label.setdefault(card.get("label"), card)
+    for agent in unshipped_events(timeline, since):
+        card = by_label.get(agent.get("label")) or {}
+        lane, line = lane_of.get(card.get("id"), (None, None))
+        if lane is not None and lane["running"]:
+            continue  # its lane may still land it: a builder hands back and a checker lands
+        if line is not None and line["landed"]:
+            continue
+        out.append({"kind": "unshipped", "text": "%s handed back commit %s without merging it, and it has not landed since."
+                    % (who(card or agent), short(agent.get("commit")) or "?"), "lane": lane["name"] if lane else None,
+                    "slug": agent.get("slug")})
+    return out
+
+
+def who(card):
+    """An agent in words: "The build agent of vkit-merchant" for a tagged label, else its own label ("Review L32 diff")."""
+    slug, label = card.get("slug"), card.get("label") or card.get("id") or "An agent"
+    if slug and slug != label:
+        return "The %s agent of %s" % (stage_of(card), slug)
+    return str(label)
+
+
+def right_now(lanes, lock):
+    """One sentence per lane with an agent working, and the lock's sentence."""
+    sentences = []
+    for lane in lanes:
+        if not lane["running"]:
+            continue
+        working = [line for line in lane["prs"] if line["running"]]
+        parts = ["%s %s, %s" % (" and ".join(GERUNDS.get(stage["stage"], stage["stage"]) for stage in line["stages"]
+                                            if stage["state"] == "running"), line["title"], line["now"]) for line in working]
+        sentences.append({"lane": lane["name"], "text": "; ".join(parts) or "an agent is working"})
+    if lock["busy"]:
+        text = "The heavy lock (one big job at a time) is busy: %s%s, for %s." % (
+            lock["what"], " in " + lock["folder"].rstrip("/").split("/")[-1] if lock["folder"] else "",
+            words_span(lock["held_s"]) if lock["held_s"] is not None else "a time it cannot tell")
+    elif lock["known"]:
+        text = "The heavy lock (one big job at a time) is free."
+    else:
+        text = "The heavy lock's state is unknown."
+    if lock["waiting"]:
+        text += " %d job%s waiting for it." % (lock["waiting"], " is" if lock["waiting"] == 1 else "s are")
+    return {"lanes": sentences, "lock": text, "lock_busy": lock["busy"]}
+
+
+def problems(lanes):
+    """Every problem the agents listed, with its lane and PR, worth-a-look ones first."""
+    out = []
+    for lane in lanes:
+        for line in lane["prs"]:
+            for item in line["problems"]:
+                out.append({"lane": lane["name"], "slug": line["slug"], "title": line["title"], "text": item["text"], "routine": item["routine"]})
+    out.sort(key=lambda item: item["routine"])
+    return {"worth": sum(1 for item in out if not item["routine"]), "routine": sum(1 for item in out if item["routine"]), "items": out}
+
+
+def plan_name(plan):
+    """A PR plan's name in words, from its folder ("control-panel-plan-1203" is "Control panel plan"), else its own name."""
+    folder = str(plan.get("file") or "").replace("\\", "/").rstrip("/").split("/")
+    name = folder[-2] if len(folder) >= 2 else str(plan.get("name") or "plan")
+    name = re.sub(r"-\d{4}[a-z]?$", "", name).replace("-", " ").strip() or str(plan.get("name"))
+    return name[:1].upper() + name[1:]
+
+
+def glance(snap, parse_time, history=None):
+    """The at-a-glance part of a snapshot. `parse_time` turns the snapshot's ISO times into seconds (collect.parse_time); `history` is
+    main's first-parent merges, newest first (more than the pipeline's 15), for titles and the landed count."""
+    now = parse_time(snap.get("generated")) or 0
+    cards = []
+    for card in snap.get("agents") or []:
+        copy = dict(card)
+        copy["_ended_ts"] = parse_time(card.get("last_activity"))
+        cards.append(copy)
+    history = history if history is not None else (snap.get("pipeline") or {}).get("merges") or []
+    titles = merge_titles(history)
+    lanes = build_lanes(cards, titles)
+    lock = lock_state(snap.get("queue"))
+    pipe = snap.get("pipeline") or {}
+    ci = ci_health(pipe.get("last_ci"), pipe.get("ci_due"))
+    since = now - LOOK_HOURS * 3600
+    stuck_agents = sum(1 for card in cards if card.get("state") == "started" and (card.get("idle_s") or 0) >= STUCK_AGENT_S)
+    return {
+        "right_now": right_now(lanes, lock),
+        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now),
+        "health": {"ci": ci, "plans": [{"name": plan_name(plan), "landed": plan.get("landed"), "total": plan.get("total")}
+                                       for plan in pipe.get("plans") or []]},
+        "last_12h": {"hours": LOOK_HOURS,
+                     "landed": sum(1 for merge in history if (parse_time(merge.get("time")) or 0) >= since),
+                     "failed": sum(1 for card in cards if card.get("state") in ("failed", "unreadable")
+                                   and (card["_ended_ts"] or 0) >= since),
+                     "stuck": stuck_agents + (1 if lock["stuck"] else 0)},
+        "lanes": lanes,
+        "problems": problems(lanes),
+    }
