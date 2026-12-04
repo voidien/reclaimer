@@ -74,7 +74,7 @@ public final class HeldBigLetGoGameTests {
     }
 
     /** The same on a deck turned {@code degrees} about the world's x (the let-go sweep, {@code HeldLetGoSweepGameTests}). */
-    static void letGo(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> size, double degrees,
+    public static void letGo(GameTestHelper helper, BlockPos pos, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> size, double degrees,
                       int half, int clear, BlockPos generator, int field, Vec3 spot, java.util.function.BiConsumer<String, double[]> check) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         Config.HOLD_BODIES.set(true);

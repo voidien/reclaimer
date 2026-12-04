@@ -169,7 +169,7 @@ public final class ShipCostBench {
     }
 
     /** Tops the still debris rocks round {@code at} up to {@link #LOOSE_ROCKS} each second until {@code done}: a rock lasts ten seconds. */
-    static void keepRocks(GameTestHelper helper, ServerLevel space, BlockPos at, AABB area, boolean[] done) {
+    public static void keepRocks(GameTestHelper helper, ServerLevel space, BlockPos at, AABB area, boolean[] done) {
         if (done[0]) {
             return;
         }
@@ -335,7 +335,7 @@ public final class ShipCostBench {
         });
     }
 
-    static List<ChunkPos> hold(ServerLevel space, BlockPos at, int radius) {
+    public static List<ChunkPos> hold(ServerLevel space, BlockPos at, int radius) {
         List<ChunkPos> held = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
@@ -347,7 +347,7 @@ public final class ShipCostBench {
         return held;
     }
 
-    static void clear(ServerLevel space, BlockPos at, int x, int y, int z) {
+    public static void clear(ServerLevel space, BlockPos at, int x, int y, int z) {
         for (BlockPos pos : BlockPos.betweenClosed(at.offset(-x, -y, -z), at.offset(x, y, z))) {
             if (!space.getBlockState(pos).isAir()) {
                 space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);

@@ -173,7 +173,7 @@ public final class HeldWorldGameTests {
     }
 
     /** A lit Gravity Generator at {@code at}, full of energy, at strength 1: for the held-body tests here and in {@code MagBootsGameTests}. */
-    static com.voidreclaimer.station.GravityGeneratorBlockEntity generator(ServerLevel level, BlockPos at, Direction facing,
+    public static com.voidreclaimer.station.GravityGeneratorBlockEntity generator(ServerLevel level, BlockPos at, Direction facing,
             com.voidreclaimer.space.GravityMode mode, int radius) {
         level.setBlock(at, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState()
                 .setValue(com.voidreclaimer.station.GravityGeneratorBlock.FACING, facing), 3);

@@ -379,7 +379,7 @@ public final class AeronauticsGameTests {
     }
 
     /** A cross of blocks around a thruster, redstone on top if it is powered: the force goes close to the centre of mass. */
-    static void cross(MinecraftServer server, ServerLevel space, BlockPos pos, boolean powered, List<String> log) {
+    public static void cross(MinecraftServer server, ServerLevel space, BlockPos pos, boolean powered, List<String> log) {
         for (BlockPos arm : List.of(pos.north(), pos.south(), pos.below())) {
             log.addAll(command(server, space, pos, "setblock " + arm.getX() + " " + arm.getY() + " " + arm.getZ() + " minecraft:stone"));
         }
@@ -525,7 +525,7 @@ public final class AeronauticsGameTests {
      * A ship with a Helm facing north, a Chemical Thruster at the stern (nozzle south, so it pushes north) and an RCS jet at
      * the bow engineLeft east (yaw). No redstone anywhere: only the pilot's keys open throttles.
      */
-    static void helmShip(GameTestHelper helper, BlockPos pos, java.util.function.Consumer<List<String>> then) {
+    public static void helmShip(GameTestHelper helper, BlockPos pos, java.util.function.Consumer<List<String>> then) {
         helmShip(helper, pos, false, then);
     }
 
@@ -563,7 +563,7 @@ public final class AeronauticsGameTests {
      * held. After assembly the Helm lives in the ship's plot, so it is found by scanning that ship's block entities; the
      * pilot stands where the Helm is in the world.
      */
-    static ServerPlayer pilot(GameTestHelper helper, ServerLevel space, BlockPos pos, com.voidreclaimer.ship.PilotInput keys) {
+    public static ServerPlayer pilot(GameTestHelper helper, ServerLevel space, BlockPos pos, com.voidreclaimer.ship.PilotInput keys) {
         dev.ryanhcode.sable.sublevel.ServerSubLevel ship = null;
         for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (("vr_test_" + pos.getX()).equals(sub.getName())) {
@@ -601,7 +601,7 @@ public final class AeronauticsGameTests {
     }
 
     /** The Helm of this test's own ship (named after {@code pos}), wherever its plot put it. */
-    static com.voidreclaimer.ship.HelmBlockEntity helmOf(GameTestHelper helper, ServerLevel space, BlockPos pos) {
+    public static com.voidreclaimer.ship.HelmBlockEntity helmOf(GameTestHelper helper, ServerLevel space, BlockPos pos) {
         var ship = shipNamed(space, pos);
         helper.assertTrue(ship != null, "no ship named vr_test_" + pos.getX());
         for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
@@ -2306,7 +2306,7 @@ public final class AeronauticsGameTests {
      * The blocks of {@link #holdShip}'s ship, not yet assembled: a stone keel with a Helm on it facing north, an ion engine each way
      * and RCS jets at both ends for the drift, the yaw and the roll, each thruster given {@code charge} FE.
      */
-    static void holdHull(MinecraftServer server, ServerLevel space, BlockPos pos, int charge, List<String> log) {
+    public static void holdHull(MinecraftServer server, ServerLevel space, BlockPos pos, int charge, List<String> log) {
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         log.addAll(command(server, space, pos, "fill " + x + " " + y + " " + (z - 3) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone"));
         log.addAll(command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]"));
@@ -2348,7 +2348,7 @@ public final class AeronauticsGameTests {
     }
 
     /** The same, looked at {@code ticks} after {@code act}. Open to the package: {@code CCRealComputerGameTests} docks this ship with a real computer. */
-    static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, int charge, int ticks, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
+    public static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, int charge, int ticks, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
                                  java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
@@ -2385,7 +2385,7 @@ public final class AeronauticsGameTests {
         });
     }
 
-    static dev.ryanhcode.sable.sublevel.ServerSubLevel shipNamed(ServerLevel space, BlockPos pos) {
+    public static dev.ryanhcode.sable.sublevel.ServerSubLevel shipNamed(ServerLevel space, BlockPos pos) {
         for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (("vr_test_" + pos.getX()).equals(sub.getName())) {
                 return sub;
@@ -2399,12 +2399,12 @@ public final class AeronauticsGameTests {
      * own timeout ends the wait. Sable makes a ship's chunks itself and they can start late, and a fixed window from assembly would read that as a
      * ship that didn't move. {@code tools/gametest.sh --chunk-delay} shows a test that needs this.
      */
-    static void whenAboardTicks(GameTestHelper helper, ServerLevel level, BlockPos pos, int ticks, Runnable then) {
+    public static void whenAboardTicks(GameTestHelper helper, ServerLevel level, BlockPos pos, int ticks, Runnable then) {
         whenAboardTicks(helper, () -> shipNamed(level, pos), ticks, then);
     }
 
     /** The same for a ship found some other way. With no ship there is nothing to wait for, and the test says what it found. */
-    static void whenAboardTicks(GameTestHelper helper, java.util.function.Supplier<dev.ryanhcode.sable.sublevel.ServerSubLevel> ship, int ticks, Runnable then) {
+    public static void whenAboardTicks(GameTestHelper helper, java.util.function.Supplier<dev.ryanhcode.sable.sublevel.ServerSubLevel> ship, int ticks, Runnable then) {
         var found = ship.get();
         if (found != null && !aboardTicks(found)) {
             helper.runAfterDelay(1, () -> whenAboardTicks(helper, ship, ticks, then));
@@ -2426,7 +2426,7 @@ public final class AeronauticsGameTests {
         return true;
     }
 
-    static final Pattern LINEAR = Pattern.compile("Linear Velocity: (\\S+) (\\S+) (\\S+)");
+    public static final Pattern LINEAR = Pattern.compile("Linear Velocity: (\\S+) (\\S+) (\\S+)");
 
     static double linearSpeed(List<String> info) {
         for (String line : info) {
@@ -6488,7 +6488,7 @@ public final class AeronauticsGameTests {
     }
 
     /** Deep space has asteroids now, and a fresh world may put one where a test wants its sub-level. */
-    static void clearArea(MinecraftServer server, ServerLevel space, BlockPos pos) {
+    public static void clearArea(MinecraftServer server, ServerLevel space, BlockPos pos) {
         space.getChunk(pos);
         command(server, space, pos, "fill " + (pos.getX() - 10) + " " + (pos.getY() - 10) + " " + (pos.getZ() - 10) + " "
                 + (pos.getX() + 10) + " " + (pos.getY() + 10) + " " + (pos.getZ() + 10) + " minecraft:air");
@@ -6506,7 +6506,7 @@ public final class AeronauticsGameTests {
      * Tests run side by side, so each names its ship and reads and removes it by that name: selectors by position reach
      * other tests' ships. The name comes from the test's own coordinates.
      */
-    static String shipSelector(BlockPos pos) {
+    public static String shipSelector(BlockPos pos) {
         return "@e[name=vr_test_" + pos.getX() + ",limit=1]";
     }
 
@@ -6518,7 +6518,7 @@ public final class AeronauticsGameTests {
      * ship is found through Sable's API, not a selector: on a slow machine {@code sable name set @n} once named another
      * test's ship, three thousand blocks away, and that test's pilot sat down on it.
      */
-    static void nameShip(MinecraftServer server, ServerLevel space, BlockPos pos) {
+    public static void nameShip(MinecraftServer server, ServerLevel space, BlockPos pos) {
         dev.ryanhcode.sable.sublevel.ServerSubLevel nearest = null;
         double best = OWN_SHIP_RANGE * OWN_SHIP_RANGE;
         Vec3 centre = Vec3.atCenterOf(pos);
@@ -6548,11 +6548,11 @@ public final class AeronauticsGameTests {
         nearest.setName(name);
     }
 
-    static Vec3 shipPosition(MinecraftServer server, ServerLevel space, BlockPos pos) {
+    public static Vec3 shipPosition(MinecraftServer server, ServerLevel space, BlockPos pos) {
         return position(command(server, space, pos, "sable info " + shipSelector(pos)));
     }
 
-    static void removeShip(MinecraftServer server, ServerLevel space, BlockPos pos) {
+    public static void removeShip(MinecraftServer server, ServerLevel space, BlockPos pos) {
         remove(server, space, pos, shipSelector(pos));
     }
 
@@ -6561,7 +6561,7 @@ public final class AeronauticsGameTests {
      * the ones the test's own code just made, such as a fracture's broken-off pieces, which no name finds (the 2026-11-09 idea, "Tests
      * leak unnamed fracture pieces"). Tests run side by side, so a later look would take other tests' ships.
      */
-    static List<dev.ryanhcode.sable.sublevel.ServerSubLevel> madeSince(ServerLevel space, java.util.Set<?> before) {
+    public static List<dev.ryanhcode.sable.sublevel.ServerSubLevel> madeSince(ServerLevel space, java.util.Set<?> before) {
         List<dev.ryanhcode.sable.sublevel.ServerSubLevel> made = new java.util.ArrayList<>();
         for (var any : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (!before.contains(any) && any instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
@@ -6572,7 +6572,7 @@ public final class AeronauticsGameTests {
     }
 
     /** Removes each of {@code ships} still there, and says how many it removed. */
-    static int removeAll(ServerLevel space, List<dev.ryanhcode.sable.sublevel.ServerSubLevel> ships) {
+    public static int removeAll(ServerLevel space, List<dev.ryanhcode.sable.sublevel.ServerSubLevel> ships) {
         int removed = 0;
         for (var ship : ships) {
             if (!ship.isRemoved()) {
@@ -6592,7 +6592,7 @@ public final class AeronauticsGameTests {
      * run until 2026-12-02, which in the main suite came while other tests' ships stood: ShipShadeLookGameTests called it five ticks in
      * and took the decks of the jump drive and block wear tests in its batch (the full CI on b6c6f2bc2).
      */
-    static void clearEarlierRuns(MinecraftServer server) {
+    public static void clearEarlierRuns(MinecraftServer server) {
         for (net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key
                 : List.of(ModDimensions.DEEP_SPACE, com.voidreclaimer.earth.RuinedEarth.DIMENSION)) {
             ServerLevel level = server.getLevel(key);
@@ -6632,7 +6632,7 @@ public final class AeronauticsGameTests {
         return null;
     }
 
-    static List<String> command(MinecraftServer server, ServerLevel level, BlockPos pos, String command) {
+    public static List<String> command(MinecraftServer server, ServerLevel level, BlockPos pos, String command) {
         List<String> out = new ArrayList<>();
         CommandSource sink = new CommandSource() {
             @Override

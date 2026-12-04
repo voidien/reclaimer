@@ -2821,7 +2821,7 @@ public final class StationGameTests {
     }
 
     /** Runs {@code then} once the named ship is loaded or not, as asked, looking every 5 ticks. */
-    static void whenShip(GameTestHelper helper, ServerLevel space, String name, boolean loaded, int looks, Runnable then) {
+    public static void whenShip(GameTestHelper helper, ServerLevel space, String name, boolean loaded, int looks, Runnable then) {
         if ((shipNamed(space, name) != null) == loaded) {
             then.run();
         } else if (looks <= 0) {
@@ -2832,7 +2832,7 @@ public final class StationGameTests {
     }
 
     /** The Docking Clamp aboard the station named {@code name}, or null. */
-    static com.voidreclaimer.station.DockingClampBlockEntity clampOf(ServerLevel space, String name) {
+    public static com.voidreclaimer.station.DockingClampBlockEntity clampOf(ServerLevel space, String name) {
         for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (ship.isRemoved() || !name.equals(ship.getName())) {
                 continue;
@@ -2846,7 +2846,7 @@ public final class StationGameTests {
         return null;
     }
 
-    static dev.ryanhcode.sable.sublevel.ServerSubLevel shipNamed(ServerLevel space, String name) {
+    public static dev.ryanhcode.sable.sublevel.ServerSubLevel shipNamed(ServerLevel space, String name) {
         for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (!ship.isRemoved() && name.equals(ship.getName())) {
                 return ship;
@@ -3045,7 +3045,7 @@ public final class StationGameTests {
     }
 
     /** The assembled Station Core named {@code name}, found through its ship. */
-    static StationCoreBlockEntity coreOf(ServerLevel space, String name) {
+    public static StationCoreBlockEntity coreOf(ServerLevel space, String name) {
         return heartOf(space, name, StationCoreBlockEntity.class);
     }
 
@@ -3064,7 +3064,7 @@ public final class StationGameTests {
         return null;
     }
 
-    static List<String> remove(MinecraftServer server, ServerLevel space, BlockPos pos, String name) {
+    public static List<String> remove(MinecraftServer server, ServerLevel space, BlockPos pos, String name) {
         return command(server, space, pos, "sable remove @e[name=" + name + ",limit=1]");
     }
 

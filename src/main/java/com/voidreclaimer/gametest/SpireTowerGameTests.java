@@ -55,7 +55,7 @@ public final class SpireTowerGameTests {
     }
 
     /** Empties the tower's box (the world persists between runs). */
-    static void clear(ServerLevel level, BlockPos pos) {
+    public static void clear(ServerLevel level, BlockPos pos) {
         for (int across = -SpireTower.HALF; across <= SpireTower.HALF; across++) {
             for (int forward = 0; forward < SpireTower.SIZE; forward++) {
                 for (int up = 0; up <= SpireTower.HEIGHT; up++) {
@@ -65,12 +65,12 @@ public final class SpireTowerGameTests {
         }
     }
 
-    static SpireBlockEntity place(ServerLevel level, BlockPos pos) {
+    public static SpireBlockEntity place(ServerLevel level, BlockPos pos) {
         level.setBlock(pos, ModBlocks.TERRAFORMING_SPIRE.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, FACING), 3);
         return (SpireBlockEntity) level.getBlockEntity(pos);
     }
 
-    static void frame(ServerLevel level, BlockPos pos, Block block) {
+    public static void frame(ServerLevel level, BlockPos pos, Block block) {
         for (BlockPos cell : SpireTower.frame(pos, FACING)) {
             level.setBlock(cell, block.defaultBlockState(), 3);
         }
@@ -87,7 +87,7 @@ public final class SpireTowerGameTests {
     }
 
     /** A Spire with a complete Scaffold frame, assembled. */
-    static SpireBlockEntity build(GameTestHelper helper, ServerLevel level, BlockPos pos) {
+    public static SpireBlockEntity build(GameTestHelper helper, ServerLevel level, BlockPos pos) {
         SpireBlockEntity spire = place(level, pos);
         frame(level, pos, ModBlocks.SCAFFOLD.get());
         SpireAssembly.Result result = SpireAssembly.assemble(spire);

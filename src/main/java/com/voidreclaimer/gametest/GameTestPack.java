@@ -33,7 +33,7 @@ public final class GameTestPack {
     /** A tool module type an addon might register: counts its uses per player. */
     public static final ResourceKey<ToolModuleType> MARKER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "marker"));
-    static final Map<UUID, Integer> MARKER_USES = new ConcurrentHashMap<>();
+    public static final Map<UUID, Integer> MARKER_USES = new ConcurrentHashMap<>();
     /** A mining tool an addon might register: it takes ore whole and is none of ours. */
     public static final ResourceKey<ToolModuleType> ORE_TAKER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "ore_taker"));
@@ -62,11 +62,11 @@ public final class GameTestPack {
     /** A readout kind an addon might register: one line with the number a test put at the projector's position. */
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> GAUGE = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "gauge"));
-    static final Map<net.minecraft.core.BlockPos, Integer> GAUGE_READINGS = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, Integer> GAUGE_READINGS = new ConcurrentHashMap<>();
     /** A Holo Projector mode an addon might register: counts its own refreshes, one line, every 5 ticks. */
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloMode> TALLY = ResourceKey.create(VoidReclaimerRegistries.HOLO_MODE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tally"));
-    static final Map<net.minecraft.core.BlockPos, Integer> TALLIES = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, Integer> TALLIES = new ConcurrentHashMap<>();
 
     private GameTestPack() {}
 
@@ -98,27 +98,27 @@ public final class GameTestPack {
     }
 
     /** A stand-in addon's dust source: an enchanting table holding the dust a test put in {@link #HELD_DUST} at its position. */
-    static final Map<net.minecraft.core.BlockPos, Map<ResourceLocation, Float>> HELD_DUST = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, Map<ResourceLocation, Float>> HELD_DUST = new ConcurrentHashMap<>();
     /** The most of each dust kind the stand-in source holds. */
-    static final float DUST_ROOM = 100f;
+    public static final float DUST_ROOM = 100f;
 
     /** A stand-in addon's battery: a lodestone holding the Forge Energy a test put in {@link #HELD_ENERGY} at its position; energy comes out and goes back in. */
-    static final Map<net.minecraft.core.BlockPos, Integer> HELD_ENERGY = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, Integer> HELD_ENERGY = new ConcurrentHashMap<>();
     /** The most Forge Energy a stand-in battery holds. */
     static final int ENERGY_ROOM = 1_000_000;
     /** Positions whose stand-in battery only gives (a generator): it refuses energy and says so ({@code canReceive} false), and is pulled from, not pushed into. */
-    static final java.util.Set<net.minecraft.core.BlockPos> GIVES_ONLY = ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> GIVES_ONLY = ConcurrentHashMap.newKeySet();
     /** What a stand-in battery has given out in all (not a simulated take) since a test last cleared its position: the power handed back in is not counted out. */
-    static final Map<net.minecraft.core.BlockPos, Integer> EXTRACTED = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, Integer> EXTRACTED = new ConcurrentHashMap<>();
     /** Positions whose stand-in battery is one and the same object (a multiblock's store, offered on every block it has): a test puts it here. */
-    static final Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.energy.IEnergyStorage> ONE_BATTERY = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.energy.IEnergyStorage> ONE_BATTERY = new ConcurrentHashMap<>();
     /** Positions whose stand-in dust source says it holds dust but takes none out: a source that breaks its word between the question and the taking. */
-    static final java.util.Set<net.minecraft.core.BlockPos> DUST_REFUSES = ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> DUST_REFUSES = ConcurrentHashMap.newKeySet();
     /**
      * Positions whose stand-in dust source does something more as it pays dust out (a real take, never a question): another mod that
      * empties a chest between a job's dust being paid and its items being taken.
      */
-    static final Map<net.minecraft.core.BlockPos, Runnable> AFTER_DUST_PAID = new ConcurrentHashMap<>();
+    public static final Map<net.minecraft.core.BlockPos, Runnable> AFTER_DUST_PAID = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
@@ -176,7 +176,7 @@ public final class GameTestPack {
     }
 
     /** A stand-in battery that keeps its Forge Energy in {@link #HELD_ENERGY} at {@code at}: it gives energy and takes it back. */
-    static net.neoforged.neoforge.energy.IEnergyStorage battery(net.minecraft.core.BlockPos at) {
+    public static net.neoforged.neoforge.energy.IEnergyStorage battery(net.minecraft.core.BlockPos at) {
         return new net.neoforged.neoforge.energy.IEnergyStorage() {
             @Override
             public int receiveEnergy(int maxReceive, boolean simulate) {

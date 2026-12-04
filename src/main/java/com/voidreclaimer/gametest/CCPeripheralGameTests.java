@@ -64,9 +64,9 @@ public final class CCPeripheralGameTests {
     private CCPeripheralGameTests() {}
 
     /** What CC offers a computer for the block entity at {@code pos}: its peripheral type and method names. */
-    static final class Lookup {
-        final String type;
-        final Set<String> methods;
+    public static final class Lookup {
+        public final String type;
+        public final Set<String> methods;
         /** CC's own peripheral object for the block, the one a computer calls; null when CC offers none. */
         private final dan200.computercraft.api.peripheral.IDynamicPeripheral peripheral;
 
@@ -84,7 +84,7 @@ public final class CCPeripheralGameTests {
          * Calls the Lua function {@code name} as {@code computer} would, through CC's peripheral object, so CC itself fills in the
          * function's computer. Only for functions that do not need the main thread: this test has no Lua machine to wait on one.
          */
-        Object[] call(dan200.computercraft.api.peripheral.IComputerAccess computer, String name, Object... arguments) throws LuaException {
+        public Object[] call(dan200.computercraft.api.peripheral.IComputerAccess computer, String name, Object... arguments) throws LuaException {
             int index = Arrays.asList(peripheral.getMethodNames()).indexOf(name);
             if (index < 0) {
                 throw new LuaException("no function " + name);
@@ -98,7 +98,7 @@ public final class CCPeripheralGameTests {
          * Asks CC's own generic peripheral provider, the one computers use. It is internal (we compile against the API
          * only), so it is reached by reflection; this is test code and fails loudly if CC changes it.
          */
-        static Lookup of(ServerLevel level, BlockPos pos) {
+        public static Lookup of(ServerLevel level, BlockPos pos) {
             return of(level, pos, false);
         }
 
@@ -107,7 +107,7 @@ public final class CCPeripheralGameTests {
          * the block's capabilities to ours. {@link #of(ServerLevel, BlockPos)} asks a provider of its own with none of those, so it
          * lists our functions alone.
          */
-        static Lookup whole(ServerLevel level, BlockPos pos) {
+        public static Lookup whole(ServerLevel level, BlockPos pos) {
             return of(level, pos, true);
         }
 
@@ -1435,12 +1435,12 @@ public final class CCPeripheralGameTests {
     }
 
     /** A computer in a test: it writes down the events queued on it, and can be cut off as a real one is when its block goes. */
-    static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
-        final String name;
-        final List<Object[]> events = new java.util.ArrayList<>();
-        boolean attached = true;
+    public static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
+        public final String name;
+        public final List<Object[]> events = new java.util.ArrayList<>();
+        public boolean attached = true;
 
-        TestComputer(String name) {
+        public TestComputer(String name) {
             this.name = name;
         }
 
@@ -1950,7 +1950,7 @@ public final class CCPeripheralGameTests {
         });
     }
 
-    static String describe(TestComputer computer) {
+    public static String describe(TestComputer computer) {
         return computer.events.stream().map(Arrays::deepToString).toList().toString();
     }
 

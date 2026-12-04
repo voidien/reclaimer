@@ -156,7 +156,7 @@ public final class ShellTakeoverOnDeckGameTests {
      * stood, at rest along the deck at the end and placed where its hold has it, the ship having moved when {@code moving} and not
      * otherwise. Also for {@code scene orbit shell}'s deck ({@code OrbitSceneRideGameTests}).
      */
-    static void watchTakeover(GameTestHelper helper, ServerPlayer player, Supplier<ServerSubLevel> ship, Supplier<BodyHost> shell, boolean moving,
+    public static void watchTakeover(GameTestHelper helper, ServerPlayer player, Supplier<ServerSubLevel> ship, Supplier<BodyHost> shell, boolean moving,
             GameTestSequence sequence, Function<BodyHost, Links.Result> take, Runnable each, Runnable end) {
         Vec3[] stood = new Vec3[1];
         Vec3[] deckFrom = new Vec3[1];

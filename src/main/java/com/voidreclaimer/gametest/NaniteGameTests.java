@@ -28,7 +28,7 @@ public final class NaniteGameTests {
     private NaniteGameTests() {}
 
     /** Force-loads the chunk at {@code pos}, waits for it to tick entities, then runs the test body with a fresh area. */
-    static void inLoadedArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
+    public static void inLoadedArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         // Scheduled ticks set before this are dropped, so wait a few ticks; then wait for the chunk to really tick, which on a
@@ -45,12 +45,12 @@ public final class NaniteGameTests {
      * Like {@link #inLoadedArea}, but never starts before the chunk ticks entities, however long that takes (the test's own
      * timeout ends the wait): entities in a chunk that does not tick them neither move nor appear in lookups.
      */
-    static void inEntityTickingArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
+    public static void inEntityTickingArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
         inEntityTickingArea(helper, TestPlayers.deepSpace(helper), pos, radius, body);
     }
 
     /** The same on any level. */
-    static void inEntityTickingArea(GameTestHelper helper, ServerLevel space, BlockPos pos, int radius, Runnable body) {
+    public static void inEntityTickingArea(GameTestHelper helper, ServerLevel space, BlockPos pos, int radius, Runnable body) {
         // A chunk ticks entities once its 5 x 5 is at full status. Forcing the eight neighbours loads them on the spot, so
         // only the outer ring is left to wait for.
         for (int dx = -1; dx <= 1; dx++) {
@@ -66,11 +66,11 @@ public final class NaniteGameTests {
     }
 
     /** Runs {@code then} once the chunk at {@code pos} ticks entities, however long that takes: the test's own timeout ends the wait. */
-    static void whenEntitiesTick(GameTestHelper helper, ServerLevel level, BlockPos pos, Runnable then) {
+    public static void whenEntitiesTick(GameTestHelper helper, ServerLevel level, BlockPos pos, Runnable then) {
         waitTicking(helper, level, pos, -100_000, then);
     }
 
-    static void waitTicking(GameTestHelper helper, ServerLevel space, BlockPos pos, int waited, Runnable then) {
+    public static void waitTicking(GameTestHelper helper, ServerLevel space, BlockPos pos, int waited, Runnable then) {
         if (space.isPositionEntityTicking(pos) || waited >= 100) {
             then.run();
         } else {

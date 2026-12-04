@@ -50,16 +50,16 @@ public final class LinkHopGameTests {
      * A player linked from a seat at {@code pos} to a Drone, {@code first}, with a Mech, {@code next}, four blocks the other way. With
      * {@code station}, a Station Core stands two blocks east, listed before the link is made.
      */
-    record Scene(ServerPlayer player, ServerLevel level, BlockPos seat, BlockPos core, UUID first, UUID next) {
-        BodyHost nextShell() {
+    public record Scene(ServerPlayer player, ServerLevel level, BlockPos seat, BlockPos core, UUID first, UUID next) {
+        public BodyHost nextShell() {
             return (BodyHost) level.getEntity(next);
         }
 
-        List<String> events() {
+        public List<String> events() {
             return TestEventListeners.LINK_EVENTS.getOrDefault(player.getUUID(), List.of());
         }
 
-        void finish(GameTestHelper helper) {
+        public void finish(GameTestHelper helper) {
             for (UUID id : List.of(first, next)) {
                 if (level.getEntity(id) != null) {
                     level.getEntity(id).discard();
@@ -73,7 +73,7 @@ public final class LinkHopGameTests {
         }
     }
 
-    static void linkedAtASeat(GameTestHelper helper, BlockPos pos, boolean station, BiConsumer<Scene, GameTestSequence> test) {
+    public static void linkedAtASeat(GameTestHelper helper, BlockPos pos, boolean station, BiConsumer<Scene, GameTestSequence> test) {
         NaniteGameTests.inEntityTickingArea(helper, pos, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
             ServerLevel level = player.serverLevel();
@@ -308,7 +308,7 @@ public final class LinkHopGameTests {
         return tether == null ? null : TetherData.CODEC.parse(NbtOps.INSTANCE, tether).result().orElse(null);
     }
 
-    static int ingots(BodyHost shell) {
+    public static int ingots(BodyHost shell) {
         int count = 0;
         for (int i = 0; i < shell.items().size(); i++) {
             ItemStack stack = ItemStack.parseOptional(shell.registryAccess(), shell.items().getCompound(i));

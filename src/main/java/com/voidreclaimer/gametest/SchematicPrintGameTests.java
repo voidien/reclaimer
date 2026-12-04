@@ -283,7 +283,7 @@ public final class SchematicPrintGameTests {
      * Saves to {@code path} a 4 x 3 x 2 schematic of an L of 7 iron blocks that reaches each side of its box (so a turn or a mirror read
      * wrongly moves the box), built at {@code pos} and cleared again.
      */
-    static void saveL(ServerLevel space, BlockPos pos, Path path) throws IOException {
+    public static void saveL(ServerLevel space, BlockPos pos, Path path) throws IOException {
         List<BlockPos> blocks = List.of(pos, pos.offset(1, 0, 0), pos.offset(2, 0, 0), pos.offset(3, 0, 0), pos.offset(3, 1, 0),
                 pos.offset(3, 2, 0), pos.offset(0, 0, 1));
         blocks.forEach(at -> space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3));
@@ -295,7 +295,7 @@ public final class SchematicPrintGameTests {
     }
 
     /** A deployed schematic made from the file {@code name} in {@code owner}'s folder, anchored at {@code anchor}. */
-    static ItemStack deployedAt(ServerLevel space, String name, String owner, BlockPos anchor) {
+    public static ItemStack deployedAt(ServerLevel space, String name, String owner, BlockPos anchor) {
         ItemStack schematic = SchematicItem.create(space, name, owner);
         schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
         schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, anchor);
@@ -304,7 +304,7 @@ public final class SchematicPrintGameTests {
     }
 
     /** The blocks that are not air in the 4 x 3 x 2 box at {@code anchor}. */
-    static int filled(ServerLevel space, BlockPos anchor) {
+    public static int filled(ServerLevel space, BlockPos anchor) {
         int out = 0;
         for (BlockPos at : BlockPos.betweenClosed(anchor, anchor.offset(3, 2, 1))) {
             if (!space.getBlockState(at).isAir()) {

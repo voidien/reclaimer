@@ -35,7 +35,7 @@ public final class BlackHoleKnownGameTests {
      * The black hole of the region {@code regions} east of spawn's, itself rather than the nearest to a point, so no two tests' can be
      * the same one; null if it has none.
      */
-    static BlackHoles.Hole eastOfSpawn(ServerLevel space, int regions) {
+    public static BlackHoles.Hole eastOfSpawn(ServerLevel space, int regions) {
         BlackHoleField field = BlackHoles.fieldOf(space);
         BlackHoleField.Spot spot = field == null ? null
                 : field.in(field.regionOf(Config.SPAWN_X.get() + 0.5) + regions, field.regionOf(Config.SPAWN_Z.get() + 0.5));
@@ -160,7 +160,7 @@ public final class BlackHoleKnownGameTests {
     }
 
     /** Whether {@code payload} tells of {@code hole}: its middle, edge and kind. */
-    static boolean has(KnownBlackHolesPayload payload, BlackHoles.Hole hole) {
+    public static boolean has(KnownBlackHolesPayload payload, BlackHoles.Hole hole) {
         return payload.holes().contains(new KnownBlackHolesPayload.Known(hole.centre(), hole.edge(), hole.kindId()));
     }
 }

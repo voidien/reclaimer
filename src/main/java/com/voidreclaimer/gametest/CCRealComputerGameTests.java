@@ -116,7 +116,7 @@ public final class CCRealComputerGameTests {
      * with {@code END}. A program that never ends on its own (a monitor) goes through {@link #startupUntil}: there is no stop after so many
      * seconds, which raced the computer's own thread (2026-11-15).
      */
-    static String startup(String command) {
+    public static String startup(String command) {
         return wrapped("shell.run(\"%s\")".formatted(command));
     }
 
@@ -129,7 +129,7 @@ public final class CCRealComputerGameTests {
      * {@code heldFor(asks, ok)}, whether {@code ok} has held on more than {@code asks} asks (a tick each), so a program runs on a while after
      * it has shown its first lines.
      */
-    static String startupUntil(String command, String until) {
+    public static String startupUntil(String command, String until) {
         return wrapped("""
                 local function lines(path)
                   if not fs.exists(path) then return 0 end
@@ -160,7 +160,7 @@ public final class CCRealComputerGameTests {
      * {@link #PACE_MILLIS}. The GameTest server ticks unthrottled (601 ticks in 418 ms beside a busy machine), and each call a turtle
      * makes waits for a tick and then for CC's thread, so a test's timeout in ticks can pass in less real time than the program needs.
      */
-    static void pace() {
+    public static void pace() {
         try {
             Thread.sleep(PACE_MILLIS);
         } catch (InterruptedException e) {
@@ -186,7 +186,7 @@ public final class CCRealComputerGameTests {
 
     private CCRealComputerGameTests() {}
 
-    static String read(WritableMount mount, String name) throws IOException {
+    public static String read(WritableMount mount, String name) throws IOException {
         try (SeekableByteChannel channel = mount.openForRead(name)) {
             ByteBuffer into = ByteBuffer.allocate((int) channel.size());
             while (into.hasRemaining() && channel.read(into) >= 0) {
@@ -196,14 +196,14 @@ public final class CCRealComputerGameTests {
         }
     }
 
-    static void write(WritableMount folder, String name, String text) throws IOException {
+    public static void write(WritableMount folder, String name, String text) throws IOException {
         try (SeekableByteChannel out = folder.openFile(name, Set.of(StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))) {
             out.write(ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)));
         }
     }
 
     /** Copies the found script at {@code script} (a path under {@code found_scripts/} of ours) from the data packs into {@code folder}, under its own name. */
-    static void copyFoundScript(ServerLevel level, WritableMount folder, String script) throws IOException {
+    public static void copyFoundScript(ServerLevel level, WritableMount folder, String script) throws IOException {
         ResourceLocation file = ResourceLocation.fromNamespaceAndPath(VoidReclaimer.MOD_ID, "found_scripts/" + script);
         try (var in = level.getServer().getResourceManager().getResourceOrThrow(file).open()) {
             write(folder, script.substring(script.lastIndexOf('/') + 1), new String(in.readAllBytes(), StandardCharsets.UTF_8));
@@ -219,7 +219,7 @@ public final class CCRealComputerGameTests {
      * The same with the whole {@code startup.lua} given: {@link #startupUntil} for a program a test stops by what it has done. A test of
      * another class puts a real computer aboard its own rig with it ({@code AeronauticsGameTests.aRealComputerDockedHearsOfTheDockAfterItsRestart}).
      */
-    static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
+    public static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
@@ -252,7 +252,7 @@ public final class CCRealComputerGameTests {
     }
 
     /** The lines the program printed, once the computer has finished; an assertion failure (and so a retry) until then. */
-    static List<String> printed(GameTestHelper helper, WritableMount folder) {
+    public static List<String> printed(GameTestHelper helper, WritableMount folder) {
         try {
             helper.assertTrue(folder.exists("out.txt"), "the computer has not written out.txt yet: it is not on, or the program is still running");
             String text = read(folder, "out.txt");

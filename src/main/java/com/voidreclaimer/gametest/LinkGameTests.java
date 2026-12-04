@@ -187,7 +187,7 @@ public final class LinkGameTests {
      * The player with a body and something of everything a snapshot carries, different for each call so a part that fails to move
      * shows. The winch is left running: it must not carry over.
      */
-    static void kit(ServerPlayer player, BodyData body, Item item, int slot, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, BlockPos anchor) {
+    public static void kit(ServerPlayer player, BodyData body, Item item, int slot, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, BlockPos anchor) {
         Bodies.store(player, body);
         Inventory inventory = player.getInventory();
         inventory.clearContent();
@@ -204,7 +204,7 @@ public final class LinkGameTests {
         player.setHealth(player.getMaxHealth() - DAMAGE);
     }
 
-    static void kitOne(ServerPlayer player, BodyData body) {
+    public static void kitOne(ServerPlayer player, BodyData body) {
         kit(player, body, Items.DIAMOND, 5, MobEffects.GLOWING, new BlockPos(1, 80, 2));
     }
 
@@ -310,12 +310,12 @@ public final class LinkGameTests {
     }
 
     /** An effect as the game saves it, of a mod that is gone. */
-    static CompoundTag goneEffect() {
+    public static CompoundTag goneEffect() {
         return goneEffect("gone_mod:glow");
     }
 
     /** An effect as the game saves it, of the gone mod's effect {@code id}. */
-    static CompoundTag goneEffect(String id) {
+    public static CompoundTag goneEffect(String id) {
         CompoundTag effect = new CompoundTag();
         effect.putString("id", id);
         effect.putByte("amplifier", (byte) 1);

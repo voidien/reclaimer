@@ -27,9 +27,9 @@ public final class FarRocksGameTests {
     private static final BlockPos AREA = new BlockPos(2_960, 230, 3_500);
 
     /** While set, the test listener keeps every far rock. It is the whole server's, so the test has a batch of its own. */
-    static volatile boolean keep;
+    public static volatile boolean keep;
     /** How many vessels `FarRockRemoveEvent` has asked about since the test last set this to 0. */
-    static volatile int asked;
+    public static volatile int asked;
 
     static {
         // A run that failed midway leaves the listener's flag set: each warm run starts with it down.

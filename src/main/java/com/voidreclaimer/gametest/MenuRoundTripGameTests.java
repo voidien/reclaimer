@@ -147,7 +147,7 @@ public final class MenuRoundTripGameTests {
     }
 
     /** What the host writes for the client's menu, read as the client's constructor reads it: the same kind of menu, slots and far flag, every byte read. */
-    static void roundTrip(GameTestHelper helper, ServerLevel level, ServerPlayer player, String what, MenuProvider block, AbstractContainerMenu server,
+    public static void roundTrip(GameTestHelper helper, ServerLevel level, ServerPlayer player, String what, MenuProvider block, AbstractContainerMenu server,
             boolean far) {
         var written = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
         block.writeClientSideData(server, written);
