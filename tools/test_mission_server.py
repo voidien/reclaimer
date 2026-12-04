@@ -330,6 +330,10 @@ def busy_day_sections():
              "any_area": {"total": 13, "rows": [{"title": "Earth: A crash can lose a Spire's sector claim", "section": "earth", "ref": "L181",
                                                  "area": "Can strand a player or lose items (any area)"}] * 10},
              "next": {"total": 2, "rows": [{"title": "Levelling a held body waits on the owner's own flight"}, {"title": "The T14 runs only the full CI"}]}}
+    for sid in order:  # the Earlier fold (mission-section-history): five weeks, then two months
+        by_id[sid]["history"] = {"weeks": [{"key": key, "count": 30 + number} for number, key in
+                                           enumerate(("2026-11-23", "2026-11-16", "2026-11-09", "2026-11-02", "2026-10-26"))],
+                                 "months": [{"key": "2026-09", "count": 1}, {"key": "2025-12", "count": 2}]}
     data = {"ok": True, "error": None, "tip": "f" * 40, "order": order, "by_id": by_id, "rev": "0123456789abcdef", "notes": notes,
             "unplaced": [{"tree": "reclaimer-w9", "branch": "x", "slug": "x", "label": "Nothing yet", "agents": [], "why": "has changed nothing the map reads yet"}]}
     day = busy_day()
@@ -616,7 +620,7 @@ class SectionRoute(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("application/json", headers["content-type"])
         data = json.loads(body)
-        self.assertEqual(set(data), {"id", "rev", "header", "marks", "groups", "details"})
+        self.assertEqual(set(data), {"id", "rev", "header", "marks", "groups", "earlier", "details"})
         self.assertEqual(data["header"]["name"], "Ships, stations & Sable")
         self.assertEqual(data["rev"], "0123456789abcdef")
         self.assertLess(len(body), 30 * 1024)
@@ -633,6 +637,25 @@ class SectionRoute(unittest.TestCase):
             status, headers, body = self.live.ask("GET", "/api/section?" + query + "&t=s3cret-key-0123456")
             self.assertEqual(status, 404, query)
             self.assertEqual(json.loads(body), {"error": "no section with that id"})
+
+    def test_a_bad_period_is_404_json(self):
+        for query in ("id=ships&week=", "id=ships&week=2026-11-31", "id=ships&month=2026-1", "id=ships&week=2026-11-23&month=2026-09",
+                      "id=nope&week=2026-11-23", "id=ships&week=2026-11-23&week=2026-11-16"):
+            status, headers, body = self.live.ask("GET", "/api/section?" + query + "&t=s3cret-key-0123456")
+            self.assertEqual(status, 404, query)
+            self.assertEqual(json.loads(body), {"error": "no such period in that section"})
+        self.assertEqual(self.live.ask("GET", "/api/section?id=ships&week=2026-11-23")[0], 403, "a period needs the key too")
+
+    def test_the_panel_says_each_period_in_one_sentence(self):
+        data = json.loads(server.section_answer(busy_day_sections(), "ships", {})[1])
+        self.assertEqual([item["text"] for item in data["earlier"]],
+                         ["Week of 23 November: 30 changes.", "Week of 16 November: 31 changes.", "Week of 9 November: 32 changes.",
+                          "Week of 2 November: 33 changes.", "Week of 26 October: 34 changes.", "September 2026: 1 change.", "December 2025: 2 changes."])
+        self.assertEqual([(item["kind"], item["key"]) for item in data["earlier"]][-1], ("month", "2025-12"))
+        import words
+        self.assertEqual(words.period_words("week", "2025-12-29", today=__import__("datetime").date(2026, 12, 4)), "Week of 29 December 2025",
+                         "a week of another year says its year")
+        self.assertIsNone(words.period_words("week", "2026-02-30"))
 
     def test_the_route_is_known(self):
         self.assertEqual(server.route("/api/section"), "section")
@@ -2588,6 +2611,11 @@ const context = {
       failing -= 1;
       return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
     }
+    const period = url.match(/[?&](week|month)=([^&]*)/);
+    if (url.indexOf('/api/section') === 0 && period) {
+      const key = 'period:' + period[1] + ':' + decodeURIComponent(period[2]);
+      return Promise.resolve({ ok: key in panels, status: key in panels ? 200 : 404, json: () => Promise.resolve(panels[key]) });
+    }
     if (url.indexOf('/api/section') === 0) {
       const key = decodeURIComponent((url.match(/[?&]id=([^&]*)/) || [])[1] || '');
       return Promise.resolve({ ok: key in panels, status: key in panels ? 200 : 404, json: () => Promise.resolve(panels[key]) });
@@ -2610,6 +2638,33 @@ const read = () => ({
   rows: nodes['sec-panel'].children.filter(c => c.className === 'row').length,
   section_asks: asked.filter(u => u.indexOf('/api/section') === 0).length });
 const refresh = async () => { intervals.forEach(fn => fn()); await pause(); };
+const earlier = () => nodes['sec-panel'].children.find(c => c.className === 'earlier');
+const periods = () => earlier().children.filter(c => c.className === 'period');
+const toggle = (node, open) => { node.open = open; node.ontoggle(); };
+const fold = () => ({ fold: earlier() ? earlier().textContent : null, open: earlier() ? !!earlier().open : null,
+                      periods: earlier() ? periods().map(c => c.textContent) : null,
+                      period_asks: asked.filter(u => /[?&](week|month)=/.test(u)) });
+if (process.argv[7] === 'history') {
+  (async () => {
+    await pause();
+    const out = { first: fold() };
+    toggle(earlier(), true);
+    toggle(periods()[0], true);         // a tap on the first week
+    out.loading = fold();
+    await pause();
+    out.loaded = fold();
+    await refresh();                    // the next refresh rebuilds the panel: the titles stay, nothing is fetched again
+    out.refreshed = fold();
+    toggle(periods()[0], false);
+    toggle(periods()[0], true);         // closed and opened again
+    await pause();
+    out.reopened = fold();
+    toggle(periods()[5], true);         // a month whose fetch fails
+    await pause();
+    out.failed = fold();
+    console.log(JSON.stringify(out));
+  })();
+} else
 (async () => {
   await pause();
   const out = { first: read() };
@@ -2645,18 +2700,19 @@ const refresh = async () => { intervals.forEach(fn => fn()); await pause(); };
 class SectionPage(unittest.TestCase):
     """The Sections tab in node (mission-section-page): the chips, the hash routes and the panel fetched once for each sections_rev."""
 
-    def run_page(self, hash_):
+    def run_page(self, hash_, mode="", extra=None):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, True)
         day = busy_day_sections()
         panels = {sid: json.loads(server.section_answer(day, sid, {})[1]) for sid in ("ships", "tooling")}
+        panels.update(extra or {})
         for name, value in (("harness.js", SECTION_HARNESS), ("page.js", page_script()), ("snapshot.json", json.dumps(server.page_view(day))),
                             ("panels.json", json.dumps(panels))):
             with open(os.path.join(tmp, name), "w", encoding="utf-8") as handle:
                 handle.write(value)
         ids = json.dumps(re.findall(r'id="([^"]+)"', page_text()))
         run = subprocess.run(["node", os.path.join(tmp, "harness.js"), ids, os.path.join(tmp, "snapshot.json"), os.path.join(tmp, "page.js"),
-                              os.path.join(tmp, "panels.json"), hash_], capture_output=True, text=True, timeout=30)
+                              os.path.join(tmp, "panels.json"), hash_, mode], capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
 
@@ -2708,6 +2764,32 @@ class SectionPage(unittest.TestCase):
         self.assertEqual(out["retried_later"]["section_asks"], 4, "and once it is answered it is not asked again")
         self.assertIn("no section is called that", "\n".join(out["unknown"]["panel"]))
         self.assertEqual((out["now"]["views"]["now"], out["now"]["views"]["sections"], out["now"]["nav"]), ("block", "none", ""))
+
+    def test_the_earlier_fold_fetches_a_period_once_on_its_first_tap(self):
+        import words
+        found = {"id": "ships", "kind": "week", "key": "2026-11-23", "count": 52, "more": 2,
+                 "merges": [{"title": "Added the helm", "time": "2026-11-24T10:00:00Z", "ci": "green"},
+                            {"title": "Added the keel", "time": "2026-11-25T10:00:00Z", "ci": "waiting"}]}
+        out = self.run_page("#sections/ships", "history", {"period:week:2026-11-23": words.period_answer(found)})
+        first = out["first"]
+        self.assertFalse(first["open"], "the fold starts closed")
+        self.assertEqual(first["periods"][0], "Week of 23 November: 30 changes.")
+        self.assertEqual(first["periods"][-1], "December 2025: 2 changes.")
+        self.assertEqual(first["period_asks"], [], "nothing is fetched before a tap")
+        self.assertIn("Loading...", out["loading"]["periods"][0])
+        loaded = out["loaded"]
+        self.assertTrue(loaded["open"])
+        self.assertEqual(len(loaded["period_asks"]), 1)
+        self.assertIn("id=ships&week=2026-11-23", loaded["period_asks"][0])
+        self.assertIn("Added the helm", loaded["periods"][0])
+        self.assertIn("in a full test run that passed", loaded["periods"][0].split("Added the keel")[0])
+        self.assertNotIn("in a full test run that passed", loaded["periods"][0].split("Added the keel")[1])
+        self.assertIn("2 more changes are not listed.", loaded["periods"][0])
+        self.assertEqual(out["refreshed"]["periods"][0], loaded["periods"][0], "a refresh keeps the titles")
+        self.assertEqual(len(out["refreshed"]["period_asks"]), 1)
+        self.assertEqual(len(out["reopened"]["period_asks"]), 1, "a second tap fetches nothing")
+        self.assertIn("Could not load it", out["failed"]["periods"][5])
+        self.assertIn("month=2026-09", out["failed"]["period_asks"][1])
 
 
 if __name__ == "__main__":

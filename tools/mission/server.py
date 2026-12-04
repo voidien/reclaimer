@@ -6,7 +6,7 @@
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
 tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), an agent's last tool calls at /api/agent?id=ID (read on open, not in the snapshot), a plan's PRs with their evidence at
 /api/plan?id=STEM (read on open; STEM is the plan's folder, glance.plan_key), a section's panel in plain sentences at /api/section?id=ID (words.py; read
-on open, kept for each sections_rev), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
+on open, kept for each sections_rev) and one period of its Earlier fold at /api/section?id=ID&week=YYYY-MM-DD or &month=YYYY-MM, and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
 costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
 Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
 shows. Every other method and path is answered 405. The page and the JSON answers of 1 KB or more are gzipped for a request whose
@@ -284,6 +284,32 @@ def section_answer(snap, sid, memo, lock=None, repo=None):
     return 200, body
 
 
+def period_answer(snap, sid, query, memo, lock=None, repo=None, now=None):
+    """/api/section?id=ID&week=YYYY-MM-DD or &month=YYYY-MM (mission-section-history): (status, JSON bytes), one period of the section's
+    Earlier fold (collect.section_period, words.period_answer): its merges' plain titles, days and full-run ticks, at most 50 and the rest
+    counted. Kept in `memo` for each section_key and period; a period the section does not have, or both or a bad one, is 404."""
+    weeks, months = query.get("week") or [], query.get("month") or []
+    if not isinstance(sid, str) or not sid or len(weeks) + len(months) != 1:
+        return 404, b'{"error":"no such period in that section"}'
+    kind, key = ("week", weeks[0]) if weeks else ("month", months[0])
+    rev = section_key(snap, sid)
+    if rev is None:
+        return 503, json.dumps({"error": "the sections could not be read: %s" % (((snap or {}).get("sections") or {}).get("error") or "not collected")}).encode("utf-8")
+    memo_key = rev + (kind, key)
+    with lock or threading.Lock():
+        if memo_key in memo:
+            return 200, memo[memo_key]
+    found = collect.section_period(repo or collect.ROOT, snap, sid, kind, key, time.time() if now is None else now)
+    if found is None:
+        return 404, b'{"error":"no such period in that section"}'
+    body = json.dumps(dict(words.period_answer(found), rev=rev[1]), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    with lock or threading.Lock():
+        if len(memo) >= SECTION_MEMO:
+            memo.clear()
+        memo[memo_key] = body
+    return 200, body
+
+
 class SnapshotCache:
     """The collector's answer, kept for `ttl` seconds as the whole dict and as the page's encoded JSON; one lock, so tabs asking
     together cost one collect."""
@@ -506,7 +532,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if kind == "plan":
             return self.plan(urllib.parse.parse_qs(split.query), head)
         if kind == "section":
-            return self.section(urllib.parse.parse_qs(split.query), head)
+            return self.section(urllib.parse.parse_qs(split.query, keep_blank_values=True), head)
         if kind == "event":
             return self.send(405, b"post an event here\n", head=head, extra=(("Allow", "POST"),))
         return self.send(404, b"not found\n", head=head)
@@ -544,7 +570,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         snap, error = self.cache.get_snapshot()
         if snap is None:
             return self.send(500, json.dumps({"error": error}).encode("utf-8"), "application/json; charset=utf-8", head)
-        status, body = section_answer(snap, (query.get("id") or [None])[0], self.section_memo, self.section_lock, self.repo)
+        sid = (query.get("id") or [None])[0]
+        if "week" in query or "month" in query:
+            status, body = period_answer(snap, sid, query, self.section_memo, self.section_lock, self.repo)
+        else:
+            status, body = section_answer(snap, sid, self.section_memo, self.section_lock, self.repo)
         return self.send(status, body, "application/json; charset=utf-8", head)
 
     def do_GET(self):

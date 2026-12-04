@@ -23,7 +23,8 @@ The snapshot is a dict printed as JSON (--json) or as a short text table:
             overnight_report(), the counts and lists of what happened since a time (the server's /api/overnight).
   sections  for each section of the map (sections.json) the merges of the last 30 days placed in it, the live work and the plan PRs
             not built (mission-sections-collect), and its open problems, approved ideas and ideas from the docs at origin/main and
-            the Running page's file (collect_section_notes, mission-section-ideas); glance.sections is its slim view.
+            the Running page's file (collect_section_notes, mission-section-ideas), and its older merges by week, then by month
+            (section_history, mission-section-history); glance.sections is its slim view.
   glance    what the page shows first (tools/mission/glance.py, 2026-12-04): right now, needs you, health, the last 12 hours, the work
             by lane with one line per PR, and the problems worth a look apart from the routine ones.
 
@@ -1943,26 +1944,126 @@ def section_rows(text):
     return rows
 
 
-def section_log(repo, tip, now, days=SECTION_DAYS):
-    """The merges of the last `days` days on origin/main's first-parent line with the files each brought (renames found), newest first, as
-    (rows, error). One git log, no cap on how many. It is read once for each sha of origin/main: when main moved and the sha held is still an
-    ancestor of the new one, only the merges after it are read and put in front."""
-    since = int(now - days * 86400)
+def merge_history(repo, tip):
+    """Every merge on origin/main's first-parent line with the files each brought (renames found), newest first, as (rows, error). One
+    git log, read once for each sha of origin/main: when main moved and the sha held is still an ancestor of the new one, only the merges
+    after it are read and put in front (about 0.2 s for the whole of 3,100 merges)."""
     held = _SECTION_LOG.get(repo)
     flags = ["--first-parent", "--merges", "--diff-merges=first-parent", "-M", "--name-status", "--format=%x1e%H%x1f%ct%x1f%s"]
     if held and held["tip"] == tip:
-        rows, error = held["rows"], None
-    elif held and is_ancestor(repo, held["tip"], tip):
-        text, error = git_checked(repo, "log", "%s..%s" % (held["tip"], tip), "--since=%d" % since, *flags)
+        return held["rows"], None
+    if held and is_ancestor(repo, held["tip"], tip):
+        text, error = git_checked(repo, "log", "%s..%s" % (held["tip"], tip), *flags)
         rows = None if error else section_rows(text) + held["rows"]
     else:
-        text, error = git_checked(repo, "log", tip, "--since=%d" % since, *flags)
+        text, error = git_checked(repo, "log", tip, *flags)
         rows = None if error else section_rows(text)
     if error:
         return [], error
-    if not (held and held["tip"] == tip):
-        _SECTION_LOG[repo] = {"tip": tip, "rows": rows}
+    _SECTION_LOG[repo] = {"tip": tip, "rows": rows}
+    return rows, None
+
+
+def section_log(repo, tip, now, days=SECTION_DAYS):
+    """The merges of the last `days` days (merge_history, newest first), as (rows, error); no cap on how many."""
+    since = int(now - days * 86400)
+    rows, error = merge_history(repo, tip)
+    if error:
+        return [], error
     return [row for row in rows if row["time"] >= since], None
+
+
+# ---- the history of each section: the Earlier fold, by week and then by month (mission-section-history) -------------------------------
+HISTORY_WEEKS = 8        # the whole weeks before this one shown one by one (more when the oldest began its month later: no month is partial)
+HISTORY_SHOWN = 50       # the merges one period's fetch lists; the rest are counted
+_SECTION_HISTORY = {}    # repo -> (tip, map stamp, bounds, {sid: {(kind, key): [rows newest first]}})
+
+
+def history_bounds(now, weeks=HISTORY_WEEKS):
+    """(this week's Monday, the oldest Monday shown as a week) as dates in the local time zone. The oldest is the first Monday of the month
+    of the Monday `weeks` weeks back, so every month older than the weeks is whole (a week belongs to the month of its Monday)."""
+    today = datetime.date.fromtimestamp(now)
+    current = today - datetime.timedelta(days=today.weekday())
+    oldest = current - datetime.timedelta(weeks=weeks)
+    first = oldest.replace(day=1)
+    return current, first + datetime.timedelta(days=(7 - first.weekday()) % 7)
+
+
+def history_period(ts, bounds):
+    """The period of a merge made at `ts`: ('week', 'YYYY-MM-DD' of its Monday), ('month', 'YYYY-MM' of its Monday) or None in this week
+    (the panel's 7-day line speaks of it), the days taken in the local time zone."""
+    day = datetime.date.fromtimestamp(ts)
+    monday = day - datetime.timedelta(days=day.weekday())
+    current, first = bounds
+    if monday >= current:
+        return None
+    if monday >= first:
+        return ("week", monday.isoformat())
+    return ("month", monday.strftime("%Y-%m"))
+
+
+def section_history(repo, tip, smap, stamp, now):
+    """Each section's merges before this week, by period: ({sid: {(kind, key): [rows newest first]}}, error). Merges that only moved files
+    are left out; a merge counts in its own section and in each it is tagged for. Built once for each origin sha, map and week bounds."""
+    bounds = history_bounds(now)
+    held = _SECTION_HISTORY.get(repo)
+    if held and held[:3] == (tip, stamp, bounds):
+        return held[3], None
+    rows, error = merge_history(repo, tip)
+    if error:
+        return {}, error
+    out = {sid: {} for sid in smap.order}
+    for row in rows:
+        period = history_period(row["time"], bounds)
+        if period is None:
+            continue
+        primary, tags, _how = place_merge(smap, stamp, row, ())
+        if "moves" in tags:
+            continue
+        for sid in [primary] + [tag for tag in tags if tag != primary]:
+            if sid in out:
+                out[sid].setdefault(period, []).append(row)
+    _SECTION_HISTORY[repo] = (tip, stamp, bounds, out)
+    return out, None
+
+
+def history_counts(periods):
+    """{weeks: [{key, count}], months: [{key, count}]} newest first, periods with no merges left out."""
+    found = {"weeks": [], "months": []}
+    for (kind, key), rows in sorted(periods.items(), key=lambda item: item[0][1], reverse=True):
+        found["weeks" if kind == "week" else "months"].append({"key": key, "count": len(rows)})
+    return found
+
+
+PERIOD_KEY = {"week": re.compile(r"^\d{4}-\d{2}-\d{2}$"), "month": re.compile(r"^\d{4}-\d{2}$")}
+
+
+def section_period(repo, snap, sid, kind, key, now, map_path=None):
+    """The merges of one section in one period of its Earlier fold (/api/section?id=ID&week=YYYY-MM-DD or &month=YYYY-MM): {id, kind, key,
+    count, merges: [{title, time, ci}] newest first, at most HISTORY_SHOWN, more}, or None for a section or period it does not have."""
+    data = (snap or {}).get("sections") or {}
+    if kind not in PERIOD_KEY or not isinstance(key, str) or not PERIOD_KEY[kind].match(key) or not data.get("ok") or not data.get("tip"):
+        return None
+    smap = sections.load_map(map_path)
+    if sid not in smap.by_id:
+        return None
+    path = map_path or sections.DEFAULT_MAP
+    try:
+        stat = os.stat(path)
+        stamp = (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        stamp = (0, 0)
+    found, error = section_history(repo, data["tip"], smap, stamp, now)
+    rows = (found.get(sid) or {}).get((kind, key)) if not error else None
+    if not rows:
+        return None
+    log = merge_log(repo)
+    titles = {row["sha"]: row["title"] for row in log["merges"]}
+    green = ((snap or {}).get("pipeline") or {}).get("green")
+    covered = ci_sets(repo, green["sha"], data["tip"]) if green and green.get("sha") else None
+    shown = [{"title": titles.get(row["sha"]) or sections.title_of(row["subject"], smap, None, log["slugs"]), "time": iso(row["time"]),
+              "ci": ci_stage(covered, row["sha"])} for row in rows[:HISTORY_SHOWN]]
+    return {"id": sid, "kind": kind, "key": key, "count": len(rows), "merges": shown, "more": max(0, len(rows) - HISTORY_SHOWN)}
 
 
 def section_player_files(files):
@@ -2145,7 +2246,8 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     add up to landed_30d), not_looked (merges with player text and no client look seen), looked_seen (merges with player text and a client look seen), `gametests`
     ({ok, sha, tests, restart_pairs, generated, classes}: the game tests of the section's classes at the last green full run, gametest_counts; None with no
     green run), `doc_check` (doc_check: how many of its last doc_stale_window code merges did not touch its design notes; None with no notes) and
-    other_count (merges placed by a guess: a keyword or nothing).
+    other_count (merges placed by a guess: a keyword or nothing), `history` (history_counts: its merges before this week by week, then by
+    month; section_period lists one period's).
     A merge counts in its own section and in each section it is tagged for. `unplaced` is the live work no section claims. Each entry's `notes`
     are its open problems, approved ideas and ideas ({broken, planned, ideas}, collect_section_notes, read from the docs at origin/main and the
     Running page's file in `audit`), and `notes` at the top holds the any-area problems, HANDOFF.md's Next list and the headings of the
@@ -2178,7 +2280,8 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     by_id = {sid: {"id": sid, "label": smap.by_id[sid].get("label") or sid, "group": smap.by_id[sid].get("group"),
                    "cuts_across": bool(smap.by_id[sid].get("cuts_across")), "landed": [], "landed_7d": 0, "landed_30d": 0,
                    "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0, "verified_recent": 0,
-                   "ci_unknown": 0, "not_looked": 0, "looked_seen": 0, "other_count": 0, "gametests": None, "doc_check": None} for sid in smap.order}
+                   "ci_unknown": 0, "not_looked": 0, "looked_seen": 0, "other_count": 0, "gametests": None, "doc_check": None,
+                   "history": None} for sid in smap.order}
     limits = glance.read_limits(limits)[0]
     window, limit = int(limits["doc_stale_window"]), int(limits["doc_stale_untouched"])
     doc_seen = {sid: [] for sid in smap.order}
@@ -2219,6 +2322,11 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
                                         "ci": ci, "player_text": needs, "look": seen})
     for sid, entry in by_id.items():
         entry["doc_check"] = doc_check(doc_seen[sid], smap, sid, window, limit)
+    history, why = section_history(repo, tip, smap, stamp, now)
+    if why and sources is not None:
+        sources.bad("section-history", "the history of each section", "it could not be read (%s)" % why[:160])
+    for sid, entry in by_id.items():
+        entry["history"] = history_counts(history.get(sid) or {}) if not why else None
     if green and green.get("sha"):  # the game tests of each section at the last green full run (that run is full scope)
         counted, why = gametest_counts(repo, green["sha"], smap)
         if why and sources is not None:
