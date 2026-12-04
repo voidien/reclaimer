@@ -1143,7 +1143,7 @@ class DataSources(unittest.TestCase):
         clean.put("ci_due", found["label"], False, None, found["error"])
         items = self.source_items(clean)
         self.assertEqual(len(items), 1)
-        self.assertEqual(items[0]["text"], "Mission Control could not read the full-check schedule: it stopped with exit code 2: no such file.")
+        self.assertEqual(items[0]["text"], "Mission Control could not read the full-check schedule; the reason is under Where the data comes from.")
 
     def test_a_real_failing_command_says_why(self):
         text, error = collect.run_command_checked([sys.executable, "-c", "import sys; sys.stderr.write('boom\\n'); sys.exit(3)"])
@@ -1205,11 +1205,21 @@ class DataSources(unittest.TestCase):
         repo = self.repo_with_origin()
         projects = os.path.join(self.tmp, "projects")
         os.makedirs(projects)
+        for folder, name in (("control-panel-plan-1203", "cp"), ("vanilla-kit3-plan-1203", "vk3")):  # two slug-named plans, as on the Omen
+            os.makedirs(os.path.join(self.tmp, folder))
+            write_lines(os.path.join(self.tmp, folder, name + "-plan-final.json"), [json.dumps({"prs": [{"slug": name + "-one"}]})])
+        os.makedirs(os.path.join(self.tmp, "broken-plan-1204"))
+        write_lines(os.path.join(self.tmp, "broken-plan-1204", "b-plan-final.json"), ["{nope"])
         snap = collect.snapshot(now=NOW, hours=24, projects=projects, repo=repo, audit=self.tmp, inbox=os.path.join(self.tmp, "none"),
                                 joblog=os.path.join(self.tmp, "none-either"))
-        names = ("transcripts", "origin_main", "worktrees", "run_log", "jobs_log", "inbox", "heavy_queue", "ci_due", "plans", "handoffs",
-                 "prices", "thresholds", "last_full_ci", "checkout")
+        names = ("transcripts", "origin_main", "worktrees", "run_log", "jobs_log", "inbox", "heavy_queue", "ci_due", "handoffs",
+                 "prices", "thresholds", "last_full_ci", "checkout", "plan:broken-plan-1204/b-plan-final.json",
+                 "plan:control-panel-plan-1203/cp-plan-final.json", "plan:vanilla-kit3-plan-1203/vk3-plan-final.json")
         self.assertEqual(sorted(snap["sources"]), sorted(names))
+        self.assertEqual([snap["sources"]["plan:" + key]["label"] for key in ("control-panel-plan-1203/cp-plan-final.json",
+                          "vanilla-kit3-plan-1203/vk3-plan-final.json", "broken-plan-1204/b-plan-final.json")],
+                         ["the progress of the control panel plan", "the progress of the vanilla kit3 plan", "the progress of the broken plan"],
+                         "each plan is named as Health names it, a broken one too")
         for name, source in snap["sources"].items():
             self.assertEqual([key for key in sorted(source) if key in ("as_of", "detail", "error", "label", "ok")],
                              ["as_of", "detail", "error", "label", "ok"], name)
@@ -1219,8 +1229,23 @@ class DataSources(unittest.TestCase):
         self.assertTrue(snap["sources"]["inbox"]["ok"] and snap["sources"]["inbox"]["as_of"] is None)
         self.assertTrue(snap["sources"]["prices"]["ok"] and snap["sources"]["thresholds"]["ok"])
         failed = {name for name, source in snap["sources"].items() if not source["ok"]}
-        self.assertEqual({item["text"] for item in snap["glance"]["needs_you"] if item["kind"] == "source"},
-                         {"Mission Control could not read %s: %s." % (snap["sources"][name]["label"], snap["sources"][name]["error"]) for name in failed})
+        self.assertIn("plan:broken-plan-1204/b-plan-final.json", failed)
+        texts = {item["text"] for item in snap["glance"]["needs_you"] if item["kind"] == "source"}
+        self.assertEqual(texts, {"Mission Control could not read %s; the reason is under Where the data comes from." % snap["sources"][name]["label"]
+                                 for name in failed})
+        for text in texts:
+            self.assertNotIn("/", text, "no path up front: the error stays behind the details tap")
+            self.assertNotIn("Errno", text)
+
+    def test_a_missing_limits_file_needs_you_in_one_plain_sentence(self):
+        sources = collect.Sources()
+        collect.load_limits("/nonexistent/dir/thresholds.json", sources)
+        self.assertIn("Errno", sources.as_dict()["thresholds"]["error"], "the raw reason is kept for the details tap")
+        texts = [item["text"] for item in self.source_items(sources)]
+        self.assertEqual(texts, ["Mission Control could not read %s; the reason is under Where the data comes from."
+                                 % sources.as_dict()["thresholds"]["label"]])
+        self.assertNotIn("/", texts[0])
+        self.assertNotIn("Errno", texts[0])
 
     def test_a_broken_limits_file_is_a_failed_source(self):
         path = os.path.join(self.tmp, "t.json")

@@ -1539,6 +1539,16 @@ class PageRuns(unittest.TestCase):
         out = self.run_page(snapshot=self.sourced({}, generated_s=600, limits={"late_refresh_s": 900}))
         self.assertEqual(out["cls"]["refreshed"], "", "the late limit comes from the thresholds")
 
+    def test_a_snapshot_a_slow_collect_left_old_on_arrival_is_not_red(self):
+        # generated is stamped when a collect starts; a busy machine's 8 s collect and the cache's wait put a normal refresh at ~16 s
+        out = self.run_page(snapshot=self.sourced({}, generated_s=16))
+        self.assertRegex(out["refreshed"], r"^Updated .+, 1[67] seconds ago$")
+        self.assertEqual(out["cls"]["refreshed"], "", "a just-fetched snapshot is not late")
+        out = self.run_page(snapshot=self.sourced({}, generated_s=8, limits={"late_refresh_s": 5}))
+        self.assertEqual(out["cls"]["refreshed"], "", "red counts from this tab's last fetch, not from the snapshot's stamp")
+        out = self.run_page(snapshot=self.sourced({}, generated_s=16, limits={"late_refresh_s": 5}))
+        self.assertEqual(out["cls"]["refreshed"], "red", "a snapshot three limits old on arrival means the server's cache is stuck")
+
     def test_a_failed_source_is_a_red_sentence_with_its_error_behind_details(self):
         sources = {"ci_due": {"ok": False, "as_of": None, "error": "exit 2: tools/ci_due.py: no such file", "detail": None,
                               "label": "the full-check schedule"},

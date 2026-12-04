@@ -1167,14 +1167,17 @@ def collect_plans(repo, audit, sources=None):
     if not paths:
         sources.good("plans", "the progress of the plans", None, "no plan files found")
     for path in paths:
-        key, label = "plan:" + os.path.relpath(path, audit), "the progress of a plan"
+        # The plan's name as Health draws it (glance.plan_name, from its folder), so two plans never read alike
+        named = glance.plan_name({"file": path})
+        named += "" if named.lower().endswith("plan") else " plan"
+        key, label = "plan:" + os.path.relpath(path, audit), "the progress of the %s" % (named[:1].lower() + named[1:])
         try:
             name, slugs, _ = plan_progress.read_plan(path)
         except plan_progress.PlanError as error:
             sources.bad(key, label, "the plan file is broken or could not be read", mtime_of(path), str(error)[:200])  # the path stays in the detail
             continue
         plans.append({"name": name, "file": path, "landed": sum(1 for slug in slugs if slug in done), "total": len(slugs)})
-        sources.good(key, "the progress of the %s plan" % name if " " in name.strip() else label, mtime_of(path),  # a slug-like name stays out of the label
+        sources.good(key, label, mtime_of(path),
                      "%d of %d PRs landed" % (plans[-1]["landed"], len(slugs)))
     return plans
 
