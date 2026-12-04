@@ -1,0 +1,24 @@
+{
+  "source": "/home/void/Projects/reclaimer-audit/token-audit-1203/proposal.md, section 3 (\"Prices: Opus 5.5 at $4 input, $20 output, $0.20 cache read, $5 for a 5-minute write and $8 for a 1-hour write. Sonnet 5.5 is exactly half on every part.\")",
+  "as_of": "2026-12-03",
+  "unit": "US dollars per million tokens",
+  "note": "List prices as the token audit of 2026-12-03 states them. Mission Control multiplies token counts from the agents' transcripts by these: an estimate, not a bill (no discount, no plan limit, no tool or web-search charge). Change a number here, or add a model family, and the page follows at the next refresh.",
+  "models": {
+    "opus": {
+      "match": ["opus"],
+      "input": 4.0,
+      "output": 20.0,
+      "cache_read": 0.2,
+      "cache_write_5m": 5.0,
+      "cache_write_1h": 8.0
+    },
+    "sonnet": {
+      "match": ["sonnet"],
+      "input": 2.0,
+      "output": 10.0,
+      "cache_read": 0.1,
+      "cache_write_5m": 2.5,
+      "cache_write_1h": 4.0
+    }
+  }
+}

@@ -82,6 +82,8 @@ li.pr { padding: 8px 0 0; border-top: 1px solid var(--line); }
 .meta { font-size: 14px; color: var(--dim); }
 details.tech { font-size: 13px; }
 details.tech > summary { cursor: pointer; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
+.cost { margin: 2px 0 6px; font-size: 14px; }
+.cost .meta { margin-top: 2px; }
 .agent { border-left: 2px solid var(--line); padding: 2px 0 2px 8px; margin: 4px 0; color: var(--dim); }
 .agent b { color: var(--ink); font-weight: 600; }
 .note { margin: 4px 0; }
@@ -140,7 +142,9 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
 
   <h2 class="sect">Work by lane <details class="what"><summary>What is this?</summary>Each lane is a workflow run (or one helper
     agent alone), newest first. Inside, one line per PR: its title, its stages (build, check, land) and its merge on main. Tap
-    "Details" for the agents' models, worktrees, branches and token counts.</details></h2>
+    "Details" for the agents' models, worktrees, branches and token counts. The cost in a lane's line and in an agent's details is an
+    estimate from token counts at list prices (tools/mission/prices.json), not a bill.</details></h2>
+  <div class="meta" id="cost-note" style="display:none"></div>
   <div id="lanes"></div>
   <details class="fold" id="older-lanes"><summary><span id="older-count">Older lanes</span><span class="sub">Lanes that ended
     earlier in the last 24 hours.</span></summary><div class="body" id="lanes-older"></div></details>
@@ -224,6 +228,12 @@ function span(seconds) {
 function tokens(count) {
   if (count === null || count === undefined) return "?";
   return count >= 1000 ? Math.round(count / 1000) + "k" : String(count);
+}
+function money(usd) {
+  // about $3.20, about $12 from ten dollars up, "under $0.01" for next to nothing
+  if (usd === null || usd === undefined) return "?";
+  if (usd > 0 && usd < 0.01) return "under $0.01";
+  return "$" + (usd >= 10 ? String(Math.round(usd)) : usd.toFixed(2));
 }
 function when(value) {
   // "2026-12-03T18:49:30-0600" (no colon in the offset) is not read by every browser.
@@ -326,6 +336,7 @@ function agentBlock(card) {
   var bits = [card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
               card.worktree ? "worktree " + card.worktree : null, card.branch ? "branch " + card.branch : null,
               "context " + tokens(card.context_tokens), "output " + tokens(card.output_tokens) + (card.output_partial ? "+" : ""),
+              card.cost_usd === null || card.cost_usd === undefined ? null : "cost about " + money(card.cost_usd),
               card.state === "started" ? "quiet " + span(card.idle_s) : "ended " + clockOf(card.last_activity)];
   add(box, el("div", "", bits.filter(function (bit) { return bit; }).join(", ")));
   if (card.last_tool) add(box, el("div", "mono", card.last_tool + ": " + (card.last_tool_arg || "")));
@@ -367,7 +378,21 @@ function laneSummary(lane) {
     bits.push("done " + clockOf(lane.ended));
   }
   if (lane.failed) bits.push(lane.failed + " failed");
+  if (lane.cost) bits.push("about " + money(lane.cost.usd));
   return bits.join(", ");
+}
+
+function costLine(cost) {
+  // One lane's cost line: the total, the output, the largest context and each price family's share ("estimate": the note above the lanes says how).
+  var box = el("div", "cost");
+  var parts = ["Cost about " + money(cost.usd) + " (estimate)", "output " + tokens(cost.output) + " tokens", "largest context " + tokens(cost.largest_context)];
+  Object.keys(cost.by_family || {}).sort().forEach(function (name) {
+    var part = cost.by_family[name];
+    parts.push(name + " " + money(part.usd) + " (" + part.agents + " agent" + (part.agents === 1 ? "" : "s") + ")");
+  });
+  if ((cost.unpriced || []).length) parts.push("no price for " + cost.unpriced.join(", "));
+  add(box, el("div", "", parts.join(", ")));
+  return box;
 }
 
 function laneNode(lane, index, cards, older) {
@@ -376,7 +401,9 @@ function laneNode(lane, index, cards, older) {
   var list = el("ul", "prs"), lines = {};
   laneNodes[lane.key] = {node: node, older: !!older, lines: lines};
   (lane.prs || []).forEach(function (line) { list.appendChild(prLine(line, cards, lane.key, lines)); });
-  return add(node, add(el("div", "body"), list));
+  var body = el("div", "body");
+  if (lane.cost) add(body, costLine(lane.cost));
+  return add(node, add(body, list));
 }
 
 function problemItem(item) {
@@ -395,6 +422,9 @@ function renderLanes(glance, agents) {
   $("older-count").textContent = older.length + " older lane" + (older.length === 1 ? "" : "s") +
     (left ? " (" + left + " more ended over 12 hours ago)" : "");
   $("older-lanes").style.display = older.length || left ? "block" : "none";
+  // The note that the cost figures are estimates, once above the lanes (hidden when the prices file is missing).
+  $("cost-note").textContent = glance.cost_note || "";
+  $("cost-note").style.display = glance.cost_note ? "block" : "none";
   lastGlance = glance;
   renderProblems(glance);
 }

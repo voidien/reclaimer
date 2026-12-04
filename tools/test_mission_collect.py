@@ -561,5 +561,165 @@ class Glance(unittest.TestCase):
         self.assertEqual(collect.glance.plan_name({"file": "/a/control-panel-plan-1203/cp-plan-final.json"}), "Control panel plan")
 
 
+class Cost(unittest.TestCase):
+    """What an agent probably cost (mission-cost, 2026-12-04): token counts from the transcript times the prices in prices.json."""
+
+    def setUp(self):
+        self.cost = collect.cost
+        self.prices = self.cost.load_prices()
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
+    def cost_of(self, records):
+        return self.cost.cost_of(self.cost.usage_of(records), self.prices)
+
+    def test_the_prices_file_holds_the_audits_numbers_and_its_source(self):
+        opus, sonnet = self.prices["models"]["opus"], self.prices["models"]["sonnet"]
+        self.assertEqual([opus[key] for key in self.cost.RATES], [4, 20, 0.2, 5, 8])
+        self.assertEqual([sonnet[key] for key in self.cost.RATES], [2, 10, 0.1, 2.5, 4])
+        self.assertIn("token-audit-1203/proposal.md", self.prices["source"])
+        self.assertEqual(self.prices["as_of"], "2026-12-03")
+
+    def test_one_million_of_each_part_costs_the_listed_price(self):
+        record = assistant("2026-12-04T02:00:00Z", "m1", {"input_tokens": 1_000_000, "output_tokens": 1_000_000,
+                                                          "cache_read_input_tokens": 1_000_000, "cache_creation_input_tokens": 2_000_000,
+                                                          "cache_creation": {"ephemeral_5m_input_tokens": 1_000_000,
+                                                                             "ephemeral_1h_input_tokens": 1_000_000}})
+        self.assertEqual(self.cost_of([record])["usd"], 4 + 20 + 0.2 + 5 + 8)
+        sonnet = dict(record, message=dict(record["message"], model="claude-sonnet-5-5"))
+        self.assertEqual(self.cost_of([sonnet])["usd"], (4 + 20 + 0.2 + 5 + 8) / 2)
+
+    def test_a_write_with_no_split_is_a_five_minute_write(self):
+        record = assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 1_000_000, 0))
+        self.assertEqual(self.cost_of([record])["usd"], 5)
+
+    def test_a_split_that_falls_short_counts_the_rest_as_five_minute(self):
+        record = assistant("2026-12-04T02:00:00Z", "m1", dict(usage(0, 0, 1_000_000, 0), cache_creation={
+            "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 500_000}))
+        self.assertEqual(self.cost_of([record])["usd"], 0.5 * 8 + 0.5 * 5)
+
+    def test_a_message_written_over_several_lines_counts_once(self):
+        lines = [assistant("2026-12-04T02:00:0%dZ" % i, "m1", usage(2, 1000, 0, out)) for i, out in enumerate((10, 80, 50))]
+        out = self.cost_of(lines + [assistant("2026-12-04T02:01:00Z", "m2", usage(1, 500, 0, 5))])
+        self.assertEqual(out["output"], 85)
+        self.assertEqual(out["turns"], 2)
+
+    def test_the_largest_context_is_the_largest_turn(self):
+        out = self.cost_of([assistant("2026-12-04T02:00:00Z", "m1", usage(2, 4000, 1000, 5)),
+                            assistant("2026-12-04T02:01:00Z", "m2", usage(3, 9000, 500, 5)),
+                            assistant("2026-12-04T02:02:00Z", "m3", usage(1, 100, 0, 5))])
+        self.assertEqual(out["max_context"], 9503)
+
+    def test_a_model_with_no_price_is_named_and_not_guessed(self):
+        out = self.cost_of([assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 1_000_000), model="claude-opus-5-5"),
+                            assistant("2026-12-04T02:00:01Z", "m2", usage(0, 0, 0, 1_000_000), model="claude-haiku-9")])
+        self.assertEqual(out["usd"], 20)
+        self.assertEqual(out["unpriced"], ["claude-haiku-9"])
+        self.assertEqual(out["output"], 2_000_000)
+        self.assertEqual(sorted(out["by_family"]), ["opus"])
+
+    def test_lines_that_are_not_turns_with_usage_are_skipped(self):
+        out = self.cost_of([{"type": "user", "message": {"usage": usage(0, 0, 0, 99)}},
+                            assistant("2026-12-04T02:00:00Z", "m1", None),
+                            assistant("2026-12-04T02:00:01Z", "m2", usage(0, 0, 0, 7), model="<synthetic>"),
+                            assistant("2026-12-04T02:00:02Z", "m3", {"input_tokens": "x", "output_tokens": True}),
+                            assistant("2026-12-04T02:00:03Z", "m4", usage(0, 0, 0, 3))])
+        self.assertEqual((out["output"], out["turns"]), (3, 2))
+
+    def test_a_bad_prices_file_says_what_is_wrong(self):
+        path = os.path.join(self.dir, "prices.json")
+        for text, word in (("not json", "prices file"), ("{}", "no \"models\""),
+                           ('{"models": {"opus": {"match": ["opus"], "input": 1}}}', "output"),
+                           ('{"models": {"opus": {"input": 1, "output": 1, "cache_read": 1, "cache_write_5m": 1, "cache_write_1h": 1}}}', "match")):
+            with open(path, "w") as handle:
+                handle.write(text)
+            with self.assertRaises(ValueError) as caught:
+                self.cost.load_prices(path)
+            self.assertIn(word, str(caught.exception))
+
+    def test_a_transcript_is_read_whole_and_not_read_again_until_it_changes(self):
+        path = os.path.join(self.dir, "t.jsonl")
+        write_lines(path, [{"type": "user", "message": {"content": "x" * 3000}}, assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 100)),
+                           "not json", assistant("2026-12-04T02:00:01Z", "m2", usage(0, 0, 0, 200))])
+        cache = {}
+        self.assertEqual(self.cost.cost_of(self.cost.read_usage(path, cache), self.prices)["output"], 300)
+        info = os.stat(path)
+        with open(path, "r+b") as handle:  # same size and time, other numbers: a cached read does not notice
+            data = handle.read().replace(b'"output_tokens": 200', b'"output_tokens": 900')
+            handle.seek(0)
+            handle.write(data)
+        os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns))
+        self.assertEqual(self.cost.read_usage(path, cache)["models"]["claude-opus-5-5"]["output"], 300)
+        self.assertEqual(self.cost.read_usage(path, {})["models"]["claude-opus-5-5"]["output"], 1000)
+        with open(path, "a") as handle:  # a longer file is read again
+            handle.write(json.dumps(assistant("2026-12-04T02:00:02Z", "m3", usage(0, 0, 0, 5))) + "\n")
+        self.assertEqual(self.cost.read_usage(path, cache)["models"]["claude-opus-5-5"]["output"], 100 + 900 + 5)
+        self.assertEqual(self.cost.read_usage(os.path.join(self.dir, "none.jsonl"), cache)["turns"], 0)
+
+    def test_a_long_transcript_is_counted_beyond_the_tail_the_card_reads(self):
+        path = os.path.join(self.dir, "long.jsonl")
+        filler = {"type": "user", "message": {"content": "y" * 4000}}
+        records = [assistant("2026-12-04T02:00:00Z", "first", usage(0, 0, 0, 1000))]
+        records += [filler] * (collect.FULL_MAX // 4000 + 50)
+        records += [assistant("2026-12-04T02:00:01Z", "last", usage(0, 0, 0, 10))]
+        write_lines(path, records)
+        self.assertGreater(os.path.getsize(path), collect.FULL_MAX)
+        self.assertEqual(self.cost.cost_of(self.cost.read_usage(path, {}), self.prices)["output"], 1010)
+
+    def test_a_lane_adds_its_agents_and_keeps_the_largest_context(self):
+        one = self.cost_of([assistant("2026-12-04T02:00:00Z", "m1", usage(0, 90_000, 0, 1000))])
+        two = self.cost_of([assistant("2026-12-04T02:00:00Z", "m1", usage(0, 200_000, 0, 500), model="claude-sonnet-5-5"),
+                            assistant("2026-12-04T02:00:01Z", "m2", usage(0, 0, 0, 5), model="claude-haiku-9")])
+        lane = self.cost.lane_cost([one, None, two])
+        self.assertEqual((lane["agents"], lane["output"], lane["largest_context"]), (2, 1505, 200_000))
+        self.assertEqual(lane["usd"], round(one["usd"] + two["usd"], 2))
+        self.assertEqual(sorted(lane["by_family"]), ["opus", "sonnet"])
+        self.assertEqual(lane["by_family"]["sonnet"]["agents"], 1)
+        self.assertEqual(lane["unpriced"], ["claude-haiku-9"])
+        self.assertIsNone(self.cost.lane_cost([None, None]))
+
+    def test_the_note_says_it_is_an_estimate_with_the_prices_date(self):
+        self.assertIn("estimate", self.cost.note(self.prices))
+        self.assertIn("2026-12-03", self.cost.note(self.prices))
+        self.assertIn("not a bill", self.cost.note(self.prices))
+        self.assertIsNone(self.cost.note(None))
+        self.assertIsNone(self.cost.cost_of({"models": {}}, None))
+
+
+class CostOnCards(Edges):
+    """The cost reaches the cards and the glance's lanes."""
+
+    def test_a_card_has_its_cost_and_a_workflow_lane_adds_its_agents(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build[sonnet-high]:slug-a", "phase": "Build"},
+                     {"type": "started", "agentId": "c2", "label": "check[opus-high]:slug-a", "phase": "Check"})
+        self.agent("c1", "build[sonnet-high]:slug-a", [assistant("2026-12-04T02:58:00Z", "m1", usage(0, 0, 0, 1_000_000), model="claude-sonnet-5-5")])
+        self.agent("c2", "check[opus-high]:slug-a", [assistant("2026-12-04T02:58:00Z", "m1", usage(0, 400_000, 0, 1_000_000))])
+        cards = self.cards()
+        self.assertEqual(cards["c1"]["cost"]["usd"], 10)
+        self.assertEqual(cards["c2"]["cost"]["usd"], 20.08)
+        snap = gsnap(list(cards.values()))
+        lane = glance_of(snap)["lanes"][0]
+        self.assertEqual((lane["cost"]["usd"], lane["cost"]["output"], lane["cost"]["largest_context"]), (30.08, 2_000_000, 400_000))
+        self.assertEqual(sorted(lane["cost"]["by_family"]), ["opus", "sonnet"])
+
+    def test_a_broken_prices_file_leaves_the_cards_without_a_cost_and_everything_else_alone(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:58:00Z", "m1", usage(0, 0, 0, 5))])
+        real = collect.cost.load_prices
+
+        def broken(*args):
+            raise ValueError("prices file x: broken")
+        collect.cost.load_prices = broken
+        try:
+            cards = self.cards()
+        finally:
+            collect.cost.load_prices = real
+        self.assertIsNone(cards["c1"]["cost"])
+        self.assertEqual(cards["c1"]["state"], "started")
+        self.assertIsNone(glance_of(gsnap(list(cards.values())))["lanes"][0]["cost"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,12 @@ looking at exactly"; the phone is the main screen). Pure functions over a collec
   problems    the problems the finished agents listed, split into the ones worth a look and the routine ones (a builder's "Not shipped,
               as asked", "not seen in a browser", "the full CI is due", a fold-size warning and the like).
 """
+import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cost  # noqa: E402  (its pure sums over the cards' own cost: no file is read here)
 
 LOOK_HOURS = 12.0            # the "last 12 hours" counts, and how far back a failure or unshipped work still needs the owner
 STUCK_AGENT_S = 30 * 60      # an agent still marked working that has been quiet this long is counted stuck
@@ -185,6 +190,7 @@ def build_lanes(cards, titles):
             "agents": len(members), "prs": prs, "landed": sum(1 for line in shipping if line["landed"]), "total": len(shipping),
             "failed": sum(1 for line in prs if line["failed"]),
             "ended": max((card.get("last_activity") or "" for card in members), default="") or None,
+            "cost": cost.lane_cost([card.get("cost") for card in members]),
         })
     lanes.sort(key=lambda lane: lane["ended"] or "", reverse=True)
     lanes.sort(key=lambda lane: not lane["running"])
