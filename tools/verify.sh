@@ -211,6 +211,7 @@ if [ "${1:-}" = "all" ] || touches '^tools/(test_)?plan_progress'; then
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(mission/|test_mission)'; then
     run mission-collect python3 tools/test_mission_collect.py
+    run mission-server python3 tools/test_mission_server.py
 fi
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).

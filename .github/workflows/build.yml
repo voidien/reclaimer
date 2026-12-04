@@ -51,6 +51,7 @@ jobs:
           python3 tools/test_ideas_built.py
           python3 tools/test_plan_progress.py
           python3 tools/test_mission_collect.py
+          python3 tools/test_mission_server.py
           python3 tools/test_stretch_status.py
           python3 tools/test_ci_due.py
           python3 tools/test_ci_reset.py
