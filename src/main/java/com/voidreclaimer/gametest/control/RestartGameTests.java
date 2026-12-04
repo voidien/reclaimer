@@ -8,7 +8,7 @@ import com.voidreclaimer.fabricator.SavedPattern;
 import com.voidreclaimer.fabricator.StockOrder;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.KeptItemsGameTests;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.ships.StationGameTests;
 import com.voidreclaimer.gametest.TestAreas;

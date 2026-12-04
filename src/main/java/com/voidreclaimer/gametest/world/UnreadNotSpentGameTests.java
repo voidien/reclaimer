@@ -4,7 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.fabricator.Fabricator;
-import com.voidreclaimer.gametest.KeptItemsGameTests;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;

@@ -3,7 +3,7 @@ package com.voidreclaimer.gametest.cc;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.DustTankBlockEntity;
-import com.voidreclaimer.gametest.KeptItemsGameTests;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;

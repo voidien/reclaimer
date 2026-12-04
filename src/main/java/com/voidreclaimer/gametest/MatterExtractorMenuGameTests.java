@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.MatterExtractorBlockEntity;
 import com.voidreclaimer.blackhole.MatterExtractorMenu;
+import com.voidreclaimer.gametest.ui.MenuRoundTripGameTests;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

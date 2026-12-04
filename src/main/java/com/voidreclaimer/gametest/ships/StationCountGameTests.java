@@ -1,7 +1,7 @@
 package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.gametest.ShipCostBench;
+import com.voidreclaimer.gametest.perf.ShipCostBench;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
