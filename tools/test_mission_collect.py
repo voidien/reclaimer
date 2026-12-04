@@ -561,13 +561,49 @@ class Glance(unittest.TestCase):
                                  last_ci={"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "failed", "failing": ["RestartSuite"]},
                                  ci_due="Full CI: overdue: 12 of 10 game-code merges. Due since 17:47"))
         kinds = [item["kind"] for item in glance["needs_you"]]
-        self.assertEqual(kinds, ["ci", "ci", "lock", "failed", "unshipped"])
+        self.assertEqual(kinds, ["ci", "ci_due", "lock", "failed", "unshipped"])
         texts = " | ".join(item["text"] for item in glance["needs_you"])
         for words in ("failed: RestartSuite", "overdue", "shipping x for 1.7 h", "The build agent of broke failed: agent crashed",
                       "The build agent of made handed back commit abc1234"):
             self.assertIn(words, texts)
         self.assertEqual(glance["last_12h"]["failed"], 1)
-        self.assertEqual(glance["last_12h"]["stuck"], 1)
+        self.assertEqual(glance["last_12h"]["stalled"], 1)
+
+    def test_every_needs_you_item_says_how_it_waits_from_one_closed_set(self):
+        # One snapshot that raises every kind: a red and an overdue CI, a stuck lock, a silent, a failed and an unreadable agent,
+        # unshipped work, a worktree holding work and a source that failed to read.
+        agents = [gcard("build:broke", state="failed", error="crashed"), gcard("build:odd", state="unreadable", error="TypeError: odd"),
+                  gcard("build:made", merged=False, commit="abc1234567"), gcard("build:slow", state="started", idle_s=3600, run="wf_b")]
+        timeline = [{"kind": "agent-finished", "ts": collect.parse_time("2026-12-04T02:00:00Z"),
+                     "agent": {"label": "build:made", "slug": "made", "unshipped": True, "commit": "abc1234567"}}]
+        trees = [{"path": "/x/reclaimer-w9", "branch": "parked", "ahead": 0, "dirty_files": 2}]
+        snap = gsnap(agents, timeline=timeline, worktrees=trees, holder={"pid": 1, "held_for": "2h", "folder": "~/x", "command": "tools/verify.sh"},
+                     last_ci={"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "failed", "failing": ["X"]},
+                     ci_due="Full CI: overdue: 12 of 10 game-code merges.")
+        snap["sources"] = {"queue": {"ok": False, "label": "the heavy queue", "error": "boom"}}
+        glance = glance_of(snap)
+        hows = [(item["kind"], item["how"]) for item in glance["needs_you"]]
+        self.assertEqual(hows, [("ci", "failed"), ("ci_due", "heads_up"), ("lock", "stalled"), ("silent", "stalled"), ("failed", "failed"),
+                                ("unreadable", "unread"), ("unshipped", "heads_up"), ("worktree", "heads_up"), ("source", "unread")])
+        self.assertEqual(set(collect.glance.HOW), {kind for kind, _ in hows}, "every kind in HOW is one the snapshot can raise")
+        self.assertTrue(set(collect.glance.HOW.values()) <= set(collect.glance.HOWS))
+        texts = {item["kind"]: item["text"] for item in glance["needs_you"]}
+        self.assertEqual(texts["silent"], "The build agent of slow has been quiet for 60 min while still marked working; it may be stalled.")
+        self.assertEqual(texts["unreadable"], "The build agent of odd left a record Mission Control could not read: TypeError: odd")
+        self.assertEqual([item["target"] for item in glance["needs_you"] if item["kind"] == "silent"], [{"lane": "run:wf_b", "slug": "slow"}])
+        with self.assertRaises(KeyError):
+            collect.glance.need_item("mystery", "a kind with no how", {"box": "now"})
+
+    def test_the_12h_maybe_stalled_count_is_the_stalled_items(self):
+        idle_lock = {"pid": 7, "held_for": "5m", "folder": "~/x", "command": ""}
+        for agents, holder in (([], None), ([gcard("build:slow", state="started", idle_s=3600)], None),
+                               ([gcard("build:a", state="started", idle_s=3600), gcard("build:b", state="started", idle_s=1900)], idle_lock),
+                               ([gcard("build:busy", state="started", idle_s=60)], {"pid": 1, "held_for": "2h", "folder": "~/x", "command": "tools/verify.sh"})):
+            glance = glance_of(gsnap(agents, holder=holder))
+            stalled = [item for item in glance["needs_you"] if item["how"] == "stalled"]
+            self.assertEqual(glance["last_12h"]["stalled"], len(stalled), [item["text"] for item in stalled])
+        self.assertEqual(glance_of(gsnap([gcard("build:a", state="started", idle_s=3600)], holder=idle_lock))["last_12h"]["stalled"], 2,
+                         "an idle lock counts as maybe stalled too")
 
     GUESS = "        guess: ends about 10:42 (in 3m10s), runs about 6m00s (guess from 12 runs of 'verify.sh')"
 
@@ -591,7 +627,7 @@ class Glance(unittest.TestCase):
         self.assertIn("a verify for 25 min; that kind of job usually takes about 6 min; it may be stuck", found[0]["text"])
         self.assertEqual(found[0]["target"], {"box": "now"})
         self.assertEqual(glance_of(gsnap([], holder={"pid": 5, "held_for": "25m00s", "folder": "~/x", "command": "tools/verify.sh"},
-                                         lines=lines))["last_12h"]["stuck"], 1)
+                                         lines=lines))["last_12h"]["stalled"], 1)
 
     def test_a_usual_run_from_fewer_than_three_runs_is_not_trusted(self):
         thin = ["        guess: ends about 10:42, runs about 1m00s (guess from 2 runs of 'verify.sh')"]
@@ -680,7 +716,7 @@ class Glance(unittest.TestCase):
                                  last_ci={"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "failed", "failing": ["X"]},
                                  ci_due="Full CI: overdue: 12 of 10 game-code merges."))
         targets = [(item["kind"], item["target"]) for item in glance["needs_you"]]
-        self.assertEqual(targets, [("ci", {"box": "health"}), ("ci", {"box": "health"}), ("lock", {"box": "now"}),
+        self.assertEqual(targets, [("ci", {"box": "health"}), ("ci_due", {"box": "health"}), ("lock", {"box": "now"}),
                                    ("failed", {"lane": "run:wf_9", "slug": "broke"}), ("unshipped", {"lane": "run:wf_8", "slug": "made"}),
                                    ("unshipped", {"box": "timeline"})])
         keys = {lane["key"]: [line["slug"] for line in lane["prs"]] for lane in glance["lanes"]}
@@ -755,9 +791,9 @@ class Limits(unittest.TestCase):
         self.assertIn("as_of", raw)
 
     def test_a_lower_stuck_agent_limit_marks_an_agent_quiet_for_two_minutes(self):
-        self.assertEqual(self.quiet_agent()["last_12h"]["stuck"], 0, "the default is 30 minutes")
+        self.assertEqual(self.quiet_agent()["last_12h"]["stalled"], 0, "the default is 30 minutes")
         glance = self.quiet_agent(**dict(collect.glance.DEFAULTS, stuck_agent_min=1))
-        self.assertEqual(glance["last_12h"]["stuck"], 1)
+        self.assertEqual(glance["last_12h"]["stalled"], 1)
         self.assertEqual((glance["limits"]["stuck_agent_min"], glance["limits_errors"]), (1, []))
 
     def test_the_quiet_line_and_the_lock_and_the_worktree_follow_their_limits(self):

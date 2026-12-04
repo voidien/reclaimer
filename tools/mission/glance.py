@@ -5,10 +5,11 @@ looking at exactly"; the phone is the main screen). Pure functions over a collec
               what and for how long, and how many wait.
   needs_you   only what waits on the owner: a failed agent whose PR has not landed, work handed back unmerged that has not landed later
               (once its lane stopped), a red or overdue full CI, a heavy job holding the lock too long (or far past its usual time),
-              the lock held with no job it can name, a worktree holding work not on main with no agent in it. The page draws it as
-              the attention strip at the top, hidden when empty.
+              the lock held with no job it can name, an agent quiet too long while still marked working, a worktree holding work
+              not on main with no agent in it, a source that could not be read. Each item says how it waits ("how", HOW): failed,
+              stalled, heads_up or unread. The page draws it as the attention strip at the top, hidden when empty.
   health      the last full CI and when the next one is due, and the PR plans' progress.
-  last_12h    counts: landed on main, failed agents, stuck agents and heavy jobs.
+  last_12h    counts: landed on main, failed agents, and "stalled": the stalled items of needs_you (one definition, stalled_items).
   lanes       the work grouped by lane (a workflow run, or one Agent-tool agent alone), newest first, and inside a lane one line per PR:
               the agents that share the slug after the ':' of their label (build, check, land, fix), its plain title (from its merge on
               main when it landed) and its stages.
@@ -395,8 +396,58 @@ def worktree_words(trees):
         " and %d more" % more if more > 0 else "")
 
 
+# How each kind of needs_you item waits on the owner, a closed set: "failed" (something broke), "stalled" (something may be stuck),
+# "heads_up" (worth a look, nothing broke) and "unread" (Mission Control could not read it). A kind missing here fails need_item.
+HOW = {"ci": "failed", "failed": "failed",
+       "lock": "stalled", "silent": "stalled",
+       "ci_due": "heads_up", "unshipped": "heads_up", "worktree": "heads_up",
+       "unreadable": "unread", "source": "unread"}
+HOWS = ("failed", "stalled", "heads_up", "unread")
+
+
+def need_item(kind, text, target, **more):
+    """One needs_you item, its "how" looked up in HOW (a KeyError for a kind with none: every alert says how it waits)."""
+    item = {"kind": kind, "how": HOW[kind], "text": text, "target": target}
+    item.update(more)
+    return item
+
+
+def stalled_items(lanes, cards, lock, limits=None):
+    """The needs_you items that may be stuck: the heavy lock held too long or with no job it can name, and each agent still marked
+    working that has been quiet over stuck_agent_min. The 12 h box's "maybe stalled" count is the length of this list."""
+    limits = limits or DEFAULTS
+    out = []
+    if lock["stuck"]:
+        usual = "; that kind of job usually takes about %s" % words_span(lock["usual_s"]) if lock.get("usual_s") else ""
+        out.append(need_item("lock", "The heavy lock (one big job at a time) has been held by %s for %s%s; it may be stuck."
+                             % (lock["what"], words_span(lock["held_s"]), usual), {"box": "now"}))
+    elif lock.get("idle"):
+        out.append(need_item("lock", "The heavy lock is held (pid %s) but no job it can name is running; it may be left over."
+                             % (lock.get("pid") or "?"), {"box": "now"}))
+    lane_of = lanes_by_agent(lanes)
+    for card in cards:
+        idle = card.get("idle_s")
+        if card.get("state") != "started" or not isinstance(idle, (int, float)) or idle < limits["stuck_agent_min"] * 60:
+            continue
+        lane, line = lane_of.get(card.get("id"), (None, None))
+        out.append(need_item("silent", "%s has been quiet for %s while still marked working; it may be stalled." % (who(card), words_span(idle)),
+                             {"lane": lane["key"], "slug": line["slug"]} if line is not None else {"box": "now"},
+                             lane=lane["name"] if lane else None, slug=line["slug"] if line else None))
+    return out
+
+
+def lanes_by_agent(lanes):
+    """{agent id: (its lane, its PR line)}."""
+    lane_of = {}
+    for lane in lanes:
+        for line in lane["prs"]:
+            for agent in line["agents"]:
+                lane_of[agent] = (lane, line)
+    return lane_of
+
+
 def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, sources=None):
-    """What waits on the owner, newest first in each kind: [{kind, text, lane, slug, target}]. Empty when nothing does. `target` is where
+    """What waits on the owner, newest first in each kind: [{kind, how, text, lane, slug, target}] (`how`: HOW). Empty when nothing does. `target` is where
     a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
     {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work, {"box": "sources"} for a source that failed to read and
     {"box": "timeline"} for unshipped work whose lane is not in the snapshot. A data source that failed to read (`sources`, the snapshot's) is a "source" item, so a blank part of the page is
@@ -405,22 +456,11 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
     since = now - limits["look_hours"] * 3600
     out = []
     if ci["passed"] is False:
-        out.append({"kind": "ci", "text": "The last full CI failed" + (": " + ", ".join(ci["failing"]) if ci["failing"] else "."),
-                    "target": {"box": "health"}})
+        out.append(need_item("ci", "The last full CI failed" + (": " + ", ".join(ci["failing"]) if ci["failing"] else "."), {"box": "health"}))
     if ci["due"] == "overdue":
-        out.append({"kind": "ci", "text": "The full CI is overdue: nobody has run it yet.", "target": {"box": "health"}})
-    if lock["stuck"]:
-        usual = "; that kind of job usually takes about %s" % words_span(lock["usual_s"]) if lock.get("usual_s") else ""
-        out.append({"kind": "lock", "text": "The heavy lock (one big job at a time) has been held by %s for %s%s; it may be stuck."
-                    % (lock["what"], words_span(lock["held_s"]), usual), "target": {"box": "now"}})
-    elif lock.get("idle"):
-        out.append({"kind": "lock", "text": "The heavy lock is held (pid %s) but no job it can name is running; it may be left over." % (lock.get("pid") or "?"),
-                    "target": {"box": "now"}})
-    lane_of = {}
-    for lane in lanes:
-        for line in lane["prs"]:
-            for agent in line["agents"]:
-                lane_of[agent] = (lane, line)
+        out.append(need_item("ci_due", "The full CI is overdue: nobody has run it yet.", {"box": "health"}))
+    out.extend(stalled_items(lanes, cards, lock, limits))
+    lane_of = lanes_by_agent(lanes)
     for card in cards:
         if card.get("state") not in ("failed", "unreadable"):
             continue
@@ -429,8 +469,12 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
         if ended is not None and ended < since or line is None or line["landed"]:
             continue
         why = card.get("error") or "no reason given"
-        out.append({"kind": "failed", "text": "%s failed: %s" % (who(card), why[:160]),
-                    "lane": lane["name"], "slug": line["slug"], "target": {"lane": lane["key"], "slug": line["slug"]}})
+        if card.get("state") == "unreadable":
+            out.append(need_item("unreadable", "%s left a record Mission Control could not read: %s" % (who(card), why[:160]),
+                                 {"lane": lane["key"], "slug": line["slug"]}, lane=lane["name"], slug=line["slug"]))
+            continue
+        out.append(need_item("failed", "%s failed: %s" % (who(card), why[:160]), {"lane": lane["key"], "slug": line["slug"]},
+                             lane=lane["name"], slug=line["slug"]))
     by_label = {}
     for card in cards:
         by_label.setdefault(card.get("label"), card)
@@ -441,18 +485,18 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
             continue  # its lane may still land it: a builder hands back and a checker lands
         if line is not None and line["landed"]:
             continue
-        out.append({"kind": "unshipped", "text": "%s handed back commit %s without merging it, and it has not landed since."
-                    % (who(card or agent), short(agent.get("commit")) or "?"), "lane": lane["name"] if lane else None,
-                    "slug": agent.get("slug"),
-                    "target": {"lane": lane["key"], "slug": line["slug"]} if lane is not None and line is not None else {"box": "timeline"}})
+        out.append(need_item("unshipped", "%s handed back commit %s without merging it, and it has not landed since."
+                             % (who(card or agent), short(agent.get("commit")) or "?"),
+                             {"lane": lane["key"], "slug": line["slug"]} if lane is not None and line is not None else {"box": "timeline"},
+                             lane=lane["name"] if lane else None, slug=agent.get("slug")))
     trees = unshipped_worktrees(worktrees, cards, now, limits)
     if trees:
-        out.append({"kind": "worktree", "text": worktree_words(trees), "target": {"box": "branches"}})
+        out.append(need_item("worktree", worktree_words(trees), {"box": "branches"}))
     for name, source in sorted((sources or {}).items()):
         if isinstance(source, dict) and source.get("ok") is False:
             # One plain sentence: the raw error (a path, an errno, a script's stderr) stays behind the sources box's details tap.
-            out.append({"kind": "source", "text": "Mission Control could not read %s; the reason is under Where the data comes from."
-                        % (source.get("label") or "one of its sources"), "target": {"box": "sources"}})
+            out.append(need_item("source", "Mission Control could not read %s; the reason is under Where the data comes from."
+                                 % (source.get("label") or "one of its sources"), {"box": "sources"}))
     return out
 
 
@@ -524,7 +568,6 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     pipe = snap.get("pipeline") or {}
     ci = ci_health(pipe.get("last_ci"), pipe.get("ci_due"))
     since = now - limits["look_hours"] * 3600
-    stuck_agents = sum(1 for card in cards if card.get("state") == "started" and (card.get("idle_s") or 0) >= limits["stuck_agent_min"] * 60)
     return {
         "right_now": right_now(lanes, lock),
         "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits, snap.get("sources")),
@@ -534,7 +577,7 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
                      "landed": sum(1 for merge in history if (parse_time(merge.get("time")) or 0) >= since),
                      "failed": sum(1 for card in cards if card.get("state") in ("failed", "unreadable")
                                    and (card["_ended_ts"] or 0) >= since),
-                     "stuck": stuck_agents + (1 if lock["stuck"] else 0)},
+                     "stalled": len(stalled_items(lanes, cards, lock, limits))},
         "lanes": lanes,
         "problems": problems(lanes),
         "limits": limits,

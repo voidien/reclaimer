@@ -1351,7 +1351,8 @@ setTimeout(async () => {
   const needIndex = process.argv[10];
   if (needIndex) {
     const item = nodes.needs.children[Number(needIndex)];
-    out.need = {cls: item.className, tab: item.tabIndex};
+    const tag = item.children.find(c => /^chip how/.test(c.className));
+    out.need = {cls: item.className, tab: item.tabIndex, chip: tag ? tag.className + '|' + tag.textContent : null};
     item.onclick();
     const spot = scrolled[scrolled.length - 1];
     const ids = Object.keys(nodes).filter(id => nodes[id] === spot);
@@ -1623,6 +1624,8 @@ class PageRuns(unittest.TestCase):
         self.assertIn("next due after 5 more game-code merges", out["health-ci"])
         self.assertIn("15 of 64 PRs landed", out["health-plans"])
         self.assertIn("landed", out["last12"])
+        self.assertIn("maybe stalled", out["last12"])
+        self.assertNotIn("stuck", out["last12"])
         self.assertIn("7f7d47f", out["merges"])
         self.assertNotIn("7f7d47fc", out["merges"])  # hashes cut to 7
         self.assertIn("vkit-merchant", out["branches"])
@@ -1814,7 +1817,18 @@ class PageRuns(unittest.TestCase):
         snap = self.trouble()
         self.assertEqual([item["kind"] for item in snap["glance"]["needs_you"]], ["ci", "failed", "worktree"])
         out = self.run_page(snapshot=snap, need=0)
-        self.assertEqual(out["need"], {"cls": "red jump", "tab": 0})
+        self.assertEqual(out["need"], {"cls": "red jump", "tab": 0, "chip": "chip how failed|failed"})
+
+    def test_each_needs_item_wears_a_chip_saying_how_it_waits(self):
+        snap = self.trouble()
+        snap["glance"]["needs_you"] = [
+            {"kind": "lock", "how": "stalled", "text": "The heavy lock is held.", "target": {"box": "now"}},
+            {"kind": "source", "how": "unread", "text": "Mission Control could not read the queue.", "target": {"box": "sources"}},
+            {"kind": "old", "text": "An item from an older snapshot.", "target": {"box": "now"}}]
+        found = [self.run_page(snapshot=snap, need=index)["need"] for index in range(3)]
+        self.assertEqual([(need["cls"], need["chip"]) for need in found],
+                         [("amber jump", "chip how stalled|maybe stalled"), ("jump", "chip how unread|can't read"), ("jump", None)])
+        self.assertIn("maybe stalledThe heavy lock is held.", self.run_page(snapshot=snap)["needs"])
 
     def test_a_tap_on_a_failed_agent_opens_its_lane_and_pr_details_and_flashes_it(self):
         out = self.run_page(snapshot=self.trouble(), need=1)
@@ -1838,7 +1852,7 @@ class PageRuns(unittest.TestCase):
         self.assertEqual(snap["glance"]["needs_you"][2]["target"], {"box": "branches"})
         out = self.run_page(snapshot=snap, need=2)
         self.assertEqual((out["jumped"]["id"], out["jumped"]["cls"].strip()), ("branches-box", "flash"))
-        self.assertEqual(out["need"]["cls"], "amber jump")
+        self.assertEqual((out["need"]["cls"], out["need"]["chip"]), ("jump", "chip how heads_up|heads-up"))
         self.assertTrue(out["jumped"]["branches_open"])
         self.assertFalse(out["jumped"]["timeline_open"])
 
