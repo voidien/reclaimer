@@ -6,7 +6,8 @@ looking at exactly"; the phone is the main screen). Pure functions over a collec
   needs_you   only what waits on the owner: a failed agent whose PR has not landed, work handed back unmerged that has not landed later
               (once its lane stopped), a red or overdue full CI, a heavy job holding the lock too long (or far past its usual time),
               the lock held with no job it can name, an agent quiet too long while still marked working, a worktree holding work
-              not on main with no agent in it, a source that could not be read. Each item says how it waits ("how", HOW): failed,
+              not on main with no agent in it, a plan change that could start now but would change files live work holds (plan_overlap_items),
+              a source that could not be read. Each item says how it waits ("how", HOW): failed,
               stalled, heads_up or unread. The page draws it as the attention strip at the top, hidden when empty.
   health      the last full CI and when the next one is due, and the PR plans' progress.
   last_12h    counts: landed on main, failed agents, and "stalled": the stalled items of needs_you (one definition, stalled_items).
@@ -546,11 +547,75 @@ def overlap_detail(group, cap=12):
     return shown + (" and %d more" % (len(files) - cap) if len(files) > cap else "")
 
 
+def tree_labels(trees):
+    """The lane labels of some live trees, a label two of them share getting its folder after it."""
+    labels = [tree.get("label") or tree["tree"] for tree in trees]
+    return ["%s (in %s)" % (label, tree["tree"]) if labels.count(label) > 1 else label for label, tree in zip(labels, trees)]
+
+
+def plan_overlap_words(plan, pr, trees):
+    """One plan PR's heads-up in a sentence: 'The next Ships plan change, "Helm keeps its target", would change files the Held bodies
+    lane is changing now.' The files are the item's detail, not the sentence."""
+    name = plan_name(plan)
+    name = name if name.lower().endswith("plan") else name + " plan"
+    title = sections.title_plain(pr.get("title") or pr["slug"])[0] or pr["slug"]
+    labels = tree_labels(trees)
+    named = labels[:4]
+    more = len(labels) - len(named)
+    who_ = ", ".join(named) + " and %d more" % more if more > 0 else ", ".join(named[:-1]) + " and " + named[-1] if len(named) > 1 else named[0]
+    # the main checkout is a place, not a lane: "the main checkout is", a lane "the Held bodies lane is"
+    lone = len(labels) == 1
+    if lone and trees[0].get("label") == MAIN_CHECKOUT:
+        subject, verb = who_, "is"
+    else:
+        subject, verb = "the %s %s" % (who_, "lane" if lone else "lanes"), "is" if lone else "are"
+    return 'The next %s change, "%s", would change files %s %s changing now.' % (name, title, subject, verb)
+
+
+def path_hit(pr_path, path):
+    """Whether a plan PR's path names a changed file: the same path, a glob it matches, or a folder (a path ending in "/") it is in."""
+    pr_path = str(pr_path)
+    return pr_path == path or fnmatch.fnmatchcase(path, pr_path) or (pr_path.endswith("/") and path.startswith(pr_path))
+
+
+def plan_overlap_items(plans, live, lanes, limits=None):
+    """One heads-up for each plan PR that could start now (not landed, in no lane, every dependsOn landed) and would change files a live
+    tree is changing: [needs_you item, kind "plan_overlap"]. A changed file in `overlap_ignore` never counts; the item's
+    `detail` is the shared files. A dependency no plan PR names is not landed (no alert: it may not be startable)."""
+    limits = limits or DEFAULTS
+    patterns = limits.get("overlap_ignore") or []
+    trees = [tree for tree in live or [] if isinstance(tree, dict) and tree.get("live")]
+    if not trees:
+        return []
+    landed = {pr.get("slug") for plan in plans or [] for pr in plan.get("prs") or [] if (pr.get("stages") or {}).get("landed", pr.get("landed"))}
+    busy = {line.get("slug") for lane in lanes or [] for line in lane.get("prs") or []} | {tree.get("slug") for tree in trees}
+    out = []
+    for plan in plans or []:
+        for pr in plan.get("prs") or []:
+            if (pr.get("stages") or {}).get("landed", pr.get("landed")) or pr.get("slug") in busy:
+                continue
+            if any(dep not in landed for dep in pr.get("depends_on") or []):
+                continue
+            mine = pr.get("files") or []
+            shared, owners = [], []
+            for tree in trees:
+                hit = [path for path in tree.get("files") or []
+                       if not any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns) and any(path_hit(own, path) for own in mine)]
+                if hit:
+                    owners.append(tree)
+                    shared.extend(path for path in hit if path not in shared)
+            if owners:
+                out.append(need_item("plan_overlap", plan_overlap_words(plan, pr, owners), {"box": "branches"},
+                                     detail=overlap_detail({"files": sorted(shared)}), slug=pr["slug"]))
+    return out
+
+
 # How each kind of needs_you item waits on the owner, a closed set: "failed" (something broke), "stalled" (something may be stuck),
 # "heads_up" (worth a look, nothing broke) and "unread" (Mission Control could not read it). A kind missing here fails need_item.
 HOW = {"ci": "failed", "failed": "failed",
        "lock": "stalled", "silent": "stalled",
        "ended": "heads_up", "ci_due": "heads_up", "unshipped": "heads_up", "worktree": "heads_up", "overlap": "heads_up",
+       "plan_overlap": "heads_up",
        "unreadable": "unread", "source": "unread"}
 HOWS = ("failed", "stalled", "heads_up", "unread")
 
@@ -642,7 +707,7 @@ def lanes_by_agent(lanes):
     return lane_of
 
 
-def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, sources=None, live=None):
+def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, sources=None, live=None, plans=()):
     """What waits on the owner, newest first in each kind: [{kind, how, text, lane, slug, target}] (`how`: HOW). Empty when nothing does. `target` is where
     a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
     {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work, {"box": "sources"} for a source that failed to read and
@@ -700,6 +765,7 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
             home["detail"] = (home["detail"] + "; " if home.get("detail") else "") + detail
         else:
             out.append(need_item("overlap", sentence, {"box": "branches"}, detail=detail))
+    out.extend(plan_overlap_items(plans, live, lanes, limits))
     for name, source in sorted((sources or {}).items()):
         if isinstance(source, dict) and source.get("ok") is False:
             # One plain sentence: the raw error (a path, an errno, a script's stderr) stays behind the sources box's details tap.
@@ -821,7 +887,7 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     return {
         "right_now": right_now(lanes, lock),
         "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits, snap.get("sources"),
-                               live),
+                               live, pipe.get("plans")),
         "health": {"ci": ci, "plans": [plan_health(plan, live) for plan in pipe.get("plans") or []]},
         "last_12h": {"hours": limits["look_hours"],
                      "landed": sum(1 for merge in history if (parse_time(merge.get("time")) or 0) >= since),
