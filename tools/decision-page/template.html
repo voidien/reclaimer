@@ -24,6 +24,7 @@ section{display:grid;gap:12px}.sub{margin:-6px 0 2px;color:var(--dim);font-size:
 .row.answered{border-left:3px solid var(--cyan)}
 .head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
 .t{font-weight:600}
+.sec{font-size:12px;color:var(--dim);border:1px solid var(--line);padding:0 6px}
 .have,.take-line{font-size:14px;color:var(--dim);max-width:72ch;overflow-wrap:anywhere}
 .take-line b,.have b{color:var(--fg);font-weight:500}
 code{font:13px var(--mono);background:var(--chip);padding:0 4px}
@@ -57,7 +58,7 @@ const out=document.getElementById('out'),toc=document.getElementById('toc');
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function html(t,c,h){const e=el(t,c);e.innerHTML=h;return e}
 function row(it){ids.push(it.id);const r=el('div','row');r.id='r-'+it.id;
-const head=el('div','head');head.append(el('span','t',it.t));r.append(head);
+const head=el('div','head');head.append(el('span','t',it.t));if(it.section)head.append(el('span','sec',it.section));r.append(head);
 r.append(html('div','have',it.have),html('div','take-line',it.take));
 const box=el('div','opts');box.setAttribute('role','group');box.setAttribute('aria-label',it.t);
 it.opts.forEach((o,i)=>{const l=el('label');const c=el('input');c.type='checkbox';c.id='c-'+it.id+'-'+i;c.value=o;c.onchange=()=>change(it.id);l.append(c,el('span',null,o));box.append(l)});
