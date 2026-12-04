@@ -363,6 +363,48 @@ class Edges(unittest.TestCase):
         self.assertTrue(os.path.exists(older))
 
 
+class LandSubject(unittest.TestCase):
+    """tools/land.sh writes the merge subject "Merge BRANCH: TITLE" that parse_merges and landed_slugs read back (mission-test-hygiene)."""
+
+    LAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "land.sh")
+
+    def subject_line(self):
+        with open(self.LAND, encoding="utf-8") as handle:
+            lines = [line.strip() for line in handle if line.strip().startswith("message=")]
+        self.assertEqual(len(lines), 1, "land.sh must set the merge message in exactly one line: %r" % lines)
+        return lines[0]
+
+    def merged_log(self, branch, title):
+        """land.sh's own message line, run on a branch and title, as a merge commit's `git log` line on a throwaway repo."""
+        line = self.subject_line()
+        message = subprocess.run(["bash", "-c", 'branch=$1; title=$2; %s; printf %%s "$message"' % line, "bash", branch, title],
+                                 check=True, capture_output=True, text=True).stdout
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+
+        def git(*args, stdin=None):
+            return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, text=True, env=env, input=stdin).stdout.strip()
+        git("init", "-q")
+        git("commit", "-q", "--allow-empty", "-m", "base")
+        tree = git("rev-parse", "HEAD^{tree}")
+        merge = git("commit-tree", tree, "-p", "HEAD", "-p", "HEAD", "-F", "-", stdin=message + "\n\nbody line\n")
+        git("update-ref", "HEAD", merge)
+        return git("log", "--first-parent", "-1", "--format=%h%x09%cI%x09%s")
+
+    def test_the_message_is_merge_branch_colon_title(self):
+        self.assertEqual(self.subject_line(), 'message="Merge $branch: $title"')
+
+    def test_a_merge_as_land_sh_writes_it_is_read_back(self):
+        merges = collect.parse_merges(self.merged_log("mission-test-hygiene", "mission-test-hygiene: Tools, a: b"))
+        self.assertEqual([m["subject"] for m in merges], ["Merge mission-test-hygiene: mission-test-hygiene: Tools, a: b"])
+        self.assertEqual(collect.landed_slugs(merges), {"mission-test-hygiene"})
+
+    def test_a_branch_with_a_slash_is_read_back_whole(self):
+        merges = collect.parse_merges(self.merged_log("art/staging", "art: Art, x"))
+        self.assertEqual(collect.landed_slugs(merges), {"art/staging"})
+
+
 class Pipeline(unittest.TestCase):
     def test_merges(self):
         merges = collect.parse_merges("abc\t2026-12-03T20:34:00-06:00\tMerge x: x: Tools, a\tb\nbad line\n")
