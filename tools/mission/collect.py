@@ -1345,8 +1345,21 @@ def collect_worktrees(repo):
         off_main.append({"path": entry["path"], "branch": entry["branch"] or "(detached)", "head": entry["head"],
                          "ahead": int(ahead) if ahead.isdigit() else None, "dirty_files": len(changed), "on_main": on_main,
                          "last_commit_ts": int(newest) if newest.isdigit() else None,
-                         "files": files[:FILES_CAP], "files_more": max(0, len(files) - FILES_CAP)})
+                         "files": files[:FILES_CAP], "files_more": max(0, len(files) - FILES_CAP), "stacked_on": []})
+    stack_trees(repo, off_main)
     return off_main
+
+
+def stack_trees(repo, trees):
+    """Marks each tree off main whose head is above another's (a branch stacked on one that has not landed): its `stacked_on` lists the
+    folder names of the trees below it. Only trees that share a file are asked, each pair once (is_ancestor caches the answer)."""
+    off = [tree for tree in trees if not tree["on_main"] and tree["head"]]
+    for upper in off:
+        for lower in off:
+            if lower is upper or lower["head"] == upper["head"] or not set(lower["files"]) & set(upper["files"]):
+                continue
+            if is_ancestor(repo, lower["head"], upper["head"]):
+                upper["stacked_on"].append(os.path.basename(lower["path"].rstrip("/")))
 
 
 def checkout_words(behind, on_main):
@@ -1404,7 +1417,8 @@ def plan_key(path):
 def stage_prs(repo, prs, done, green=None):
     """Each plan PR (plan_progress.read_prs) as the snapshot carries it: slug, order, title, kind, depends_on, paths (a count), player_text (whether),
     and its evidence: landed (sha, time), ci ('green', 'waiting', 'unknown'; None until it lands), look ('seen', 'not seen', 'missing', 'n/a';
-    None until it lands) and stages {planned, in_lane, landed, ci, looked} as booleans. in_lane is True once it landed; glance.plan_health adds
+    None until it lands), needs_look (it has player text, by the plan or by its merge's files) and stages {planned, in_lane, landed, ci,
+    looked} as booleans: looked is a look seen, or a landed PR that needs none. in_lane is True once it landed; glance.plan_health adds
     the PRs a live lane works on now. A merge of any age keeps its sha and stages: the whole log of main is read, not the page's last 15."""
     log = merge_log(repo)
     covered = ci_sets(repo, green["sha"], log["tip"]) if green and log["tip"] else None
@@ -1414,10 +1428,14 @@ def stage_prs(repo, prs, done, green=None):
         row = log["by_slug"].get(pr["slug"]) if landed else None
         ci = None if not landed else ci_stage(covered, row["sha"]) if row else "unknown"
         look = looked(repo, row, row["slug"]) if row else None
+        # A client look is owed only by a PR with player text: the plan's word, or what its merge changed (ship.sh's file rules).
+        needs_look = bool(pr["player_text"]) or bool(row and player_text(changed_in(repo, row["sha"])))
         out.append({"slug": pr["slug"], "order": pr["order"], "title": pr["title"], "kind": pr["kind"], "depends_on": pr["depends_on"],
                     "paths": len(pr["paths"]), "player_text": bool(pr["player_text"]), "landed": landed,
                     "sha": row["sha"][:9] if row else None, "landed_at": iso(row["time"]) if row else None, "ci": ci, "look": look,
-                    "stages": {"planned": True, "in_lane": landed, "landed": landed, "ci": ci == "green", "looked": look == "seen"}})
+                    "needs_look": needs_look,
+                    "stages": {"planned": True, "in_lane": landed, "landed": landed, "ci": ci == "green",
+                               "looked": look == "seen" or (landed and not needs_look)}})
     return out
 
 
@@ -1593,6 +1611,7 @@ _MERGE_LOG = {}          # repo -> (origin/main's sha, the log); the log is read
 _HANDOFF_RUN = {}        # repo -> (origin/main's sha, the commit HANDOFF.md names)
 _CI_SETS = {}            # repo -> (green sha, origin/main's sha, the sets)
 _LOOKED = {}             # (repo, merge sha) -> the evidence
+_CHANGED = {}            # (repo, merge sha) -> the files the merge brought to main
 _ANCESTOR = {}           # (repo, commit, tip) -> whether commit is an ancestor of tip (the answer never changes)
 
 
@@ -1819,9 +1838,14 @@ def looked(repo, merge, slug, files=None):
 
 
 def changed_in(repo, sha):
-    """The files a merge brought to main (added or modified against its first parent)."""
-    text, _ = git_checked(repo, "diff", "--name-only", "--diff-filter=AM", "--no-renames", "%s^1" % sha, sha)
-    return [line for line in text.splitlines() if line]
+    """The files a merge brought to main (added or modified against its first parent). Read once for each merge: they never change."""
+    key = (repo, sha)
+    if key not in _CHANGED:
+        text, error = git_checked(repo, "diff", "--name-only", "--diff-filter=AM", "--no-renames", "%s^1" % sha, sha)
+        if error:
+            return []
+        _CHANGED[key] = [line for line in text.splitlines() if line]
+    return _CHANGED[key]
 
 
 def day_words(ts):

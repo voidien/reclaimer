@@ -145,7 +145,8 @@ def page_view(snap):
     """The smaller snapshot the page asks for (/api/snapshot?slim=1; the owner, 2026-12-04, "a smaller snapshot for the phone"): the
     timeline cut as slim() does, each event with only what the timeline draws; the lanes the page shows (the newest PAGE_LANES, a
     running one, one a Needs you item jumps to, and any that ended in the last page_hours of the limits; `lanes_left_out` counts the rest) and only their agents and problems (`problems.left_out` counts the problems of the lanes left out; the page fetches them from the whole snapshot on a tap); every
-    agent as Details draws it (page_card). The whole snapshot stays at /api/snapshot."""
+    agent as Details draws it (page_card); the pipeline and the live work without what the page does not draw (page_pipeline). The
+    whole snapshot stays at /api/snapshot."""
     snap = slim(snap)
     if not isinstance(snap, dict):
         return snap
@@ -173,9 +174,37 @@ def page_view(snap):
                                        "left_out": {"worth": (problems.get("worth") or 0) - sum(1 for item in items if not item["routine"]),
                                                     "routine": (problems.get("routine") or 0) - sum(1 for item in items if item["routine"])}})
     out["agents"] = [page_card(card) for card in agents]
+    if isinstance(snap.get("pipeline"), dict):
+        out["pipeline"] = page_pipeline(snap["pipeline"])
+    if isinstance(snap.get("live_work"), list):
+        out["live_work"] = [without(tree, TREE_FILES) for tree in snap["live_work"]]
     if isinstance(snap.get("timeline"), list):
         out["timeline"] = [dict({key: event.get(key) for key in EVENT_FIELDS}, text=cut(event.get("text"), TEXT_MOST))
                            for event in snap["timeline"] if isinstance(event, dict)]
+    return out
+
+
+TREE_FILES = ("files", "files_more", "stacked_on")  # a tree's file lists: the alerts are built from them, the page draws none yet
+PLAN_FIELDS = ("name", "key", "landed", "total")  # of a plan, what the slim snapshot keeps (Health carries its counts)
+
+
+def without(item, keys):
+    return {key: value for key, value in item.items() if key not in keys} if isinstance(item, dict) else item
+
+
+def page_pipeline(pipe):
+    """The pipeline as the page draws it: each plan as its name and counts only (its PRs, their stages and titles are in the whole
+    snapshot and, counted, in the glance's Health), each worktree without its file lists, and the last green run's waiting merges as
+    a count (their hashes stay in the whole snapshot)."""
+    out = dict(pipe)
+    if isinstance(pipe.get("plans"), list):
+        out["plans"] = [{key: plan.get(key) for key in PLAN_FIELDS if key in plan} if isinstance(plan, dict) else plan
+                        for plan in pipe["plans"]]
+    if isinstance(pipe.get("worktrees"), list):
+        out["worktrees"] = [without(tree, TREE_FILES) for tree in pipe["worktrees"]]
+    green = pipe.get("green")
+    if isinstance(green, dict) and isinstance(green.get("waiting"), dict):
+        out["green"] = dict(green, waiting=without(green["waiting"], ("merges",)))
     return out
 
 
