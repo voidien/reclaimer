@@ -158,6 +158,40 @@ public final class VanillaKitLayout {
         };
     }
 
+    /** The anvil's background texture, which {@code AnvilScreen} passes to {@code ItemCombinerScreen}. */
+    public static final String ANVIL_TEXTURE = "minecraft:textures/gui/container/anvil.png";
+    /** The smithing table's background texture, which {@code SmithingScreen} passes to {@code ItemCombinerScreen}. */
+    public static final String SMITHING_TEXTURE = "minecraft:textures/gui/container/smithing.png";
+    /**
+     * The textures an {@code ItemCombinerScreen} is restyled for: the anvil's and the smithing table's; a mod's screen that passes any other
+     * keeps its art (the owner's q2, {@link #ownTexture}).
+     */
+    public static final Set<String> COMBINER_TEXTURES = Set.of(ANVIL_TEXTURE, SMITHING_TEXTURE);
+    /** The anvil's error sprite and the smithing table's: only these give way to the kit's refused mark. */
+    public static final Set<String> COMBINER_ERRORS = Set.of("minecraft:container/anvil/error", "minecraft:container/smithing/error");
+    /** The anvil's rename field sprite while an item is in its first slot (the name can be typed). */
+    public static final String ANVIL_FIELD = "minecraft:container/anvil/text_field";
+    /** The same while the first slot is empty (nothing to rename). */
+    public static final String ANVIL_FIELD_OFF = "minecraft:container/anvil/text_field_disabled";
+    /**
+     * The rename field's face while nothing can be typed: sunk into the ground as {@link ThinLook#INACTIVE}, in a {@link Kit#DIM} edge, so
+     * the empty field still shows where the name goes.
+     */
+    public static final ThinLook FIELD_OFF = new ThinLook(Kit.HUD_GROUND, Kit.DIM, Kit.DIM);
+
+    /**
+     * The kit 3 look for the anvil's rename field, by the sprite vanilla picked for it: {@link ThinLook#TYPING} while a name can be typed
+     * (the field holds the keyboard's focus whenever it can be typed in: {@code AnvilScreen} never lets it go), {@link #FIELD_OFF} while
+     * not. Null for any other sprite id, which then keeps its art.
+     */
+    public static ThinLook fieldLook(String sprite) {
+        return switch (sprite) {
+            case ANVIL_FIELD -> ThinLook.TYPING;
+            case ANVIL_FIELD_OFF -> FIELD_OFF;
+            default -> null;
+        };
+    }
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.

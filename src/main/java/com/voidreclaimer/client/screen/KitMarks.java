@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CrafterSlot;
 import net.minecraft.world.inventory.FurnaceResultSlot;
+import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.NonInteractiveResultSlot;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
@@ -276,6 +277,58 @@ public final class KitMarks {
         long started = FrameCost.start();
         int colour = !active ? Kit.DIM : confirm ? Kit.OK : Kit.TEXT;
         fills(graphics, confirm ? VanillaMarkShapes.tick(x, y) : VanillaMarkShapes.cross(x, y), colour);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The anvil's or the smithing table's screen in kit 3 ({@code ItemCombinerScreen} passing vanilla's own texture), the image's top left at
+     * x, y on screen: the panel and wells, a result well round the menu's result slot (the anvil's 134, 47, the smithing table's 98, 48),
+     * then the screen's fixed marks ({@link VanillaMarkShapes#combinerMarks}), each only while no well overlaps it: the hammer at vanilla's
+     * hammer (its head {@link Kit#DIM}, its handle {@link Kit#ANDESITE}), the anvil's plus and the arrow to the result in {@link Kit#DIM}.
+     * The rename field and the refused mark are drawn where vanilla draws their sprites ({@link #field}, {@link #refused}).
+     */
+    public static void combiner(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y, VanillaMarkShapes.CombinerMarks marks) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        if (screen.getMenu() instanceof ItemCombinerMenu menu) {
+            int result = menu.getResultSlot();
+            drawResultWells(graphics, screen, x, y, slot -> slot.index == result, wells);
+        }
+        Rect hammer = marks.hammer();
+        if (VanillaMarkShapes.clear(hammer, wells)) {
+            fills(graphics, VanillaMarkShapes.hammerHandle(x + hammer.x(), y + hammer.y()), Kit.ANDESITE);
+            fills(graphics, VanillaMarkShapes.hammerHead(x + hammer.x(), y + hammer.y()), Kit.DIM);
+        }
+        if (marks.plus() != null) {
+            drawIfClear(graphics, VanillaMarkShapes.plus(marks.plus()), wells, x, y, Kit.DIM);
+        }
+        Rect arrow = marks.arrow();
+        if (VanillaMarkShapes.clear(arrow, wells)) {
+            drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The anvil's rename field in place of vanilla's sprite, at the wrapped call's own place: a kit 3 text box at the client config's
+     * screen opacity, in the look vanilla's sprite stood for ({@link VanillaKitLayout#fieldLook}). Vanilla's unbordered {@code EditBox}
+     * draws its white text and caret on it next, as it does on vanilla's sprite.
+     */
+    public static void field(GuiGraphics graphics, int x, int y, int width, int height, ThinLook look) {
+        long started = FrameCost.start();
+        Kit.thin(graphics, x, y, x + width, y + height, look, ClientConfig.SCREEN_OPACITY.get());
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The anvil's and the smithing table's refused mark in place of vanilla's error sprite, in its box at the wrapped call's own place
+     * (round the arrow): a {@link Kit#CRITICAL} cross over the arrow ({@link VanillaMarkShapes#refused}), drawn while vanilla would draw its
+     * sprite (an input in and no result).
+     */
+    public static void refused(GuiGraphics graphics, int x, int y, int width, int height) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.refused(x, y, width, height), Kit.CRITICAL);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 

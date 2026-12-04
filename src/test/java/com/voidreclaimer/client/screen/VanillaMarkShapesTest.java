@@ -719,6 +719,166 @@ class VanillaMarkShapesTest {
         assertTrue(cross.contains((long) from << 32 | from) && cross.contains((long) (from + side - 1) << 32 | from), "the cross reaches its square's corners");
     }
 
+    /** {@code ItemCombinerScreen}'s image: the anvil's and the smithing table's. */
+    private static final Rect COMBINER_IMAGE = new Rect(0, 0, 176, 166);
+    /** JEI's anvil recipe area on the anvil's screen (JEI 19's vanilla plugin: 102, 48, 22 x 15), and its smithing area (68, 49, 22 x 15). */
+    private static final Rect JEI_ANVIL_AREA = new Rect(102, 48, 22, 15);
+    private static final Rect JEI_SMITHING_AREA = new Rect(68, 49, 22, 15);
+    /** Where each screen's title starts ({@code AnvilScreen}: x 60; {@code SmithingScreen}: 44): the hammer stays left of it. */
+    private static final int ANVIL_TITLE_X = 60;
+    private static final int SMITHING_TITLE_X = 44;
+    /** Each screen's own slots, as {@code AnvilMenu} and {@code SmithingMenu} place them, the result last. */
+    private static final int[][] ANVIL_SLOTS = {{27, 47}, {76, 47}, {134, 47}};
+    private static final int[][] SMITHING_SLOTS = {{8, 48}, {26, 48}, {44, 48}, {98, 48}};
+
+    /** An item combiner's slots as vanilla places them: its own ({@code ItemCombinerMenuSlotDefinition}), then the player's 36. */
+    private static List<SlotSpot> combinerSlots(int[][] own) {
+        List<SlotSpot> slots = new ArrayList<>();
+        for (int[] slot : own) {
+            slots.add(new SlotSpot(slot[0], slot[1], true, false, false, true));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, true));
+        }
+        return slots;
+    }
+
+    /** The wells of a combiner's slots, and the result well round its result slot (the last of {@code own}). */
+    private static List<Rect> combinerWells(int[][] own) {
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(combinerSlots(own), COMBINER_IMAGE.width(), COMBINER_IMAGE.height()));
+        int[] result = own[own.length - 1];
+        wells.add(VanillaMarkShapes.resultWell(result[0], result[1]));
+        return wells;
+    }
+
+    /** Every mark of one combiner screen, in its image: the hammer's head and handle, the plus, the arrow and the refused mark. */
+    private static List<List<Rect>> combinerMarks(VanillaMarkShapes.CombinerMarks marks, Rect error) {
+        Rect hammer = marks.hammer();
+        List<List<Rect>> all = new ArrayList<>();
+        all.add(VanillaMarkShapes.hammerHead(hammer.x(), hammer.y()));
+        all.add(VanillaMarkShapes.hammerHandle(hammer.x(), hammer.y()));
+        if (marks.plus() != null) {
+            all.add(VanillaMarkShapes.plus(marks.plus()));
+        }
+        all.add(VanillaMarkShapes.arrowRight(marks.arrow()));
+        all.add(VanillaMarkShapes.refused(error.x(), error.y(), error.width(), error.height()));
+        return all;
+    }
+
+    @Test
+    void theAnvilAndSmithingMarksKeepToVanillasPlacesClearOfEveryWell() {
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.ANVIL_ARROW, JEI_ANVIL_AREA), "the anvil's arrow lies in JEI's anvil area");
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.SMITHING_ARROW, JEI_SMITHING_AREA), "the smithing arrow lies in JEI's smithing area");
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.ANVIL_ARROW, VanillaMarkShapes.ANVIL_ERROR), "the anvil's arrow lies in its error box");
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.SMITHING_ARROW, VanillaMarkShapes.SMITHING_ERROR), "the smithing arrow lies in its error box");
+        assertEquals(new Rect(99, 45, 28, 21), VanillaMarkShapes.ANVIL_ERROR, "AnvilScreen.renderErrorIcon's box");
+        assertEquals(new Rect(65, 46, 28, 21), VanillaMarkShapes.SMITHING_ERROR, "SmithingScreen.renderErrorIcon's box");
+        record Screen(String name, VanillaMarkShapes.CombinerMarks marks, Rect error, int[][] slots, int titleX) {}
+        for (Screen screen : List.of(new Screen("anvil", VanillaMarkShapes.ANVIL, VanillaMarkShapes.ANVIL_ERROR, ANVIL_SLOTS, ANVIL_TITLE_X),
+                new Screen("smithing table", VanillaMarkShapes.SMITHING, VanillaMarkShapes.SMITHING_ERROR, SMITHING_SLOTS, SMITHING_TITLE_X))) {
+            List<Rect> wells = combinerWells(screen.slots());
+            for (Rect well : wells) {
+                assertTrue(VanillaMarkShapes.within(well, COMBINER_IMAGE), "the " + screen.name() + "'s well " + well + " lies inside the image");
+            }
+            Rect hammer = screen.marks().hammer();
+            assertTrue(hammer.x() + hammer.width() <= screen.titleX(), "the " + screen.name() + "'s hammer keeps left of its title");
+            for (List<Rect> mark : combinerMarks(screen.marks(), screen.error())) {
+                for (Rect part : mark) {
+                    assertTrue(VanillaMarkShapes.within(part, COMBINER_IMAGE), "the " + screen.name() + "'s mark " + part + " lies inside the image");
+                    assertTrue(VanillaMarkShapes.clear(part, wells), "the " + screen.name() + "'s mark " + part + " overlaps no well");
+                }
+            }
+            for (Rect part : VanillaMarkShapes.refused(screen.error().x(), screen.error().y(), screen.error().width(), screen.error().height())) {
+                assertTrue(VanillaMarkShapes.within(part, screen.error()), "the " + screen.name() + "'s refused mark lies inside its error box");
+            }
+        }
+        assertEquals(VanillaMarkShapes.ANVIL, VanillaMarkShapes.combinerMarks(VanillaKitLayout.ANVIL_TEXTURE), "the anvil's texture gives its marks");
+        assertEquals(VanillaMarkShapes.SMITHING, VanillaMarkShapes.combinerMarks(VanillaKitLayout.SMITHING_TEXTURE), "and the smithing table's its");
+        assertEquals(null, VanillaMarkShapes.combinerMarks("somemod:textures/gui/container/press.png"), "a mod's own texture has none: it keeps its art");
+    }
+
+    @Test
+    void theRenameFieldHoldsTheEditBoxInsideItsEdgeClearOfTheOtherMarks() {
+        Rect field = VanillaMarkShapes.ANVIL_FIELD;
+        assertTrue(VanillaMarkShapes.within(field, COMBINER_IMAGE), "the field lies inside the image");
+        assertTrue(VanillaMarkShapes.within(VanillaMarkShapes.ANVIL_EDIT_BOX, inner(field)),
+                "the EditBox's text and caret lie inside the field's 1 px edge, so the edge never runs through the name");
+        assertTrue(VanillaMarkShapes.clear(field, combinerWells(ANVIL_SLOTS)), "the field overlaps no well");
+        assertFalse(VanillaMarkShapes.overlaps(field, VanillaMarkShapes.ANVIL_HAMMER), "the field clears the hammer");
+        assertFalse(VanillaMarkShapes.overlaps(field, VanillaMarkShapes.ANVIL_ERROR), "the field clears the error box");
+    }
+
+    @Test
+    void theHammerIsOneHeadOnOneHandleFillingNoPixelTwice() {
+        Rect square = new Rect(0, 0, VanillaMarkShapes.HAMMER, VanillaMarkShapes.HAMMER);
+        List<Rect> head = VanillaMarkShapes.hammerHead(0, 0);
+        List<Rect> handle = VanillaMarkShapes.hammerHandle(0, 0);
+        assertFalse(head.isEmpty() || handle.isEmpty(), "a head and a handle");
+        List<Rect> both = new ArrayList<>(head);
+        both.addAll(handle);
+        Set<Integer> headPixels = pixels(head);
+        Set<Integer> handlePixels = pixels(handle);
+        pixels(both);
+        for (Rect part : both) {
+            assertTrue(VanillaMarkShapes.within(part, square), part + " lies inside the hammer's square");
+        }
+        // The handle meets the head side to side, so the two read as one tool.
+        boolean meets = false;
+        for (int pixel : handlePixels) {
+            int x = pixel / 1000;
+            int y = pixel % 1000;
+            meets |= headPixels.contains((x + 1) * 1000 + y) || headPixels.contains(x * 1000 + y - 1);
+        }
+        assertTrue(meets, "the handle reaches the head");
+        // The handle's foot at the bottom left, the head at the top right.
+        assertTrue(handlePixels.stream().anyMatch(p -> p / 1000 < 6 && p % 1000 > VanillaMarkShapes.HAMMER - 6), "the handle starts at the bottom left");
+        assertTrue(headPixels.stream().allMatch(p -> p / 1000 > 8 && p % 1000 < 22), "the head stands at the top right");
+        assertTrue(headPixels.size() > handlePixels.size() / 2, "the head is no stub");
+    }
+
+    @Test
+    void thePlusFillsItsBoxAsACrossOfThreeBars() {
+        Rect box = VanillaMarkShapes.ANVIL_PLUS;
+        Set<Integer> plus = pixels(VanillaMarkShapes.plus(box));
+        for (Rect part : VanillaMarkShapes.plus(box)) {
+            assertTrue(VanillaMarkShapes.within(part, box), part + " lies inside the plus's box");
+        }
+        int lastX = box.x() + box.width() - 1;
+        int lastY = box.y() + box.height() - 1;
+        for (int pixel : plus) {
+            int x = pixel / 1000;
+            int y = pixel % 1000;
+            assertTrue(plus.contains((box.x() + lastX - x) * 1000 + y) && plus.contains(x * 1000 + box.y() + lastY - y),
+                    "the plus is a mirror image both ways at " + x + ", " + y);
+        }
+        int midX = box.x() + box.width() / 2;
+        int midY = box.y() + box.height() / 2;
+        assertTrue(plus.contains(box.x() * 1000 + midY) && plus.contains(lastX * 1000 + midY), "the bar reaches both sides");
+        assertTrue(plus.contains(midX * 1000 + box.y()) && plus.contains(midX * 1000 + lastY), "the upright reaches the top and the bottom");
+        assertFalse(plus.contains(box.x() * 1000 + box.y()), "the corners are bare");
+    }
+
+    @Test
+    void theRefusedMarkCrossesTheArrowOut() {
+        for (Rect[] pair : new Rect[][] {{VanillaMarkShapes.ANVIL_ERROR, VanillaMarkShapes.ANVIL_ARROW},
+                {VanillaMarkShapes.SMITHING_ERROR, VanillaMarkShapes.SMITHING_ARROW}}) {
+            Rect error = pair[0];
+            Rect shape = pair[1];
+            List<Rect> refused = VanillaMarkShapes.refused(error.x(), error.y(), error.width(), error.height());
+            Set<Integer> cross = pixels(refused);
+            Set<Integer> arrow = pixels(VanillaMarkShapes.arrowRight(shape));
+            assertTrue(cross.stream().anyMatch(arrow::contains), "the cross lies over the arrow");
+            int top = refused.stream().mapToInt(Rect::y).min().orElseThrow();
+            int bottom = refused.stream().mapToInt(r -> r.y() + r.height()).max().orElseThrow();
+            assertTrue(top < shape.y() && bottom > shape.y() + shape.height(), "the cross stands taller than the arrow, so it reads as a crossing out");
+        }
+    }
+
     /** A pane less its 1 px edge: what lies inside it. */
     private static Rect inner(Rect pane) {
         return new Rect(pane.x() + 1, pane.y() + 1, pane.width() - 2, pane.height() - 2);
