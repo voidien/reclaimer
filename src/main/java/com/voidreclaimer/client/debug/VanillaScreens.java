@@ -469,7 +469,8 @@ public final class VanillaScreens {
      * {@link #ANVIL_WORN_OUT}; the error a sword and an iron ingot, no repair material for it.
      */
     private static Screen anvil(Minecraft mc, int look) {
-        AnvilMenu menu = new AnvilMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc));
+        // A menu that keeps every name to itself: opening, typing in or resizing the twin sends no rename.
+        AnvilMenu menu = new TwinAnvilMenu(DebugScreens.FAKE_ID, TwinOptions.inventory(mc), TwinOptions.settings().anvilName() != null);
         if (look != ANVIL_EMPTY) {
             ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
             if (look != ANVIL_ERROR) {

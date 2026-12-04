@@ -1,7 +1,6 @@
 package com.voidreclaimer.client.debug;
 
 import com.voidreclaimer.VoidReclaimer;
-import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -17,8 +16,8 @@ import net.neoforged.fml.util.ObfuscationReflectionHelper;
 
 /**
  * The twin options of {@code /vrphoto twinoption}: ways to dress a vanilla twin ({@link VanillaScreens}) that its states do not cover, on
- * this client alone and nothing sent. A filled player inventory is a made-up {@link Inventory} (the player's own is not touched); the merchant's chosen trade and the anvil's name are set on the screen's own fields, the name with its listener (a rename packet) taken
- * off; the made-up map gets a picture through {@code ClientLevel.overrideMapData}, which lives only until the player leaves the world.
+ * this client alone and nothing sent. A filled player inventory is a made-up {@link Inventory} (the player's own is not touched); the merchant's chosen trade and the anvil's name are set on the screen's own fields, the name into a
+ * {@link TwinAnvilMenu}, which sends no rename; the made-up map gets a picture through {@code ClientLevel.overrideMapData}, which lives only until the player leaves the world.
  * What the options leave out: a horse ridden by the player needs the player to mount, which is the server's to do; and the recipe book,
  * which {@code RecipeBookHideMixin} keeps closed on these screens while JEI is loaded (the owner's rule, row n1203i-da-vkit-recipe-book-hide).
  * The two LIVE twins (the survival and creative inventories) show the player's real inventory whatever {@code inventory} says.
@@ -91,10 +90,9 @@ public final class TwinOptions {
         }
         if (screen instanceof AnvilScreen anvil && settings.anvilName() != null) {
             try {
+                // The twin's menu (TwinAnvilMenu) keeps this name to itself, now and when a resize puts it into a new box: a picture of a
+                // name, not a rename, and nothing is sent.
                 EditBox box = (EditBox) ObfuscationReflectionHelper.findField(AnvilScreen.class, "name").get(anvil);
-                // The box's listener sends a rename to the server: off for this text, which is a picture of a name, not a rename.
-                Consumer<String> none = text -> {};
-                box.setResponder(none);
                 box.setValue(settings.anvilName());
             } catch (IllegalAccessException | RuntimeException error) {
                 VoidReclaimer.LOGGER.warn("[twinoption] could not put the name in the anvil: {}", error.toString());
