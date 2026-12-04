@@ -336,6 +336,8 @@ function sourceItem(name, source) {
     add(why, el("summary", "", "details"), el("div", "", String(source.error || "no reason given") + (source.detail ? " (" + source.detail + ")" : "")));
     return add(node, why);
   }
+  // The main checkout says where it stands against main (collect.collect_checkout): its own sentence, amber past its limits.
+  if (typeof source.behind === "number") return el("li", source.amber === true ? "amber" : "", label + " is " + (source.detail || "not compared with main") + ".");
   var time = when(source.as_of);
   if (time === null) return el("li", "", label + ": " + (source.detail || "nothing to show its age") + ".");
   var age = (Date.now() - time) / 1000, limit = sourceLimit(name);
