@@ -579,6 +579,10 @@ class Glance(unittest.TestCase):
         timeline = [{"kind": "agent-finished", "ts": collect.parse_time("2026-12-04T02:00:00Z"),
                      "agent": {"label": "build:made", "slug": "made", "unshipped": True, "commit": "abc1234567"}}]
         trees = [{"path": "/x/reclaimer-w9", "branch": "parked", "ahead": 0, "dirty_files": 2}]
+        for number in (1, 2):  # two lanes at work on the same file: the overlap
+            agents.append(dict(gcard("build:two%d" % number, state="started", idle_s=10, run="wf_%d" % (20 + number)), worktree="reclaimer-w%d" % number,
+                               reader=False, branch="two%d" % number))
+            trees.append({"path": "/x/reclaimer-w%d" % number, "branch": "two%d" % number, "ahead": 1, "dirty_files": 1, "files": ["x/A.java"]})
         snap = gsnap(agents, timeline=timeline, worktrees=trees, holder={"pid": 1, "held_for": "2h", "folder": "~/x", "command": "tools/verify.sh"},
                      last_ci={"time": "2026-12-03T21:00:00Z", "sha": "b17d6417bc", "result": "failed", "failing": ["X"]},
                      ci_due="Full CI: overdue: 12 of 10 game-code merges.")
@@ -586,7 +590,8 @@ class Glance(unittest.TestCase):
         glance = glance_of(snap)
         hows = [(item["kind"], item["how"]) for item in glance["needs_you"]]
         self.assertEqual(hows, [("ci", "failed"), ("ci_due", "heads_up"), ("lock", "stalled"), ("silent", "stalled"), ("ended", "heads_up"),
-                                ("failed", "failed"), ("unreadable", "unread"), ("unshipped", "heads_up"), ("worktree", "heads_up"), ("source", "unread")])
+                                ("failed", "failed"), ("unreadable", "unread"), ("unshipped", "heads_up"), ("worktree", "heads_up"), ("overlap", "heads_up"),
+                                ("source", "unread")])
         self.assertEqual(set(collect.glance.HOW), {kind for kind, _ in hows}, "every kind in HOW is one the snapshot can raise")
         self.assertTrue(set(collect.glance.HOW.values()) <= set(collect.glance.HOWS))
         texts = {item["kind"]: item["text"] for item in glance["needs_you"]}
@@ -1841,6 +1846,94 @@ class LiveWork(unittest.TestCase):
                                     joblog=os.path.join(empty, "j"))
         mine = [item for item in snap["live_work"] if item["tree"] == "w7"]
         self.assertEqual([(item["files"], item["live"], item["agents"]) for item in mine], [(["a.txt"], True, [])])
+
+
+class OverlapAlert(unittest.TestCase):
+    """Live trees that change the same files (mission-overlap): one plain heads-up for each set of trees, the file names behind the tap."""
+
+    TITLES = {"helm-controls": "Helm controls", "held-bodies": "Held bodies fixes", "cc-item-4": "CC item 4", "other": "Another change"}
+
+    def tree(self, branch, files, name=None, ahead=1, dirty=1):
+        return {"path": "/p/" + (name or "w-" + branch), "branch": branch, "head": "abc", "ahead": ahead, "dirty_files": dirty,
+                "last_commit_ts": int(NOW - 3600), "files": list(files), "files_more": 0}
+
+    def items(self, trees, agents=(), limits=None, kinds=("overlap",)):
+        snap = gsnap(list(agents), worktrees=trees)
+        snap["pipeline"]["plans"] = [{"name": "p", "landed": 0, "total": 4, "titles": self.TITLES}]
+        found = collect.glance.glance(snap, collect.parse_time, limits=limits)["needs_you"]
+        return [item for item in found if item["kind"] in kinds]
+
+    def busy(self, trees):
+        """An agent working in each tree, so the worktree alert (no one working in it) stays quiet and the overlap one stands alone."""
+        cards = []
+        for tree in trees:
+            card = gcard("build[sonnet-high]:" + tree["branch"], state="started")
+            card.update(worktree=os.path.basename(tree["path"]), reader=False, branch=tree["branch"])
+            cards.append(card)
+        return cards
+
+    def test_two_trees_on_one_file_give_one_item_with_the_lane_labels_up_front_and_the_file_behind_the_tap(self):
+        trees = [self.tree("helm-controls", ["a/A.java", "b.py"]), self.tree("held-bodies", ["a/A.java"])]
+        found = self.items(trees, self.busy(trees))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["text"], "Two lanes are changing the same file: Helm controls and Held bodies fixes.")
+        self.assertEqual((found[0]["how"], found[0]["target"], found[0]["detail"]), ("heads_up", {"box": "branches"}, "a/A.java"))
+        self.assertEqual(plain_problems(found[0]["text"], list(self.TITLES.values()), {"helm-controls", "held-bodies"}), [])
+
+    def test_three_trees_on_the_same_files_are_one_item(self):
+        shared = ["x/A.java", "x/B.java", "x/C.java"]
+        trees = [self.tree(branch, shared + ["own-" + branch]) for branch in ("helm-controls", "held-bodies", "cc-item-4")]
+        found = self.items(trees, self.busy(trees))
+        self.assertEqual([item["text"] for item in found],
+                         ["Three lanes are changing the same 3 files: Helm controls, Held bodies fixes and CC item 4."])
+        self.assertEqual(found[0]["detail"], "x/A.java, x/B.java, x/C.java")
+        self.assertEqual(plain_problems(found[0]["text"], list(self.TITLES.values()), set(self.TITLES)), [])
+
+    def test_two_different_sets_of_trees_are_two_items_and_a_third_tree_alone_none(self):
+        trees = [self.tree("helm-controls", ["a.java", "b.java"]), self.tree("held-bodies", ["a.java"]), self.tree("cc-item-4", ["b.java"]),
+                 self.tree("other", ["c.java"])]
+        found = self.items(trees, self.busy(trees))
+        self.assertEqual(len(found), 2)
+        self.assertTrue(all(item["text"].startswith("Two lanes are changing the same file: ") for item in found))
+
+    def test_the_files_every_branch_changes_never_count(self):
+        shared = ["src/generated/resources/assets/void_reclaimer/lang/en_us.json", "src/generated/data/x.json", "docs/known-issues.md",
+                  "docs/recipes.md", "docs/reachability.md", "PROGRESS.md", "docs/progress/helm-controls.md"]
+        trees = [self.tree("helm-controls", shared), self.tree("held-bodies", shared)]
+        self.assertEqual(self.items(trees, self.busy(trees)), [])
+        self.assertEqual(len(self.items(trees, self.busy(trees), limits=dict(collect.glance.DEFAULTS, overlap_ignore=[]))), 1,
+                         "only the ignore list kept it quiet")
+
+    def test_a_tree_with_nothing_live_is_left_out(self):
+        old = self.tree("held-bodies", ["a.java"], ahead=3, dirty=0)
+        old["last_commit_ts"] = int(NOW - 5 * 86400)
+        trees = [self.tree("helm-controls", ["a.java"]), old]
+        self.assertEqual(self.items(trees, self.busy(trees[:1])), [])
+
+    def test_a_tree_the_worktree_alert_names_takes_the_sentence_into_that_item(self):
+        trees = [self.tree("helm-controls", ["a.java"], name="w1"), self.tree("held-bodies", ["a.java"], name="w2")]
+        found = self.items(trees, kinds=("overlap", "worktree"))
+        self.assertEqual([item["kind"] for item in found], ["worktree"])
+        self.assertTrue(found[0]["text"].endswith("Two lanes are changing the same file: Helm controls and Held bodies fixes."), found[0]["text"])
+        self.assertEqual((found[0]["target"], found[0]["detail"]), ({"box": "branches"}, "a.java"))
+        mixed = [trees[0], self.tree("cc-item-4", ["a.java"], name="w3")]
+        beside = self.items(mixed, self.busy(mixed[1:]), kinds=("overlap", "worktree"))
+        self.assertEqual(sorted(item["kind"] for item in beside), ["worktree"], "w1 is named by the worktree item, so the sentence joins it")
+
+    def test_an_overlap_between_working_lanes_stands_alone_beside_a_worktree_item(self):
+        trees = [self.tree("helm-controls", ["a.java"], name="w1"), self.tree("held-bodies", ["a.java"], name="w2"),
+                 self.tree("other", ["z.java"], name="w3")]
+        found = self.items(trees, self.busy(trees[:2]), kinds=("overlap", "worktree"))
+        self.assertEqual(sorted(item["kind"] for item in found), ["overlap", "worktree"])
+
+    def test_the_limits_file_carries_the_ignore_list_and_a_bad_one_falls_back(self):
+        raw, errors = collect.load_limits()
+        self.assertEqual(errors, [])
+        self.assertIn("docs/progress/*", raw["overlap_ignore"])
+        limits, problems = collect.glance.read_limits(dict(raw, overlap_ignore="src/generated"))
+        self.assertEqual(limits["overlap_ignore"], collect.glance.OVERLAP_IGNORE)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("overlap_ignore", problems[0])
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ looking at exactly"; the phone is the main screen). Pure functions over a collec
   problems    the problems the finished agents listed, split into the ones worth a look and the routine ones (a builder's "Not shipped,
               as asked", "not seen in a browser", "the full CI is due", a fold-size warning and the like).
 """
+import fnmatch
 import os
 import re
 import sys
@@ -41,13 +42,18 @@ STALE_FETCH_HOURS = 6        # the age of the last fetch of origin/main that the
 
 CHECKOUT_BEHIND_MAX = 0      # the main checkout counts as behind main past this many changes (no alert: the Sources list shows it amber)
 CHECKOUT_BEHIND_MIN = 30     # ... once it has been behind this many minutes
+OVERLAP_IGNORE = ["src/generated/*", "docs/known-issues.md", "docs/recipes.md", "docs/reachability.md",
+                  "src/generated/resources/assets/void_reclaimer/lang/en_us.json", "PROGRESS.md", "docs/progress/*"]
+# ^ the files every branch changes (generated data, the lists the tools build, the notes): two trees on them are no clash. Globs (a * takes a /).
 
 # The alert limits as tools/mission/thresholds.json writes them (minutes for the long ones), with the constants above as the defaults.
 # collect.snapshot() reads the file and hands its dict to glance(); read_limits() keeps every good key and falls back on a bad one.
 DEFAULTS = {"look_hours": LOOK_HOURS, "silent_agent_min": SILENT_AGENT_S // 60, "quiet_s": QUIET_S, "stuck_lock_min": STUCK_LOCK_S // 60,
             "stuck_factor": STUCK_FACTOR, "stuck_slack_min": STUCK_SLACK_S // 60, "usual_runs": USUAL_RUNS,
             "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S,
-            "stale_fetch_hours": STALE_FETCH_HOURS, "checkout_behind_max": CHECKOUT_BEHIND_MAX, "checkout_behind_min": CHECKOUT_BEHIND_MIN}
+            "stale_fetch_hours": STALE_FETCH_HOURS, "checkout_behind_max": CHECKOUT_BEHIND_MAX, "checkout_behind_min": CHECKOUT_BEHIND_MIN,
+            "overlap_ignore": OVERLAP_IGNORE}
+LISTS = ("overlap_ignore",)              # a list of text, not a number
 WHOLE = ("usual_runs", "checkout_behind_max")  # a count: a whole number
 ZERO_OK = ("checkout_behind_max",)      # zero is a real limit here: any change behind counts
 NOTES = ("as_of", "comment")             # the file's own notes, not limits
@@ -90,6 +96,12 @@ def read_limits(raw):
             errors.append("%s is missing, so it is %s" % (key, default))
             continue
         value = raw[key]
+        if key in LISTS:
+            if isinstance(value, list) and all(isinstance(item, str) and item for item in value):
+                limits[key] = list(value)
+            else:
+                errors.append("%s is %s, not a list of file patterns, so it is the built-in list" % (key, json_words(value)))
+            continue
         good = isinstance(value, (int, float)) and not isinstance(value, bool) and (value >= 0 if key in ZERO_OK else value > 0) and value == value and value != float("inf")
         if good and key in WHOLE and value != int(value):
             good = False
@@ -434,11 +446,61 @@ def worktree_words(trees):
         " and %d more" % more if more > 0 else "")
 
 
+def overlap_groups(live, limits=None):
+    """The live trees that change the same files: [{trees: [live_work entries], files: [paths]}], one group for each set of trees that
+    share files, biggest first. A file in `overlap_ignore` (generated data, the lists the tools build, the progress notes) never counts;
+    a tree is in only when it is live (a shipper works in it, it has changed files or its newest commit is recent)."""
+    limits = limits or DEFAULTS
+    patterns = limits.get("overlap_ignore") or []
+    owners = {}
+    for tree in live or []:
+        if not isinstance(tree, dict) or not tree.get("live"):
+            continue
+        for path in tree.get("files") or []:
+            if not any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns):
+                owners.setdefault(path, []).append(tree["tree"])
+    by_trees = {}
+    for path, trees in owners.items():
+        if len(set(trees)) >= 2:
+            by_trees.setdefault(frozenset(trees), []).append(path)
+    order = [tree["tree"] for tree in live or [] if isinstance(tree, dict) and tree.get("live")]  # the trees keep the order live_work gave
+    names = {tree["tree"]: tree for tree in live or [] if isinstance(tree, dict)}
+    groups = [{"trees": [names[name] for name in order if name in trees], "files": sorted(files)} for trees, files in by_trees.items()]
+    groups.sort(key=lambda group: (-len(group["trees"]), -len(group["files"]), group["trees"][0]["tree"]))
+    return groups
+
+
+NUMBER_WORDS = {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten"}
+
+
+def overlap_words(group):
+    """One group in a sentence: "Three lanes are changing the same 3 files: Helm controls, Held bodies fixes and CC item 4." The lane
+    labels are up front (a label two trees share gets its folder after it); the file names are not (they are the item's `detail`)."""
+    trees = group["trees"]
+    labels = [tree.get("label") or tree["tree"] for tree in trees]
+    labels = ["%s (in %s)" % (label, tree["tree"]) if labels.count(label) > 1 else label for label, tree in zip(labels, trees)]
+    named = labels[:4]
+    more = len(labels) - len(named)
+    who_ = ", ".join(named[:-1]) + " and " + named[-1] if len(named) > 1 else named[0]
+    if more > 0:
+        who_ = ", ".join(named) + " and %d more" % more
+    count = len(group["files"])
+    return "%s lanes are changing the same %s: %s." % (NUMBER_WORDS.get(len(trees), str(len(trees))),
+                                                        "file" if count == 1 else "%d files" % count, who_)
+
+
+def overlap_detail(group, cap=12):
+    """The files of a group, for behind the tap: "a, b, c and 2 more"."""
+    files = group["files"]
+    shown = ", ".join(files[:cap])
+    return shown + (" and %d more" % (len(files) - cap) if len(files) > cap else "")
+
+
 # How each kind of needs_you item waits on the owner, a closed set: "failed" (something broke), "stalled" (something may be stuck),
 # "heads_up" (worth a look, nothing broke) and "unread" (Mission Control could not read it). A kind missing here fails need_item.
 HOW = {"ci": "failed", "failed": "failed",
        "lock": "stalled", "silent": "stalled",
-       "ended": "heads_up", "ci_due": "heads_up", "unshipped": "heads_up", "worktree": "heads_up",
+       "ended": "heads_up", "ci_due": "heads_up", "unshipped": "heads_up", "worktree": "heads_up", "overlap": "heads_up",
        "unreadable": "unread", "source": "unread"}
 HOWS = ("failed", "stalled", "heads_up", "unread")
 
@@ -530,7 +592,7 @@ def lanes_by_agent(lanes):
     return lane_of
 
 
-def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, sources=None):
+def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, sources=None, live=None):
     """What waits on the owner, newest first in each kind: [{kind, how, text, lane, slug, target}] (`how`: HOW). Empty when nothing does. `target` is where
     a tap on the page jumps: {"lane": a lane's key, "slug": its PR line} for an agent's item, else {"box": "health"} for the CI,
     {"box": "now"} for the lock, {"box": "branches"} for worktrees holding work, {"box": "sources"} for a source that failed to read and
@@ -577,6 +639,16 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
     trees = unshipped_worktrees(worktrees, cards, now, limits)
     if trees:
         out.append(need_item("worktree", worktree_words(trees), {"box": "branches"}))
+    folded = {tree["name"] for tree in trees}
+    for group in overlap_groups(live, limits):
+        sentence, detail = overlap_words(group), overlap_detail(group)
+        home = next((item for item in out if item["kind"] == "worktree"), None)
+        if home is not None and folded & {tree["tree"] for tree in group["trees"]}:
+            # a tree the worktree item already names: the same sentence, one item (its files behind the tap, one group after the other)
+            home["text"] += " " + sentence
+            home["detail"] = (home["detail"] + "; " if home.get("detail") else "") + detail
+        else:
+            out.append(need_item("overlap", sentence, {"box": "branches"}, detail=detail))
     for name, source in sorted((sources or {}).items()):
         if isinstance(source, dict) and source.get("ok") is False:
             # One plain sentence: the raw error (a path, an errno, a script's stderr) stays behind the sources box's details tap.
@@ -635,6 +707,11 @@ def plan_name(plan):
     return name[:1].upper() + name[1:]
 
 
+def plan_titles(pipe):
+    """The plans' PR titles by slug, as live_work wants them."""
+    return {slug: title for plan in (pipe or {}).get("plans") or [] for slug, title in (plan.get("titles") or {}).items()}
+
+
 def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     """The at-a-glance part of a snapshot. `parse_time` turns the snapshot's ISO times into seconds (collect.parse_time); `history` is
     main's first-parent merges, newest first (more than the pipeline's 15), for titles and the landed count. `limits` is
@@ -655,7 +732,8 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     since = now - limits["look_hours"] * 3600
     return {
         "right_now": right_now(lanes, lock),
-        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits, snap.get("sources")),
+        "needs_you": needs_you(lanes, cards, snap.get("timeline"), ci, lock, now, pipe.get("worktrees"), limits, snap.get("sources"),
+                               live_work(pipe.get("worktrees"), cards, lanes, plan_titles(pipe), now, limits)),
         "health": {"ci": ci, "plans": [{"name": plan_name(plan), "landed": plan.get("landed"), "total": plan.get("total")}
                                        for plan in pipe.get("plans") or []]},
         "last_12h": {"hours": limits["look_hours"],
