@@ -558,8 +558,9 @@ def classify_text(text, files=(), smap=None):
     if best:
         return best, "guessed"
     scores = _keyword_scores(smap, text)
+    normed = norm(text)
     for key, sid in smap.words.items():
-        if len(key) > 3 and re.search(r"(?<![\w])%s(?![\w])" % re.escape(key), norm(text)):
+        if len(key) > 3 and re.search(r"(?<![\w])%s(?![\w])" % re.escape(key), normed):
             scores[sid] = scores.get(sid, 0) + 1
     best = _best(smap, scores, lambda sid: not smap.cuts_across(sid) and sid != "other")
     return (best, "guessed") if best else (None, "guessed")

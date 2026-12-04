@@ -123,6 +123,9 @@ a.secchip .sub { display: block; font-size: 13px; color: var(--dim); }
 #sec-panel h2 { font-size: 18px; margin: 4px 0; }
 #sec-panel h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 12px 0 2px; }
 #sec-panel p.say { margin: 4px 0; }
+#sec-panel p.row { margin: 2px 0 2px 14px; text-indent: -10px; font-size: 14px; }
+#sec-panel p.row::before { content: "\2022  "; color: var(--dim); }
+#sec-panel .notetext { font-size: 13px; margin: 4px 0; }
 footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: center; }
 </style>
 </head>
@@ -224,9 +227,12 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
 
   <div id="view-sections" style="display: none">
   <h2 class="sect">Sections <details class="what"><summary>What is this?</summary>The parts of the mod, each with what landed in the
-    last 7 days, a green dot when a lane is working on it now, and its open problems ("-" until they are counted). Tap one to read
+    last 7 days, a green dot when a lane is working on it now, its open known problems ("-" where they are not tracked) and its ideas
+    waiting for later (both only those placed in it for sure). Tap one to read
     where it stands, in sentences built from the records; the titles, hashes and paths are behind "Details".</details></h2>
   <div class="secchips" id="sec-chips"></div>
+  <details class="panel" id="sec-any-box" style="display: none"><summary id="sec-any-title">Problems in any part</summary><ul class="list" id="sec-any"></ul></details>
+  <details class="panel" id="sec-next-box" style="display: none"><summary id="sec-next-title">Next, as the handoff says</summary><ul class="list" id="sec-next"></ul></details>
   <div class="panel" id="sec-panel" style="display: none"></div>
   </div>
 </main>
@@ -930,7 +936,8 @@ function sectionChip(section, open) {
   add(link, el("b", "", section.label));
   var sub = add(el("span", "sub"), text((section.landed_7d || 0) + " this week"),
                 live ? el("span", "livedot", " \u25CF") : null,
-                text(", " + (typeof section.open_issues === "number" ? section.open_issues + " open" : "-")));
+                text(", " + (typeof section.open_issues === "number" ? section.open_issues + " open" : "-")),
+                text(section.ideas_exact > 0 ? ", " + plural(section.ideas_exact, "idea", "ideas") : ""));  // ideas only when there are some: a chip stays two lines
   link.appendChild(sub);
   return link;
 }
@@ -944,6 +951,20 @@ function renderSectionChips(glance) {
   var live = list.filter(function (section) { return (section.live || []).length; }).length;
   $("now-sections").textContent = list.length ? "Sections: " + plural(list.length, "part", "parts") + " of the mod, " + live + " being worked on now" : "";
   $("now-sections").style.display = list.length ? "block" : "none";
+  renderSectionList("sec-any", glance.sections_any_area, "Problems that can be in any part", function (row) { return row.title + (row.section ? " (" + row.section + ")" : ""); });
+  renderSectionList("sec-next", glance.sections_next, "Next, as the handoff says", function (row) { return row.title; });
+}
+function renderSectionList(id, list, title, words) {
+  // the any-area problems and the handoff's Next list, folded under their count: at most 10 titles, then how many more; hidden when the
+  // source was not read
+  var box = $(id + "-box");
+  box.style.display = list ? "block" : "none";
+  if (!list) return;
+  $(id + "-title").textContent = title + " (" + (list.total || 0) + ")";
+  remember(box, id, false);
+  var nodes = (list.rows || []).map(function (row) { return el("li", "", words(row)); });
+  if ((list.total || 0) > nodes.length) nodes.push(el("li", "empty", "and " + (list.total - nodes.length) + " more"));
+  fill(id, nodes, "None.");
 }
 $("now-sections").onclick = function () { location.hash = "#sections"; };
 function fillAges(value, ages) {
@@ -961,6 +982,9 @@ function sectionDetails(details) {
   });
   (details.planned || []).forEach(function (row) { box.appendChild(add(el("div", "note"), text("Planned: " + row.title + " "), el("span", "mono", row.slug || ""))); });
   (details.live || []).forEach(function (row) { box.appendChild(add(el("div", "note"), el("span", "mono", "live: " + row.tree + " on " + row.branch))); });
+  (details.notes || []).forEach(function (row) {
+    box.appendChild(add(el("div", "notetext"), text(row.text + " "), el("span", "mono", row.kind + ", " + row.source + (row.ref ? " " + row.ref : "") + ", " + row.how)));
+  });
   if (details.green) box.appendChild(el("div", "mono", "last green full run " + sha(details.green.sha) + " (" + details.green.source + ")"));
   if (details.red) box.appendChild(el("div", "mono", "newer failed run " + sha(details.red.sha)));
   box.appendChild(el("div", "mono", "paths: " + (details.paths || []).join(" ")));
@@ -981,7 +1005,7 @@ function drawSection() {
   if ((data.marks || []).length) nodes.push(add.apply(null, [el("div", "ticks")].concat(data.marks.map(function (mark) { return chip(mark); }))));
   (data.groups || []).forEach(function (group) {
     nodes.push(el("h3", "", group.title));
-    (group.lines || []).forEach(function (item) { nodes.push(el("p", "say", fillAges(item.text, item.ages))); });
+    (group.lines || []).forEach(function (item) { nodes.push(el("p", item.row ? "row" : "say", fillAges(item.text, item.ages))); });
   });
   if (data.details) nodes.push(sectionDetails(data.details));
   box.replaceChildren.apply(box, nodes);

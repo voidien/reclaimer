@@ -289,6 +289,13 @@ def busy_day():
 LONG_TITLE = ("Ships, the helm keeps its target through a reload and a dimension change, and the screen names the target in words; " * 3)[:305]
 
 
+def note_group(total, exact, tracked=True):
+    """One kind of a section's notes as collect.note_group gives it: `exact` of `total` rows placed exactly, 10 shown."""
+    rows = [{"title": "A problem or idea title %d that is about as long as a real one is" % number, "text": "word " * 120,
+             "source": "known issue", "ref": "note-%d" % number, "how": "exact" if number < exact else "guessed"} for number in range(min(total, 10))]
+    return {"tracked": tracked, "exact": exact, "guessed": total - exact, "total": total, "rows": rows}
+
+
 def busy_day_sections():
     """busy_day with the sections of the real map, each with a merge list and plans, six folders at work, two in each of three sections (what collect.collect_sections
     gives: the whole answer in `sections`, its slim view in the glance), as a busy day would carry."""
@@ -314,7 +321,16 @@ def busy_day_sections():
     for number, item in enumerate(by_id["ships"]["live"]):
         item["agents"] = ["build:live" if number == 0 else "build:near1"]
         item["label"] = "Helm keeps its target" if number == 0 else LONG_TITLE
-    data = {"ok": True, "error": None, "tip": "f" * 40, "order": order, "by_id": by_id, "rev": "0123456789abcdef",
+    # the notes (mission-section-ideas): ships has 2 exact and 1 guessed problem, 5 exact and 3 guessed ideas, each row's text long as a
+    # real one; perf has no known-issue area; every other section has 10 rows of each kind shown of 30
+    for sid in order:
+        by_id[sid]["notes"] = {kind: note_group(30, 20, sid != "perf" or kind != "broken") for kind in ("broken", "planned", "ideas")}
+    by_id["ships"]["notes"] = {"broken": note_group(3, 2), "planned": note_group(0, 0), "ideas": note_group(8, 5)}
+    notes = {"ok": True, "stray_headings": [],
+             "any_area": {"total": 13, "rows": [{"title": "Earth: A crash can lose a Spire's sector claim", "section": "earth", "ref": "L181",
+                                                 "area": "Can strand a player or lose items (any area)"}] * 10},
+             "next": {"total": 2, "rows": [{"title": "Levelling a held body waits on the owner's own flight"}, {"title": "The T14 runs only the full CI"}]}}
+    data = {"ok": True, "error": None, "tip": "f" * 40, "order": order, "by_id": by_id, "rev": "0123456789abcdef", "notes": notes,
             "unplaced": [{"tree": "reclaimer-w9", "branch": "x", "slug": "x", "label": "Nothing yet", "agents": [], "why": "has changed nothing the map reads yet"}]}
     day = busy_day()
     day["pipeline"] = dict(day["pipeline"], green={"sha": "b8631bc5981234", "time": "2026-12-03T18:00:00Z", "source": "run log",
@@ -424,7 +440,7 @@ class SectionWords(unittest.TestCase):
         found = self.words.build(self.day, "ships", self.smap)
         entry = self.day["sections"]["by_id"]["ships"]
         group = {item["key"]: [line["text"] for line in item["lines"]] for item in found["groups"]}
-        self.assertEqual([item["key"] for item in found["groups"]], ["now", "verified", "unverified", "active", "planned"])
+        self.assertEqual([item["key"] for item in found["groups"]], ["now", "verified", "unverified", "broken", "active", "planned", "ideas"])
         self.assertTrue(group["verified"][0].startswith("%d of its changes" % entry["verified_recent"]))
         self.assertTrue(group["unverified"][0].startswith("%d changes landed" % entry["landed_7d"]))
         self.assertIn("; %d landed after" % entry["waiting_ci"], group["unverified"][0])
@@ -483,7 +499,42 @@ class SectionWords(unittest.TestCase):
         self.assertLessEqual(len(body), self.words.BODY_LIMIT)
         data = json.loads(body)
         self.assertTrue(data["details"]["cut"])
-        self.assertEqual([item["key"] for item in data["groups"]], ["now", "verified", "unverified", "active", "planned"])
+        self.assertEqual([item["key"] for item in data["groups"]], ["now", "verified", "unverified", "broken", "active", "planned", "ideas"])
+
+    def test_broken_counts_exact_problems_and_says_so_for_none_and_no_source(self):
+        words, ships = self.words, self.smap.by_id["ships"]
+        group = lambda total, exact, tracked=True: {"broken": note_group(total, exact, tracked)}
+        said = lambda notes, sec=ships: self.texts(words.broken_lines(sec, notes))[0]
+        self.assertEqual(said(group(2, 2)), "2 known problems are open.")
+        self.assertEqual(said(group(1, 1)), "1 known problem is open.")
+        self.assertEqual(said(group(3, 2)), "2 known problems are open. 1 more was matched by keyword and may be wrong.")
+        self.assertEqual(said(group(0, 0)), "No known problems are open.")
+        self.assertEqual(said(group(2, 0)), "No known problems are open. 2 were matched by keyword and may be wrong.")
+        self.assertEqual(said(group(0, 0, False), self.smap.by_id["tooling"]), "Problems are not tracked for Tooling.")
+        self.assertEqual(said({"broken": None}), "The known problems could not be read.")
+        rows = words.broken_lines(ships, group(3, 2))
+        self.assertEqual([item.get("row", False) for item in rows], [False, True, True, True], "one row for each problem, after the count")
+        self.assertEqual(rows[1]["text"], "A problem or idea title 0 that is about as long as a real one is")
+
+    def test_ideas_and_approved_ideas_in_words(self):
+        words = self.words
+        ideas = lambda total, exact: self.texts(words.ideas_lines({"ideas": note_group(total, exact)}))
+        self.assertEqual(ideas(8, 5)[0], "5 ideas wait for later; 3 more were matched by keyword and may be wrong.")
+        self.assertEqual(ideas(1, 1)[0], "1 idea waits for later.")
+        self.assertEqual(ideas(0, 0), ["No idea waits for it."])
+        self.assertEqual(ideas(30, 20)[-1], "And 20 more.", "10 rows are shown, the rest counted")
+        self.assertEqual(len(ideas(30, 20)), 12)
+        approved = lambda total, exact: self.texts(words.approved_lines({"planned": note_group(total, exact)}))
+        self.assertEqual(approved(0, 0), [], "no approved idea adds nothing to Planned")
+        self.assertEqual(approved(3, 2)[0], "2 ideas are approved and wait to be built. 1 more was matched by keyword and may be wrong.")
+        self.assertEqual(approved(1, 0)[0], "No approved idea is placed here for sure; 1 was matched by keyword and may be wrong.")
+        found = words.build(self.day, "ships", self.smap)
+        self.assertEqual([line["text"] for line in found["groups"][-1]["lines"]][0], "5 ideas wait for later; 3 more were matched by keyword and may be wrong.")
+        self.assertEqual(len(found["details"]["notes"]), 3 + 8, "every row's whole text is behind Details")
+
+    def test_the_busiest_panel_is_under_30_kb(self):
+        for sid in self.smap.order:
+            self.assertLess(len(self.words.fit(self.words.build(self.day, sid, self.smap))), 30 * 1024, sid)
 
 
 @unittest.skipUnless(subprocess.run(["git", "-C", ROOT_DIR, "rev-parse", "--verify", "-q", "origin/main"], capture_output=True).returncode == 0,
@@ -2509,6 +2560,9 @@ const read = () => ({
   panel: nodes['sec-panel'].style.display === 'block' ? nodes['sec-panel'].children.filter(c => c.tagName !== 'DETAILS').map(c => c.textContent) : null,
   details: nodes['sec-panel'].children.filter(c => c.tagName === 'DETAILS').map(c => c.textContent).join(''),
   now_link: nodes['now-sections'].textContent,
+  any: nodes['sec-any-box'].style.display === 'block' ? nodes['sec-any'].children.map(c => c.textContent) : null,
+  next: nodes['sec-next-box'].style.display === 'block' ? nodes['sec-next'].children.map(c => c.textContent) : null,
+  rows: nodes['sec-panel'].children.filter(c => c.className === 'row').length,
   section_asks: asked.filter(u => u.indexOf('/api/section') === 0).length });
 const refresh = async () => { intervals.forEach(fn => fn()); await pause(); };
 (async () => {
@@ -2573,7 +2627,12 @@ class SectionPage(unittest.TestCase):
         self.assertEqual([chip.split("|")[1] for chip in chips], ["#sections/" + sid for sid in game] + [""] + ["#sections/" + sid for sid in dev])
         self.assertEqual(chips[len(game)], "divider||Building the mod")
         ships = chips[smap.order.index("ships")]
-        self.assertEqual(ships, "secchip|#sections/ships|Ships40 this week ●, -", "label, this week, a live dot, '-' until problems are counted")
+        self.assertEqual(ships, "secchip|#sections/ships|Ships40 this week ●, 2 open, 5 ideas", "label, this week, a live dot, exact problems and ideas")
+        self.assertEqual(chips[smap.order.index("perf")], "secchip|#sections/perf|Perf40 this week, -, 20 ideas", "'-' where problems are not tracked")
+        self.assertEqual(len(first["any"]), 11)
+        self.assertEqual(first["any"][0], "Earth: A crash can lose a Spire's sector claim (Earth)")
+        self.assertEqual(first["any"][-1], "and 3 more")
+        self.assertEqual(first["next"], ["Levelling a held body waits on the owner's own flight", "The T14 runs only the full CI"])
         self.assertNotIn("●", chips[smap.order.index("world")])
         self.assertIsNone(first["panel"], "no section open")
         self.assertEqual(first["section_asks"], 0)
@@ -2586,8 +2645,10 @@ class SectionPage(unittest.TestCase):
         panel = first["panel"]
         self.assertEqual(panel[:3], ["Ships, stations & Sable", "40 changes in the last 7 days, 180 in 30 days.",
                                      "9 changes placed by a guess3 changes that only moved files left out"])
-        titles = [line for line in panel if line in ("Now", "Verified", "Unverified", "Active", "Planned")]
-        self.assertEqual(titles, ["Now", "Verified", "Unverified", "Active", "Planned"])
+        titles = [line for line in panel if line in ("Now", "Verified", "Unverified", "Broken", "Active", "Planned", "Ideas")]
+        self.assertEqual(titles, ["Now", "Verified", "Unverified", "Broken", "Active", "Planned", "Ideas"])
+        self.assertIn("2 known problems are open. 1 more was matched by keyword and may be wrong.", panel)
+        self.assertEqual(first["rows"], 3 + 8, "each problem and idea is a row")
         self.assertIn("Helm keeps its target", "\n".join(panel))
         self.assertNotIn("{age:", "\n".join(panel))
         self.assertIn("ships-long-title", first["details"], "the slug is behind Details")
