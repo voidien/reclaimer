@@ -105,6 +105,17 @@ class Prompt(unittest.TestCase):
         self.assertEqual(collect.worktree_and_branch("build:x", None), (None, None))
         self.assertEqual(collect.worktree_and_branch("build:x", "work on branch `my-b`."), (None, "my-b"))
 
+    def test_a_quoted_placeholder_is_not_a_branch(self):
+        text = 'The builder said: "checkout -B NAME first, else on branch BRANCH". START: you are on branch mission-collect.'
+        self.assertEqual(collect.worktree_and_branch("build:x", text), (None, "mission-collect"))
+
+    def test_a_card_with_no_named_branch_takes_its_worktrees(self):
+        cards = [{"worktree": "reclaimer-w5", "branch": None}, {"worktree": "reclaimer-w4", "branch": "own"},
+                 {"worktree": None, "branch": None}]
+        collect.fill_branches(cards, {"reclaimer-w5": "vkit-merchant", "reclaimer-w4": "other"})
+        self.assertEqual([(card["branch"], card["branch_from"]) for card in cards],
+                         [("vkit-merchant", "worktree"), ("own", "prompt"), (None, None)])
+
 
 class Journal(unittest.TestCase):
     def lines(self, *records):
@@ -126,6 +137,11 @@ class Journal(unittest.TestCase):
         parsed = collect.parse_journal(self.lines({"type": "started", "agentId": "a1", "label": "x", "phase": "P"},
                                                   {"type": "failed", "agentId": "a1", "error": "boom"}))
         self.assertEqual((parsed["a1"]["state"], parsed["a1"]["error"]), ("failed", "boom"))
+
+    def test_an_agent_id_that_is_not_text_is_skipped(self):
+        agents = collect.parse_journal([json.dumps({"type": "started", "agentId": ["a"], "label": "x"}),
+                                        json.dumps({"type": "started", "agentId": "b", "label": "y"})])
+        self.assertEqual(sorted(agents), ["b"])
 
     def test_garbage_lines_are_skipped(self):
         self.assertEqual(collect.parse_journal(["not json", "[1]", "{}"]), {})
@@ -264,12 +280,65 @@ class Edges(unittest.TestCase):
         self.assertEqual([line["id"] for line in lines], ["main-1"])
         self.assertEqual((lines[0]["context_tokens"], lines[0]["git_branch"], lines[0]["idle_s"]), (802001, "main", 120))
 
+    def tree(self, *roots):
+        listing = []
+        for root in roots:
+            for folder, dirs, files in os.walk(root):
+                for name in sorted(dirs + files):
+                    stat = os.stat(os.path.join(folder, name))
+                    listing.append((os.path.join(folder, name), stat.st_size, stat.st_mtime_ns))
+        return sorted(listing)
+
     def test_snapshot_reads_nothing_but_writes_nothing(self):
+        self.script()
         self.journal({"type": "started", "agentId": "w1", "label": "build:w", "phase": "Build"})
-        path = self.agent("w1", "build:w", [assistant("2026-12-04T02:59:00Z", "m1", usage())])
-        before = (os.path.getmtime(path), os.path.getsize(path))
-        collect.collect_agents(self.projects, NOW, 24)
-        self.assertEqual((os.path.getmtime(path), os.path.getsize(path)), before)
+        self.agent("w1", "build:w", [assistant("2026-12-04T02:59:00Z", "m1", usage())])
+        write_lines(os.path.join(self.projects, "main-1.jsonl"), [assistant("2026-12-04T02:55:00Z", "m1", usage())])
+        age(os.path.join(self.projects, "main-1.jsonl"), 100)
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        before = self.tree(self.projects, repo)
+        snap = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo)
+        self.assertEqual([card["id"] for card in snap["agents"]], ["w1"])
+        self.assertEqual(self.tree(self.projects, repo), before)
+
+    def test_an_odd_but_valid_line_does_not_stop_the_card(self):
+        self.journal({"type": "started", "agentId": "q1", "label": "build:odd", "phase": "Build"})
+        self.agent("q1", "build:odd", [
+            {"type": "assistant", "timestamp": "2026-12-04T02:50:00Z", "message": "just a string"},
+            assistant("2026-12-04T02:51:00Z", "m1", {"input_tokens": "x", "output_tokens": "x", "cache_read_input_tokens": [1]}),
+            assistant("2026-12-04T02:52:00Z", "m2", usage(1, 10, 0, 7))])
+        card = self.cards()["q1"]
+        self.assertEqual((card["state"], card["context_tokens"], card["output_tokens"]), ("started", 11, 7))
+
+    def test_one_file_that_breaks_the_reader_is_an_unreadable_card_and_the_rest_stand(self):
+        self.journal({"type": "started", "agentId": "g1", "label": "build:good", "phase": "Build"},
+                     {"type": "started", "agentId": "u1", "label": "build:bad", "phase": "Build"})
+        self.agent("g1", "build:good", [assistant("2026-12-04T02:59:00Z", "m1", usage())])
+        bad = self.agent("u1", "build:bad", [assistant("2026-12-04T02:59:00Z", "m1", usage())])
+        real = collect.read_transcript
+
+        def reader(path):
+            if path == bad:
+                raise TypeError("odd shape")
+            return real(path)
+        collect.read_transcript = reader
+        self.addCleanup(setattr, collect, "read_transcript", real)
+        cards = self.cards()
+        self.assertEqual(cards["g1"]["state"], "started")
+        self.assertEqual((cards["u1"]["state"], cards["u1"]["path"], cards["u1"]["error"]), ("unreadable", bad, "TypeError: odd shape"))
+        self.assertIn("unreadable", collect.render({"generated": "t", "hours": 24, "agents": list(cards.values()), "sessions": [],
+                                                    "pipeline": {"ci_due": "", "last_ci": None, "plans": [], "worktrees": [], "merges": []},
+                                                    "queue": {"holder": None, "free": True, "waiters": []}}))
+
+    def test_a_copy_with_no_meta_takes_the_meta_of_another_copy(self):
+        older = self.agent("m9", "build[opus-high]:from-meta", [assistant("2026-12-04T01:10:00Z", "m1", usage())], mtime_age=7200)
+        newer = os.path.join(self.projects, "sess-2", "subagents", "workflows", self.run, "agent-m9.jsonl")
+        write_lines(newer, [assistant("2026-12-04T02:50:00Z", "m1", usage())])
+        age(newer, 600)
+        card = self.cards()["m9"]
+        self.assertEqual((card["session"], card["label"], card["phase"], card["tier_tag"]), ("sess-2", "build[opus-high]:from-meta", "Build", "opus-high"))
+        self.assertTrue(os.path.exists(older))
 
 
 class Pipeline(unittest.TestCase):
