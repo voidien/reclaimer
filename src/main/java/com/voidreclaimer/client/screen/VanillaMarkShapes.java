@@ -1128,6 +1128,205 @@ public final class VanillaMarkShapes {
         return arrowRight(x, y, TRADE_ARROW_WIDTH, TRADE_ARROW_HEIGHT);
     }
 
+    /*
+     * The horse, donkey, mule and llama screen (HorseInventoryScreen's 176 x 166 image; the saddle slot at 8, 18, the armour or carpet slot
+     * at 8, 36, the chest's 3 rows of up to 5 columns from 80, 18, the player's inventory from 8, 84). The animal stands in its preview,
+     * which renderEntityInInventoryFollowsMouse clips to 26, 18 to 78, 70 (row n1203i-da-vkit-horse).
+     */
+    /** The horse screen's image, which the kit's panel covers exactly. */
+    public static final int HORSE_WIDTH = 176;
+    public static final int HORSE_HEIGHT = 166;
+    /** The preview's pane: vanilla's clip (26, 18 to 78, 70) and a 1 px edge round it, 25, 17 to 79, 71. */
+    public static final Rect HORSE_PREVIEW = new Rect(25, 17, 54, 54);
+    /** {@code HorseInventoryMenu}'s first chest slot: the saddle and the armour slot come first ({@code SLOT_HORSE_INVENTORY_START}). */
+    public static final int HORSE_CHEST_START = 2;
+
+    /**
+     * The chest's pane on the horse screen: a 1 px edge just outside the wells of the chest's shown slots (the menu's slots from
+     * {@link #HORSE_CHEST_START} that are not the player's), or null when the animal carries no chest, so a horse shows no empty pane.
+     */
+    public static Rect horseChestPane(List<VanillaKitLayout.SlotSpot> slots) {
+        int left = Integer.MAX_VALUE;
+        int top = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE;
+        int bottom = Integer.MIN_VALUE;
+        for (int index = HORSE_CHEST_START; index < slots.size(); index++) {
+            VanillaKitLayout.SlotSpot slot = slots.get(index);
+            if (slot.inPlayerInventory() || !slot.active()) {
+                continue;
+            }
+            left = Math.min(left, slot.x() - 1);
+            top = Math.min(top, slot.y() - 1);
+            right = Math.max(right, slot.x() - 1 + VanillaKitLayout.WELL);
+            bottom = Math.max(bottom, slot.y() - 1 + VanillaKitLayout.WELL);
+        }
+        if (left == Integer.MAX_VALUE) {
+            return null;
+        }
+        return listPane(new Rect(left, top, right - left, bottom - top));
+    }
+
+    /*
+     * The horse screen's three hints, designed fresh in the 16 px item square, a row a string, '#' drawn: a saddle from the side with its
+     * stirrup hanging, a horse's head plate (a chamfron) with its ear guards and eye holes, and a llama's carpet with its fringe. 1 px
+     * outlines, as the loom's and the brewing stand's hints are.
+     */
+    private static final String[] SADDLE_GLYPH = {
+            "................",
+            "................",
+            ".##..........##.",
+            ".#.#........#.#.",
+            ".#..########..#.",
+            ".#............#.",
+            ".##############.",
+            ".......##.......",
+            ".......##.......",
+            "......####......",
+            ".....#....#.....",
+            ".....#....#.....",
+            ".....######.....",
+            "................",
+            "................",
+            "................"};
+    private static final String[] ARMOR_GLYPH = {
+            "................",
+            "...##......##...",
+            "...#.#....#.#...",
+            "...#..####..#...",
+            "...#........#...",
+            "...#.##..##.#...",
+            "...#........#...",
+            "....#......#....",
+            "....#......#....",
+            "....#..##..#....",
+            ".....#....#.....",
+            ".....#....#.....",
+            ".....#....#.....",
+            "......####......",
+            "................",
+            "................"};
+    private static final String[] CARPET_GLYPH = {
+            "................",
+            "................",
+            "................",
+            "................",
+            ".##############.",
+            ".#............#.",
+            ".#.#..#..#..#.#.",
+            ".#............#.",
+            ".#.#..#..#..#.#.",
+            ".#............#.",
+            ".##############.",
+            "..#.#.#..#.#.#..",
+            "..#.#.#..#.#.#..",
+            "................",
+            "................",
+            "................"};
+
+    /**
+     * The horse screen's hint for vanilla's slot sprite {@code sprite} at x, y (the sprite's own 18 x 18 place, the slot's well), drawn in
+     * the 16 px item square a pixel in: the saddle's, the horse armour's or the carpet's, as runs sharing no pixel; none for another id.
+     */
+    public static List<Rect> horseHint(String sprite, int x, int y) {
+        return switch (sprite) {
+            case VanillaKitLayout.HORSE_SADDLE -> glyphRuns(SADDLE_GLYPH, '#', x + 1, y + 1);
+            case VanillaKitLayout.HORSE_ARMOR -> glyphRuns(ARMOR_GLYPH, '#', x + 1, y + 1);
+            case VanillaKitLayout.HORSE_LLAMA_ARMOR -> glyphRuns(CARPET_GLYPH, '#', x + 1, y + 1);
+            default -> List.of();
+        };
+    }
+
+    /*
+     * Vanilla's inventory screen (InventoryScreen's 176 x 166 image; the armour slots at 8, 8 to 8, 62, the offhand at 77, 62, the 2 x 2
+     * grid from 98, 18, the result at 154, 28, the player's inventory from 8, 84). The player stands in its model pane, which
+     * renderEntityInInventoryFollowsMouse clips to 26, 8 to 75, 78 (row n1203i-da-vkit-inventory).
+     */
+    /** The model's pane: vanilla's clip (26, 8 to 75, 78) and a 1 px edge round it, 25, 7 to 76, 79, between the armour and offhand wells. */
+    public static final Rect INVENTORY_MODEL = new Rect(25, 7, 51, 72);
+    /**
+     * The inventory's arrow, where vanilla's stands (from 135, 29), between the grid's wells (to 133) and the result well (from 149), 2 px
+     * clear of each; 13 px tall, odd, so its tip sits on one middle row, and over JEI's "Show all recipes" area there (137, 29, 10 x 13).
+     */
+    public static final Rect INVENTORY_ARROW = new Rect(135, 29, 12, 13);
+
+    /*
+     * The effect column right of an EffectRenderingInventoryScreen (vanilla's inventory, the creative inventory, a mod's screen built on
+     * it): a box per effect, from the screen's top down, each yOffset below the last. Vanilla's own flag for a box with the name beside its
+     * icon is called isSmall, but it means the wide box: 120 px when it is set, 32 px (the icon alone) when it is not.
+     */
+    /** An effect box's width with the name and time beside the icon (vanilla's isSmall set). */
+    public static final int EFFECT_WIDE = 120;
+    /** An effect box's width with the icon alone, the name in a tooltip (vanilla's isSmall not set). */
+    public static final int EFFECT_NARROW = 32;
+    /** An effect box's height, either way. */
+    public static final int EFFECT_HEIGHT = 32;
+
+    /** The effect box at x, y on screen: {@link #EFFECT_WIDE} wide with vanilla's flag set ({@code isSmall}, which means wide), else narrow. */
+    public static Rect effectBox(int x, int y, boolean wide) {
+        return new Rect(x, y, wide ? EFFECT_WIDE : EFFECT_NARROW, EFFECT_HEIGHT);
+    }
+
+    /**
+     * The column's {@code count} boxes at x, from {@code top} down, each {@code step} below the last (vanilla's yOffset: 33, or less once
+     * more than five effects must fit, so the boxes then overlap), in vanilla's drawing order: each later box lies over the one above it.
+     */
+    public static List<Rect> effectBoxes(int x, int top, int step, int count, boolean wide) {
+        List<Rect> boxes = new ArrayList<>(Math.max(0, count));
+        for (int index = 0; index < count; index++) {
+            boxes.add(effectBox(x, top + index * step, wide));
+        }
+        return boxes;
+    }
+
+    /*
+     * The lectern's book (BookViewScreen's 192 x 192 image, its top left at the screen's middle less 96 and y 2): one page, the page
+     * indicator's line at y 16 (vanilla's screen y 18) ending at x 148, up to fourteen 9 px lines of text 114 wide from 36, 30 (screen y 32),
+     * and the two page arrows, 23 x 13, at 43 and 116, y 157 (screen y 159). Row n1203i-da-vkit-lectern.
+     */
+    /** The book's image, square. */
+    public static final int BOOK_SIZE = 192;
+    /** The page's text: from the indicator's line to the fourteenth line's foot, 114 wide ({@code BookViewScreen}'s TEXT_WIDTH). */
+    public static final Rect BOOK_TEXT = new Rect(36, 16, 114, 140);
+    /** The page arrows' buttons ({@code createPageControlButtons}: x 43 and 116 of the image, screen y 159), {@code PageButton}'s 23 x 13. */
+    public static final Rect BOOK_BACK = new Rect(43, 157, 23, 13);
+    public static final Rect BOOK_FORWARD = new Rect(116, 157, 23, 13);
+    /** A page arrow's button's size ({@code PageButton}). */
+    public static final int PAGE_ARROW_WIDTH = 23;
+    public static final int PAGE_ARROW_HEIGHT = 13;
+    /** The arrow drawn on a page arrow's face: 11 x 7, centred in the 23 x 13 button, clear of its 1 px edge. */
+    public static final int PAGE_GLYPH_WIDTH = 11;
+    public static final int PAGE_GLYPH_HEIGHT = 7;
+
+    /**
+     * The kit's panel over the book, in the image: round the page's text and its two arrows, out by {@link Kit#THIN_MARGIN} (the thin
+     * panel's frame and 4 px), one page where vanilla's art shows an open book.
+     */
+    public static Rect bookPanel() {
+        int left = Math.min(BOOK_TEXT.x(), BOOK_BACK.x());
+        int top = BOOK_TEXT.y();
+        int right = Math.max(BOOK_TEXT.x() + BOOK_TEXT.width(), BOOK_FORWARD.x() + BOOK_FORWARD.width());
+        int bottom = Math.max(BOOK_BACK.y() + BOOK_BACK.height(), BOOK_FORWARD.y() + BOOK_FORWARD.height());
+        return new Rect(left - Kit.THIN_MARGIN, top - Kit.THIN_MARGIN, right - left + 2 * Kit.THIN_MARGIN, bottom - top + 2 * Kit.THIN_MARGIN);
+    }
+
+    /**
+     * The arrow on a page arrow's face, its button's top left at x, y on screen: {@link #arrowRight} for forward, the same mirrored for
+     * back, {@link #PAGE_GLYPH_WIDTH} x {@link #PAGE_GLYPH_HEIGHT} in the button's middle.
+     */
+    public static List<Rect> pageGlyph(int x, int y, boolean forward) {
+        Rect box = new Rect(x + (PAGE_ARROW_WIDTH - PAGE_GLYPH_WIDTH) / 2, y + (PAGE_ARROW_HEIGHT - PAGE_GLYPH_HEIGHT) / 2, PAGE_GLYPH_WIDTH,
+                PAGE_GLYPH_HEIGHT);
+        List<Rect> right = arrowRight(box);
+        if (forward) {
+            return right;
+        }
+        List<Rect> left = new ArrayList<>(right.size());
+        for (Rect rect : right) {
+            left.add(new Rect(2 * box.x() + box.width() - rect.x() - rect.width(), rect.y(), rect.width(), rect.height()));
+        }
+        return left;
+    }
+
     /** Whether two rectangles share a pixel. */
     public static boolean overlaps(Rect a, Rect b) {
         return a.x() < b.x() + b.width() && b.x() < a.x() + a.width() && a.y() < b.y() + b.height() && b.y() < a.y() + a.height();

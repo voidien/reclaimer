@@ -1,0 +1,3 @@
+area: UI and HUD
+
+On a kitted lectern (`vkit-lectern`) a written book's own coloured words keep their colour: a style colour inside the page's text never passes through the `drawString` colour argument that `BookViewScreenKitMixin` turns from vanilla's black to `Kit.TEXT`, so a dark one (dark blue, dark grey, black set on purpose) reads poorly on the kit's dark panel. `vanilla_lectern middle` shows a dark blue word. A fix would need a hook in the font's drawing of styled text, lifting only dark style colours while a kitted lectern draws its page, as `VanillaKitLayout.labelColour` lifts a label. (vkit-lectern, 2026-12-03)

@@ -1298,4 +1298,283 @@ class VanillaMarkShapesTest {
         both.retainAll(b);
         return both;
     }
+
+    /** The horse screen's image, and its two labels' boxes: the animal's name from 8, 6 and "Inventory" from 8, 72, room for 100 px each. */
+    private static final Rect HORSE_IMAGE = new Rect(0, 0, VanillaMarkShapes.HORSE_WIDTH, VanillaMarkShapes.HORSE_HEIGHT);
+    private static final Rect HORSE_TITLE = new Rect(8, 6, 100, 8);
+    private static final Rect HORSE_INVENTORY_LABEL = new Rect(8, 72, 100, 8);
+    /** Where vanilla clips the animal ({@code renderEntityInInventoryFollowsMouse}: 26, 18 to 78, 70). */
+    private static final Rect HORSE_CLIP = new Rect(26, 18, 52, 52);
+
+    /**
+     * The horse screen's panes (row n1203i-da-vkit-horse): the preview's pane frames vanilla's clip with a 1 px edge, inside the image, clear
+     * of every well and both labels, for a horse, a donkey with its chest and a llama with its chest. The chest's pane stands only while the
+     * animal carries a chest; its edge lies just outside the chest's wells (so they fill it), clear of every well and of the labels, inside
+     * the image, and off the preview's clip, sharing at most the preview's edge.
+     */
+    @Test
+    void theHorsePanesFrameThePreviewAndOnlyACarriedChest() {
+        assertEquals(new Rect(HORSE_CLIP.x() - 1, HORSE_CLIP.y() - 1, HORSE_CLIP.width() + 2, HORSE_CLIP.height() + 2), VanillaMarkShapes.HORSE_PREVIEW,
+                "the preview's pane is vanilla's clip and a 1 px edge");
+        assertEquals(null, VanillaMarkShapes.horseChestPane(VanillaKitLayoutTest.horseSlots(true, true, 0, false)), "a horse carries no chest: no pane");
+        assertEquals(null, VanillaMarkShapes.horseChestPane(VanillaKitLayoutTest.horseSlots(true, false, 0, false)), "nor a donkey with no chest");
+        int[][] animals = {{1, 1, 0}, {1, 0, 5}, {0, 1, 3}, {0, 1, 1}};
+        for (int[] animal : animals) {
+            List<SlotSpot> slots = VanillaKitLayoutTest.horseSlots(animal[0] == 1, animal[1] == 1, animal[2], false);
+            List<Rect> wells = VanillaKitLayout.wells(slots, HORSE_IMAGE.width(), HORSE_IMAGE.height());
+            Rect preview = VanillaMarkShapes.HORSE_PREVIEW;
+            assertTrue(VanillaMarkShapes.within(preview, HORSE_IMAGE), "the preview lies in the image");
+            assertTrue(VanillaMarkShapes.clear(preview, wells), "the preview overlaps no well with " + animal[2] + " columns");
+            assertFalse(VanillaMarkShapes.overlaps(preview, HORSE_TITLE) || VanillaMarkShapes.overlaps(preview, HORSE_INVENTORY_LABEL),
+                    "the preview clears both labels");
+            Rect chest = VanillaMarkShapes.horseChestPane(slots);
+            if (animal[2] == 0) {
+                assertEquals(null, chest, "no chest, no pane");
+                continue;
+            }
+            assertEquals(new Rect(78, 16, animal[2] * 18 + 2, 56), chest, "the pane's edge just outside the chest's " + animal[2] + " columns of wells");
+            assertTrue(VanillaMarkShapes.within(chest, HORSE_IMAGE), "the chest's pane lies in the image");
+            List<Rect> edge = VanillaMarkShapes.edge(chest);
+            assertTrue(VanillaMarkShapes.clearAll(edge, wells), "the chest's edge overlaps no well");
+            for (Rect part : edge) {
+                assertFalse(VanillaMarkShapes.overlaps(part, HORSE_TITLE) || VanillaMarkShapes.overlaps(part, HORSE_INVENTORY_LABEL), part + " clears the labels");
+                assertFalse(VanillaMarkShapes.overlaps(part, HORSE_CLIP), part + " stays off the animal's clip");
+            }
+            for (Rect well : wells) {
+                if (well.x() >= 79 && well.y() < 72) {
+                    assertTrue(VanillaMarkShapes.within(well, VanillaMarkShapes.inside(chest)), well + " lies inside the chest's pane");
+                }
+            }
+        }
+    }
+
+    /**
+     * The horse screen's three hints (row n1203i-da-vkit-horse): each a drawing of its own, lying in its slot's 16 px item square a pixel
+     * inside the 18 x 18 sprite place, centred on it within a pixel, an outline rather than a fill (under half the square drawn), sharing no
+     * pixel; any other sprite gets none.
+     */
+    @Test
+    void theHorseHintsSitCentredInTheirSlotsAndDiffer() {
+        Set<Set<Integer>> seen = new HashSet<>();
+        int[][] places = {{7, 17}, {7, 35}, {7, 35}};
+        String[] hints = {VanillaKitLayout.HORSE_SADDLE, VanillaKitLayout.HORSE_ARMOR, VanillaKitLayout.HORSE_LLAMA_ARMOR};
+        for (int index = 0; index < hints.length; index++) {
+            int x = places[index][0];
+            int y = places[index][1];
+            List<Rect> glyph = VanillaMarkShapes.horseHint(hints[index], x, y);
+            assertFalse(glyph.isEmpty(), hints[index] + " has a glyph");
+            Set<Integer> filled = pixels(glyph);
+            Rect item = new Rect(x + 1, y + 1, 16, 16);
+            int left = Integer.MAX_VALUE;
+            int top = Integer.MAX_VALUE;
+            int right = Integer.MIN_VALUE;
+            int bottom = Integer.MIN_VALUE;
+            for (Rect part : glyph) {
+                assertTrue(VanillaMarkShapes.within(part, item), "the glyph's " + part + " lies in its item square");
+                assertTrue(VanillaMarkShapes.within(part, new Rect(x, y, 18, 18)), "the glyph's " + part + " lies in its 18 x 18 slot");
+                left = Math.min(left, part.x());
+                top = Math.min(top, part.y());
+                right = Math.max(right, part.x() + part.width());
+                bottom = Math.max(bottom, part.y() + part.height());
+            }
+            double centreX = (left + right) / 2.0;
+            double centreY = (top + bottom) / 2.0;
+            assertTrue(Math.abs(centreX - (x + 9)) < 1 && Math.abs(centreY - (y + 9)) < 1,
+                    hints[index] + " is centred on its slot within a pixel: " + centreX + ", " + centreY + " for " + (x + 9) + ", " + (y + 9));
+            assertTrue(filled.size() < 128, hints[index] + " is an outline, not a fill: " + filled.size() + " of 256");
+            assertTrue(seen.add(pixels(VanillaMarkShapes.horseHint(hints[index], 0, 0))), hints[index] + " differs from the others");
+        }
+        assertTrue(VanillaMarkShapes.horseHint("somemod:container/horse/saddle_slot", 0, 0).isEmpty(), "a mod's sprite gets no glyph");
+        assertTrue(VanillaMarkShapes.horseHint(VanillaKitLayout.HORSE_CHEST_SLOTS, 0, 0).isEmpty(), "the chest's grid is no hint");
+    }
+
+    /** {@code InventoryScreen}'s image. */
+    private static final Rect INVENTORY_IMAGE = new Rect(0, 0, 176, 166);
+    /** {@code InventoryMenu}'s result slot item, as vanilla places it. */
+    private static final int INVENTORY_RESULT_X = 154;
+    private static final int INVENTORY_RESULT_Y = 28;
+    /** JEI's "Show all recipes" area on vanilla's inventory screen, in the image (JEI 19's vanilla plugin: 137, 29, 10 x 13). */
+    private static final Rect JEI_INVENTORY_AREA = new Rect(137, 29, 10, 13);
+
+    /**
+     * {@code InventoryMenu}'s slots as vanilla places them: the result, the 2 x 2 grid at 98 + col x 18, 18 + row x 18, the four armour
+     * slots at 8, 8 + i x 18, the player's 36 and the offhand at 77, 62.
+     */
+    private static List<SlotSpot> inventorySlots() {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(INVENTORY_RESULT_X, INVENTORY_RESULT_Y, true, false, false, false));
+        for (int row = 0; row < 2; row++) {
+            for (int col = 0; col < 2; col++) {
+                slots.add(new SlotSpot(98 + col * 18, 18 + row * 18, true, false, false, false));
+            }
+        }
+        for (int armour = 0; armour < 4; armour++) {
+            slots.add(new SlotSpot(8, 8 + armour * 18, true, true, false, false));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, false));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, false));
+        }
+        slots.add(new SlotSpot(77, 62, true, true, false, false));
+        return slots;
+    }
+
+    /** The inventory's wells and its result well, as {@code KitMarks.inventory} weighs its marks against them. */
+    private static List<Rect> inventoryWells() {
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(inventorySlots(), INVENTORY_IMAGE.width(), INVENTORY_IMAGE.height()));
+        wells.add(VanillaMarkShapes.resultWell(INVENTORY_RESULT_X, INVENTORY_RESULT_Y));
+        return wells;
+    }
+
+    @Test
+    void theInventorysModelPaneIsVanillasClipAndA1pxEdgeClearOfEveryWell() {
+        Rect pane = VanillaMarkShapes.INVENTORY_MODEL;
+        assertEquals(new Rect(26, 8, 49, 70), VanillaMarkShapes.inside(pane),
+                "the pane's inside should be the clip renderEntityInInventoryFollowsMouse draws the player in (26, 8 to 75, 78)");
+        assertTrue(VanillaMarkShapes.within(pane, INVENTORY_IMAGE), "the model's pane should lie inside the 176 x 166 image");
+        List<Rect> wells = inventoryWells();
+        assertEquals(47, wells.size(), "the inventory shows 46 wells (the result, the grid's 4, the armour's 4, the player's 36, the offhand) and the result well");
+        assertTrue(VanillaMarkShapes.clear(pane, wells), "the model's pane should overlap no well: it stands between the armour and the offhand");
+        assertTrue(VanillaMarkShapes.clear(new Rect(97, 6, 40, 8), List.of(pane)), "and clear of the title \"Crafting\" at 97, 6");
+    }
+
+    @Test
+    void theInventorysArrowAndResultWellKeepToTheImageAndOffEveryWell() {
+        Rect resultWell = VanillaMarkShapes.resultWell(INVENTORY_RESULT_X, INVENTORY_RESULT_Y);
+        assertTrue(VanillaMarkShapes.within(resultWell, INVENTORY_IMAGE), "the result well should lie inside the image: " + resultWell);
+        Rect arrow = VanillaMarkShapes.INVENTORY_ARROW;
+        assertTrue(VanillaMarkShapes.clear(arrow, inventoryWells()), "the arrow should overlap no well, the result well included: " + arrow);
+        assertTrue(VanillaMarkShapes.within(JEI_INVENTORY_AREA, arrow),
+                "the arrow should cover JEI's inventory click area (137, 29, 10 x 13), so a hover over the mark still says \"Show all recipes\"");
+        for (Rect part : VanillaMarkShapes.arrowRight(arrow)) {
+            assertTrue(VanillaMarkShapes.within(part, arrow), "every part of the arrow should keep to its box: " + part);
+        }
+        assertEquals(1, arrow.height() % 2, "an odd height, so the tip sits on one middle row");
+    }
+
+    /** Vanilla's step between effect boxes ({@code EffectRenderingInventoryScreen.renderEffects}): 33, or 132 / (n - 1) past five. */
+    private static int vanillaStep(int count) {
+        return count > 5 ? 132 / (count - 1) : 33;
+    }
+
+    /** The boxes vanilla's {@code renderEffects} asks for beside a 176 x 166 image centred on a screen w x h, with no recipe book open. */
+    private static List<Rect> vanillaColumn(int screenWidth, int screenHeight, int count) {
+        int left = (screenWidth - 176) / 2;
+        int top = (screenHeight - 166) / 2;
+        int x = left + 176 + 2;
+        boolean wide = screenWidth - x >= 120;
+        return VanillaMarkShapes.effectBoxes(x, top, vanillaStep(count), count, wide);
+    }
+
+    @Test
+    void anEffectBoxIsWideWhenVanillasFlagIsSet() {
+        assertEquals(new Rect(10, 20, 120, 32), VanillaMarkShapes.effectBox(10, 20, true),
+                "vanilla's isSmall means the wide box with the name beside the icon: 120 x 32");
+        assertEquals(new Rect(10, 20, 32, 32), VanillaMarkShapes.effectBox(10, 20, false), "and the narrow box, the icon alone, without it: 32 x 32");
+    }
+
+    @Test
+    void theEffectColumnStaysOnTheScreenFor0To8Effects() {
+        // GUI scale 2 of an 854 x 480 window (room for the wide boxes), and a narrower screen that gives the narrow ones.
+        for (int[] screen : new int[][] {{427, 240}, {340, 240}}) {
+            Rect whole = new Rect(0, 0, screen[0], screen[1]);
+            int imageBottom = (screen[1] - 166) / 2 + 166;
+            for (int count : new int[] {0, 3, 8}) {
+                List<Rect> boxes = vanillaColumn(screen[0], screen[1], count);
+                assertEquals(count, boxes.size(), "a box per effect");
+                for (Rect box : boxes) {
+                    assertTrue(VanillaMarkShapes.within(box, whole), count + " effects on " + screen[0] + " x " + screen[1] + ": " + box + " leaves the screen");
+                    assertTrue(box.y() + box.height() <= imageBottom, count + " effects: " + box + " reaches below the image");
+                    assertTrue(box.x() >= (screen[0] - 176) / 2 + 176, count + " effects: " + box + " overlaps the image");
+                }
+            }
+        }
+        assertEquals(VanillaMarkShapes.EFFECT_NARROW, vanillaColumn(340, 240, 3).get(0).width(), "80 px beside the image: the narrow boxes");
+        assertEquals(VanillaMarkShapes.EFFECT_WIDE, vanillaColumn(427, 240, 3).get(0).width(), "124 px beside the image: the wide boxes");
+    }
+
+    @Test
+    void eightEffectsOverlapAndEachBoxIsSolid() {
+        List<Rect> boxes = vanillaColumn(427, 240, 8);
+        for (int index = 1; index < boxes.size(); index++) {
+            assertTrue(boxes.get(index).y() > boxes.get(index - 1).y(), "each later box lower than the last, so it is drawn over it");
+            assertTrue(VanillaMarkShapes.overlaps(boxes.get(index), boxes.get(index - 1)), "eight boxes 18 px apart overlap: " + boxes.get(index));
+        }
+        assertEquals(0xFF, KitMarks.EFFECT_FACE >>> 24, "the boxes' face should be solid, so an overlapped box's text never shows through the next");
+        List<Rect> five = vanillaColumn(427, 240, 5);
+        for (int index = 1; index < five.size(); index++) {
+            assertFalse(VanillaMarkShapes.overlaps(five.get(index), five.get(index - 1)), "five boxes 33 px apart never overlap: " + five.get(index));
+        }
+    }
+
+    /** {@code BookViewScreen}'s 192 x 192 image; vanilla draws it at y 2, so a screen y in its {@code render} is the image's y plus 2. */
+    private static final Rect BOOK_IMAGE = new Rect(0, 0, 192, 192);
+    private static final int BOOK_TOP = 2;
+
+    /** A rectangle less {@code by} on every side. */
+    private static Rect shrunk(Rect rect, int by) {
+        return new Rect(rect.x() + by, rect.y() + by, rect.width() - 2 * by, rect.height() - 2 * by);
+    }
+
+    /**
+     * The lectern's panel (row n1203i-da-vkit-lectern) covers what vanilla's own sums put on the page, inside its thin frame: the indicator's
+     * line (screen y 18, ending at x 192 - 44), all fourteen lines (x 36, screen y 32 + l * 9, 114 wide) and both arrows; and it stays in
+     * the book's image, clear of the Done and Take Book buttons at screen y 196.
+     */
+    @Test
+    void theBookPanelCoversThePageTextAndBothArrows() {
+        Rect panel = VanillaMarkShapes.bookPanel();
+        Rect inside = shrunk(panel, Kit.THIN_BORDER);
+        assertTrue(VanillaMarkShapes.within(panel, BOOK_IMAGE), "the panel stays in the book's image: " + panel);
+        assertTrue(panel.y() + panel.height() + BOOK_TOP <= 196, "the panel ends above the buttons at screen y 196: " + panel);
+        Rect indicator = new Rect(36, 18 - BOOK_TOP, 192 - 44 - 36, 9);
+        assertTrue(VanillaMarkShapes.within(indicator, VanillaMarkShapes.BOOK_TEXT), "the page indicator's line is the page text's first");
+        assertTrue(VanillaMarkShapes.within(indicator, inside), "the page indicator stands inside the panel's frame");
+        for (int line = 0; line < 128 / 9; line++) {
+            Rect text = new Rect(36, 32 + line * 9 - BOOK_TOP, 114, 9);
+            assertTrue(VanillaMarkShapes.within(text, VanillaMarkShapes.BOOK_TEXT), "line " + line + " is in the page text: " + text);
+            assertTrue(VanillaMarkShapes.within(text, inside), "line " + line + " stands inside the panel's frame: " + text);
+            assertFalse(VanillaMarkShapes.overlaps(text, VanillaMarkShapes.BOOK_BACK) || VanillaMarkShapes.overlaps(text, VanillaMarkShapes.BOOK_FORWARD),
+                    "line " + line + " is clear of the arrows");
+        }
+        // BookViewScreen.createPageControlButtons: the arrows at x 43 and 116 of the image, screen y 159, 23 x 13.
+        assertEquals(new Rect(43, 159 - BOOK_TOP, 23, 13), VanillaMarkShapes.BOOK_BACK);
+        assertEquals(new Rect(116, 159 - BOOK_TOP, 23, 13), VanillaMarkShapes.BOOK_FORWARD);
+        for (Rect arrow : List.of(VanillaMarkShapes.BOOK_BACK, VanillaMarkShapes.BOOK_FORWARD)) {
+            assertTrue(VanillaMarkShapes.within(arrow, inside), "the arrow " + arrow + " stands inside the panel's frame");
+        }
+    }
+
+    /**
+     * A page arrow's glyph lies inside its 23 x 13 button, clear of the button's 1 px edge, as one shape with no overlap; it points the way
+     * the page turns (its tip on the middle row at the right for forward, at the left for back); and back is forward mirrored.
+     */
+    @Test
+    void aPageArrowsGlyphLiesInsideItsButtonAndPointsItsWay() {
+        int x = 43;
+        int y = 157;
+        Rect button = new Rect(x, y, VanillaMarkShapes.PAGE_ARROW_WIDTH, VanillaMarkShapes.PAGE_ARROW_HEIGHT);
+        Rect inside = shrunk(button, 1);
+        Set<Integer> forward = pixels(VanillaMarkShapes.pageGlyph(x, y, true));
+        Set<Integer> back = pixels(VanillaMarkShapes.pageGlyph(x, y, false));
+        for (boolean way : new boolean[] {true, false}) {
+            for (Rect rect : VanillaMarkShapes.pageGlyph(x, y, way)) {
+                assertTrue(VanillaMarkShapes.within(rect, inside), (way ? "forward" : "back") + "'s " + rect + " leaves the button's inside");
+            }
+        }
+        int left = x + (VanillaMarkShapes.PAGE_ARROW_WIDTH - VanillaMarkShapes.PAGE_GLYPH_WIDTH) / 2;
+        int right = left + VanillaMarkShapes.PAGE_GLYPH_WIDTH - 1;
+        int middle = y + VanillaMarkShapes.PAGE_ARROW_HEIGHT / 2;
+        assertTrue(forward.contains(right * 1000 + middle) && !forward.contains(right * 1000 + middle - 1), "forward's tip is at its right");
+        assertTrue(back.contains(left * 1000 + middle) && !back.contains(left * 1000 + middle - 1), "back's tip is at its left");
+        Set<Integer> mirrored = new HashSet<>();
+        for (int pixel : forward) {
+            mirrored.add((left + right - pixel / 1000) * 1000 + pixel % 1000);
+        }
+        assertEquals(mirrored, back, "back is forward mirrored");
+    }
 }

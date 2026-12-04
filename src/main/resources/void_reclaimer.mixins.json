@@ -111,7 +111,15 @@
     "LoomScreenKitMixin",
     "MerchantScreenAccessor",
     "MerchantScreenKitMixin",
-    "TradeOfferButtonKitMixin"
+    "TradeOfferButtonKitMixin",
+    "HorseInventoryScreenKitMixin",
+    "InventoryScreenKitMixin",
+    "EffectColumnKitMixin",
+    "BookViewScreenKitMixin",
+    "LecternScreenKitMixin",
+    "PageButtonKitMixin",
+    "RecipeBookHideMixin",
+    "ImageButtonAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

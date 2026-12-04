@@ -215,6 +215,29 @@ class VanillaKitLayoutTest {
         assertEquals(0, lifted >>> 24, "its alpha (none, which the font draws opaque) is kept");
     }
 
+    /**
+     * The lectern's page text (row n1203i-da-vkit-lectern): vanilla's black, which would not read on the panel, becomes kit 3's text colour,
+     * which does; any other colour passed is kept.
+     */
+    @Test
+    void theLecternsPageTextIsKitTextAndReads() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.bookText(0), "vanilla's black (0, drawn opaque)");
+        assertEquals(Kit.TEXT, VanillaKitLayout.bookText(0xFF000000), "the same black with full alpha");
+        assertTrue(Contrast.ratio(0x000000, Kit.HUD_GROUND) < Contrast.READABLE, "vanilla's black would not read on the panel");
+        assertTrue(Contrast.ratio(Kit.TEXT, Kit.HUD_GROUND) >= Contrast.READABLE, "Kit.TEXT reads on the panel");
+        assertEquals(0xFF8BE8F7, VanillaKitLayout.bookText(0xFF8BE8F7), "a colour a mod passed is kept");
+    }
+
+    /** The page arrows: vanilla's four sprites, each its way and lit or not; any other id keeps its art. */
+    @Test
+    void eachPageSpriteIsItsArrow() {
+        assertEquals(new VanillaKitLayout.PageArrow(true, false), VanillaKitLayout.pageArrow("minecraft:widget/page_forward"));
+        assertEquals(new VanillaKitLayout.PageArrow(true, true), VanillaKitLayout.pageArrow("minecraft:widget/page_forward_highlighted"));
+        assertEquals(new VanillaKitLayout.PageArrow(false, false), VanillaKitLayout.pageArrow("minecraft:widget/page_backward"));
+        assertEquals(new VanillaKitLayout.PageArrow(false, true), VanillaKitLayout.pageArrow("minecraft:widget/page_backward_highlighted"));
+        assertEquals(null, VanillaKitLayout.pageArrow("somemod:widget/page_forward"), "a mod's sprite keeps its art");
+    }
+
     /** The switch (the owner's q1): only a container screen, and only while {@code hud.kitVanillaScreens} is on, is the kit's to draw. */
     @Test
     void theSwitchDecidesWhetherTheKitClaimsAScreen() {
@@ -441,5 +464,94 @@ class VanillaKitLayoutTest {
         assertFalse(VanillaKitLayout.ownTexture(texture, VanillaKitLayout.MERCHANT_TEXTURES), "vanilla's trade texture is restyled");
         assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/trader.png", VanillaKitLayout.MERCHANT_TEXTURES),
                 "a mod's own texture keeps its art");
+    }
+
+    /**
+     * {@code HorseInventoryMenu}'s slots as vanilla places them: the saddle at 8, 18 (shown while {@code isSaddleable}), the armour or carpet
+     * at 8, 36 (shown while {@code canUseSlot(BODY)}), the chest's 3 rows of {@code columns} from 80, 18, then the player's 36 from 8, 84.
+     * The saddle and armour slots hold what {@code saddled} says; every other slot is full.
+     */
+    static List<SlotSpot> horseSlots(boolean saddle, boolean armour, int columns, boolean saddled) {
+        List<SlotSpot> slots = new ArrayList<>();
+        slots.add(new SlotSpot(8, 18, saddle, false, false, saddled));
+        slots.add(new SlotSpot(8, 36, armour, false, false, saddled));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < columns; col++) {
+                slots.add(new SlotSpot(80 + col * 18, 18 + row * 18, true, false, false, true));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slots.add(new SlotSpot(8 + col * 18, 84 + row * 18, true, true, false, true));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            slots.add(new SlotSpot(8 + col * 18, 142, true, true, false, true));
+        }
+        return slots;
+    }
+
+    /**
+     * The horse screen's wells follow {@code Slot.isActive} (row n1203i-da-vkit-horse): a horse shows the saddle's and the armour's wells, a
+     * donkey or mule the saddle's only, a llama the carpet's only (a llama is never saddleable), and the chest's wells only while it carries
+     * one, so no well stands where the animal has no slot.
+     */
+    @Test
+    void theHorseScreensWellsFollowIsActive() {
+        Rect saddle = new Rect(7, 17, 18, 18);
+        Rect armour = new Rect(7, 35, 18, 18);
+        List<Rect> horse = VanillaKitLayout.wells(horseSlots(true, true, 0, false), 176, 166);
+        assertTrue(horse.contains(saddle) && horse.contains(armour), "a horse shows its saddle and armour wells");
+        assertEquals(38, horse.size(), "a horse: the saddle, the armour and the player's 36");
+        List<Rect> donkey = VanillaKitLayout.wells(horseSlots(true, false, 5, false), 176, 166);
+        assertTrue(donkey.contains(saddle) && !donkey.contains(armour), "a donkey shows its saddle well and no armour well");
+        assertEquals(1 + 15 + 36, donkey.size(), "a donkey with a chest: the saddle, five columns of three and the player's 36");
+        List<Rect> llama = VanillaKitLayout.wells(horseSlots(false, true, 3, false), 176, 166);
+        assertFalse(llama.contains(saddle), "no saddle well on a llama");
+        assertTrue(llama.contains(armour), "a llama shows its carpet well");
+        assertEquals(1 + 9 + 36, llama.size(), "a llama of strength 3 with a chest: the carpet, three columns of three and the player's 36");
+        for (Rect well : llama) {
+            assertTrue(well.x() >= 0 && well.y() >= 0 && well.x() + well.width() <= 176 && well.y() + well.height() <= 166, well + " lies in the image");
+        }
+    }
+
+    /**
+     * A horse screen hint stands only on a shown slot's empty well: over the empty saddle well, not once the saddle is in, not where a
+     * llama has no saddle slot (bare panel), and not where no slot stands.
+     */
+    @Test
+    void aHorseHintStandsOnlyOnAShownEmptyWell() {
+        assertTrue(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, false), 7, 17), "the horse's empty saddle well takes its hint");
+        assertTrue(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, false), 7, 35), "the horse's empty armour well takes its hint");
+        assertFalse(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, true), 7, 17), "a saddle in its slot hides the hint");
+        assertFalse(VanillaKitLayout.emptyWellAt(horseSlots(false, true, 3, false), 7, 17), "no hint where a llama has no saddle slot");
+        assertFalse(VanillaKitLayout.emptyWellAt(horseSlots(true, true, 0, false), 30, 30), "no hint where no slot stands");
+    }
+
+    /** The horse screen's texture and slot sprites are vanilla's own files, each restyled; a mod's keep their art. */
+    @Test
+    void theHorseScreensIdsAreVanillasAndAModsKeepTheirArt() {
+        String texture = VanillaKitLayout.HORSE_TEXTURES.iterator().next();
+        assertTrue(getClass().getClassLoader().getResource("assets/minecraft/" + texture.substring("minecraft:".length())) != null, texture);
+        assertFalse(VanillaKitLayout.ownTexture(texture, VanillaKitLayout.HORSE_TEXTURES), "vanilla's horse texture is restyled");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/container/camel.png", VanillaKitLayout.HORSE_TEXTURES), "a mod's keeps its art");
+        List<String> sprites = new ArrayList<>(VanillaKitLayout.HORSE_HINTS);
+        sprites.add(VanillaKitLayout.HORSE_CHEST_SLOTS);
+        for (String sprite : sprites) {
+            String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+            assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+        }
+        assertEquals(3, VanillaKitLayout.HORSE_HINTS.size(), "the saddle's, the armour's and the carpet's");
+    }
+
+    /**
+     * The effect column's names and times are drawn in {@link Kit#TEXT} and {@link Kit#DIM} ({@code EffectColumnKitMixin}); were the label
+     * funnel ever on round them, it would pass both unchanged, so the name stays brighter than the time.
+     */
+    @Test
+    void theEffectColumnsColoursPassTheFunnelUnchanged() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.labelColour(Kit.TEXT), "the effect's name");
+        assertEquals(Kit.DIM, VanillaKitLayout.labelColour(Kit.DIM), "the effect's time left");
+        assertTrue(Contrast.ratio(Kit.DIM, Kit.HUD_GROUND) >= Contrast.READABLE, "the time left reads on the effect box's face");
     }
 }

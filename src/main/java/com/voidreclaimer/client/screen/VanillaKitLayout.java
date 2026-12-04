@@ -307,6 +307,60 @@ public final class VanillaKitLayout {
         };
     }
 
+    /** The lectern book's page arrows ({@code PageButton}'s four sprites): forward and back, each at rest and under the mouse. */
+    public static final String PAGE_FORWARD = "minecraft:widget/page_forward";
+    public static final String PAGE_FORWARD_LIT = "minecraft:widget/page_forward_highlighted";
+    public static final String PAGE_BACKWARD = "minecraft:widget/page_backward";
+    public static final String PAGE_BACKWARD_LIT = "minecraft:widget/page_backward_highlighted";
+
+    /** A page arrow as the kit draws it: which way it points, and whether it is lit (under the mouse or the keyboard's focus). */
+    public record PageArrow(boolean forward, boolean lit) {}
+
+    /** The page arrow one of vanilla's four page sprites shows, or null for any other id (which keeps its art). */
+    public static PageArrow pageArrow(String sprite) {
+        return switch (sprite) {
+            case PAGE_FORWARD -> new PageArrow(true, false);
+            case PAGE_FORWARD_LIT -> new PageArrow(true, true);
+            case PAGE_BACKWARD -> new PageArrow(false, false);
+            case PAGE_BACKWARD_LIT -> new PageArrow(false, true);
+            default -> null;
+        };
+    }
+
+    /**
+     * The colour the lectern's book draws its page indicator and its page's lines in on the kit's panel: vanilla's black (0, which the font
+     * draws opaque) becomes {@link Kit#TEXT}; any other colour a mod passed is kept. A word the book's own text colours keeps its colour,
+     * since it never passes through here (row n1203i-da-vkit-lectern).
+     */
+    public static int bookText(int colour) {
+        return (colour & 0xFFFFFF) == 0 ? Kit.TEXT : colour;
+    }
+
+    /** The horse, donkey, mule and llama screen's background texture ({@code HorseInventoryScreen}; any other keeps its art). */
+    public static final Set<String> HORSE_TEXTURES = Set.of("minecraft:textures/gui/container/horse.png");
+    /** The chest's slot grid vanilla draws over its texture when the animal carries one: the kit's wells stand there instead. */
+    public static final String HORSE_CHEST_SLOTS = "minecraft:container/horse/chest_slots";
+    /** The saddle's, the horse armour's and the llama's carpet's slot sprites, each a slot frame with its hint on it. */
+    public static final String HORSE_SADDLE = "minecraft:container/horse/saddle_slot";
+    public static final String HORSE_ARMOR = "minecraft:container/horse/armor_slot";
+    public static final String HORSE_LLAMA_ARMOR = "minecraft:container/horse/llama_armor_slot";
+    /** The three slot sprites the kit draws as hints; any other id keeps its art. */
+    public static final Set<String> HORSE_HINTS = Set.of(HORSE_SADDLE, HORSE_ARMOR, HORSE_LLAMA_ARMOR);
+
+    /**
+     * Whether the slot whose 18 x 18 well stands at x, y in the image is shown and holds nothing, so a hint may be drawn on its well (the
+     * horse screen's saddle, armour and carpet glyphs, row n1203i-da-vkit-horse). False where no shown slot stands, so a hint never lies on
+     * bare panel.
+     */
+    public static boolean emptyWellAt(List<SlotSpot> slots, int x, int y) {
+        for (SlotSpot slot : slots) {
+            if (slot.active() && slot.x() - 1 == x && slot.y() - 1 == y) {
+                return !slot.hasItem();
+            }
+        }
+        return false;
+    }
+
     /**
      * Whether a screen passes its own texture (or sprite) where its vanilla class's are {@code vanilla}, by id as {@code ResourceLocation}
      * prints it: then it keeps its art (the owner's q2), and its wrap says {@link #OWN_TEXTURE} through {@code VanillaKit.decline}.
@@ -322,8 +376,8 @@ public final class VanillaKitLayout {
     public record Verdict(String screenClass, boolean restyled, String why) {}
 
     /**
-     * Whether a kit wrap may draw a screen ({@code VanillaKit.claim}): a container screen, while the client config's
-     * {@code hud.kitVanillaScreens} is on. Read every frame, so a screen open at the change follows it at once.
+     * Whether a kit wrap may draw a screen ({@code VanillaKit.claim}): a container screen or the lectern's ({@code VanillaKit.covers}),
+     * while the client config's {@code hud.kitVanillaScreens} is on. Read every frame, so a screen open at the change follows it at once.
      */
     public static boolean claims(boolean containerScreen, boolean switchOn) {
         return containerScreen && switchOn;

@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -55,11 +56,19 @@ public final class VanillaKit {
      * {@code hud.kitVanillaScreens} is off, read every frame, so a screen open at the change follows it at once.
      */
     public static boolean claim(Screen screen) {
-        boolean container = screen instanceof AbstractContainerScreen<?>;
-        if (container) {
+        boolean covered = covers(screen);
+        if (covered) {
             askedBy = screen;
         }
-        return VanillaKitLayout.claims(container, switchOn());
+        return VanillaKitLayout.claims(covered, switchOn());
+    }
+
+    /**
+     * Whether the screen is one the kit may draw at all: a container screen, or the lectern's ({@code LecternScreen}, a book screen over a
+     * menu, not a container screen; {@code BookViewScreenKitMixin}). A book read from the hand stays vanilla (row n1203i-da-vkit-lectern).
+     */
+    public static boolean covers(Screen screen) {
+        return screen instanceof AbstractContainerScreen<?> || screen instanceof LecternScreen;
     }
 
     /** The client config's switch, {@code hud.kitVanillaScreens} (the owner's q1, 2026-12-03; on by default). */
@@ -77,8 +86,9 @@ public final class VanillaKit {
 
     /**
      * Writes this frame's verdict on the screen's class, once its background is drawn and before its labels (called from
-     * {@code AbstractContainerScreenKitMixin}'s label wrap): restyled, or left alone and why ({@link VanillaKitLayout#verdictWhy}). It
-     * writes only when the class's verdict changes ({@link VanillaKitLayout#remember}), not every frame.
+     * {@code AbstractContainerScreenKitMixin}'s label wrap, and for the lectern from {@code BookViewScreenKitMixin}'s book wrap): restyled,
+     * or left alone and why ({@link VanillaKitLayout#verdictWhy}). It writes only when the class's verdict changes
+     * ({@link VanillaKitLayout#remember}), not every frame.
      */
     public static void noteVerdict(Screen screen) {
         boolean drawn = drawnBy(screen);
@@ -90,6 +100,11 @@ public final class VanillaKit {
     /** The verdicts kept, newest first: a copy, for {@code /vrclient vanillakit}. */
     public static List<VanillaKitLayout.Verdict> verdicts() {
         return List.copyOf(VERDICTS);
+    }
+
+    /** Marks the screen as drawn by the kit this frame: for a kit drawing that is not {@link #draw}'s panel and wells (the lectern's book). */
+    static void markDrawn(Screen screen) {
+        drawnBy = screen;
     }
 
     /** Whether the kit drew this screen's background this frame, so its other background blits draw nothing. */
@@ -115,7 +130,7 @@ public final class VanillaKit {
         lightLabels = on;
     }
 
-    /** Forgets the screen drawn: at the start of every container screen's render, and as a screen closes. */
+    /** Forgets the screen drawn: at the start of every container screen's render, as the lectern's book is drawn, and as a screen closes. */
     public static void clear() {
         drawnBy = null;
         askedBy = null;

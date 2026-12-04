@@ -1,7 +1,10 @@
 package com.voidreclaimer.client.debug;
 
+import com.voidreclaimer.client.input.ClientInventoryController;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
@@ -16,6 +19,9 @@ import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.client.gui.screens.inventory.LoomScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -28,7 +34,14 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.network.Filterable;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.animal.horse.Llama;
+import net.minecraft.world.entity.animal.horse.Variant;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -43,10 +56,13 @@ import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.HorseInventoryMenu;
+import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.inventory.LoomMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.SmokerMenu;
 import net.minecraft.world.inventory.StonecutterMenu;
@@ -56,6 +72,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -69,7 +86,8 @@ import net.minecraft.world.level.saveddata.maps.MapId;
  * Vanilla's own container screens with made-up contents, under {@code /vrphoto screen vanilla_*}: the "twins" the UI redo looks at to draw
  * vanilla's screens in kit 3 ({@code docs/design/ui.md}, the vanilla kit 3 bullet), with no block to place and fill first. Each opens vanilla's
  * screen class over a client-side stub menu with {@link DebugScreens#FAKE_ID}, as our own twins in {@link DebugScreens} do, so a click sends
- * a container id the server ignores and nothing made up reaches a save.
+ * a container id the server ignores and nothing made up reaches a save. The one exception is LIVE and says so in its about text:
+ * {@code vanilla_inventory} is vanilla's inventory over the player's real {@code inventoryMenu}, so it is looked at in a copy of the save.
  *
  * <p>Every Minecraft object (a stack, a container, a menu, a title) is built inside the maker methods, never in a static field: the unit
  * tests read {@link #ENTRIES} ({@code VanillaScreensTest}, {@code DebugScreensTest}) without booting Minecraft. Each later PR of the vanilla
@@ -154,6 +172,17 @@ public final class VanillaScreens {
     /** The experience the chosen first trade gives, so the part of the bar the trade in the wells would add shows (17 of the 102 px). */
     static final int MERCHANT_TRADE_XP = 10;
 
+    /** A donkey's or a mule's chest columns ({@code AbstractChestedHorse.getInventoryColumns}): five, the widest chest the screen shows. */
+    static final int DONKEY_COLUMNS = 5;
+    /** The made-up llama's chest columns: a llama of strength 3 (a llama's are its strength, 1 to 5), so its chest is narrower than a donkey's. */
+    static final int LLAMA_COLUMNS = 3;
+
+    /** The made-up book on the lectern: three pages, so its first shows only the forward arrow, its middle both and its last only back. */
+    static final int LECTERN_PAGES = 3;
+    /** The pages the twin opens at ({@code LecternMenu}'s one data slot, counted from 0): the first, and the middle one with both arrows. */
+    static final int LECTERN_FIRST = 0;
+    static final int LECTERN_MIDDLE = 1;
+
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
             new DebugScreens.Entry("vanilla_chest", "vanilla's chest screen over three rows of made-up stacks, some wells left empty", mc -> chest(mc, 3),
@@ -217,7 +246,23 @@ public final class VanillaScreens {
             new DebugScreens.Entry("vanilla_merchant", "vanilla's villager trade screen, an apprentice half way up its level: nine trades (the list scrolls), one with two payments, one discounted, one sold out; the first chosen and paid for, its result and the level it adds",
                     mc -> merchant(mc, false),
                     List.of(new DebugScreens.State("sold_out", "the first trade sold out and nothing paid: the cross over the arrow",
-                            mc -> merchant(mc, true)))));
+                            mc -> merchant(mc, true)))),
+            new DebugScreens.Entry("vanilla_horse", "vanilla's horse screen over a tame white horse with nothing on: the saddle's and the armour's hints over their empty wells, the horse in its preview",
+                    mc -> horse(mc, false),
+                    List.of(new DebugScreens.State("saddled", "the same horse with a saddle and iron horse armour in their slots: no hints",
+                            mc -> horse(mc, true)))),
+            new DebugScreens.Entry("vanilla_donkey", "vanilla's horse screen over a tame donkey carrying a chest: its five columns of made-up stacks in their pane, the saddle's hint, no armour slot",
+                    mc -> donkey(mc, true),
+                    List.of(new DebugScreens.State("no_chest", "the same donkey with no chest: no chest pane, only the saddle slot", mc -> donkey(mc, false)))),
+            new DebugScreens.Entry("vanilla_llama", "vanilla's horse screen over a tame llama of strength 3 carrying a chest: three columns of made-up stacks, the carpet's hint, no saddle slot",
+                    mc -> llama(mc, false),
+                    List.of(new DebugScreens.State("carpet", "the same llama wearing a red carpet: no hint", mc -> llama(mc, true)))),
+            new DebugScreens.Entry("vanilla_lectern", "vanilla's lectern screen over a made-up written book of three pages, at its first: the page indicator, a page of text, the forward arrow, and Done and Take Book in survival (Done alone in adventure)",
+                    mc -> lectern(mc, LECTERN_FIRST),
+                    List.of(new DebugScreens.State("middle", "the same book at its middle page: both arrows, a word in dark blue and one in gold (the book's own colours, kept)",
+                            mc -> lectern(mc, LECTERN_MIDDLE)))),
+            new DebugScreens.Entry("vanilla_inventory", "LIVE: vanilla's survival inventory over your real inventory (not made up: a click moves real items; look in a copy of the save), the effect column showing only effects you really have; in survival (creative opens the creative inventory)",
+                    VanillaScreens::inventory));
 
     private VanillaScreens() {}
 
@@ -534,5 +579,100 @@ public final class VanillaScreens {
             menu.getSlot(0).set(new ItemStack(Items.WHEAT, 20));
         }
         return new MerchantScreen(menu, mc.player.getInventory(), Component.translatable("entity.minecraft.villager.farmer"));
+    }
+
+    /**
+     * The horse screen's client menu over {@code animal}, made here on the client and never added to the level, as the client opens it from the
+     * server's packet ({@code ClientPacketListener.handleHorseScreenOpen}): the animal's saddle and chest in a container of
+     * {@code AbstractHorse.getInventorySize(columns)} (the saddle in slot 0, the chest's stacks after it), its armour or carpet its own body
+     * slot. A made-up chest's stacks are {@link #stock}'s. Nothing is sent: a click goes out with the fake container id.
+     */
+    private static HorseInventoryMenu horseMenu(Minecraft mc, AbstractHorse animal, int columns, boolean saddled) {
+        animal.setTamed(true);
+        SimpleContainer stacks = new SimpleContainer(AbstractHorse.getInventorySize(columns));
+        if (saddled) {
+            stacks.setItem(0, new ItemStack(Items.SADDLE));
+        }
+        SimpleContainer chest = stock(columns * 3, columns * 3);
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            stacks.setItem(1 + slot, chest.getItem(slot));
+        }
+        return new HorseInventoryMenu(DebugScreens.FAKE_ID, mc.player.getInventory(), stacks, animal, columns);
+    }
+
+    /** A tame white horse: nothing on (the saddle's and the armour's hints), or {@code saddled} with a saddle and iron horse armour. */
+    private static Screen horse(Minecraft mc, boolean saddled) {
+        Horse horse = EntityType.HORSE.create(mc.level);
+        horse.setVariant(Variant.WHITE);
+        if (saddled) {
+            horse.setBodyArmorItem(new ItemStack(Items.IRON_HORSE_ARMOR));
+        }
+        return new HorseInventoryScreen(horseMenu(mc, horse, 0, saddled), mc.player.getInventory(), horse, 0);
+    }
+
+    /**
+     * Vanilla's survival inventory, built as vanilla builds it: over the player's own {@code inventoryMenu} (container id 0), so it is LIVE,
+     * not a picture, and a click moves real items (row n1203i-da-vkit-live-twins). The body inventory takes vanilla's place in survival
+     * ({@code ClientInventoryController}), which lets this one screen through. No made-up effects are put on the player: the effect column
+     * shows the ones the player really has (row n1203i-da-vkit-effects-look). In creative vanilla's {@code init} swaps it for the creative
+     * inventory.
+     */
+    private static Screen inventory(Minecraft mc) {
+        InventoryScreen screen = new InventoryScreen(mc.player);
+        ClientInventoryController.letThrough(screen);
+        return screen;
+    }
+
+    /**
+     * The lectern's screen over a made-up written book of {@link #LECTERN_PAGES} pages, open at {@code page}: the book and the page are put in
+     * the stub menu's container and data before the screen is built, so the screen's own listener reads them as the server's sync would.
+     * Its arrows and Take Book send a button click with {@link DebugScreens#FAKE_ID}, which the server ignores, so the page does not turn:
+     * the {@code middle} state shows the arrows a turn would.
+     */
+    private static Screen lectern(Minecraft mc, int page) {
+        SimpleContainer lectern = new SimpleContainer(1);
+        lectern.setItem(0, madeUpBook());
+        SimpleContainerData data = new SimpleContainerData(1);
+        data.set(0, page);
+        LecternMenu menu = new LecternMenu(DebugScreens.FAKE_ID, lectern, data);
+        return new LecternScreen(menu, mc.player.getInventory(), Component.translatable("container.lectern"));
+    }
+
+    /** A written book of {@link #LECTERN_PAGES} made-up pages: plain text, one page with words in the book's own colours, and a full one. */
+    private static ItemStack madeUpBook() {
+        List<Filterable<Component>> pages = new ArrayList<>();
+        pages.add(Filterable.passThrough(Component.literal("A made-up book on a made-up lectern, for the kit's look. Its words should read "
+                + "on the panel in the kit's white, line by line, as a long page wraps at 114 pixels.")));
+        pages.add(Filterable.passThrough(Component.literal("A book's own colours stay: a word in ")
+                .append(Component.literal("dark blue").withStyle(ChatFormatting.DARK_BLUE))
+                .append(Component.literal(" and one in "))
+                .append(Component.literal("gold").withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(" keep theirs, whatever the kit does with the rest."))));
+        StringBuilder full = new StringBuilder("A full page, to see the last of its fourteen lines above the arrows.");
+        for (int line = 1; line <= 30; line++) {
+            full.append(" Line ").append(line).append('.');
+        }
+        pages.add(Filterable.passThrough(Component.literal(full.toString())));
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Field notes"), "A reclaimer", 0, pages, true));
+        return book;
+    }
+
+    /** A tame donkey carrying a chest of {@link #DONKEY_COLUMNS} columns, or none: the saddle's hint, and no armour slot either way. */
+    private static Screen donkey(Minecraft mc, boolean chest) {
+        AbstractChestedHorse donkey = EntityType.DONKEY.create(mc.level);
+        donkey.setChest(chest);
+        int columns = chest ? DONKEY_COLUMNS : 0;
+        return new HorseInventoryScreen(horseMenu(mc, donkey, columns, false), mc.player.getInventory(), donkey, columns);
+    }
+
+    /** A tame llama carrying a chest of {@link #LLAMA_COLUMNS} columns: the carpet's hint, or {@code carpet} wearing a red one. */
+    private static Screen llama(Minecraft mc, boolean carpet) {
+        Llama llama = EntityType.LLAMA.create(mc.level);
+        llama.setChest(true);
+        if (carpet) {
+            llama.setBodyArmorItem(new ItemStack(Items.RED_CARPET));
+        }
+        return new HorseInventoryScreen(horseMenu(mc, llama, LLAMA_COLUMNS, false), mc.player.getInventory(), llama, LLAMA_COLUMNS);
     }
 }

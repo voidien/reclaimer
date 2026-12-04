@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.CartographyTableMenu;
@@ -33,6 +34,11 @@ public final class KitMarks {
     public static final int WELL_FILL = 0xD706090E;
     /** The face of the cartography table's preview cards: the redo's space iron, solid (row n1203i-da-vkit-cartography). */
     public static final int CARD_FACE = Kit.HUD_GROUND;
+    /**
+     * The face of an effect box beside a kitted screen: the redo's space iron, solid whatever the screen opacity, so where more than five
+     * boxes overlap each later one hides the one above it (row n1203i-da-vkit-inventory).
+     */
+    public static final int EFFECT_FACE = Kit.HUD_GROUND;
 
     private KitMarks() {}
 
@@ -564,6 +570,93 @@ public final class KitMarks {
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
+    /**
+     * The horse, donkey, mule and llama screen in kit 3, the image's top left at x, y on screen (vanilla's 176 x 166, which the panel covers
+     * exactly): the panel and a well at every shown slot (no saddle well on a llama, donkey or mule, no armour well on a donkey or mule, as
+     * {@code Slot.isActive} says), then, each only while no well overlaps it, the preview's pane ({@link VanillaMarkShapes#HORSE_PREVIEW})
+     * and, only while the animal carries a chest, a 1 px {@link Kit#ANDESITE} edge round the chest's wells
+     * ({@link VanillaMarkShapes#horseChestPane}). The preview's pane is solid {@link Kit#HUD_GROUND} whatever the screen opacity (row
+     * n1203l-da-vkit-horse-preview), so a white horse never stands on the bright world behind a see-through panel. The animal is vanilla's
+     * own, drawn next; the hints are drawn where vanilla draws its slot sprites ({@link #horseHint}).
+     */
+    public static void horse(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<VanillaKitLayout.SlotSpot> spots = VanillaKit.spots(screen);
+        List<Rect> wells = VanillaKitLayout.wells(spots, screen.getXSize(), screen.getYSize());
+        drawPreview(graphics, VanillaMarkShapes.HORSE_PREVIEW, wells, x, y);
+        Rect chest = VanillaMarkShapes.horseChestPane(spots);
+        if (chest != null) {
+            List<Rect> edge = VanillaMarkShapes.edge(chest);
+            if (VanillaMarkShapes.clearAll(edge, wells)) {
+                List<Rect> placed = new ArrayList<>(edge.size());
+                for (Rect part : edge) {
+                    placed.add(new Rect(x + part.x(), y + part.y(), part.width(), part.height()));
+                }
+                fills(graphics, placed, Kit.ANDESITE);
+            }
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A horse screen hint in place of vanilla's slot sprite ({@code sprite}, one of {@link VanillaKitLayout#HORSE_HINTS}) at its own 18 x 18
+     * place x, y on screen: a {@link Kit#DIM} saddle, armour plate or carpet ({@link VanillaMarkShapes#horseHint}) on the slot's kit well,
+     * only while the slot holds nothing ({@link VanillaKitLayout#emptyWellAt}); a filled slot shows its item on the plain well.
+     */
+    public static void horseHint(GuiGraphics graphics, AbstractContainerScreen<?> screen, String sprite, int x, int y) {
+        long started = FrameCost.start();
+        if (VanillaKitLayout.emptyWellAt(VanillaKit.spots(screen), x - screen.getGuiLeft(), y - screen.getGuiTop())) {
+            fills(graphics, VanillaMarkShapes.horseHint(sprite, x, y), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * Vanilla's inventory screen in kit 3 (survival's {@code InventoryScreen}, the image's top left at x, y on screen, which the recipe book
+     * moves): the panel and a well at every shown slot, a result well round the result slot (154, 28), then, each only while no well
+     * overlaps it, the model's pane ({@link VanillaMarkShapes#INVENTORY_MODEL}, solid like the horse's preview, row
+     * n1203l-da-vkit-inventory-effects-pane) and a static arrow ({@link VanillaMarkShapes#INVENTORY_ARROW}) in {@link Kit#DIM}: the 2 x 2
+     * grid crafts at once, with nothing to fill. The player in the pane is vanilla's own, drawn next.
+     */
+    public static void inventory(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        drawResultWells(graphics, screen, x, y, slot -> slot instanceof ResultSlot, wells);
+        drawPreview(graphics, VanillaMarkShapes.INVENTORY_MODEL, wells, x, y);
+        Rect arrow = VanillaMarkShapes.INVENTORY_ARROW;
+        if (VanillaMarkShapes.clear(arrow, wells)) {
+            drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The effect column of a kitted {@code EffectRenderingInventoryScreen}, in place of vanilla's box sprites: {@code count} boxes at x from
+     * {@code top} down, {@code step} apart ({@link VanillaMarkShapes#effectBoxes}), each solid {@link #EFFECT_FACE} in a 1 px
+     * {@link Kit#ANDESITE} edge whatever the screen opacity, so where more than five overlap each later box hides the one above, as
+     * vanilla's do. Vanilla's icons and labels are drawn over them next.
+     */
+    public static void effectBoxes(GuiGraphics graphics, int x, int top, int step, int count, boolean wide) {
+        long started = FrameCost.start();
+        for (Rect box : VanillaMarkShapes.effectBoxes(x, top, step, count, wide)) {
+            graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), EFFECT_FACE);
+            graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), Kit.ANDESITE);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /** A model's pane given in the image's coordinates at x, y on screen: solid {@link Kit#HUD_GROUND} in a 1 px {@link Kit#ANDESITE} edge, while clear. */
+    private static void drawPreview(GuiGraphics graphics, Rect pane, List<Rect> wells, int x, int y) {
+        if (VanillaMarkShapes.clear(pane, wells)) {
+            int x0 = x + pane.x();
+            int y0 = y + pane.y();
+            graphics.fill(x0, y0, x0 + pane.width(), y0 + pane.height(), Kit.HUD_GROUND);
+            graphics.renderOutline(x0, y0, pane.width(), pane.height(), Kit.ANDESITE);
+        }
+    }
+
     /** A list's pane (the kit's {@link Kit#pane} round its cells) and its scroll strip's {@link Kit#OUTLINE} track, each while clear. */
     private static void drawList(GuiGraphics graphics, Rect list, Rect track, List<Rect> wells, int x, int y) {
         Rect pane = VanillaMarkShapes.listPane(list);
@@ -604,6 +697,33 @@ public final class KitMarks {
                 wells.add(well);
             }
         }
+    }
+
+    /**
+     * The lectern's book in kit 3, the book's image's top left at x, y on screen (vanilla's 192 x 192 blit's own place): the kit's panel
+     * over the page's text and its two arrows ({@link VanillaMarkShapes#bookPanel}), one page where vanilla's art shows an open book, and
+     * the screen marked as drawn so its text, arrows and buttons follow ({@link VanillaKitLayout#bookText}, {@link #pageArrow}).
+     */
+    public static void lecternBook(GuiGraphics graphics, Screen screen, int x, int y) {
+        long started = FrameCost.start();
+        VanillaKit.markDrawn(screen);
+        Rect panel = VanillaMarkShapes.bookPanel();
+        Kit.panel(graphics, x + panel.x(), y + panel.y(), panel.width(), panel.height(), 0);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A page arrow in place of vanilla's 23 x 13 sprite, its top left at x, y on screen: a kit 3 thin control at the client config's screen
+     * opacity, {@link ThinLook#LIT} under the mouse or the keyboard's focus, with an arrow in its middle pointing the way the page turns
+     * ({@link VanillaMarkShapes#pageGlyph}) in the look's text colour.
+     */
+    public static void pageArrow(GuiGraphics graphics, int x, int y, VanillaKitLayout.PageArrow arrow) {
+        long started = FrameCost.start();
+        ThinLook look = arrow.lit() ? ThinLook.LIT : ThinLook.REST;
+        Kit.thin(graphics, x, y, x + VanillaMarkShapes.PAGE_ARROW_WIDTH, y + VanillaMarkShapes.PAGE_ARROW_HEIGHT, look,
+                ClientConfig.SCREEN_OPACITY.get());
+        fills(graphics, VanillaMarkShapes.pageGlyph(x, y, arrow.forward()), look.text());
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
     // The untimed draws, so a timed caller is not counted twice under the one row.
