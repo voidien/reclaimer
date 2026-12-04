@@ -188,41 +188,51 @@ with tempfile.TemporaryDirectory() as root:
 
     # write_apart (n1203u-idea-fault-no-pyc): a fault put in, or the code put back, within the second of the text before it and at the same
     # size must not run as the text before it, whatever kind of run follows and even after a `--restore` of an earlier, killed run.
-    while time.time() % 1 > 0.3:  # the same second for every write below
-        time.sleep(0.05)
-    stale = root / 'stale'
-    stale.mkdir()
-    smod = stale / 'smod.py'
-    smod.write_text('VALUE = 1\n')
-    scheck = stale / 'scheck.py'
-    scheck.write_text('import sys, os\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nimport smod\nprint(smod.VALUE)\n')
-    sbackup = stale / 'backup.json'
-    def value():  # a plain run: it writes the .pyc the way a by-hand run does
-        env = {k: v for k, v in os.environ.items() if k != 'PYTHONDONTWRITEBYTECODE'}
-        return subprocess.run([sys.executable, str(scheck)], capture_output=True, text=True, env=env).stdout.strip()
-    assert value() == '1' and list((stale / '__pycache__').glob('smod.*.pyc')), 'the good code ran and left its .pyc'
-    fault.apply(fault.plan([(smod, '= 1', '= 2')]), sbackup)  # the same size, the same second
-    assert value() == '2', 'the fault ran as the good code: its .pyc was trusted'
-    assert list((stale / '__pycache__').glob('smod.*.pyc')), 'the fault run left a .pyc'
-    os.utime(smod, (int(time.time()), int(time.time())))  # the second the fault's .pyc recorded is now this one
-    assert value() == '2'
-    assert fault.restore(sbackup) == [] and not sbackup.exists(), 'the restore went wrong'
-    assert smod.read_text() == 'VALUE = 1\n'
-    assert value() == '1', 'the good code put back ran as the fault: the fault\'s .pyc was trusted'
-    before = int(smod.stat().st_mtime)
-    fault.write_apart(smod, 'VALUE = 1\n')
-    assert int(smod.stat().st_mtime) != before, 'a rewrite within the second kept the modification second'
-    (stale / '__pycache__' / 'smod.cpython-0.pyc').write_bytes(b'x')
-    (stale / '__pycache__' / 'other.cpython-0.pyc').write_bytes(b'x')
-    fault.write_apart(smod, 'VALUE = 1\n')
-    assert not (stale / '__pycache__' / 'smod.cpython-0.pyc').exists(), 'the rewritten file kept its compiled code'
-    assert (stale / '__pycache__' / 'other.cpython-0.pyc').exists(), 'another file lost its compiled code'
-    notpy = stale / 'data.txt'
-    notpy.write_text('a')
-    fault.write_apart(notpy, 'b')
-    assert notpy.read_text() == 'b', 'a file that is not Python is written as it is'
-    fault.write_apart(stale / 'new.py', 'X = 1\n')  # a file that is not there yet is no error
-    assert (stale / 'new.py').read_text() == 'X = 1\n'
+    # Every write below lands in the second of the text before it on purpose: write_text keeps the file's modification time, as a write
+    # within the same second would. Racing the clock for one second instead let a slow machine roll it over, and the test then passed
+    # with write_apart's fix taken out.
+    real_write_text = pathlib.Path.write_text
+    def same_second(self, *args, **kwargs):
+        kept = os.stat(self).st_mtime_ns if self.is_file() else None
+        written = real_write_text(self, *args, **kwargs)
+        if kept is not None:
+            os.utime(self, ns=(kept, kept))
+        return written
+    pathlib.Path.write_text = same_second
+    try:
+        stale = root / 'stale'
+        stale.mkdir()
+        smod = stale / 'smod.py'
+        smod.write_text('VALUE = 1\n')
+        scheck = stale / 'scheck.py'
+        scheck.write_text('import sys, os\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nimport smod\nprint(smod.VALUE)\n')
+        sbackup = stale / 'backup.json'
+        def value():  # a plain run: it writes the .pyc the way a by-hand run does
+            env = {k: v for k, v in os.environ.items() if k != 'PYTHONDONTWRITEBYTECODE'}
+            return subprocess.run([sys.executable, str(scheck)], capture_output=True, text=True, env=env).stdout.strip()
+        assert value() == '1' and list((stale / '__pycache__').glob('smod.*.pyc')), 'the good code ran and left its .pyc'
+        fault.apply(fault.plan([(smod, '= 1', '= 2')]), sbackup)  # the same size, the same second
+        assert value() == '2', 'the fault ran as the good code: its .pyc was trusted'
+        assert list((stale / '__pycache__').glob('smod.*.pyc')), 'the fault run left a .pyc'
+        assert fault.restore(sbackup) == [] and not sbackup.exists(), 'the restore went wrong'
+        assert smod.read_text() == 'VALUE = 1\n'
+        assert value() == '1', 'the good code put back ran as the fault: the fault\'s .pyc was trusted'
+        before = int(smod.stat().st_mtime)
+        fault.write_apart(smod, 'VALUE = 1\n')
+        assert int(smod.stat().st_mtime) != before, 'a rewrite within the second kept the modification second'
+        (stale / '__pycache__' / 'smod.cpython-0.pyc').write_bytes(b'x')
+        (stale / '__pycache__' / 'other.cpython-0.pyc').write_bytes(b'x')
+        fault.write_apart(smod, 'VALUE = 1\n')
+        assert not (stale / '__pycache__' / 'smod.cpython-0.pyc').exists(), 'the rewritten file kept its compiled code'
+        assert (stale / '__pycache__' / 'other.cpython-0.pyc').exists(), 'another file lost its compiled code'
+        notpy = stale / 'data.txt'
+        notpy.write_text('a')
+        fault.write_apart(notpy, 'b')
+        assert notpy.read_text() == 'b', 'a file that is not Python is written as it is'
+        fault.write_apart(stale / 'new.py', 'X = 1\n')  # a file that is not there yet is no error
+        assert (stale / 'new.py').read_text() == 'X = 1\n'
+    finally:
+        pathlib.Path.write_text = real_write_text
 
     # run_faulted: the clean call comes once with the fault in, before the run, and once with the code back, and the run gets the env.
     seen = []
