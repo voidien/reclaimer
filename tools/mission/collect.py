@@ -52,6 +52,62 @@ if HERE not in sys.path:
 import glance  # noqa: E402  (pure functions over a snapshot: the page's summary and lanes)
 import cost  # noqa: E402  (what an agent probably cost: its transcript's token counts times prices.json)
 
+
+def project_names(base, tree_paths):
+    """The transcript folder names (beside `base`) that belong to the paths in `tree_paths`. Claude names a session's folder after its
+    working directory with every character that is not a letter or digit turned into a dash, so a worktree
+    /home/void/Projects/reclaimer-w21 keeps its sessions in -home-void-Projects-reclaimer-w21. The sibling rule is taken too (the base
+    folder's name with its last word swapped for the work folder's name), so a test home of the same shape works."""
+    stem = os.path.basename(base.rstrip(os.sep)).rsplit("-", 1)
+    names = []
+    for path in tree_paths:
+        names.append(re.sub(r"[^A-Za-z0-9]", "-", path))
+        leaf = os.path.basename(path.rstrip(os.sep))
+        if len(stem) == 2 and leaf.startswith(stem[1] + "-"):
+            names.append(stem[0] + "-" + leaf)
+    return names
+
+
+def project_dirs(repo=None, base=None, tree_paths=None):
+    """Every folder of session transcripts to read: the base folder, then one for each worktree git lists whose folder is there (the
+    owner, 2026-12-04: a session started inside a worktree keeps its records in that worktree's own folder). A folder that is not a
+    worktree (reclaimer-audit) is left out, and a removed worktree's sessions leave Mission with it. `tree_paths` stands in for git's
+    list (tests); when git cannot be asked, only the base folder is read."""
+    base = base or PROJECTS
+    if tree_paths is None:
+        text, error = git_checked(repo or ROOT, "worktree", "list", "--porcelain")
+        tree_paths = [] if error else [entry["path"] for entry in parse_worktrees(text)]
+    found = [base]
+    parent = os.path.dirname(base.rstrip(os.sep))
+    for name in project_names(base, tree_paths):
+        folder = os.path.join(parent, name)
+        if folder not in found and os.path.isdir(folder):
+            found.append(folder)
+    return found
+
+
+def as_dirs(projects):
+    """The folders a reader takes: one path (the base folder) or a list of them; None means the live list."""
+    if projects is None:
+        return project_dirs()
+    return [projects] if isinstance(projects, str) else list(projects)
+
+
+def owner_dir(folders, path):
+    """The folder of `folders` that holds `path`."""
+    for folder in folders:
+        if path.startswith(folder.rstrip(os.sep) + os.sep):
+            return folder
+    return folders[0]
+
+
+def globs(folders, *parts):
+    """The files matching os.path.join(folder, *parts) in every folder."""
+    found = []
+    for folder in folders:
+        found += glob.glob(os.path.join(glob.escape(folder), *parts))
+    return found
+
 FULL_MAX = 1_500_000      # a transcript up to this size is read whole (exact output tokens)
 TAIL_BYTES = 262_144      # else only this much of its end
 HEAD_BYTES = 65_536       # the start of a transcript, where the prompt names the worktree
@@ -345,18 +401,18 @@ def fill_branches(cards, worktree_branches, landed=()):
     return cards
 
 
-def unreadable_card(source, agent_id, path, error, now, mtime=None, run=None, session=None):
+def unreadable_card(source, agent_id, path, error, now, mtime=None, run=None, session=None, project=None):
     """The card of a transcript that could not be read: its path and the error, so one odd file never takes the snapshot down."""
     return {"id": agent_id, "source": source, "run": run, "workflow": None, "session": session, "label": os.path.basename(path),
             "kind": None, "slug": None, "tier_tag": None, "model_hint": None, "model": None, "effort": None, "phase": None,
             "state": "unreadable", "started": None, "worktree": None, "branch": None, "last_tool": None, "last_tool_arg": None,
             "last_activity": iso(mtime), "idle_s": None if mtime is None else max(0, int(now - mtime)), "context_tokens": None,
-            "output_tokens": 0, "output_partial": False, "turns": 0, "cost": None, "result": None, "path": path,
+            "output_tokens": 0, "output_partial": False, "turns": 0, "cost": None, "result": None, "path": path, "project": project,
             "error": ("%s: %s" % (type(error).__name__, error))[:200]}
 
 
 def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None, usage_cost=None,
-               live_sessions=None):
+               live_sessions=None, project=None):
     """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt, and
     `usage_cost` (cost.cost_of: what it probably cost, whole-transcript figures, or None). `pending_tool` is the call it is still in
     ({tool, arg, age_s, timeout_s, wait}: `wait` says why it is a known wait), only while it is working. `live_sessions` is the ids of the
@@ -387,7 +443,7 @@ def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=Non
         "context_tokens": summary["context_tokens"], "output_tokens": summary["output_tokens"],
         "output_partial": summary["output_partial"], "turns": summary["turns"], "cost": usage_cost,
         "result": result_summary(result) if state == "finished" else None,
-        "error": (journal or {}).get("error"),
+        "error": (journal or {}).get("error"), "project": project,  # the transcript folder's name (behind a card's details)
     }
     if state == "failed" and card["result"] is None:
         card["result"] = result_summary(result)
@@ -860,8 +916,8 @@ def find_agent_transcript(projects, agent_id):
     if not isinstance(agent_id, str) or not AGENT_ID.fullmatch(agent_id):
         return None
     name = "agent-%s.jsonl" % agent_id
-    paths = glob.glob(os.path.join(projects, "*", "subagents", "workflows", "*", "agent-*.jsonl")) + \
-        glob.glob(os.path.join(projects, "*", "subagents", "agent-*.jsonl"))
+    folders = as_dirs(projects)
+    paths = globs(folders, "*", "subagents", "workflows", "*", "agent-*.jsonl") + globs(folders, "*", "subagents", "agent-*.jsonl")
     best = None
     for path in paths:
         if os.path.basename(path) != name:
@@ -948,11 +1004,11 @@ def recent(paths, now, hours):
     return sorted(found, key=lambda pair: -pair[1])
 
 
-def script_names(projects, runs):
+def script_names(folders, runs):
     """{run id: workflow name} for the runs asked, from their workflow scripts: the meta name, else the file's name."""
     names = {}
     for run in runs:
-        for path in glob.glob(os.path.join(projects, "*", "workflows", "scripts", "*-%s.js" % glob.escape(run))):
+        for path in globs(folders, "*", "workflows", "scripts", "*-%s.js" % glob.escape(run)):
             match = SCRIPT.match(os.path.basename(path))
             if match and match.group("run") == run:
                 break
@@ -964,12 +1020,12 @@ def script_names(projects, runs):
     return names
 
 
-def run_journal(projects, run, cache):
+def run_journal(folders, run, cache):
     """The journal of a run, its copies in every session folder merged (a resumed run keeps its journal in one of them): an agent's
     entry with a result beats one without."""
     if run not in cache:
         merged = {}
-        for path in glob.glob(os.path.join(projects, "*", "subagents", "workflows", run, "journal.jsonl")):
+        for path in globs(folders, "*", "subagents", "workflows", glob.escape(run), "journal.jsonl"):
             lines = [line.decode("utf-8", "replace") for line in read_lines(path) if line.strip()]
             for agent_id, entry in parse_journal(lines).items():
                 if agent_id not in merged or (entry["state"] != "started" and merged[agent_id]["state"] == "started"):
@@ -988,14 +1044,14 @@ def newest_copies(paths, now, hours, key):
     return list(best.values())
 
 
-def sibling_meta(projects, path):
+def sibling_meta(folders, path):
     """The agent's meta.json beside this copy of its transcript, else beside any other copy (another session folder of the run)."""
     name = os.path.basename(path)[:-len(".jsonl")] + ".meta.json"
     meta = read_json(os.path.join(os.path.dirname(path), name))
     if not isinstance(meta, dict):
         meta = None
         run = os.path.basename(os.path.dirname(path))
-        for other in glob.glob(os.path.join(projects, "*", "subagents", "workflows", glob.escape(run), glob.escape(name))):
+        for other in globs(folders, "*", "subagents", "workflows", glob.escape(run), glob.escape(name)):
             found = read_json(other)
             if isinstance(found, dict):
                 meta = found
@@ -1118,38 +1174,41 @@ def read_live_sessions(projects):
 
 
 def collect_agents(projects, now, hours, prices=READ):
+    folders = as_dirs(projects)
     cards = []
-    live = read_live_sessions(projects)
+    live = read_live_sessions(folders[0])
     journals = {}
     if prices is READ:
         prices = read_prices()
-    workflow_paths = glob.glob(os.path.join(projects, "*", "subagents", "workflows", "*", "agent-*.jsonl"))
+    workflow_paths = globs(folders, "*", "subagents", "workflows", "*", "agent-*.jsonl")
     workflow_copies = newest_copies(workflow_paths, now, hours, lambda p: (os.path.basename(os.path.dirname(p)), os.path.basename(p)))
-    names = script_names(projects, sorted({os.path.basename(os.path.dirname(path)) for path, _ in workflow_copies}))
+    names = script_names(folders, sorted({os.path.basename(os.path.dirname(path)) for path, _ in workflow_copies}))
     for path, mtime in workflow_copies:
         run = os.path.basename(os.path.dirname(path))
         agent_id = os.path.basename(path)[len("agent-"):-len(".jsonl")]
-        session = os.path.relpath(path, projects).split(os.sep)[0]
+        folder = owner_dir(folders, path)
+        session = os.path.relpath(path, folder).split(os.sep)[0]
         try:
-            meta = sibling_meta(projects, path)
-            cards.append(agent_card("workflow", agent_id, run_journal(projects, run, journals).get(agent_id), read_transcript(path),
+            meta = sibling_meta(folders, path)
+            cards.append(agent_card("workflow", agent_id, run_journal(folders, run, journals).get(agent_id), read_transcript(path),
                                     read_head(path), now, meta=meta, run=run, workflow=names.get(run), session=session, mtime=mtime,
                                     usage_cost=cost.cost_of(cost.read_usage(path), prices),
-                                    live_sessions=live))
+                                    live_sessions=live, project=os.path.basename(folder)))
         except Exception as error:  # one odd file shows as unreadable, the rest of the snapshot stands
-            cards.append(unreadable_card("workflow", agent_id, path, error, now, mtime, run, session))
-    subagent_paths = glob.glob(os.path.join(projects, "*", "subagents", "agent-*.jsonl"))
+            cards.append(unreadable_card("workflow", agent_id, path, error, now, mtime, run, session, os.path.basename(folder)))
+    subagent_paths = globs(folders, "*", "subagents", "agent-*.jsonl")
     for path, mtime in newest_copies(subagent_paths, now, hours, os.path.basename):
         agent_id = os.path.basename(path)[len("agent-"):-len(".jsonl")]
-        session = os.path.relpath(path, projects).split(os.sep)[0]
+        folder = owner_dir(folders, path)
+        session = os.path.relpath(path, folder).split(os.sep)[0]
         try:
             meta = read_json(path[:-len(".jsonl")] + ".meta.json")
             cards.append(agent_card("subagent", agent_id, None, read_transcript(path), read_head(path), now,
                                     meta=meta if isinstance(meta, dict) else None, session=session, mtime=mtime,
                                     usage_cost=cost.cost_of(cost.read_usage(path), prices),
-                                    live_sessions=live))
+                                    live_sessions=live, project=os.path.basename(folder)))
         except Exception as error:
-            cards.append(unreadable_card("subagent", agent_id, path, error, now, mtime, None, session))
+            cards.append(unreadable_card("subagent", agent_id, path, error, now, mtime, None, session, os.path.basename(folder)))
     order = {"started": 0, "unreadable": 1, "failed": 2, "finished": 3}
     cards.sort(key=lambda card: (order.get(card["state"], 3), card["idle_s"] if card["idle_s"] is not None else 10 ** 9))
     return cards
@@ -1157,14 +1216,20 @@ def collect_agents(projects, now, hours, prices=READ):
 
 def collect_sessions(projects, now, hours):
     lines = []
-    for path, mtime in recent(glob.glob(os.path.join(projects, "*.jsonl")), now, hours):
+    folders = as_dirs(projects)
+    seen = set()  # the same session id in two folders is one session: the newest copy comes first
+    for path, mtime in recent(globs(folders, "*.jsonl"), now, hours):
         session_id = os.path.basename(path)[:-len(".jsonl")]
+        if session_id in seen:
+            continue
+        seen.add(session_id)
+        project = os.path.basename(owner_dir(folders, path))
         try:
-            lines.append(session_line(session_id, read_transcript(path), now, mtime))
+            lines.append(dict(session_line(session_id, read_transcript(path), now, mtime), project=project))
         except Exception as error:
             lines.append({"id": session_id, "model": None, "context_tokens": None, "last_activity": iso(mtime),
                           "idle_s": max(0, int(now - mtime)), "cwd": None, "git_branch": None, "last_tool": None, "last_tool_arg": None,
-                          "error": ("%s: %s" % (type(error).__name__, error))[:200]})
+                          "project": project, "error": ("%s: %s" % (type(error).__name__, error))[:200]})
     return lines
 
 
@@ -1443,6 +1508,7 @@ def collect_queue(repo, sources=None):
 def transcripts_source(sources, projects, agents, sessions):
     """The agents' records: missing folder fails; an unreadable file shows on its own card, so it is only counted here."""
     label = "the agents' records"
+    projects = as_dirs(projects)[0]  # the base folder: a worktree's folder is only read when it is there
     if not os.path.isdir(projects):
         sources.bad("transcripts", label, "the folder of records is missing")
         return
@@ -1453,10 +1519,11 @@ def transcripts_source(sources, projects, agents, sessions):
                  "%d agents and %d sessions read%s" % (len(agents), len(sessions), ", %d could not be read" % odd if odd else ""))
 
 
-def snapshot(now=None, hours=24.0, projects=PROJECTS, repo=ROOT, audit=AUDIT, inbox=None, joblog=None, thresholds=THRESHOLDS_FILE):
+def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=None, joblog=None, thresholds=THRESHOLDS_FILE):
     now = time.time() if now is None else now
     sources = Sources()  # one recorder for this snapshot: each part says what it read and how old it was
     prices = read_prices(sources)  # once per snapshot: the cards' cost and the page's note both use it
+    projects = project_dirs(repo) if projects is None else as_dirs(projects)  # the base folder and each worktree's own folder
     limits, limits_errors = load_limits(thresholds, sources)
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         pipeline = pool.submit(collect_pipeline, repo, audit, sources)

@@ -1548,5 +1548,68 @@ class Checkout(unittest.TestCase):
         self.assertEqual(len(problems), 2, problems)
 
 
+class WorktreeFolders(unittest.TestCase):
+    """A session started inside a worktree keeps its records in that worktree's own folder (owner, 2026-12-04): Mission reads the base
+    folder and one folder for each worktree git lists, and no other folder that merely starts with the same name."""
+
+    def setUp(self):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, True)
+        self.base = os.path.join(home, "-home-void-Projects-reclaimer")
+        self.w21 = os.path.join(home, "-home-void-Projects-reclaimer-w21")
+        self.audit = os.path.join(home, "-home-void-Projects-reclaimer-audit")
+        self.trees = ["/home/void/Projects/reclaimer", "/home/void/Projects/reclaimer-w21", "/home/void/Projects/reclaimer-gone"]
+        for folder, agent in ((self.base, "base1"), (self.w21, "w21a"), (self.audit, "audit1")):
+            write_lines(os.path.join(folder, "sess-" + agent, "subagents", "agent-%s.jsonl" % agent),
+                        [{"type": "user", "timestamp": "2026-12-04T01:00:00Z", "message": {"role": "user", "content": "go"}},
+                         assistant("2026-12-04T02:58:00Z", "m1", usage(), tool("Bash", {"command": "echo " + agent}))])
+            write_lines(os.path.join(folder, "main-%s.jsonl" % agent), [assistant("2026-12-04T02:58:00Z", "m1", usage())])
+            for path in (os.path.join(folder, "sess-" + agent, "subagents", "agent-%s.jsonl" % agent), os.path.join(folder, "main-%s.jsonl" % agent)):
+                age(path, 60)
+
+    def dirs(self):
+        return collect.project_dirs(base=self.base, tree_paths=self.trees)
+
+    def test_the_list_is_the_base_and_each_worktree_folder_that_is_there(self):
+        self.assertEqual(self.dirs(), [self.base, self.w21])  # -reclaimer-audit is no worktree; -reclaimer-gone has no folder
+
+    def test_a_worktree_that_is_not_listed_any_more_leaves_the_list(self):
+        self.trees.remove("/home/void/Projects/reclaimer-w21")
+        self.assertEqual(self.dirs(), [self.base])
+
+    def test_the_worktree_agent_and_session_appear_and_the_other_folder_does_not(self):
+        cards = {card["id"]: card for card in collect.collect_agents(self.dirs(), NOW, 24)}
+        self.assertEqual(sorted(cards), ["base1", "w21a"])
+        self.assertEqual((cards["w21a"]["project"], cards["base1"]["project"]), ("-home-void-Projects-reclaimer-w21", "-home-void-Projects-reclaimer"))
+        sessions = {line["id"]: line for line in collect.collect_sessions(self.dirs(), NOW, 24)}
+        self.assertEqual(sorted(sessions), ["main-base1", "main-w21a"])
+        self.assertEqual(sessions["main-w21a"]["project"], "-home-void-Projects-reclaimer-w21")
+
+    def test_the_agent_tools_find_a_worktree_agent_and_not_the_other_folder(self):
+        found = collect.agent_tools(self.dirs(), "w21a")
+        self.assertEqual([call["arg"] for call in found["calls"]], ["echo w21a"])
+        self.assertIsNone(collect.agent_tools(self.dirs(), "audit1"))
+
+    def test_one_folder_alone_still_reads_as_before(self):
+        self.assertEqual([card["id"] for card in collect.collect_agents(self.base, NOW, 24)], ["base1"])
+
+    def test_the_same_agent_in_two_folders_is_one_card_with_the_newest_copy(self):
+        for folder, age_s in ((self.base, 500), (self.w21, 30)):
+            path = os.path.join(folder, "sess-twin", "subagents", "agent-twin.jsonl")
+            write_lines(path, [assistant("2026-12-04T02:58:00Z", "m1", usage())])
+            age(path, age_s)
+        write_lines(os.path.join(self.base, "main-twin.jsonl"), [assistant("2026-12-04T02:50:00Z", "m1", usage())])
+        write_lines(os.path.join(self.w21, "main-twin.jsonl"), [assistant("2026-12-04T02:50:00Z", "m1", usage())])
+        age(os.path.join(self.base, "main-twin.jsonl"), 500)
+        age(os.path.join(self.w21, "main-twin.jsonl"), 30)
+        twins = [card for card in collect.collect_agents(self.dirs(), NOW, 24) if card["id"] == "twin"]
+        self.assertEqual([card["project"] for card in twins], ["-home-void-Projects-reclaimer-w21"])
+        self.assertEqual(len([line for line in collect.collect_sessions(self.dirs(), NOW, 24) if line["id"] == "main-twin"]), 1)
+
+    def test_the_real_names_of_a_worktree_path_are_taken_too(self):
+        # Claude's own naming turns every character that is not a letter or a digit into a dash
+        self.assertIn("-tmp-a-b-c", collect.project_names(self.base, ["/tmp/a_b.c"]))
+
+
 if __name__ == "__main__":
     unittest.main()
