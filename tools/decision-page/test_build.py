@@ -136,6 +136,19 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(text.count("# Running Decisions: answered, archived"), 1)
         self.assertIn("- `n1121b-a` New: **Keep** Kept as built.", text)
 
+    def test_trim_all_empties_the_page_and_it_points_at_the_archive(self):
+        page = copy.deepcopy(PAGE)
+        page["answered"] = ["<code>n1203s-a</code> Today: <b>Keep</b> Kept.", "An old row: <b>Keep</b> Kept as built."]
+        page, text = trim(page, "", "all", "2026-12-03")
+        self.assertEqual(page["answered"], [], "every answered line leaves the page")
+        self.assertIn("## Moved 2026-12-03: 2 answers\n\n- `n1203s-a` Today: **Keep** Kept.\n- An old row:", text)
+        page["archive"] = "docs/history/running-decisions-answered.md"
+        built = build(page)
+        self.assertNotIn('<ul class="done">', built, "no answered list on the page")
+        self.assertIn("Answered rows leave this page", built)
+        self.assertIn("kept word for word in <code>docs/history/running-decisions-answered.md</code>", built)
+        self.assertEqual(extract(built), page, "the page keeps naming its archive with no list")
+
     def test_trim_with_nothing_old_changes_nothing(self):
         page = copy.deepcopy(PAGE)
         page["answered"] = ["<code>n1121b-a</code> New: <b>Keep</b> Kept."]
