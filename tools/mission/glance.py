@@ -48,6 +48,7 @@ OVERLAP_IGNORE = ["src/generated/*", "docs/known-issues.md", "docs/recipes.md", 
 
 # The alert limits as tools/mission/thresholds.json writes them (minutes for the long ones), with the constants above as the defaults.
 # collect.snapshot() reads the file and hands its dict to glance(); read_limits() keeps every good key and falls back on a bad one.
+MAIN_CHECKOUT = "the main checkout"  # how the page names the tree that has main checked out (never its folder name)
 DEFAULTS = {"look_hours": LOOK_HOURS, "silent_agent_min": SILENT_AGENT_S // 60, "quiet_s": QUIET_S, "stuck_lock_min": STUCK_LOCK_S // 60,
             "stuck_factor": STUCK_FACTOR, "stuck_slack_min": STUCK_SLACK_S // 60, "usual_runs": USUAL_RUNS,
             "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S,
@@ -381,32 +382,48 @@ def unshipped_events(timeline, since):
             and event["agent"].get("unshipped") and (event.get("ts") or 0) >= since]
 
 
+def tree_name(tree):
+    """A tree's folder name."""
+    return os.path.basename(str(tree.get("path") or "").rstrip("/")) or "a worktree"
+
+
+def is_main_checkout(tree):
+    """Whether a tree is the checkout of main itself (its branch is main: git lets only one tree have it)."""
+    return tree.get("branch") == "main"
+
+
+def tree_agents(tree, cards):
+    """The started agents working in a tree: by its folder, or by its branch when that names work (never main or a detached head, which
+    any number of trees share). A reader never works in a tree (its worktree is None, its branch only a folder it looked at). Both
+    live_work and the worktree alert ask this, so they never disagree on who works where."""
+    name = tree_name(tree)
+    branch = tree.get("branch") if tree.get("branch") not in (None, "main", "(detached)") else None
+    return [card for card in cards or [] if card.get("state") == "started" and not card.get("reader")
+            and (card.get("worktree") == name or (branch and card.get("branch") == branch))]
+
+
 def unshipped_worktrees(worktrees, cards, now, limits=None):
-    """The worktrees that hold work not on main with no agent working in them, to be looked at: ones with changed files, and ones with
-    commits ahead whose newest commit is under worktree_hours old (an older parked branch is not news). [{name, branch, ahead, dirty}]."""
+    """The worktrees that hold work not on main with no started shipper working in them, to be looked at: ones with changed files, and
+    ones with commits ahead whose newest commit is under worktree_hours old (an older parked branch is not news).
+    [{name, branch, ahead, dirty, main}] (`main`: the main checkout itself)."""
     limits = limits or DEFAULTS
-    # A reader's read_tree is a folder it looked at, not one it works in (its worktree is None): it never makes a tree busy, by branch either.
-    working = {(card.get("worktree"), card.get("branch")) for card in cards if card.get("state") == "started" and not card.get("reader")}
-    busy_trees = {tree for tree, _ in working if tree}
-    busy_branches = {branch for _, branch in working if branch}
     out = []
     for tree in worktrees or []:
         if not isinstance(tree, dict):
             continue
-        name = os.path.basename(str(tree.get("path") or "").rstrip("/")) or "a worktree"
-        if name in busy_trees or tree.get("branch") in busy_branches:
+        if any(is_shipper(card) for card in tree_agents(tree, cards)):
             continue
         ahead, dirty = tree.get("ahead") or 0, tree.get("dirty_files") or 0
         newest = tree.get("last_commit_ts")
         recent = isinstance(newest, (int, float)) and newest >= now - limits["worktree_hours"] * 3600
         if dirty or (ahead and recent):
-            out.append({"name": name, "branch": tree.get("branch"), "ahead": ahead, "dirty": dirty})
+            out.append({"name": tree_name(tree), "branch": tree.get("branch"), "ahead": ahead, "dirty": dirty, "main": is_main_checkout(tree)})
     return out
 
 
 def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
     """The trees that hold work, each as [{tree, branch, slug, files, files_more, agents, live, label}] (a tree is a worktree's folder name).
-    `agents` are the ids of the agents working in it (a reader never works in a tree: its worktree is None). A tree is live when a started
+    `agents` are the ids of the agents working in it (tree_agents). `stacked_on` names the trees below it in a stack. A tree is live when a started
     shipper works in it, it has changed files, or its newest commit is under worktree_hours old. The label is the plan PR's title when the
     slug is a plan PR, else the name of the lane working in it, else the branch in words; it goes through sections.title_plain."""
     limits = limits or DEFAULTS
@@ -415,10 +432,9 @@ def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
     for tree in worktrees or []:
         if not isinstance(tree, dict):
             continue
-        name = os.path.basename(str(tree.get("path") or "").rstrip("/")) or "a worktree"
+        name = tree_name(tree)
         branch = tree.get("branch") if tree.get("branch") not in (None, "main", "(detached)") else None
-        working = [card for card in cards or [] if card.get("state") == "started" and not card.get("reader")
-                   and (card.get("worktree") == name or (branch and card.get("branch") == branch))]
+        working = tree_agents(tree, cards)
         shippers = [card for card in working if is_shipper(card)]
         newest = tree.get("last_commit_ts")
         recent = isinstance(newest, (int, float)) and newest >= now - limits["worktree_hours"] * 3600
@@ -426,7 +442,9 @@ def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
         slug = branch if branch in slugs else (slugs[0] if slugs else branch)  # a finished run may leave a stale started card in the same folder
         lane = next((lane_of[card.get("id")][0] for card in shippers + working if card.get("id") in lane_of
                      and not str(lane_of[card.get("id")][0]["name"]).startswith("wf_")), None)  # a run with no workflow name is only its id
-        if slug in (plan_titles or {}):
+        if is_main_checkout(tree):
+            label = MAIN_CHECKOUT
+        elif slug in (plan_titles or {}):
             label = plan_titles[slug]
         elif lane:
             label = lane["name"]
@@ -434,42 +452,65 @@ def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
             label = (branch or name).replace("-", " ").replace("_", " ")
         out.append({"tree": name, "branch": tree.get("branch"), "slug": slug, "files": list(tree.get("files") or []),
                     "files_more": tree.get("files_more") or 0, "agents": [card.get("id") for card in working],
-                    "live": bool(shippers or tree.get("dirty_files") or recent),
-                    "label": sections.title_plain(label)[0] or label})
+                    "live": bool(shippers or tree.get("dirty_files") or recent), "stacked_on": list(tree.get("stacked_on") or []),
+                    "label": label if label == MAIN_CHECKOUT else sections.title_plain(label)[0] or label})
     return out
 
 
+def count_words(count, thing):
+    return "%d %s%s" % (count, thing, "" if count == 1 else "s")
+
+
 def worktree_words(trees):
-    """Worktrees in one sentence: "2 worktrees hold work that is not on main: w3 (a-branch, 2 commits ahead, 3 changed files), w9 (...)"."""
+    """Worktrees in one sentence: "2 worktrees hold work that is not on main: w3 (a-branch, 2 commits ahead, 3 changed files), w9 (...)".
+    The main checkout is its own sentence, first, without its folder or branch: "The main checkout has 1 changed file not committed."."""
+    sentences = []
+    for tree in trees:
+        if tree.get("main"):
+            sentences.append("The main checkout has %s not committed." % count_words(tree["dirty"], "changed file"))
+    others = [tree for tree in trees if not tree.get("main")]
     named = []
-    for tree in trees[:3]:
+    for tree in others[:3]:
         bits = []
         if tree["ahead"]:
-            bits.append("%d commit%s ahead" % (tree["ahead"], "" if tree["ahead"] == 1 else "s"))
+            bits.append(count_words(tree["ahead"], "commit") + " ahead")
         if tree["dirty"]:
-            bits.append("%d changed file%s" % (tree["dirty"], "" if tree["dirty"] == 1 else "s"))
+            bits.append(count_words(tree["dirty"], "changed file"))
         named.append("%s (%s%s)" % (tree["name"], tree["branch"] + ", " if tree["branch"] and tree["branch"] != "(detached)" else "", ", ".join(bits)))
-    more = len(trees) - len(named)
-    return "%s hold%s work that is not on main: %s%s." % (
-        "%d worktrees" % len(trees) if len(trees) != 1 else "One worktree", "" if len(trees) != 1 else "s", ", ".join(named),
-        " and %d more" % more if more > 0 else "")
+    more = len(others) - len(named)
+    if others:
+        sentences.append("%s hold%s work that is not on main: %s%s." % (
+            "%d worktrees" % len(others) if len(others) != 1 else "One worktree", "" if len(others) != 1 else "s", ", ".join(named),
+            " and %d more" % more if more > 0 else ""))
+    return " ".join(sentences)
+
+
+def worktree_detail(trees):
+    """Where the main checkout is, for behind the tap: "the main checkout is reclaimer, on main" (empty when it is not among them)."""
+    return "; ".join("%s is %s, on %s" % (MAIN_CHECKOUT, tree["name"], tree["branch"]) for tree in trees if tree.get("main"))
 
 
 def overlap_groups(live, limits=None):
     """The live trees that change the same files: [{trees: [live_work entries], files: [paths]}], one group for each set of trees that
-    share files, biggest first. A file in `overlap_ignore` (generated data, the lists the tools build, the progress notes) never counts;
+    share files, biggest first. A tree stacked on another (`stacked_on`, collect_worktrees) never overlaps it. A file in
+    `overlap_ignore` (generated data, the lists the tools build, the progress notes) never counts;
     a tree is in only when it is live (a shipper works in it, it has changed files or its newest commit is recent)."""
     limits = limits or DEFAULTS
     patterns = limits.get("overlap_ignore") or []
     owners = {}
+    below = {}
     for tree in live or []:
         if not isinstance(tree, dict) or not tree.get("live"):
             continue
+        below[tree["tree"]] = set(tree.get("stacked_on") or [])
         for path in tree.get("files") or []:
             if not any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns):
                 owners.setdefault(path, []).append(tree["tree"])
     by_trees = {}
     for path, trees in owners.items():
+        # A branch stacked on another carries the lower branch's files in its diff against main: one stack is one piece of work, so a
+        # tree stacked on another owner of the file leaves it to that one.
+        trees = [name for name in trees if not below.get(name, set()) & set(trees)]
         if len(set(trees)) >= 2:
             by_trees.setdefault(frozenset(trees), []).append(path)
     order = [tree["tree"] for tree in live or [] if isinstance(tree, dict) and tree.get("live")]  # the trees keep the order live_work gave
@@ -647,7 +688,8 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
                              lane=lane["name"] if lane else None, slug=agent.get("slug")))
     trees = unshipped_worktrees(worktrees, cards, now, limits)
     if trees:
-        out.append(need_item("worktree", worktree_words(trees), {"box": "branches"}))
+        detail = worktree_detail(trees)
+        out.append(need_item("worktree", worktree_words(trees), {"box": "branches"}, **({"detail": detail} if detail else {})))
     folded = {tree["name"] for tree in trees}
     for group in overlap_groups(live, limits):
         sentence, detail = overlap_words(group), overlap_detail(group)
@@ -732,7 +774,8 @@ def plan_key(plan):
 def plan_health(plan, live):
     """One plan for Health: {key, name, landed, total, counts, working_now, warnings}. `counts` is how many of its PRs reached each stage
     ({planned, in_lane, landed, ci, looked}: a PR in a lane now or landed counts for in_lane; ci is a green full test run covering it;
-    looked is a client look seen) plus `to_look`, the landed PRs with player text that no client look covers. Counts and lists, never
+    looked is a client look seen, or a landed PR with no player text) plus `to_look`, the landed PRs with player text that no client
+    look covers, so looked and to_look add up to the landed PRs whose look is known. Counts and lists, never
     a percent. `working_now` is the titles of the PRs a live work folder holds now. `live` is live_work's trees."""
     working = {tree["slug"] for tree in live or [] if tree.get("live") and tree.get("slug")}
     prs = plan.get("prs") or []
@@ -746,7 +789,8 @@ def plan_health(plan, live):
         counts["landed"] += 1 if stages.get("landed") else 0
         counts["ci"] += 1 if stages.get("ci") else 0
         counts["looked"] += 1 if stages.get("looked") else 0
-        counts["to_look"] += 1 if stages.get("landed") and pr.get("look") in ("not seen", "missing") else 0
+        needs = pr.get("needs_look", pr.get("player_text", True))  # an older snapshot with neither: every landed PR, as before
+        counts["to_look"] += 1 if stages.get("landed") and needs and pr.get("look") in ("not seen", "missing") else 0
         if here:
             now_in.append(sections.title_plain(pr.get("title") or pr["slug"])[0] or pr["slug"])
     if not prs:  # a plan with no PR records (an older snapshot): only the landed count is known

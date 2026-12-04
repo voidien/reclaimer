@@ -1702,8 +1702,10 @@ class ReadersHoldNoTree(Edges):
         self.assertEqual((card["state"], card["worktree"], card["branch"]), ("started", None, "dirty-b"))
         tree = {"path": "/p/reclaimer-w4", "branch": "dirty-b", "ahead": 0, "dirty_files": 2}
         self.assertEqual([item["name"] for item in collect.glance.unshipped_worktrees([tree], [card], NOW)], ["reclaimer-w4"])
-        builder = dict(card, reader=False, worktree="reclaimer-w4")
+        builder = dict(card, reader=False, worktree="reclaimer-w4", label="build[sonnet-high]:dirty-b", kind=None)
         self.assertEqual(collect.glance.unshipped_worktrees([tree], [builder], NOW), [])
+        checker = dict(builder, label="check[opus-medium]:dirty-b")
+        self.assertEqual(len(collect.glance.unshipped_worktrees([tree], [checker], NOW)), 1, "only a started shipper makes a tree busy")
 
     def test_the_text_view_says_reading_no_worktree(self):
         card = self.one("r3", "read[sonnet-medium]:look3", ("Read", {"file_path": "/x/a.py"}))
@@ -1842,6 +1844,54 @@ class LiveWork(unittest.TestCase):
         shipped = [item for item in glance_of(gsnap([builder], worktrees=trees))["needs_you"] if item["kind"] == "worktree"]
         self.assertEqual(shipped, [])
 
+    def test_an_agent_on_main_in_another_folder_does_not_hide_the_main_checkouts_changes(self):
+        main = {"path": "/x/reclaimer", "branch": "main", "head": "a", "ahead": 0, "dirty_files": 3, "on_main": True,
+                "files": ["a", "b", "c"], "files_more": 0}
+        elsewhere = self.started("build[sonnet-high]:fix-x", "reclaimer-w7", branch="main")
+        found = collect.glance.unshipped_worktrees([main], [elsewhere], NOW)
+        self.assertEqual([(item["name"], item["main"]) for item in found], [("reclaimer", True)])
+        self.assertEqual(collect.glance.live_work([main], [elsewhere], [], {}, NOW)[0]["agents"], [], "the two agree")
+        inside = self.started("build[sonnet-high]:fix-y", "reclaimer", branch="main")
+        self.assertEqual(collect.glance.unshipped_worktrees([main], [inside], NOW), [], "a shipper in the folder itself does")
+
+    def test_the_main_checkout_is_its_own_plain_sentence_with_its_folder_behind_the_tap(self):
+        main = {"path": "/x/reclaimer", "branch": "main", "head": "a", "ahead": 0, "dirty_files": 1, "on_main": True,
+                "files": ["tools/a.py"], "files_more": 0, "last_commit_ts": int(NOW - 3600)}
+        other = {"path": "/x/reclaimer-w3", "branch": "bh5-frame-lag-l154", "head": "b", "ahead": 1, "dirty_files": 0, "on_main": False,
+                 "files": ["tools/a.py"], "files_more": 0, "last_commit_ts": int(NOW - 3600)}
+        found = [item for item in glance_of(gsnap([], worktrees=[main, other]))["needs_you"] if item["kind"] == "worktree"]
+        self.assertEqual(len(found), 1)
+        text = found[0]["text"]
+        self.assertTrue(text.startswith("The main checkout has 1 changed file not committed. One worktree holds work that is not on main: "
+                                        "reclaimer-w3 (bh5-frame-lag-l154, 1 commit ahead)."), text)
+        self.assertTrue(text.endswith("Two lanes are changing the same file: the main checkout and bh5 frame lag l154."), text)
+        self.assertNotIn("reclaimer (", text)
+        self.assertEqual(plain_problems(text.split(" One worktree")[0], [], {"main"}), [])
+        self.assertIn("the main checkout is reclaimer, on main", found[0]["detail"])
+        self.assertEqual(collect.glance.live_work([main], [], [], {}, NOW)[0]["label"], "the main checkout")
+
+    def test_a_branch_stacked_on_an_unlanded_one_names_the_tree_below_it(self):
+        lower = self.tree("w8", "lower")
+        self.write(lower, "x.txt", "x\n")
+        self.git(lower, "add", "x.txt")
+        self.git(lower, "commit", "-q", "-m", "lower")
+        upper = os.path.join(self.tmp, "w9")
+        self.git(self.repo, "worktree", "add", "-q", "-b", "upper", upper, "lower")
+        self.write(upper, "y.txt", "y\n")
+        self.git(upper, "add", "y.txt")
+        self.git(upper, "commit", "-q", "-m", "upper")
+        side = self.tree("w10", "side")
+        self.write(side, "x.txt", "other\n")
+        self.git(side, "add", "x.txt")
+        self.git(side, "commit", "-q", "-m", "side")
+        found = self.listed()
+        self.assertEqual(found["w9"]["files"], ["x.txt", "y.txt"], "the upper branch's diff carries the lower one's file")
+        self.assertEqual((found["w9"]["stacked_on"], found["w8"]["stacked_on"], found["w10"]["stacked_on"]), (["w8"], [], []))
+        live = collect.glance.live_work(list(found.values()), [], [], {}, NOW)
+        groups = collect.glance.overlap_groups(live)
+        self.assertEqual([sorted(tree["tree"] for tree in group["trees"]) for group in groups], [["w10", "w8"]],
+                         "the side branch overlaps the stack's lower tree once, the stack itself is no overlap")
+
     def test_the_snapshot_carries_live_work(self):
         path = self.tree("w7", "snapped")
         self.write(path, "a.txt", "edited\n")
@@ -1929,6 +1979,16 @@ class OverlapAlert(unittest.TestCase):
                  self.tree("other", ["z.java"], name="w3")]
         found = self.items(trees, self.busy(trees[:2]), kinds=("overlap", "worktree"))
         self.assertEqual(sorted(item["kind"] for item in found), ["overlap", "worktree"])
+
+    def test_a_branch_stacked_on_another_is_one_piece_of_work_not_an_overlap(self):
+        lower = self.tree("helm-controls", ["a.java", "b.java"], name="w1")
+        upper = dict(self.tree("held-bodies", ["a.java", "b.java", "c.java"], name="w2"), stacked_on=["w1"])
+        third = self.tree("cc-item-4", ["c.java"], name="w3")
+        trees = [lower, upper, third]
+        found = self.items(trees, self.busy(trees))
+        self.assertEqual([item["text"] for item in found], ["Two lanes are changing the same file: Held bodies fixes and CC item 4."],
+                         "w2's own file still overlaps w3; the files it shares with the branch below it do not count")
+        self.assertEqual(found[0]["detail"], "c.java")
 
     def test_the_limits_file_carries_the_ignore_list_and_a_bad_one_falls_back(self):
         raw, errors = collect.load_limits()
@@ -2177,7 +2237,8 @@ class MergeEvidence(unittest.TestCase):
         self.assertEqual((by_slug["late-one"]["sha"], by_slug["late-one"]["ci"]), (late[:9], "waiting"))
         self.assertEqual((by_slug["not-yet"]["sha"], by_slug["not-yet"]["ci"], by_slug["not-yet"]["look"]), (None, None, None))
         self.assertEqual(by_slug["not-yet"]["depends_on"], ["late-one"])
-        self.assertEqual(by_slug["old-one"]["stages"], {"planned": True, "in_lane": True, "landed": True, "ci": True, "looked": False})
+        self.assertEqual(by_slug["old-one"]["stages"], {"planned": True, "in_lane": True, "landed": True, "ci": True, "looked": True},
+                         "a landed PR with no player text owes no look")
         self.assertEqual(by_slug["late-one"]["stages"]["ci"], False)
         self.assertEqual(by_slug["not-yet"]["stages"], {"planned": True, "in_lane": False, "landed": False, "ci": False, "looked": False})
         self.assertEqual((plans[0]["landed"], plans[0]["total"]), (2, 3))
@@ -2200,10 +2261,28 @@ class MergeEvidence(unittest.TestCase):
         audit = self.plan_file("demo", [{"slug": "seen-pr", "playerText": ["x"]}, {"slug": "silent-pr", "playerText": ["y"]}, {"slug": "tool-pr"}])
         plan = collect.collect_plans(self.repo, audit)[0]
         self.assertEqual([pr["look"] for pr in plan["prs"]], ["seen", "missing", "n/a"])
-        self.assertEqual([pr["stages"]["looked"] for pr in plan["prs"]], [True, False, False])
+        self.assertEqual([pr["stages"]["looked"] for pr in plan["prs"]], [True, False, True])
         self.assertEqual([pr["player_text"] for pr in plan["prs"]], [True, True, False])
         health = glance.plan_health(plan, [])
-        self.assertEqual(health["counts"], {"planned": 3, "in_lane": 3, "landed": 3, "ci": 0, "looked": 1, "to_look": 1})
+        self.assertEqual(health["counts"], {"planned": 3, "in_lane": 3, "landed": 3, "ci": 0, "looked": 2, "to_look": 1})
+
+    def test_a_server_pr_whose_note_says_not_seen_owes_no_look_and_a_player_text_one_does(self):
+        self.land("server-pr", "Ships, a server rule", {"docs/progress/server-pr.md": "- Not seen in a client: no player text\n",
+                                                        "src/main/java/a/ship/S.java": "x"})
+        self.land("hud-pr", "UI, a bar", {"docs/progress/hud-pr.md": "- Not seen in a client: later\n", "src/main/java/a/client/hud/H.java": "x"})
+        self.land("unsaid-pr", "UI, unsaid", {"docs/progress/unsaid-pr.md": "- Not seen in a client: later\n",
+                                              "src/main/java/a/client/hud/U.java": "x"})
+        audit = self.plan_file("demo", [{"slug": "server-pr", "playerText": []}, {"slug": "hud-pr", "playerText": ["the bar"]},
+                                        {"slug": "unsaid-pr", "playerText": []}])
+        plan = collect.collect_plans(self.repo, audit)[0]
+        self.assertEqual([pr["look"] for pr in plan["prs"]], ["not seen"] * 3)
+        self.assertEqual([pr["needs_look"] for pr in plan["prs"]], [False, True, True], "the plan's word, or the merge's own files")
+        self.assertEqual([pr["stages"]["looked"] for pr in plan["prs"]], [True, False, False])
+        health = glance.plan_health(plan, [])
+        self.assertEqual((health["counts"]["looked"], health["counts"]["to_look"]), (1, 2))
+        self.assertEqual(health["counts"]["looked"] + health["counts"]["to_look"], health["counts"]["landed"])
+        server_only = dict(plan, prs=plan["prs"][:1])
+        self.assertEqual(glance.plan_health(server_only, [])["counts"]["to_look"], 0)
 
     def test_the_plan_is_keyed_by_its_folder_stem_not_its_display_name(self):
         self.land("one-pr", "Ships, one")

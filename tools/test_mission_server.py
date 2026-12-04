@@ -392,6 +392,23 @@ class Slim(unittest.TestCase):
         full = len(json.dumps(server.slim(self.full)))
         self.assertLess(len(json.dumps(self.page, separators=(",", ":"))), full / 3)
 
+    def test_it_leaves_out_the_plan_prs_the_file_lists_and_the_waiting_hashes_the_page_does_not_draw(self):
+        tree = {"path": "/p/reclaimer-w3", "branch": "b", "ahead": 1, "dirty_files": 0, "files": ["a.py"] * 200, "files_more": 9,
+                "stacked_on": ["reclaimer-w2"]}
+        plan = {"name": "cp", "key": "cp-plan-1203", "file": "/a/cp-plan-1203/cp.json", "landed": 3, "total": 9, "warnings": [],
+                "titles": {"one": "One"}, "prs": [{"slug": "one", "stages": {"landed": True}}]}
+        green = {"sha": "a" * 40, "text": "passed", "waiting": {"count": 2, "merges": ["b" * 40, "c" * 40]}}
+        full = dict(self.full, pipeline=dict(self.full["pipeline"], plans=[plan], worktrees=[tree], green=green),
+                    live_work=[{"tree": "reclaimer-w3", "label": "B", "live": True, "files": ["a.py"], "files_more": 0, "stacked_on": []}])
+        page = server.page_view(full)
+        self.assertEqual(page["pipeline"]["plans"], [{"name": "cp", "key": "cp-plan-1203", "landed": 3, "total": 9}])
+        self.assertEqual(page["pipeline"]["worktrees"], [{"path": "/p/reclaimer-w3", "branch": "b", "ahead": 1, "dirty_files": 0}])
+        self.assertEqual(page["pipeline"]["green"], dict(green, waiting={"count": 2}))
+        self.assertEqual(page["live_work"], [{"tree": "reclaimer-w3", "label": "B", "live": True}])
+        self.assertEqual(full["pipeline"]["plans"][0]["prs"], plan["prs"], "the whole snapshot keeps them")
+        self.assertEqual(len(full["pipeline"]["worktrees"][0]["files"]), 200)
+        self.assertLess(len(json.dumps(page["pipeline"])) * 3, len(json.dumps(full["pipeline"])))
+
     def test_a_snapshot_without_a_glance_still_slims_its_agents(self):
         bare = {key: value for key, value in self.full.items() if key != "glance"}
         page = server.page_view(bare)
