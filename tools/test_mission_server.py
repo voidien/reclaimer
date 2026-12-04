@@ -23,6 +23,7 @@ from html.parser import HTMLParser
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "mission"))
+import access  # noqa: E402
 import collect  # noqa: E402
 import server  # noqa: E402
 
@@ -285,18 +286,39 @@ class Token(unittest.TestCase):
 class StableToken(unittest.TestCase):
     """--lan's token from a file or VR_MISSION_TOKEN, so the other machine's posts keep working across restarts."""
 
-    def test_a_token_file_then_the_variable_then_a_new_one(self):
+    def test_a_token_file_then_the_variable_then_the_default_file(self):
         folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, folder, True)
         path = os.path.join(folder, "token")
         with open(path, "w") as handle:
             handle.write("abcdefghijklmnop_-12\nsecond line\n")
-        env = {"VR_MISSION_TOKEN": "fromtheenvironment0"}
-        self.assertEqual(server.lan_token(path, env), ("abcdefghijklmnop_-12", True))
-        self.assertEqual(server.lan_token(None, env), ("fromtheenvironment0", True))
-        token, stable = server.lan_token(None, {})
-        self.assertFalse(stable)
-        self.assertNotEqual(token, server.lan_token(None, {})[0])
+        env = {"VR_MISSION_TOKEN": "fromtheenvironment0", "XDG_CONFIG_HOME": folder}
+        self.assertEqual(server.lan_token(path, env), ("abcdefghijklmnop_-12", path))
+        self.assertEqual(server.lan_token(None, env), ("fromtheenvironment0", "VR_MISSION_TOKEN"))
+        self.assertFalse(os.path.exists(os.path.join(folder, "void-reclaimer")), "a given key must not make the default file")
+        token, where = server.lan_token(None, {"XDG_CONFIG_HOME": folder})
+        self.assertIn("made now", where)
+        self.assertRegex(token, r"^[A-Za-z0-9_-]{32}$")
+        self.assertEqual(server.lan_token(None, {"XDG_CONFIG_HOME": folder}), (token, os.path.join(folder, "void-reclaimer", "mission-token")))
+
+    def test_new_token_writes_only_the_default_file(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        env = {"XDG_CONFIG_HOME": folder}
+        first, _ = server.lan_token(None, env)
+        second, where = server.lan_token(None, env, new=True)
+        self.assertNotEqual(first, second)
+        self.assertIn("a new key", where)
+        self.assertEqual(server.lan_token(None, env)[0], second)
+        path = os.path.join(folder, "given")
+        with open(path, "w") as handle:
+            handle.write("abcdefghijklmnop_-12\n")
+        with self.assertRaises(ValueError):
+            server.lan_token(path, env, new=True)
+        with self.assertRaises(ValueError):
+            server.lan_token(None, dict(env, VR_MISSION_TOKEN="fromtheenvironment0"), new=True)
+        with open(path) as handle:
+            self.assertEqual(handle.read(), "abcdefghijklmnop_-12\n")
 
     def test_a_short_or_odd_token_is_refused(self):
         for bad in ("short", "has space in it 12345", "slash/slash/slash/123", "a" * 257):
@@ -312,12 +334,174 @@ class StableToken(unittest.TestCase):
         self.assertEqual(live.ask("GET", "/api/snapshot?t=stable-token-0123456")[0], 200)
 
 
+class KeyFile(unittest.TestCase):
+    """access.py: the default key file outside the repo, made once at 0600 and reused, refused when others may read it."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder, True)
+        self.path = access.default_path({"XDG_CONFIG_HOME": self.folder})
+
+    def test_the_default_path_is_under_the_config_folder(self):
+        self.assertEqual(access.default_path({"XDG_CONFIG_HOME": "/x"}), "/x/void-reclaimer/mission-token")
+        self.assertEqual(access.default_path({"HOME": "/home/me"}), "/home/me/.config/void-reclaimer/mission-token")
+        self.assertFalse(access.default_path().startswith(os.path.dirname(HERE) + os.sep), "the key file must be outside the repo")
+
+    def test_made_once_at_0600_then_reused(self):
+        key, made = access.load_or_make(self.path)
+        self.assertTrue(made)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(os.path.dirname(self.path)).st_mode & 0o777, 0o700)
+        self.assertEqual(os.listdir(os.path.dirname(self.path)), ["mission-token"], "no temporary file left")
+        stamp = os.stat(self.path).st_mtime_ns
+        self.assertEqual(access.load_or_make(self.path), (key, False))
+        self.assertEqual(os.stat(self.path).st_mtime_ns, stamp, "a kept key is read, not written again")
+
+    def test_a_file_others_may_read_is_refused(self):
+        key, _ = access.load_or_make(self.path)
+        for mode in (0o644, 0o640, 0o604, 0o660):
+            os.chmod(self.path, mode)
+            with self.assertRaises(access.KeyFileError, msg=oct(mode)) as caught:
+                access.load_or_make(self.path)
+            self.assertIn("chmod 600", str(caught.exception))
+            self.assertNotIn(key, str(caught.exception))
+        os.chmod(self.path, 0o600)
+        self.assertEqual(access.load_or_make(self.path)[0], key)
+
+    def test_a_link_is_refused(self):
+        target = os.path.join(self.folder, "elsewhere")
+        with open(target, "w") as handle:
+            handle.write("abcdefghijklmnop_-12\n")
+        os.chmod(target, 0o600)
+        os.makedirs(os.path.dirname(self.path))
+        os.symlink(target, self.path)
+        with self.assertRaises(access.KeyFileError):
+            access.load_or_make(self.path)
+
+    def test_new_replaces_the_key_at_0600(self):
+        first, _ = access.load_or_make(self.path)
+        second, made = access.load_or_make(self.path, new=True)
+        self.assertTrue(made)
+        self.assertNotEqual(first, second)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+        self.assertEqual(access.load_or_make(self.path)[0], second)
+
+    def test_the_qr_code_is_skipped_cleanly_without_qrencode(self):
+        self.assertIsNone(access.qr_lines("http://x/?t=k", which=lambda name: None))
+
+        def broken(*args, **kwargs):
+            raise OSError("gone")
+        self.assertIsNone(access.qr_lines("http://x/?t=k", which=lambda name: "/usr/bin/qrencode", run=broken))
+        failed = subprocess.CompletedProcess([], 1, "", "bad")
+        self.assertIsNone(access.qr_lines("http://x/?t=k", which=lambda name: "/q", run=lambda *a, **k: failed))
+        seen = {}
+
+        def fake(argv, **kwargs):
+            seen.update(argv=argv, input=kwargs.get("input"))
+            return subprocess.CompletedProcess(argv, 0, "QR\n", "")
+        self.assertEqual(access.qr_lines("http://x/?t=k", which=lambda name: "/q", run=fake), "QR")
+        self.assertNotIn("http://x/?t=k", seen["argv"], "the link goes on stdin, not in the process list")
+        self.assertEqual(seen["input"], "http://x/?t=k")
+
+    @unittest.skipUnless(shutil.which("qrencode"), "qrencode is not installed")
+    def test_the_qr_code_is_drawn_with_qrencode(self):
+        drawn = access.qr_lines("http://192.168.1.2:8765/?t=abcdefghijklmnop")
+        self.assertTrue(drawn and len(drawn.splitlines()) > 10, drawn)
+
+
+class KeptKey(unittest.TestCase):
+    """The phone keeps the key: the page asked for with ?t= hands it to an HttpOnly, SameSite=Strict cookie, which GET and HEAD take."""
+
+    def test_the_page_with_the_key_sets_the_cookie(self):
+        live = Live(self, token="s3cret-key-0123456", lan=True)
+        status, headers, _ = live.ask("GET", "/?t=s3cret-key-0123456")
+        self.assertEqual(status, 200)
+        cookie = headers.get("set-cookie", "")
+        self.assertTrue(cookie.startswith("mission_key_%d=s3cret-key-0123456;" % live.port), cookie)
+        for part in ("HttpOnly", "SameSite=Strict", "Path=/", "Max-Age=34560000"):
+            self.assertIn(part, cookie)
+        self.assertEqual(headers["referrer-policy"], "no-referrer")
+
+    def test_a_wrong_or_missing_key_sets_no_cookie_and_gets_no_data(self):
+        live = Live(self, token="s3cret-key-0123456", lan=True)
+        for path in ("/?t=wrong", "/", "/?t=s3cret-key-012345"):
+            status, headers, body = live.ask("GET", path)
+            self.assertEqual(status, 403, path)
+            self.assertNotIn("set-cookie", headers)
+            self.assertNotIn(b"agents", body)
+        self.assertNotIn("set-cookie", live.ask("GET", "/")[1])
+        self.assertEqual(live.calls, 0)
+
+    def test_without_lan_no_cookie_is_set(self):
+        live = Live(self)
+        self.assertNotIn("set-cookie", live.ask("GET", "/?t=anything")[1])
+
+    def test_the_cookie_opens_every_read_route(self):
+        live = Live(self, token="s3cret-key-0123456", lan=True)
+        jar = {"Cookie": "other=1; mission_key_%d=s3cret-key-0123456" % live.port}
+        for path in ("/", "/index.html", "/api/snapshot", "/api/overnight", "/favicon.ico"):
+            self.assertIn(live.ask("GET", path, jar)[0], (200, 204), path)
+        self.assertEqual(live.ask("HEAD", "/api/snapshot", jar)[0], 200)
+        self.assertIn("agents", json.loads(live.ask("GET", "/api/snapshot", jar)[2]))
+        self.assertNotIn("set-cookie", live.ask("GET", "/", jar)[1], "only the link with ?t= hands out the cookie")
+
+    def test_a_wrong_cookie_gets_403_and_no_data(self):
+        live = Live(self, token="s3cret-key-0123456", lan=True)
+        for cookie in ("mission_key_%d=wrong" % live.port, "mission_key_%d=s3cret-key-012345" % live.port,
+                       "mission_key_1=s3cret-key-0123456", "mission_key=s3cret-key-0123456", "t=s3cret-key-0123456",
+                       "mission_key_%d" % live.port, ";;=;"):
+            for path in ("/", "/api/snapshot", "/api/overnight"):
+                status, _, body = live.ask("GET", path, {"Cookie": cookie})
+                self.assertEqual(status, 403, "%s %s" % (cookie, path))
+                self.assertNotIn(b"agents", body)
+        self.assertEqual(live.calls, 0)
+
+    def test_the_post_takes_the_key_from_the_address_only(self):
+        live = Live(self, token="s3cret-key-0123456", lan=True)
+        jar = "mission_key_%d=s3cret-key-0123456" % live.port
+        body = json.dumps({"machine": "t14", "kind": "note", "text": "hi"})
+        for path, cookie, wanted in (("/api/event", jar, 403), ("/api/event?t=s3cret-key-0123456", "", 201)):
+            connection = http.client.HTTPConnection("127.0.0.1", live.port, timeout=10)
+            try:
+                headers = {"Content-Type": "application/json"}
+                if cookie:
+                    headers["Cookie"] = cookie
+                connection.request("POST", path, body=body, headers=headers)
+                self.assertEqual(connection.getresponse().status, wanted, path)
+            finally:
+                connection.close()
+
+    def test_the_cookie_is_not_logged(self):
+        live = Live(self, quiet=False, token="s3cret-key-0123456", lan=True)
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            live.ask("GET", "/?t=s3cret-key-0123456")
+            live.ask("GET", "/api/snapshot", {"Cookie": "mission_key_%d=s3cret-key-0123456" % live.port})
+        self.assertIn("/api/snapshot", log.getvalue())
+        self.assertNotIn("s3cret", log.getvalue())
+
+    def test_helpers(self):
+        self.assertEqual(server.cookie_keys("a=1; mission_key_8=x; mission_key_8=\"y\"; junk", "mission_key_8"), ["x", "y"])
+        self.assertTrue(server.token_ok("", "k" * 16, "mission_key_8=" + "k" * 16, "mission_key_8"))
+        self.assertFalse(server.token_ok("", "k" * 16, "mission_key_8=" + "k" * 16))
+        self.assertFalse(server.token_ok("", "k" * 16, "mission_key_9=" + "k" * 16, "mission_key_8"))
+
+
 class Command(unittest.TestCase):
     """The tool as it is started: the printed address, and the token that only --lan has."""
 
-    def start(self, *flags):
+    def start(self, *flags, path=None):
+        # Never the owner's key file: the default key file goes in a folder of this test.
+        if not hasattr(self, "config"):
+            self.config = tempfile.mkdtemp()
+            self.addCleanup(shutil.rmtree, self.config, True)
+        env = {key: value for key, value in os.environ.items() if key != "VR_MISSION_TOKEN"}
+        env.update(XDG_CONFIG_HOME=self.config, HOME=self.config)
+        if path is not None:
+            env["PATH"] = path
         process = subprocess.Popen([sys.executable, "-B", os.path.join(HERE, "mission", "server.py"), "--port", "0", *flags],
-                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
+        self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait)
         self.addCleanup(process.kill)
         return process
@@ -330,7 +514,7 @@ class Command(unittest.TestCase):
         finally:
             connection.close()
 
-    def test_lan_prints_a_url_with_a_random_token_and_needs_it(self):
+    def test_lan_prints_a_url_with_the_key_and_needs_it(self):
         first = self.start("--lan").stdout.readline()
         match = re.search(r"http://([^:/ ]+):(\d+)/\?t=([\w-]{12,})", first)
         self.assertTrue(match, first)
@@ -345,9 +529,36 @@ class Command(unittest.TestCase):
             self.skipTest("the printed host %s does not resolve here" % host)
         self.assertEqual(self.get(port, "/?t=" + token, host), 200)
 
-    def test_the_token_is_new_at_each_start(self):
-        tokens = {re.search(r"t=([\w-]+)", self.start("--lan").stdout.readline()).group(1) for _ in range(2)}
-        self.assertEqual(len(tokens), 2)
+    def key(self, *flags, path=None):
+        return re.search(r"t=([\w-]+)", self.start("--lan", *flags, path=path).stdout.readline()).group(1)
+
+    def test_the_key_is_the_same_across_starts_until_new_token(self):
+        first = self.key()
+        self.assertEqual(self.key(), first)
+        with open(os.path.join(self.config, "void-reclaimer", "mission-token")) as handle:
+            self.assertEqual(handle.read().strip(), first)
+        fresh = self.key("--new-token")
+        self.assertNotEqual(fresh, first)
+        self.assertEqual(self.key(), fresh)
+
+    def test_a_loose_key_file_stops_the_start(self):
+        self.key()
+        os.chmod(os.path.join(self.config, "void-reclaimer", "mission-token"), 0o644)
+        process = self.start("--lan")
+        self.assertEqual(process.stdout.read(), "")
+        self.assertEqual(process.wait(timeout=30), 2)
+
+    def test_the_qr_code_is_printed_or_skipped(self):
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty, True)
+        out = self.start("--lan", path=empty).stdout
+        lines = [out.readline() for _ in range(3)]
+        self.assertIn("?t=", lines[0])
+        self.assertIn("install qrencode", lines[2])
+        if shutil.which("qrencode"):
+            out = self.start("--lan").stdout
+            lines = [out.readline() for _ in range(3)]
+            self.assertIn("\u2588", lines[2])
 
     def test_without_lan_it_binds_the_local_address_and_has_no_token(self):
         first = self.start().stdout.readline()
@@ -465,12 +676,13 @@ Object.defineProperty(Node.prototype, 'textContent', {
   set(v) { this._text = String(v); this.children = []; } });
 const nodes = {};
 ids.forEach(id => { nodes[id] = new Node('div'); });
-let asked = [];
+let asked = [], replaced = [];
 const context = {
   console, URLSearchParams, Date, Math, String, Array, Error, isNaN, encodeURIComponent, Promise,
   document: { hidden: false, getElementById: id => nodes[id] || null, createElement: t => new Node(t), createTextNode: s => { const n = new Node('#text'); n._text = s; return n; },
               addEventListener() {} },
-  location: { search: process.argv[5] || '', hash: process.argv[7] || '' },
+  location: { search: process.argv[5] || '', hash: process.argv[7] || '', pathname: '/' },
+  history: { replaceState(state, title, url) { replaced.push(url); } },
   setInterval() { return 1; },
   fetch: url => {
     asked.push(url);
@@ -481,7 +693,7 @@ const context = {
 };
 vm.runInNewContext(code, context);
 setTimeout(() => {
-  const out = { asked };
+  const out = { asked, replaced };
   ids.forEach(id => { out[id] = nodes[id].textContent; });
   out.status_shown = nodes.status.style.display === 'block';
   out.views = { now: nodes['view-now'].style.display, overnight: nodes['view-overnight'].style.display };
@@ -681,10 +893,17 @@ class PageRuns(unittest.TestCase):
         self.assertEqual(out["links"], ["?since=6h#overnight", "?since=12h#overnight", "?since=24h#overnight", "?since=handoff#overnight"])
         self.assertFalse(out["status_shown"], out["status"])
 
-    def test_the_since_and_the_token_go_on_the_report_request_and_the_links(self):
+    def test_the_since_and_the_token_go_on_the_report_request_but_not_the_links(self):
         out = self.run_page("?since=21:30&t=a%2Bb", view="#overnight", overnight=self.REPORT)
         self.assertEqual(out["asked"], ["/api/snapshot?t=a%2Bb", "/api/overnight?since=21%3A30&t=a%2Bb"])
-        self.assertEqual(out["links"][1], "?since=12h&t=a%2Bb#overnight")
+        self.assertEqual(out["links"][1], "?since=12h#overnight")
+
+    def test_the_key_leaves_the_address_after_the_first_visit(self):
+        out = self.run_page("?since=21:30&t=a%2Bb", view="#overnight", overnight=self.REPORT)
+        self.assertEqual(out["replaced"], ["/?since=21%3A30#overnight"])
+        self.assertEqual(self.run_page("?t=k")["replaced"], ["/"])
+        self.assertEqual(self.run_page("?since=6h")["replaced"], [], "an address without the key is left alone")
+        self.assertEqual(self.run_page()["replaced"], [])
 
     def test_an_empty_report_says_none(self):
         empty = dict(self.REPORT, unshipped=[], failed=[], problems=[], events=[],
