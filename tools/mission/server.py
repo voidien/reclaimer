@@ -4,7 +4,8 @@
     python3 tools/mission/server.py [--port 8765] [--lan [--token-file FILE | --new-token]] [--hours N]
 
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
-tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), an agent's last tool calls at /api/agent?id=ID (read on open, not in the snapshot), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
+tabs cost one collect; /api/snapshot?slim=1 is the smaller one the page asks for, see page_view), an agent's last tool calls at /api/agent?id=ID (read on open, not in the snapshot), a plan's PRs with their evidence at
+/api/plan?id=STEM (read on open; STEM is the plan's folder, glance.plan_key), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
 costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
 Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
 shows. Every other method and path is answered 405. The page and the JSON answers of 1 KB or more are gzipped for a request whose
@@ -208,6 +209,42 @@ def page_pipeline(pipe):
     return out
 
 
+TICKS = (("planned", "planned"), ("in_lane", "being built"), ("landed", "landed"), ("ci", "tested"), ("looked", "looked"))
+
+
+def plan_pr(pr, working):
+    """One plan PR as the plan's list draws it: its title in words (sections.title_plain; the slug only when it has none), five ticks
+    in words (planned, being built, landed, tested, looked; 'no screen change' for a landed PR that owes no client look), and the
+    slug, merge and time for the details tap."""
+    stages = pr.get("stages") if isinstance(pr.get("stages"), dict) else {}
+    landed = bool(stages.get("landed"))
+    now = pr.get("slug") in working and not landed
+    short, full = collect.glance.sections.title_plain(pr.get("title") or "")
+    ticks = []
+    for stage, word in TICKS:
+        done = bool(stages.get(stage)) or (stage == "in_lane" and now)
+        if stage == "looked" and landed and pr.get("needs_look") is False:
+            word = "no screen change"
+        ticks.append({"stage": stage, "word": word, "done": done})
+    return {"slug": pr.get("slug"), "title": short or pr.get("slug"), "title_full": full or pr.get("slug"), "order": pr.get("order"),
+            "landed": landed, "building_now": now, "sha": pr.get("sha"), "landed_at": pr.get("landed_at"), "ticks": ticks}
+
+
+def plan_detail(snap, key):
+    """/api/plan?id=STEM: {key, name, prs} for the plan whose key (glance.plan_key, its folder's stem) is `key`, its PRs in the plan's
+    order (plan_pr), or None for an unknown key. A PR a live work folder holds counts as being built, as in Health."""
+    if not isinstance(key, str) or not key or not isinstance(snap, dict):
+        return None
+    pipe = snap.get("pipeline") if isinstance(snap.get("pipeline"), dict) else {}
+    working = {tree.get("slug") for tree in snap.get("live_work") or [] if isinstance(tree, dict) and tree.get("live") and tree.get("slug")}
+    for plan in pipe.get("plans") or []:
+        if isinstance(plan, dict) and collect.glance.plan_key(plan) == key:
+            prs = sorted((pr for pr in plan.get("prs") or [] if isinstance(pr, dict)),
+                         key=lambda pr: pr.get("order") if isinstance(pr.get("order"), int) else 1 << 30)
+            return {"key": key, "name": collect.glance.plan_name(plan), "prs": [plan_pr(pr, working) for pr in prs]}
+    return None
+
+
 class SnapshotCache:
     """The collector's answer, kept for `ttl` seconds as the whole dict and as the page's encoded JSON; one lock, so tabs asking
     together cost one collect."""
@@ -329,7 +366,7 @@ def wants_page(path, accept):
 
 
 def route(path):
-    """"page", "snapshot", "overnight", "agent", "event", "icon" or None for a request path."""
+    """"page", "snapshot", "overnight", "agent", "plan", "event", "icon" or None for a request path."""
     if path in ("/", "/index.html"):
         return "page"
     if path == "/api/snapshot":
@@ -338,6 +375,8 @@ def route(path):
         return "overnight"
     if path == "/api/agent":
         return "agent"
+    if path == "/api/plan":
+        return "plan"
     if path == "/api/event":
         return "event"
     if path == "/favicon.ico":
@@ -420,6 +459,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.overnight(urllib.parse.parse_qs(split.query), head)
         if kind == "agent":
             return self.agent(urllib.parse.parse_qs(split.query), head)
+        if kind == "plan":
+            return self.plan(urllib.parse.parse_qs(split.query), head)
         if kind == "event":
             return self.send(405, b"post an event here\n", head=head, extra=(("Allow", "POST"),))
         return self.send(404, b"not found\n", head=head)
@@ -440,6 +481,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         found = collect.agent_tools(self.projects, (query.get("id") or [None])[0])
         if found is None:
             return self.send(404, b'{"error":"no agent with that id"}', "application/json; charset=utf-8", head)
+        return self.send(200, json.dumps(found, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", head)
+
+    def plan(self, query, head):
+        """A plan's PRs with their evidence (plan_detail), read on open: the phone's snapshot carries only each plan's counts."""
+        snap, error = self.cache.get_snapshot()
+        if snap is None:
+            return self.send(500, json.dumps({"error": error}).encode("utf-8"), "application/json; charset=utf-8", head)
+        found = plan_detail(snap, (query.get("id") or [None])[0])
+        if found is None:
+            return self.send(404, b'{"error":"no plan with that id"}', "application/json; charset=utf-8", head)
         return self.send(200, json.dumps(found, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", head)
 
     def do_GET(self):

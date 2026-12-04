@@ -1222,6 +1222,97 @@ class AgentRoute(unittest.TestCase):
         self.assertIsNone(server.route("/api/agent/a1"))
 
 
+def plan_pr(slug, order, title, landed=False, ci=False, look=None, needs_look=True):
+    return {"slug": slug, "order": order, "title": title, "landed": landed, "sha": ("ab12cd34e" if landed else None),
+            "landed_at": "2026-12-04T01:00:00Z" if landed else None, "ci": ("green" if ci else "waiting") if landed else None, "look": look,
+            "needs_look": needs_look, "stages": {"planned": True, "in_lane": landed, "landed": landed, "ci": ci,
+                                                 "looked": look == "seen" or (landed and not needs_look)}}
+
+
+def plan_day():
+    """Three plans: one in work (three PRs: tested and seen, landed with no screen change, being built now), one done with one PR, one
+    with nothing landed; a green full run two merges back."""
+    snap = copy.deepcopy({key: value for key, value in FIXTURE.items() if key != "glance"})
+    snap["pipeline"]["plans"] = [
+        {"name": "x", "key": "control-panel-plan-1203", "file": "/a/control-panel-plan-1203/cp-plan-final.json", "landed": 2, "total": 3,
+         "prs": [plan_pr("cp-gamma", 3, "Gamma gets `tools/heavy.sh` words"),
+                 plan_pr("cp-alpha", 1, "Alpha panel shows the lock", landed=True, ci=True, look="seen"),
+                 plan_pr("cp-beta", 2, "Beta reads the queue", landed=True, look="n/a", needs_look=False)]},
+        {"name": "y", "key": "tidy-plan-1201", "file": "/a/tidy-plan-1201/t-plan-final.json", "landed": 1, "total": 1,
+         "prs": [plan_pr("tidy-one", 1, "Tidy the old notes", landed=True, ci=True, needs_look=False)]},
+        {"name": "z", "key": "far-plan-1205", "file": "/a/far-plan-1205/f-plan-final.json", "landed": 0, "total": 2,
+         "prs": [plan_pr("far-one", 1, "Far one"), plan_pr("far-two", 2, "Far two")]}]
+    snap["pipeline"]["worktrees"] = [{"path": "/home/void/Projects/reclaimer-w5", "branch": "cp-gamma", "head": "1", "ahead": 1, "dirty_files": 2}]
+    snap["pipeline"]["green"] = {"sha": "b8631bc598", "time": "2026-12-03T18:49:30-0600", "text": "passed", "waiting": {"count": 2}}
+    snap["live_work"] = [{"tree": "reclaimer-w5", "branch": "cp-gamma", "slug": "cp-gamma", "live": True}]
+    return with_glance(snap)
+
+
+class PlanRoute(unittest.TestCase):
+    """/api/plan?id=STEM: a plan's PRs with their evidence ticks, read on open."""
+
+    def setUp(self):
+        self.live = Live(self, token="s3cret-key-0123456", lan=True, collect_fn=plan_day)
+
+    def test_it_answers_a_plan_by_its_folder_stem_with_the_key(self):
+        status, headers, body = self.live.ask("GET", "/api/plan?id=control-panel-plan-1203&t=s3cret-key-0123456")
+        self.assertEqual(status, 200)
+        self.assertIn("application/json", headers["content-type"])
+        data = json.loads(body)
+        self.assertEqual((data["key"], data["name"]), ("control-panel-plan-1203", "Control panel plan"))
+        self.assertEqual([pr["slug"] for pr in data["prs"]], ["cp-alpha", "cp-beta", "cp-gamma"], "in the plan's order")
+        self.assertEqual(self.live.ask("HEAD", "/api/plan?id=control-panel-plan-1203&t=s3cret-key-0123456")[0], 200)
+
+    def test_it_needs_the_key_under_lan(self):
+        for path in ("/api/plan?id=control-panel-plan-1203", "/api/plan?id=control-panel-plan-1203&t=wrong", "/api/plan"):
+            status, _, body = self.live.ask("GET", path)
+            self.assertEqual(status, 403, path)
+            self.assertNotIn(b"Alpha", body)
+        cookie = {"Cookie": "mission_key_%d=s3cret-key-0123456" % self.live.port}
+        self.assertEqual(self.live.ask("GET", "/api/plan?id=tidy-plan-1201", cookie)[0], 200)
+
+    def test_an_unknown_id_is_404_json(self):
+        for query in ("id=nope", "id=", "", "id=x", "id=../control-panel-plan-1203", "id=Control%20panel%20plan"):
+            status, headers, body = self.live.ask("GET", "/api/plan?" + query + "&t=s3cret-key-0123456")
+            self.assertEqual(status, 404, query)
+            self.assertIn("application/json", headers["content-type"])
+            self.assertEqual(json.loads(body), {"error": "no plan with that id"})
+
+    def test_it_only_answers_get_and_head(self):
+        for method in ("POST", "PUT", "DELETE"):
+            self.assertEqual(self.live.ask(method, "/api/plan?id=tidy-plan-1201&t=s3cret-key-0123456")[0], 405, method)
+
+    def test_the_route_is_known(self):
+        self.assertEqual(server.route("/api/plan"), "plan")
+        self.assertIsNone(server.route("/api/plan/x"))
+
+
+class PlanDetail(unittest.TestCase):
+    def setUp(self):
+        self.prs = {pr["slug"]: pr for pr in server.plan_detail(plan_day(), "control-panel-plan-1203")["prs"]}
+
+    def words(self, slug):
+        return [(tick["word"], tick["done"]) for tick in self.prs[slug]["ticks"]]
+
+    def test_each_pr_has_five_ticks_in_words(self):
+        self.assertEqual(self.words("cp-alpha"), [("planned", True), ("being built", True), ("landed", True), ("tested", True), ("looked", True)])
+        self.assertEqual(self.words("cp-gamma"), [("planned", True), ("being built", True), ("landed", False), ("tested", False), ("looked", False)])
+        self.assertTrue(self.prs["cp-gamma"]["building_now"], "a live work folder holds it")
+
+    def test_a_landed_pr_with_no_player_text_says_no_screen_change(self):
+        self.assertEqual(self.words("cp-beta")[3:], [("tested", False), ("no screen change", True)])
+        self.assertEqual(self.words("cp-gamma")[4][0], "looked", "not landed yet: whether it changes a screen is not known")
+
+    def test_titles_are_plain_words_and_the_slug_and_merge_sit_behind(self):
+        self.assertEqual(self.prs["cp-gamma"]["title"], "Gamma gets heavy words")
+        self.assertEqual((self.prs["cp-alpha"]["slug"], self.prs["cp-alpha"]["sha"]), ("cp-alpha", "ab12cd34e"))
+
+    def test_an_unknown_or_missing_key_is_none(self):
+        for key in (None, "", "nope", "x", 3):
+            self.assertIsNone(server.plan_detail(plan_day(), key))
+        self.assertIsNone(server.plan_detail({}, "control-panel-plan-1203"))
+
+
 class ReadOnly(unittest.TestCase):
     def test_every_method_that_changes_something_is_refused(self):
         live = Live(self)
@@ -1320,7 +1411,7 @@ class Page(unittest.TestCase):
 
 HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
-const overnightFile = process.argv[8], wholeFile = process.argv[12], agentFile = process.argv[13], toolsMode = process.argv[14];
+const overnightFile = process.argv[8], wholeFile = process.argv[12], agentFile = process.argv[13], toolsMode = process.argv[14], planFile = process.argv[15];
 const ids = JSON.parse(process.argv[2]), snapshot = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), code = fs.readFileSync(process.argv[4], 'utf8');
 function Node(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.className = ''; this.style = {}; this._text = ''; }
 Node.prototype.appendChild = function (c) { this.children.push(c); return c; };
@@ -1343,6 +1434,11 @@ const context = {
   setTimeout(fn) { timers.push(fn); return 1; },
   fetch: url => {
     asked.push(url);
+    if (url.indexOf('/api/plan') === 0) {
+      const plans = planFile ? JSON.parse(fs.readFileSync(planFile, 'utf8')) : {};
+      const key = decodeURIComponent((url.match(/[?&]id=([^&]*)/) || [])[1] || '');
+      return Promise.resolve({ ok: key in plans, status: key in plans ? 200 : 404, json: () => Promise.resolve(plans[key]) });
+    }
     if (url.indexOf('/api/agent') === 0) {
       const gone = toolsMode === 'tools-404', bad = toolsMode === 'tools-fails';
       return Promise.resolve({ ok: !gone && !bad, status: gone ? 404 : bad ? 500 : 200, json: () => Promise.resolve(JSON.parse(fs.readFileSync(agentFile, 'utf8'))) });
@@ -1412,6 +1508,22 @@ setTimeout(async () => {
     out.older.again = read();
     out.older.asked_again = asked.length - askedBefore;
   }
+  if (planFile) {
+    const pause = () => new Promise(done => setTimeout(done, 30));
+    const plans = walk(nodes['health-plans']).filter(n => n.tagName === 'DETAILS' && /\bplan\b/.test(n.className));
+    const fold = nodes['health-plans'].children.find(n => n.tagName === 'DETAILS' && !/\bplan\b/.test(n.className));
+    out.plan_fold = fold ? {open: !!fold.open, summary: fold.children[0].textContent, inside: walk(fold).filter(n => /\bplan\b/.test(n.className)).length} : null;
+    out.plan_summaries = plans.map(n => n.children[0].textContent);
+    plans.forEach(n => { n.open = true; n.ontoggle(); });
+    await pause();
+    out.plan_bodies = plans.map(n => n.children[1].textContent);
+    out.plan_ticks = plans.map(n => walk(n).filter(t => /^tick /.test(t.className)).map(t => t.className.slice(5) + '|' + t.textContent));
+    out.plan_titles = plans.map(n => walk(n).filter(t => t.className === 'prtitle').map(t => t.textContent));
+    out.plan_asked = asked.filter(u => u.indexOf('/api/plan') === 0);
+    const waiting = nodes['health-waiting'];
+    out.waiting = {text: waiting.textContent, shown: waiting.style.display};
+    if (waiting.onclick) { waiting.onclick(); out.waiting.timeline_open = !!nodes['timeline-box'].open; }
+  }
   if (toolsMode) {
     const pause = () => new Promise(done => setTimeout(done, 30));
     const lists = walk(nodes.lanes).filter(n => n.tagName === 'DETAILS' && n.children[0] && n.children[0].textContent === 'Last tool calls');
@@ -1459,7 +1571,11 @@ class PageRuns(unittest.TestCase):
             with open(os.path.join(self.tmp, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
 
-    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click="", need="", older="", whole=None, tools="", agent=None):
+    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click="", need="", older="", whole=None, tools="", agent=None,
+                 plans=None):
+        if plans is not None:
+            with open(os.path.join(self.tmp, "plans.json"), "w", encoding="utf-8") as handle:
+                json.dump(plans, handle)
         if whole is not None:
             with open(os.path.join(self.tmp, "whole.json"), "w", encoding="utf-8") as handle:
                 json.dump(whole, handle)
@@ -1477,7 +1593,8 @@ class PageRuns(unittest.TestCase):
                               os.path.join(self.tmp, "page.js"), query, "fail" if fail else fail_mode, view,
                               os.path.join(self.tmp, "overnight.json") if overnight is not None else "", click, str(need), older,
                               os.path.join(self.tmp, "whole.json") if whole is not None else "",
-                              os.path.join(self.tmp, "agent.json") if agent is not None else "", tools],
+                              os.path.join(self.tmp, "agent.json") if agent is not None else "", tools,
+                              os.path.join(self.tmp, "plans.json") if plans is not None else ""],
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
@@ -1652,7 +1769,7 @@ class PageRuns(unittest.TestCase):
         self.assertIn("Full CI passed", out["health-ci"])
         self.assertIn("(on b8631bc)", out["health-ci"])
         self.assertIn("next due after 5 more game-code merges", out["health-ci"])
-        self.assertIn("15 of 64 PRs landed", out["health-plans"])
+        self.assertIn("15 of 64 changes have landed", out["health-plans"])
         self.assertIn("landed", out["last12"])
         self.assertIn("maybe stalled", out["last12"])
         self.assertNotIn("stuck", out["last12"])
@@ -2004,6 +2121,56 @@ class PageRuns(unittest.TestCase):
     def test_an_agent_without_calls_and_a_long_transcript_say_so(self):
         out = self.run_page(snapshot=with_glance(FIXTURE), tools="tools", agent={"id": "x", "calls": [], "partial": True})
         self.assertTrue(all("No tool calls found" in text and "only its end was read" in text for text in out["tools"]))
+
+    def page_plans(self, snap=None):
+        snap = snap or plan_day()
+        details = {plan["key"]: server.plan_detail(snap, plan["key"]) for plan in snap["pipeline"]["plans"]}
+        return self.run_page(snapshot=server.page_view(snap), plans=details)
+
+    def test_each_plan_reads_as_a_sentence_with_one_none_and_many(self):
+        out = self.page_plans()
+        self.assertEqual(out["plan_summaries"][:2], [
+            "Control panel plan: 2 of 3 changes have landed; 1 passed a full test run. 1 is being built now: Gamma gets heavy words.",
+            "Far plan: 0 of 2 changes have landed."])
+        self.assertEqual(out["plan_summaries"][2], "Tidy plan: 1 of 1 change has landed; 1 passed a full test run.")
+        snap = plan_day()
+        for pr in snap["pipeline"]["plans"][0]["prs"]:
+            pr["stages"]["ci"] = False
+            pr["look"] = "not seen" if pr["landed"] else None
+            pr["needs_look"] = True
+            pr["stages"]["looked"] = False
+        snap = with_glance({key: value for key, value in snap.items() if key != "glance"})
+        self.assertEqual(self.page_plans(snap)["plan_summaries"][0], "Control panel plan: 2 of 3 changes have landed; none has passed a full"
+                         " test run yet; 2 still need a look in the game. 1 is being built now: Gamma gets heavy words.")
+
+    def test_finished_plans_fold_into_done(self):
+        out = self.page_plans()
+        self.assertEqual(out["plan_fold"], {"open": False, "summary": "Done: Tidy plan.", "inside": 1})
+        self.assertNotIn("Tidy", out["health-plans"].split("Done:")[0], "a finished plan is only in the fold")
+
+    def test_a_plan_opened_lists_its_changes_by_title_with_the_tick_row(self):
+        out = self.page_plans()
+        self.assertEqual(out["plan_asked"], ["/api/plan?id=control-panel-plan-1203", "/api/plan?id=far-plan-1205", "/api/plan?id=tidy-plan-1201"])
+        self.assertEqual(out["plan_titles"][0], ["Alpha panel shows the lock", "Beta reads the queue", "Gamma gets heavy words"])
+        self.assertEqual(out["plan_ticks"][0][5:10], ["done|✓ planned", "done|✓ being built", "done|✓ landed", "todo|tested", "done|✓ no screen change"])
+        self.assertEqual(out["plan_ticks"][0][10:], ["done|✓ planned", "done|✓ being built", "todo|landed", "todo|tested", "todo|looked"])
+        for title in out["plan_titles"][0]:
+            self.assertNotIn("cp-", title)
+        self.assertIn("slug cp-alpha, merge ab12cd3", out["plan_bodies"][0], "the slug and merge sit behind the details tap")
+
+    def test_the_changes_since_the_last_green_run_tap_to_the_timeline(self):
+        out = self.page_plans()
+        self.assertEqual(out["waiting"], {"text": "2 changes have landed since the last full test run that passed.", "shown": "block",
+                                          "timeline_open": True})
+        snap = plan_day()
+        snap["pipeline"]["green"]["waiting"]["count"] = 1
+        snap = with_glance({key: value for key, value in snap.items() if key != "glance"})
+        self.assertEqual(self.page_plans(snap)["waiting"]["text"], "1 change has landed since the last full test run that passed.")
+
+    def test_a_plan_that_cannot_be_loaded_says_so(self):
+        snap = plan_day()
+        out = self.run_page(snapshot=server.page_view(snap), plans={})
+        self.assertTrue(all("no longer on the server" in body for body in out["plan_bodies"]), out["plan_bodies"])
 
     def test_the_token_goes_on_the_snapshot_request(self):
         out = self.run_page("?x=1&t=a%2Bb")
