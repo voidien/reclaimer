@@ -9,4 +9,6 @@ If a check fails, read the log it names and fix the cause. A flaky test gets a r
 
 A run only counts when the tree is clean: `tools/verify.sh` records the commit as verified only if `git status` shows nothing changed under `src`, `tools`, `.github`, `build.gradle` or `gradle.properties`. A tree edited while its verify runs (an edit for the next test, a fault left in, a file saved by hand) passes with no stamp, and `tools/ship.sh` or `tools/land.sh` then stops with "has not passed tools/verify.sh here" after the whole run. Never edit in a worktree whose ship or verify is running: use another one (2026-11-25, a 14-minute verify lost).
 
+A pass started and ended on a clean, committed tree, with no file written during it, also records that tree (`tools/verified_tree.sh`), and the next `tools/ship.sh` of the same merged tree (main unmoved) skips its verify with one line saying so; a commit or edit during the run voids it, and `SHIP_VERIFY_ALWAYS=1` forces the verify (n1203s-ship-skip-verified).
+
 For a change a player sees, tests are not enough: `tools/client-test/quick.sh start`, then `swap` and `photo NAME` to look at it. The `client-test` skill has the rest.
