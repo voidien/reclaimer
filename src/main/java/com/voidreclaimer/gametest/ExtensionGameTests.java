@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.world.DustGameTests;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.Optional;
 import java.util.List;

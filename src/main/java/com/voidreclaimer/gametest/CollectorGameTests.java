@@ -7,6 +7,7 @@ import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.gametest.world.DustGameTests;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.replicator.Replicator;

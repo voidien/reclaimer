@@ -11,7 +11,7 @@ import com.voidreclaimer.control.GridCensus;
 import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
-import com.voidreclaimer.gametest.AsteroidTugGameTests;
+import com.voidreclaimer.gametest.world.AsteroidTugGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.ships.StationGameTests;
 import com.voidreclaimer.gametest.TestAreas;

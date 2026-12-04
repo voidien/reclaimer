@@ -6,7 +6,7 @@ import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustSpills;
 import com.voidreclaimer.dust.DustTankBlockEntity;
-import com.voidreclaimer.gametest.DustGameTests;
+import com.voidreclaimer.gametest.world.DustGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
