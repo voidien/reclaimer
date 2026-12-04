@@ -4,7 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.ShipSpeedLimitGameTests;
+import com.voidreclaimer.gametest.ships.ShipSpeedLimitGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.monolith.MonolithBlockEntity;

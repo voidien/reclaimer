@@ -14,6 +14,7 @@ import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.fabricator.FabricatorRules.Result;
 import com.voidreclaimer.fabricator.StorageCrafting;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.replicator.DustCost;

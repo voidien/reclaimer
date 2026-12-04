@@ -5,7 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.DebugAttractor;
 import com.voidreclaimer.debug.OrbitScene;
 import com.voidreclaimer.debug.TestScenes;
-import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;

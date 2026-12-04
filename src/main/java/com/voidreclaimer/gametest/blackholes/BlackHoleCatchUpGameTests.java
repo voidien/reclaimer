@@ -9,7 +9,7 @@ import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.compat.cc.CCEventBridge;
 import com.voidreclaimer.compat.cc.ListeningComputers;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.JumpGoGameTests;
+import com.voidreclaimer.gametest.ships.JumpGoGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;

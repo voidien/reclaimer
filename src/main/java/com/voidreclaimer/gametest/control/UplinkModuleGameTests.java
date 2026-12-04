@@ -10,7 +10,7 @@ import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.StationGameTests;
+import com.voidreclaimer.gametest.ships.StationGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;

@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.debug.showcase.Wing;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.Collection;
 import net.minecraft.gametest.framework.GameTestGenerator;

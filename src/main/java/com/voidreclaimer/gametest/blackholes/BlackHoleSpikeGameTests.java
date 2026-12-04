@@ -2,7 +2,7 @@ package com.voidreclaimer.gametest.blackholes;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.HashSet;

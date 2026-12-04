@@ -1,7 +1,7 @@
 package com.voidreclaimer.gametest.held;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.gametest.AeronauticsGameTests;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
