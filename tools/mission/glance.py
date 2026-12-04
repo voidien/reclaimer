@@ -26,7 +26,8 @@ if HERE not in sys.path:
 import cost  # noqa: E402  (its pure sums over the cards' own cost: no file is read here)
 
 LOOK_HOURS = 12.0            # the "last 12 hours" counts, and how far back a failure or unshipped work still needs the owner
-STUCK_AGENT_S = 30 * 60      # an agent still marked working that has been quiet this long is counted stuck
+SILENT_AGENT_S = 15 * 60     # an agent still marked working that has been quiet this long, and is in no known wait, is counted silent
+SILENT_GRACE_S = 2 * 60      # a call still running this long past its own timeout is raised even in a known wait
 QUIET_S = 120                # quieter than this, a working agent's sentence says how long
 STUCK_LOCK_S = 75 * 60       # the heavy lock held longer than this needs the owner (a full CI is about 25 minutes, a ship under an hour)
 STUCK_FACTOR = 3             # a job also counts as stuck past this many times its kind's usual run (tools/heavy.sh --queue's guess), and
@@ -42,7 +43,7 @@ CHECKOUT_BEHIND_MIN = 30     # ... once it has been behind this many minutes
 
 # The alert limits as tools/mission/thresholds.json writes them (minutes for the long ones), with the constants above as the defaults.
 # collect.snapshot() reads the file and hands its dict to glance(); read_limits() keeps every good key and falls back on a bad one.
-DEFAULTS = {"look_hours": LOOK_HOURS, "stuck_agent_min": STUCK_AGENT_S // 60, "quiet_s": QUIET_S, "stuck_lock_min": STUCK_LOCK_S // 60,
+DEFAULTS = {"look_hours": LOOK_HOURS, "silent_agent_min": SILENT_AGENT_S // 60, "quiet_s": QUIET_S, "stuck_lock_min": STUCK_LOCK_S // 60,
             "stuck_factor": STUCK_FACTOR, "stuck_slack_min": STUCK_SLACK_S // 60, "usual_runs": USUAL_RUNS,
             "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S,
             "stale_fetch_hours": STALE_FETCH_HOURS, "checkout_behind_max": CHECKOUT_BEHIND_MAX, "checkout_behind_min": CHECKOUT_BEHIND_MIN}
@@ -400,7 +401,7 @@ def worktree_words(trees):
 # "heads_up" (worth a look, nothing broke) and "unread" (Mission Control could not read it). A kind missing here fails need_item.
 HOW = {"ci": "failed", "failed": "failed",
        "lock": "stalled", "silent": "stalled",
-       "ci_due": "heads_up", "unshipped": "heads_up", "worktree": "heads_up",
+       "ended": "heads_up", "ci_due": "heads_up", "unshipped": "heads_up", "worktree": "heads_up",
        "unreadable": "unread", "source": "unread"}
 HOWS = ("failed", "stalled", "heads_up", "unread")
 
@@ -414,7 +415,7 @@ def need_item(kind, text, target, **more):
 
 def stalled_items(lanes, cards, lock, limits=None):
     """The needs_you items that may be stuck: the heavy lock held too long or with no job it can name, and each agent still marked
-    working that has been quiet over stuck_agent_min. The 12 h box's "maybe stalled" count is the length of this list."""
+    working that has gone silent (silent_reason). The 12 h box's "maybe stalled" count is the length of this list."""
     limits = limits or DEFAULTS
     out = []
     if lock["stuck"]:
@@ -426,11 +427,57 @@ def stalled_items(lanes, cards, lock, limits=None):
                              % (lock.get("pid") or "?"), {"box": "now"}))
     lane_of = lanes_by_agent(lanes)
     for card in cards:
+        lane, line = lane_of.get(card.get("id"), (None, None))
+        reason = silent_reason(card, limits, plain_who(card, line))
+        if reason is None:
+            continue
+        pending = card.get("pending_tool") if isinstance(card.get("pending_tool"), dict) else {}
+        out.append(need_item("silent", reason, {"lane": lane["key"], "slug": line["slug"]} if line is not None else {"box": "now"},
+                             lane=lane["name"] if lane else None, slug=line["slug"] if line else None,
+                             detail=(pending.get("arg") or card.get("last_tool_arg") or "")[:200] or None))
+    return out
+
+
+def plain_who(card, line):
+    """who(card) with the PR's plain title (its merge title, else its slug read as words) where who() names the slug: no slug up front."""
+    slug = card.get("slug")
+    if not slug or slug == card.get("label"):
+        return who(card)
+    title = (line or {}).get("title") or slug
+    return "The %s agent of %s" % (stage_of(card), title.replace("-", " ") if title == slug else title)
+
+
+def silent_reason(card, limits, name=None):
+    """The plain sentence for a working agent that has gone silent, or None when it has not. Silent: no word for silent_agent_min while in
+    no known wait (card["wait"]: a command that waits on a lock or runs a check, a monitor, a helper, the heavy queue). A call still
+    running past its own timeout plus SILENT_GRACE_S is silent even in a wait: the wait should have ended."""
+    name = name or who(card)
+    idle = card.get("idle_s")
+    if card.get("state") != "started" or card.get("session_ended") or not isinstance(idle, (int, float)):
+        return None
+    pending = card.get("pending_tool") if isinstance(card.get("pending_tool"), dict) else None
+    if pending and isinstance(pending.get("age_s"), (int, float)) and isinstance(pending.get("timeout_s"), (int, float)) \
+            and pending["age_s"] > pending["timeout_s"] + SILENT_GRACE_S:
+        return "%s has waited %s on %s that should have ended after %s; it may be stalled." % (
+            name, words_span(pending["age_s"]), "a command" if pending.get("tool") == "Bash" else "a " + str(pending.get("tool")).lower() + " call",
+            words_span(pending["timeout_s"]))
+    if card.get("wait") or idle < limits["silent_agent_min"] * 60:
+        return None
+    doing = VERBS.get(pending["tool"], "using " + str(pending["tool"])) if pending and pending.get("tool") else "still marked working"
+    return "%s has been quiet for %s while %s; it may be stalled." % (name, words_span(idle), doing)
+
+
+def ended_items(lanes, cards, limits=None):
+    """A subagent whose session has ended and that never handed anything back: heads-up, nothing broke that Mission Control can see."""
+    limits = limits or DEFAULTS
+    lane_of = lanes_by_agent(lanes)
+    out = []
+    for card in cards:
         idle = card.get("idle_s")
-        if card.get("state") != "started" or not isinstance(idle, (int, float)) or idle < limits["stuck_agent_min"] * 60:
+        if card.get("state") != "started" or not card.get("session_ended") or not isinstance(idle, (int, float)) or idle < limits["quiet_s"]:
             continue
         lane, line = lane_of.get(card.get("id"), (None, None))
-        out.append(need_item("silent", "%s has been quiet for %s while still marked working; it may be stalled." % (who(card), words_span(idle)),
+        out.append(need_item("ended", "%s ended without a result: the conversation that started it is over." % plain_who(card, line),
                              {"lane": lane["key"], "slug": line["slug"]} if line is not None else {"box": "now"},
                              lane=lane["name"] if lane else None, slug=line["slug"] if line else None))
     return out
@@ -460,6 +507,7 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
     if ci["due"] == "overdue":
         out.append(need_item("ci_due", "The full CI is overdue: nobody has run it yet.", {"box": "health"}))
     out.extend(stalled_items(lanes, cards, lock, limits))
+    out.extend(ended_items(lanes, cards, limits))
     lane_of = lanes_by_agent(lanes)
     for card in cards:
         if card.get("state") not in ("failed", "unreadable"):
