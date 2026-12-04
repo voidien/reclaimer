@@ -98,6 +98,10 @@ details.tech > summary { cursor: pointer; color: var(--accent); min-height: 40px
 .chip.how.failed { background: var(--redbg); color: var(--red); }
 .chip.how.stalled { background: var(--amberbg); color: var(--amber); }
 .list { list-style: none; margin: 0; padding: 0; }
+p.jump { cursor: pointer; min-height: 32px; }
+p.jump::after { content: " \203A"; color: var(--dim); }
+details.plan > summary { cursor: pointer; padding: 6px 0; min-height: 44px; }
+.tick.todo { color: var(--dim); }
 .list li { padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .list li:first-child { border-top: 0; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; font-size: 15px; }
@@ -137,9 +141,12 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     </section>
     <section class="box" id="box-health">
       <h2>Health <details class="what"><summary>What is this?</summary>The full CI is the long test run on main, due after every
-        tenth merge that changes game code. A plan is the list of PRs a lane works through.</details></h2>
+        tenth merge that changes game code. A plan is the list of changes a lane works through: tap one to see each change and how
+        far it got (planned, being built, landed, tested in a full run, looked at in the game client). A plan whose changes have all
+        landed folds into "Done".</details></h2>
       <p id="health-ci"></p>
-      <p id="health-plans"></p>
+      <p id="health-waiting" class="jump"></p>
+      <div id="health-plans"></div>
     </section>
     <section class="box" id="box-last">
       <h2>Last 12 hours <details class="what"><summary>What is this?</summary>Landed: merges on main. Failed: agents that ended
@@ -218,6 +225,8 @@ var laneNodes = {};  // a lane's key: its node, whether it sits under "older lan
 // The smaller snapshot leaves out the problems of lanes that ended over 12 hours ago; one tap fetches the whole snapshot once and shows them.
 var olderProblems = {show: false, items: null, loading: false, error: null};
 var lastGlance = null;
+var planPrs = {};  // a plan's PR list by plan key, fetched when the plan is opened: {prs, error, loading, at, body}
+var PLAN_STALE_MS = 30000;  // an open plan's list is fetched again at a refresh when it is this old
 var toolCalls = {};  // an agent's last tool calls by agent id, fetched when its "Last tool calls" is opened: {calls, partial, error, loading, at, state}
 var lastGenerated = null, sourcesFailed = 0;  // when the shown snapshot was collected (its "generated"), and how many of its sources failed
 var STALE_FETCH_HOURS = 6;  // the age of the last fetch of main shown amber; glance.limits.stale_fetch_hours sets it
@@ -379,15 +388,125 @@ function renderSummary(glance) {
   else line = "No full CI run recorded";
   $("health-ci").textContent = line + "; " + (ci.text_due || "when it is due is unknown") + ".";
   $("health-ci").className = ci.passed === false || ci.due === "overdue" ? "red" : "";
-  var plans = health.plans || [];
-  $("health-plans").textContent = plans.map(function (plan) {
-    return plan.name + ": " + plan.landed + " of " + plan.total + " PRs landed.";
-  }).join(" ");
+  var waiting = ci.green && typeof ci.green.waiting === "number" ? ci.green.waiting : null;
+  $("health-waiting").textContent = waiting === null ? "" : plural(waiting, "change", "changes") + " " + says(waiting, "has", "have")
+    + " landed since the last full test run that passed.";
+  $("health-waiting").style.display = waiting === null ? "none" : "block";
+  $("health-waiting").onclick = function () { jump({box: "timeline"}); };
+  renderPlans(health.plans || []);
   var last = glance.last_12h || {};
   fill("last12", [["landed", last.landed, ""], ["failed", last.failed, last.failed ? "bad" : ""], ["maybe stalled", last.stalled, last.stalled ? "warn" : ""]]
     .map(function (row) {
       return add(el("div", "count " + row[2]), el("b", "", row[1] === undefined ? "?" : String(row[1])), text(row[0]));
     }));
+}
+
+// ---- the plans in Health: one sentence each, finished ones folded into "Done", a tap lists the plan's changes ----
+function plural(count, one, many) { return count + " " + (count === 1 ? one : many); }
+function says(count, one, many) { return count === 1 ? one : many; }
+
+function planSentence(plan) {
+  // "Control panel: 7 of 12 changes have landed; 5 passed a full test run; 2 still need a look in the game. 1 is being built now: X."
+  var counts = plan.counts || {};
+  var total = typeof counts.planned === "number" ? counts.planned : plan.total || 0;
+  var landed = typeof counts.landed === "number" ? counts.landed : plan.landed || 0;
+  var parts = [landed + " of " + plural(total, "change", "changes") + " " + says(landed, "has", "have") + " landed"];
+  if (landed > 0 && typeof counts.ci === "number") {
+    parts.push(counts.ci === 0 ? "none has passed a full test run yet" : counts.ci === landed && landed > 1 ? "all passed a full test run"
+      : counts.ci + " passed a full test run");
+  }
+  if (counts.to_look > 0) parts.push(counts.to_look + " still " + says(counts.to_look, "needs", "need") + " a look in the game");
+  var line = plan.name + ": " + parts.join("; ") + ".";
+  var now = plan.working_now || [];
+  if (now.length) line += " " + now.length + " " + says(now.length, "is", "are") + " being built now: " + now.join(", ") + ".";
+  return line;
+}
+
+function planDone(plan) {
+  var counts = plan.counts || {};
+  var total = typeof counts.planned === "number" ? counts.planned : plan.total || 0;
+  var landed = typeof counts.landed === "number" ? counts.landed : plan.landed || 0;
+  return total > 0 && landed >= total;
+}
+
+function planNode(plan) {
+  var key = plan.key || plan.name;
+  var node = remember(el("details", "plan"), "plan|" + key, false), body = el("div", "");
+  var toggled = node.ontoggle, entry = planPrs[key] = planPrs[key] || {};
+  entry.body = body;
+  add(node, el("summary", "", planSentence(plan)), body);
+  node.ontoggle = function () {
+    toggled();
+    if (node.open && planStale(entry)) loadPlan(key);
+  };
+  drawPlan(entry);
+  if (node.open && planStale(entry)) loadPlan(key);
+  return node;
+}
+
+function renderPlans(plans) {
+  var open = plans.filter(function (plan) { return !planDone(plan); }), done = plans.filter(planDone);
+  var nodes = open.map(planNode);
+  if (done.length) {
+    var fold = remember(el("details", "tech"), "plans|done", false);
+    add(fold, el("summary", "", "Done: " + done.map(function (plan) { return plan.name; }).join(", ") + "."));
+    done.forEach(function (plan) { fold.appendChild(planNode(plan)); });
+    nodes.push(fold);
+  }
+  fill("health-plans", nodes, "No plan files found.");
+}
+
+function planStale(entry) {
+  return !entry.loading && (!entry.at || Date.now() - entry.at > PLAN_STALE_MS);
+}
+
+function planItem(pr) {
+  var item = el("li", "pr");
+  add(item, el("div", "prtitle", pr.title || pr.slug));
+  var ticks = el("div", "ticks");
+  (pr.ticks || []).forEach(function (tick) { ticks.appendChild(el("span", "tick " + (tick.done ? "done" : "todo"), (tick.done ? "✓ " : "") + tick.word)); });
+  item.appendChild(ticks);
+  var more = el("details", "tech");
+  add(more, el("summary", "", "details"), el("div", "mono", "slug " + pr.slug + (pr.sha ? ", merge " + sha(pr.sha) : "")
+    + (pr.landed_at ? ", landed " + clockOf(pr.landed_at) : "")));
+  if (pr.title_full && pr.title_full !== pr.title) more.appendChild(el("div", "", pr.title_full));
+  item.appendChild(more);
+  return item;
+}
+
+function drawPlan(entry) {
+  if (!entry.body) return;
+  var rows;
+  if (entry.loading && !entry.prs) rows = [el("div", "meta", "Loading the changes...")];
+  else if (entry.error) rows = [el("div", "red", entry.error)];
+  else if (entry.prs && !entry.prs.length) rows = [el("div", "empty", "This plan lists no changes.")];
+  else if (entry.prs) {
+    var list = el("ul", "prs");
+    entry.prs.forEach(function (pr) { list.appendChild(planItem(pr)); });
+    rows = [list];
+  }
+  else rows = [];
+  entry.body.replaceChildren.apply(entry.body, rows);
+}
+
+function loadPlan(key) {
+  // Fetched on open and not in the snapshot: the phone's snapshot carries each plan's counts only.
+  var entry = planPrs[key];
+  entry.loading = true;
+  entry.error = null;
+  drawPlan(entry);
+  fetch("/api/plan?id=" + encodeURIComponent(key) + (token ? "&t=" + encodeURIComponent(token) : ""), {cache: "no-store"}).then(function (response) {
+    if (!response.ok) throw new Error(response.status === 404 ? "This plan is no longer on the server." : "Could not load (HTTP " + response.status + ").");
+    return response.json();
+  }).then(function (data) {
+    entry.prs = data.prs || [];
+    entry.at = Date.now();
+  }).catch(function (error) {
+    entry.error = error.message || "Could not load.";
+  }).then(function () {
+    entry.loading = false;
+    drawPlan(entry);
+  });
 }
 
 var HOW_WORDS = {failed: "failed", stalled: "maybe stalled", heads_up: "heads-up", unread: "can't read"};
