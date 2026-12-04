@@ -96,7 +96,9 @@
     "DispenserScreenKitMixin",
     "HopperScreenKitMixin",
     "CraftingScreenKitMixin",
-    "CrafterScreenKitMixin"
+    "CrafterScreenKitMixin",
+    "AbstractFurnaceScreenKitMixin",
+    "BrewingStandScreenKitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

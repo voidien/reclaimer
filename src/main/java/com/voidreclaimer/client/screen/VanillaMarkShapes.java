@@ -33,7 +33,327 @@ public final class VanillaMarkShapes {
     /** How far a disabled slot's cross stands in from its 16 px item on every side: a 10 px cross, clear of the well's edge. */
     public static final int CROSS_INSET = 3;
 
+    /**
+     * The furnace's flame box, where vanilla's lit sprite stands (14 x 14 at 56, 36 of {@code AbstractFurnaceScreen}'s 176 x 166 image,
+     * between the input and the fuel), the same box for the furnace, the blast furnace and the smoker.
+     */
+    public static final Rect FURNACE_FLAME = new Rect(56, 36, 14, 14);
+    /** Vanilla's cook arrow sprite box ({@code renderBg}'s burn sprite: 24 x 16 at 79, 34), from which the sprite wrap's x and y are given. */
+    public static final Rect FURNACE_BURN_SPRITE = new Rect(79, 34, 24, 16);
+    /**
+     * The kit's cook arrow, inside vanilla's sprite box ({@link #FURNACE_BURN_SPRITE}) less its bottom row: 15 px tall, odd, so its tip
+     * sits on one middle row ({@link #arrowRight}), and inside JEI's "Show all recipes" area on the furnaces (78, 32, 28 x 23).
+     */
+    public static final Rect FURNACE_ARROW = new Rect(79, 35, 24, 15);
+    /**
+     * The flame's width on each of its 14 rows, top to bottom, centred in {@link #FURNACE_FLAME}: a tongue that widens to the box's
+     * width and rounds in at its foot. Even widths, so every row sits on the box's middle with no half pixel. Designed fresh.
+     */
+    private static final int[] FLAME_ROWS = {2, 2, 4, 4, 6, 8, 8, 10, 12, 12, 14, 14, 12, 8};
+
+    /*
+     * The brewing stand ({@code BrewingStandScreen}'s 176 x 166 image; its slots: the bottles at 56, 51, 79, 58 and 102, 51, the ingredient
+     * at 79, 17 and the blaze powder at 17, 17). Laid out where vanilla's marks stand, so the same places mean the same things, and drawn as
+     * plain rectangles designed fresh: the fuel's pipe, coil and outlet in {@link Kit#ANDESITE}, the trough, the bubble column's glass and the
+     * arrow in {@link Kit#DIM}.
+     */
+    /** Vanilla's fuel bar sprite box (18 x 4 at 60, 44): the kit's trough is lit inside it, as far as the sprite would show. */
+    public static final Rect BREWING_TROUGH = new Rect(60, 44, 18, 4);
+    /** The bubbles' box, vanilla's sprite's (12 x 29 at 63, 14), standing on the trough's edge: the dots rise inside it. */
+    public static final Rect BREWING_BUBBLES = new Rect(63, 14, 12, 29);
+    /** Vanilla's brew progress sprite box (9 x 28 at 97, 16), right of the ingredient: the kit's down arrow fills it. */
+    public static final Rect BREWING_ARROW = new Rect(97, 16, 9, 28);
+    /**
+     * The fuel's way from the blaze powder's well to the trough, each tube 2 px: out of the well's right side, the coil (five bars, joined
+     * at alternate ends, so it reads as one pipe wound back and forth), then down and along into the trough's left edge.
+     */
+    public static final List<Rect> BREWING_FUEL_PIPE = List.of(
+            new Rect(34, 24, 6, 2),
+            new Rect(40, 24, 10, 2), new Rect(48, 26, 2, 2),
+            new Rect(40, 28, 10, 2), new Rect(40, 30, 2, 2),
+            new Rect(40, 32, 10, 2), new Rect(48, 34, 2, 2),
+            new Rect(40, 36, 10, 2), new Rect(40, 38, 2, 2),
+            new Rect(40, 40, 10, 2),
+            new Rect(48, 42, 2, 3), new Rect(48, 45, 11, 2));
+    /**
+     * The tubes from the ingredient's well to the three bottles' wells, each 2 px: the trunk straight down from the ingredient's well to
+     * the middle bottle's, and an arm off it on each side into the left and right bottles' inner edges. Each ends on its well's edge pixel
+     * and overlaps no well.
+     */
+    public static final Rect BREWING_TRUNK = new Rect(86, 34, 2, 23);
+    public static final Rect BREWING_LEFT_ARM = new Rect(73, 52, 13, 2);
+    public static final Rect BREWING_RIGHT_ARM = new Rect(88, 52, 13, 2);
+    /**
+     * The bubbles, in their box's own coordinates (0, 0 its top left; {@link #BREWING_BUBBLES}): 2 px near the trough, 1 px higher up, as
+     * if they shrank rising, none sharing a pixel or touching. Designed fresh.
+     */
+    private static final List<Rect> BUBBLE_DOTS = List.of(new Rect(2, 26, 2, 2), new Rect(8, 25, 2, 2), new Rect(5, 22, 2, 2),
+            new Rect(1, 19, 2, 2), new Rect(9, 18, 2, 2), new Rect(6, 15, 2, 2), new Rect(3, 12, 1, 1), new Rect(8, 10, 1, 1),
+            new Rect(5, 7, 1, 1), new Rect(2, 4, 1, 1), new Rect(9, 2, 1, 1));
+    /** The brewing stand's container slots that hold a bottle (its menu's 0, 1 and 2), and the blaze powder's (4). */
+    public static final int BREWING_LAST_BOTTLE = 2;
+    public static final int BREWING_FUEL_SLOT = 4;
+
     private VanillaMarkShapes() {}
+
+    /**
+     * The flame, whole, in the 14 x 14 box at x, y ({@link #FURNACE_FLAME}): one rectangle a row, or one for a run of rows of the same
+     * width ({@link #FLAME_ROWS}), sharing no pixel.
+     */
+    public static List<Rect> flame(int x, int y) {
+        List<Rect> rects = new ArrayList<>();
+        int box = FLAME_ROWS.length;
+        int row = 0;
+        while (row < box) {
+            int width = FLAME_ROWS[row];
+            int run = 1;
+            while (row + run < box && FLAME_ROWS[row + run] == width) {
+                run++;
+            }
+            rects.add(new Rect(x + (box - width) / 2, y + row, width, run));
+            row += run;
+        }
+        return rects;
+    }
+
+    /**
+     * The lit part of the flame in the box at x, y: its rows from the bottom up, {@code lit} of {@code full} (vanilla's lit sprite height
+     * of its 14, the wrapped call's {@code vHeight} and texture height, so vanilla's fuel maths is not repeated here), rounded up so a
+     * flame that burns at all shows at least one row. None for {@code lit} 0 or less; the whole flame from {@code full} up.
+     */
+    public static List<Rect> flameLit(int x, int y, int lit, int full) {
+        int box = FLAME_ROWS.length;
+        return below(flame(x, y), y + box - revealed(lit, full, box));
+    }
+
+    /**
+     * The filled part of the cook arrow, the arrow's box at {@code arrow} on screen: its columns from the left, {@code filled} of
+     * {@code full} (vanilla's burn sprite width of its 24, the wrapped call's {@code uWidth} and texture width), rounded up. None for
+     * {@code filled} 0 or less, so a furnace that is not cooking shows only the empty arrow; the whole arrow, tip and all, from
+     * {@code full} up.
+     */
+    public static List<Rect> arrowFill(Rect arrow, int filled, int full) {
+        return leftOf(arrowRight(arrow), arrow.x() + revealed(filled, full, arrow.width()));
+    }
+
+    /**
+     * The kit's cook arrow on screen for vanilla's burn sprite box at spriteX, spriteY (the wrapped call's x less its u, its y less its v):
+     * {@link #FURNACE_ARROW} where {@link #FURNACE_BURN_SPRITE} stands, so the arrow follows the screen wherever the recipe book moves it.
+     */
+    public static Rect furnaceArrowAt(int spriteX, int spriteY) {
+        return new Rect(spriteX + FURNACE_ARROW.x() - FURNACE_BURN_SPRITE.x(), spriteY + FURNACE_ARROW.y() - FURNACE_BURN_SPRITE.y(),
+                FURNACE_ARROW.width(), FURNACE_ARROW.height());
+    }
+
+    /** The brewing stand's empty trough's 1 px edge, round {@link #BREWING_TROUGH}, the fuel's outlet ending on its left side. */
+    public static List<Rect> troughEdge() {
+        Rect t = BREWING_TROUGH;
+        return edge(new Rect(t.x() - 1, t.y() - 1, t.width() + 2, t.height() + 2));
+    }
+
+    /**
+     * How far below the bubbles' box's top the glass starts: the screen's title stands just above that box, and a wall reaching up to it
+     * read as touching the title's letters.
+     */
+    public static final int GLASS_DROP = 2;
+
+    /**
+     * The bubble column's glass: a 1 px wall each side of {@link #BREWING_BUBBLES}, from {@link #GLASS_DROP} below its top down to the
+     * trough's edge, which it stands on.
+     */
+    public static List<Rect> bubbleGlass() {
+        Rect b = BREWING_BUBBLES;
+        int top = b.y() + GLASS_DROP;
+        int tall = b.height() - GLASS_DROP;
+        return List.of(new Rect(b.x() - 1, top, 1, tall), new Rect(b.x() + b.width(), top, 1, tall));
+    }
+
+    /** The tubes from the ingredient to the bottles: the left arm, the trunk and the right arm. */
+    public static List<Rect> brewingTubes() {
+        return List.of(BREWING_LEFT_ARM, BREWING_TRUNK, BREWING_RIGHT_ARM);
+    }
+
+    /**
+     * The trough's lit part on screen, vanilla's fuel sprite box at boxX, boxY (the wrapped call's x less its u, its y less its v): from
+     * the left, {@code filled} of {@code full} (the call's {@code uWidth} of its texture width, 18), rounded up; none for 0.
+     */
+    public static List<Rect> troughFill(int boxX, int boxY, int filled, int full) {
+        int width = revealed(filled, full, BREWING_TROUGH.width());
+        return width == 0 ? List.of() : List.of(new Rect(boxX, boxY, width, BREWING_TROUGH.height()));
+    }
+
+    /** All the bubbles in their box at x, y on screen ({@link #BUBBLE_DOTS}). */
+    public static List<Rect> bubbles(int x, int y) {
+        List<Rect> rects = new ArrayList<>(BUBBLE_DOTS.size());
+        for (Rect dot : BUBBLE_DOTS) {
+            rects.add(new Rect(x + dot.x(), y + dot.y(), dot.width(), dot.height()));
+        }
+        return rects;
+    }
+
+    /**
+     * The bubbles shown, their box at x, y on screen (the wrapped call's x less its u, its y less its v): only the dots wholly inside the
+     * bottom {@code shown} rows of {@code full} (the call's {@code vHeight} of its texture height, 29), so the column fills from the trough up
+     * as vanilla's does, each dot whole or not at all. None for 0.
+     */
+    public static List<Rect> bubblesShown(int x, int y, int shown, int full) {
+        int top = y + BREWING_BUBBLES.height() - revealed(shown, full, BREWING_BUBBLES.height());
+        List<Rect> out = new ArrayList<>();
+        for (Rect dot : bubbles(x, y)) {
+            if (dot.y() >= top) {
+                out.add(dot);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The brewing arrow's filled part, its box at {@code arrow} on screen: its rows from the top, {@code filled} of {@code full} (the call's
+     * {@code vHeight} of its texture height, 28), rounded up; the whole arrow, tip and all, from {@code full} up; none for 0.
+     */
+    public static List<Rect> arrowDownFill(Rect arrow, int filled, int full) {
+        return above(arrowDown(arrow), arrow.y() + revealed(filled, full, arrow.height()));
+    }
+
+    /**
+     * An arrow pointing down that fills a box of w x h at x, y: {@link #arrowRight}'s shape turned, a shaft down the middle a third of the
+     * width (odd, so it sits on the box's middle column) and a head of (w + 1) / 2 rows, each 2 px narrower than the one above.
+     */
+    public static List<Rect> arrowDown(int x, int y, int width, int height) {
+        List<Rect> rects = new ArrayList<>();
+        int head = (width + 1) / 2;
+        int shaftHeight = height - head;
+        int shaft = Math.max(1, (width / 3) | 1);
+        if (shaftHeight > 0) {
+            rects.add(new Rect(x + (width - shaft) / 2, y, shaft, shaftHeight));
+        }
+        for (int row = 0; row < head; row++) {
+            int wide = width - 2 * row;
+            if (wide <= 0) {
+                break;
+            }
+            rects.add(new Rect(x + row, y + shaftHeight + row, wide, 1));
+        }
+        return rects;
+    }
+
+    /** {@link #arrowDown(int, int, int, int)} filling the box {@code at}. */
+    public static List<Rect> arrowDown(Rect at) {
+        return arrowDown(at.x(), at.y(), at.width(), at.height());
+    }
+
+    /**
+     * The hint drawn over an empty brewing stand well, its item's top left at slotX, slotY: a bottle's outline over a bottle's well
+     * (container slots 0 to {@link #BREWING_LAST_BOTTLE}), blaze powder over the fuel's ({@link #BREWING_FUEL_SLOT}), none over another
+     * (row n1203i-da-vkit-brewing-hints).
+     */
+    public static List<Rect> brewingHint(int containerSlot, int slotX, int slotY) {
+        if (containerSlot >= 0 && containerSlot <= BREWING_LAST_BOTTLE) {
+            return bottle(slotX, slotY);
+        }
+        return containerSlot == BREWING_FUEL_SLOT ? blaze(slotX, slotY) : List.of();
+    }
+
+    /**
+     * A bottle's 1 px outline in the 16 px item square at x, y: a lip, a narrow neck, sloping shoulders, a round body and a flat foot, its
+     * pixels shared by no two rectangles. Designed fresh.
+     */
+    public static List<Rect> bottle(int x, int y) {
+        int[][] parts = {{5, 2, 6, 1}, {6, 3, 1, 3}, {9, 3, 1, 3}, {5, 6, 1, 1}, {10, 6, 1, 1}, {4, 7, 1, 1}, {11, 7, 1, 1}, {3, 8, 1, 5},
+                {12, 8, 1, 5}, {4, 13, 1, 1}, {11, 13, 1, 1}, {5, 14, 6, 1}};
+        return offset(parts, x, y);
+    }
+
+    /**
+     * Blaze powder in the 16 px item square at x, y: a low heap's 1 px outline with four sparks rising off it, its pixels shared by no two
+     * rectangles. Designed fresh.
+     */
+    public static List<Rect> blaze(int x, int y) {
+        int[][] parts = {{3, 13, 10, 1}, {4, 12, 1, 1}, {11, 12, 1, 1}, {5, 11, 1, 1}, {10, 11, 1, 1}, {6, 10, 4, 1}, {7, 6, 2, 2},
+                {4, 7, 1, 1}, {11, 5, 1, 1}, {8, 3, 1, 1}};
+        return offset(parts, x, y);
+    }
+
+    private static List<Rect> offset(int[][] parts, int x, int y) {
+        List<Rect> rects = new ArrayList<>(parts.length);
+        for (int[] part : parts) {
+            rects.add(new Rect(x + part[0], y + part[1], part[2], part[3]));
+        }
+        return rects;
+    }
+
+    /** The parts of {@code rects} above row {@code bottom} (each cut there), in order; a rect wholly at or below it is left out. */
+    public static List<Rect> above(List<Rect> rects, int bottom) {
+        List<Rect> out = new ArrayList<>();
+        for (Rect rect : rects) {
+            int to = Math.min(rect.y() + rect.height(), bottom);
+            if (to > rect.y()) {
+                out.add(new Rect(rect.x(), rect.y(), rect.width(), to - rect.y()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Whether two rectangles meet side to side: they share no pixel, and one's edge runs along the other's for at least a pixel (a tube
+     * ending on a well's edge pixel). A corner touch alone is not meeting.
+     */
+    public static boolean abut(Rect a, Rect b) {
+        if (overlaps(a, b)) {
+            return false;
+        }
+        boolean xShared = a.x() < b.x() + b.width() && b.x() < a.x() + a.width();
+        boolean yShared = a.y() < b.y() + b.height() && b.y() < a.y() + a.height();
+        boolean yTouch = a.y() + a.height() == b.y() || b.y() + b.height() == a.y();
+        boolean xTouch = a.x() + a.width() == b.x() || b.x() + b.width() == a.x();
+        return (xShared && yTouch) || (yShared && xTouch);
+    }
+
+    /** Whether no well overlaps any of {@code marks}: a mark group that would give way in part gives way whole ({@link #clear}). */
+    public static boolean clearAll(List<Rect> marks, List<Rect> wells) {
+        for (Rect mark : marks) {
+            if (!clear(mark, wells)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** How many of {@code size} pixels show for {@code part} of {@code full}: rounded up, at least 0 and at most {@code size}. */
+    static int revealed(int part, int full, int size) {
+        if (part <= 0 || full <= 0) {
+            return 0;
+        }
+        if (part >= full) {
+            return size;
+        }
+        return Math.min(size, (int) Math.ceil(part * (double) size / full));
+    }
+
+    /** The parts of {@code rects} at or below row {@code top} (each cut at that row), in order; a rect wholly above it is left out. */
+    public static List<Rect> below(List<Rect> rects, int top) {
+        List<Rect> out = new ArrayList<>();
+        for (Rect rect : rects) {
+            int from = Math.max(rect.y(), top);
+            int to = rect.y() + rect.height();
+            if (from < to) {
+                out.add(new Rect(rect.x(), from, rect.width(), to - from));
+            }
+        }
+        return out;
+    }
+
+    /** The parts of {@code rects} left of column {@code right} (each cut there), in order; a rect wholly right of it is left out. */
+    public static List<Rect> leftOf(List<Rect> rects, int right) {
+        List<Rect> out = new ArrayList<>();
+        for (Rect rect : rects) {
+            int to = Math.min(rect.x() + rect.width(), right);
+            if (to > rect.x()) {
+                out.add(new Rect(rect.x(), rect.y(), to - rect.x(), rect.height()));
+            }
+        }
+        return out;
+    }
 
     /**
      * An arrow pointing right that fills a box of w x h at x, y: a shaft through the middle, a third of the height (odd, so it sits on the

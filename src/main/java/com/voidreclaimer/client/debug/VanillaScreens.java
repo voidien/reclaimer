@@ -3,24 +3,35 @@ package com.voidreclaimer.client.debug;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.client.gui.screens.inventory.SmokerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
+import net.minecraft.world.inventory.BlastFurnaceMenu;
+import net.minecraft.world.inventory.BrewingStandMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.DispenserMenu;
+import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.SmokerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 
 /**
  * Vanilla's own container screens with made-up contents, under {@code /vrphoto screen vanilla_*}: the "twins" the UI redo looks at to draw
@@ -43,6 +54,22 @@ public final class VanillaScreens {
     /** The made-up crafter's grid: iron ingots laid out as a bucket, clear of the disabled slots. */
     static final int[] CRAFTER_FILLED = {0, 2, 4};
 
+    /**
+     * A made-up furnace's four data slots ({@code AbstractFurnaceMenu}: the fuel's burn time left, the fuel's whole burn time, the cook's
+     * progress and the cook's whole time), for a burning furnace: the flame at 60% and the arrow half full.
+     */
+    static final int[] FURNACE_BURNING = {120, 200, 100, 200};
+    /** The same for a furnace at the end of a cook: the flame full and the arrow full, its tip lit. */
+    static final int[] FURNACE_DONE = {200, 200, 200, 200};
+    /** The same for an idle furnace: no flame, an empty arrow. */
+    static final int[] FURNACE_IDLE = {0, 0, 0, 0};
+
+    /**
+     * A made-up brewing stand's two data slots ({@code BrewingStandMenu}: the brew's ticks left of 400, then the fuel of 20), for a stand
+     * halfway through a brew with half its fuel: the arrow half full, the trough half lit.
+     */
+    static final int[] BREWING_HALF = {200, 10};
+
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
             new DebugScreens.Entry("vanilla_chest", "vanilla's chest screen over three rows of made-up stacks, some wells left empty", mc -> chest(mc, 3),
@@ -56,7 +83,17 @@ public final class VanillaScreens {
                     VanillaScreens::crafting),
             new DebugScreens.Entry("vanilla_crafter", "vanilla's crafter screen, unpowered: a bucket laid out, two slots disabled and the bucket in its result",
                     mc -> crafter(mc, false),
-                    List.of(new DebugScreens.State("powered", "the same crafter powered: the redstone arrow lit", mc -> crafter(mc, true)))));
+                    List.of(new DebugScreens.State("powered", "the same crafter powered: the redstone arrow lit", mc -> crafter(mc, true)))),
+            new DebugScreens.Entry("vanilla_furnace", "vanilla's furnace screen smelting raw iron: the flame at 60%, the arrow half full",
+                    mc -> furnace(mc, FURNACE_BURNING),
+                    List.of(new DebugScreens.State("idle", "the same furnace out of fuel and not cooking: no flame, an empty arrow", mc -> furnace(mc, FURNACE_IDLE)),
+                            new DebugScreens.State("done", "the same furnace at the end of a cook: the flame and the arrow full", mc -> furnace(mc, FURNACE_DONE)))),
+            new DebugScreens.Entry("vanilla_blast_furnace", "vanilla's blast furnace screen smelting raw gold: the flame at 60%, the arrow half full",
+                    VanillaScreens::blastFurnace),
+            new DebugScreens.Entry("vanilla_smoker", "vanilla's smoker screen cooking beef: the flame at 60%, the arrow half full", VanillaScreens::smoker),
+            new DebugScreens.Entry("vanilla_brewing", "vanilla's brewing stand screen brewing three water bottles with nether wart: half its fuel, the arrow half full",
+                    mc -> brewing(mc, true),
+                    List.of(new DebugScreens.State("empty", "the same stand empty, out of fuel and not brewing: the hints over the empty wells", mc -> brewing(mc, false)))));
 
     private VanillaScreens() {}
 
@@ -120,6 +157,59 @@ public final class VanillaScreens {
         // The result slot comes first (CraftingMenu: the result, the grid, then the player's 36).
         menu.getSlot(0).set(new ItemStack(Items.STONE_PICKAXE));
         return new CraftingScreen(menu, mc.player.getInventory(), Component.translatable("container.crafting"));
+    }
+
+    /**
+     * A made-up furnace's slots and data: the input, the fuel and the result (the menu's 0, 1 and 2) filled, and its four data slots set as
+     * the server's sync sets them ({@link #FURNACE_BURNING}, {@link #FURNACE_IDLE}, {@link #FURNACE_DONE}). The idle furnace has no fuel.
+     */
+    private static <T extends AbstractFurnaceMenu> T stockFurnace(T menu, int[] data, Item input, Item result) {
+        menu.getSlot(0).set(new ItemStack(input, 12));
+        if (data[0] > 0) {
+            menu.getSlot(1).set(new ItemStack(Items.COAL, 5));
+        }
+        menu.getSlot(2).set(new ItemStack(result, 4));
+        for (int index = 0; index < data.length; index++) {
+            menu.setData(index, data[index]);
+        }
+        return menu;
+    }
+
+    private static Screen furnace(Minecraft mc, int[] data) {
+        FurnaceMenu menu = stockFurnace(new FurnaceMenu(DebugScreens.FAKE_ID, mc.player.getInventory()), data, Items.RAW_IRON, Items.IRON_INGOT);
+        return new FurnaceScreen(menu, mc.player.getInventory(), Component.translatable("container.furnace"));
+    }
+
+    private static Screen blastFurnace(Minecraft mc) {
+        BlastFurnaceMenu menu = stockFurnace(new BlastFurnaceMenu(DebugScreens.FAKE_ID, mc.player.getInventory()), FURNACE_BURNING,
+                Items.RAW_GOLD, Items.GOLD_INGOT);
+        return new BlastFurnaceScreen(menu, mc.player.getInventory(), Component.translatable("container.blast_furnace"));
+    }
+
+    private static Screen smoker(Minecraft mc) {
+        SmokerMenu menu = stockFurnace(new SmokerMenu(DebugScreens.FAKE_ID, mc.player.getInventory()), FURNACE_BURNING, Items.BEEF,
+                Items.COOKED_BEEF);
+        return new SmokerScreen(menu, mc.player.getInventory(), Component.translatable("container.smoker"));
+    }
+
+    /**
+     * The brewing stand's client menu: with {@code stocked}, three water bottles, nether wart and blaze powder, and its two data slots set as
+     * the server's sync sets them ({@link #BREWING_HALF}); without, nothing in it and both data slots 0.
+     */
+    private static Screen brewing(Minecraft mc, boolean stocked) {
+        BrewingStandMenu menu = new BrewingStandMenu(DebugScreens.FAKE_ID, mc.player.getInventory());
+        if (stocked) {
+            // The bottles first (BrewingStandMenu: the three bottles, the ingredient, the fuel, then the player's 36).
+            for (int slot = 0; slot < 3; slot++) {
+                menu.getSlot(slot).set(PotionContents.createItemStack(Items.POTION, Potions.WATER));
+            }
+            menu.getSlot(3).set(new ItemStack(Items.NETHER_WART, 5));
+            menu.getSlot(4).set(new ItemStack(Items.BLAZE_POWDER, 3));
+            for (int index = 0; index < BREWING_HALF.length; index++) {
+                menu.setData(index, BREWING_HALF[index]);
+            }
+        }
+        return new BrewingStandScreen(menu, mc.player.getInventory(), Component.translatable("container.brewing"));
     }
 
     /**

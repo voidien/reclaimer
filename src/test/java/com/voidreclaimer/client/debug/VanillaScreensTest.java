@@ -32,7 +32,9 @@ class VanillaScreensTest {
             "DispenserScreenKitMixin", List.of("vanilla_dispenser"),
             "HopperScreenKitMixin", List.of("vanilla_hopper"),
             "CraftingScreenKitMixin", List.of("vanilla_crafting"),
-            "CrafterScreenKitMixin", List.of("vanilla_crafter"));
+            "CrafterScreenKitMixin", List.of("vanilla_crafter"),
+            "AbstractFurnaceScreenKitMixin", List.of("vanilla_furnace", "vanilla_blast_furnace", "vanilla_smoker"),
+            "BrewingStandScreenKitMixin", List.of("vanilla_brewing"));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
@@ -137,6 +139,33 @@ class VanillaScreensTest {
             assertTrue(disabled >= 0 && disabled < 9, "slot " + disabled + " is not one of the crafter's nine");
         }
         assertEquals(9, VanillaScreens.CRAFTER_POWERED_DATA, "the crafter's powered flag follows its nine slot flags");
+    }
+
+    /** The made-up furnaces' data as {@code AbstractFurnaceMenu} reads it: the fuel's left over its whole, the cook's over its whole. */
+    @Test
+    void theMadeUpFurnacesBurnAt60PercentCookHalfwayAndIdleCold() {
+        assertEquals(0.6f, VanillaScreens.FURNACE_BURNING[0] / (float) VanillaScreens.FURNACE_BURNING[1], 1e-6f, "the burning flame at 60%");
+        assertEquals(0.5f, VanillaScreens.FURNACE_BURNING[2] / (float) VanillaScreens.FURNACE_BURNING[3], 1e-6f, "the arrow half full");
+        assertEquals(VanillaScreens.FURNACE_DONE[3], VanillaScreens.FURNACE_DONE[2], "the done furnace's cook is at its end: the arrow full");
+        assertEquals(VanillaScreens.FURNACE_DONE[1], VanillaScreens.FURNACE_DONE[0], "and its flame full");
+        assertEquals(0, VanillaScreens.FURNACE_IDLE[0], "the idle furnace has no fuel burning (isLit reads the first slot)");
+        assertEquals(0, VanillaScreens.FURNACE_IDLE[2], "and nothing cooking");
+        for (int[] data : List.of(VanillaScreens.FURNACE_BURNING, VanillaScreens.FURNACE_DONE, VanillaScreens.FURNACE_IDLE)) {
+            assertEquals(4, data.length, "a furnace menu has four data slots");
+        }
+    }
+
+    /**
+     * The made-up brewing stand's data as {@code BrewingStandScreen.renderBg} reads it: the arrow's 28 rows times what is done of the 400
+     * ticks, and the fuel bar's 18 columns of the fuel's 20, rounded up as vanilla rounds them.
+     */
+    @Test
+    void theMadeUpBrewingStandIsHalfwayWithHalfItsFuel() {
+        int ticks = VanillaScreens.BREWING_HALF[0];
+        int fuel = VanillaScreens.BREWING_HALF[1];
+        assertEquals(2, VanillaScreens.BREWING_HALF.length, "a brewing stand menu has two data slots");
+        assertEquals(14, (int) (28.0F * (1.0F - ticks / 400.0F)), "the arrow half full: 14 of its 28 rows");
+        assertEquals(9, Math.clamp((18 * fuel + 20 - 1) / 20, 0, 18), "the trough half lit: 9 of its 18 columns");
     }
 
     @Test
