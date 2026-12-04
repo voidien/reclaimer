@@ -6,7 +6,7 @@ import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.asteroid.AsteroidField;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
-import com.voidreclaimer.gametest.TickCostBench;
+import com.voidreclaimer.gametest.perf.TickCostBench;
 import com.voidreclaimer.mixin.LevelChunkSectionAccessor;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;

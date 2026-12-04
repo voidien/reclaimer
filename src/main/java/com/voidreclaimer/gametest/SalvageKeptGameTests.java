@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.registry.KeepsUnread;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;

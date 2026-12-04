@@ -3,7 +3,7 @@ package com.voidreclaimer.gametest.ships;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
-import com.voidreclaimer.gametest.KeptItemsGameTests;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
