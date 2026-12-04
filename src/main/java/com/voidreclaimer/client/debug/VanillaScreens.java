@@ -1,8 +1,10 @@
 package com.voidreclaimer.client.debug;
 
 import com.voidreclaimer.client.input.ClientInventoryController;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
@@ -19,6 +21,7 @@ import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.client.gui.screens.inventory.LoomScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -31,6 +34,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.network.Filterable;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
@@ -53,10 +57,12 @@ import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.HorseInventoryMenu;
+import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.inventory.LoomMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.SmokerMenu;
 import net.minecraft.world.inventory.StonecutterMenu;
@@ -66,6 +72,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -170,6 +177,12 @@ public final class VanillaScreens {
     /** The made-up llama's chest columns: a llama of strength 3 (a llama's are its strength, 1 to 5), so its chest is narrower than a donkey's. */
     static final int LLAMA_COLUMNS = 3;
 
+    /** The made-up book on the lectern: three pages, so its first shows only the forward arrow, its middle both and its last only back. */
+    static final int LECTERN_PAGES = 3;
+    /** The pages the twin opens at ({@code LecternMenu}'s one data slot, counted from 0): the first, and the middle one with both arrows. */
+    static final int LECTERN_FIRST = 0;
+    static final int LECTERN_MIDDLE = 1;
+
     /** In the order the list says them, after {@link DebugScreens#OWN}. */
     public static final List<DebugScreens.Entry> ENTRIES = List.of(
             new DebugScreens.Entry("vanilla_chest", "vanilla's chest screen over three rows of made-up stacks, some wells left empty", mc -> chest(mc, 3),
@@ -244,6 +257,10 @@ public final class VanillaScreens {
             new DebugScreens.Entry("vanilla_llama", "vanilla's horse screen over a tame llama of strength 3 carrying a chest: three columns of made-up stacks, the carpet's hint, no saddle slot",
                     mc -> llama(mc, false),
                     List.of(new DebugScreens.State("carpet", "the same llama wearing a red carpet: no hint", mc -> llama(mc, true)))),
+            new DebugScreens.Entry("vanilla_lectern", "vanilla's lectern screen over a made-up written book of three pages, at its first: the page indicator, a page of text, the forward arrow, and Done and Take Book in survival (Done alone in adventure)",
+                    mc -> lectern(mc, LECTERN_FIRST),
+                    List.of(new DebugScreens.State("middle", "the same book at its middle page: both arrows, a word in dark blue and one in gold (the book's own colours, kept)",
+                            mc -> lectern(mc, LECTERN_MIDDLE)))),
             new DebugScreens.Entry("vanilla_inventory", "LIVE: vanilla's survival inventory over your real inventory (not made up: a click moves real items; look in a copy of the save), the effect column showing only effects you really have; in survival (creative opens the creative inventory)",
                     VanillaScreens::inventory));
 
@@ -604,6 +621,41 @@ public final class VanillaScreens {
         InventoryScreen screen = new InventoryScreen(mc.player);
         ClientInventoryController.letThrough(screen);
         return screen;
+    }
+
+    /**
+     * The lectern's screen over a made-up written book of {@link #LECTERN_PAGES} pages, open at {@code page}: the book and the page are put in
+     * the stub menu's container and data before the screen is built, so the screen's own listener reads them as the server's sync would.
+     * Its arrows and Take Book send a button click with {@link DebugScreens#FAKE_ID}, which the server ignores, so the page does not turn:
+     * the {@code middle} state shows the arrows a turn would.
+     */
+    private static Screen lectern(Minecraft mc, int page) {
+        SimpleContainer lectern = new SimpleContainer(1);
+        lectern.setItem(0, madeUpBook());
+        SimpleContainerData data = new SimpleContainerData(1);
+        data.set(0, page);
+        LecternMenu menu = new LecternMenu(DebugScreens.FAKE_ID, lectern, data);
+        return new LecternScreen(menu, mc.player.getInventory(), Component.translatable("container.lectern"));
+    }
+
+    /** A written book of {@link #LECTERN_PAGES} made-up pages: plain text, one page with words in the book's own colours, and a full one. */
+    private static ItemStack madeUpBook() {
+        List<Filterable<Component>> pages = new ArrayList<>();
+        pages.add(Filterable.passThrough(Component.literal("A made-up book on a made-up lectern, for the kit's look. Its words should read "
+                + "on the panel in the kit's white, line by line, as a long page wraps at 114 pixels.")));
+        pages.add(Filterable.passThrough(Component.literal("A book's own colours stay: a word in ")
+                .append(Component.literal("dark blue").withStyle(ChatFormatting.DARK_BLUE))
+                .append(Component.literal(" and one in "))
+                .append(Component.literal("gold").withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(" keep theirs, whatever the kit does with the rest."))));
+        StringBuilder full = new StringBuilder("A full page, to see the last of its fourteen lines above the arrows.");
+        for (int line = 1; line <= 30; line++) {
+            full.append(" Line ").append(line).append('.');
+        }
+        pages.add(Filterable.passThrough(Component.literal(full.toString())));
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Field notes"), "A reclaimer", 0, pages, true));
+        return book;
     }
 
     /** A tame donkey carrying a chest of {@link #DONKEY_COLUMNS} columns, or none: the saddle's hint, and no armour slot either way. */

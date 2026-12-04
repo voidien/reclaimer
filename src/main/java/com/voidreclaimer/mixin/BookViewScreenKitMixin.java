@@ -1,0 +1,68 @@
+package com.voidreclaimer.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.voidreclaimer.client.screen.KitMarks;
+import com.voidreclaimer.client.screen.VanillaKit;
+import com.voidreclaimer.client.screen.VanillaKitLayout;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
+import net.minecraft.resources.ResourceLocation;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+
+/**
+ * The lectern's book in kit 3 ({@link VanillaKit}; row n1203i-da-vkit-lectern). {@code LecternScreen} draws through
+ * {@code BookViewScreen}'s own {@code renderBackground} and {@code render}, so the hooks sit here, each only for a lectern: a written book
+ * read from the hand ({@code BookViewScreen} itself) stays vanilla. {@code renderBackground}'s one blit (the 192 x 192 book, vanilla's
+ * line 203) gives way, at its own place, to the kit's panel over the page ({@link KitMarks#lecternBook}), which marks the screen as drawn
+ * this frame; with the switch off it runs as vanilla's and nothing is marked. Then {@code render} draws the page indicator (line 186) and
+ * the page's lines (line 191) in vanilla's black, which becomes {@link VanillaKitLayout#bookText} on a kitted lectern. The page arrows are
+ * {@code PageButtonKitMixin}'s, the Done and Take Book buttons {@code LecternScreenKitMixin}'s. Its verdict is noted for
+ * {@code /vrclient vanillakit} as a container screen's is. One mixin class, one target; it never extends a Screen class.
+ */
+@Mixin(BookViewScreen.class)
+abstract class BookViewScreenKitMixin {
+    @WrapOperation(method = "renderBackground", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V", ordinal = 0))
+    private void void_reclaimer$kitBook(GuiGraphics graphics, ResourceLocation texture, int x, int y, int u, int v, int width, int height,
+            Operation<Void> original) {
+        Screen screen = (Screen) (Object) this;
+        if (!(screen instanceof LecternScreen)) {
+            original.call(graphics, texture, x, y, u, v, width, height);
+            return;
+        }
+        // A book screen is not a container screen, so no render head clears last frame's mark: this frame decides afresh here.
+        VanillaKit.clear();
+        if (!VanillaKit.claim(screen)) {
+            original.call(graphics, texture, x, y, u, v, width, height);
+        } else {
+            KitMarks.lecternBook(graphics, screen, x, y);
+        }
+        VanillaKit.noteVerdict(screen);
+    }
+
+    /** The page indicator ("Page 1 of 3", vanilla's line 186). */
+    @ModifyArg(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I",
+            ordinal = 0), index = 4)
+    private int void_reclaimer$kitIndicator(int colour) {
+        return kitted() ? VanillaKitLayout.bookText(colour) : colour;
+    }
+
+    /** Each of the page's lines (vanilla's line 191). */
+    @ModifyArg(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I",
+            ordinal = 0), index = 4)
+    private int void_reclaimer$kitLine(int colour) {
+        return kitted() ? VanillaKitLayout.bookText(colour) : colour;
+    }
+
+    /** Whether the kit drew this lectern's book this frame (never true for a book read from the hand). */
+    private boolean kitted() {
+        return VanillaKit.drawnBy((Screen) (Object) this);
+    }
+}

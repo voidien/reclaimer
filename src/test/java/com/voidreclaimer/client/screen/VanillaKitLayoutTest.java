@@ -215,6 +215,29 @@ class VanillaKitLayoutTest {
         assertEquals(0, lifted >>> 24, "its alpha (none, which the font draws opaque) is kept");
     }
 
+    /**
+     * The lectern's page text (row n1203i-da-vkit-lectern): vanilla's black, which would not read on the panel, becomes kit 3's text colour,
+     * which does; any other colour passed is kept.
+     */
+    @Test
+    void theLecternsPageTextIsKitTextAndReads() {
+        assertEquals(Kit.TEXT, VanillaKitLayout.bookText(0), "vanilla's black (0, drawn opaque)");
+        assertEquals(Kit.TEXT, VanillaKitLayout.bookText(0xFF000000), "the same black with full alpha");
+        assertTrue(Contrast.ratio(0x000000, Kit.HUD_GROUND) < Contrast.READABLE, "vanilla's black would not read on the panel");
+        assertTrue(Contrast.ratio(Kit.TEXT, Kit.HUD_GROUND) >= Contrast.READABLE, "Kit.TEXT reads on the panel");
+        assertEquals(0xFF8BE8F7, VanillaKitLayout.bookText(0xFF8BE8F7), "a colour a mod passed is kept");
+    }
+
+    /** The page arrows: vanilla's four sprites, each its way and lit or not; any other id keeps its art. */
+    @Test
+    void eachPageSpriteIsItsArrow() {
+        assertEquals(new VanillaKitLayout.PageArrow(true, false), VanillaKitLayout.pageArrow("minecraft:widget/page_forward"));
+        assertEquals(new VanillaKitLayout.PageArrow(true, true), VanillaKitLayout.pageArrow("minecraft:widget/page_forward_highlighted"));
+        assertEquals(new VanillaKitLayout.PageArrow(false, false), VanillaKitLayout.pageArrow("minecraft:widget/page_backward"));
+        assertEquals(new VanillaKitLayout.PageArrow(false, true), VanillaKitLayout.pageArrow("minecraft:widget/page_backward_highlighted"));
+        assertEquals(null, VanillaKitLayout.pageArrow("somemod:widget/page_forward"), "a mod's sprite keeps its art");
+    }
+
     /** The switch (the owner's q1): only a container screen, and only while {@code hud.kitVanillaScreens} is on, is the kit's to draw. */
     @Test
     void theSwitchDecidesWhetherTheKitClaimsAScreen() {

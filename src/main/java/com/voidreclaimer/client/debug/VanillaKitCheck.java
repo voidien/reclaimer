@@ -7,7 +7,6 @@ import com.voidreclaimer.client.screen.VanillaKitLayout;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -25,7 +24,7 @@ public final class VanillaKitCheck {
         return Commands.literal("vanillakit").executes(c -> {
             Screen open = Minecraft.getInstance().screen;
             String openClass = open == null ? null : open.getClass().getName();
-            boolean container = open instanceof AbstractContainerScreen<?>;
+            boolean container = VanillaKit.covers(open);
             boolean switchOn = VanillaKit.switchOn();
             List<VanillaKitLayout.Verdict> kept = VanillaKit.verdicts();
             for (String line : VanillaKitLayout.checkLines(switchOn, openClass, container, kept, false)) {

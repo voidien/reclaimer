@@ -115,6 +115,9 @@
     "HorseInventoryScreenKitMixin",
     "InventoryScreenKitMixin",
     "EffectColumnKitMixin",
+    "BookViewScreenKitMixin",
+    "LecternScreenKitMixin",
+    "PageButtonKitMixin",
     "RecipeBookHideMixin",
     "ImageButtonAccessor"
   ],

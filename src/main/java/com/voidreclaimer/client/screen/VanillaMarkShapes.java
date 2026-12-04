@@ -1278,6 +1278,55 @@ public final class VanillaMarkShapes {
         return boxes;
     }
 
+    /*
+     * The lectern's book (BookViewScreen's 192 x 192 image, its top left at the screen's middle less 96 and y 2): one page, the page
+     * indicator's line at y 16 (vanilla's screen y 18) ending at x 148, up to fourteen 9 px lines of text 114 wide from 36, 30 (screen y 32),
+     * and the two page arrows, 23 x 13, at 43 and 116, y 157 (screen y 159). Row n1203i-da-vkit-lectern.
+     */
+    /** The book's image, square. */
+    public static final int BOOK_SIZE = 192;
+    /** The page's text: from the indicator's line to the fourteenth line's foot, 114 wide ({@code BookViewScreen}'s TEXT_WIDTH). */
+    public static final Rect BOOK_TEXT = new Rect(36, 16, 114, 140);
+    /** The page arrows' buttons ({@code createPageControlButtons}: x 43 and 116 of the image, screen y 159), {@code PageButton}'s 23 x 13. */
+    public static final Rect BOOK_BACK = new Rect(43, 157, 23, 13);
+    public static final Rect BOOK_FORWARD = new Rect(116, 157, 23, 13);
+    /** A page arrow's button's size ({@code PageButton}). */
+    public static final int PAGE_ARROW_WIDTH = 23;
+    public static final int PAGE_ARROW_HEIGHT = 13;
+    /** The arrow drawn on a page arrow's face: 11 x 7, centred in the 23 x 13 button, clear of its 1 px edge. */
+    public static final int PAGE_GLYPH_WIDTH = 11;
+    public static final int PAGE_GLYPH_HEIGHT = 7;
+
+    /**
+     * The kit's panel over the book, in the image: round the page's text and its two arrows, out by {@link Kit#THIN_MARGIN} (the thin
+     * panel's frame and 4 px), one page where vanilla's art shows an open book.
+     */
+    public static Rect bookPanel() {
+        int left = Math.min(BOOK_TEXT.x(), BOOK_BACK.x());
+        int top = BOOK_TEXT.y();
+        int right = Math.max(BOOK_TEXT.x() + BOOK_TEXT.width(), BOOK_FORWARD.x() + BOOK_FORWARD.width());
+        int bottom = Math.max(BOOK_BACK.y() + BOOK_BACK.height(), BOOK_FORWARD.y() + BOOK_FORWARD.height());
+        return new Rect(left - Kit.THIN_MARGIN, top - Kit.THIN_MARGIN, right - left + 2 * Kit.THIN_MARGIN, bottom - top + 2 * Kit.THIN_MARGIN);
+    }
+
+    /**
+     * The arrow on a page arrow's face, its button's top left at x, y on screen: {@link #arrowRight} for forward, the same mirrored for
+     * back, {@link #PAGE_GLYPH_WIDTH} x {@link #PAGE_GLYPH_HEIGHT} in the button's middle.
+     */
+    public static List<Rect> pageGlyph(int x, int y, boolean forward) {
+        Rect box = new Rect(x + (PAGE_ARROW_WIDTH - PAGE_GLYPH_WIDTH) / 2, y + (PAGE_ARROW_HEIGHT - PAGE_GLYPH_HEIGHT) / 2, PAGE_GLYPH_WIDTH,
+                PAGE_GLYPH_HEIGHT);
+        List<Rect> right = arrowRight(box);
+        if (forward) {
+            return right;
+        }
+        List<Rect> left = new ArrayList<>(right.size());
+        for (Rect rect : right) {
+            left.add(new Rect(2 * box.x() + box.width() - rect.x() - rect.width(), rect.y(), rect.width(), rect.height()));
+        }
+        return left;
+    }
+
     /** Whether two rectangles share a pixel. */
     public static boolean overlaps(Rect a, Rect b) {
         return a.x() < b.x() + b.width() && b.x() < a.x() + a.width() && a.y() < b.y() + b.height() && b.y() < a.y() + a.height();

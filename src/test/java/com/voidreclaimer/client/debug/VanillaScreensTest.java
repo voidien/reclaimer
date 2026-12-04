@@ -44,7 +44,9 @@ class VanillaScreensTest {
             Map.entry("LoomScreenKitMixin", List.of("vanilla_loom")),
             Map.entry("MerchantScreenKitMixin", List.of("vanilla_merchant")),
             Map.entry("HorseInventoryScreenKitMixin", List.of("vanilla_horse", "vanilla_donkey", "vanilla_llama")),
-            Map.entry("InventoryScreenKitMixin", List.of("vanilla_inventory")));
+            Map.entry("InventoryScreenKitMixin", List.of("vanilla_inventory")),
+            Map.entry("BookViewScreenKitMixin", List.of("vanilla_lectern")),
+            Map.entry("LecternScreenKitMixin", List.of("vanilla_lectern")));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
@@ -54,7 +56,8 @@ class VanillaScreensTest {
             "BeaconSpriteButtonKitMixin", "a widget, the beacon's confirm and cancel icons: vanilla_beacon shows them",
             "ItemCombinerScreenKitMixin", "abstract, the anvil's and the smithing table's base: vanilla_anvil and vanilla_smithing show it",
             "TradeOfferButtonKitMixin", "a widget, the trade screen's trade buttons' faces: vanilla_merchant shows them",
-            "EffectColumnKitMixin", "abstract, the effect column of EffectRenderingInventoryScreen: vanilla_inventory shows it (and vanilla_creative later)");
+            "EffectColumnKitMixin", "abstract, the effect column of EffectRenderingInventoryScreen: vanilla_inventory shows it (and vanilla_creative later)",
+            "PageButtonKitMixin", "a widget, the lectern book's page arrows: vanilla_lectern shows them");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -233,6 +236,17 @@ class VanillaScreensTest {
         assertTrue(inventory.about().startsWith("LIVE: "), "vanilla_inventory acts on the real inventory, and its about text should say so first: "
                 + inventory.about());
         assertTrue(inventory.about().contains("copy of the save"), "and say where to look at it");
+    }
+
+    /**
+     * The made-up lectern's pages as {@code BookViewScreen.updateButtonVisibility} reads them: forward shows below the last page, back above
+     * the first; so the first page shows only forward and the middle state both.
+     */
+    @Test
+    void theMadeUpLecternShowsOneArrowThenBoth() {
+        int last = VanillaScreens.LECTERN_PAGES - 1;
+        assertTrue(VanillaScreens.LECTERN_FIRST == 0 && VanillaScreens.LECTERN_FIRST < last, "the first page: forward only");
+        assertTrue(VanillaScreens.LECTERN_MIDDLE > 0 && VanillaScreens.LECTERN_MIDDLE < last, "the middle page: both arrows");
     }
 
     @Test
