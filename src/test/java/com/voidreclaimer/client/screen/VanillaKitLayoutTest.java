@@ -309,4 +309,22 @@ class VanillaKitLayoutTest {
         assertEquals(3, VanillaKitLayout.FURNACE_FLAMES.size(), "a flame for each of the three");
         assertEquals(3, VanillaKitLayout.FURNACE_ARROWS.size(), "an arrow for each of the three");
     }
+
+    @Test
+    void theBrewingIdsAreVanillasOwnFiles() {
+        for (String texture : VanillaKitLayout.BREWING_TEXTURES) {
+            String path = "assets/minecraft/" + texture.substring("minecraft:".length());
+            assertTrue(texture.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, texture + " is not one of vanilla's files");
+        }
+        for (java.util.Set<String> sprites : List.of(VanillaKitLayout.BREWING_FUEL, VanillaKitLayout.BREWING_PROGRESS, VanillaKitLayout.BREWING_BUBBLES)) {
+            assertEquals(1, sprites.size(), "one sprite each");
+            for (String sprite : sprites) {
+                String path = "assets/minecraft/textures/gui/sprites/" + sprite.substring("minecraft:".length()) + ".png";
+                assertTrue(sprite.startsWith("minecraft:") && getClass().getClassLoader().getResource(path) != null, sprite + " is not one of vanilla's sprites");
+            }
+        }
+        assertFalse(VanillaKitLayout.ownTexture("minecraft:textures/gui/container/brewing_stand.png", VanillaKitLayout.BREWING_TEXTURES),
+                "vanilla's brewing stand texture is restyled");
+        assertTrue(VanillaKitLayout.ownTexture("somemod:textures/gui/still.png", VanillaKitLayout.BREWING_TEXTURES), "another texture keeps its art");
+    }
 }

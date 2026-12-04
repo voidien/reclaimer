@@ -33,7 +33,8 @@ class VanillaScreensTest {
             "HopperScreenKitMixin", List.of("vanilla_hopper"),
             "CraftingScreenKitMixin", List.of("vanilla_crafting"),
             "CrafterScreenKitMixin", List.of("vanilla_crafter"),
-            "AbstractFurnaceScreenKitMixin", List.of("vanilla_furnace", "vanilla_blast_furnace", "vanilla_smoker"));
+            "AbstractFurnaceScreenKitMixin", List.of("vanilla_furnace", "vanilla_blast_furnace", "vanilla_smoker"),
+            "BrewingStandScreenKitMixin", List.of("vanilla_brewing"));
 
     /** The kit mixins with no twin of their own, and why: an abstract class its subclasses' twins show, a widget, a book. */
     private static final Map<String, String> EXEMPT = Map.of(
@@ -152,6 +153,19 @@ class VanillaScreensTest {
         for (int[] data : List.of(VanillaScreens.FURNACE_BURNING, VanillaScreens.FURNACE_DONE, VanillaScreens.FURNACE_IDLE)) {
             assertEquals(4, data.length, "a furnace menu has four data slots");
         }
+    }
+
+    /**
+     * The made-up brewing stand's data as {@code BrewingStandScreen.renderBg} reads it: the arrow's 28 rows times what is done of the 400
+     * ticks, and the fuel bar's 18 columns of the fuel's 20, rounded up as vanilla rounds them.
+     */
+    @Test
+    void theMadeUpBrewingStandIsHalfwayWithHalfItsFuel() {
+        int ticks = VanillaScreens.BREWING_HALF[0];
+        int fuel = VanillaScreens.BREWING_HALF[1];
+        assertEquals(2, VanillaScreens.BREWING_HALF.length, "a brewing stand menu has two data slots");
+        assertEquals(14, (int) (28.0F * (1.0F - ticks / 400.0F)), "the arrow half full: 14 of its 28 rows");
+        assertEquals(9, Math.clamp((18 * fuel + 20 - 1) / 20, 0, 18), "the trough half lit: 9 of its 18 columns");
     }
 
     @Test
