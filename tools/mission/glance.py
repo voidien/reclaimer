@@ -363,7 +363,8 @@ def unshipped_worktrees(worktrees, cards, now, limits=None):
     """The worktrees that hold work not on main with no agent working in them, to be looked at: ones with changed files, and ones with
     commits ahead whose newest commit is under worktree_hours old (an older parked branch is not news). [{name, branch, ahead, dirty}]."""
     limits = limits or DEFAULTS
-    working = {(card.get("worktree"), card.get("branch")) for card in cards if card.get("state") == "started"}
+    # A reader's read_tree is a folder it looked at, not one it works in (its worktree is None): it never makes a tree busy, by branch either.
+    working = {(card.get("worktree"), card.get("branch")) for card in cards if card.get("state") == "started" and not card.get("reader")}
     busy_trees = {tree for tree, _ in working if tree}
     busy_branches = {branch for _, branch in working if branch}
     out = []
