@@ -1510,4 +1510,71 @@ class VanillaMarkShapesTest {
             assertFalse(VanillaMarkShapes.overlaps(five.get(index), five.get(index - 1)), "five boxes 33 px apart never overlap: " + five.get(index));
         }
     }
+
+    /** {@code BookViewScreen}'s 192 x 192 image; vanilla draws it at y 2, so a screen y in its {@code render} is the image's y plus 2. */
+    private static final Rect BOOK_IMAGE = new Rect(0, 0, 192, 192);
+    private static final int BOOK_TOP = 2;
+
+    /** A rectangle less {@code by} on every side. */
+    private static Rect shrunk(Rect rect, int by) {
+        return new Rect(rect.x() + by, rect.y() + by, rect.width() - 2 * by, rect.height() - 2 * by);
+    }
+
+    /**
+     * The lectern's panel (row n1203i-da-vkit-lectern) covers what vanilla's own sums put on the page, inside its thin frame: the indicator's
+     * line (screen y 18, ending at x 192 - 44), all fourteen lines (x 36, screen y 32 + l * 9, 114 wide) and both arrows; and it stays in
+     * the book's image, clear of the Done and Take Book buttons at screen y 196.
+     */
+    @Test
+    void theBookPanelCoversThePageTextAndBothArrows() {
+        Rect panel = VanillaMarkShapes.bookPanel();
+        Rect inside = shrunk(panel, Kit.THIN_BORDER);
+        assertTrue(VanillaMarkShapes.within(panel, BOOK_IMAGE), "the panel stays in the book's image: " + panel);
+        assertTrue(panel.y() + panel.height() + BOOK_TOP <= 196, "the panel ends above the buttons at screen y 196: " + panel);
+        Rect indicator = new Rect(36, 18 - BOOK_TOP, 192 - 44 - 36, 9);
+        assertTrue(VanillaMarkShapes.within(indicator, VanillaMarkShapes.BOOK_TEXT), "the page indicator's line is the page text's first");
+        assertTrue(VanillaMarkShapes.within(indicator, inside), "the page indicator stands inside the panel's frame");
+        for (int line = 0; line < 128 / 9; line++) {
+            Rect text = new Rect(36, 32 + line * 9 - BOOK_TOP, 114, 9);
+            assertTrue(VanillaMarkShapes.within(text, VanillaMarkShapes.BOOK_TEXT), "line " + line + " is in the page text: " + text);
+            assertTrue(VanillaMarkShapes.within(text, inside), "line " + line + " stands inside the panel's frame: " + text);
+            assertFalse(VanillaMarkShapes.overlaps(text, VanillaMarkShapes.BOOK_BACK) || VanillaMarkShapes.overlaps(text, VanillaMarkShapes.BOOK_FORWARD),
+                    "line " + line + " is clear of the arrows");
+        }
+        // BookViewScreen.createPageControlButtons: the arrows at x 43 and 116 of the image, screen y 159, 23 x 13.
+        assertEquals(new Rect(43, 159 - BOOK_TOP, 23, 13), VanillaMarkShapes.BOOK_BACK);
+        assertEquals(new Rect(116, 159 - BOOK_TOP, 23, 13), VanillaMarkShapes.BOOK_FORWARD);
+        for (Rect arrow : List.of(VanillaMarkShapes.BOOK_BACK, VanillaMarkShapes.BOOK_FORWARD)) {
+            assertTrue(VanillaMarkShapes.within(arrow, inside), "the arrow " + arrow + " stands inside the panel's frame");
+        }
+    }
+
+    /**
+     * A page arrow's glyph lies inside its 23 x 13 button, clear of the button's 1 px edge, as one shape with no overlap; it points the way
+     * the page turns (its tip on the middle row at the right for forward, at the left for back); and back is forward mirrored.
+     */
+    @Test
+    void aPageArrowsGlyphLiesInsideItsButtonAndPointsItsWay() {
+        int x = 43;
+        int y = 157;
+        Rect button = new Rect(x, y, VanillaMarkShapes.PAGE_ARROW_WIDTH, VanillaMarkShapes.PAGE_ARROW_HEIGHT);
+        Rect inside = shrunk(button, 1);
+        Set<Integer> forward = pixels(VanillaMarkShapes.pageGlyph(x, y, true));
+        Set<Integer> back = pixels(VanillaMarkShapes.pageGlyph(x, y, false));
+        for (boolean way : new boolean[] {true, false}) {
+            for (Rect rect : VanillaMarkShapes.pageGlyph(x, y, way)) {
+                assertTrue(VanillaMarkShapes.within(rect, inside), (way ? "forward" : "back") + "'s " + rect + " leaves the button's inside");
+            }
+        }
+        int left = x + (VanillaMarkShapes.PAGE_ARROW_WIDTH - VanillaMarkShapes.PAGE_GLYPH_WIDTH) / 2;
+        int right = left + VanillaMarkShapes.PAGE_GLYPH_WIDTH - 1;
+        int middle = y + VanillaMarkShapes.PAGE_ARROW_HEIGHT / 2;
+        assertTrue(forward.contains(right * 1000 + middle) && !forward.contains(right * 1000 + middle - 1), "forward's tip is at its right");
+        assertTrue(back.contains(left * 1000 + middle) && !back.contains(left * 1000 + middle - 1), "back's tip is at its left");
+        Set<Integer> mirrored = new HashSet<>();
+        for (int pixel : forward) {
+            mirrored.add((left + right - pixel / 1000) * 1000 + pixel % 1000);
+        }
+        assertEquals(mirrored, back, "back is forward mirrored");
+    }
 }

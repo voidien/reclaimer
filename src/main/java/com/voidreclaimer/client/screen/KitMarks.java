@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.CartographyTableMenu;
@@ -696,6 +697,33 @@ public final class KitMarks {
                 wells.add(well);
             }
         }
+    }
+
+    /**
+     * The lectern's book in kit 3, the book's image's top left at x, y on screen (vanilla's 192 x 192 blit's own place): the kit's panel
+     * over the page's text and its two arrows ({@link VanillaMarkShapes#bookPanel}), one page where vanilla's art shows an open book, and
+     * the screen marked as drawn so its text, arrows and buttons follow ({@link VanillaKitLayout#bookText}, {@link #pageArrow}).
+     */
+    public static void lecternBook(GuiGraphics graphics, Screen screen, int x, int y) {
+        long started = FrameCost.start();
+        VanillaKit.markDrawn(screen);
+        Rect panel = VanillaMarkShapes.bookPanel();
+        Kit.panel(graphics, x + panel.x(), y + panel.y(), panel.width(), panel.height(), 0);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * A page arrow in place of vanilla's 23 x 13 sprite, its top left at x, y on screen: a kit 3 thin control at the client config's screen
+     * opacity, {@link ThinLook#LIT} under the mouse or the keyboard's focus, with an arrow in its middle pointing the way the page turns
+     * ({@link VanillaMarkShapes#pageGlyph}) in the look's text colour.
+     */
+    public static void pageArrow(GuiGraphics graphics, int x, int y, VanillaKitLayout.PageArrow arrow) {
+        long started = FrameCost.start();
+        ThinLook look = arrow.lit() ? ThinLook.LIT : ThinLook.REST;
+        Kit.thin(graphics, x, y, x + VanillaMarkShapes.PAGE_ARROW_WIDTH, y + VanillaMarkShapes.PAGE_ARROW_HEIGHT, look,
+                ClientConfig.SCREEN_OPACITY.get());
+        fills(graphics, VanillaMarkShapes.pageGlyph(x, y, arrow.forward()), look.text());
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
     // The untimed draws, so a timed caller is not counted twice under the one row.
