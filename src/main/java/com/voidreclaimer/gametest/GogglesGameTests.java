@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
+import com.voidreclaimer.gametest.control.HoloGameTests;
 import com.voidreclaimer.gametest.earth.ClimateShieldGameTests;
 import com.voidreclaimer.link.RelayBlockEntity;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
