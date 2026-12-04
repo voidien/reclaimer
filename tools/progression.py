@@ -153,7 +153,8 @@ def machine_rows():
 def rig_tests():
     """Which test runs each kind of machine recipe for real, read from the tests themselves."""
     tests = {'custom': 'MachineGameTests', 'freezing': 'MachineGameTests'}
-    for path in glob.glob(os.path.join(ROOT, 'src/main/java/com/voidreclaimer/gametest/*Rig*GameTests.java')):
+    # Recursive: a GameTest class may sit in an area folder (gametest-walk-recursive, 2026-12-04).
+    for path in glob.glob(os.path.join(ROOT, 'src/main/java/com/voidreclaimer/gametest/**/*Rig*GameTests.java'), recursive=True):
         with open(path) as file:
             for kind in re.findall(r'(?:AllRecipeTypes|RecipeType)\.([A-Z_]+)', file.read()):
                 tests[kind.lower()] = os.path.basename(path)[:-5]

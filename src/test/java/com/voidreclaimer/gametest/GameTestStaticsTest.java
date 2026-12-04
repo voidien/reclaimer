@@ -8,12 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The warm GameTest server (docs/testing.md) runs test after test in one JVM, so a static a test leaves set is still set for the next run
@@ -61,13 +62,8 @@ class GameTestStaticsTest {
             "(?m)^(?:    )+((?:(?:public|private|protected|static|final|volatile|transient)\\s+)+)[\\w<>\\[\\].,? ]+?\\s+(\\w+)\\s*[=;]");
     private static final Pattern RESETS = Pattern.compile("\\bWarmRuns\\.onBegin\\s*\\(");
 
-    private static Path root() {
-        Path path = Path.of("").toAbsolutePath();
-        while (!Files.exists(path.resolve("CLAUDE.md"))) {
-            path = path.getParent();
-        }
-        return path;
-    }
+    /** At least this many classes under {@code gametest/} and its area folders (363 on 2026-12-04; the smallest area, cc, holds 17), so a folder the scan misses fails. */
+    private static final int FLOOR_CLASSES = 355;
 
     /** The names of a class's {@code static} fields that are not {@code final}, or none if the class registers a warm reset. */
     static List<String> loose(String source) {
@@ -86,18 +82,19 @@ class GameTestStaticsTest {
         return names;
     }
 
+    /** Every loose static of the sources given as (class name, text), as {@code Class.field}. */
+    static Set<String> looseIn(Map<String, String> sources) {
+        Set<String> found = new TreeSet<>();
+        sources.forEach((name, source) -> loose(source).forEach(field -> found.add(name + "." + field)));
+        return found;
+    }
+
     @Test
     void aNonFinalStaticOfATestClassIsResetAsAWarmRunBeginsOrListed() throws IOException {
-        Set<String> found = new TreeSet<>();
-        int classes = 0;
-        try (Stream<Path> files = Files.list(root().resolve("src/main/java/com/voidreclaimer/gametest"))) {
-            for (Path file : files.filter(path -> path.toString().endsWith(".java")).sorted().toList()) {
-                classes++;
-                String name = file.getFileName().toString().replace(".java", "");
-                loose(Files.readString(file)).forEach(field -> found.add(name + "." + field));
-            }
-        }
-        assertTrue(classes > 100 && found.size() > 10, "the scan found " + found.size() + " fields in " + classes + " classes, so it has stopped working");
+        Map<String, String> sources = GameTestSources.read(GameTestSources.folder());
+        int classes = sources.size();
+        Set<String> found = looseIn(sources);
+        assertTrue(classes >= FLOOR_CLASSES && found.size() > 10, "the scan found " + found.size() + " fields in " + classes + " classes, so it has stopped working");
         Set<String> unlisted = new TreeSet<>(found);
         unlisted.removeAll(KNOWN);
         assertEquals(Set.of(), unlisted, "a static a GameTest sets is still set in the next run of a warm server: reset it in a WarmRuns.onBegin of its class"
@@ -159,11 +156,7 @@ class GameTestStaticsTest {
     void everyBatchThatSetsTheSweepsConfigHasAHookAfterIt() throws IOException {
         Set<String> setting = new TreeSet<>();
         Set<String> hooked = new TreeSet<>();
-        try (Stream<Path> files = Files.list(root().resolve("src/main/java/com/voidreclaimer/gametest"))) {
-            for (Path file : files.filter(path -> path.toString().endsWith(".java")).sorted().toList()) {
-                settingBatches(file.getFileName().toString().replace(".java", ""), Files.readString(file), setting, hooked);
-            }
-        }
+        GameTestSources.read(GameTestSources.folder()).forEach((name, source) -> settingBatches(name, source, setting, hooked));
         assertTrue(setting.size() > 20 && setting.contains("AsteroidTugBench: bench_tug"), "the scan found " + setting + ", so it has stopped working");
         Set<String> bare = new TreeSet<>();
         for (String entry : setting) {
@@ -233,5 +226,32 @@ class GameTestStaticsTest {
     void aClassThatRegistersAWarmResetIsLeftAlone() {
         assertEquals(List.of(), loose(FIXTURE.replace("private int perTest;", "static { WarmRuns.onBegin(() -> before = null); }")));
         assertEquals(List.of("before", "flag", "at", "deeper", "deepest"), loose(FIXTURE.replace("private int perTest;", "// WarmRuns.onBegin(reset)")));
+    }
+
+    @Test
+    void aClassInAnAreaFolderIsReadLikeOneAtTheRoot(@TempDir Path dir) throws IOException {
+        // Since gametest-walk-recursive (2026-12-04) the classes may sit in area folders (gametest/cc/, gametest/ships/): each is read.
+        Files.writeString(dir.resolve("RootGameTests.java"), "final class RootGameTests {\n    static int rootCount;\n}\n");
+        Files.createDirectories(dir.resolve("ships/held"));
+        Files.writeString(dir.resolve("ships/held/ShipCrashGameTests.java"), """
+                final class ShipCrashGameTests {
+                    private static double mostBefore;
+                    @GameTest(template = "empty", batch = "crash")
+                    public static void crashes(GameTestHelper helper) { setup(); }
+                }
+                """);
+        Files.createDirectories(dir.resolve("cc"));
+        Files.writeString(dir.resolve("cc/CCCrashGameTests.java"), """
+                final class CCCrashGameTests {
+                    @GameTest(template = "empty", batch = "cc_crash")
+                    public static void crashes(GameTestHelper helper) { ShipCrashGameTests.setup(); }
+                }
+                """);
+        Map<String, String> sources = GameTestSources.read(dir);
+        assertEquals(Set.of("RootGameTests.rootCount", "ShipCrashGameTests.mostBefore"), looseIn(sources));
+        Set<String> setting = new TreeSet<>();
+        Set<String> hooked = new TreeSet<>();
+        sources.forEach((name, source) -> settingBatches(name, source, setting, hooked));
+        assertEquals(Set.of("CCCrashGameTests: cc_crash", "ShipCrashGameTests: crash"), setting, "SETS and OWN_SETUP read a nested file too");
     }
 }

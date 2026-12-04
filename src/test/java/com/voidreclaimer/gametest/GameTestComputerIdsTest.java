@@ -11,8 +11,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * No two real computers, turtles or pocket computers in one suite's GameTests share an id (t1118a-unique-computer-ids). CC keeps a
@@ -28,13 +28,8 @@ class GameTestComputerIdsTest {
     /** What a real id is at least: the ids in use are 5_226_000 and up, and a tick count or a size is far below. */
     private static final long LEAST_ID = 1_000_000;
 
-    private static Path sources() {
-        Path path = Path.of("").toAbsolutePath();
-        while (!Files.exists(path.resolve("CLAUDE.md"))) {
-            path = path.getParent();
-        }
-        return path.resolve("src/main/java/com/voidreclaimer/gametest");
-    }
+    /** At least this many ids over every class (55 on 2026-12-04), so a folder the scan misses fails. */
+    private static final int FLOOR_IDS = 52;
 
     /** Every id constant of the sources given as (file name, text), by the id it holds. */
     static Map<Long, List<String>> idsIn(Map<String, String> files) {
@@ -64,14 +59,9 @@ class GameTestComputerIdsTest {
 
     @Test
     void noTwoComputersOfTheGameTestsShareAnId() throws IOException {
-        Map<String, String> files = new TreeMap<>();
-        try (Stream<Path> all = Files.list(sources())) {
-            for (Path file : all.filter(f -> f.toString().endsWith(".java")).toList()) {
-                files.put(file.getFileName().toString().replace(".java", ""), Files.readString(file));
-            }
-        }
+        Map<String, String> files = GameTestSources.read(GameTestSources.folder());
         // The net must see the ids it is for: the real computers, turtles and pocket computers are about forty.
-        assertTrue(idsIn(files).size() >= 30, "the scan found only " + idsIn(files).size() + " ids: has the way ids are declared changed?");
+        assertTrue(idsIn(files).size() >= FLOOR_IDS, "the scan found only " + idsIn(files).size() + " ids: has the way ids are declared changed?");
         List<String> repeated = repeats(files);
         assertTrue(repeated.isEmpty(), "a computer id is given to two computers (they would share one world folder): " + String.join("; ", repeated));
     }
@@ -84,5 +74,16 @@ class GameTestComputerIdsTest {
                 "C", "private static final int ALONE_TURTLE = 5_227_000;\nprivate static final int WAIT_COMPUTER_TICKS = 40;\n"));
         List<String> repeated = repeats(files);
         assertTrue(repeated.size() == 1 && repeated.get(0).contains("A.DOCK_COMPUTER and B.OTHER_COMPUTER"), "found " + repeated);
+    }
+
+    @Test
+    void anIdInAnAreaFolderIsReadLikeOneAtTheRoot(@TempDir Path dir) throws IOException {
+        // Since gametest-walk-recursive (2026-12-04) the classes may sit in area folders (gametest/cc/): an id there is read too.
+        Files.writeString(dir.resolve("RootGameTests.java"), "private static final int DOCK_COMPUTER = 5_226_004;\n");
+        Files.createDirectories(dir.resolve("cc"));
+        Files.writeString(dir.resolve("cc/CCRealGameTests.java"), "private static final int OTHER_COMPUTER = 5_226_004;\n");
+        List<String> repeated = repeats(GameTestSources.read(dir));
+        assertTrue(repeated.size() == 1 && repeated.get(0).contains("CCRealGameTests.OTHER_COMPUTER and RootGameTests.DOCK_COMPUTER"),
+                "found " + repeated);
     }
 }

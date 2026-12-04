@@ -45,7 +45,8 @@ LAST_RUN = re.compile(r"\*\*Full CI\*\* last ran green on ([0-9a-f]{7,40})\b")
 # An area's own CLAUDE.md (its invariants, beside its code) is docs, though it sits under src/main (12-02: one counted as a merge).
 TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resources/gametest_pack/|^src/main/java/.*/CLAUDE\.md$")
 GAME = re.compile(r"^src/(main|generated)/")
-RESTART = re.compile(r"^src/main/java/com/voidreclaimer/gametest/Restart[A-Za-z]*\.java$|^tools/restart-test\.sh$")
+# A GameTest class may sit in an area folder (gametest/ships/, gametest-walk-recursive, 2026-12-04).
+RESTART = re.compile(r"^src/main/java/com/voidreclaimer/gametest/(?:[a-z]+/)?Restart[A-Za-z]*\.java$|^tools/restart-test\.sh$")
 # A restart test is a pair of GameTests named <name>BeforeRestart and <name>AfterRestart, in any class (seven held them on
 # 2026-11-15, and only RestartGameTests.java was seen, so helm-restart-hold's pair in AeronauticsGameTests went uncounted), and
 # CI lists each one in build.yml: the restart matrix's bare names, or an aero step's tools/restart-test.sh line.
