@@ -5,7 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blackhole.VesselStanding;
 import com.voidreclaimer.blackhole.BlackHoleOrbits;
 import com.voidreclaimer.blackhole.BlackHoles;
-import com.voidreclaimer.gametest.AnchorHoldGameTests;
+import com.voidreclaimer.gametest.held.AnchorHoldGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;

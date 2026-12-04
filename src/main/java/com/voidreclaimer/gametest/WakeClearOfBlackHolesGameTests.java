@@ -9,6 +9,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.core.BackupCores;
+import com.voidreclaimer.gametest.held.AnchorHoldGameTests;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;

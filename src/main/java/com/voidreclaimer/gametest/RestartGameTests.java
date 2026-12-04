@@ -9,6 +9,7 @@ import com.voidreclaimer.fabricator.StockOrder;
 import com.voidreclaimer.gametest.blackholes.BlackHoleAwayGameTests;
 import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
+import com.voidreclaimer.gametest.held.AnchorHoldGameTests;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.BodySnapshot;
 import com.voidreclaimer.link.HostRole;
