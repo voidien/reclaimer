@@ -72,10 +72,10 @@ class TitlePlain(unittest.TestCase):
 
     def test_a_path_or_a_command_is_its_last_word(self):
         self.assertEqual(sections.title_plain("Tools, a pin on land.sh's merge subject")[0], "Tools, a pin on land's merge subject")
-        self.assertEqual(sections.title_plain("tools/heavy.sh --wait waits on a job")[0], "heavy --wait waits on a job")
+        self.assertEqual(sections.title_plain("tools/heavy.sh --wait waits on a job")[0], "heavy wait waits on a job", "a flag reads as its word")
         self.assertEqual(sections.title_plain("/vrphoto twinoption dresses the twins")[0], "vrphoto twinoption dresses the twins")
         self.assertEqual(sections.title_plain("the guard sends reads of docs/debug-commands.md to the lookup")[0],
-                         "the guard sends reads of debug-commands to the lookup")
+                         "the guard sends reads of debug commands to the lookup")
         self.assertEqual(sections.title_plain("fold the `PROGRESS.md` of {a,b} at HEAD~2")[0], "fold the PROGRESS of a,b at HEAD")
 
     def test_a_known_slug_and_an_owner_row_id_go(self):

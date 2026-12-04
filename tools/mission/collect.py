@@ -2538,14 +2538,32 @@ def approved_rows(smap, text, known_slugs=()):
 
 def answered_rows(smap, text, landed_text, known_ids, known_slugs=()):
     """The Build-it answers of the Running page's archive not built yet: a row with an id ('- `ID` ...: **Build it** ...') that no note,
-    PROGRESS.md entry or approved-ideas line names (`landed_text`, `known_ids`)."""
+    PROGRESS.md entry or approved-ideas line names (`landed_text`, `known_ids`), whose id less its 'n1204e-idea-' is no landed slug, and
+    whose answer names no landed slug ('being built now (mission-phone-key)'). A landed slug that only ends with that rest
+    ('overnight' and mission-overnight) may be it: the row stays, its title saying it may already be built."""
     rows = []
+    landed = set(re.findall(r"\(\d{4}-\d{2}-\d{2}, ([\w.-]+)\)", landed_text))   # the slugs of the notes' headings: '(2026-12-04, mission-gzip)'
     for raw in text.splitlines():
-        match = re.match(r"^- `([\w-]+)` (.*?):\s*\*\*Build it[^*]*\*\*", raw)
+        match = re.match(r"^- `([\w-]+)` (.*?):\s*\*\*Build it[^*]*\*\*(.*)$", raw)
         if not match or "-da-" in match.group(1) or match.group(1) in known_ids or match.group(1) in landed_text:
             continue
-        rows.append(note_row(smap, match.group(2), "answered on the Running page", "planned", match.group(1), known_slugs=known_slugs,
-                             title=first_clause(match.group(2), known_slugs)))
+        rid, answer = match.group(1), match.group(3)
+        tail = re.sub(r"^n\d{4}[a-z]*-(?:idea-|i-)?", "", rid)   # n1204e-idea-mission-gzip -> mission-gzip
+        if tail in landed or set(re.findall(r"[a-z0-9][\w.]*(?:-[\w.]+)+", answer)) & landed:
+            continue   # it landed under that slug, or the answer names the slug it was built in (mission-phone-key)
+        near = "-" in tail or len(tail) >= 5   # a short one-word rest ('ui') would match too much
+        maybe = sorted(slug for slug in landed if near and slug.endswith("-" + tail))
+        title = first_clause(match.group(2), known_slugs)
+        if maybe:
+            mark = " (may already be built)"
+            if len(title) + len(mark) > TITLE_LIMIT:
+                cut = title.rstrip("…")[:TITLE_LIMIT - len(mark) - 1]
+                title = cut[:cut.rfind(" ")].rstrip(" ,;:-(.") + "…" if " " in cut else cut + "…"
+            title += mark
+        row = note_row(smap, match.group(2), "answered on the Running page", "planned", rid, known_slugs=known_slugs, title=title)
+        if maybe:
+            row["maybe_built"] = maybe[:3]
+        rows.append(row)
     return rows
 
 

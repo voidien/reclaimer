@@ -47,7 +47,8 @@ def plain_problems(text, quoted=(), known_slugs=()):
     """What makes `text` not plain English for the owner, as a list (empty when it is plain). The quoted titles (already cleaned by
     title_plain) and the '{age:KEY}' placeholders are taken out first; then a hex run of 7 or more with a digit, a word of the known slug set
     that has a hyphen (a one-word slug such as 'stowage' is also a plain word), a path ('/' between word characters, or HEAD~), a file
-    extension, a backtick and a brace are refused. Bare 'origin' and 'HEAD' are allowed."""
+    extension, a backtick and a brace are refused; so are a code name (kept_unread), a flag (--answers), one of the owner's row ids (i089,
+    n1204e-..., ap-...) and a doc's file name (approved-ideas). Bare 'origin' and 'HEAD' are allowed."""
     text = AGE.sub(" ", str(text))
     for title in quoted:
         if title:
@@ -66,6 +67,14 @@ def plain_problems(text, quoted=(), known_slugs=()):
         problems.append("a file extension")
     if re.search(r"[`{}]", text):
         problems.append("a backtick or a brace")
+    if re.search(r"(?<![\w-])[a-z0-9]+(?:_[a-z0-9]+)+(?![\w-])", text):
+        problems.append("a code name")
+    if re.search(r"(?<![\w-])--[a-z][\w-]*", text):
+        problems.append("a flag")
+    if re.search(r"(?<![\w-])(?:i\d{3}|n\d{4}[a-z]+-[\w-]+|ap-[a-z0-9][\w-]*)(?![\w-])", text):
+        problems.append("a row id")
+    if re.search(r"(?<![\w-])(?:approved-ideas|known-issues|running-decisions|debug-commands)(?![\w-])", text):
+        problems.append("a file's name")
     return problems
 
 
@@ -179,11 +188,17 @@ def gametest_lines(sec, entry, ts):
 
 def verified_lines(sec, entry, green, checked):
     """Verified: how many of its changes of the last 30 days were in the game when the last full test run passed, how many game tests it
-    holds and how many of its changes with screen text were looked at in a client. A section the full run does not check says so instead."""
+    holds and how many of its changes with screen text were looked at in a client. A section the full run does not check says so instead,
+    or, when game tests are mapped to it, that the run checks only those."""
     label = sec.get("label") or sec["id"]
     out = []
     ts = parse_time((green or {}).get("time"))
-    if not checked:
+    tests = entry.get("gametests") or {}
+    mapped = tests.get("tests", 0) + tests.get("restart_pairs", 0) if tests.get("ok") else 0
+    if not checked and mapped:   # its game tests still run in the full run, so 'does not check' would contradict the count below
+        out.append(line("The full test run checks only %s game %s; its other changes passed their own checks before they landed."
+                        % (possessive(label), verb(mapped, "test", "tests")), ["n:landed_30d", "n:gametests"]))
+    elif not checked:
         out.append(line("The full test run does not check %s; every change passed its own checks before it landed." % label, ["n:landed_30d"]))
     elif not green or ts is None:
         return [line("No full test run is recorded as passed yet, so none of its changes are counted as tested by one.", ["n:ci_unknown"])]
