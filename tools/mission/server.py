@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
-"""Mission Control's web server (the owner's go, 2026-12-03): the dashboard page and the collector's snapshot, read only.
+"""Mission Control's web server (the owner's go, 2026-12-03): the dashboard page and the collector's snapshot, read only but for one inbox.
 
-    python3 tools/mission/server.py [--port 8765] [--lan] [--hours N]
+    python3 tools/mission/server.py [--port 8765] [--lan [--token-file FILE]] [--hours N]
 
 It serves tools/mission/index.html at / and tools/mission/collect.py's snapshot at /api/snapshot (cached for 3 s, so any number of
-tabs cost one collect). It costs no model tokens, writes nothing and has no route that changes anything: GET and HEAD only, every
-other method is answered 405. Python standard library only.
+tabs cost one collect), and the overnight report at /api/overnight?since=HH:MM (or 12h, or handoff; see collect.resolve_since). It
+costs no model tokens. Its one write is the event inbox: POST /api/event with a JSON body {machine, kind, text, hash?} (at most 4 KB,
+Content-Type application/json, the --lan token) appends a line to a capped file in the git common dir (inbox.py), which the timeline
+shows. Every other method and path is answered 405. Python standard library only.
 
   default  binds 127.0.0.1 and answers only a Host of localhost, 127.0.0.1 or [::1] (a web page on another site cannot read it
            through a rebound name).
   --lan    binds 0.0.0.0, for a phone on the home network, and needs a random token printed at the start: the URL ends in ?t=TOKEN,
            and a request without it is refused with 403, because the snapshot names branches and tasks. The token is not logged.
+           It is new at each start, unless --token-file names a file the owner made (read, never written) or VR_MISSION_TOKEN is
+           set: a stable token keeps the other machine's posts working across restarts. It must be 16 or more of A-Z a-z 0-9 _ -.
 """
 import argparse
 import hmac
 import http.server
 import json
 import os
+import re
 import secrets
 import socket
 import sys
@@ -30,17 +35,32 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import collect  # noqa: E402
+import inbox  # noqa: E402
 
 INDEX = os.path.join(HERE, "index.html")
 CACHE_SECONDS = 3.0
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 ALLOWED = "GET, HEAD"
+SHOWN_EVENTS = 150     # of the timeline, /api/snapshot sends the page this many newest events that are not heavy jobs...
+SHOWN_HEAVY = 60       # ...and this many newest heavy-job ends (a busy day has hundreds)
+DRAIN_MAX = 65536      # of a refused body, this much is read and dropped so the client sees the answer, not a reset
 POLICY = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; "
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
+def slim(snap):
+    """The snapshot as the page gets it: the timeline cut to the newest events (the cache keeps the whole list for the overnight report)."""
+    events = snap.get("timeline") if isinstance(snap, dict) else None
+    if not isinstance(events, list):
+        return snap
+    heavy = [event for event in events if event.get("kind") == "heavy"][:SHOWN_HEAVY]
+    other = [event for event in events if event.get("kind") != "heavy"][:SHOWN_EVENTS]
+    return dict(snap, timeline=sorted(heavy + other, key=lambda event: -event["ts"]))
+
+
 class SnapshotCache:
-    """The collector's answer as encoded JSON, reused for `ttl` seconds; one lock, so tabs asking together cost one collect."""
+    """The collector's answer, kept for `ttl` seconds as the whole dict and as the page's encoded JSON; one lock, so tabs asking
+    together cost one collect."""
 
     def __init__(self, collect_fn, ttl=CACHE_SECONDS, clock=time.monotonic):
         self.collect_fn = collect_fn
@@ -49,20 +69,37 @@ class SnapshotCache:
         self.lock = threading.Lock()
         self.stamp = None
         self.body = None
+        self.snap = None
         self.error = None
+
+    def refresh(self):
+        # the caller holds the lock
+        if self.stamp is None or self.clock() - self.stamp >= self.ttl:
+            try:
+                self.snap = self.collect_fn()
+                self.body = json.dumps(slim(self.snap), ensure_ascii=False).encode("utf-8")
+                self.error = None
+            except Exception as error:  # a broken file must not take the server down
+                self.snap = self.body = None
+                self.error = "%s: %s" % (type(error).__name__, error)
+            self.stamp = self.clock()
 
     def get(self):
         """(body bytes, error text): exactly one of them is None. A failed collect is kept for the same few seconds."""
         with self.lock:
-            if self.stamp is None or self.clock() - self.stamp >= self.ttl:
-                try:
-                    self.body = json.dumps(self.collect_fn(), ensure_ascii=False).encode("utf-8")
-                    self.error = None
-                except Exception as error:  # a broken file must not take the server down
-                    self.body = None
-                    self.error = "%s: %s" % (type(error).__name__, error)
-                self.stamp = self.clock()
+            self.refresh()
             return self.body, self.error
+
+    def get_snapshot(self):
+        """(the snapshot dict, error text): the same collect as get(), whole."""
+        with self.lock:
+            self.refresh()
+            return self.snap, self.error
+
+    def invalidate(self):
+        """The next request collects again (after an event was posted, so the timeline shows it at once)."""
+        with self.lock:
+            self.stamp = None
 
 
 def host_name(header):
@@ -82,11 +119,15 @@ def token_ok(query, token):
 
 
 def route(path):
-    """"page", "snapshot", "icon" or None for a request path."""
+    """"page", "snapshot", "overnight", "event", "icon" or None for a request path."""
     if path in ("/", "/index.html"):
         return "page"
     if path == "/api/snapshot":
         return "snapshot"
+    if path == "/api/overnight":
+        return "overnight"
+    if path == "/api/event":
+        return "event"
     if path == "/favicon.ico":
         return "icon"
     return None
@@ -98,6 +139,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     timeout = 10  # a client that stalls does not hold a thread for ever
 
     cache = None   # set by make_server
+    store = None   # the inbox.Inbox
     token = None
     lan = False
     index = INDEX
@@ -145,7 +187,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if body is None:
                 return self.send(500, json.dumps({"error": error}).encode("utf-8"), "application/json; charset=utf-8", head)
             return self.send(200, body, "application/json; charset=utf-8", head)
+        if kind == "overnight":
+            return self.overnight(urllib.parse.parse_qs(split.query), head)
+        if kind == "event":
+            return self.send(405, b"post an event here\n", head=head, extra=(("Allow", "POST"),))
         return self.send(404, b"not found\n", head=head)
+
+    def overnight(self, query, head):
+        snap, error = self.cache.get_snapshot()
+        if snap is None:
+            return self.send(500, json.dumps({"error": error}).encode("utf-8"), "application/json; charset=utf-8", head)
+        try:
+            report = collect.overnight_report(snap, (query.get("since") or [None])[0])
+        except ValueError as problem:
+            return self.send(400, json.dumps({"error": str(problem)}).encode("utf-8"), "application/json; charset=utf-8", head)
+        return self.send(200, json.dumps(report, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", head)
 
     def do_GET(self):
         self.serve(head=False)
@@ -153,22 +209,82 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.serve(head=True)
 
-    def refuse(self):
-        # 405 for every way to change something; the body of the request is never read.
-        self.close_connection = True
-        self.send(405, b"read only\n", extra=(("Allow", ALLOWED),))
+    def declared_length(self):
+        try:
+            return max(0, int(self.headers.get("Content-Length") or "0"))
+        except ValueError:
+            return 0
 
-    do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = refuse
+    def refuse(self):
+        # 405 for every way to change something; the body of the request is never kept (a small one is read and dropped, so the
+        # client gets this answer and not a reset connection).
+        self.drain(self.declared_length())
+        self.close_connection = True
+        allowed = "POST" if route(urllib.parse.urlsplit(self.path).path) == "event" else ALLOWED
+        self.send(405, b"read only\n", extra=(("Allow", allowed),))
+
+    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = refuse
+
+    def reject(self, status, text):
+        """An answer to a POST whose body is not kept: a small one is read and dropped, then the connection closes after the answer."""
+        self.drain(self.declared_length())
+        self.close_connection = True
+        self.send(status, (text + "\n").encode("utf-8"))
+
+    def drain(self, length):
+        """Read and drop a refused body (up to DRAIN_MAX), so the client gets the answer and not a reset connection."""
+        remaining = min(length, DRAIN_MAX)
+        while remaining > 0:
+            chunk = self.rfile.read(min(remaining, 8192))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+
+    def do_POST(self):
+        """The one write: POST /api/event. Every other path is refused like the other methods."""
+        split = urllib.parse.urlsplit(self.path)
+        if route(split.path) != "event":
+            return self.refuse()
+        if not self.lan and host_name(self.headers.get("Host")) not in LOCAL_HOSTS:
+            return self.reject(403, "forbidden host")
+        if not token_ok(split.query, self.token):
+            return self.reject(403, "forbidden: this address needs the token printed when the server started")
+        # A web page of another site can send a plain-text POST without asking first; JSON needs a preflight, which this answers 405.
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            return self.reject(415, "send Content-Type: application/json")
+        try:
+            length = int(self.headers.get("Content-Length") or "")
+        except ValueError:
+            return self.reject(411, "send a Content-Length")
+        if length < 0:
+            return self.reject(400, "bad Content-Length")
+        if length > inbox.MAX_BODY:
+            return self.reject(413, "an event is at most %d bytes" % inbox.MAX_BODY)
+        body = self.rfile.read(length)
+        event, why = inbox.parse_event(body)
+        if event is None:
+            return self.send(400, json.dumps({"error": why}).encode("utf-8"), "application/json; charset=utf-8")
+        try:
+            if self.store is None:
+                raise FileNotFoundError("no inbox file")
+            self.store.add(event)
+        except OSError as problem:
+            return self.send(500, json.dumps({"error": "could not store the event: %s" % type(problem).__name__}).encode("utf-8"),
+                             "application/json; charset=utf-8")
+        self.cache.invalidate()
+        return self.send(201, b'{"ok":true}', "application/json; charset=utf-8")
 
 
 def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, collect_fn=None, index=INDEX, ttl=CACHE_SECONDS,
-                clock=time.monotonic):
-    """The server, not yet serving. `collect_fn` (no arguments, returns the snapshot dict) defaults to the real collector."""
+                clock=time.monotonic, inbox_file=None):
+    """The server, not yet serving. `collect_fn` (no arguments, returns the snapshot dict) defaults to the real collector;
+    `inbox_file` is where posted events are kept (the git common dir's file by default)."""
+    inbox_file = inbox_file or collect.inbox_path(collect.ROOT)
     if collect_fn is None:
         def collect_fn():
-            return collect.snapshot(hours=hours)
+            return collect.snapshot(hours=hours, inbox=inbox_file)
     handler = type("MissionHandler", (Handler,), {"cache": SnapshotCache(collect_fn, ttl, clock), "token": token, "lan": lan,
-                                                  "index": index})
+                                                  "index": index, "store": inbox.Inbox(inbox_file) if inbox_file else None})
     server = http.server.ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     return server
@@ -186,18 +302,44 @@ def lan_address():
         probe.close()
 
 
+STABLE_TOKEN = re.compile(r"[A-Za-z0-9_-]{16,256}")
+
+
+def lan_token(token_file=None, environ=None):
+    """(token, stable) for --lan: the first line of `token_file`, else VR_MISSION_TOKEN, else a new random one (not stable). A stable
+    token that is too short or holds other characters is a ValueError (it goes in a URL)."""
+    environ = os.environ if environ is None else environ
+    if token_file:
+        with open(token_file, encoding="utf-8") as handle:
+            given, source = handle.readline().strip(), token_file
+    elif environ.get("VR_MISSION_TOKEN"):
+        given, source = environ["VR_MISSION_TOKEN"].strip(), "VR_MISSION_TOKEN"
+    else:
+        return secrets.token_urlsafe(12), False
+    if not STABLE_TOKEN.fullmatch(given):
+        raise ValueError("the token in %s must be 16 to 256 of A-Z a-z 0-9 _ -" % source)
+    return given, True
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Mission Control: a read-only dashboard of the mod's development.")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--lan", action="store_true", help="bind 0.0.0.0 for a phone, with a random token in the URL")
+    parser.add_argument("--token-file", help="with --lan: read a stable token from this file (else VR_MISSION_TOKEN, else a new one)")
     parser.add_argument("--hours", type=float, default=24.0, help="only agents and sessions changed in the last N hours (default 24)")
     args = parser.parse_args(argv)
-    token = secrets.token_urlsafe(12) if args.lan else None
+    token, stable = None, False
+    if args.lan:
+        try:
+            token, stable = lan_token(args.token_file)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     server = make_server("0.0.0.0" if args.lan else "127.0.0.1", args.port, token, args.lan, args.hours)
     port = server.server_address[1]
     if args.lan:
         print("Mission Control on the home network: http://%s:%d/?t=%s" % (lan_address(), port, token))
-        print("(the token is new at every start; without it every address answers 403)")
+        print("(the token is %s; without it every address answers 403)" % ("stable, from --token-file or VR_MISSION_TOKEN" if stable
+                                                                             else "new at every start (--token-file keeps one)"))
     else:
         print("Mission Control: http://127.0.0.1:%d/" % port)
     sys.stdout.flush()

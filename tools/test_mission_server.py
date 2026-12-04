@@ -28,7 +28,9 @@ import server  # noqa: E402
 
 PAGE = os.path.join(HERE, "mission", "index.html")
 REQUIRED_IDS = ("clock", "ci", "plans", "queue-len", "refreshed", "status", "count-running", "count-waiting", "count-finished",
-                "agents-running", "agents-waiting", "agents-finished", "merges", "branches", "queue", "sessions")
+                "agents-running", "agents-waiting", "agents-finished", "merges", "branches", "queue", "sessions", "timeline", "timeline-kinds",
+                "timeline-count", "view-now", "view-overnight", "nav-now", "nav-overnight", "ov-since", "ov-links", "ov-counts",
+                "ov-unshipped", "ov-failed", "ov-problems", "ov-events", "ov-events-count")
 
 
 def card(label, state, idle, **extra):
@@ -52,6 +54,11 @@ FIXTURE = {
                  "plans": [{"name": "cp-plan-final", "landed": 15, "total": 64}], "handoffs": []},
     "queue": {"held": True, "free": False, "holder": {"pid": 7, "held_for": "30s", "folder": "~/w11", "command": "tools/ship.sh x"},
               "waiters": [{"pid": 8, "asked_ago": "2m", "folder": "~/w4", "command": "tools/verify.sh"}], "lines": []},
+    "timeline": [
+        {"time": "2026-12-04T02:59:00Z", "ts": collect.parse_time("2026-12-04T02:59:00Z"), "kind": "merge", "tone": "ok", "text": "Merge x: y", "machine": None, "hash": "7f7d47fcc"},
+        {"time": "2026-12-04T02:58:00Z", "ts": collect.parse_time("2026-12-04T02:58:00Z"), "kind": "ci", "tone": "bad", "text": "full CI RED on b8631bc598", "machine": "t14", "hash": None},
+        {"time": "2026-12-04T02:57:00Z", "ts": collect.parse_time("2026-12-04T02:57:00Z"), "kind": "heavy", "tone": "ok", "text": "heavy job exit 0 after 6m", "machine": None, "hash": None},
+        {"time": "2026-12-04T02:56:00Z", "ts": collect.parse_time("2026-12-04T02:56:00Z"), "kind": "inbox", "tone": "info", "text": "[note] <b>hello</b>", "machine": "t14", "hash": None}],
 }
 
 
@@ -64,6 +71,9 @@ class Live:
         self.fail = None
         self.delay = 0.0
         options.setdefault("collect_fn", self.collect)
+        inbox_dir = tempfile.mkdtemp()  # never the live inbox in the git common dir
+        test.addCleanup(shutil.rmtree, inbox_dir, True)
+        options.setdefault("inbox_file", os.path.join(inbox_dir, "events.jsonl"))
         self.server = server.make_server("127.0.0.1", 0, **options)
         self.port = self.server.server_address[1]
         if quiet:
@@ -104,16 +114,16 @@ class Snapshot(unittest.TestCase):
         self.assertTrue(headers["content-type"].startswith("application/json"))
         data = json.loads(body)
         self.assertEqual(data["agents"][0]["label"], "running one")
-        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue"})
+        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline"})
 
     def test_the_real_collector_answers_with_its_keys(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, True)
-        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, audit=tmp))
+        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, audit=tmp, inbox=os.devnull, joblog=os.devnull))
         status, _, body = live.ask("GET", "/api/snapshot")
         self.assertEqual(status, 200)
         data = json.loads(body)
-        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue"})
+        self.assertEqual(set(data), {"generated", "hours", "agents", "sessions", "pipeline", "queue", "timeline"})
         self.assertEqual(data["agents"], [])
         self.assertEqual(data["hours"], 1)
 
@@ -262,6 +272,36 @@ class Token(unittest.TestCase):
         self.assertFalse(server.token_ok("t=b", "a"))
 
 
+class StableToken(unittest.TestCase):
+    """--lan's token from a file or VR_MISSION_TOKEN, so the other machine's posts keep working across restarts."""
+
+    def test_a_token_file_then_the_variable_then_a_new_one(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "token")
+        with open(path, "w") as handle:
+            handle.write("abcdefghijklmnop_-12\nsecond line\n")
+        env = {"VR_MISSION_TOKEN": "fromtheenvironment0"}
+        self.assertEqual(server.lan_token(path, env), ("abcdefghijklmnop_-12", True))
+        self.assertEqual(server.lan_token(None, env), ("fromtheenvironment0", True))
+        token, stable = server.lan_token(None, {})
+        self.assertFalse(stable)
+        self.assertNotEqual(token, server.lan_token(None, {})[0])
+
+    def test_a_short_or_odd_token_is_refused(self):
+        for bad in ("short", "has space in it 12345", "slash/slash/slash/123", "a" * 257):
+            with self.assertRaises(ValueError, msg=bad):
+                server.lan_token(None, {"VR_MISSION_TOKEN": bad})
+        with self.assertRaises(OSError):
+            server.lan_token("/nonexistent/void-reclaimer-token", {})
+
+    def test_the_stable_token_is_the_one_enforced(self):
+        token, _ = server.lan_token(None, {"VR_MISSION_TOKEN": "stable-token-0123456"})
+        live = Live(self, token=token, lan=True)
+        self.assertEqual(live.ask("GET", "/api/snapshot")[0], 403)
+        self.assertEqual(live.ask("GET", "/api/snapshot?t=stable-token-0123456")[0], 200)
+
+
 class Command(unittest.TestCase):
     """The tool as it is started: the printed address, and the token that only --lan has."""
 
@@ -320,7 +360,7 @@ class ReadOnly(unittest.TestCase):
     def test_the_handler_has_no_method_but_get_and_head_that_works(self):
         for name in dir(server.Handler):
             if name.startswith("do_"):
-                self.assertTrue(name in ("do_GET", "do_HEAD") or getattr(server.Handler, name) is server.Handler.refuse, name)
+                self.assertTrue(name in ("do_GET", "do_HEAD", "do_POST") or getattr(server.Handler, name) is server.Handler.refuse, name)
 
     def test_the_server_source_opens_no_file_for_writing(self):
         with open(os.path.join(HERE, "mission", "collect.py"), encoding="utf-8") as handle:
@@ -336,7 +376,7 @@ class ReadOnly(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, True)
         open(os.path.join(tmp, "x.jsonl"), "w").close()
         before = sorted((n, os.stat(os.path.join(tmp, n)).st_mtime_ns) for n in os.listdir(tmp))
-        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, audit=tmp))
+        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, audit=tmp, inbox=os.devnull, joblog=os.devnull))
         live.ask("GET", "/api/snapshot")
         live.ask("POST", "/api/snapshot")
         self.assertEqual(before, sorted((n, os.stat(os.path.join(tmp, n)).st_mtime_ns) for n in os.listdir(tmp)))
@@ -405,6 +445,7 @@ class Page(unittest.TestCase):
 
 HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
+const overnightFile = process.argv[8];
 const ids = JSON.parse(process.argv[2]), snapshot = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), code = fs.readFileSync(process.argv[4], 'utf8');
 function Node(tag) { this.tagName = String(tag).toUpperCase(); this.children = []; this.className = ''; this.style = {}; this._text = ''; }
 Node.prototype.appendChild = function (c) { this.children.push(c); return c; };
@@ -419,15 +460,31 @@ const context = {
   console, URLSearchParams, Date, Math, String, Array, Error, isNaN, encodeURIComponent, Promise,
   document: { hidden: false, getElementById: id => nodes[id] || null, createElement: t => new Node(t), createTextNode: s => { const n = new Node('#text'); n._text = s; return n; },
               addEventListener() {} },
-  location: { search: process.argv[5] || '' },
+  location: { search: process.argv[5] || '', hash: process.argv[7] || '' },
   setInterval() { return 1; },
-  fetch: url => { asked.push(url); return Promise.resolve({ ok: !process.argv[6], status: process.argv[6] ? 500 : 200, json: () => Promise.resolve(snapshot) }); },
+  fetch: url => {
+    asked.push(url);
+    const report = url.indexOf('/api/overnight') === 0 && overnightFile ? JSON.parse(fs.readFileSync(overnightFile, 'utf8')) : null;
+    const bad = process.argv[6] === 'fail' || (process.argv[6] === 'fail-overnight' && report);
+    return Promise.resolve({ ok: !bad, status: bad ? 500 : 200, json: () => Promise.resolve(report || snapshot) });
+  },
 };
 vm.runInNewContext(code, context);
 setTimeout(() => {
   const out = { asked };
   ids.forEach(id => { out[id] = nodes[id].textContent; });
   out.status_shown = nodes.status.style.display === 'block';
+  out.views = { now: nodes['view-now'].style.display, overnight: nodes['view-overnight'].style.display };
+  out.nav = { now: nodes['nav-now'].className, overnight: nodes['nav-overnight'].className };
+  out.links = nodes['ov-links'].children.map(c => c.href);
+  out.kinds = nodes['timeline-kinds'].children.map(c => c.className + '|' + c.textContent);
+  const clickKind = process.argv[9];
+  if (clickKind) {
+    const chip = nodes['timeline-kinds'].children.find(c => c.textContent.indexOf(clickKind + ' ') === 0);
+    chip.onclick();
+    out.after_click = nodes.timeline.textContent;
+    out.kinds_after = nodes['timeline-kinds'].children.map(c => c.className + '|' + c.textContent);
+  }
   out.cards = {};
   ['running', 'waiting', 'finished'].forEach(g => { out.cards[g] = nodes['agents-' + g].children.map(c => c.className); });
   const walk = n => [n].concat(...n.children.map(walk));
@@ -449,13 +506,18 @@ class PageRuns(unittest.TestCase):
             with open(os.path.join(self.tmp, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
 
-    def run_page(self, query="", snapshot=None, fail=False):
+    def run_page(self, query="", snapshot=None, fail=False, view="", overnight=None, fail_mode="", click=""):
         if snapshot is not None:
             with open(os.path.join(self.tmp, "snapshot.json"), "w", encoding="utf-8") as handle:
                 json.dump(snapshot, handle)
+        if overnight is not None:
+            with open(os.path.join(self.tmp, "overnight.json"), "w", encoding="utf-8") as handle:
+                json.dump(overnight, handle)
         ids = json.dumps(re.findall(r'id="([^"]+)"', page_text()))
         run = subprocess.run(["node", os.path.join(self.tmp, "harness.js"), ids, os.path.join(self.tmp, "snapshot.json"),
-                              os.path.join(self.tmp, "page.js"), query] + (["fail"] if fail else []), capture_output=True, text=True, timeout=30)
+                              os.path.join(self.tmp, "page.js"), query, "fail" if fail else fail_mode, view,
+                              os.path.join(self.tmp, "overnight.json") if overnight is not None else "", click],
+                             capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
 
@@ -514,6 +576,89 @@ class PageRuns(unittest.TestCase):
     def test_a_label_with_markup_stays_text(self):
         out = self.run_page()
         self.assertIn("<img src=x onerror=alert(1)>", out["agents-finished"])
+
+    REPORT = {"generated": "2026-12-04T03:00:00Z", "since": "2026-12-03T20:00:00Z", "since_source": "handoff",
+              "since_label": "the newest handoff, night.md", "clamped": False,
+              "counts": {"merges": 2, "agents_finished": 3, "agents_failed": 1, "agents_unshipped": 1, "ci_runs": 3, "ci_green": 1, "ci_red": 2,
+                         "heavy_jobs": 5, "heavy_failed": 1, "problems": 2, "events": 9},
+              "unshipped": [{"label": "built-not-shipped", "commit": "def5678", "branch": "mission-x"}],
+              "failed": [{"label": "crashed <b>one</b>", "error": "agent crashed"}],
+              "problems": [{"label": "built", "text": "owner must pick", "time": "2026-12-03T22:10:00Z"}],
+              "events": [{"time": "2026-12-03T22:10:00Z", "ts": 1796335800, "kind": "merge", "tone": "ok", "text": "Merge x", "machine": None, "hash": "abc"}]}
+
+    def test_the_timeline_lists_the_events_and_hides_heavy_jobs_until_asked(self):
+        out = self.run_page()
+        self.assertIn("Merge x: y", out["timeline"])
+        self.assertIn("full CI RED", out["timeline"])
+        self.assertIn("t14", out["timeline"])
+        self.assertIn("[note] <b>hello</b>", out["timeline"])  # markup in an event stays text
+        self.assertNotIn("heavy job", out["timeline"])
+        self.assertEqual(out["timeline-count"], "3")
+        self.assertIn("chip kind off|heavy 1", out["kinds"])
+        self.assertIn("chip kind|merge 1", out["kinds"])
+        self.assertLess(out["timeline"].index("Merge x: y"), out["timeline"].index("full CI RED"))
+
+    def test_a_kind_chip_shows_or_hides_its_events(self):
+        shown = self.run_page(click="heavy")
+        self.assertIn("heavy job exit 0 after 6m", shown["after_click"])
+        self.assertIn("chip kind|heavy 1", shown["kinds_after"])
+        hidden = self.run_page(click="merge")
+        self.assertNotIn("Merge x: y", hidden["after_click"])
+        self.assertIn("full CI RED", hidden["after_click"])
+        self.assertIn("chip kind off|merge 1", hidden["kinds_after"])
+
+    def test_an_empty_timeline_says_so(self):
+        out = self.run_page(snapshot=dict(FIXTURE, timeline=[]))
+        self.assertIn("no events in the window", out["timeline"])
+        self.assertEqual(out["timeline-count"], "0")
+
+    def test_a_snapshot_without_a_timeline_still_renders(self):
+        quiet = {key: value for key, value in FIXTURE.items() if key != "timeline"}
+        out = self.run_page(snapshot=quiet)
+        self.assertFalse(out["status_shown"], out["status"])
+        self.assertEqual(out["count-running"], "1")
+
+    def test_the_default_view_is_now_and_asks_only_for_the_snapshot(self):
+        out = self.run_page()
+        self.assertEqual(out["asked"], ["/api/snapshot"])
+        self.assertEqual(out["views"], {"now": "block", "overnight": "none"})
+        self.assertEqual(out["nav"], {"now": "on", "overnight": ""})
+
+    def test_the_overnight_view_asks_for_the_report_and_shows_it(self):
+        out = self.run_page(view="#overnight", overnight=self.REPORT)
+        self.assertEqual(out["asked"], ["/api/snapshot", "/api/overnight?"])
+        self.assertEqual(out["views"], {"now": "none", "overnight": "block"})
+        self.assertEqual(out["nav"], {"now": "", "overnight": "on"})
+        self.assertIn("the newest handoff, night.md", out["ov-since"])
+        counts = out["ov-counts"]
+        for word in ("merges 2", "agents finished 3", "failed 1", "unshipped 1", "CI runs 3 (1 green, 2 red)", "heavy jobs 5 (1 failed)", "problems 2"):
+            self.assertIn(word, counts)
+        self.assertIn("built-not-shipped, commit def5678 on mission-x", out["ov-unshipped"])
+        self.assertIn("crashed <b>one</b>: agent crashed", out["ov-failed"])
+        self.assertIn("built: owner must pick", out["ov-problems"])
+        self.assertIn("Merge x", out["ov-events"])
+        self.assertEqual(out["ov-events-count"], "1")
+        self.assertEqual(out["links"], ["?since=6h#overnight", "?since=12h#overnight", "?since=24h#overnight", "?since=handoff#overnight"])
+        self.assertFalse(out["status_shown"], out["status"])
+
+    def test_the_since_and_the_token_go_on_the_report_request_and_the_links(self):
+        out = self.run_page("?since=21:30&t=a%2Bb", view="#overnight", overnight=self.REPORT)
+        self.assertEqual(out["asked"], ["/api/snapshot?t=a%2Bb", "/api/overnight?since=21%3A30&t=a%2Bb"])
+        self.assertEqual(out["links"][1], "?since=12h&t=a%2Bb#overnight")
+
+    def test_an_empty_report_says_none(self):
+        empty = dict(self.REPORT, unshipped=[], failed=[], problems=[], events=[],
+                     counts=dict(self.REPORT["counts"], agents_failed=0, agents_unshipped=0, ci_red=0, heavy_failed=0, problems=0))
+        out = self.run_page(view="#overnight", overnight=empty)
+        for part in ("ov-unshipped", "ov-failed", "ov-problems"):
+            self.assertEqual(out[part], "none")
+        self.assertIn("nothing happened", out["ov-events"])
+
+    def test_a_failed_report_shows_the_error_and_the_snapshot_stays(self):
+        out = self.run_page(view="#overnight", overnight=self.REPORT, fail_mode="fail-overnight")
+        self.assertTrue(out["status_shown"])
+        self.assertIn("HTTP 500", out["status"])
+        self.assertIn("Merge x: y", out["timeline"])
 
     def test_the_token_goes_on_the_snapshot_request(self):
         out = self.run_page("?x=1&t=a%2Bb")

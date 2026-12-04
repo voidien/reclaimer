@@ -51,12 +51,23 @@ ul { list-style: none; margin: 0; padding: 0; }
 li { padding: 3px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; }
 li:first-child { border-top: 0; }
 li .sha, li .mono { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.chip.kind { cursor: pointer; }
+.chip.off { opacity: .45; text-decoration: line-through; }
+.warn { color: var(--amber); }
+.bad { color: var(--red); }
+nav { display: flex; gap: 10px; }
+nav a { color: var(--accent); text-decoration: none; padding: 0 2px; }
+nav a.on { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
+.links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; font-size: 13px; }
+.links a { color: var(--accent); }
+.big .chip { font-size: 14px; padding: 2px 10px; }
 footer { color: var(--dim); font-size: 12px; padding: 12px; text-align: center; }
 </style>
 </head>
 <body>
 <header>
   <h1>Mission Control</h1>
+  <nav><a id="nav-now" href="#now">Now</a><a id="nav-overnight" href="#overnight">Overnight report</a></nav>
   <span class="item">snapshot <b id="clock">-</b></span>
   <span class="item">CI <b id="ci">-</b></span>
   <span class="item">plans <span id="plans">-</span></span>
@@ -66,6 +77,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px; text-align: center; 
 <main>
   <div id="status" role="alert"></div>
 
+  <div id="view-now">
   <h2>Running <span class="n" id="count-running">0</span></h2>
   <div class="grid" id="agents-running"></div>
   <h2>Waiting <span class="n" id="count-waiting">0</span></h2>
@@ -80,14 +92,38 @@ footer { color: var(--dim); font-size: 12px; padding: 12px; text-align: center; 
     <div class="panel"><h3>Heavy queue</h3><ul id="queue"></ul></div>
     <div class="panel"><h3>Main sessions</h3><ul id="sessions"></ul></div>
   </div>
+
+  <h2>Timeline <span class="n" id="timeline-count">0</span></h2>
+  <div class="panel"><div class="chips" id="timeline-kinds"></div><ul id="timeline"></ul></div>
+  </div>
+
+  <div id="view-overnight" style="display: none">
+  <h2>Overnight report</h2>
+  <div class="panel">
+    <div id="ov-since">-</div>
+    <div class="links" id="ov-links"></div>
+    <div class="chips big" id="ov-counts"></div>
+  </div>
+  <div class="panels" style="margin-top: 10px">
+    <div class="panel"><h3>Stopped with work unshipped</h3><ul id="ov-unshipped"></ul></div>
+    <div class="panel"><h3>Failed agents</h3><ul id="ov-failed"></ul></div>
+    <div class="panel"><h3>Problems that need the owner</h3><ul id="ov-problems"></ul></div>
+  </div>
+  <h2>What happened <span class="n" id="ov-events-count">0</span></h2>
+  <div class="panel"><ul id="ov-events"></ul></div>
+  </div>
 </main>
 <footer>Read only. It reads files on disk and asks no model anything.</footer>
 <script>
 "use strict";
 var REFRESH_MS = 5000, WAITING_S = 120, AMBER_S = 240, RED_S = 900;
 var token = new URLSearchParams(location.search).get("t");
+var since = new URLSearchParams(location.search).get("since");
 var url = "/api/snapshot" + (token ? "?t=" + encodeURIComponent(token) : "");
-var lastOk = null, lastError = null, busy = false;
+var overnightUrl = "/api/overnight?" + [since ? "since=" + encodeURIComponent(since) : "", token ? "t=" + encodeURIComponent(token) : ""]
+  .filter(function (part) { return part; }).join("&");
+var lastOk = null, lastError = null, busy = false, shownView = null;
+var hiddenKinds = {heavy: true};
 
 function $(id) { return document.getElementById(id); }
 function el(tag, cls, text) {
@@ -244,13 +280,102 @@ function renderHeader(snap) {
   $("queue-len").textContent = running + waiting === 0 ? "empty" : running + " running, " + waiting + " waiting";
 }
 
+function clock(seconds) {
+  // 14:05 for today, 12-03 14:05 for another day
+  var time = new Date(seconds * 1000), today = new Date();
+  var text = ("0" + time.getHours()).slice(-2) + ":" + ("0" + time.getMinutes()).slice(-2);
+  if (time.toDateString() === today.toDateString()) return text;
+  return ("0" + (time.getMonth() + 1)).slice(-2) + "-" + ("0" + time.getDate()).slice(-2) + " " + text;
+}
+var TONE = {ok: "ok", warn: "warn", bad: "bad"};
+
+function eventItem(event) {
+  var item = el("li");
+  item.appendChild(el("span", "mono", clock(event.ts) + " "));
+  item.appendChild(el("b", TONE[event.tone] || "", event.kind + " "));
+  item.appendChild(document.createTextNode(event.text));
+  if (event.machine) item.appendChild(el("span", "chip", event.machine));
+  if (event.hash) item.appendChild(el("span", "mono", " " + String(event.hash).slice(0, 10)));
+  return item;
+}
+
+function renderTimeline(events) {
+  var counts = {}, order = [];
+  events.forEach(function (event) {
+    if (!(event.kind in counts)) { counts[event.kind] = 0; order.push(event.kind); }
+    counts[event.kind] += 1;
+  });
+  fill("timeline-kinds", order.map(function (kind) {
+    var button = el("span", "chip kind" + (hiddenKinds[kind] ? " off" : ""), kind + " " + counts[kind]);
+    button.onclick = function () { hiddenKinds[kind] = !hiddenKinds[kind]; renderTimeline(events); };
+    return button;
+  }));
+  var visible = events.filter(function (event) { return !hiddenKinds[event.kind]; });
+  $("timeline-count").textContent = String(visible.length);
+  fill("timeline", visible.slice(0, 100).map(eventItem), "no events in the window");
+}
+
+function plain(text, cls) {
+  var item = el("li");
+  item.appendChild(el("span", cls || "", text));
+  return item;
+}
+
+function renderOvernight(report) {
+  var from = when(report.since);
+  $("ov-since").textContent = "Since " + (from === null ? "?" : new Date(from).toLocaleString()) + " (" + report.since_label + ")" +
+    (report.clamped ? ", the start is the oldest data read" : "");
+  var counts = report.counts || {};
+  var chips = [
+    ["merges " + counts.merges], ["agents finished " + counts.agents_finished],
+    ["failed " + counts.agents_failed, counts.agents_failed ? "bad" : ""],
+    ["unshipped " + counts.agents_unshipped, counts.agents_unshipped ? "warn" : ""],
+    ["CI runs " + counts.ci_runs + " (" + counts.ci_green + " green, " + counts.ci_red + " red)", counts.ci_red ? "bad" : ""],
+    ["heavy jobs " + (report.heavy_capped ? "at least " : "") + counts.heavy_jobs + " (" + counts.heavy_failed + " failed)", counts.heavy_failed ? "warn" : ""],
+    ["problems " + counts.problems, counts.problems ? "warn" : ""]
+  ];
+  fill("ov-counts", chips.map(function (pair) { return el("span", "chip " + (pair[1] || ""), pair[0]); }));
+  var suffix = token ? "&t=" + encodeURIComponent(token) : "";
+  fill("ov-links", [["6 h", "6h"], ["12 h", "12h"], ["24 h", "24h"], ["since the newest handoff", "handoff"]].map(function (pair) {
+    var link = el("a", "", pair[0]);
+    link.href = "?since=" + pair[1] + suffix + "#overnight";
+    return link;
+  }));
+  fill("ov-unshipped", (report.unshipped || []).map(function (agent) {
+    return plain(agent.label + ", commit " + agent.commit + (agent.branch ? " on " + agent.branch : agent.slug ? " (" + agent.slug + ")" : ""), "warn");
+  }), "none");
+  fill("ov-failed", (report.failed || []).map(function (agent) { return plain(agent.label + ": " + (agent.error || "failed"), "bad"); }), "none");
+  fill("ov-problems", (report.problems || []).map(function (problem) { return plain(problem.label + ": " + problem.text); }), "none");
+  var events = report.events || [];
+  $("ov-events-count").textContent = String(events.length);
+  fill("ov-events", events.slice(0, 200).map(eventItem), "nothing happened");
+}
+
 function render(snap) {
   renderHeader(snap);
   renderAgents(snap.agents || []);
   renderPipeline(snap.pipeline || {}, snap.queue || {}, snap.sessions);
+  renderTimeline(snap.timeline || []);
+}
+
+function currentView() {
+  return String(location.hash || "") === "#overnight" ? "overnight" : "now";
+}
+
+function applyView() {
+  var view = currentView();
+  $("view-now").style.display = view === "now" ? "block" : "none";
+  $("view-overnight").style.display = view === "overnight" ? "block" : "none";
+  $("nav-now").className = view === "now" ? "on" : "";
+  $("nav-overnight").className = view === "overnight" ? "on" : "";
+  if (view !== shownView) {
+    shownView = view;
+    refresh();
+  }
 }
 
 function tick() {
+  applyView();
   var line = $("refreshed");
   if (lastOk === null) {
     if (lastError) { line.textContent = "never refreshed, last try failed"; line.className = "item red"; }
@@ -271,6 +396,14 @@ function refresh() {
     return response.json();
   }).then(function (snap) {
     render(snap);
+    if (currentView() !== "overnight") return null;
+    return fetch(overnightUrl, {cache: "no-store"}).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (body) {
+        if (!response.ok) throw new Error("HTTP " + response.status + (body.error ? ": " + body.error : ""));
+        renderOvernight(body);
+      });
+    });
+  }).then(function () {
     lastOk = Date.now();
     lastError = null;
     status.style.display = "none";
@@ -287,7 +420,7 @@ function refresh() {
 setInterval(refresh, REFRESH_MS);
 setInterval(tick, 1000);
 document.addEventListener("visibilitychange", refresh);
-refresh();
+applyView();
 </script>
 </body>
 </html>
