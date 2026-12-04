@@ -332,13 +332,22 @@ def job_words(command):
     return text if len(text) <= 60 else text[:57] + "..."
 
 
-def ci_health(last_ci, due_line):
-    """{passed, time, sha, failing, due, more, text_due} from the last full-CI record and ci_due.py's line."""
+def ci_health(last_ci, due_line, green=None):
+    """{passed, time, sha, failing, due, more, text_due, green} from the last full-CI record, ci_due.py's line and collect.last_green_ci's
+    answer (the last green full run from the run log, HANDOFF.md and the inbox, each only when it is on main). `green` is {time, sha, source,
+    text, waiting: {count}, last_red_text} or None. With no run-log record, a green run found elsewhere stands as the last result."""
     due_line = due_line or ""
-    out = {"passed": None, "time": None, "sha": None, "failing": [], "due": "unknown", "more": None}
+    out = {"passed": None, "time": None, "sha": None, "failing": [], "due": "unknown", "more": None, "green": None}
     if isinstance(last_ci, dict):
         out.update(passed=last_ci.get("result") == "ok", time=last_ci.get("time"), sha=short(last_ci.get("sha")),
                    failing=[str(name) for name in last_ci.get("failing") or []][:3])
+    if isinstance(green, dict):
+        waiting = (green.get("waiting") or {}).get("count") or 0
+        out["green"] = {"time": green.get("time"), "sha": short(green.get("sha")), "source": green.get("source"), "text": green.get("text"),
+                        "waiting": waiting, "last_red_text": green.get("last_red_text"),
+                        "text_waiting": "%d merge%s waiting for the next full test run" % (waiting, "" if waiting == 1 else "s")}
+        if not isinstance(last_ci, dict):
+            out.update(passed=True, time=green.get("time"), sha=short(green.get("sha")))
     tally = re.search(r"(\d+) of (\d+) game-code merges", due_line)
     soon = re.search(r"in (\d+) more game-code merge", due_line)
     if "overdue" in due_line:
@@ -728,7 +737,7 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     lanes = build_lanes(cards, titles, limits)
     lock = lock_state(snap.get("queue"), limits)
     pipe = snap.get("pipeline") or {}
-    ci = ci_health(pipe.get("last_ci"), pipe.get("ci_due"))
+    ci = ci_health(pipe.get("last_ci"), pipe.get("ci_due"), pipe.get("green"))
     since = now - limits["look_hours"] * 3600
     return {
         "right_now": right_now(lanes, lock),

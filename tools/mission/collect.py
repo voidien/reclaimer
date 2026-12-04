@@ -52,6 +52,8 @@ if os.path.join(ROOT, "tools") not in sys.path:
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import glance  # noqa: E402  (pure functions over a snapshot: the page's summary and lanes)
+import sections  # noqa: E402  (a merge subject made into the plain title the owner reads)
+import ci_due  # noqa: E402  (LAST_RUN: the line of HANDOFF.md that names the last green full run; imported, never copied)
 import cost  # noqa: E402  (what an agent probably cost: its transcript's token counts times prices.json)
 
 
@@ -1444,22 +1446,16 @@ def collect_handoffs(repo, count=3, hours=24 * 3650, sources=None):
 
 
 def collect_last_ci(repo, sources=None):
-    """The newest full CI from the run log's tail, else from the whole file (a long stretch with no full CI pushes it out of the tail)."""
-    label = "the last full check result"
+    """The newest full-CI record from the run log's tail, else from the whole file (a long stretch with no full CI pushes it out of the
+    tail). It may be red; the last green run, from every source, is collect_last_green's. It records no source (that one does)."""
     common = common_dir(repo)
     if not common:
-        if sources is not None:
-            sources.bad("last_full_ci", label, "the repository's shared folder could not be found")
         return None
     path = os.path.join(common, "void-reclaimer-runs.jsonl")
     for tail in (262_144, None):
         found = last_ci([line.decode("utf-8", "replace") for line in read_lines(path, tail)])
         if found:
-            if sources is not None:
-                sources.good("last_full_ci", label, parse_time(found.get("time")) or mtime_of(path))
             return found
-    if sources is not None:
-        sources.good("last_full_ci", label, None, "no full check in the log yet")
     return None
 
 
@@ -1541,6 +1537,303 @@ def main_history(repo, sources=None):
     return parse_merges(text)
 
 
+# ---- merge evidence: every merge on main, the last green full run, and each merge's test and client-look proof ---------------------
+# (Mission Control round 3, mission-merge-evidence; the reading side of the full run's posted result, ci-post-result)
+
+CLIENT_LOOK_SINCE = parse_time("2026-11-13T00:00:00Z")   # the owner's rule of looking at player text in a client starts here (CLAUDE.md, Tests)
+LOOK_LINE = re.compile(r"Client look:|Not seen in a client:")
+# What tools/ship.sh calls player text, by file: a lang file or lang provider, and HUD, hold and screen code (its lines 76-86 and 169-185).
+PLAYER_TEXT = re.compile(r"(?:^|/)lang/en_us\.json$|LangProvider[^/]*\.java$|^src/main/java/.+/client/(?:hud|hold|screen)/.+\.java$")
+ANCESTOR_TRIES = 25      # the run records one source is asked about before it gives up (a record of a commit not on main is skipped)
+_MERGE_LOG = {}          # repo -> (origin/main's sha, the log); the log is read again only when main moves
+_HANDOFF_RUN = {}        # repo -> (origin/main's sha, the commit HANDOFF.md names)
+_CI_SETS = {}            # repo -> (green sha, origin/main's sha, the sets)
+_LOOKED = {}             # (repo, merge sha) -> the evidence
+_ANCESTOR = {}           # (repo, commit, tip) -> whether commit is an ancestor of tip (the answer never changes)
+
+
+def full_sha(repo, rev):
+    """The full commit hash a name or short hash stands for, or None."""
+    if not isinstance(rev, str) or not re.fullmatch(r"[0-9A-Za-z./_-]{4,80}", rev):
+        return None
+    out = git(repo, "rev-parse", "--verify", "-q", rev + "^{commit}").strip()
+    return out if re.fullmatch(r"[0-9a-f]{40}", out) else None
+
+
+def is_ancestor(repo, commit, tip):
+    key = (repo, commit, tip)
+    if key not in _ANCESTOR:
+        try:
+            probe = subprocess.run(["git", "--no-optional-locks", "-C", repo, "merge-base", "--is-ancestor", commit, tip],
+                                   capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        _ANCESTOR[key] = probe.returncode == 0
+    return _ANCESTOR[key]
+
+
+def merge_log(repo):
+    """Every merge on origin/main's first-parent line, newest first, read once for each sha of origin/main:
+    {tip, merges: [{sha, time (seconds), subject, slug, title}], by_slug: {slug: merge (the newest of it)}, slugs: set, error}.
+    The title is sections.title_of's plain one, with every slug the log names known to it. main_history stays the timeline's shorter list."""
+    tip = full_sha(repo, "origin/main")
+    if tip is None:
+        return {"tip": None, "merges": [], "by_slug": {}, "slugs": set(), "error": "origin/main could not be read"}
+    held = _MERGE_LOG.get(repo)
+    if held and held[0] == tip:
+        return held[1]
+    text, error = git_checked(repo, "log", tip, "--first-parent", "--merges", "--format=%H%x09%ct%x09%s")
+    if error:
+        return {"tip": tip, "merges": [], "by_slug": {}, "slugs": set(), "error": error}
+    rows = []
+    for line in text.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) == 3 and parts[1].isdigit():
+            rows.append({"sha": parts[0], "time": int(parts[1]), "subject": parts[2], "slug": sections.slug_of(parts[2])})
+    slugs = {row["slug"] for row in rows if row["slug"]}
+    by_slug = {}
+    for row in rows:
+        row["title"] = sections.title_of(row["subject"], known_slugs=slugs)
+        if row["slug"] and row["slug"] not in by_slug:
+            by_slug[row["slug"]] = row
+    log = {"tip": tip, "merges": rows, "by_slug": by_slug, "slugs": slugs, "error": None}
+    _MERGE_LOG[repo] = (tip, log)
+    return log
+
+
+def commit_time(repo, sha):
+    text = git(repo, "show", "-s", "--format=%ct", sha).strip()
+    return int(text) if text.isdigit() else None
+
+
+def handoff_run(repo, tip):
+    """The commit HANDOFF.md at origin/main names as the last green full run (ci_due.LAST_RUN), or None; read once for each sha of main."""
+    held = _HANDOFF_RUN.get(repo)
+    if held and held[0] == tip:
+        return held[1]
+    found = ci_due.LAST_RUN.search(git(repo, "show", "origin/main:HANDOFF.md"))
+    commit = full_sha(repo, found.group(1)) if found else None
+    _HANDOFF_RUN[repo] = (tip, commit)
+    return commit
+
+
+def full_runs(run_lines, inbox_lines):
+    """The full-scope runs the run log and the inbox record, newest first within each source: [{source, ok, sha, ts, time}]. A run log
+    record counts when tool is ci and suite is all (a run that skipped the restart tests is all-no-restart and never counts); an inbox
+    event when its kind is full-ci (ci_post.py posts a partial run as ci-partial) and it carries a hash; its tone says passed or failed."""
+    out = {"run log": [], "inbox": []}
+    for line in run_lines:
+        try:
+            record = json.loads(line)
+        except (ValueError, RecursionError, TypeError):
+            continue
+        if isinstance(record, dict) and record.get("tool") == "ci" and record.get("suite") == "all" and record.get("result") in ("ok", "fail"):
+            ts = parse_time(record.get("time"))
+            if ts is not None and isinstance(record.get("sha"), str):
+                out["run log"].append({"source": "run log", "ok": record["result"] == "ok", "sha": record["sha"], "ts": ts, "time": record["time"]})
+    for line in inbox_lines:
+        try:
+            record = json.loads(line)
+        except (ValueError, RecursionError, TypeError):
+            continue
+        if isinstance(record, dict) and record.get("kind") == "full-ci" and isinstance(record.get("text"), str) \
+                and isinstance(record.get("hash"), str):
+            tone = posted_tone("full-ci", record["text"])
+            ts = parse_time(record.get("time"))
+            if tone in ("ok", "bad") and ts is not None:
+                out["inbox"].append({"source": "inbox", "ok": tone == "ok", "sha": record["hash"], "ts": ts, "time": record["time"]})
+    for runs in out.values():
+        runs.sort(key=lambda run: run["ts"], reverse=True)
+    return out
+
+
+def newest_on_main(repo, ok, runs, tip):
+    """The newest run of `runs` whose outcome is `ok` and whose commit is an ancestor of origin/main, with its commit in full, or None."""
+    tries = 0
+    for run in runs:
+        if run["ok"] != ok:
+            continue
+        sha = full_sha(repo, run["sha"])
+        tries += 1
+        if sha and is_ancestor(repo, sha, tip):
+            return dict(run, sha=sha)
+        if tries >= ANCESTOR_TRIES:
+            break
+    return None
+
+
+def newer_run(repo, a, b):
+    """Whether run a is of a newer commit than run b: by ancestry when one holds the other, else by the commit's time."""
+    if a["sha"] == b["sha"]:
+        return False
+    if is_ancestor(repo, b["sha"], a["sha"]):
+        return True
+    if is_ancestor(repo, a["sha"], b["sha"]):
+        return False
+    return (commit_time(repo, a["sha"]) or 0) > (commit_time(repo, b["sha"]) or 0)
+
+
+def last_green_ci(repo, run_lines, inbox_lines):
+    """The last green full test run of main, from the newest by ancestry of three sources, each a candidate only when its commit is an
+    ancestor of origin/main: the run log (tool ci, suite all, ok), HANDOFF.md at origin/main (ci_due.LAST_RUN) and the inbox (a full-ci
+    event that passed and names a hash). Returns {sha, time, source, last_red} or None; last_red is a newer failed full run
+    ({sha, time, source}) or None."""
+    tip = full_sha(repo, "origin/main")
+    if tip is None:
+        return None
+    runs = full_runs(run_lines, inbox_lines)
+    candidates = [newest_on_main(repo, True, runs["run log"], tip)]
+    handed = handoff_run(repo, tip)
+    if handed and is_ancestor(repo, handed, tip):
+        stamp = commit_time(repo, handed)
+        candidates.append({"source": "handoff", "ok": True, "sha": handed, "ts": stamp or 0, "time": iso(stamp)})
+    candidates.append(newest_on_main(repo, True, runs["inbox"], tip))
+    best = None
+    for candidate in candidates:
+        if candidate and (best is None or newer_run(repo, candidate, best)):
+            best = candidate
+    if best is None:
+        return None
+    reds = [newest_on_main(repo, False, runs[name], tip) for name in ("run log", "inbox")]
+    red = None
+    for candidate in reds:
+        if candidate and candidate["ts"] > best["ts"] and (red is None or candidate["ts"] > red["ts"]):
+            red = candidate
+    return {"sha": best["sha"], "time": best["time"], "source": best["source"],
+            "last_red": {"sha": red["sha"], "time": red["time"], "source": red["source"]} if red else None}
+
+
+def ci_sets(repo, green, tip):
+    """What the last green run covers: {green: the first-parent merges up to it, waiting: the merges after it up to origin/main, newest
+    first}, as sets and lists of full hashes; read once for each pair of green sha and origin/main's sha."""
+    held = _CI_SETS.get(repo)
+    if held and held[0] == (green, tip):
+        return held[1]
+    done, _ = git_checked(repo, "rev-list", "--first-parent", "--merges", green)
+    after, _ = git_checked(repo, "rev-list", "--first-parent", "--merges", "%s..%s" % (green, tip))
+    found = {"green": set(done.split()), "waiting": after.split(), "waiting_set": set(after.split())}
+    _CI_SETS[repo] = ((green, tip), found)
+    return found
+
+
+def player_text(files):
+    """Whether a merge's changed files hold what a player reads, by tools/ship.sh's rules: a lang file or lang provider, and the HUD, hold
+    and screen code of the client."""
+    return any(PLAYER_TEXT.search(name) for name in files)
+
+
+def look_line(text):
+    """'seen' for a note with a 'Client look:' line, 'not seen' for one with only 'Not seen in a client:', else None."""
+    found = {match.group(0) for match in LOOK_LINE.finditer(text or "")}
+    return "seen" if "Client look:" in found else "not seen" if found else None
+
+
+def note_text(repo, rev, path):
+    text, error = git_checked(repo, "show", "%s:%s" % (rev, path))
+    return None if error else text
+
+
+def fold_lines(repo, merge_sha, slug):
+    """What the merge adds to PROGRESS.md under the heading that names the slug ('## Title (date, slug)'): the fold's copy of a note."""
+    text, _ = git_checked(repo, "diff", "-U0", "%s^1" % merge_sha, merge_sha, "--", "PROGRESS.md")
+    inside, kept = False, []
+    for line in text.splitlines():
+        if line.startswith("+## ") or line.startswith("+# "):
+            inside = bool(re.search(r"[(,]\s*%s\)\s*$" % re.escape(slug), line[1:].strip()))
+        elif inside and line.startswith("+") and not line.startswith("+++"):
+            kept.append(line[1:])
+    return "\n".join(kept)
+
+
+def looked(repo, merge, slug, files=None):
+    """The merge's client-look evidence: 'seen', 'not seen', 'missing' (it changes player text and says neither) or 'n/a' (a merge before the
+    rule, 2026-11-13, or one with no player text and no look line). The line is searched in the note at the merge's branch tip
+    (docs/progress/SLUG.md), else the note's last version on the branch (a fold deletes it), else the lines the merge adds to PROGRESS.md
+    under the slug's heading. Read once for each merge."""
+    key = (repo, merge["sha"])
+    if key in _LOOKED:
+        return _LOOKED[key]
+    state = "n/a"
+    if merge.get("time", 0) >= CLIENT_LOOK_SINCE and slug:
+        name = slug.split("/")[-1]
+        path = "docs/progress/%s.md" % name
+        text = note_text(repo, merge["sha"] + "^2", path)
+        if text is None:
+            log, _ = git_checked(repo, "log", "--format=%H", "%s^1..%s^2" % (merge["sha"], merge["sha"]), "--", path)
+            for commit in log.split():
+                text = note_text(repo, commit, path) or note_text(repo, commit + "^", path)
+                if text is not None:
+                    break
+        found = look_line(text)
+        if found is None:
+            found = look_line(fold_lines(repo, merge["sha"], name))
+        if found is None and (player_text(changed_in(repo, merge["sha"])) if files is None else player_text(files)):
+            found = "missing"
+        state = found or "n/a"
+    _LOOKED[key] = state
+    return state
+
+
+def changed_in(repo, sha):
+    """The files a merge brought to main (added or modified against its first parent)."""
+    text, _ = git_checked(repo, "diff", "--name-only", "--diff-filter=AM", "--no-renames", "%s^1" % sha, sha)
+    return [line for line in text.splitlines() if line]
+
+
+def day_words(ts):
+    """A time as a day the owner reads: '4 December'."""
+    when = datetime.datetime.fromtimestamp(ts)
+    return "%d %s" % (when.day, when.strftime("%B"))
+
+
+def collect_last_green(repo, sources=None, inbox=None):
+    """The last green full run and the merges waiting for the next one, read from the run log, HANDOFF.md and the inbox:
+    {sha, time, source, text, last_red, last_red_text, waiting: {count, merges}} or None. The winning source is recorded as
+    sources.last_full_ci in a plain line."""
+    label = "the last full test run"
+    common = common_dir(repo)
+    paths = [os.path.join(common, "void-reclaimer-runs.jsonl") if common else None,
+             inbox if inbox is not None else os.path.join(common, INBOX_NAME) if common else None]
+    found = None
+    for tail in (262_144, None):
+        lines = [[line.decode("utf-8", "replace") for line in read_lines(path, tail) if line.strip()] if path else [] for path in paths]
+        found = last_green_ci(repo, lines[0], lines[1])
+        if found or tail is None:
+            break
+    if not found:
+        if sources is not None:
+            sources.good("last_full_ci", label, None, "no full test run is recorded as passed on main yet")
+        return None
+    tip = full_sha(repo, "origin/main")
+    found["waiting"] = {"count": 0, "merges": []}
+    if tip:
+        found["waiting"] = {"count": len(ci_sets(repo, found["sha"], tip)["waiting"]), "merges": ci_sets(repo, found["sha"], tip)["waiting"]}
+    ts = parse_time(found["time"])
+    say = {"run log": "the run log", "handoff": "the handoff notes", "inbox": "a result the other machine posted"}[found["source"]]
+    found["text"] = "The last full test run passed%s (from %s)" % (" on " + day_words(ts) if ts else "", say)
+    red_ts = parse_time(found["last_red"]["time"]) if found["last_red"] else None
+    found["last_red_text"] = "A newer full test run%s failed" % (" on " + day_words(red_ts) if red_ts else "") if found["last_red"] else None
+    if sources is not None:
+        sources.good("last_full_ci", label, ts, found["text"])
+    return found
+
+
+def collect_merge_evidence(repo, merges, green, limit=15):
+    """Fills each of the first `limit` merges (collect.parse_merges rows, newest first) with its evidence: title, ci ('green' when the last
+    green full run covers it, 'waiting' when it came after, 'unknown' with no green run), player_text and look. Read-only, cached by sha."""
+    log = merge_log(repo)
+    by_sha = {row["sha"]: row for row in log["merges"]}
+    covered = ci_sets(repo, green["sha"], log["tip"]) if green and log["tip"] else None
+    for merge in merges[:limit]:
+        row = next((full for sha, full in by_sha.items() if sha.startswith(merge.get("sha") or "-")), None)
+        if row is None:
+            continue
+        files = changed_in(repo, row["sha"])
+        ci = "unknown" if covered is None else "waiting" if row["sha"] in covered["waiting_set"] else "green" if row["sha"] in covered["green"] else "unknown"
+        merge["evidence"] = {"title": row["title"], "slug": row["slug"], "ci": ci, "player_text": player_text(files),
+                             "look": looked(repo, row, row["slug"], files)}
+
+
 def collect_timeline(repo, projects, now, hours, cards, inbox=None, joblog=None, history=None, sources=None):
     """The timeline events of the window from the agent cards and the files and commands around them (read only)."""
     cutoff = now - hours * 3600
@@ -1567,7 +1860,7 @@ def collect_pipeline(repo, audit, sources=None):
         worktrees = pool.submit(collect_worktrees, repo)
         due = pool.submit(run_command_checked, [sys.executable, "-B", os.path.join(repo, "tools", "ci_due.py"), "--status"], repo)
         plans = pool.submit(collect_plans, repo, audit, sources)
-        ci = pool.submit(collect_last_ci, repo, sources)
+        ci = pool.submit(collect_last_ci, repo)
         due_text, due_error = due.result()
         if due_error:
             sources.bad("ci_due", "the full-check schedule", due_error)
@@ -1632,8 +1925,15 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         sources.file("jobs_log", "the log of big jobs", jobs_path() if joblog is None else joblog)
         sources.file("inbox", "the posts from the other machine", inbox if inbox is not None else os.path.join(common, INBOX_NAME) if common else None)
         timeline = collect_timeline(repo, projects, now, hours, agents, inbox, joblog, merges)
+        pipe = pipeline.result()
+        try:
+            pipe["green"] = collect_last_green(repo, sources, inbox)
+            collect_merge_evidence(repo, pipe["merges"], pipe["green"])
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            pipe["green"] = None
+            sources.bad("last_full_ci", "the last full test run", "it could not be worked out (%s)" % (str(error) or type(error).__name__)[:100])
         snap = {"generated": iso(now), "hours": hours, "agents": agents, "sessions": sessions,
-                "pipeline": pipeline.result(), "queue": queue.result(), "timeline": timeline, "sources": sources.as_dict()}
+                "pipeline": pipe, "queue": queue.result(), "timeline": timeline, "sources": sources.as_dict()}
         snap["glance"] = glance.glance(snap, parse_time, merges, limits, limits_errors)
         snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
                                              glance.plan_titles(snap["pipeline"]), now, limits)
@@ -1681,6 +1981,11 @@ def render(snap):
     out += ["", "PIPELINE", "  " + (pipe["ci_due"] or "ci_due: no answer")]
     if pipe["last_ci"]:
         out.append("  last CI: %(time)s %(sha)s %(result)s in %(seconds)ss" % pipe["last_ci"])
+    green = pipe.get("green")
+    if green:
+        out.append("  %s; %d merge%s waiting for the next one%s" % (
+            green["text"], green["waiting"]["count"], "" if green["waiting"]["count"] == 1 else "s",
+            "; " + green["last_red_text"] if green.get("last_red_text") else ""))
     for plan in pipe["plans"]:
         out.append("  plan %s: %d/%d" % (plan["name"], plan["landed"], plan["total"]))
     for tree in pipe["worktrees"]:
