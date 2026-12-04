@@ -78,6 +78,16 @@ check "light.sh refused it, not bash" 1 "$(grep -c '^light.sh: only' <<< "$said"
 check "what ran, and how" "fault light=1 unit *FooTest A.java old new,fault light=1 --no-baseline unit *A A.java o n -- tool python3 tools/test_fault.py B.py o n,test_fault.py light=- ,test_ship.sh light=- -v" "$(paste -sd, "$CALLS")"
 cd - >/dev/null
 
+# The real list (n1203u-idea-light-list): each name is a test that is there, the Mission Control tests are on it, and no name is twice.
+listed=$(sed -n '/^LIGHT_TOOL_TESTS="/,/"$/p' "$light" | sed 's/^LIGHT_TOOL_TESTS="//; s/"$//')
+missing=""
+for name in $listed; do [ -f "tools/$name" ] || missing="$missing $name"; done
+check "every test on the list is a file in tools/" "" "$missing"
+check "no test is on the list twice" "" "$(tr ' ' '\n' <<< "$listed" | grep . | sort | uniq -d | paste -sd' ')"
+for name in test_mission_collect.py test_mission_server.py test_mission_timeline.py; do
+    check "$name is on the list" 1 "$(tr ' ' '\n' <<< "$listed" | grep -cx "$name")"
+done
+
 # Two light jobs take turns: the second starts after the first ends.
 : > "$tmp/calls"
 VR_TEST_SLEEP=1 "$light" "$tmp/gradlew" compileJava &
