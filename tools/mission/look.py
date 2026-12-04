@@ -37,11 +37,13 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -224,6 +226,51 @@ def locate_js(selector):
     return "document.querySelector(%s)" % json.dumps(selector)
 
 
+def process_tree(pid):
+    """A process and all it started, as (pid, start time) pairs, from /proc/PID/task/*/children; [] where there is no /proc."""
+    found, todo = [], [pid]
+    while todo:
+        one = todo.pop(0)
+        started = process_start(one)
+        if started is None:
+            continue
+        found.append((one, started))
+        for children in glob.glob("/proc/%d/task/*/children" % one):
+            try:
+                with open(children) as kids:
+                    todo.extend(int(kid) for kid in kids.read().split())
+            except OSError:
+                pass
+    return found
+
+
+def process_start(pid):
+    """A process's start time in clock ticks since boot (so a reused pid is not taken for it); None once it is gone or a zombie."""
+    try:
+        with open("/proc/%d/stat" % pid) as stat:
+            fields = stat.read().rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return None
+    return None if fields[0] in ("Z", "X") else int(fields[19])
+
+
+def stop_helpers(helpers, wait=5.0):
+    """Kill the browser's helper processes and wait (up to WAIT seconds) until each is gone."""
+    for pid, started in helpers:
+        if process_start(pid) == started:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+    deadline = time.monotonic() + wait
+    while any(process_start(pid) == started for pid, started in helpers) and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+
+# Signals that stop a look cleanly: no start_new_session either, so a kill of the caller's process group still reaches the browser.
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGHUP)
+
+
 class Look:
     """The headless shell on a Mission page. `with Look(url, dark=True) as look:` then look.tap(...), look.shot(...)."""
 
@@ -235,16 +282,26 @@ class Look:
         self.prefix = shot_prefix(prefix) if prefix is not None else branch_prefix()
         self.shots = []
         self.process = self.ws = self.profile = None
+        self.old_handlers = {}
+        self.cleaning = False
+
+    def stop_on_signal(self, signum, frame):
+        # A SIGTERM or SIGHUP becomes a SystemExit, so __exit__ runs, the browser stops and the profile goes (mission-look-signals).
+        if not self.cleaning:  # a second signal while __exit__ runs would cut its cleaning short
+            raise SystemExit(128 + signum)
 
     def __enter__(self):
-        self.profile = tempfile.mkdtemp(prefix="mission-look-")
-        log_path = os.path.join(self.profile, "browser.log")
-        with open(log_path, "wb") as log:
-            self.process = subprocess.Popen([self.shell, "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0",
-                                             "--user-data-dir=" + os.path.join(self.profile, "data"),
-                                             "--window-size=%d,%d" % (self.width, self.height), "about:blank"],
-                                            stdout=subprocess.DEVNULL, stderr=log)
+        if threading.current_thread() is threading.main_thread():  # signal.signal works only there
+            for signum in STOP_SIGNALS:
+                self.old_handlers[signum] = signal.signal(signum, self.stop_on_signal)
         try:
+            self.profile = tempfile.mkdtemp(prefix="mission-look-")
+            log_path = os.path.join(self.profile, "browser.log")
+            with open(log_path, "wb") as log:
+                self.process = subprocess.Popen([self.shell, "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0",
+                                                 "--user-data-dir=" + os.path.join(self.profile, "data"),
+                                                 "--window-size=%d,%d" % (self.width, self.height), "about:blank"],
+                                                stdout=subprocess.DEVNULL, stderr=log)
             self.connect(log_path)
             self.ws.call("Page.enable")
             self.ws.call("Runtime.enable")
@@ -277,14 +334,21 @@ class Look:
         raise LookError("the browser did not say where to connect within %d s" % self.timeout)
 
     def __exit__(self, *exc):
+        self.cleaning = True
         if self.ws:
             self.ws.close()
         if self.process:
+            helpers = process_tree(self.process.pid)[1:]
             self.process.kill()
             self.process.wait()
+            stop_helpers(helpers)  # they die with the browser, but not at once, and one still writing races the rmtree
         if self.profile:
             shutil.rmtree(self.profile, ignore_errors=True)
         self.ws = self.process = self.profile = None
+        for signum, handler in self.old_handlers.items():
+            signal.signal(signum, handler)
+        self.old_handlers = {}
+        self.cleaning = False
         return False
 
     # -- steps --
