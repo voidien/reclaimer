@@ -9,9 +9,11 @@ import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.CartographyTableMenu;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CrafterSlot;
 import net.minecraft.world.inventory.FurnaceResultSlot;
+import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.NonInteractiveResultSlot;
 import net.minecraft.world.inventory.ResultSlot;
@@ -26,6 +28,8 @@ import net.minecraft.world.inventory.Slot;
 public final class KitMarks {
     /** The dark of a kit 3 well, the {@code kit/slot} sprite's own middle, so a result well and its slot's well read as one. */
     public static final int WELL_FILL = 0xD706090E;
+    /** The face of the cartography table's preview cards: the redo's space iron, solid (row n1203i-da-vkit-cartography). */
+    public static final int CARD_FACE = Kit.HUD_GROUND;
 
     private KitMarks() {}
 
@@ -329,6 +333,78 @@ public final class KitMarks {
     public static void refused(GuiGraphics graphics, int x, int y, int width, int height) {
         long started = FrameCost.start();
         fills(graphics, VanillaMarkShapes.refused(x, y, width, height), Kit.CRITICAL);
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The grindstone's screen in kit 3, the image's top left at x, y on screen: the panel and wells, a result well round the menu's result
+     * slot ({@code GrindstoneMenu.RESULT_SLOT}, at 129, 34), then, each only while no well overlaps it, the housing round the two inputs as a
+     * thin {@link Kit#ANDESITE} outline ({@link VanillaMarkShapes#grindstoneHousing}) and the arrow to the result in {@link Kit#DIM}. The
+     * refused mark is drawn where vanilla draws its error sprite ({@link #refused}).
+     */
+    public static void grindstone(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        if (screen.getMenu() instanceof GrindstoneMenu) {
+            drawResultWells(graphics, screen, x, y, slot -> slot.index == GrindstoneMenu.RESULT_SLOT, wells);
+        }
+        drawIfClear(graphics, VanillaMarkShapes.grindstoneHousing(), wells, x, y, Kit.ANDESITE);
+        Rect arrow = VanillaMarkShapes.GRINDSTONE_ARROW;
+        if (VanillaMarkShapes.clear(arrow, wells)) {
+            drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The cartography table's screen in kit 3, the image's top left at x, y on screen: the panel and wells, a result well round the menu's
+     * result slot ({@code CartographyTableMenu.RESULT_SLOT}, at 145, 39, where vanilla's own frame stands), then, each only while no well
+     * overlaps it, the plus between the two inputs and the arrow to the preview in {@link Kit#DIM}. The preview's cards, the padlock and the
+     * refused mark are drawn where vanilla draws their sprites ({@link #mapCard}, {@link #padlock}, {@link #refused}).
+     */
+    public static void cartography(GuiGraphics graphics, AbstractContainerScreen<?> screen, int x, int y) {
+        VanillaKit.draw(graphics, screen, x, y, screen.getXSize(), screen.getYSize());
+        long started = FrameCost.start();
+        List<Rect> wells = new ArrayList<>(VanillaKitLayout.wells(VanillaKit.spots(screen), screen.getXSize(), screen.getYSize()));
+        if (screen.getMenu() instanceof CartographyTableMenu) {
+            drawResultWells(graphics, screen, x, y, slot -> slot.index == CartographyTableMenu.RESULT_SLOT, wells);
+        }
+        drawIfClear(graphics, VanillaMarkShapes.plus(VanillaMarkShapes.CARTOGRAPHY_PLUS), wells, x, y, Kit.DIM);
+        Rect arrow = VanillaMarkShapes.CARTOGRAPHY_ARROW;
+        if (VanillaMarkShapes.clear(arrow, wells)) {
+            drawArrowRight(graphics, x + arrow.x(), y + arrow.y(), arrow.width(), arrow.height(), Kit.DIM);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * One of the cartography table's preview cards in place of vanilla's sprite, in its box at the wrapped call's own place
+     * ({@link VanillaMarkShapes#mapCard}): a solid {@link Kit#HUD_GROUND} face in a 1 px {@link Kit#ANDESITE} edge, opaque so the front copy
+     * hides the back one's map (vanilla draws it a step nearer); the scaled map's card also has a dashed {@link Kit#CYAN_DIM} outline round
+     * the wider area and an {@link Kit#ANDESITE} frame round the old map's place. Vanilla draws the map's own pixels on it next.
+     */
+    public static void mapCard(GuiGraphics graphics, String sprite, int x, int y, int width, int height) {
+        long started = FrameCost.start();
+        Rect card = VanillaMarkShapes.mapCard(x, y, width, height);
+        fills(graphics, List.of(VanillaMarkShapes.cardFace(card)), CARD_FACE);
+        fills(graphics, VanillaMarkShapes.edge(card), Kit.ANDESITE);
+        if (VanillaKitLayout.SCALED_SPRITE.equals(sprite)) {
+            fills(graphics, VanillaMarkShapes.scaledDashes(card), Kit.CYAN_DIM);
+            fills(graphics, VanillaMarkShapes.scaledFrame(card), Kit.ANDESITE);
+        }
+        FrameCost.end(FrameCost.VANILLA_KIT, started);
+    }
+
+    /**
+     * The padlock on the map's card in place of vanilla's locked sprite, at the wrapped call's own place (drawn while a glass pane would
+     * lock the map): a {@link Kit#DIM} shackle and body in a {@link Kit#OUTLINE} rim, with an {@link Kit#OUTLINE} keyhole
+     * ({@link VanillaMarkShapes#padlockFace}), so it reads on the card and on any map's pixels alike.
+     */
+    public static void padlock(GuiGraphics graphics, int x, int y) {
+        long started = FrameCost.start();
+        fills(graphics, VanillaMarkShapes.padlockRim(x, y), Kit.OUTLINE);
+        fills(graphics, VanillaMarkShapes.padlockFace(x, y), Kit.DIM);
         FrameCost.end(FrameCost.VANILLA_KIT, started);
     }
 
