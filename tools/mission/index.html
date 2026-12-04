@@ -175,6 +175,9 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     <div class="body"><ul class="list" id="sessions"></ul></div></details>
   <details class="fold"><summary>Overnight report<span class="sub">What happened since a time: counts, failures and problems.</span></summary>
     <div class="body"><div class="links" id="ov-quick"></div></div></details>
+  <details class="fold" id="sources-box"><summary><span id="sources-count">Where the data comes from</span><span class="sub">Each
+    thing this page reads, and how old it is. One that could not be read is in red; tap its details for the reason.</span></summary>
+    <div class="body"><ul class="list" id="sources"></ul></div></details>
   </div>
 
   <div id="view-overnight" style="display: none">
@@ -212,6 +215,8 @@ var laneNodes = {};  // a lane's key: its node, whether it sits under "older lan
 var olderProblems = {show: false, items: null, loading: false, error: null};
 var lastGlance = null;
 var toolCalls = {};  // an agent's last tool calls by agent id, fetched when its "Last tool calls" is opened: {calls, partial, error, loading, at, state}
+var lastGenerated = null, sourcesFailed = 0;  // when the shown snapshot was collected (its "generated"), and how many of its sources failed
+var STALE_FETCH_HOURS = 6;  // the age of the last fetch of main shown amber; glance.limits.stale_fetch_hours sets it
 var LATE_REFRESH_S = 20;  // the "updated" line turns red past this; the snapshot's glance.limits.late_refresh_s (thresholds.json) sets it
 var TOOLS_STALE_MS = 10000;  // a running agent's open list is fetched again at a refresh when it is this old
 var opened = {};  // the lanes and PR details the reader opened or closed by hand, kept across the refreshes that rebuild them
@@ -302,6 +307,51 @@ function renderLimits(limits) {
   if (number(limits.stuck_agent_min)) $("limit-stuck-agent").textContent = number(limits.stuck_agent_min);
   if (number(limits.stuck_lock_min)) $("limit-stuck-lock").textContent = number(limits.stuck_lock_min);
   if (number(limits.late_refresh_s)) LATE_REFRESH_S = limits.late_refresh_s;
+  if (number(limits.stale_fetch_hours)) STALE_FETCH_HOURS = limits.stale_fetch_hours;
+}
+
+// ---- where the data comes from: one sentence per source (collect.Sources) ----
+function agoWords(seconds) {
+  // "just now", "4 seconds ago", "1 minute ago", "3 hours ago", "2 days ago"
+  seconds = Math.max(0, Math.round(seconds));
+  var units = [[86400, "day"], [3600, "hour"], [60, "minute"], [1, "second"]];
+  if (seconds < 2) return "just now";
+  for (var i = 0; i < units.length; i++) {
+    if (seconds >= units[i][0] || i === units.length - 1) {
+      var count = Math.floor(seconds / units[i][0]);
+      return count + " " + units[i][1] + (count === 1 ? "" : "s") + " ago";
+    }
+  }
+}
+function upper(value) { value = String(value || ""); return value.charAt(0).toUpperCase() + value.slice(1); }
+function sourceLimit(name) {
+  // The age past which a source is drawn amber, in seconds, or null when it has none (a quiet log is not a fault).
+  return name === "origin_main" ? STALE_FETCH_HOURS * 3600 : null;
+}
+function sourceItem(name, source) {
+  var label = upper(source.label || "one of the sources");
+  if (source.ok === false) {
+    var node = el("li", "red", label + " could not be read.");
+    var why = el("details", "tech");
+    add(why, el("summary", "", "details"), el("div", "", String(source.error || "no reason given") + (source.detail ? " (" + source.detail + ")" : "")));
+    return add(node, why);
+  }
+  var time = when(source.as_of);
+  if (time === null) return el("li", "", label + ": " + (source.detail || "nothing to show its age") + ".");
+  var age = (Date.now() - time) / 1000, limit = sourceLimit(name);
+  return el("li", limit !== null && age > limit ? "amber" : "", label + " last changed " + agoWords(age) + (source.detail ? " (" + source.detail + ")" : "") + ".");
+}
+function renderSources(sources) {
+  sources = sources && typeof sources === "object" ? sources : {};
+  var names = Object.keys(sources).filter(function (name) { return sources[name] && typeof sources[name] === "object"; }).sort();
+  var failed = names.filter(function (name) { return sources[name].ok === false; });
+  sourcesFailed = failed.length;
+  // The failed ones first, then the rest in a fixed order, so a later source needs no page change.
+  fill("sources", failed.concat(names.filter(function (name) { return failed.indexOf(name) < 0; })).map(function (name) {
+    return sourceItem(name, sources[name]);
+  }), "This snapshot does not say where its data comes from.");
+  $("sources-count").textContent = "Where the data comes from (" + names.length + (failed.length ? ", " + failed.length + " could not be read" : "") + ")";
+  $("sources-count").className = failed.length ? "red" : "";
 }
 
 function renderSummary(glance) {
@@ -356,9 +406,9 @@ function jump(target) {
     } else spot = lane.node;
   } else {
     // No PR line to show (a red CI, a stuck lock, open branches, or a lane the page does not have): its box, else the timeline.
-    var box = {health: "box-health", now: "box-now", branches: "branches-box"}[target.box] || "timeline-box";
+    var box = {health: "box-health", now: "box-now", branches: "branches-box", sources: "sources-box"}[target.box] || "timeline-box";
     spot = $(box);
-    if (box === "timeline-box" || box === "branches-box") spot.open = true;
+    if (box === "timeline-box" || box === "branches-box" || box === "sources-box") spot.open = true;
   }
   try { spot.scrollIntoView({behavior: "smooth", block: "start"}); } catch (error) { /* an old browser does not scroll */ }
   spot.className += " flash";
@@ -716,6 +766,8 @@ function render(snap) {
   renderLanes(glance, snap.agents || []);
   renderPipeline(snap.pipeline || {}, snap.queue || {}, snap.sessions);
   renderTimeline(snap.timeline || []);
+  renderSources(snap.sources);
+  lastGenerated = when(snap.generated);
 }
 
 function currentView() {
@@ -741,10 +793,14 @@ function tick() {
     if (lastError) { line.textContent = "never refreshed, last try failed"; line.className = "red"; }
     return;
   }
-  var age = Math.round((Date.now() - lastOk) / 1000);
-  var shown = "updated " + new Date(lastOk).toLocaleTimeString() + (age > 10 ? " (" + age + " s ago)" : "");
-  line.textContent = lastError ? shown + ", last try failed" : shown;
-  line.className = lastError || age > LATE_REFRESH_S ? "red" : "";
+  // The time the snapshot was collected (the server's clock), else the time this tab got it.
+  var at = lastGenerated === null ? lastOk : lastGenerated;
+  var age = Math.round((Date.now() - at) / 1000);
+  var shown = "Updated " + new Date(at).toLocaleTimeString() + ", " + agoWords(age);
+  if (lastError) shown += ", last try failed";
+  if (sourcesFailed) shown += ", " + (sourcesFailed === 1 ? "1 source" : sourcesFailed + " sources") + " could not be read";
+  line.textContent = shown;
+  line.className = lastError || sourcesFailed || age > LATE_REFRESH_S ? "red" : "";
 }
 
 function refresh() {
