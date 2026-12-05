@@ -2511,6 +2511,8 @@ class SectionsCollect(TempRepo):
         self.assertEqual(by["ships"]["last_landed_at"], by["ships"]["landed"][0]["time"])
         self.assertEqual(by["world"]["landed_30d"], 0)
         self.assertIsNone(by["world"]["last_landed_at"])
+        self.assertEqual((by["ships"]["world"], by["held"]["world"], by["tooling"]["world"]), ("ships", "bodies", "none"),
+                         "each section's showcase world, 'none' for none (mission-section-worlds)")
 
     def test_an_all_rename_merge_is_a_move_and_not_landed_work(self):
         self.land("ship-one", "Added the helm", {SHIP + "A.java": "text of the helm\n" * 5})
@@ -2662,7 +2664,7 @@ class SectionsCollect(TempRepo):
         self.assertFalse(self.sources["sections"]["ok"])
         self.assertIn("map", self.sources["sections"]["error"])
         self.assertEqual(glance.section_view(found), {"sections": [], "sections_unplaced": [], "sections_rev": None, "sections_next": None,
-                                                      "sections_any_area": None, "sections_aliases": {}})
+                                                      "sections_any_area": None, "sections_aliases": {}, "sections_worlds": {}})
         self.assertEqual(glance.section_view(None)["sections"], [])
 
     def test_a_good_read_is_a_good_source(self):

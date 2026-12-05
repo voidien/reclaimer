@@ -304,9 +304,10 @@ def busy_day_sections():
     order = sections.load_map().order
     labels = {sec["id"]: sec["label"] for sec in sections.load_map().sections}
     groups = {sec["id"]: sec["group"] for sec in sections.load_map().sections}
+    worlds = {sec["id"]: sec["world"] for sec in sections.load_map().sections}
     by_id = {}
     for sid in order:
-        by_id[sid] = {"id": sid, "label": labels[sid], "group": groups[sid], "cuts_across": sid == "perf", "landed_7d": 40, "landed_30d": 180,
+        by_id[sid] = {"id": sid, "label": labels[sid], "group": groups[sid], "world": worlds[sid], "cuts_across": sid == "perf", "landed_7d": 40, "landed_30d": 180,
                       "moves_30d": 3, "last_landed_at": "2026-12-04T02:00:00Z", "waiting_ci": 4, "verified_recent": 176, "ci_unknown": 0,
                       "not_looked": 6, "other_count": 9,
                       "landed": [{"sha": "abcdef012", "time": "2026-12-04T02:00:00Z", "title": "A merge title that is fairly long to be like a real one " + sid,
@@ -2901,6 +2902,7 @@ const read = () => ({
   panel: nodes['sec-panel'].style.display === 'block' ? nodes['sec-panel'].children.filter(c => c.tagName !== 'DETAILS').map(c => c.textContent) : null,
   details: nodes['sec-panel'].children.filter(c => c.tagName === 'DETAILS').map(c => c.textContent).join(''),
   now_link: nodes['now-sections'].textContent,
+  by: nodes['sec-by-area'].className + '|' + nodes['sec-by-world'].className,
   any: nodes['sec-any-box'].style.display === 'block' ? nodes['sec-any'].children.map(c => c.textContent) : null,
   next: nodes['sec-next-box'].style.display === 'block' ? nodes['sec-next'].children.map(c => c.textContent) : null,
   rows: nodes['sec-panel'].children.filter(c => c.className === 'row').length,
@@ -2944,6 +2946,20 @@ if (process.argv[7] === 'words') {
       shown.back_unknown = nodes['sec-unknown'].style.display;
       out.words.push(shown);
     }
+    console.log(JSON.stringify(out));
+  })();
+} else if (process.argv[7] === 'worlds') {
+  // a tap on "By showcase world", two refreshes (the choice is kept), then a tap back on "By area"
+  (async () => {
+    await pause();
+    const out = { first: read() };
+    nodes['sec-by-world'].onclick();
+    out.tapped = read();
+    await refresh();
+    await refresh();
+    out.refreshed = read();
+    nodes['sec-by-area'].onclick();
+    out.back = read();
     console.log(JSON.stringify(out));
   })();
 } else if (process.argv[7] === 'summary') {
@@ -3056,6 +3072,35 @@ class SectionPage(unittest.TestCase):
         self.assertEqual(first["section_asks"], 0)
         self.assertEqual(first["now_link"], "Sections: 17 parts of the mod, 3 being worked on now")
 
+    def test_the_switch_groups_the_chips_by_showcase_world_and_keeps_the_choice(self):
+        # mission-section-worlds: each world's sections under its name, every chip once, the rest under 'Not in a world'
+        import sections
+        smap = sections.load_map()
+        out = self.run_page("#sections/ships", "worlds")
+        self.assertEqual(out["first"]["by"], "on|", "'By area' is the default")
+        area = out["first"]["chips"]
+        tapped = out["tapped"]
+        self.assertEqual(tapped["by"], "|on")
+        heads, groups = [], {}
+        for chip in tapped["chips"]:
+            kind, link, words = chip.split("|")
+            if kind == "divider":
+                heads.append(words)
+            else:
+                groups.setdefault(heads[-1], []).append(link.split("/")[1])
+        self.assertEqual(heads, ["Blocks", "Bodies", "Earth", "Factory", "Ships", "Space", "Not in a world"])
+        self.assertEqual(groups["Ships"], ["ships"])
+        self.assertEqual(groups["Bodies"], ["held", "body", "control"], "held bodies stand with the bodies, in the map's order")
+        self.assertEqual(groups["Space"], ["world", "blackholes"])
+        self.assertEqual(groups["Not in a world"], [sid for sid in smap.order if smap.by_id[sid]["world"] == "none"])
+        placed = [sid for found in groups.values() for sid in found]
+        self.assertEqual(sorted(placed), sorted(smap.order), "every chip appears once")
+        self.assertEqual(len(placed), len(set(placed)))
+        self.assertIn("secchip on|#sections/ships|", "\n".join(tapped["chips"]), "the open section stays marked")
+        self.assertEqual(out["refreshed"]["chips"], tapped["chips"], "the choice is kept across refreshes")
+        self.assertEqual(out["refreshed"]["by"], "|on")
+        self.assertEqual((out["back"]["chips"], out["back"]["by"]), (area, "on|"), "'By area' brings the first view back")
+
     def test_a_section_opens_its_panel_fetched_once_for_each_rev(self):
         out = self.run_page("#sections/ships")
         first = out["first"]
@@ -3147,6 +3192,14 @@ class SectionPage(unittest.TestCase):
         self.assertEqual((unknown["hash"], unknown["view"], unknown["open"]), ("#nonsense", "sections", []))
         self.assertEqual([item["back"] for item in out["words"]], ["now"] * 7, "Back returns to the view before the link")
         self.assertEqual(unknown["back_unknown"], "none", "the message goes with the word")
+
+    def test_the_worlds_ride_beside_the_list_and_stay_small(self):
+        import sections
+        glance = server.page_view(busy_day_sections())["glance"]
+        worlds = glance["sections_worlds"]
+        self.assertEqual(worlds, {sec["id"]: sec["world"] for sec in sections.load_map().sections if sec["world"] != "none"})
+        self.assertNotIn("world", glance["sections"][0], "not in each entry: the list keeps its 4 KB")
+        self.assertLess(len(json.dumps(worlds, separators=(",", ":"))), 512)
 
     def test_the_words_a_link_may_use_stay_small(self):
         glance = server.page_view(busy_day_sections())["glance"]
