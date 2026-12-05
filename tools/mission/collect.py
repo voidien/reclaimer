@@ -569,6 +569,11 @@ def last_ci(lines):
 # ---- the timeline: events from what the sources already say -------------------------------------------------------------------
 
 INBOX_NAME = "void-reclaimer-events.jsonl"
+SUMMARIES_NAME = "void-reclaimer-summaries"   # the written summaries' folder in the git common dir (summaries.py writes it, never this file)
+REFUSAL_WORDS = {"cite": "it cited a record that is not there", "date": "it gave a date no record has", "negated": "it said what is absent",
+                 "number": "it gave a number the records do not", "percent": "it gave a percent", "plain": "it was not plain English",
+                 "section": "it named no known part", "shape": "it was not in the right shape", "status": "a status word the records do not back",
+                 "time": "it used a relative time", "words": "it used a judgement word", "writer": "there was no record of who wrote it"}
 EVENT_CAP = 1000        # events kept in a snapshot (the server sends the page fewer)
 HEAVY_CAP = 400         # of them at most this many heavy-job ends (the newest; the report's heavy count is exact below it)
 VERIFY_CAP = 400        # ...and this many verify results (a busy day has over a hundred)
@@ -1525,6 +1530,54 @@ def collect_last_ci(repo, sources=None):
         if found:
             return found
     return None
+
+
+def summaries_source(folder, sources, labels=None):
+    """The written summaries in Sources (mission-summary-page): how many sections have one and when the newest was kept, and, drawn amber,
+    a refusal newer than the paragraph it would have replaced (a section's refusal after its kept file, or a whole batch's after the
+    newest kept file): the page still shows the older paragraph, so the owner should know a newer one was refused. Read only."""
+    label = "the written summaries"
+    if not folder:
+        return sources.good("summaries", label, None, "not set up on this machine")
+    if not os.path.isdir(folder):
+        return sources.good("summaries", label, None, "none written yet")
+    kept, newest = {}, None
+    for path in glob.glob(os.path.join(folder, "*.json")):
+        try:
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return sources.bad("summaries", label, "a summary file could not be read", mtime_of(path), os.path.basename(path))
+        stamp = parse_time(data.get("written_at")) if isinstance(data, dict) else None
+        if stamp is not None:
+            kept[os.path.basename(path)[:-len(".json")]] = stamp
+            newest = stamp if newest is None else max(newest, stamp)
+    late = {}
+    try:
+        with open(os.path.join(folder, "refusals.jsonl"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        lines = []
+    for text in lines:
+        try:
+            row = json.loads(text)
+        except ValueError:
+            continue
+        stamp = parse_time(row.get("time")) if isinstance(row, dict) else None
+        if stamp is None:
+            continue
+        sid = row.get("section") if isinstance(row.get("section"), str) else None
+        after = kept.get(sid) if sid else newest
+        if after is None or stamp > after:
+            late[sid] = row.get("rule")   # the newest refusal of each section wins (the log is oldest first)
+    detail = "%d %s" % (len(kept), "section has one" if len(kept) == 1 else "sections have one")
+    named = [((labels or {}).get(sid) or sid if sid else "a whole batch", rule) for sid, rule in sorted(late.items(), key=lambda pair: (pair[0] is None, str(pair[0])))]
+    if len(named) == 1:
+        detail += "; a newer one for %s was refused because %s, so the older one still shows" % (named[0][0], REFUSAL_WORDS.get(named[0][1], "it broke a rule"))
+    elif named:
+        names = [name for name, _rule in named[:3]] + (["%d more" % (len(named) - 3)] if len(named) > 3 else [])
+        detail += "; newer ones for %s and %s were refused, so the older ones still show" % (", ".join(names[:-1]), names[-1])
+    return sources.good("summaries", label, newest, detail, amber=bool(late))
 
 
 def inbox_path(repo):
@@ -2802,13 +2855,24 @@ def newest_running(audit):
     return os.path.join(audit, max(found)[3]) if found else None
 
 
+def note_key(row):
+    """A note row's stable key: its own id, else a short hash of its title (a line number would move it). The written summaries cite a
+    row by it (summaries.row_id) and the page finds a cited row by it again (server.summary_view)."""
+    ref = str(row.get("ref") or "")
+    if re.fullmatch(r"[A-Za-z0-9][\w.-]{1,60}", ref) and not re.fullmatch(r"L\d+", ref):
+        return ref
+    return hashlib.sha1(json.dumps(row.get("title"), sort_keys=True, default=str, separators=(",", ":")).encode("utf-8")).hexdigest()[:8]
+
+
 def note_group(rows, tracked=True):
-    """One group of a section's notes: {tracked, exact, guessed, total, rows}, the exact rows first and NOTES_SHOWN kept."""
+    """One group of a section's notes: {tracked, exact, guessed, total, rows, keys}, the exact rows first and NOTES_SHOWN kept; `keys`
+    holds every row's note_key, the unshown too, so a summary that cites a problem can tell it was fixed (gone) from merely not shown."""
     rows = sorted(rows, key=lambda row: row["how"] != "exact")
     exact = sum(1 for row in rows if row["how"] == "exact")
     return {"tracked": tracked, "exact": exact, "guessed": len(rows) - exact, "total": len(rows),
             "rows": [{key: row.get(key) for key in ("title", "text", "source", "ref", "how", "built_at") if key != "built_at" or key in row}
-                     for row in rows[:NOTES_SHOWN]]}
+                     for row in rows[:NOTES_SHOWN]],
+            "keys": [note_key(row) for row in rows]}
 
 
 def collect_section_notes(repo, sha, smap, stamp=None, running=None, known_slugs=(), sources=None, closed=None):
@@ -3026,6 +3090,8 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
                                              glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
         snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources, audit=audit, limits=limits)
+        summaries_source(os.path.join(common, SUMMARIES_NAME) if common else None, sources,
+                         {sid: entry.get("label") for sid, entry in (snap["sections"].get("by_id") or {}).items()})
         snap["sources"] = sources.as_dict()  # again: the sections' source was recorded after the first copy
         snap["glance"].update(glance.section_view(snap["sections"]))
         return snap

@@ -1439,7 +1439,7 @@ class DataSources(unittest.TestCase):
         snap = collect.snapshot(now=NOW, hours=24, projects=projects, repo=repo, audit=self.tmp, inbox=os.path.join(self.tmp, "none"),
                                 joblog=os.path.join(self.tmp, "none-either"))
         names = ("transcripts", "origin_main", "worktrees", "run_log", "jobs_log", "inbox", "heavy_queue", "ci_due", "handoffs",
-                 "prices", "thresholds", "last_full_ci", "checkout", "sections", "section_notes", "plan:broken-plan-1204/b-plan-final.json",
+                 "prices", "thresholds", "last_full_ci", "checkout", "sections", "section_notes", "summaries", "plan:broken-plan-1204/b-plan-final.json",
                  "plan:control-panel-plan-1203/cp-plan-final.json", "plan:vanilla-kit3-plan-1203/vk3-plan-final.json")
         self.assertEqual(sorted(snap["sources"]), sorted(names))
         self.assertEqual([snap["sources"]["plan:" + key]["label"] for key in ("control-panel-plan-1203/cp-plan-final.json",

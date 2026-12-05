@@ -637,7 +637,7 @@ class SectionRoute(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("application/json", headers["content-type"])
         data = json.loads(body)
-        self.assertEqual(set(data), {"id", "rev", "header", "marks", "groups", "earlier", "trend", "details"})
+        self.assertEqual(set(data), {"id", "rev", "header", "marks", "groups", "earlier", "trend", "details", "summary"})
         self.assertEqual(data["header"]["name"], "Ships, stations & Sable")
         self.assertEqual(data["rev"], "0123456789abcdef")
         self.assertLess(len(body), 30 * 1024)
@@ -708,6 +708,213 @@ class SectionRoute(unittest.TestCase):
         server.section_answer(day, "ships", memo)
         self.assertEqual(len(built), 2, "the key is the page's own rev (a failed run is in it, collect.collect_sections), nothing more")
         self.assertEqual(server.section_answer(busy_day(), "ships", {})[0], 503, "a snapshot with no sections")
+
+
+PROBLEM_TITLE = "A problem or idea title 1 that is about as long as a real one is"
+
+
+def summary_day(new=2, open_issues=11, keys=None):
+    """busy_day_sections with Ships' merges told apart (each its own sha, `new` of them after 4 December 00:00, the rest on 3 December,
+    none through a full run yet), `open_issues` exact known problems and every problem's key listed (collect.note_group)."""
+    day = busy_day_sections()
+    ships = day["sections"]["by_id"]["ships"]
+    ships["landed"] = [dict(row, sha="%02dabcdef0" % number, slug="ships-%d" % number, ci="waiting",
+                            time="2026-12-04T03:%02d:00Z" % number if number < new else "2026-12-03T10:00:00Z")
+                       for number, row in enumerate(ships["landed"])]
+    ships["notes"] = dict(ships["notes"], broken=dict(note_group(open_issues + 2, open_issues),
+                                                      keys=keys if keys is not None else ["note-%d" % number for number in range(open_issues + 2)]))
+    return day
+
+
+def stored_summary(**changes):
+    """A paragraph as summaries.store_batch keeps it, written at 4 December 00:00 from the records at eeee...: a count, a problem, an
+    older change that had not been through a full run, and a plan."""
+    record = {"section": "ships",
+              "sentences": [{"text": 'Ships has 9 known problems open, among them "%s".' % PROBLEM_TITLE, "cites": ["n:open_issues", "ki:note-1"]},
+                            {"text": 'The change "Old helm" of 3 December 2026 has not yet been through a full test run.', "cites": ["m:05abcdef"]},
+                            {"text": 'The work "Planned 3" is planned for Ships after the helm.', "cites": ["plan:k/p-3"]}],
+              "cited_values": {"n:open_issues": {"value": 9, "date": "2026-12-04"},
+                               "ki:note-1": {"title": PROBLEM_TITLE, "date": None, "flags": {}},
+                               "m:05abcdef": {"title": "Old helm", "date": "2026-12-03", "flags": {"ci": False}},
+                               "plan:k/p-3": {"title": "Planned 3", "date": None, "flags": {}}},
+              "model": "a-test-model", "written_at": "2026-12-04T00:00:00Z", "data_sha": "eeeeeeeeeeee",
+              "newest_merge_title": "Old helm", "evidence_rev": "0011223344556677", "pack_hash": "ab" * 20}
+    record.update(changes)
+    return record
+
+
+class SummaryRoute(unittest.TestCase):
+    """/api/section's written summary (mission-summary-page): read from the store, stamped, each claim with its records, greyed only on
+    a changed status or enough new merges."""
+
+    def setUp(self):
+        self.store = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.store, True)
+        self.write(stored_summary())
+
+    def write(self, record, sid="ships"):
+        path = os.path.join(self.store, "%s.json" % sid)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(record, handle)
+        stamp = time.time() + len(server._STORED)   # a new mtime each write, so the cache by mtime reads it again
+        os.utime(path, (stamp, stamp))
+
+    def answer(self, day=None, memo=None):
+        status, body = server.section_answer(day or summary_day(), "ships", {} if memo is None else memo, store=self.store)
+        self.assertEqual(status, 200)
+        self.assertLess(len(body), 30 * 1024, "the route stays under 30 KB")
+        return json.loads(body)["summary"]
+
+    def test_the_paragraph_has_its_stamp_its_sentences_and_their_records(self):
+        summary = self.answer()
+        when = time.localtime(collect.parse_time("2026-12-04T00:00:00Z"))
+        self.assertEqual(summary["stamp"], 'Written %d December, %02d:%02d, from the records up to "Old helm".' % (when.tm_mday, when.tm_hour, when.tm_min))
+        self.assertEqual([sentence["text"] for sentence in summary["sentences"]][1],
+                         'The change "Old helm" of 3 December 2026 has not yet been through a full test run.')
+        self.assertEqual(summary["sentences"][1]["cites"], [{"id": "m:05abcdef", "text": "Change: Old helm, 3 December 2026"}])
+        self.assertEqual(summary["sentences"][0]["cites"][1], {"id": "ki:note-1", "text": "Known problem: " + PROBLEM_TITLE})
+        self.assertEqual(summary["tech"], {"model": "a-test-model", "data_sha": "eeeeeeeeeeee", "written_at": "2026-12-04T00:00:00Z",
+                                           "evidence_rev": "0011223344556677"})
+        self.assertNotIn("eeeeeeee", summary["stamp"] + json.dumps(summary["sentences"]), "the sha is behind details only")
+        self.assertNotIn("a-test-model", summary["stamp"] + json.dumps(summary["sentences"]))
+
+    def test_two_new_merges_do_not_grey_it_and_a_moved_count_says_was_and_now(self):
+        summary = self.answer(summary_day(new=2, open_issues=11))
+        self.assertFalse(summary["stale"])
+        self.assertIsNone(summary["stale_reason"])
+        self.assertEqual(summary["sentences"][0]["was_now"], "was 9 when written, now 11")
+        self.assertFalse(summary["sentences"][0]["changed"], "a moved count does not grey the sentence")
+        self.assertEqual(summary["sentences"][0]["cites"][0], {"id": "n:open_issues", "text": "Known problems open: 11 (9 when it was written)"})
+        self.assertEqual([sentence["was_now"] for sentence in summary["sentences"][1:]], [None, None], "only the sentence that cites it")
+        self.assertIsNone(self.answer(summary_day(new=2, open_issues=9))["sentences"][0]["was_now"])
+
+    def test_six_new_merges_grey_it_out_of_date(self):
+        summary = self.answer(summary_day(new=6))
+        self.assertTrue(summary["stale"])
+        self.assertEqual(summary["stale_reason"], "Out of date: 6 changes landed in Ships since it was written.")
+        self.assertTrue(self.answer(summary_day(new=5))["stale"], "5 is the limit (thresholds.json)")
+        self.assertFalse(self.answer(summary_day(new=4))["stale"])
+        day = summary_day(new=6)
+        day["glance"] = dict(day["glance"], limits=dict(collect.glance.DEFAULTS, summary_stale_merges=7))
+        self.assertFalse(self.answer(day)["stale"], "the limit is read from the thresholds")
+        day = summary_day(new=15)
+        self.assertEqual(self.answer(day)["stale_reason"], "Out of date: 15 or more changes landed in Ships since it was written.",
+                         "every listed merge is newer: the list may be cut")
+
+    def test_no_new_merge_never_says_zero_changes(self):
+        for most in (1, 0, -3, "x", None):
+            day = summary_day(new=0)
+            day["glance"] = dict(day["glance"], limits=dict(collect.glance.DEFAULTS, summary_stale_merges=most))
+            summary = self.answer(day)
+            self.assertFalse(summary["stale"], most)
+            self.assertNotIn("0 changes", json.dumps(summary))
+        day = summary_day(new=1)
+        day["glance"] = dict(day["glance"], limits=dict(collect.glance.DEFAULTS, summary_stale_merges=1))
+        self.assertEqual(self.answer(day)["stale_reason"], "Out of date: 1 change landed in Ships since it was written.")
+
+    def test_the_merges_after_it_are_counted_by_git_when_git_can_say(self):
+        def rev_list(repo, *args):
+            self.assertEqual(args, ("rev-list", "--first-parent", "eeeeeeeeeeee.." + "f" * 40))
+            return "".join("%02dabcdef0%s\n" % (number, "1" * 31) for number in range(7)) + "ffffffffff\n", None
+        with mock.patch.object(collect, "git_checked", rev_list):
+            server._SINCE.clear()
+            found = server.summary_view(summary_day(new=0), "ships", stored_summary(), repo="/a/repo")
+        self.assertEqual(found["stale_reason"], "Out of date: 7 changes landed in Ships since it was written.",
+                         "by the shas after the stored data_sha, not by the times")
+        with mock.patch.object(collect, "git_checked", lambda *args: ("", "not a git repository")):
+            server._SINCE.clear()
+            self.assertFalse(server.summary_view(summary_day(new=0), "ships", stored_summary(), repo="/a/repo")["stale"], "else by the times")
+        server._SINCE.clear()
+
+    def test_a_fixed_cited_problem_greys_it_with_its_own_reason(self):
+        day = summary_day(new=0, keys=["note-0", "note-2"])
+        summary = self.answer(day)
+        self.assertTrue(summary["stale"])
+        self.assertEqual(summary["stale_reason"], "A problem it mentions has since been fixed.")
+        self.assertTrue(summary["sentences"][0]["changed"])
+        self.assertFalse(summary["sentences"][1]["changed"])
+        self.assertEqual(summary["sentences"][0]["cites"][1]["text"], "Known problem: %s (fixed since)" % PROBLEM_TITLE)
+        day = summary_day(new=6, keys=["note-0"])
+        self.assertEqual(self.answer(day)["stale_reason"], "A problem it mentions has since been fixed. "
+                                                           "Out of date: 6 changes landed in Ships since it was written.", "both reasons")
+        unlisted = summary_day(new=0)
+        del unlisted["sections"]["by_id"]["ships"]["notes"]["broken"]["keys"]
+        self.assertFalse(self.answer(unlisted)["stale"], "a problem merely not shown (an older snapshot with no keys) is not fixed")
+
+    def test_a_cited_change_through_a_full_run_or_a_landed_plan_greys_it(self):
+        day = summary_day(new=0)
+        day["sections"]["by_id"]["ships"]["landed"][5]["ci"] = "green"
+        summary = self.answer(day)
+        self.assertEqual(summary["stale_reason"], "A change it mentions has since passed a full test run.")
+        self.assertTrue(summary["sentences"][1]["changed"])
+        day = summary_day(new=0)
+        day["sections"]["by_id"]["ships"]["landed"][9]["slug"] = "p-3"
+        self.assertEqual(self.answer(day)["stale_reason"], "Work it says is planned has since landed.")
+
+    def test_a_live_lane_change_gives_nothing(self):
+        before = self.answer(summary_day(new=0))
+        day = summary_day(new=0)
+        ships = day["sections"]["by_id"]["ships"]
+        ships["planned"] = [plan for plan in ships["planned"] if plan["slug"] != "p-3"]   # a lane took the plan up: it leaves the planned list
+        ships["live"] = ships["live"] + [{"tree": "reclaimer-w5", "branch": "p-3", "slug": "p-3", "label": "Planned 3", "agents": [], "how": "plan", "shared_with": []}]
+        day["sections"]["rev"] = "another-rev-0000"
+        after = self.answer(day)
+        self.assertEqual((after["stale"], after["sentences"]), (False, before["sentences"]))
+
+    def test_no_file_says_none_written_yet(self):
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty, True)
+        status, body = server.section_answer(summary_day(), "ships", {}, store=empty)
+        self.assertEqual(json.loads(body)["summary"]["empty"], "No summary written yet; one is written at the end of a work stretch.")
+        self.assertEqual(json.loads(server.section_answer(summary_day(), "ships", {})[1])["summary"]["sentences"], [], "no store at all")
+        self.write({"not": "a summary"}, "earth")
+        self.assertIn("empty", json.loads(server.section_answer(summary_day(), "earth", {}, store=self.store)[1])["summary"], "a bad file")
+
+    def test_the_file_is_read_once_for_each_change_and_never_written(self):
+        reads, real = [], server.summaries.read_stored
+
+        def counting(folder, sid):
+            reads.append(sid)
+            return real(folder, sid)
+        listing = lambda: sorted((name, os.stat(os.path.join(self.store, name)).st_mtime_ns) for name in os.listdir(self.store))
+        with mock.patch.object(server.summaries, "read_stored", counting), \
+                mock.patch.object(socket, "socket", side_effect=AssertionError("a network call")):
+            memo, day = {}, summary_day()
+            first = server.section_answer(day, "ships", memo, store=self.store)
+            day["sections"]["rev"] = "a-newer-rev-0000"
+            server.section_answer(day, "ships", memo, store=self.store)
+            self.assertEqual(reads, ["ships"], "a new rev does not read the same file again")
+            before = listing()
+            server.section_answer(summary_day(new=9, keys=[]), "ships", {}, store=self.store)
+            self.assertEqual(listing(), before, "the route never writes the store, even for a stale paragraph")
+            self.write(stored_summary(sentences=stored_summary()["sentences"][:1]))
+            again = server.section_answer(day, "ships", memo, store=self.store)
+        self.assertEqual(reads, ["ships", "ships"])
+        self.assertNotEqual(first, again, "a newer file is a newer answer, though the rev is the same")
+        self.assertEqual(len(json.loads(again[1])["summary"]["sentences"]), 1)
+
+    def test_a_refusal_newer_than_the_kept_file_shows_in_sources(self):
+        def source(lines):
+            with open(os.path.join(self.store, "refusals.jsonl"), "w", encoding="utf-8") as handle:
+                handle.write("".join(json.dumps(line) + "\n" for line in lines))
+            found = collect.Sources()
+            collect.summaries_source(self.store, found, {"ships": "Ships", "earth": "Earth"})
+            return found.as_dict()["summaries"]
+        older = {"time": "2026-12-03T22:00:00Z", "section": "ships", "rule": "number", "sentence": "", "reason": "sentence 1 says 3"}
+        quiet = source([older])
+        self.assertEqual((quiet["ok"], quiet["amber"], quiet["detail"]), (True, False, "1 section has one"))
+        self.assertEqual(quiet["as_of"], "2026-12-04T00:00:00Z")
+        newer = dict(older, time="2026-12-04T01:00:00Z")
+        late = source([older, newer])
+        self.assertTrue(late["amber"])
+        self.assertEqual(late["detail"], "1 section has one; a newer one for Ships was refused because it gave a number the records do not, "
+                                         "so the older one still shows")
+        self.assertNotIn("sentence 1 says", late["detail"])
+        many = source([newer, dict(newer, section="earth", rule="time"), dict(newer, section=None, rule="writer")])
+        self.assertEqual(many["detail"], "1 section has one; newer ones for Earth, Ships and a whole batch were refused, so the older ones still show")
+        found = collect.Sources()
+        collect.summaries_source(os.path.join(self.store, "nothing-here"), found)
+        self.assertEqual(found.as_dict()["summaries"]["detail"], "none written yet")
 
 
 class Slim(unittest.TestCase):
@@ -2670,7 +2877,17 @@ const read = () => ({
   any: nodes['sec-any-box'].style.display === 'block' ? nodes['sec-any'].children.map(c => c.textContent) : null,
   next: nodes['sec-next-box'].style.display === 'block' ? nodes['sec-next'].children.map(c => c.textContent) : null,
   rows: nodes['sec-panel'].children.filter(c => c.className === 'row').length,
-  section_asks: asked.filter(u => u.indexOf('/api/section') === 0).length });
+  section_asks: asked.filter(u => u.indexOf('/api/section') === 0).length,
+  summary: (() => {  // the written summary's box: where it sits, its lines and each claim's fold
+    const kids = nodes['sec-panel'].children, at = kids.findIndex(c => /^summary/.test(c.className));
+    if (at < 0) return null;
+    const box = kids[at], claims = box.children.filter(c => /^claim/.test(c.className));
+    return { at, cls: box.className, before: kids.slice(0, at).map(c => c.textContent),
+             lines: box.children.filter(c => c.tagName !== 'DETAILS').map(c => c.className + '|' + c.textContent),
+             claims: claims.map(c => ({ cls: c.className, open: !!c.open, head: c.children[0].textContent,
+                                        rows: c.children.filter(k => k.className === 'note').map(k => k.textContent),
+                                        ids: c.children.filter(k => k.tagName === 'DETAILS').map(k => ({ open: !!k.open, text: k.textContent })) })),
+             tech: box.children.filter(c => c.tagName === 'DETAILS' && c.className === 'tech').map(c => c.textContent) }; })() });
 const refresh = async () => { intervals.forEach(fn => fn()); await pause(); };
 const earlier = () => nodes['sec-panel'].children.find(c => c.className === 'earlier');
 const periods = () => earlier().children.filter(c => c.className === 'period');
@@ -2680,7 +2897,17 @@ nodes['sec-panel'].replaceChildren = function () { draws += 1; return panelRepla
 const fold = () => ({ fold: earlier() ? earlier().textContent : null, open: earlier() ? !!earlier().open : null,
                       periods: earlier() ? periods().map(c => c.textContent) : null,
                       period_asks: asked.filter(u => /[?&](week|month)=/.test(u)) });
-if (process.argv[7] === 'history') {
+if (process.argv[7] === 'summary') {
+  (async () => {
+    await pause();
+    const out = { first: read() };
+    const claim = () => nodes['sec-panel'].children.find(c => /^summary/.test(c.className)).children.find(c => /^claim/.test(c.className));
+    if (claim()) toggle(claim(), true); // a tap on the first sentence (an empty summary has none)
+    await refresh();                    // the next refresh rebuilds the panel: the fold stays open
+    out.tapped = read();
+    console.log(JSON.stringify(out));
+  })();
+} else if (process.argv[7] === 'history') {
   (async () => {
     await pause();
     const out = { first: fold() };
@@ -2806,6 +3033,43 @@ class SectionPage(unittest.TestCase):
         self.assertEqual(out["retried_later"]["section_asks"], 4, "and once it is answered it is not asked again")
         self.assertIn("no section is called that", "\n".join(out["unknown"]["panel"]))
         self.assertEqual((out["now"]["views"]["now"], out["now"]["views"]["sections"], out["now"]["nav"]), ("block", "none", ""))
+
+    def test_the_summary_sits_after_the_about_line_and_a_tap_lists_its_records(self):
+        store = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, store, True)
+        with open(os.path.join(store, "ships.json"), "w", encoding="utf-8") as handle:
+            json.dump(stored_summary(), handle)
+        fresh = json.loads(server.section_answer(summary_day(new=2), "ships", {}, store=store)[1])
+        out = self.run_page("#sections/ships", "summary", {"ships": fresh})
+        first = out["first"]["summary"]
+        self.assertEqual(first["before"][3:], ["Now", fresh["groups"][0]["lines"][0]["text"]], "first in the panel, after the fixed 'about' line")
+        self.assertEqual(first["cls"], "summary")
+        self.assertTrue(first["lines"][0].startswith("meta|Written "), first["lines"])
+        self.assertEqual(len(first["lines"]), 1, "no out-of-date line on a current paragraph")
+        self.assertEqual([claim["head"] for claim in first["claims"]][1:],
+                         ['The change "Old helm" of 3 December 2026 has not yet been through a full test run.',
+                          'The work "Planned 3" is planned for Ships after the helm.'])
+        self.assertTrue(first["claims"][0]["head"].endswith("(was 9 when written, now 11)"))
+        self.assertEqual([claim["open"] for claim in first["claims"]], [False, False, False], "each sentence starts folded")
+        self.assertEqual(first["claims"][0]["rows"], ["Known problems open: 11 (9 when it was written)", "Known problem: " + PROBLEM_TITLE])
+        self.assertEqual(first["claims"][0]["ids"], [{"open": False, "text": "detailsn:open_issues ki:note-1"}], "the ids one fold further")
+        self.assertIn("a-test-model", first["tech"][0])
+        self.assertNotIn("eeeeeeee", "".join(first["lines"]) + "".join(claim["head"] for claim in first["claims"]))
+        tapped = out["tapped"]["summary"]
+        self.assertEqual([claim["open"] for claim in tapped["claims"]], [True, False, False], "a tap opens it and a refresh keeps it open")
+        self.assertEqual(tapped["claims"][0]["rows"], first["claims"][0]["rows"])
+        stale = json.loads(server.section_answer(summary_day(new=6, keys=["note-0"]), "ships", {}, store=store)[1])
+        greyed = self.run_page("#sections/ships", "summary", {"ships": stale})["first"]["summary"]
+        self.assertEqual(greyed["cls"], "summary stale")
+        self.assertEqual(greyed["lines"][1], "amber|A problem it mentions has since been fixed. Out of date: 6 changes landed in Ships since it was written.")
+        self.assertEqual(greyed["claims"][0]["cls"], "claim changed")
+        self.assertIn("(changed since)", greyed["claims"][0]["head"])
+        self.assertEqual(greyed["claims"][1]["cls"], "claim")
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty, True)
+        none = json.loads(server.section_answer(summary_day(), "ships", {}, store=empty)[1])
+        self.assertEqual(self.run_page("#sections/ships", "summary", {"ships": none})["first"]["summary"]["lines"],
+                         ["empty|No summary written yet; one is written at the end of a work stretch."])
 
     def test_the_earlier_fold_fetches_a_period_once_on_its_first_tap(self):
         import words

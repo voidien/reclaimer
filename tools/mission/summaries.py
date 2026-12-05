@@ -35,7 +35,7 @@ import collect  # noqa: E402  (the snapshot, the transcript finder and the git c
 import sections  # noqa: E402  (title_plain: the owner's titles)
 import words  # noqa: E402  (plain_problems: the plain-English lint; checked_by_full_run; known_slugs)
 
-STORE_NAME = "void-reclaimer-summaries"
+STORE_NAME = collect.SUMMARIES_NAME
 REFUSALS = "refusals.jsonl"
 MAX_REFUSALS = 500          # lines kept, as the inbox's MAX_EVENTS: the oldest go
 KEEP_VERSIONS = 3
@@ -119,8 +119,7 @@ def size_of(value):
 
 def row_id(prefix, row):
     """A stable id for a note row: its own id, else a short hash of its title (a line number would move the id)."""
-    ref = str(row.get("ref") or "")
-    return "%s:%s" % (prefix, ref if re.fullmatch(r"[A-Za-z0-9][\w.-]{1,60}", ref) and not re.fullmatch(r"L\d+", ref) else digest(row.get("title"))[:8])
+    return "%s:%s" % (prefix, collect.note_key(row))
 
 
 # ---- the pack ------------------------------------------------------------------------------------------------------------------------
@@ -512,7 +511,8 @@ def cited_values(pack, sentences):
     for sentence in sentences:
         for cite in sentence["cites"]:
             record = index[cite]
-            out[cite] = {"title": record["title"], "date": record["date"]} if record["kind"] != "count" else {"value": record["value"], "date": record["date"]}
+            out[cite] = {"title": record["title"], "date": record["date"], "flags": record["flags"]} if record["kind"] != "count" else \
+                {"value": record["value"], "date": record["date"]}   # the flags: the page tells a cited change's status moved
     return out
 
 
