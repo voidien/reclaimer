@@ -35,8 +35,17 @@ public final class ModDataMaps {
     public static final DataMapType<net.minecraft.world.level.block.Block, com.voidreclaimer.api.dust.RockDust> ROCK_DUST =
             DataMapType.builder(com.voidreclaimer.api.dust.RockDust.MAP_ID, Registries.BLOCK, com.voidreclaimer.api.dust.RockDust.CODEC).build();
 
+    /**
+     * The readout kind that reads a block (a {@code void_reclaimer:holo_readout} id; a bare id is ours), for the Control Panel's rows and
+     * the Create Display Link source (control/BlockReadouts). Ours: every machine of {@code #void_reclaimer:display_machines}. An id no
+     * kind has is kept and reads as no entry. Server side only: readouts are made on the server.
+     */
+    public static final DataMapType<net.minecraft.world.level.block.Block, net.minecraft.resources.ResourceLocation> READOUT =
+            DataMapType.builder(com.voidreclaimer.api.holo.HoloReadout.BLOCK_MAP_ID, Registries.BLOCK, ModCodecs.ID).build();
+
     public static void register(RegisterDataMapTypesEvent event) {
         event.register(ROCK_DUST);
+        event.register(READOUT);
         event.register(SALVAGE_VALUE);
         event.register(STEAM_WATER);
         event.register(THRUSTER_FUEL);

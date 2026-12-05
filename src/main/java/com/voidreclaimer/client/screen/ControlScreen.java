@@ -4,13 +4,17 @@ import com.voidreclaimer.client.input.ClientInventoryController;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.link.FarScreenRow;
-import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.network.AskControlRowsPayload;
 import com.voidreclaimer.network.AskFarScreensPayload;
+import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
 import com.voidreclaimer.network.OpenInventoryPayload;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -18,12 +22,13 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The terminal's Control tab (the Control Panel's first PR, docs/design/ui.md, "The Control Panel"): under the one tab bar, a REMOTE pane
- * with the far screens list's rows, the ones that open now first and then the nearest, scrolled with a scroll bar. A lit row opens its
- * machine's screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do; the server reads it all again before it
- * opens anything. The rows are asked for as the tab opens ({@link AskFarScreensPayload}) and come back through the client's answer handler
- * ({@link #rows}); they are read once, not again while it is open. Each row's words come from {@link FarRowText}, shared with the far screens
- * list. Holds no items, so JEI keeps away from it.
+ * The terminal's Control tab (docs/design/ui.md, "The Control Panel"): under the one tab bar, one pane listing the server's sections
+ * ({@link ControlRowsPayload}) as one scrolled list, each a header and its rows: the grid the player is on first, then REMOTE, the far
+ * screens list ({@link ControlLayout#lines}). A lit row opens its machine's screen from afar ({@link OpenFarScreenPayload}), as the far
+ * screens list's buttons do; only a row on that list's ready rows is lit, as the server opens nothing else from afar yet. The tab asks for
+ * both as it opens ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
+ * ({@link #sections}, {@link #rows}) and are read once, not again while it is open. Each row's words come from {@link FarRowText}, shared
+ * with the far screens list. Holds no items, so JEI keeps away from it.
  */
 public final class ControlScreen extends Screen {
     /** Whether the open tab's ask still waits for its answer: one that comes after the tab closed is dropped, not opened as the far list. */
@@ -32,9 +37,13 @@ public final class ControlScreen extends Screen {
     /** Whether this tab asks the server for its rows: {@code /vrphoto screen control} shows made-up ones and asks nothing. */
     private final boolean asks;
     private boolean asked;
-    /** The rows as the tab lists them, or null until the answer comes. */
+    /** The server's sections, or null until the answer comes; none for a spectator. */
     @Nullable
-    private List<FarScreenRow> rows;
+    private List<ControlRowsPayload.Section> sections;
+    /** The far screens list's ready places: the rows a click opens. */
+    private Set<GlobalPos> openable;
+    /** The list the sections make ({@link ControlLayout#lines}); empty until they come. */
+    private List<ControlLayout.Line> lines = List.of();
     private ControlLayout layout = ControlLayout.centred(0, 0);
     private int margin;
     private int scroll;
@@ -43,18 +52,23 @@ public final class ControlScreen extends Screen {
 
     /** The tab as the bar and the keys open it: it asks for its rows. */
     public ControlScreen() {
-        this(null, true);
+        this(null, Set.of(), true);
     }
 
-    /** The tab showing {@code rows} and asking nothing ({@code /vrphoto screen control}); null shows it still reading. */
-    public ControlScreen(@Nullable List<FarScreenRow> rows) {
-        this(rows, false);
+    /**
+     * The tab showing {@code sections}, with the rows at {@code openable} lit under the mouse, and asking nothing ({@code /vrphoto screen
+     * control}); null shows it still reading.
+     */
+    public ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable) {
+        this(sections, openable, false);
     }
 
-    private ControlScreen(@Nullable List<FarScreenRow> rows, boolean asks) {
+    private ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, boolean asks) {
         super(Component.translatable("replicator.void_reclaimer.tab.control"));
         this.asks = asks;
-        this.rows = rows == null ? null : ControlLayout.order(rows);
+        this.sections = sections;
+        this.openable = Set.copyOf(openable);
+        relist();
     }
 
     /** Whether a Control tab's ask waits for its answer ({@link ControlLayout#answer}). */
@@ -67,13 +81,26 @@ public final class ControlScreen extends Screen {
         owed = false;
     }
 
-    /** The server's answer: the rows, as they are now. A tab that asked nothing keeps its own. */
+    /** The far screens list's answer: which rows open from here now. A tab that asked nothing keeps its own. */
     public void rows(List<FarScreenRow> answer) {
         owed = false;
         if (asks) {
-            rows = ControlLayout.order(answer);
-            scroll = ControlLayout.clampScroll(scroll, rows.size());
+            openable = answer.stream().filter(FarScreenRow::ready).map(FarScreenRow::place).collect(Collectors.toUnmodifiableSet());
+            relist();
         }
+    }
+
+    /** The server's sections, as they are now. A tab that asked nothing keeps its own. */
+    public void sections(ControlRowsPayload answer) {
+        if (asks) {
+            sections = answer.sections();
+            relist();
+        }
+    }
+
+    private void relist() {
+        lines = sections == null ? List.of() : ControlLayout.lines(sections, openable);
+        scroll = ControlLayout.clampScroll(scroll, lines.size());
     }
 
     @Override
@@ -85,6 +112,7 @@ public final class ControlScreen extends Screen {
         if (asks && !asked) {
             asked = true;
             owed = true;
+            PacketDistributor.sendToServer(new AskControlRowsPayload());
             PacketDistributor.sendToServer(new AskFarScreensPayload());
         }
     }
@@ -100,7 +128,7 @@ public final class ControlScreen extends Screen {
     }
 
     private int total() {
-        return rows == null ? 0 : rows.size();
+        return lines.size();
     }
 
     @Override
@@ -120,8 +148,8 @@ public final class ControlScreen extends Screen {
             return true;
         }
         int index = layout.rowAt(mouseX, mouseY, scroll, total());
-        if (index >= 0 && rows.get(index).ready()) {
-            open(rows.get(index));
+        if (index >= 0 && lines.get(index) instanceof ControlLayout.Item item && item.openable()) {
+            open(item.row());
             return true;
         }
         return false;
@@ -210,47 +238,56 @@ public final class ControlScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         int x0 = layout.left() + ControlLayout.ROW_LEFT;
         int x1 = layout.left() + ControlLayout.PANE_RIGHT - ControlLayout.INSIDE;
-        int headerY = layout.top() + ControlLayout.HEADER_Y;
-        Component remote = Component.translatable("screen.void_reclaimer.control.remote");
-        Component message = ControlLayout.message(rows);
-        if (rows == null) {
-            PaneHeader.title(graphics, font, x0, headerY, x1, remote);
-        } else {
-            PaneHeader.draw(graphics, font, x0, headerY, x1, remote, rows.size(), FarScreens.MOST);
-        }
+        int rowRight = layout.left() + ControlLayout.ROW_RIGHT;
+        Component message = ControlLayout.message(sections);
         if (message != null) {
             graphics.drawWordWrap(font, message, x0 + 2, layout.rowY(0) + 4, x1 - x0 - 4, Kit.DIM);
             return;
         }
-        int total = rows.size();
+        int total = lines.size();
         scroll = ControlLayout.clampScroll(scroll, total);
         int hovered = layout.rowAt(mouseX, mouseY, scroll, total);
         int shown = Math.min(ControlLayout.rowsThatFit(), total - scroll);
         List<Component> tooltip = new ArrayList<>();
         for (int i = 0; i < shown; i++) {
             int index = scroll + i;
-            FarScreenRow row = rows.get(index);
             int y = layout.rowY(i);
-            boolean lit = index == hovered && row.ready();
-            graphics.fill(x0, y + 1, layout.left() + ControlLayout.ROW_RIGHT, y + ControlLayout.ROW_HEIGHT - 1, lit ? Kit.ROW_SELECTED : Kit.ROW);
-            ItemStack icon = FarRowText.block(row).map(found -> new ItemStack(found.asItem())).orElse(ItemStack.EMPTY);
-            if (!icon.isEmpty()) {
-                graphics.renderItem(icon, layout.left() + ControlLayout.ICON_X, y + 2);
-            }
-            String whole = FarRowText.label(row).getString();
-            String shownText = CutLines.fit(font::width, whole, ControlLayout.TEXT_ROOM);
-            graphics.drawString(font, shownText, layout.left() + ControlLayout.TEXT_X, y + 6, row.ready() ? Kit.TEXT : Kit.DIM, false);
-            if (index == hovered) {
-                // A cut label is read whole under the mouse; the place tells two machines of one kind apart.
-                if (!shownText.equals(whole)) {
-                    tooltip.add(Component.literal(whole));
+            switch (lines.get(index)) {
+                case ControlLayout.Header header ->
+                        PaneHeader.draw(graphics, font, x0, y + ControlLayout.HEADER_IN_LINE, rowRight, header.title(), header.count(), header.most());
+                case ControlLayout.Note note -> {
+                    // One line stands in the middle; a longer one (the far list's empty line) wraps to two inside the line's 20 px.
+                    int room = rowRight - x0 - 4;
+                    int top = font.split(note.text(), room).size() > 1 ? y + 1 : y + 6;
+                    graphics.drawWordWrap(font, note.text(), x0 + 2, top, room, Kit.DIM);
                 }
-                tooltip.add(FarRowText.where(row));
+                case ControlLayout.Item item -> drawRow(graphics, item, index == hovered, y, tooltip);
             }
         }
         Kit.scrollBar(graphics, layout.left() + ControlLayout.BAR_X, layout.bar(total), scroll, draggingBar);
         if (!tooltip.isEmpty()) {
             graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
+        }
+    }
+
+    private void drawRow(GuiGraphics graphics, ControlLayout.Item item, boolean hovered, int y, List<Component> tooltip) {
+        FarScreenRow row = item.row();
+        boolean lit = hovered && item.openable();
+        graphics.fill(layout.left() + ControlLayout.ROW_LEFT, y + 1, layout.left() + ControlLayout.ROW_RIGHT, y + ControlLayout.ROW_HEIGHT - 1,
+                lit ? Kit.ROW_SELECTED : Kit.ROW);
+        ItemStack icon = FarRowText.block(row).map(found -> new ItemStack(found.asItem())).orElse(ItemStack.EMPTY);
+        if (!icon.isEmpty()) {
+            graphics.renderItem(icon, layout.left() + ControlLayout.ICON_X, y + 2);
+        }
+        String whole = FarRowText.label(row).getString();
+        String shownText = CutLines.fit(font::width, whole, ControlLayout.TEXT_ROOM);
+        graphics.drawString(font, shownText, layout.left() + ControlLayout.TEXT_X, y + 6, row.ready() ? Kit.TEXT : Kit.DIM, false);
+        if (hovered) {
+            // A cut label is read whole under the mouse; the place tells two machines of one kind apart.
+            if (!shownText.equals(whole)) {
+                tooltip.add(Component.literal(whole));
+            }
+            tooltip.add(FarRowText.where(row));
         }
     }
 

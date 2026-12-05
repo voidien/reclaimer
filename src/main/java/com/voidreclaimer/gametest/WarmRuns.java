@@ -88,6 +88,7 @@ public final class WarmRuns {
             "com.voidreclaimer.link.Outboxes",
             "com.voidreclaimer.link.ShellReach",
             "com.voidreclaimer.link.ShellRecovery",
+            "com.voidreclaimer.network.AskControlRowsPayload",
             "com.voidreclaimer.network.AskFarScreensPayload",
             "com.voidreclaimer.network.PlayerCache",
             "com.voidreclaimer.ship.DockingAutopilots",

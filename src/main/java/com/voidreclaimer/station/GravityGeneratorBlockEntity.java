@@ -23,8 +23,9 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * A Gravity Generator. It runs on Forge Energy from any energy mod, through the standard capability, using more for a bigger and stronger
- * field ({@link GravityField#fePerTick}), and goes dark without it or under a redstone signal. Its settings, a {@link GravityMode}, a radius
- * and a strength, are kept with the block and sent to clients, which need them to move their own player.
+ * field ({@link GravityField#fePerTick}), and goes dark without it, under a redstone signal, or switched off by its own switch (a computer's
+ * {@code setOn}; redstone overrides the switch, never the other way). Its settings, a {@link GravityMode}, a radius and a strength, and the
+ * switch are kept with the block and sent to clients, which need them to move their own player.
  */
 public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
         com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.GravitySource,
@@ -38,6 +39,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     private static final String WIDTH = "width";
     private static final String HEIGHT = "height";
     private static final String DEPTH = "depth";
+    private static final String ON = "on";
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
@@ -49,6 +51,8 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     private int width = 2 * DEFAULT_RADIUS;
     private int height = DEFAULT_RADIUS;
     private int depth = 2 * DEFAULT_RADIUS;
+    /** Its own switch: off, it stays dark and uses nothing whatever its power (its buffer still fills). A generator saved before the switch loads as on. */
+    private boolean switchedOn = true;
     /** What the client was last sent for the goggles, so an unchanged generator sends nothing. */
     private int sent = -1;
 
@@ -68,6 +72,24 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     /** Whether a redstone signal switches it off. */
     public boolean isPowered() {
         return getBlockState().getValue(GravityGeneratorBlock.POWERED);
+    }
+
+    /** Whether its own switch is on; a switched-on generator still needs power and no redstone signal to run. */
+    public boolean isOn() {
+        return switchedOn;
+    }
+
+    /** Switches it on or off. Off goes dark at once and takes its field down; on runs from its next tick if it has power and no signal. */
+    public void setOn(boolean on) {
+        if (switchedOn == on) {
+            return;
+        }
+        switchedOn = on;
+        BlockState state = getBlockState();
+        if (!on && level != null && !level.isClientSide() && state.getBlock() instanceof GravityGeneratorBlock && state.getValue(GravityGeneratorBlock.LIT)) {
+            level.setBlock(worldPosition, state.setValue(GravityGeneratorBlock.LIT, false), Block.UPDATE_ALL);
+        }
+        changed();
     }
 
     /** Away from what it is fixed to, in its own block coordinates: on a ship, the ship's. */
@@ -225,7 +247,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     static void serverTick(Level level, BlockPos pos, BlockState state, GravityGeneratorBlockEntity generator) {
         int perTick = generator.energyPerTick();
         boolean lit = state.getValue(GravityGeneratorBlock.LIT);
-        boolean runs = !state.getValue(GravityGeneratorBlock.POWERED) && RelayPower.runs(generator.stored, lit, perTick, generator.energyCapacity());
+        boolean runs = generator.switchedOn && !state.getValue(GravityGeneratorBlock.POWERED) && RelayPower.runs(generator.stored, lit, perTick, generator.energyCapacity());
         if (runs && generator.stored > 0) {
             generator.stored = RelayPower.after(generator.stored, perTick);
             generator.setChanged();
@@ -264,9 +286,17 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
 
     /** What a wrench's swap says: on or dark and why, the field, and the power. */
     public Component readout() {
-        String state = isLit() ? "on" : isPowered() ? "switched_off" : "dark";
+        String state = stateName();
         return Component.translatable("message.void_reclaimer.gravity_generator." + state, modeName(), sizeName(), Math.round(strength * 100),
                 stored, energyCapacity(), energyPerTick()).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED);
+    }
+
+    /**
+     * On, or dark and why: "on", "switched_off" (by redstone, which overrides the switch, so it is named first), "switched_off_by_switch"
+     * or "dark" (no power), as the readout's and the goggles' keys are named.
+     */
+    private String stateName() {
+        return isLit() ? "on" : isPowered() ? "switched_off" : !switchedOn ? "switched_off_by_switch" : "dark";
     }
 
     /** "radius 16", or a box's three sides. */
@@ -297,7 +327,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
 
     /** A title, on or dark and why, the field, the power and its use. */
     public List<Component> goggleLines() {
-        String state = isLit() ? "on" : isPowered() ? "switched_off" : "dark";
+        String state = stateName();
         return new ArrayList<>(List.of(
                 Component.translatable("block.void_reclaimer.gravity_generator"),
                 Component.translatable("goggles.void_reclaimer.gravity_generator." + state).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
@@ -327,6 +357,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         tag.putInt(WIDTH, width);
         tag.putInt(HEIGHT, height);
         tag.putInt(DEPTH, depth);
+        tag.putBoolean(ON, switchedOn);
     }
 
     @Override
@@ -341,6 +372,8 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         width = tag.contains(WIDTH) ? Math.max(1, tag.getInt(WIDTH)) : 2 * DEFAULT_RADIUS;
         height = tag.contains(HEIGHT) ? Math.max(1, tag.getInt(HEIGHT)) : DEFAULT_RADIUS;
         depth = tag.contains(DEPTH) ? Math.max(1, tag.getInt(DEPTH)) : 2 * DEFAULT_RADIUS;
+        // A generator saved before its switch is on, as it was.
+        switchedOn = !tag.contains(ON) || tag.getBoolean(ON);
         com.voidreclaimer.space.GravityFields.changed(level);
     }
 

@@ -25,6 +25,11 @@ public final class ModDataMapProvider extends DataMapProvider {
         fuels.add(ResourceKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("tfmg", id)), fuel, false);
     }
 
+    private static net.minecraft.core.Holder<net.minecraft.world.level.block.Block> readout(
+            java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> block) {
+        return block.get().builtInRegistryHolder();
+    }
+
     @Override
     protected void gather() {
         var fuels = builder(ModDataMaps.THRUSTER_FUEL)
@@ -58,6 +63,18 @@ public final class ModDataMapProvider extends DataMapProvider {
                 rocks.add(block.builtInRegistryHolder(), com.voidreclaimer.api.dust.RockDust.of(rock.dustKind()), false);
             }
         }
+        // The readout kind of each machine a Display Link reads (#void_reclaimer:display_machines), the kinds its source tried in turn.
+        // Clock, cloud, Dyson, player and wear read no one block and are never mapped.
+        builder(ModDataMaps.READOUT)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.HELM), com.voidreclaimer.VoidReclaimer.id("helm"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.CHEMICAL_THRUSTER), com.voidreclaimer.VoidReclaimer.id("thruster"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.ION_THRUSTER), com.voidreclaimer.VoidReclaimer.id("thruster"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON), com.voidreclaimer.VoidReclaimer.id("siphon"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.ELECTROLYZER), com.voidreclaimer.VoidReclaimer.id("electrolyzer"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.SPINNER), com.voidreclaimer.VoidReclaimer.id("spinner"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.LAUNCH_CONTROLLER), com.voidreclaimer.VoidReclaimer.id("launch_complex"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.TERRAFORMING_SPIRE), com.voidreclaimer.VoidReclaimer.id("spire"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.BACKUP_CORE), com.voidreclaimer.VoidReclaimer.id("backup_core"), false);
         builder(ModDataMaps.BIO_ENGINE_FUEL)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.PURIFIED_WATER.source().get()), new ThrusterFuel(0.6f, 3f), false)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.BIO_NUTRIENT_SLURRY.source().get()), new ThrusterFuel(1f, 2f), false);

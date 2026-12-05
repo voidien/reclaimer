@@ -216,6 +216,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.gravity_generator.on", "Gravity Generator on: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
         add("message.void_reclaimer.gravity_generator.dark", "Gravity Generator dark: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t");
         add("message.void_reclaimer.gravity_generator.switched_off", "Gravity Generator switched off by redstone: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
+        add("message.void_reclaimer.gravity_generator.switched_off_by_switch", "Gravity Generator switched off: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t when on");
         add("screen.void_reclaimer.gravity_generator.mode", "Pulls");
         add("screen.void_reclaimer.station_anchor.slots", "Chest: %1$s slots");
         add("screen.void_reclaimer.station_core.slots", "Chest: %1$s slots");
@@ -287,6 +288,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.gravity_generator.on", "On");
         add("goggles.void_reclaimer.gravity_generator.dark", "Dark: it needs Forge Energy");
         add("goggles.void_reclaimer.gravity_generator.switched_off", "Switched off by redstone");
+        add("goggles.void_reclaimer.gravity_generator.switched_off_by_switch", "Switched off");
         add("goggles.void_reclaimer.gravity_generator.field", "%s field, %s, strength %s%%");
         add("goggles.void_reclaimer.gravity_generator.use", "Uses %s FE a tick");
         add(ModItems.UPLINK_SEAT.get(), "Uplink Seat");
@@ -1341,6 +1343,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.control", "Control");
         add("screen.void_reclaimer.control.remote", "REMOTE");
         add("screen.void_reclaimer.control.reading", "Reading your network...");
+        add("screen.void_reclaimer.control.ship", "VESSEL");
+        add("screen.void_reclaimer.control.station", "STATION");
+        add("screen.void_reclaimer.control.world_station", "STATION");
+        add("screen.void_reclaimer.control.named", "%s: %s");
+        add("screen.void_reclaimer.control.no_grid", "Not aboard a vessel or at a station");
+        add("screen.void_reclaimer.control.cut", "%s more not shown");
+        add("screen.void_reclaimer.control.spectator", "Spectators have no network.");
         // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
         add("replicator.void_reclaimer.codex.journal", "Journal");
         add("replicator.void_reclaimer.codex.systems", "Systems");

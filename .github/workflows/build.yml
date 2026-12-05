@@ -186,6 +186,7 @@ jobs:
           - aFlownDroneOutlivesACrash
           - aHopFromADroneOutlivesACrash
           - aStuckDroneBodysThingsOutliveACrash
+          - aSwitchedOffGeneratorOutlivesARestart
     steps:
       - uses: actions/checkout@v7
 

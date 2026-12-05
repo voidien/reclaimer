@@ -1,0 +1,314 @@
+package com.voidreclaimer.gametest.control;
+
+import com.voidreclaimer.api.control.GridInfo;
+import com.voidreclaimer.api.control.GridRow;
+import com.voidreclaimer.control.ControlRows;
+import com.voidreclaimer.control.GridCensus;
+import com.voidreclaimer.control.Grids;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
+import com.voidreclaimer.gametest.TestGrids;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
+import com.voidreclaimer.link.FarScreenPlaces;
+import com.voidreclaimer.link.FarScreenRow;
+import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.network.AskControlRowsPayload;
+import com.voidreclaimer.network.ControlRowsPayload;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Aboard;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The Control tab's rows on their own payloads ({@code control-rows-payload}): {@link AskControlRowsPayload} is answered with a {@link
+ * ControlRowsPayload} built by {@link ControlRows}, the grid's section first and the far screens list's after, a place on both listed in the
+ * grid's only; a row aboard a ship that is not loaded says so and loads nothing; a spectator is sent no section; asks are answered at most
+ * once in {@link AskControlRowsPayload#ANSWER_TICKS} ticks. In the Aeronautics suite, as its decks are Sable ships.
+ */
+@GameTestHolder(AeronauticsGameTests.NAMESPACE)
+@PrefixGameTestTemplate(false)
+public final class ControlRowsGameTests {
+    private ControlRowsGameTests() {}
+
+    private static ServerLevel space(GameTestHelper helper) {
+        return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+    }
+
+    /** Runs {@code body} with Sable saying {@code says} for {@code player} (every other body as Sable says), then puts Sable's answer back. */
+    private static void withSable(Player player, @Nullable SubLevel says, Runnable body) {
+        Function<Player, SubLevel> sables = Aboard.trackedBy;
+        Aboard.trackedBy = who -> who == player ? says : sables.apply(who);
+        try {
+            body.run();
+        } finally {
+            Aboard.trackedBy = sables;
+        }
+    }
+
+    /**
+     * Builds the {@link TestGrids} deck at {@code pos} with a player held on it and an empty far list, then runs {@code body} with Sable
+     * counting the player as on no ship (the deck is its grid by the held rule), and tidies up.
+     */
+    private static void heldOnTheDeck(GameTestHelper helper, BlockPos pos, Body body) {
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            TestGrids.Grid grid = TestGrids.build(space, pos);
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = grid.deck().world(grid.deck().local(1.0, 0.0, 1.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                try {
+                    Holds.hold(player, grid.deck().ship(), Direction.UP, HeldDecks.PULL);
+                    withSable(player, null, () -> body.run(space, grid, player));
+                } finally {
+                    Holds.release(player);
+                    player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                    TestPlayers.remove(player);
+                    grid.remove(space);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    @FunctionalInterface
+    private interface Body {
+        void run(ServerLevel space, TestGrids.Grid grid, ServerPlayer player);
+    }
+
+    /** {@code player}'s one answer to one ask, as the client is sent it. */
+    private static ControlRowsPayload asked(GameTestHelper helper, ServerPlayer player) {
+        List<CustomPacketPayload> got = TestPlayers.record(player, ControlRowsPayload.TYPE);
+        AskControlRowsPayload.ask(player);
+        helper.assertTrue(got.size() == 1, "one ask was answered " + got.size() + " times");
+        return (ControlRowsPayload) got.get(0);
+    }
+
+    @Nullable
+    private static ControlRowsPayload.Row rowAt(ControlRowsPayload.Section section, GlobalPos place) {
+        return section.rows().stream().filter(row -> row.place().equals(place)).findFirst().orElse(null);
+    }
+
+    /**
+     * The answer holds the deck's rows, as the grid's census lists them, in their order, under the deck's grid, and then the player's far
+     * screens list as the Remote section; the deck's Gravity Generator, on both, is listed in the grid's section only, and a Probe
+     * Launcher in the world only in Remote, with its kind. Every row is read where it stands, and none has a name or state yet.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theAnswerHoldsTheDecksRowsAndThePlayersFarRows(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(795_000, 230, 3_000);
+        heldOnTheDeck(helper, pos, (space, grid, player) -> {
+            BlockPos launcherPos = pos.offset(0, 0, -12);
+            space.setBlock(launcherPos, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(launcherPos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            try {
+                Grids.GridRef ref = Grids.of(player);
+                helper.assertTrue(ref != null && ref.ship() == grid.deck().ship(), "a player held on the deck has the grid " + ref);
+                List<GridRow> census = GridCensus.gather(player, ref).rows();
+                GlobalPos generator = census.stream().filter(row -> row.block().equals(BuiltInRegistries.BLOCK.getKey(ModBlocks.GRAVITY_GENERATOR.get())))
+                        .map(GridRow::place).findFirst().orElse(null);
+                helper.assertTrue(generator != null, "the deck's census lists no Gravity Generator: " + census);
+                GlobalPos launcher = GlobalPos.of(space.dimension(), launcherPos);
+                FarScreenPlaces.note(player, generator);
+                FarScreenPlaces.note(player, launcher);
+
+                ControlRowsPayload answer = asked(helper, player);
+                helper.assertTrue(answer.sections().size() == 2, "the answer is not the grid and Remote: " + answer.sections());
+                ControlRowsPayload.Section deck = answer.sections().get(0);
+                ControlRowsPayload.Section remote = answer.sections().get(1);
+                helper.assertTrue(deck.kind().equals(GridInfo.SHIP) && remote.kind().equals(ControlRowsPayload.REMOTE),
+                        "the sections are " + deck.kind() + " and " + remote.kind());
+                helper.assertTrue(deck.rows().stream().map(ControlRowsPayload.Row::place).toList().equals(census.stream().map(GridRow::place).toList()),
+                        "the grid's section is not the census's rows in their order: " + deck.rows() + " against " + census);
+                for (int i = 0; i < census.size(); i++) {
+                    helper.assertTrue(deck.rows().get(i).block().equals(Optional.of(census.get(i).block()))
+                            && deck.rows().get(i).kind().equals(GridRow.BLOCK), "the grid's row " + i + " is not its block's: " + deck.rows().get(i));
+                }
+                helper.assertTrue(deck.cut() == 0, "a deck of a few rows was cut " + deck.cut());
+                ControlRowsPayload.Row onDeck = rowAt(deck, generator);
+                helper.assertTrue(onDeck != null && !onDeck.status().equals(FarScreenRow.NOT_LOADED) && onDeck.distance() >= 0,
+                        "the deck's generator is not read where it stands: " + onDeck);
+                helper.assertTrue(rowAt(remote, generator) == null, "the generator, on the grid and the far list, is in Remote too: " + remote.rows());
+                ControlRowsPayload.Row far = rowAt(remote, launcher);
+                helper.assertTrue(remote.rows().size() == 1 && far != null
+                        && far.block().equals(Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.PROBE_LAUNCHER.get())))
+                        && far.kind().equals(GridRow.BLOCK)
+                        && Math.abs(far.distance() - Vec3.atCenterOf(launcherPos).distanceTo(player.position())) < 1e-6,
+                        "Remote is not the launcher alone, at its distance: " + remote.rows());
+                for (ControlRowsPayload.Section section : answer.sections()) {
+                    for (ControlRowsPayload.Row row : section.rows()) {
+                        helper.assertTrue(row.name().isEmpty() && row.lines().isEmpty(), "a row has a name or state before its PR: " + row);
+                    }
+                }
+            } finally {
+                space.removeBlock(launcherPos, false);
+            }
+        });
+    }
+
+    /**
+     * A row an addon's {@code GridGatherEvent} listener adds is sent with its own kind and block, and only a block row of ours stands for
+     * its place: a far machine at the place of the addon's row stays in Remote, a row of ours.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonsRowKeepsItsKindAndLeavesAFarMachineInRemote(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(799_000, 230, 3_000), (space, grid, player) -> {
+            BlockPos at = player.blockPosition();
+            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(at, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            try {
+                player.addTag(TestEventListeners.GRID_EDIT);
+                GlobalPos launcher = GlobalPos.of(space.dimension(), at);
+                FarScreenPlaces.note(player, launcher);
+                ControlRowsPayload answer = ControlRows.of(player);
+                helper.assertTrue(answer.sections().size() == 2, "the answer is not the grid and Remote: " + answer.sections());
+                ControlRowsPayload.Row added = rowAt(answer.sections().get(0), launcher);
+                helper.assertTrue(added != null && added.kind().equals(TestEventListeners.GRID_ADDED)
+                        && added.block().equals(Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.BELL))),
+                        "the listener's row is not sent with its own kind and block: " + added);
+                ControlRowsPayload.Row far = rowAt(answer.sections().get(1), launcher);
+                helper.assertTrue(far != null && far.kind().equals(GridRow.BLOCK),
+                        "the launcher at the listener's row left Remote, or is not a block row: " + answer.sections().get(1).rows());
+            } finally {
+                player.removeTag(TestEventListeners.GRID_EDIT);
+                space.removeBlock(at, false);
+            }
+        });
+    }
+
+    /**
+     * A row aboard a ship that is not loaded (a place in Sable's plots whose chunk is not loaded, with no ship there now) says {@code
+     * not_loaded}, at no distance, and asking loads nothing: neither that chunk nor a far machine's in the world is loaded, and the level
+     * holds as many chunks as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRowAboardAShipNotLoadedIsNotLoadedAndLoadsNothing(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(796_000, 230, 3_000), (space, grid, player) -> {
+            BlockPos aboard = GridCensus.gather(player, Grids.of(player)).rows().get(0).place().pos();
+            BlockPos away = unloadedPlot(space, aboard);
+            helper.assertTrue(away != null, "no place in the plots near " + aboard + " has its chunk unloaded");
+            ChunkPos chunk = new ChunkPos(away);
+            GlobalPos place = GlobalPos.of(space.dimension(), away);
+            // A machine in the world whose chunk is not loaded either: asking must not load it.
+            BlockPos far = new BlockPos(796_000, 80, 900_000);
+            ChunkPos farChunk = new ChunkPos(far);
+            helper.assertFalse(space.getChunkSource().hasChunk(farChunk.x, farChunk.z), "the far chunk was loaded before the ask");
+            FarScreenPlaces.note(player, place);
+            FarScreenPlaces.note(player, GlobalPos.of(space.dimension(), far));
+            int before = space.getChunkSource().getLoadedChunksCount();
+            ControlRowsPayload answer = asked(helper, player);
+            int after = space.getChunkSource().getLoadedChunksCount();
+            helper.assertFalse(space.getChunkSource().hasChunk(chunk.x, chunk.z), "the answer loaded the unloaded ship's chunk");
+            helper.assertFalse(space.getChunkSource().hasChunk(farChunk.x, farChunk.z), "the answer loaded the far machine's chunk");
+            helper.assertTrue(after == before, "the answer loaded " + (after - before) + " chunks");
+            ControlRowsPayload.Section remote = answer.sections().get(answer.sections().size() - 1);
+            ControlRowsPayload.Row row = rowAt(remote, place);
+            helper.assertTrue(row != null && row.status().equals(FarScreenRow.NOT_LOADED) && row.distance() == FarScreenRow.NOT_HERE
+                    && row.strength() == 0f, "the row aboard a ship not loaded says " + row);
+        });
+    }
+
+    /** A place in Sable's plots of {@code level}, some plots from {@code from}, whose chunk is not loaded and holds no ship now; or null. */
+    @Nullable
+    private static BlockPos unloadedPlot(ServerLevel level, BlockPos from) {
+        SubLevelContainer container = SubLevelContainer.getContainer(level);
+        int plot = 16 << container.getLogPlotSize();
+        for (int k = 3; k < 64; k++) {
+            for (BlockPos at : List.of(from.offset(k * plot, 0, 0), from.offset(0, 0, k * plot), from.offset(-k * plot, 0, 0), from.offset(0, 0, -k * plot))) {
+                ChunkPos chunk = new ChunkPos(at);
+                if (Ships.inPlots(level, at) && !level.getChunkSource().hasChunk(chunk.x, chunk.z)) {
+                    return at;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A spectator is sent no section at all, even held on a grid with machines on its far list, so a tab that asked is never left waiting
+     * and shows none of them; the same player, playing, is sent its grid and Remote.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSpectatorIsSentNoSection(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(797_000, 230, 3_000), (space, grid, player) -> {
+            FarScreenPlaces.note(player, GlobalPos.of(space.dimension(), new BlockPos(797_000, 80, 900_000)));
+            ControlRowsPayload playing = ControlRows.of(player);
+            helper.assertTrue(playing.sections().size() == 2 && !playing.sections().get(0).rows().isEmpty()
+                    && playing.sections().get(1).rows().size() == 1, "the player, playing, has " + playing.sections());
+            player.setGameMode(GameType.SPECTATOR);
+            try {
+                ControlRowsPayload watching = asked(helper, player);
+                helper.assertTrue(watching.sections().isEmpty(), "a spectator was sent sections: " + watching.sections());
+            } finally {
+                player.setGameMode(GameType.SURVIVAL);
+            }
+        });
+    }
+
+    /**
+     * Two asks in one tick get one answer, and nothing more as the window ends; an ask after the window is answered at once. A player
+     * who logs out is let go at once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void twoAsksInATickGetOneAnswer(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 798_000.5, 80, 0.5);
+        player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+        List<CustomPacketPayload> got = TestPlayers.record(player, ControlRowsPayload.TYPE);
+        int window = AskControlRowsPayload.ANSWER_TICKS;
+        Runnable leave = () -> {
+            if (player.getServer().getPlayerList().getPlayer(player.getUUID()) == player) {
+                TestPlayers.remove(player);
+            }
+        };
+        try {
+            AskControlRowsPayload.ask(player);
+            AskControlRowsPayload.ask(player);
+            helper.assertTrue(got.size() == 1, "two asks in one tick were answered " + got.size() + " times");
+            helper.assertTrue(((ControlRowsPayload) got.get(0)).sections().size() == 1
+                    && ((ControlRowsPayload) got.get(0)).sections().get(0).kind().equals(ControlRowsPayload.REMOTE),
+                    "a player on no grid was not sent Remote alone: " + got.get(0));
+        } catch (RuntimeException | Error failed) {
+            leave.run();
+            throw failed;
+        }
+        helper.runAfterDelay(window + 2, () -> {
+            try {
+                helper.assertTrue(got.size() == 1, "the second ask of an answer's tick got an answer of its own as the window ended");
+                AskControlRowsPayload.ask(player);
+                helper.assertTrue(got.size() == 2, "an ask after the window was not answered at once");
+                helper.assertTrue(AskControlRowsPayload.held(player.getUUID()), "the limit forgot an open window");
+                leave.run();
+                helper.assertTrue(!AskControlRowsPayload.held(player.getUUID()), "the limit still holds a player who logged out");
+            } finally {
+                leave.run();
+            }
+            helper.succeed();
+        });
+    }
+}
