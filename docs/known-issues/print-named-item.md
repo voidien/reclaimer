@@ -1,3 +1,0 @@
-area: Replicator, nanites and tools (`replicator/`, `nanite/`, `core/`, `salvage/`)
-
-A nanite print or the Blueprint Printer pays with a named block item as if it were plain, so the block it places has no name and nothing says so: break a Gravity Generator named "Ballast", keep its item, and a later print that spends it sets down an unnamed generator. Names stay on items since `names-kept-on-break`, so this happens more often than before. The owner's answer (n1205c-names-print-named-item, 2026-12-05): the placed block takes the item's name; that is its own PR. (`names-kept-on-break`, 2026-12-05)

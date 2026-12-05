@@ -447,6 +447,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         if (level.getBlockState(at) == now) {
             return false;
         }
+        com.voidreclaimer.registry.SavedStacks.namePrinted(level, at, used);
         takes.forEach(take -> take.pay(level, worldPosition));
         stored -= cost;
         printed++;
