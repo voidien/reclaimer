@@ -197,7 +197,8 @@ public final class BlockNameGameTests {
      * Saves from before (L134's rule 9): a Station Core and an Anchor saved with only {@code station_name}, and a Backup Core with only
      * {@code name}, drop items carrying those names. A Station Core renamed by CC after its anvil name, saved with both the container's
      * {@code CustomName} and {@code station_name}, goes by the station's name alone, its chest's title too, and one whose station name
-     * was cleared drops an unnamed item, never the stale container name.
+     * was cleared drops an unnamed item, never the stale container name. A block entity saved with a gone mod's component beside its name
+     * still drops its item named.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void namesSavedTheOldWayStillRead(GameTestHelper helper) {
@@ -222,6 +223,14 @@ public final class BlockNameGameTests {
             if (!"Renamed".equals(title)) {
                 problems.add("the renamed core's chest is titled " + title);
             }
+            // A block entity saved with a gone mod's component beside its name: the name still reads.
+            CompoundTag components = new CompoundTag();
+            components.put("minecraft:custom_name", net.minecraft.network.chat.ComponentSerialization.CODEC
+                    .encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), Component.literal("Drifter")).getOrThrow());
+            components.putInt("gone_mod:affix", 1);
+            CompoundTag generator = new CompoundTag();
+            generator.put("components", components);
+            oldSave(level, OLD_SPOT, ModBlocks.GRAVITY_GENERATOR.get(), generator, "Drifter", problems);
             CompoundTag cleared = both.copy();
             cleared.putString("station_name", "");
             oldSave(level, OLD_SPOT, ModBlocks.STATION_CORE.get(), cleared, null, problems);
@@ -235,7 +244,7 @@ public final class BlockNameGameTests {
     private static void oldSave(ServerLevel level, BlockPos pos, Block block, CompoundTag saved, @Nullable String expected, List<String> problems) {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
-        level.getBlockEntity(pos).loadCustomOnly(saved.copy(), level.registryAccess());
+        level.getBlockEntity(pos).loadWithComponents(saved.copy(), level.registryAccess());
         ItemStack own = ownDrop(level, pos, block);
         Component name = own.get(DataComponents.CUSTOM_NAME);
         if (expected == null ? name != null : name == null || !expected.equals(name.getString())) {
