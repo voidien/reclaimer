@@ -574,6 +574,7 @@ REFUSAL_WORDS = {"cite": "it cited a record that is not there", "date": "it gave
                  "number": "it gave a number the records do not", "percent": "it gave a percent", "plain": "it was not plain English",
                  "section": "it named no known part", "shape": "it was not in the right shape", "status": "a status word the records do not back",
                  "time": "it used a relative time", "words": "it used a judgement word", "writer": "there was no record of who wrote it"}
+REFUSAL_FIRST_DAYS = 7   # a refused first paragraph (no older one to fall back on) is named in Sources for this many days
 EVENT_CAP = 1000        # events kept in a snapshot (the server sends the page fewer)
 HEAVY_CAP = 400         # of them at most this many heavy-job ends (the newest; the report's heavy count is exact below it)
 VERIFY_CAP = 400        # ...and this many verify results (a busy day has over a hundred)
@@ -1532,10 +1533,12 @@ def collect_last_ci(repo, sources=None):
     return None
 
 
-def summaries_source(folder, sources, labels=None):
+def summaries_source(folder, sources, labels=None, now=None):
     """The written summaries in Sources (mission-summary-page): how many sections have one and when the newest was kept, and, drawn amber,
-    a refusal newer than the paragraph it would have replaced (a section's refusal after its kept file, or a whole batch's after the
-    newest kept file): the page still shows the older paragraph, so the owner should know a newer one was refused. Read only."""
+    a refusal the page hides. A refusal newer than the paragraph it would have replaced (a section's after its kept file, or a whole
+    batch's after the newest kept file) leaves the older paragraph showing; a refusal of a section's first paragraph (or of a whole batch
+    while none is kept) leaves it with none, and is named only for REFUSAL_FIRST_DAYS. A refusal naming a section not in `labels` (the
+    'section' rule: a part the model made up) replaced nothing and is left out. Read only."""
     label = "the written summaries"
     if not folder:
         return sources.good("summaries", label, None, "not set up on this machine")
@@ -1552,7 +1555,9 @@ def summaries_source(folder, sources, labels=None):
         if stamp is not None:
             kept[os.path.basename(path)[:-len(".json")]] = stamp
             newest = stamp if newest is None else max(newest, stamp)
-    late = {}
+    labels = labels or {}
+    cutoff = (time.time() if now is None else now) - REFUSAL_FIRST_DAYS * 86400
+    late, first = {}, {}
     try:
         with open(os.path.join(folder, "refusals.jsonl"), encoding="utf-8") as handle:
             lines = handle.read().splitlines()
@@ -1567,17 +1572,33 @@ def summaries_source(folder, sources, labels=None):
         if stamp is None:
             continue
         sid = row.get("section") if isinstance(row.get("section"), str) else None
+        if sid is not None and sid not in labels:
+            continue   # no such part: its refusal replaced no paragraph
         after = kept.get(sid) if sid else newest
-        if after is None or stamp > after:
-            late[sid] = row.get("rule")   # the newest refusal of each section wins (the log is oldest first)
+        if after is not None:
+            if stamp > after:
+                late[sid] = row.get("rule")   # the newest refusal of each section wins (the log is oldest first)
+                first.pop(sid, None)
+        elif stamp >= cutoff:
+            first[sid] = row.get("rule")
     detail = "%d %s" % (len(kept), "section has one" if len(kept) == 1 else "sections have one")
-    named = [((labels or {}).get(sid) or sid if sid else "a whole batch", rule) for sid, rule in sorted(late.items(), key=lambda pair: (pair[0] is None, str(pair[0])))]
-    if len(named) == 1:
-        detail += "; a newer one for %s was refused because %s, so the older one still shows" % (named[0][0], REFUSAL_WORDS.get(named[0][1], "it broke a rule"))
-    elif named:
-        names = [name for name, _rule in named[:3]] + (["%d more" % (len(named) - 3)] if len(named) > 3 else [])
-        detail += "; newer ones for %s and %s were refused, so the older ones still show" % (", ".join(names[:-1]), names[-1])
-    return sources.good("summaries", label, newest, detail, amber=bool(late))
+    if None in first:   # a whole batch refused while no paragraph is kept at all
+        detail += "; the first batch was refused because %s, so none shows yet" % REFUSAL_WORDS.get(first.pop(None), "it broke a rule")
+        amber_first = True
+    else:
+        amber_first = bool(first)
+    for found, one, many in ((first, "a first one for %s was refused because %s, so it has none yet",
+                              "first ones for %s and %s were refused, so they have none yet"),
+                             (late, "a newer one for %s was refused because %s, so the older one still shows",
+                              "newer ones for %s and %s were refused, so the older ones still show")):
+        named = [(labels.get(sid) if sid else "a whole batch", rule)
+                 for sid, rule in sorted(found.items(), key=lambda pair: (pair[0] is None, str(pair[0])))]
+        if len(named) == 1:
+            detail += "; " + one % (named[0][0], REFUSAL_WORDS.get(named[0][1], "it broke a rule"))
+        elif named:
+            names = [name for name, _rule in named[:3]] + (["%d more" % (len(named) - 3)] if len(named) > 3 else [])
+            detail += "; " + many % (", ".join(names[:-1]), names[-1])
+    return sources.good("summaries", label, newest, detail, amber=bool(late) or amber_first)
 
 
 def inbox_path(repo):
@@ -2386,8 +2407,8 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
         sources.bad("section-history", "the history of each section", "it could not be read (%s)" % why[:160])
     for sid, entry in by_id.items():
         entry["history"] = history_counts(history.get(sid) or {}) if not why else None
-    all_rows, _why = merge_history(repo, tip)
-    trend, why = section_trend(repo, tip, smap, all_rows, now)
+    all_rows, why = merge_history(repo, tip)
+    trend, why = ({}, why) if why else section_trend(repo, tip, smap, all_rows, now)   # no history is no count, never "none found"
     if why and sources is not None:
         sources.bad("issue-trend", "the problems found and fixed each week", "they could not be counted (%s)" % why[:160])
     for sid, entry in by_id.items():
@@ -2417,7 +2438,7 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     red = (green or {}).get("last_red") or {}
     day = time.strftime("%Y-%m-%d", time.localtime(now))  # the 7- and 30-day windows move with the day
     running = newest_running(audit) if audit else None
-    notes = collect_section_notes(repo, tip, smap, stamp, running, log["slugs"], sources, merge_closes(repo, rows))
+    notes = collect_section_notes(repo, tip, smap, stamp, running, log["slugs"], sources, merge_closes(repo, rows, sources))
     for sid, entry in by_id.items():
         entry["notes"] = notes["by_id"].get(sid)
     running_stamp = [running, mtime_of(running)] if running else None
@@ -2509,27 +2530,34 @@ def closes_ids(text):
     return ids
 
 
-def merge_closes(repo, rows):
+def merge_closes(repo, rows, sources=None):
     """{id: {sha, time}} of the ideas the merges in `rows` (section_rows, newest first) close with a 'Closes: ID' line. The note is read
     from the merge's branch tip (SHA^2:docs/progress/NAME.md, every note the merge adds or changes); a merge that deletes its note into
-    PROGRESS.md (SHIP_FOLD) is read from the lines it adds there under the note's heading (fold_lines). Read once for each merge sha."""
+    PROGRESS.md (SHIP_FOLD) is read from the lines it adds there under the note's heading (fold_lines). Read once for each merge sha; when
+    git fails, nothing new is kept (a failure is not a merge that closes nothing), the ids read before are given and Sources names it."""
     todo = [row for row in rows if (repo, row["sha"]) not in _CLOSES]
     if len(_CLOSES) > 20000:
         _CLOSES.clear()
     specs = {row["sha"]: ["%s^2:%s" % (row["sha"], path) for status, path in row["files"] if NOTE_PATH.match(path) and not status.startswith("D")]
              for row in todo}
     texts = read_specs(repo, [spec for each in specs.values() for spec in each])
-    if texts is None:
-        texts = {}
+    failed = "the notes could not be read" if texts is None else None
+    texts = texts or {}
     folded = [row for row in todo if not specs[row["sha"]] and any(path == "PROGRESS.md" for _status, path in row["files"])
               and sections.slug_of(row["subject"])]
     diffs = {}
     if folded:  # one git log for every fold, not a diff each: the merges' PROGRESS.md changes since the oldest
-        text, _error = git_checked(repo, "log", "--first-parent", "--merges", "--diff-merges=first-parent", "-p", "-U0", "--format=%x1e%H",
+        text, error = git_checked(repo, "log", "--first-parent", "--merges", "--diff-merges=first-parent", "-p", "-U0", "--format=%x1e%H",
                                    "--since=@%d" % (min(row["time"] for row in folded) - 1), rows[0]["sha"], "--", "PROGRESS.md")
-        for block in text.split("\x1e"):
+        if error:
+            failed = failed or "the folded notes could not be read (%s)" % error[:120]
+        for block in (text or "").split("\x1e"):
             head, _sep, body = block.partition("\n")
             diffs[head.strip()] = body
+    if failed:
+        if sources is not None:
+            sources.bad("closes", "the ideas each merge closes", failed)
+        todo = []
     for row in todo:
         found = []
         for spec in specs[row["sha"]]:

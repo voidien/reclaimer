@@ -3144,6 +3144,30 @@ class SectionNotes(TempRepo):
         self.assertRegex(texts[0], r'^Built: "A Helm autopilot that docks on its own", \d{1,2} [A-Z][a-z]+\.$')
         self.assertEqual(plain_problems(texts[0]), [])
 
+    def test_a_git_failure_is_not_kept_as_closing_nothing(self):
+        from unittest import mock
+        self.land("helm-built", "A Helm autopilot", {"docs/progress/helm-built.md": "## A Helm autopilot (2026-12-02, helm-built)\n- Closes: n1-helm-auto\n"})
+        real = collect.read_specs
+        with mock.patch.object(collect, "read_specs", side_effect=lambda repo, specs: None if any("^2:" in spec for spec in specs) else real(repo, specs)):
+            found = self.notes()
+        self.assertIn("n1-helm-auto", self.refs(found, "ships", "planned"), "nothing could be read, so nothing is closed yet")
+        self.assertFalse(self.sources.as_dict()["closes"]["ok"], "Sources names the failure")
+        found = self.notes()
+        self.assertEqual([row["ref"] for row in self.built(found)], ["n1-helm-auto"], "the next read finds the Closes line")
+        self.assertNotIn("closes", self.sources.as_dict())
+
+    def test_a_failed_fold_log_is_not_kept_as_closing_nothing(self):
+        from unittest import mock
+        progress = NOTE_PROGRESS + "\n## A Helm autopilot (2026-12-02, helm-folded)\n- Closes: n1-helm-auto\n"
+        self.land("helm-folded", "A Helm autopilot", {"PROGRESS.md": progress})
+        real = collect.git_checked
+        with mock.patch.object(collect, "git_checked", side_effect=lambda repo, *args: ("", "git timed out") if "-p" in args and "PROGRESS.md" in args
+                               else real(repo, *args)):
+            found = self.notes()
+        self.assertEqual(self.built(found), [])
+        self.assertIn("git timed out", self.sources.as_dict()["closes"]["error"])
+        self.assertEqual([row["ref"] for row in self.built(self.notes())], ["n1-helm-auto"])
+
     def test_an_id_that_matches_nothing_changes_nothing(self):
         before = self.notes()
         self.land("nothing-built", "Nothing", {"docs/progress/nothing-built.md": "## Nothing (2026-12-02, nothing-built)\n- Closes: n9-no-such-idea\n"})
@@ -3309,6 +3333,23 @@ class SectionIssueTrend(TempRepo):
         self.assertEqual(found["weeks"], [{"key": "2026-11-30", "found": 1, "fixed": 1}, {"key": "2026-11-23", "found": 2, "fixed": 0},
                                           {"key": "2026-11-16", "found": 1, "fixed": 0}])
         self.assertEqual(self.trend("held"), {"found_7d": 0, "fixed_7d": 0, "weeks": []})
+
+    def test_a_merge_history_that_cannot_be_read_counts_nothing(self):
+        from unittest import mock
+        self.story()
+        sources = collect.Sources()
+        collect._SECTION_LOG.pop(self.repo, None)
+        real = collect.merge_history
+
+        def failing(repo, tip):   # only the trend's read fails: the section rows read the same history first
+            return ([], "git log timed out") if sys._getframe(1).f_code.co_name == "collect_sections" else real(repo, tip)
+        with mock.patch.object(collect, "merge_history", failing):
+            found = collect.collect_sections(self.repo, {"green": None, "plans": []}, [], self.NOW, sources)
+        self.assertTrue(found["ok"], found["error"])
+        self.assertEqual({sid: entry["issue_trend"] for sid, entry in found["by_id"].items() if entry["issue_trend"] is not None}, {},
+                         "no history is no count, never 'no problem was found or fixed'")
+        self.assertIn("git log timed out", sources.as_dict()["issue-trend"]["error"])
+        self.assertEqual(words.trend_lines(found["by_id"]["ships"]["issue_trend"]), [])
 
     def test_a_fixed_since_edit_is_not_a_fix(self):
         self.story()
