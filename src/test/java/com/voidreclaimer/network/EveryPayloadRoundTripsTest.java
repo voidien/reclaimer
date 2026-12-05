@@ -150,6 +150,7 @@ class EveryPayloadRoundTripsTest {
         s.put("PickShellPayload", () -> new PickShellPayload(Optional.of(THERE), SHELL));
         s.put("OpenFarScreenPayload", () -> new OpenFarScreenPayload(SPACE));
         s.put("AskFarScreensPayload", AskFarScreensPayload::new);
+        s.put("AskControlRowsPayload", AskControlRowsPayload::new);
         s.put("AskJumpListPayload", () -> new AskJumpListPayload(Optional.of(AT)));
         s.put("ChooseJumpPayload", () -> new ChooseJumpPayload("Home rock", true));
         s.put("MarkJumpPayload", () -> new MarkJumpPayload("Ice field", true, Optional.of(THERE)));
@@ -198,6 +199,7 @@ class EveryPayloadRoundTripsTest {
                 new ShellRow(SHELL, 2, "void_reclaimer:deep_space", 140.5, ShellRow.READY, 0.75f, true, 0.5f)), true));
         s.put("FarScreenListPayload", () -> new FarScreenListPayload(List.of(
                 new FarScreenRow(SPACE, Optional.of(VoidReclaimer.id("fabricator")), 64.5, FarScreenRow.READY, 0.25f))));
+        s.put("ControlRowsPayload", EveryPayloadRoundTripsTest::controlRowsAtTheCaps);
         s.put("JumpListPayload", () -> new JumpListPayload(List.of(new JumpList.Row("Home rock", "mark", 2500.5, 12_000L, "")), true,
                 new JumpDrives.Pool(2, 6_000L, 20_000L), "Ice field", 80, Optional.of(AT)));
         s.put("DeathShellsPayload", () -> new DeathShellsPayload(List.of(
@@ -208,6 +210,57 @@ class EveryPayloadRoundTripsTest {
         s.put("BlueprintFilePayload", () -> new BlueprintFilePayload("Dev", "my vessel.nbt"));
         s.put("BlueprintFilePayload.Data", () -> new BlueprintFilePayload.Data("Dev", "ship.nbt", new byte[] {10, 20, -30, 40, 0, -1}));
         return s;
+    }
+
+    /**
+     * The tab's rows at their caps (the grid's 256 rows and the far list's 256, each row with a name of 32 characters and 8 lines of 48),
+     * every character one UTF-8 takes three bytes for, so the sample is the largest answer {@code control/ControlRows} can send.
+     */
+    private static ControlRowsPayload controlRowsAtTheCaps() {
+        String name = "\u2604".repeat(ControlRowsPayload.NAME_CHARS);
+        List<ControlRowsPayload.Section> sections = new ArrayList<>();
+        for (int s = 0; s < 2; s++) {
+            List<ControlRowsPayload.Row> rows = new ArrayList<>();
+            for (int r = 0; r < ControlRowsPayload.MOST_SECTION_ROWS; r++) {
+                List<String> lines = new ArrayList<>();
+                for (int l = 0; l < ControlRowsPayload.MOST_LINES; l++) {
+                    lines.add(String.valueOf((char) ('\u2600' + l)).repeat(ControlRowsPayload.LINE_CHARS - 1) + r);
+                }
+                GlobalPos place = GlobalPos.of(SPACE.dimension(), new BlockPos(30_000_000 - r, -64 + s, -29_999_999 + r));
+                rows.add(new ControlRowsPayload.Row(place, r % 2 == 0 ? Optional.empty() : Optional.of(VoidReclaimer.id("gravity_generator_" + r)),
+                        r == 0 ? -1.0 : r + 0.5, r % 3 == 0 ? "out_of_reach" : "ready", r / 256f, Optional.of(name), lines));
+            }
+            sections.add(new ControlRowsPayload.Section(s == 0 ? VoidReclaimer.id("station") : ControlRowsPayload.REMOTE,
+                    s == 0 ? Optional.of("\u2604".repeat(ControlRowsPayload.TITLE_CHARS)) : Optional.empty(), rows, s == 0 ? 7 : 0));
+        }
+        return new ControlRowsPayload(sections);
+    }
+
+    /**
+     * The Control tab's largest answer stays under the 1 MB a clientbound custom payload may take (vanilla's {@code
+     * ClientboundCustomPayloadPacket}), and its caps hold a full grid and a full far list.
+     */
+    @Test
+    void theControlRowsAtTheirCapsFitOnePacket() {
+        assertTrue(ControlRowsPayload.MOST_SECTION_ROWS >= com.voidreclaimer.control.GridRows.CAP
+                && ControlRowsPayload.MOST_SECTION_ROWS >= com.voidreclaimer.link.FarScreens.MOST
+                && ControlRowsPayload.MOST_ROWS >= com.voidreclaimer.control.GridRows.CAP + com.voidreclaimer.link.FarScreens.MOST,
+                "a section's cap is under a grid's or the far list's");
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        ControlRowsPayload.STREAM_CODEC.encode(buf, controlRowsAtTheCaps());
+        int bytes = buf.readableBytes();
+        assertTrue(bytes < 1_048_576, "the Control rows at their caps take " + bytes + " bytes, over the 1 MB a clientbound payload may take");
+        assertTrue(bytes > 512 * 1_000, "the sample at the caps is only " + bytes + " bytes: it is not at the caps");
+    }
+
+    /** A name over its cap is cut, never between the halves of a character outside the Basic Multilingual Plane. */
+    @Test
+    void aLongNameIsCutToItsCap() {
+        assertEquals("abc", ControlRowsPayload.cap("abcdef", 3));
+        assertEquals("abcdef", ControlRowsPayload.cap("abcdef", 6));
+        String comet = "ab\uD83D\uDE80cd";
+        assertEquals("ab", ControlRowsPayload.cap(comet, 3));
+        assertEquals("ab\uD83D\uDE80", ControlRowsPayload.cap(comet, 4));
     }
 
     /**
