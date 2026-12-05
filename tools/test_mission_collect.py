@@ -2662,7 +2662,7 @@ class SectionsCollect(TempRepo):
         self.assertFalse(self.sources["sections"]["ok"])
         self.assertIn("map", self.sources["sections"]["error"])
         self.assertEqual(glance.section_view(found), {"sections": [], "sections_unplaced": [], "sections_rev": None, "sections_next": None,
-                                                      "sections_any_area": None})
+                                                      "sections_any_area": None, "sections_aliases": {}})
         self.assertEqual(glance.section_view(None)["sections"], [])
 
     def test_a_good_read_is_a_good_source(self):

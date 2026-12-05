@@ -216,6 +216,20 @@ class SectionMap:
     def is_ignored(self, path):
         return any(path.startswith(prefix) for prefix in self.ignore)
 
+    def link_words(self):
+        """The words a link may name a section by (mission-section-aliases: '#perf', '#computercraft'): {id: [normalised word]}, each
+        section's one-word area words and aliases, and every retired id whole (so '#black-holes' still finds a section whose id moved).
+        The ids are left out (the page matches them first), and so are the words of more than one word: a typed link holds one word, and
+        the slim snapshot carries the list on every refresh, so it stays small (about 600 bytes)."""
+        retired = self.data.get("retired") if isinstance(self.data.get("retired"), dict) else {}
+        whole = {norm(word) for word in retired}
+        out = {}
+        for key, sid in self.words.items():
+            if key == sid or (" " in key and key not in whole):
+                continue
+            out.setdefault(sid, []).append(key)
+        return {sid: sorted(out[sid]) for sid in self.order if sid in out}
+
     def path_section(self, path):
         """The section whose longest matching path holds `path` (a cuts-across section included), or None."""
         for pattern, sid, _length in self.rules:

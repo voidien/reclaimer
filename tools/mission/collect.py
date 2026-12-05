@@ -2448,6 +2448,7 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     if sources is not None:
         sources.good("sections", label, mtime_of(path), "%d merges in %d days placed, %d live folders, %d not placed" % (len(rows), SECTION_DAYS, len(placed), len(unplaced)))
     return {"ok": True, "error": None, "tip": tip, "order": list(smap.order), "by_id": by_id, "unplaced": unplaced, "rev": rev,
+            "link_words": smap.link_words(),
             "notes": {"ok": notes["ok"], "any_area": notes["any_area"], "next": notes["next"], "stray_headings": notes["stray_headings"]}}
 
 
