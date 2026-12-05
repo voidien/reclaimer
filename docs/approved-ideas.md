@@ -386,6 +386,10 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-framecost-every-background`): **Later (recommended)**
 - (n1202i-replicator-skip-blur) **Weigh the Replicator's blur on the owner's machine by whole frames, then decide whether our screens blur at all.** In the software-drawn test client the blur was 12.8 of the Replicator's 15.0 ms a frame of CPU time, but on a hardware GPU the blur's work lands after the call, so the row cannot say what it costs there: run `/vrclient framecost` with the Replicator open at Menu Blur 0 and at 5 (Options, Accessibility) and compare the whole frame's mean. If 5 costs much more, our screens could draw only the dark backdrop (an empty `renderBlurredBackground`, or a client config switch), since the Kit frame covers most of the view anyway; a design call (the blurred world behind the AI's panels is a look), so a question first.
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-replicator-skip-blur`): **Later (recommended)**
+- (n1203c-idea-hud-under-panels) **The HUD under a see-through screen.** At the default screen opacity (80%) the bottom-left cluster's dust rows show faintly through the Body tab's and the assembly view's tree pane, behind its summary line. Hiding the HUD's clusters while an AI screen covers them, or a darker pane there, would keep the text clean. Later, since the HUD mode key (plan step 8) may settle what shows under a screen.
+  - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`n1203c-idea-hud-under-panels`): Keep the HUD's clusters from showing through a see-through AI screen: at the default screen opacity (80%) the bottom-left cluster's dust rows show faintly behind the Body tab's and the assembly view's tree summary: **Later (recommended)** Later: it waits in the ideas list.
+- (t1203a-found-script-wrap) **Wrap the found scripts' comments to a computer's screen.** All 24 found scripts' comment lines run to between 105 and 182 columns. A computer's editor shows 51 and does not wrap, so a player reading a script, the hint that says how to mend a broken one included, scrolls right on almost every line. Wrapped at 51, they would read as written.
+  - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`t1203a-found-script-wrap`): Wrap the found scripts' comments to a computer's screen: **Later (recommended)** Later: it waits in the ideas list.
 
 ### Workflow and tools
 
@@ -892,6 +896,12 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-tickcost-per-block-spot`): **Later (recommended)**
 - (n1202i-tickcost-entity-count) **Give each entity type row its count.** Calls a tick is the number of that type ticking; saying so in words ("300 ticking") would make a row read at once as many cheap things or a few dear ones.
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-tickcost-entity-count`): **Later (recommended)**
+
+### Moved from "Ideas for the owner" on 2026-12-05
+
+- (n1203b-idea-free-look-create-alt) Controls now shows Free Look (Left Alt) amber out of the box: Create's tool menu, toolbelt and alt modifier are on Left Alt too. Worth a look in flight: if holding Left Alt to look round also opens Create's tool menu with a wrench or toolbelt in hand, another default (or a note on the Free Look hint) would save a new player the surprise.
+  - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`n1203b-idea-free-look-create-alt`): Check Free Look (Left Alt) against Create's Left Alt in flight: Codex Controls now marks it amber, as Create's tool menu, toolbelt and alt modifier share the key: **Later (recommended)** Later: it waits in the ideas list.
+
 
 
 
