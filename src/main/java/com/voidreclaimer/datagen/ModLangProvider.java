@@ -278,6 +278,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.gravity_generator.strip.on", "Running");
         add("screen.void_reclaimer.gravity_generator.strip.dark", "Dark: needs FE");
         add("screen.void_reclaimer.gravity_generator.strip.switched_off", "Off by redstone");
+        add("screen.void_reclaimer.gravity_generator.strip.switched_off_by_switch", "Switched off");
+        add("screen.void_reclaimer.gravity_generator.switch_on", "On");
+        add("screen.void_reclaimer.gravity_generator.switch_off", "Off");
+        add("screen.void_reclaimer.gravity_generator.switch.tooltip", "A redstone signal turns it off whatever this switch says");
         add("screen.void_reclaimer.gravity_generator.preview.show", "Show field");
         add("screen.void_reclaimer.gravity_generator.preview.hide", "Hide field");
         add("screen.void_reclaimer.gravity_generator.preview.tooltip", "Draws the field's edge in the world as phantom blocks, for you only: violet where it pulls, amber where it pushes");
