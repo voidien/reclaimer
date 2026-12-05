@@ -2,6 +2,345 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-05: 336 answers
+
+- `n1204v-da-answers-export-fix-2` The answers-reading fallback uses a general agent at medium effort, not the lean lookup agent.: **Keep (recommended)** Kept as built.
+- `n1204v-da-answers-export-fix-1` The answers add-on's write limits are held as refusals, and a page it cannot read is denied.: **Keep (recommended)** Kept as built.
+- `n1204v-da-answers-export-1` A new Claude Code add-on saves a page's answers to files without reading them into the chat.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-phone-width-look-fix-2` A stop signal ends the phone-width test cleanly, with the fix kept inside the test.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-phone-width-look-fix-1` The phone-width test lifts the text cut for one section so its notes and landed rows stay long.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-phone-width-look-5` The phone-width test measures against the 390 px asked for, and fails if the window is not 390.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-phone-width-look-4` The phone-width test is on the light list, so it can run beside a heavy job.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-phone-width-look-3` The phone-width test uses the existing sample data with every text made long, and fails if a field never shows.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-phone-width-look-2` The phone-width test opens every fold by script, not by a real tap on each.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-phone-width-look-1` The phone-width test server uses any free port the system gives, not 8797-8799.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-main-cost-fix-2` The Total is the sum of the parts as shown, in cents whenever any part is in cents.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-main-cost-fix-1` The Agents spend line counts every copy of every agent's transcript over the window.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-main-cost-4` A session an agent's transcript already counted is left out of the main sessions' spend.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-main-cost-3` A main session's transcript is read on from where the last read stopped.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-main-cost-2` Spend shows as one block above the lanes: Agents, Main sessions, Total.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-main-cost-1` Main sessions' spend counts only messages written inside the time window.: **Keep (recommended)** Kept as built.
+- `n1204v-da-page-fold` This page starts each "Decided alone" group folded, with its button still showing, and long titles wrap: **Keep (recommended)** Kept as built.
+- `n1204t-da-stretch-status-summaries-overlap-3` The first-run checks go in the summaries skill, not the handoff: **Keep (recommended)** Kept as built.
+- `n1204t-da-stretch-status-summaries-overlap-2` The due-summaries count is not cached: **Keep (recommended)** Kept as built.
+- `n1204t-da-stretch-status-summaries-overlap-1` The summaries line moves to the end of the status command: **Keep (recommended)** Kept as built.
+- `n1204t-da-ci-post-tone-3` The test order seed stays at the end of the sentence, in brackets: **Keep (recommended)** Kept as built.
+- `n1204t-da-ci-post-tone-2` A run's length shows in minutes from 90 seconds up, in seconds below: **Keep (recommended)** Kept as built.
+- `n1204t-da-ci-post-tone-1` A CI post's green or red is read from 'passed' or 'failed' in its sentence: **Keep (recommended)** Kept as built.
+- `n1204q-da-ship-area-word-3` Warnings were cut from 32.7% to 12.7% of titles by adding aliases, not by loosening the match: **Keep (recommended)** Kept as built.
+- `n1204q-da-ship-area-word-2` A title's opening is cut at a colon as well as a comma: **Keep (recommended)** Kept as built.
+- `n1204q-da-ship-area-word-1` A title with no area word gets a warning, never a refusal: **Keep (recommended)** Kept as built.
+- `n1204q-da-fold-idea-section-2` A bad tag is refused only in a note the branch adds; an old note only warns: **Keep (recommended)** Kept as built.
+- `n1204q-da-fold-idea-section-1` An idea's section tag is optional, at the bullet's end: **Keep (recommended)** Kept as built.
+- `n1204q-da-decision-page-section-4` Answered lines carry no section tag; only the answered list prints it: **Keep (recommended)** Kept as built.
+- `n1204q-da-decision-page-section-3` Section ids are read from main, not the local checkout: **Keep (recommended)** Kept as built.
+- `n1204q-da-decision-page-section-2` An unknown section is refused only on rows added in this build; old rows warn: **Keep (recommended)** Kept as built.
+- `n1204q-da-decision-page-section-1` A row's Mission section is optional: **Keep (recommended)** Kept as built.
+- `n1204q-da-ship-closes-hint-3` No hint for an id whose Closes line is already on main: **Keep (recommended)** Kept as built.
+- `n1204q-da-ship-closes-hint-2` The hint reads only the branch name and the note's first heading: **Keep (recommended)** Kept as built.
+- `n1204q-da-ship-closes-hint-1` The Closes hint is a warning, never a stop: **Keep (recommended)** Kept as built.
+- `n1204q-da-ci-post-result-4` Posting follows no redirect and refuses any address that is not http or https: **Keep (recommended)** Kept as built.
+- `n1204q-da-ci-post-result-3` A run that skips the restart tests posts as a partial run: **Keep (recommended)** Kept as built.
+- `n1204q-da-ci-post-result-2` The posting settings live in your home config folder, not the repo: **Keep (recommended)** Kept as built.
+- `n1204q-da-ci-post-result-1` Posting the CI result never fails or slows the run: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-placement-check-3` The area folders are read from Mission's section map, plus debug: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-placement-check-2` Two GameTest classes with the same name are refused: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-placement-check-1` Test placement is checked by a unit test, not by the ship tool: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-replicator-2` One unit test's sample sources keep the old helper calls: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-replicator-1` The replicator tests moved last, with the forwarding copies removed in the same PR: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-rest-3` The Ponder structure tests go under Art, and the storage tests under CC: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-rest-2` The debug tools' tests and showcase checks get a debug folder: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-rest-1` Benches go to a perf folder, matched by their file name only: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-world-1` A leftover class goes by the area it imports most, a tie to the first one imported: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-ships-1` Ship tests moved late in the stack: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-held-body-2` A class with no prefix goes by the game area it imports most: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-held-body-1` Parked branches never block a move; only a live lane does: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-blackholes-earth-3` The climate shield tests go under Earth, not World: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-blackholes-earth-2` Only test classes and benches move; the harness classes stay at the root: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-blackholes-earth-1` One classifier decides both the test folders and Mission's sections: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-cc-3` The skill's rule on where a new test class goes landed with the pilot: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-cc-2` Test folders are named after Mission section ids: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-move-cc-1` The smallest area (CC) moved first, as a pilot: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-test-areas-3` Two tick-wait helpers moved with the area helpers, with forwarding copies of their own: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-test-areas-2` The replicator tests move last and remove the forwarding copies: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-test-areas-1` The area helpers moved with forwarding copies left behind: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-helpers-public-3` The eight harness classes open every non-private member, not only the ones used today: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-helpers-public-2` Tests import helper classes plainly, never with a static import: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-helpers-public-1` The harness helpers were made public, rather than one big rewrite of the harness: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-walk-recursive-3` One shared reader for the four checks, instead of four copies: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-walk-recursive-2` The checks fail when they find fewer tests than a floor set just under today's count: **Keep (recommended)** Kept as built.
+- `n1204r-da-gametest-walk-recursive-1` The checks learned to read subfolders before any test file moved: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-verified-4` Tests are counted at the green run's commit, not today's: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-verified-3` Test classes are named in words, five per section and the rest counted: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-verified-2` The test count says 'About': **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-verified-1` GameTests are counted the way a full run registers them: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-plan-overlap-words-2` The plan heads-up names the main checkout, then the lanes, then each plan's work: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-plan-overlap-words-1` The plan heads-up says 'the next change' only when one change can start: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-overlap-4` Plan overlap points at the open-branches box, like the other overlap alert: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-overlap-3` A dependency that no plan names counts as not landed: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-overlap-2` A plan change counts as taken when any lane line or work folder names it: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-overlap-1` Plan overlap checks only changes that could start now: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-page-5` The server writes the plan's tick words and plain titles: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-page-4` A plan folds into Done once every change has landed: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-page-3` A landed change that owes no client look shows a 'no screen change' tick: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-page-2` Each plan reads as one sentence, not a row of counts: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-page-1` A plan's change list is fetched when the plan is opened, not sent with every snapshot: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-4` The snapshot carries each PR's file count, not its file list: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-3` A PR counts as client-looked only on a 'seen' note: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-2` Plan stages are counted in PRs, never as a percent: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-plan-stages-1` Health's plan list keeps its shape, with a key on each entry: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-merge-evidence-6` Evidence is added for the 15 newest merges only: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-merge-evidence-5` Client-look evidence falls back to the branch's last note, then the folded progress lines: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-merge-evidence-4` Player text is decided by the ship tool's own file rules: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-merge-evidence-3` Only a full green run that is part of main counts as passed: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-merge-evidence-2` The last full CI is read from the handoff with the same pattern that writes it: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-merge-evidence-1` The full merge log is read once for each tip of main and kept in memory: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-unpriced-3` An agent has some known cost when its dollars are above zero: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-unpriced-2` An unpriced model's family name is built from its id: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-unpriced-1` A cost with an unpriced model shows as '$X + unpriced', or '?': **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-glance-fixes-5` A stack's shared files count for its lowest tree: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-glance-fixes-4` Only the main checkout's alert moved its folder and branch behind the tap: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-glance-fixes-3` 'The main checkout' is the tree whose branch is main: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-glance-fixes-2` The worktree alert keeps quiet only for a shipper that has started: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-glance-fixes-1` A PR owes a client look when its plan or its files say it has player text: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-overlap-4` In the overlap ignore list, a star also matches across folders: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-overlap-3` An overlap joins an existing worktree alert when it names one of its trees: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-overlap-2` Lane names are up front and file names only behind the tap: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-overlap-1` Shared files are grouped by the set of trees that share them: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-live-work-5` Every tree that holds work is listed, with a live flag: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-live-work-4` Every listed tree gets a human label, never a slug: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-live-work-3` Untracked files are listed only off main: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-live-work-2` Changed trees on main join the worktree heads-up unless an agent works there: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-live-work-1` Uncommitted work is read on every collect; only the committed part is cached: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-ended-writes-1` Writes are spotted by the words of a command: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-readers-no-tree-2` A transcript read only in part keeps its worktree: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-readers-no-tree-1` A card is a reader by what the agent did, not by its label: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-all-projects-3` A worktree's agent folder is found by Claude's own path naming: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-all-projects-2` Cards carry their project, but the page does not show it yet: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-all-projects-1` Only agent folders that name a live worktree are read: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-silent-agent-6` A session counts as ended when no live session file names it: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-silent-agent-5` Waiting on a helper agent, landing or the full CI count as known waits: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-silent-agent-4` The silent call's command sits behind the tap: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-silent-agent-3` A call past its timeout by 2 minutes is raised even inside a known wait: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-silent-agent-2` Only a call with its own timeout can be raised as past it: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-silent-agent-1` An agent counts as silent after 15 minutes, not stuck after 30: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-page-problem-key-1` The page falls back to the lane name when a problem has no key: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-problem-key-2` The key's kind rides on a string subtype: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-problem-key-1` Problem items carry their lane key, not a new id: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-alert-how-4` An overdue CI and an unreadable record get alert kinds of their own: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-alert-how-3` One definition of stalled feeds both the alert strip and the 12-hour count: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-alert-how-2` A fourth alert tag, 'can't read', for an unreadable record or source: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-alert-how-1` Unshipped work and a busy worktree are heads-up, not failed or stalled: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-review-r3a-3` A plan's source label is lower-cased inside a sentence, with ' plan' added: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-review-r3a-2` A failed source's sentence names the fold by its title instead of saying 'tap': **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-review-r3a-1` The header turns red when a snapshot arrives three refresh limits old: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-checkout-behind-5` 'The main checkout' is git's first worktree, not the folder Mission runs from: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-checkout-behind-4` The behind facts ride in extra fields with a plain sentence as the detail: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-checkout-behind-3` Behind is counted in merges, one per PR, not in commits: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-checkout-behind-2` The behind mark waits 30 minutes from when the oldest missing merge reached main: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-checkout-behind-1` A main checkout that is behind shows in Sources, never as an alert: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-page-4` The header's age counts from the server's clock: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-page-3` A source says 'last changed N ago', not 'was read N ago': **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-page-2` Sources show sentences first and the raw error only behind a details tap: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-page-1` The data sources sit in a fold, the last one under More: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-5` Main's source fails only when its merge list cannot be read: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-4` Each source's plain label sits beside the code that reads it: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-3` Each snapshot gets its own record of the sources it read: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-2` A stale fetch of main is shown in amber after 6 hours, never alerted: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sources-1` An optional file that was never written counts as fine: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-thresholds-6` Limit-file errors are in the data but not shown on the page yet: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-thresholds-5` A setting in the limits file that nothing reads is listed as an error: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-thresholds-4` The page's size caps stay in the code: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-thresholds-3` One file holds all the alert tuning: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-thresholds-2` The long limits are written in minutes: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-thresholds-1` The alert limits keep today's values: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-r2-nits-3` An open tool-call list is fetched again only when its agent's state changes: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-r2-nits-2` Each time in the overnight text names its zone, UTC or local: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-r2-nits-1` The stop check reads the server's socket and thread, not the port: **Keep (recommended)** Kept as built.
+- `n1204p-da-section-summaries-run-5` The first real summaries run waits for the next stretch's end: **Keep (recommended)** Kept as built.
+- `n1204p-da-section-summaries-run-4` The status line waits up to 30 seconds for the due count, then stays silent: **Keep (recommended)** Kept as built.
+- `n1204p-da-section-summaries-run-3` The retry uses the same summary agent with Sonnet 5.5 medium named at spawn: **Keep (recommended)** Kept as built.
+- `n1204p-da-section-summaries-run-2` Retries find the refused sections by asking again what is due: **Keep (recommended)** Kept as built.
+- `n1204p-da-section-summaries-run-1` The summary agent pins the full Haiku 5.5 id: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-due-timeout-1` The due-summaries check waits 20 seconds by default: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-sources-truth-2` A refused summary naming an unknown section is left out of Sources: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-sources-truth-1` A refused first summary is named in Sources for 7 days, then dropped: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-8` Problem and idea lists carry every row's key, and summaries keep their records' flags: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-7` Sources names a refused summary's rule in plain words, never the sentence: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-6` A summary's stamp is in the server's time, with the year only when not this year: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-5` New merges since a summary are counted with git from its stored commit: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-4` Only fixes, landings, builds and test-run changes grey a summary: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-3` A stale summary stays visible, greyed, with its reason: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-2` A summary greys only when a cited record changes or 5 merges land after it: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-page-1` A summary's stamp names the newest merge's short title: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-12` 'Planned' and 'ideas' count only what is placed for sure: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-11` A known problem's id is its file name, or a short hash of its title: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-10` The due-summaries check kept the spec's 5-second timeout: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-9` A count above zero backs its own status word: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-8` Only '7 days' and '30 days' may appear in a summary without a cited record: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-7` A number in a summary must match the kind of thing it counts: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-6` A summary is at most 4 sentences, and the fixed sentences come in its input: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-5` Summaries may not use time words, quantifiers or judgements: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-4` Live lanes and counts are left out of the summary input's fingerprint: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-3` A summary's model is read from the agent's transcript: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-2` The summary checker refuses and never edits: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-summary-pack-1` Section summaries are stored in git's shared folder and never committed: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-issue-trend-5` The trend is its own small fold beside Earlier: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-issue-trend-4` A 'Fixed since' file counts as neither found nor fixed: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-issue-trend-3` The top line is the rolling last 7 days; the fold is calendar weeks: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-issue-trend-2` The trend covers 8 weeks: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-issue-trend-1` The known-problem trend is told in sentences, never a chart: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-r3-sources-truth-3` When git fails, nothing from that collect is cached: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-closes-4` Only the last 30 days of merges are read for Closes lines: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-closes-3` A panel with nothing built lately has no 'Built lately' heading: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-closes-2` A closed idea's date is the merge's time, not the note's heading: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-closes-1` A Closes line also closes a Build-it answer in the Running archive: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-notes-plain-landed-4` The unchecked-but-tested Verified sentence gives no count: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-notes-plain-landed-3` An idea id is dropped and reads as 'another idea': **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-notes-plain-landed-2` A command flag in a title reads as its word: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-notes-plain-landed-1` An answer that only partly matches a built change shows '(may already be built)': **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-earlier-toggle-loop-1` Opening a period compares its open state before and after, instead of dropping the redraw: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-history-6` A period's titles start with a capital letter: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-history-5` Weeks and months with no changes are left out: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-history-4` The weeks reach back to the first Monday of the oldest month: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-history-3` The weeks are the 8 whole weeks before this one: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-history-2` A period's titles are fetched on a tap: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-history-1` History shows weeks for 8 weeks, then whole months: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-ideas-7` A chip shows its ideas count only above zero: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-ideas-6` Ideas come from the Running page, the debug backlog and the progress file: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-ideas-5` A Build-it answer counts as built when a note or the approved list names its id: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-ideas-4` Ideas placed for sure are listed before guessed ones, and chips count only the sure ones: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-ideas-3` The Running file read is the highest well-formed name, not the newest: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-ideas-2` Approved-idea headings are matched exactly; a stray heading's ideas count as guessed: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-ideas-1` Known problems are listed one per row, titled by their first clause: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-worlds-4` Held bodies sit under Bodies in the world view: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-worlds-3` The world/area choice is kept for the tab only, not in browser storage: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-worlds-2` Each section's world is sent as a separate list, not inside each entry: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-worlds-1` 'By world' is a view switch only; 'By area' stays the default: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-fresh-5` The Verified line keeps the spec's wording with 'in the last 30 days': **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-fresh-4` The stale-notes mark ships as a plain chip, plus an amber header field: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-fresh-3` An area's own CLAUDE.md counts as that section's notes: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-fresh-2` A section's notes count as lagging at 14 of its last 20 merges: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-fresh-1` Stale notes are measured by untouched notes among a section's last 20 merges: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-sections-rev-2` A failed panel fetch waits 30 seconds before the next try: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-sections-rev-1` The sections revision changes once a day, by the collector's local date: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-9` A tapped chip scrolls its panel into view: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-8` A panel is cached by section, data revision, newer failed run and day: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-7` A chip reads 'N this week', with a green dot for live work: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-6` Active work comes from the panel, fetched again when live work changes: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-5` Broken and Ideas are left out of the panel until their sources are read: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-4` Verified reads 'were in the game when the run passed', over 30 days: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-3` Now shows the fixed about line, the file counts and the design doc's title: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-2` The slug check skips quoted titles and finds slugs by the known list: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-page-1` Section sentences are built in Python: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-collect-7` 'Not looked' counts only merges with player text and no client look: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-collect-6` A section counts its merges placed by a guess: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-collect-5` Without a known green full run, a section's merges count as 'CI unknown': **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-collect-4` A live folder the map cannot place is listed as 'not placed', with its reason: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-collect-3` A merge of pure renames counts as a move, never as landed work: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-collect-2` A merge counts in its main section and in each tagged one: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-collect-1` The merge log is read in full, with no cap: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-sections-pre-move-roots-2` The two perf merges stay in Tests with the perf tag: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-sections-pre-move-roots-1` An old test path is placed by the folder its class sits in today: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-gametest-paths-2` An old map that still lists test prefixes is an error, not ignored: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-gametest-paths-1` Each section's own test folder is added by one rule, not listed per section: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-aliases-3` Any link word that is not a view opens the Sections tab: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-aliases-2` Only one-word link words are sent to the phone, plus retired ids: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-section-aliases-1` Link words come from the section map: **Keep (recommended)** Kept as built.
+- `n1204t-da-sections-title-openings-3` Against new over-wide aliases: a listing and fixed test cases, not a hard failure: **Keep (recommended)** Kept as built.
+- `n1204t-da-sections-title-openings-2` Nine machine names stay area words even when the files sit elsewhere: **Keep (recommended)** Kept as built.
+- `n1204t-da-sections-title-openings-1` Misleading aliases became quiet title openings instead of being dropped: **Keep (recommended)** Kept as built.
+- `n1204t-da-fix-r3-c-split-2` The section map is an input of every test task: **Keep (recommended)** Kept as built.
+- `n1204t-da-fix-r3-c-split-1` The extra test folders are listed once, in Mission's section map: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-sections-slug-shape-2` The real-history tests skip on a history under 2,500 commits: **Keep (recommended)** Kept as built.
+- `n1204t-da-mission-sections-slug-shape-1` A one-word slug is never dropped from a title: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-13` A section can ask to be a tag on any merge that touches it (CC only, for now): **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-12` Idea headings are mapped to sections, exact when listed and guessed otherwise: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-11` The title cleaner also drops row ids, seed and commit numbers, and reads a slug title as words: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-10` GameTest class prefixes were chosen by hand; a class with none counts for Tests: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-9` An area word places a title when it opens it, with a leading the/a/an let go: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-8` Section ids are never removed; a retired id stays as an alias: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-7` The area-word check lives in the Mission section tool, not in the ship lane: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-6` One shared cleaner shortens titles for the page, the pack and the summaries: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-5` Each section's Now line opens with one fixed sentence written in the map: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-4` Kind words in a title (Docs, Tools, Tests) never beat the game files a merge touches: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-3` Perf is a tag, never a main section: **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-2` Art is a section now (idea 7): **Keep (recommended)** Kept as built.
+- `n1204p-da-mission-sections-map-1` Held is its own section, split from Body: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-ended-not-running-fix-2` An agent marked ended that is still writing is never shown as redone while its lane runs.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-ended-not-running-fix-1` The page takes "ended" from one answer worked out in one place, not from its own rule.: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-ended-not-running-2` An agent flagged "ended" counts as ended only once it has been quiet past the strip's quiet limit: **Keep (recommended)** Kept as built.
+- `n1204v-da-mission-ended-not-running-1` An agent that ended without a result gets its own grey "ended" mark, not red and not busy.: **Keep (recommended)** Kept as built.
+- `n1204u-da-mission-failed-redone-fix-3` A redone failure draws no red on its change's line or its lane: **Keep (recommended)** Kept as built.
+- `n1204u-da-mission-failed-redone-fix-2` A plain label with no colon, such as "critic", never counts as a step: **Keep (recommended)** Kept as built.
+- `n1204u-da-mission-failed-redone-fix-1` An agent whose session ended without a result also stops asking once its step is redone: **Keep (recommended)** Kept as built.
+- `n1204u-da-mission-failed-redone-3` A redone failure still counts in the 12 hour total, the overnight report and the agent list: **Keep (recommended)** Kept as built.
+- `n1204u-da-mission-failed-redone-2` Only a finish after the failure clears it, and an unreadable record never does: **Keep (recommended)** Kept as built.
+- `n1204u-da-mission-failed-redone-1` A retry at another model tier counts as the same step: **Keep (recommended)** Kept as built.
+- `n1204v-i-answers-default-folder` Point the fold and the ship script at a default answers folder the export fills?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-answers-real-format` Keep the real answer-list format from the first live export as a test fixture?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-save-page-tool` A second export tool that saves the Running page's own source to a file?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-refusal-text-check` Check that each refusal the answers-export mod lists matches one its code really gives?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-verify-skipped` Have the pre-merge check print any tool test that skipped for a missing dependency?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-route-quick-tests-right-the-68` Route quick tests right: the page builder's test on the quick lane, and agent setup files triggering quick tests?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-have-heavy-sh-refuse-a-66` Have heavy.sh refuse a trailing &amp; on the ship command?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-make-the-fault-tool-print-65` Make the fault tool print the test's own first failing line?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-have-ship-sh-show-which-64` Have ship.sh show which merges a section-map change moves?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-have-ship-sh-say-where-63` Have ship.sh say where a branch will land on the page and offer a reworded title?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-bring-the-factory-run-gametest-62` Bring the Factory run GameTest class under the placement checks?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-keep-the-gametest-split-scripts-61` Keep the GameTest-split scripts in tools/?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-find-why-every-full-run-60` Find why every full run ends with 'players left online'?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-place-perf-bench-merges-by-58` Place perf-bench merges by their title's area, not as Tests?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-should-held-bodies-count-under-57` Should held bodies count under Ships on the world map?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-keep-the-sections-by-world-56` Keep the Sections 'by world' choice in the link?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-list-each-section-s-short-55` List each section's short link words on its panel?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-suggest-the-nearest-section-or-54` Suggest the nearest section or tag when a typed word matches nothing?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-stamp-a-summary-with-the-53` Stamp a summary with the evidence the writer was given?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-show-why-the-last-summary-51` Show why the last summary was refused under Sources?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-give-known-problem-rows-a-50` Give known-problem rows a stable id, their file name?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-fix-the-known-problem-trend-49` Fix the known-problem trend's false late-November spike and show open now against a week ago?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-open-built-lately-with-this-48` Open 'Built lately' with this week's count and link each row to the change that built it?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-count-an-answered-row-as-47` Count an answered row as built when its note matches by name?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-a-search-box-over-a-45` A search box over a section's Earlier fold?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-make-the-design-notes-may-44` Make the 'design notes may be out of date' mark useful: amber, the right notes, and which ones lag?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-let-tooling-and-tests-show-43` Let Tooling and Tests show how many unit and tool tests they hold?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-mark-on-each-plan-pr-30` Mark on each plan PR whether a full test run applies, and show untested work in the Done fold?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-look-temp-sweep` Clear leftover page-look browser folders, and mention them in the stretch status?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-look-finds-styled` Let the phone-width test find every styled element by itself and print the ones it never reached?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-look-open-all` A step in the page-look tool that opens every fold of a page at once?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-look-more-sizes` Run the phone look also at 320 px and in landscape, with a check that every button is big enough to tap?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-state-mark-test` A test that every agent state the server sends has a mark on the page, and the reverse?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-show-a-could-not-refresh-40` Show a 'could not refresh' note when an open section panel fails to reload?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-small-test-and-look-chips-29` Small test and look chips on each merge in the merge list?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-a-test-that-keeps-paths-12` A test that keeps paths and error codes out of the page's first lines?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-a-check-for-words-the-10` A check for words the plain-title cleaner wrongly drops?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-plain-names-up-front-instead-8` Plain names up front instead of hashes, run ids and folder names?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-fix-the-screenshot-helper-s-7` Fix the screenshot helper's wait step so a found page element counts as ready?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-give-the-page-screenshot-helper-6` Give the page-screenshot helper its own server on fixed test data?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-say-on-the-page-in-3` Say on the page, in plain words, why a merge sits in its section?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-lane-redone-count` Show a grey "1 redone" in a lane's summary?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-a-git-failed-once-test-52` A 'git failed once' test helper for the Mission collector?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-make-the-page-tests-skip-38` Make the page tests skip as a whole where Node is not installed?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-warn-when-a-mission-panel-36` Warn when a Mission panel nears its size limit, and give the section summary its own budget?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-send-the-phone-only-a-35` Send the phone only a 'live: N' count for sections?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-check-the-phone-snapshot-against-34` Check the phone snapshot against an allow-list of the keys the page reads?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-read-titles-from-the-plan-26` Read titles from the plan-lane files too, so a PR shows its real name?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-judge-a-write-by-what-25` Judge a write by what happened, not by the command's words?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-should-a-reader-alone-make-24` Should a reader alone make a worktree look busy during a check?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-make-a-failed-check-on-21` Make a failed check on an unlanded branch a Needs you item?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-fold-many-alerts-of-one-20` Fold many alerts of one kind into one line?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-show-on-the-branches-fold-15` Show on the branches fold how far each parked branch is behind main and what it is stacked on?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-show-a-line-on-the-14` Show a line on the page when the alert limits file has a typo?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-let-the-section-tool-and-13` Let the section tool and its map check run against a branch or an older commit?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-name-model-families-one-way-5` Name model families one way on the page, the overnight text and the command line?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-send-a-priced-flag-with-4` Send a 'priced' flag with each agent's cost?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204u-i-point-the-t14-at-mission-1` Point the T14 at Mission Control and show its last posted test result?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-spend-command` A read-only command that prints the 24-hour spend: agents, main sessions, total, and the agent cards' sum beside it?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-spend-what-is-missed` Say on the page what the spend estimate leaves out, and count runs started from other folders?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-spend-by-session` Fold out the main sessions' spend, one line per conversation, with Claude Code's own figure beside ours?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-why-ended` A read-only line that says why an agent shows as ended, and a Sources note when that looks wrong?: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204v-i-overnight-ended` Count agents that ended without a result in the morning report and the timeline?: **Later (recommended)** Later: waits for a quiet lane.
+
 ## Moved 2026-12-04: 2 answers
 
 - `n1204l-i-phone-width-look` A phone-width look test: open every fold, feed long unbroken strings, assert scrollWidth equals innerWidth: **Build it** Built: a phone-width look test opens every fold with long text at 390 px, light and dark; it fixed the overflows it found (28af8fd65, fixed in 86ab52f9c).
