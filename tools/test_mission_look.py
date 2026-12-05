@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -110,6 +111,57 @@ class Pure(unittest.TestCase):
         self.assertEqual(cleaned, ["done"], "a test that ends normally runs nothing extra")
         with self.assertRaises(ValueError):
             look.stopped_by_signal(lambda: int("x"))  # any other error stays the test's own failure
+        def ctrl_c():
+            raise KeyboardInterrupt
+        cleaned.clear()
+        with self.assertRaises(KeyboardInterrupt) as stop:
+            look.stopped_by_signal(ctrl_c, lambda: cleaned.append("done"))
+        self.assertIsNone(stop.exception.__cause__, "a Ctrl-C goes on as it was")
+        self.assertEqual(cleaned, ["done"], "a Ctrl-C runs the test's own cleanups too, which unittest skips for it")
+
+    def a_launch(self, then):
+        """A Look whose browser is a sleeping python with the browser's own arguments; `then(look)` runs right after it is spawned, still
+        inside the launch, where a signal used to leave it running."""
+        spawned = []
+
+        class Cut(look.Look):
+            def launch(page, command, **options):
+                child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"] + command[1:], **options)
+                spawned.append((child, command))
+                self.addCleanup(lambda: child.poll() is None and (child.kill(), child.wait()))
+                then(page)
+                return child
+        return Cut("http://127.0.0.1:1/", shell="/bin/sh", prefix="x", timeout=5), spawned
+
+    def assert_stopped(self, spawned):
+        child, command = spawned[0]
+        try:
+            child.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            self.fail("the browser started while the signal came is still running")
+        profile = [arg for arg in command if arg.startswith("--user-data-dir=")][0][len("--user-data-dir="):]
+        self.assertFalse(os.path.exists(os.path.dirname(profile)), "its profile is gone")
+
+    def test_a_signal_while_the_browser_starts_waits_until_the_browser_can_be_stopped(self):
+        def term(page):
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(0.05)  # the handler runs here, inside the launch
+        before = signal.getsignal(signal.SIGTERM)
+        page, spawned = self.a_launch(term)
+        with self.assertRaises(SystemExit) as stop, unittest.mock.patch.object(look, "profile_browsers", lambda profile: []):
+            page.__enter__()  # the backstop off: the held signal alone must leave the browser where the exit can stop it
+        self.assertEqual(stop.exception.code, 128 + signal.SIGTERM, "the signal still stops the look, with its own status")
+        self.assert_stopped(spawned)
+        self.assertIs(signal.getsignal(signal.SIGTERM), before)
+
+    def test_a_ctrl_c_while_the_browser_starts_still_stops_the_browser(self):
+        # A KeyboardInterrupt is not held back; the exit finds the browser by the profile on its command line.
+        def interrupt(page):
+            raise KeyboardInterrupt
+        page, spawned = self.a_launch(interrupt)
+        with self.assertRaises(KeyboardInterrupt):
+            page.__enter__()
+        self.assert_stopped(spawned)
 
     def test_the_look_command_line_keeps_the_signals_exit_status(self):
         # look.py's own handler still raises SystemExit; only the tests turn it into a stop of the run.

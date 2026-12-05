@@ -255,6 +255,22 @@ def process_start(pid):
     return None if fields[0] in ("Z", "X") else int(fields[19])
 
 
+def profile_browsers(profile, proc="/proc"):
+    """The pids of the processes started with --user-data-dir=PROFILE/data: a browser whose Popen was cut short, so Look never got it."""
+    flag = ("--user-data-dir=" + os.path.join(profile, "data")).encode()
+    found = []
+    for entry in os.listdir(proc) if os.path.isdir(proc) else []:
+        if not entry.isdigit() or int(entry) == os.getpid():
+            continue
+        try:
+            with open(os.path.join(proc, entry, "cmdline"), "rb") as cmdline:
+                if flag in cmdline.read().split(b"\0"):
+                    found.append(int(entry))
+        except OSError:
+            pass
+    return found
+
+
 def stop_helpers(helpers, wait=5.0):
     """Kill the browser's helper processes and wait (up to WAIT seconds) until each is gone."""
     for pid, started in helpers:
@@ -276,13 +292,17 @@ def stopped_by_signal(walk, cleanup=None):
     """Runs `walk` (a test's body) and gives what it gives; a SIGTERM or SIGHUP during it, which Look turns into SystemExit so its browser is
     stopped, is re-raised as a KeyboardInterrupt after `cleanup()` (the test's own cleanups, which unittest skips for a KeyboardInterrupt).
     unittest counts a SystemExit as one test's error and starts the next test's browser; a KeyboardInterrupt stops the whole run
-    (mission-look-signal). Only for tests: look.py's own command line keeps the SystemExit status."""
+    (mission-look-signal). A Ctrl-C's own KeyboardInterrupt runs `cleanup()` too and goes on as it was. Only for tests: look.py's own command line keeps the SystemExit status."""
     try:
         return walk()
     except SystemExit as stop:
         if cleanup is not None:
             cleanup()
         raise KeyboardInterrupt("stopped by a signal (exit status %s)" % stop.code) from stop
+    except KeyboardInterrupt:  # a Ctrl-C already stops the run, but unittest skips the test's cleanups for it too (mission-look-signal-fix)
+        if cleanup is not None:
+            cleanup()
+        raise
 
 
 def stops_the_run_on_signal(test_class):
@@ -311,24 +331,34 @@ class Look:
         self.process = self.ws = self.profile = None
         self.old_handlers = {}
         self.cleaning = False
+        self.launching = False  # from the handlers' install until self.process is set: a signal then waits in self.pending
+        self.pending = None
 
     def stop_on_signal(self, signum, frame):
         # A SIGTERM or SIGHUP becomes a SystemExit, so __exit__ runs, the browser stops and the profile goes (mission-look-signals).
-        if not self.cleaning:  # a second signal while __exit__ runs would cut its cleaning short
+        # One that comes while the browser starts waits until self.process is set: raised inside Popen, it would leave the browser running
+        # with nothing to kill it (mission-look-signal-fix).
+        if self.launching:
+            self.pending = self.pending or signum
+        elif not self.cleaning:  # a second signal while __exit__ runs would cut its cleaning short
             raise SystemExit(128 + signum)
 
     def __enter__(self):
-        if threading.current_thread() is threading.main_thread():  # signal.signal works only there
-            for signum in STOP_SIGNALS:
-                self.old_handlers[signum] = signal.signal(signum, self.stop_on_signal)
+        self.launching, self.pending = True, None
         try:
+            if threading.current_thread() is threading.main_thread():  # signal.signal works only there
+                for signum in STOP_SIGNALS:
+                    self.old_handlers[signum] = signal.signal(signum, self.stop_on_signal)
             self.profile = tempfile.mkdtemp(prefix="mission-look-")
             log_path = os.path.join(self.profile, "browser.log")
             with open(log_path, "wb") as log:
-                self.process = subprocess.Popen([self.shell, "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0",
-                                                 "--user-data-dir=" + os.path.join(self.profile, "data"),
-                                                 "--window-size=%d,%d" % (self.width, self.height), "about:blank"],
-                                                stdout=subprocess.DEVNULL, stderr=log)
+                self.process = self.launch([self.shell, "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0",
+                                        "--user-data-dir=" + os.path.join(self.profile, "data"),
+                                        "--window-size=%d,%d" % (self.width, self.height), "about:blank"],
+                                           stdout=subprocess.DEVNULL, stderr=log)
+            self.launching = False
+            if self.pending:
+                raise SystemExit(128 + self.pending)
             self.connect(log_path)
             self.ws.call("Page.enable")
             self.ws.call("Runtime.enable")
@@ -339,9 +369,14 @@ class Look:
             if self.ready:
                 self.until(self.ready)
         except BaseException:
+            self.launching = False
             self.__exit__(None, None, None)
             raise
         return self
+
+    def launch(self, command, **options):
+        """Starts the browser (a test puts its own in place)."""
+        return subprocess.Popen(command, **options)
 
     def connect(self, log_path):
         deadline = time.monotonic() + self.timeout
@@ -370,6 +405,8 @@ class Look:
             self.process.wait()
             stop_helpers(helpers)  # they die with the browser, but not at once, and one still writing races the rmtree
         if self.profile:
+            # A browser whose Popen a Ctrl-C cut short is not self.process; its command line still names the profile.
+            stop_helpers([(pid, started) for pid in profile_browsers(self.profile) for started in [process_start(pid)] if started is not None])
             shutil.rmtree(self.profile, ignore_errors=True)
         self.ws = self.process = self.profile = None
         for signum, handler in self.old_handlers.items():
