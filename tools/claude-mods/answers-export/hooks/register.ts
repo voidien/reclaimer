@@ -14,6 +14,8 @@ export type Page = {
   skipped: { id: string; reason: string }[]
   nextCursor: string
   count: number
+  /** Why the page cannot be trusted ('' when it can): db_list counted documents, but none could be read. */
+  problem: string
 }
 
 const DESCRIPTION = [
@@ -55,12 +57,14 @@ function shown(id: string): string {
 }
 
 /**
- * One db_list answer: its summary block ({ count, nextCursor, ... }), then the documents, one JSON per line,
- * between `<untrusted-document-NAME>` and the closing tag with the same name. Undefined when no summary parses.
+ * One db_list answer: its summary block ({ count, nextCursor, notice, ... }), then the documents, one JSON per line,
+ * between `<untrusted-document-NAME>` and the closing tag with the same name. NAME is the one the summary's notice names,
+ * when it names one. Undefined when no summary parses; `problem` is set when the summary counts documents and none were
+ * found (a changed format must deny, never read as an empty page).
  */
 export function parsePage(blocks: Block[]): Page | undefined {
   const texts = blocks.filter(b => b.type === 'text' && typeof b.text === 'string').map(b => b.text as string)
-  let summary: { count?: unknown; nextCursor?: unknown } | undefined
+  let summary: { count?: unknown; nextCursor?: unknown; notice?: unknown } | undefined
   for (const text of texts) {
     const t = text.trim()
     if (!t.startsWith('{')) continue
@@ -76,13 +80,14 @@ export function parsePage(blocks: Block[]): Page | undefined {
     break
   }
   if (!summary) return undefined
+  const named = typeof summary.notice === 'string' ? /untrusted-document-([\w-]+)/.exec(summary.notice)?.[1] : undefined
   const docs: Page['docs'] = []
   const skipped: Page['skipped'] = []
   let closing = ''
   for (const line of texts.join('\n').split('\n')) {
     if (!closing) {
       const open = OPEN.exec(line)
-      if (open) closing = `</untrusted-document-${open[1]}>`
+      if (open && (named === undefined || open[1] === named)) closing = `</untrusted-document-${open[1]}>`
       continue
     }
     if (line === closing) break
@@ -98,12 +103,16 @@ export function parsePage(blocks: Block[]): Page | undefined {
     else if (doc.data === undefined) skipped.push({ id: doc.id, reason: 'no data (too large)' })
     else docs.push({ id: doc.id, data: doc.data })
   }
-  return {
-    docs,
-    skipped,
-    nextCursor: typeof summary.nextCursor === 'string' ? summary.nextCursor : '',
-    count: typeof summary.count === 'number' ? summary.count : docs.length + skipped.length,
+  const read = docs.length + skipped.length
+  const count = typeof summary.count === 'number' ? summary.count : read
+  let problem = ''
+  if (count > 0 && read === 0) {
+    problem = closing
+      ? `db_list counted ${count} documents but none could be read`
+      : `db_list counted ${count} documents but no <untrusted-document-${named ? shown(named) : 'NAME'}> line was found`
+    problem += ': its format changed'
   }
+  return { docs, skipped, nextCursor: typeof summary.nextCursor === 'string' ? summary.nextCursor : '', count, problem }
 }
 
 function textOf(r: any): string {
@@ -161,6 +170,7 @@ async function exportAnswers($: EngineInterface, input: Input): Promise<{ result
   }
 
   let written = 0
+  let listed = 0
   let pages = 0
   let cursor = ''
   let capped = false
@@ -182,6 +192,8 @@ async function exportAnswers($: EngineInterface, input: Input): Promise<{ result
     pages += 1
     const page = parsePage(Array.isArray(r.result) ? r.result : [{ type: 'text', text: r.text }])
     if (!page) return { deny: `could not read page ${pages} of db_list; ${written} documents were written before it` }
+    if (page.problem) return { deny: `page ${pages}: ${page.problem}; ${written} documents were written before it` }
+    listed += page.count
     for (const doc of page.docs) {
       if (!safeId(doc.id)) skipped.push({ id: shown(doc.id), reason: 'not a plain file name' })
       else if (seen.has(doc.id)) skipped.push({ id: shown(doc.id), reason: 'repeated' })
@@ -197,9 +209,11 @@ async function exportAnswers($: EngineInterface, input: Input): Promise<{ result
   }
 
   const list = skipped.slice(0, 10).map(s => `${s.id} (${s.reason})`).join(', ')
+  const read = written + skipped.length
   return {
     result:
-      `Saved ${written} documents of "${shown(collection)}" (artifact ${slug}) to ${dir} as <id>.json in ${pages} pages` +
+      `Saved ${written} of ${listed} listed documents of "${shown(collection)}" (artifact ${slug}) to ${dir} as <id>.json in ${pages} pages` +
+      (read !== listed ? `; MISMATCH: db_list counted ${listed} but ${read} were read, so check before trusting the folder` : '') +
       (capped ? `; stopped at the ${MAX_PAGES}-page cap, more remain` : '') +
       (skipped.length ? `; skipped ${skipped.length}: ${list}` : '') +
       `. Next: python3 tools/decision-page/build.py answered PAGE.json ${dir}`,

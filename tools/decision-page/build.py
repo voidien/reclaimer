@@ -7,8 +7,8 @@
   python3 tools/decision-page/build.py extract LIVE.html PAGE.json  the rows of a page saved from an Artifact read
   python3 tools/decision-page/build.py answer PAGE.json ID 'the boxes ticked' 'what came of it'
                                                                     moves an answered row to the top of "Answered already"
-  python3 tools/decision-page/build.py answered PAGE.json DIR    the open rows with an answer in DIR (an `ArtifactData` list
-                                                                    saved with `out_dir`: DIR/answers/ID.json), each marked as
+  python3 tools/decision-page/build.py answered PAGE.json DIR    the open rows with an answer in DIR (saved with the
+                                                                    answers-export mod's `export_answers`: DIR/ID.json), each marked as
                                                                     recommended or not: the answers without reading them all inline
   python3 tools/decision-page/build.py trim PAGE.json ARCHIVE.md MMDD|all
                                                                     moves the answered lines from before that day (by the date in

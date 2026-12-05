@@ -9,7 +9,7 @@
 #   SHIP_VERIFY_ALWAYS=1 tools/ship.sh ...   runs tools/verify.sh even when the merged tree already passed it (tools/verified_tree.sh:
 #                                     otherwise a clean tree that passed a verify started on it, with main unmoved, skips the second run)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
-#   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (ArtifactData's out_dir, one ID.json a row): the near-cap warning
+#   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (saved with export_answers, one ID.json a row): the near-cap warning
 #                                     and the fold of SHIP_FOLD=1 count the bullets of rows answered there as answered (progress_fold.py --answers)
 #                                     (the body may be one of those notes: it is copied before the fold removes it)
 #   SHIP_PROGRESS_MEANT=1 tools/ship.sh ...   says a hand edit of PROGRESS.md is meant: a branch that edits it and removes no note and adds no
