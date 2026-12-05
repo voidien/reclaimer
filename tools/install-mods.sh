@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the Claude Code mods this project's rules lean on (tools/claude-mods/: reclaimer-guard, solo) into ~/.claude/mods,
+# Installs the Claude Code mods this project's rules lean on (tools/claude-mods/: reclaimer-guard, solo, answers-export) into ~/.claude/mods,
 # so both machines run the same ones. They live in the repository because a rule that a mod enforces (no push to main, no edit in
 # the primary checkout, the away-work opt-in, the full CI's timer) is only as good as the copy each machine has.
 #

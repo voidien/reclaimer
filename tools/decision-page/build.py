@@ -208,7 +208,7 @@ def answer(page, row, picks, outcome):
 
 
 def answered(page, folder):
-    """The open rows of `page` with an answer saved under `folder` (`ArtifactData` list with `out_dir`), as lines:
+    """The open rows of `page` with an answer saved under `folder` (the answers-export mod's export_answers tool), as lines:
     the row's id, "as recommended" or "CHANGE", the boxes ticked and the note, in page order, then a count."""
     folder = pathlib.Path(folder)
     folder = folder / "answers" if (folder / "answers").is_dir() else folder
