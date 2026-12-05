@@ -8,12 +8,14 @@ import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -218,20 +220,28 @@ public final class FarMenus {
         Signal.FromBody signal = Signal.fromBody(player);
         List<FarScreenRow> rows = new ArrayList<>();
         for (FarScreens.Row row : FarScreenPlaces.checked(player).rows()) {
-            ServerLevel level = player.server.getLevel(row.place().dimension());
-            BlockPos pos = row.place().pos();
-            net.minecraft.world.phys.Vec3 at = level == null || (Ships.inPlots(level, pos) && (!level.isLoaded(pos) || Ships.lingering(level, pos))) ? null
-                    : Ships.worldCentre(level, pos);
-            if (at == null) {
-                rows.add(new FarScreenRow(row.place(), row.kind(), FarScreenRow.NOT_HERE, FarScreenRow.NOT_LOADED, 0f));
-                continue;
-            }
-            RelayGraph.Reading reading = signal.at(level.dimension(), at);
-            double distance = level.dimension() == player.level().dimension() ? at.distanceTo(player.position()) : FarScreenRow.NOT_HERE;
-            rows.add(new FarScreenRow(row.place(), row.kind(), distance, reading.reachable() ? FarScreenRow.READY : FarScreenRow.OUT_OF_REACH,
-                    (float) reading.strength()));
+            rows.add(row(player, signal, row.place(), row.kind()));
         }
         return rows;
+    }
+
+    /**
+     * One row of {@link #rows}: the block at {@code place}, of {@code kind} as last seen, read with {@code signal}, the body's signal read
+     * once for every row of one ask ({@link Signal#fromBody(ServerPlayer)}). Public for the Control Panel's rows ({@code
+     * control/ControlRows}), which read a grid's blocks the far list's way. Loads nothing.
+     */
+    public static FarScreenRow row(ServerPlayer player, Signal.FromBody signal, GlobalPos place, Optional<ResourceLocation> kind) {
+        ServerLevel level = player.server.getLevel(place.dimension());
+        BlockPos pos = place.pos();
+        net.minecraft.world.phys.Vec3 at = level == null || (Ships.inPlots(level, pos) && (!level.isLoaded(pos) || Ships.lingering(level, pos))) ? null
+                : Ships.worldCentre(level, pos);
+        if (at == null) {
+            return new FarScreenRow(place, kind, FarScreenRow.NOT_HERE, FarScreenRow.NOT_LOADED, 0f);
+        }
+        RelayGraph.Reading reading = signal.at(level.dimension(), at);
+        double distance = level.dimension() == player.level().dimension() ? at.distanceTo(player.position()) : FarScreenRow.NOT_HERE;
+        return new FarScreenRow(place, kind, distance, reading.reachable() ? FarScreenRow.READY : FarScreenRow.OUT_OF_REACH,
+                (float) reading.strength());
     }
 
     /**
