@@ -1,18 +1,29 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.api.control.GridRow;
+import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.link.FarScreenRow;
+import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.network.ControlRowsPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import javax.annotation.Nullable;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
  * Where the Control tab ({@link ControlScreen}) puts things, for a panel whose top left corner is at {@code left, top} on the screen: the
- * one tab bar on top, a pane under it with the REMOTE header and the rows of the far screens list, a scroll bar on the pane's right. Pure,
- * so {@code ControlLayoutTest} checks what fits, the scroll, which row the mouse is on, the rows' order and which line an unread or empty
- * list shows.
+ * one tab bar on top, a pane under it with the server's sections ({@link ControlRowsPayload}) as one scrolled list of {@link Line}s, each
+ * section a header and its rows (the grid the player is on first, then REMOTE, the far screens list), a scroll bar on the pane's right.
+ * Pure, so {@code ControlLayoutTest} checks what fits, the scroll, which line the mouse is on, the lines a set of sections makes, the rows'
+ * order and which line an unread answer or a spectator's shows.
  */
 public record ControlLayout(int left, int top) {
     /** The panel's size: the Inventory's ({@link BodyInventoryScreen}), so the tab bar stays put when the tab changes. */
@@ -25,10 +36,10 @@ public record ControlLayout(int left, int top) {
     static final int PANE_BOTTOM = HEIGHT - 6;
     /** What the pane holds starts this far inside its edge. */
     static final int INSIDE = 3;
-    static final int HEADER_Y = PANE_TOP + INSIDE;
-    static final int ROWS_TOP = HEADER_Y + PaneHeader.HEIGHT + 2;
+    /** The list's top: its headers scroll with its rows, so it starts right inside the pane. */
+    static final int ROWS_TOP = PANE_TOP + INSIDE;
     static final int ROWS_BOTTOM = PANE_BOTTOM - INSIDE;
-    /** A row: a 16 px icon with 2 px round it, and one line of text beside it. */
+    /** A line of the list, a header, a row or a note: a row is a 16 px icon with 2 px round it, and one line of text beside it. */
     static final int ROW_HEIGHT = 20;
     static final int ROW_LEFT = PANE_LEFT + INSIDE;
     /** The scroll bar's left edge, inside the pane's right; the rows end 2 px before it, so they keep one width with or without it. */
@@ -44,7 +55,10 @@ public record ControlLayout(int left, int top) {
         return new ControlLayout((screenWidth - WIDTH) / 2, (screenHeight - HEIGHT) / 2);
     }
 
-    /** How many rows the pane shows at once. */
+    /** Where a header's {@link PaneHeader} stands in its line: its middle. */
+    static final int HEADER_IN_LINE = (ROW_HEIGHT - PaneHeader.HEIGHT) / 2;
+
+    /** How many lines the pane shows at once. */
     public static int rowsThatFit() {
         return (ROWS_BOTTOM - ROWS_TOP) / ROW_HEIGHT;
     }
@@ -88,20 +102,97 @@ public record ControlLayout(int left, int top) {
      * which have no distance, after the ones here. Rows equal by both keep the server's order.
      */
     public static List<FarScreenRow> order(List<FarScreenRow> rows) {
-        List<FarScreenRow> sorted = new ArrayList<>(rows);
+        return order(rows, row -> row);
+    }
+
+    /** {@code rows} in {@link #order(List)}'s order, each read as a far list row by {@code read}. */
+    static <T> List<T> order(List<T> rows, Function<T, FarScreenRow> read) {
+        List<T> sorted = new ArrayList<>(rows);
         // List.sort is stable: equal rows keep the order they came in.
-        sorted.sort(Comparator.comparing((FarScreenRow row) -> !row.ready()).thenComparing(row -> !row.sameDimension())
-                .thenComparingDouble(row -> row.sameDimension() ? row.distance() : 0));
+        sorted.sort(Comparator.comparing((T row) -> !read.apply(row).ready()).thenComparing(row -> !read.apply(row).sameDimension())
+                .thenComparingDouble(row -> read.apply(row).sameDimension() ? read.apply(row).distance() : 0));
         return sorted;
     }
 
-    /** The line the pane shows in place of rows: "Reading your network..." before the answer, how a machine joins when it is empty, else none. */
+    /** The line the pane shows in place of the list: "Reading your network..." before the answer, a spectator's line for no section, else none. */
     @Nullable
-    public static Component message(@Nullable List<FarScreenRow> rows) {
-        if (rows == null) {
+    public static Component message(@Nullable List<ControlRowsPayload.Section> sections) {
+        if (sections == null) {
             return Component.translatable("screen.void_reclaimer.control.reading");
         }
-        return rows.isEmpty() ? FarRowText.empty() : null;
+        return sections.isEmpty() ? Component.translatable("screen.void_reclaimer.control.spectator") : null;
+    }
+
+    /** One line of the tab's list: a section's {@link Header}, one of its {@link Item}s, or a {@link Note}. */
+    public sealed interface Line {}
+
+    /**
+     * A section's header: its title, and how many rows it holds against its cap.
+     *
+     * @param title what the section is, and its name when it has one ({@link #title})
+     * @param count the rows the section holds
+     * @param most  its cap: the far list's for REMOTE, a grid's for the others
+     */
+    public record Header(Component title, int count, int most) implements Line {}
+
+    /**
+     * A row: the block, read as the far list reads its rows, and whether a click opens its screen.
+     *
+     * @param row      the block, where it is and whether the network reaches it
+     * @param kind     the row's kind ({@code api/control/GridRow}'s)
+     * @param openable whether a click opens its screen from afar: a block row of ours ({@link GridRow#BLOCK}; an addon's row is shown
+     *                 only), ready, and on the far screens list's ready rows (until {@code far-open-grid}, a grid's block not on that list
+     *                 cannot be opened from here)
+     */
+    public record Item(FarScreenRow row, ResourceLocation kind, boolean openable) implements Line {}
+
+    /** A dim line of words in the list: no grid, an empty far list, or how many rows a cap cut. */
+    public record Note(Component text) implements Line {}
+
+    /**
+     * The list {@code sections} make: when none is a grid, the "not aboard" note first; then each section's header, its rows in {@link
+     * #order}, the far list's empty line under an empty REMOTE, and a cut line when a cap cut rows from it. A block row opens when it is
+     * ready and its place is one of {@code openable}, the far screens list's ready places.
+     */
+    public static List<Line> lines(List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable) {
+        List<Line> lines = new ArrayList<>();
+        if (sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE))) {
+            lines.add(new Note(Component.translatable("screen.void_reclaimer.control.no_grid")));
+        }
+        for (ControlRowsPayload.Section section : sections) {
+            boolean remote = section.kind().equals(ControlRowsPayload.REMOTE);
+            lines.add(new Header(title(section.kind(), section.name()), section.rows().size(), remote ? FarScreens.MOST : GridRows.CAP));
+            List<ControlRowsPayload.Row> rows = section.rows();
+            for (ControlRowsPayload.Row sent : order(rows, ControlLayout::farRow)) {
+                FarScreenRow row = farRow(sent);
+                lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && openable.contains(row.place())));
+            }
+            if (remote && rows.isEmpty()) {
+                lines.add(new Note(FarRowText.empty()));
+            }
+            if (section.cut() > 0) {
+                lines.add(new Note(Component.translatable("screen.void_reclaimer.control.cut", section.cut())));
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * A section's title: REMOTE for the far list; else the kind's own words ({@code screen.<namespace>.control.<path>}, an addon's kind
+     * its path in capitals when it has none), with the grid's name after them when it has one.
+     */
+    public static Component title(ResourceLocation kind, Optional<String> name) {
+        if (kind.equals(ControlRowsPayload.REMOTE)) {
+            return Component.translatable("screen.void_reclaimer.control.remote");
+        }
+        Component what = Component.translatableWithFallback("screen." + kind.getNamespace() + ".control." + kind.getPath(),
+                kind.getPath().replace('_', ' ').toUpperCase(Locale.ROOT));
+        return name.<Component>map(named -> Component.translatable("screen.void_reclaimer.control.named", what, named)).orElse(what);
+    }
+
+    /** A Control row read as a far list row, for {@link #order} and the far list's words ({@link FarRowText}). */
+    public static FarScreenRow farRow(ControlRowsPayload.Row row) {
+        return new FarScreenRow(row.place(), row.block(), row.distance(), row.status(), row.strength());
     }
 
     /** What becomes of a far screens list answer, by what is open as it comes ({@link #answer}). */

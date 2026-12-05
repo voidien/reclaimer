@@ -1343,6 +1343,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.control", "Control");
         add("screen.void_reclaimer.control.remote", "REMOTE");
         add("screen.void_reclaimer.control.reading", "Reading your network...");
+        add("screen.void_reclaimer.control.ship", "VESSEL");
+        add("screen.void_reclaimer.control.station", "STATION");
+        add("screen.void_reclaimer.control.world_station", "STATION");
+        add("screen.void_reclaimer.control.named", "%s: %s");
+        add("screen.void_reclaimer.control.no_grid", "Not aboard a vessel or at a station");
+        add("screen.void_reclaimer.control.cut", "%s more not shown");
+        add("screen.void_reclaimer.control.spectator", "Spectators have no network.");
         // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
         add("replicator.void_reclaimer.codex.journal", "Journal");
         add("replicator.void_reclaimer.codex.systems", "Systems");
