@@ -117,7 +117,7 @@ public final class SchematicPrintGameTests {
 
                     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_BLOCK, 1));
                     player.getInventory().setItem(10, new ItemStack(Items.IRON_BLOCK, 30));
-                    player.getInventory().setItem(11, new ItemStack(Items.CHEST, 1));
+                    player.getInventory().setItem(11, com.voidreclaimer.gametest.control.BlockNameGameTests.named(Items.CHEST, "Strongbox")); // a named item names the block it prints (n1205c-names-print-named-item)
                     int perUse = Config.PRINT_CELLS.get();
                     helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "the blueprint in reach was not printed");
                     List<BlockPos> first = printed(space, anchor);
@@ -134,6 +134,8 @@ public final class SchematicPrintGameTests {
                     helper.assertTrue(space.getBlockState(anchor).is(Blocks.IRON_BLOCK), "no iron at the anchor");
                     helper.assertTrue(space.getBlockEntity(chestAt) instanceof ChestBlockEntity chest && chest.isEmpty(),
                             "no empty chest at " + chestAt + ": " + space.getBlockState(chestAt));
+                    helper.assertTrue(space.getBlockEntity(chestAt) instanceof ChestBlockEntity chest && chest.getCustomName() != null
+                            && "Strongbox".equals(chest.getCustomName().getString()), "the chest printed from a named one is not named Strongbox");
                     helper.assertTrue(count(player, Items.IRON_BLOCK) == 6 && count(player, Items.CHEST) == 0,
                             "it paid wrongly: " + count(player, Items.IRON_BLOCK) + " iron and " + count(player, Items.CHEST) + " chests left");
                     helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NO_GHOST, "a finished blueprint still counted as a ghost");
