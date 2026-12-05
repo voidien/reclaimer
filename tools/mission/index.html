@@ -83,6 +83,7 @@ li.pr { padding: 8px 0 0; border-top: 1px solid var(--line); }
 .tick.running { background: var(--amberbg); color: var(--amber); }
 .tick.failed { background: var(--redbg); color: var(--red); }
 .tick.redone { color: var(--dim); }
+.tick.ended { color: var(--dim); }  /* the same grey-on-chip as the Needs strip's heads-up chip, which "ended without a result" is */
 .meta { font-size: 14px; color: var(--dim); }
 details.tech { font-size: 13px; }
 details.tech > summary { cursor: pointer; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
@@ -159,7 +160,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
   <section class="box alert strip" id="box-needs" style="display: none">
     <h2><span id="needs-title">Needs you</span> <details class="what"><summary>What is this?</summary>Only what waits on you: a failed
       or overdue full CI, an agent that failed, was not redone and finished since, and whose PR did not land, work handed back unmerged that never landed, a worktree
-      holding work that is not on main, a big job that has run far past its usual time, a heavy lock held with nothing running. Tap
+      holding work that is not on main, an agent whose conversation ended without a result and whose step was not redone, a big job that has run far past its usual time, a heavy lock held with nothing running. Tap
       an item to see it. Routine notes are left out, and the strip is hidden when nothing waits.</details></h2>
     <ul id="needs"></ul>
   </section>
@@ -602,7 +603,7 @@ function jump(target) {
 }
 
 // ---- the lanes and their PR lines ----
-var MARK = {done: "✓ ", running: "… ", failed: "✗ ", redone: "↻ "};
+var MARK = {done: "✓ ", running: "… ", failed: "✗ ", redone: "↻ ", ended: "■ "};
 
 function agentBlock(card) {
   var box = el("div", "agent");
