@@ -2320,7 +2320,7 @@ def doc_check(seen, smap, sid, window, limit):
 
 def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=None, limits=None):
     """What each section of the map has landed in the last 30 days and what is being worked on: {ok, error, tip, order, by_id, unplaced, rev}.
-    `by_id[id]` holds label, group, cuts_across, `landed` (its newest 15 merges: sha, time, title, how, tags, shared_with, ci, look), landed_7d,
+    `by_id[id]` holds label, group, world (its showcase world or 'none'), cuts_across, `landed` (its newest 15 merges: sha, time, title, how, tags, shared_with, ci, look), landed_7d,
     landed_30d, moves_30d (merges of pure renames, counted here and not in landed), last_landed_at, `live` and `planned` (lists),
     waiting_ci (merges after the last green full run), verified_recent (merges that run covers), ci_unknown (when no run is known; the three
     add up to landed_30d), not_looked (merges with player text and no client look seen), looked_seen (merges with player text and a client look seen), `gametests`
@@ -2358,6 +2358,7 @@ def collect_sections(repo, pipe, live, now, sources=None, map_path=None, audit=N
     green = (pipe or {}).get("green")
     covered = ci_sets(repo, green["sha"], tip) if green and green.get("sha") else None
     by_id = {sid: {"id": sid, "label": smap.by_id[sid].get("label") or sid, "group": smap.by_id[sid].get("group"),
+                   "world": smap.by_id[sid].get("world") or "none",
                    "cuts_across": bool(smap.by_id[sid].get("cuts_across")), "landed": [], "landed_7d": 0, "landed_30d": 0,
                    "moves_30d": 0, "last_landed_at": None, "live": [], "planned": [], "waiting_ci": 0, "verified_recent": 0,
                    "ci_unknown": 0, "not_looked": 0, "looked_seen": 0, "other_count": 0, "gametests": None, "doc_check": None,

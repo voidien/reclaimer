@@ -113,6 +113,11 @@ details.plan > summary { cursor: pointer; padding: 6px 0; min-height: 44px; }
 /* the Sections tab: chips 2 per row on a phone, then one section's panel in sentences */
 .secchips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 10px; }
 @media (min-width: 700px) { .secchips { grid-template-columns: repeat(4, 1fr); } }
+/* the switch over the chips: by area (the map's game and dev groups) or by the showcase world each section is shown in */
+.secby { display: flex; gap: 6px; margin: 6px 0 0; }
+.secby button { flex: 1; min-height: 40px; font: inherit; font-size: 14px; background: var(--panel); color: var(--dim); border: 1px solid var(--line);
+                border-radius: 10px; cursor: pointer; }
+.secby button.on { color: var(--ink); border-color: var(--accent); }
 .secchips .divider { grid-column: 1 / -1; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 6px 0 0; }
 a.secchip { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; min-height: 44px;
             color: var(--ink); text-decoration: none; min-width: 0; }
@@ -241,8 +246,10 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     last 7 days, a green dot when a lane is working on it now, its open known problems ("-" where they are not tracked) and its ideas
     waiting for later (both only those placed in it for sure). Tap one to read
     where it stands, in sentences built from the records, and under "Earlier" how many changes it had in each week and month before this
-    one (a tap lists their titles); the titles, hashes and paths are behind "Details".</details></h2>
+    one (a tap lists their titles); the titles, hashes and paths are behind "Details". "By showcase world" groups the same parts
+    under the wings of the showcase world they are shown in.</details></h2>
   <p class="note amber" id="sec-unknown" style="display: none"></p>
+  <div class="secby"><button type="button" id="sec-by-area">By area</button><button type="button" id="sec-by-world">By showcase world</button></div>
   <div class="secchips" id="sec-chips"></div>
   <details class="panel" id="sec-any-box" style="display: none"><summary id="sec-any-title">Problems in any part</summary><ul class="list" id="sec-any"></ul></details>
   <details class="panel" id="sec-next-box" style="display: none"><summary id="sec-next-title">Next, as the handoff says</summary><ul class="list" id="sec-next"></ul></details>
@@ -955,12 +962,34 @@ function sectionChip(section, open) {
   link.appendChild(sub);
   return link;
 }
-function renderSectionChips(glance) {
-  var list = glance.sections || [], open = sectionId();
+// The showcase world's wings in the order the map lists them (sections.WORLDS); a section with no wing, or one this page does not know,
+// goes under the last group, so every chip is shown once.
+var SHOWCASE_WORLDS = [["blocks", "Blocks"], ["bodies", "Bodies"], ["earth", "Earth"], ["factory", "Factory"], ["ships", "Ships"], ["space", "Space"]];
+function sectionsByWorld() { return opened["sections-by"] === "world"; }  // a view setting kept across the refreshes, like remember()'s folds
+function chipsByWorld(list, worlds, open) {
+  // worlds: glance.sections_worlds, {id: world} for each section shown in one
+  var known = {}, nodes = [];
+  SHOWCASE_WORLDS.forEach(function (world) { known[world[0]] = true; });
+  SHOWCASE_WORLDS.concat([[null, "Not in a world"]]).forEach(function (world) {
+    var members = list.filter(function (section) { var own = worlds[section.id]; return world[0] === null ? !known[own] : own === world[0]; });
+    if (!members.length) return;
+    nodes.push(el("div", "divider", world[1]));
+    members.forEach(function (section) { nodes.push(sectionChip(section, open)); });
+  });
+  return nodes;
+}
+function chipsByArea(list, open) {
   var game = list.filter(function (section) { return section.group !== "dev"; }), dev = list.filter(function (section) { return section.group === "dev"; });
   var nodes = game.map(function (section) { return sectionChip(section, open); });
   if (dev.length) nodes.push(el("div", "divider", "Building the mod"));
   dev.forEach(function (section) { nodes.push(sectionChip(section, open)); });
+  return nodes;
+}
+function renderSectionChips(glance) {
+  var list = glance.sections || [], open = sectionId(), byWorld = sectionsByWorld();
+  $("sec-by-area").className = byWorld ? "" : "on";
+  $("sec-by-world").className = byWorld ? "on" : "";
+  var nodes = byWorld ? chipsByWorld(list, glance.sections_worlds || {}, open) : chipsByArea(list, open);
   fill("sec-chips", nodes, "The sections could not be read; the Sources at the foot of Now say why.");
   var live = list.filter(function (section) { return (section.live || []).length; }).length;
   $("now-sections").textContent = list.length ? "Sections: " + plural(list.length, "part", "parts") + " of the mod, " + live + " being worked on now" : "";
@@ -981,6 +1010,8 @@ function renderSectionList(id, list, title, words) {
   fill(id, nodes, "None.");
 }
 $("now-sections").onclick = function () { location.hash = "#sections"; };
+$("sec-by-area").onclick = function () { opened["sections-by"] = "area"; if (lastGlance) renderSectionChips(lastGlance); };
+$("sec-by-world").onclick = function () { opened["sections-by"] = "world"; if (lastGlance) renderSectionChips(lastGlance); };
 function fillAges(value, ages) {
   // '{age:KEY}' is filled here, at every render, so an age is right without a new fetch
   return String(value).replace(/\{age:([\w-]+)\}/g, function (all, key) {
