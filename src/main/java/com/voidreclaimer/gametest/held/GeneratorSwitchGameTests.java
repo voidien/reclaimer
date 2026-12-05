@@ -160,8 +160,10 @@ public final class GeneratorSwitchGameTests {
     /** After the restart it is still switched off: dark with its power kept and no field, and switched on it lights. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSwitchedOffGeneratorOutlivesARestartAfterRestart(GameTestHelper helper) {
-        TestAreas.inLoadedArea(helper, RESTART_SPOT, 2, () -> {
-            ServerLevel level = TestPlayers.deepSpace(helper);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        // Not inLoadedArea, which clears the blocks round the spot.
+        level.setChunkForced(RESTART_SPOT.getX() >> 4, RESTART_SPOT.getZ() >> 4, true);
+        TestAreas.waitTicking(helper, level, RESTART_SPOT, 0, () -> {
             if (!(level.getBlockEntity(RESTART_SPOT) instanceof GravityGeneratorBlockEntity generator)) {
                 helper.fail("no Gravity Generator came back at " + RESTART_SPOT + ": " + level.getBlockState(RESTART_SPOT));
                 return;
