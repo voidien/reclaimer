@@ -1136,7 +1136,7 @@ class Caps(unittest.TestCase):
         self.untouched()
 
     def page_answers(self):
-        """A folder of the Running page's answers as ArtifactData saves them, answering the note's row, which the archive doesn't."""
+        """A folder of the Running page's answers as export_answers saves them, answering the note's row, which the archive doesn't."""
         dump = self.root / "page-answers"
         dump.mkdir(exist_ok=True)
         (dump / "n1203z-open.json").write_text('{"picks": ["Keep"], "note": ""}')
@@ -1250,7 +1250,7 @@ class Caps(unittest.TestCase):
         self.assertEqual(f"warning: the fold of the 2 note(s) waiting would leave PROGRESS.md's \"Decisions pending (for the owner)\" at "
                          f"{self.pending} characters, 1000 under its cap of {self.pending + 1000} (PENDING_MOST), and this branch's "
                          f"notes add {mine} of them. Clear it: python3 tools/progress_fold.py --move-answered ANSWERS_DIR (the Running "
-                         "page's answers, saved with ArtifactData), which moves the answered rows' bullets to docs/history/ (the "
+                         "page's answers, saved with export_answers), which moves the answered rows' bullets to docs/history/ (the "
                          "fold, --sizes and --near-cap take --answers ANSWERS_DIR for the bullets of the notes waiting)\n", out)
         self.untouched()
 

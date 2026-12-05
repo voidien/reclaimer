@@ -13,8 +13,8 @@ session-end fold never stops on an old note. --prune-ideas moves an idea word fo
 python3 tools/progress_fold.py --move-answered [ANSWERS_DIR] folds nothing: it moves out of "Decisions pending (for the owner)"
 each bullet whose row ids are all answered, word for word, to the top of docs/history/decisions-pending-answered.md under a dated
 heading, and prints what it moved (the owner, 2026-11-30, n1201a-n-pending-move). The answers are the ids leading the lines of
-docs/history/running-decisions-answered.md, always, and, given ANSWERS_DIR, the Running page's answers as ArtifactData saves them
-(one ID.json per answered row; `ArtifactData` with `out_dir`, collection `answers`). A row id is a page's (`n1128d-da-x`,
+docs/history/running-decisions-answered.md, always, and, given ANSWERS_DIR, the Running page's answers as `export_answers` saves them
+(the answers-export mod; one ID.json per answered row, collection `answers`). A row id is a page's (`n1128d-da-x`,
 `t1123b-y`); a bullet with none stays, and so does one that names any row not answered. Lines between the bullets that are not
 bullets ("Known issues: none.", "Mods row: ...") go too; the paragraph before the first bullet, the list's own intro, stays. Every
 fold does the same move after folding, so the list cannot drift from the answers again: from the archive alone, or with the page's
@@ -422,7 +422,7 @@ a row's id.
 
 
 def answers(root, dump=None):
-    """{row id: the owner's answer} for every answered row: from a folder of the Running page's answers as ArtifactData saves them
+    """{row id: the owner's answer} for every answered row: from a folder of the Running page's answers as export_answers saves them
     (one ID.json per answered row, {"picks": [...], "note": "..."}), given as dump, written "**pick; pick** Note: ...", and from
     docs/history/running-decisions-answered.md, always, each line's text after its leading id ("Question: **Pick** What came of
     it."), which wins as it also says what came of the answer."""
@@ -855,9 +855,9 @@ def archive_and_say(root, target, before, today):
 # in a later verify. Each part: its name, the constant, and the list heading it measures (None: the whole file of that name).
 CAPS_FILE = pathlib.Path("src") / "test" / "java" / "com" / "voidreclaimer" / "ContextSizeTest.java"
 CAPPED = (
-    (IDEAS, "IDEAS_MOST", "--prune-ideas ANSWERS_DIR (the Running page's answers, saved with ArtifactData), or close built ideas "
+    (IDEAS, "IDEAS_MOST", "--prune-ideas ANSWERS_DIR (the Running page's answers, saved with export_answers), or close built ideas "
                           "with a Closes: line in a note"),
-    (PENDING, "PENDING_MOST", "--move-answered ANSWERS_DIR (the Running page's answers, saved with ArtifactData), which moves the "
+    (PENDING, "PENDING_MOST", "--move-answered ANSWERS_DIR (the Running page's answers, saved with export_answers), which moves the "
                               "answered rows' bullets to docs/history/ (the fold, --sizes and --near-cap "
                               "take --answers ANSWERS_DIR for the bullets of the notes waiting)"),
     ("CLAUDE.md", "ROOT_MOST", None),
@@ -1196,7 +1196,7 @@ def answers_option(args):
         return args, None
     at = args.index("--answers")
     if at + 1 >= len(args) or args[at + 1].startswith("--"):
-        raise ValueError("--answers takes a folder of the Running page's answers (ArtifactData's out_dir, one ID.json a row)")
+        raise ValueError("--answers takes a folder of the Running page's answers (saved with export_answers, one ID.json a row)")
     dump, rest = pathlib.Path(args[at + 1]), args[:at] + args[at + 2:]
     if "--answers" in rest:
         raise ValueError("--answers is given once")

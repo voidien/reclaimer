@@ -3,7 +3,7 @@
 a person to check at a prune: it closes nothing itself.
 
     python3 tools/ideas_built.py [IDEAS_FILE] [--answers DIR]
-        IDEAS_FILE is PROGRESS.md by default; any Markdown with that section. DIR is the Running page's answers as ArtifactData
+        IDEAS_FILE is PROGRESS.md by default; any Markdown with that section. DIR is the Running page's answers as export_answers
         saves them (one ID.json per answered row).
 
 An idea counts by its backticked names, and only from the days after the date it carries (the first 2026-MM-DD in its line, else
