@@ -3178,6 +3178,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
                                              glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
         snap["glance"]["spend"] = cost.spend(collect_agent_cost(projects, now, hours, prices, agents), main_cost, hours)
+        cost.sweep()  # the cost reads' caches keep only the files this snapshot asked for (a server up for days would grow without it)
         snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources, audit=audit, limits=limits)
         summaries_source(os.path.join(common, SUMMARIES_NAME) if common else None, sources,
                          {sid: entry.get("label") for sid, entry in (snap["sections"].get("by_id") or {}).items()})

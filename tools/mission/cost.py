@@ -29,6 +29,24 @@ _CACHE = {}  # path -> (size, mtime_ns, usage): a transcript that did not change
 _MAIN = {}  # path -> {size, mtime_ns, offset, messages}: a main session's lines read so far (it grows, so only its new lines are read)
 
 
+_TOUCHED = set()  # the paths a read asked for since the last sweep(): what the snapshot in progress still needs
+
+
+def sweep(*caches):
+    """Forget the cache entries of files nothing asked for since the last sweep (they fell out of every window the snapshot reads) or that
+    no longer exist, so a Mission server that runs for days holds only the files of the current window; the touched set starts over. An
+    evicted file that comes back is read whole again. With no `caches` it sweeps the two module caches. Returns how many entries went."""
+    caches = caches or (_CACHE, _MAIN)
+    gone = 0
+    for cache in caches:
+        for path in list(cache):
+            if path not in _TOUCHED or not os.path.exists(path):
+                del cache[path]
+                gone += 1
+    _TOUCHED.clear()
+    return gone
+
+
 def as_int(value):
     return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
@@ -163,6 +181,7 @@ def cost_of(usage, prices):
 def read_usage(path, cache=_CACHE):
     """The usage of a transcript file, whole (the figures are exact, not a tail's); one that did not change since the last read comes from
     `cache`. An unreadable file is the empty usage."""
+    _TOUCHED.add(path)
     try:
         info = os.stat(path)
     except OSError:
@@ -199,6 +218,7 @@ def read_messages(path, cache=_MAIN):
     """The messages of one main session's transcript, {key: {model, ts, figures}}, each message id once (the largest of each figure). The file
     grows while the session runs, so a read goes on from where the last one stopped (whole lines only); a file that got smaller, or was
     changed without growing, is read again from its start. An unreadable file has none."""
+    _TOUCHED.add(path)
     try:
         info = os.stat(path)
     except OSError:

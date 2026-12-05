@@ -1364,6 +1364,46 @@ class Cost(unittest.TestCase):
         self.assertEqual(self.cost.read_usage(path, cache)["models"]["claude-opus-5-5"]["output"], 100 + 900 + 5)
         self.assertEqual(self.cost.read_usage(os.path.join(self.dir, "none.jsonl"), cache)["turns"], 0)
 
+    def test_the_caches_stay_bounded_while_files_come_and_go(self):
+        """A server up for days: every refresh asks for the files of its window; the ones that fell out of it, or were deleted, are dropped."""
+        usage_cache, main_cache = {}, {}
+        paths = []
+        for number in range(60):
+            path = os.path.join(self.dir, "s%d.jsonl" % number)
+            write_lines(path, [assistant("2026-12-04T02:00:00Z", "m%d" % number, usage(0, 0, 0, number + 1))])
+            paths.append(path)
+            window = paths[-5:]  # the five newest files are in the window
+            for name in window:
+                self.cost.read_usage(name, usage_cache)
+            self.cost.main_usage(window, 0, cache=main_cache)
+            if number and number % 7 == 0:
+                os.remove(paths[number - 1])  # a file deleted while it was still in the window
+            self.cost.sweep(usage_cache, main_cache)
+            self.assertLessEqual(len(usage_cache), 5)
+            self.assertLessEqual(len(main_cache), 5)
+        self.assertEqual(sorted(usage_cache), sorted(p for p in paths[-5:] if os.path.exists(p)))
+        self.assertEqual(sorted(main_cache), sorted(usage_cache))
+
+    def test_a_file_dropped_from_the_caches_is_read_whole_when_it_comes_back(self):
+        path = os.path.join(self.dir, "main.jsonl")
+        write_lines(path, [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 100))])
+        cache = {}
+        self.assertEqual(self.cost.main_usage([path], 0, cache=cache)["models"]["claude-opus-5-5"]["output"], 100)
+        self.cost.sweep(cache)  # touched since the last sweep, so it stays, and the touched set starts over
+        self.assertIn(path, cache)
+        self.cost.sweep(cache)  # nothing asked for it in this round
+        self.assertNotIn(path, cache)
+        with open(path, "a") as handle:
+            handle.write(json.dumps(assistant("2026-12-04T02:00:01Z", "m2", usage(0, 0, 0, 7))) + "\n")
+        self.assertEqual(self.cost.main_usage([path], 0, cache=cache)["models"]["claude-opus-5-5"]["output"], 107)
+        self.cost.sweep(cache)
+        self.assertIn(path, cache)
+        with open(path, "a") as handle:  # a live file that stays in the window keeps its incremental read
+            handle.write(json.dumps(assistant("2026-12-04T02:00:02Z", "m3", usage(0, 0, 0, 3))) + "\n")
+        offset = cache[path]["offset"]
+        self.assertEqual(self.cost.main_usage([path], 0, cache=cache)["models"]["claude-opus-5-5"]["output"], 110)
+        self.assertGreater(cache[path]["offset"], offset)
+
     def test_a_long_transcript_is_counted_beyond_the_tail_the_card_reads(self):
         path = os.path.join(self.dir, "long.jsonl")
         filler = {"type": "user", "message": {"content": "y" * 4000}}
@@ -1410,6 +1450,27 @@ class CostOnCards(Edges):
         lane = glance_of(snap)["lanes"][0]
         self.assertEqual((lane["cost"]["usd"], lane["cost"]["output"], lane["cost"]["largest_context"]), (30.08, 2_000_000, 400_000))
         self.assertEqual(sorted(lane["cost"]["by_family"]), ["opus", "sonnet"])
+
+    def test_a_snapshot_drops_the_cost_caches_of_files_outside_its_window(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:58:00Z", "m1", usage(0, 0, 0, 5))])
+        old = os.path.join(self.projects, "old-session.jsonl")
+        write_lines(old, [assistant("2020-01-01T00:00:00Z", "o1", usage(0, 0, 0, 1))])
+        os.utime(old, (1, 1))  # a transcript far outside the 24 hours
+        gone = os.path.join(self.projects, "gone.jsonl")
+        collect.cost.read_usage(old)
+        collect.cost.read_messages(old)
+        collect.cost.sweep()  # what the reads above touched is not this snapshot's business: only its own reads keep a file
+        collect.cost._CACHE[gone] = (1, 1, collect.cost.empty_usage())
+        collect.cost._MAIN[gone] = {"size": 1, "mtime_ns": 1, "offset": 1, "messages": {}}
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull, joblog=os.devnull)
+        for cache in (collect.cost._CACHE, collect.cost._MAIN):
+            self.assertNotIn(old, cache)
+            self.assertNotIn(gone, cache)
+        self.assertTrue(any("agent-c1" in path for path in collect.cost._CACHE), "the agent in the window stays cached")
 
     def test_a_snapshot_reads_the_prices_once_and_the_limits_file_it_is_given(self):
         self.script()
