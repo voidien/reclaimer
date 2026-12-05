@@ -27,3 +27,4 @@
 - Left: the print that spends a named item and places an unnamed block (above) is a known issue, not fixed in this branch.
 - Left: the review's other should and nit findings are in `~/Projects/reclaimer-audit/review-names-kept-on-break-1205.txt`; none was a must.
 - Docs: the 45 answered Running Decisions lines of 2026-12-05 (pages v514 and v515) moved to the top of `docs/history/running-decisions-answered.md`, word for word.
+- Seen to fail (the owner's answers' change): 3 of 3 faults caught by `tools/fault.py`: a broken core's item keeping its default name (`theBlocksThatOwn...`: "named Core 2, not a plain Backup Core"), an old save's "Core 7" read as given (`namesSavedTheOldWayStillRead`: "dropped ... named Core 7, not null"), and a default name registered as given (`theBlocksThatOwn...`).
