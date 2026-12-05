@@ -9,8 +9,8 @@
   section list past its 4 KB cap (4145 bytes on the busy-day fixture).
 - Tests: `SectionPage.test_the_switch_groups_the_chips_by_showcase_world_and_keeps_the_choice` (node harness: the default, a tap, two
   refreshes, a tap back; ships under Ships, held with Body and Control under Bodies, every chip once) and
-  `test_the_worlds_ride_beside_the_list_and_stay_small`. Faults, 3 of 3 caught: the "Not in a world" group dropped, the choice
-  forgotten at the next render, `sections_worlds` left empty.
+  `test_the_worlds_ride_beside_the_list_and_stay_small`, and the collect test reads each section's `world`. Faults, 4 of 4 caught: the "Not in a world" group dropped, the choice
+  forgotten at the next render, `sections_worlds` left empty, collect giving every section "none".
 - Client look: at 390 px in the headless shell (`tools/mission/look.py`, a test server on 8798, light scheme): both views, the switch's
   two halves side by side with the chosen one outlined, the seven world headings in the divider style, chips two to a row.
 
