@@ -224,7 +224,7 @@ class EveryPayloadRoundTripsTest {
             for (int r = 0; r < ControlRowsPayload.MOST_SECTION_ROWS; r++) {
                 List<String> lines = new ArrayList<>();
                 for (int l = 0; l < ControlRowsPayload.MOST_LINES; l++) {
-                    lines.add(String.valueOf((char) ('\u2600' + l)).repeat(ControlRowsPayload.LINE_CHARS - 1) + r);
+                    lines.add(String.valueOf((char) ('\u2600' + l)).repeat(ControlRowsPayload.LINE_CHARS - String.valueOf(r).length()) + r);
                 }
                 GlobalPos place = GlobalPos.of(SPACE.dimension(), new BlockPos(30_000_000 - r, -64 + s, -29_999_999 + r));
                 rows.add(new ControlRowsPayload.Row(place, r % 2 == 0 ? Optional.empty() : Optional.of(VoidReclaimer.id("gravity_generator_" + r)),
