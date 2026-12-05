@@ -221,7 +221,7 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1130a-cc-orbit-same-hole`): **Later (recommended)**
 - (n1201c-anchor-kept-count) **The Station Anchor shows how many stacks it keeps unread**, on the goggles or its CC peripheral (`getKeptUnread`): a slot that looks empty may be held for a gone mod's stack, and nothing tells the player (anchor-chest-unread's reviewer).
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201c-anchor-kept-count`): **Later (recommended)**
-- (n1201c-anchor-name-on-item) **A broken Station Anchor's item keeps the station's name** (the loot copies `minecraft:custom_name` too): the old comment promised it and players who rename stations would expect it; a design call (anchor-chest-unread's reviewer).
+- ~~(n1201c-anchor-name-on-item) **A broken Station Anchor's item keeps the station's name** (the loot copies `minecraft:custom_name` too): the old comment promised it and players who rename stations would expect it; a design call (anchor-chest-unread's reviewer).~~ **Built (2026-12-05, `names-kept-on-break`).**
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201c-anchor-name-on-item`): **Later (recommended)**
 - (n1201c-ship-tool-writes) **`tools/ship.sh` accepts the tool-only PROGRESS.md runs (--move-answered, --prune-ideas, --archive-before) by the history file they write, instead of needing SHIP_PROGRESS_MEANT=1.** (the helper of the PROGRESS.md tool PRs.)
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201c-ship-tool-writes`): **Later (recommended)**
