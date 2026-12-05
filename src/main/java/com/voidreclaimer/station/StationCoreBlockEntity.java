@@ -194,6 +194,19 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         return Component.literal(stationName());
     }
 
+    /** The station's name is the container's name, one value: the container's own, read from the item as the core was placed, is never used. */
+    @Override
+    public Component getName() {
+        return getDefaultName();
+    }
+
+    /** The station's own name, or none while it takes the default: what its item carries when it is broken. */
+    @Override
+    @Nullable
+    public Component getCustomName() {
+        return stationName.isBlank() ? null : Component.literal(stationName);
+    }
+
     /** Its two lists: the plain slots' stacks it can't read, and the further slots' (each with its slot, its stack under "item"). */
     @Override
     public java.util.List<com.voidreclaimer.registry.KeepsUnread.KeptList> keptLists() {
@@ -219,7 +232,10 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         SavedStacks.keepCarried(input.get(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()), this);
     }
 
-    /** Breaking the core keeps the station's name on the item. */
+    /**
+     * Breaking the core keeps the station's name on the item (its loot table copies {@code minecraft:custom_name}): the station's own
+     * name, set by the item, CC or a rename, never the container's, so a name cleared since is not brought back.
+     */
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         // A container component holds 256 stacks at most and refuses more: it is given the plain slots only, as it always was.
@@ -229,9 +245,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         } finally {
             collecting = false;
         }
-        if (!stationName.isBlank()) {
-            components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(stationName));
-        }
+        components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, getCustomName());
         // What it kept and can't read goes with its item, whole (L134); what can be read drops as its slots do.
         SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
     }
@@ -337,5 +351,14 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
             tag.putUUID("owner", owner);
         }
         tag.putString("station_name", stationName);
+        // The container's own name is never used (getName): saving it too would keep a second, stale name.
+        tag.remove("CustomName");
+    }
+
+    /** Its name goes on the item as {@code minecraft:custom_name}, never twice. */
+    @Override
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("station_name");
     }
 }

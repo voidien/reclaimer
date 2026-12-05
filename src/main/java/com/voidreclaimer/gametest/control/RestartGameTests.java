@@ -269,6 +269,66 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final BlockPos NAMED_SPOT = new BlockPos(780_000, 80, 0);
+
+    /**
+     * Block names (cp-names-kept) through a real stop and start: a Gravity Generator keeps the name its item gave it in its block entity's
+     * components, and the Station Core, Station Anchor and Backup Core in their own saved fields; after the restart each still goes by
+     * it, and broken, its item carries it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aNamedBlockKeepsItsNameOverARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, NAMED_SPOT.east(3), 4, () -> {
+            String[] names = {"Ballast", "Harbour", "Moor", "Lifeboat"};
+            net.minecraft.world.level.block.Block[] blocks = namedBlocks();
+            for (int i = 0; i < blocks.length; i++) {
+                BlockPos at = NAMED_SPOT.east(2 * i);
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(at, blocks[i].defaultBlockState(), 3);
+                var be = space.getBlockEntity(at);
+                be.applyComponentsFromItemStack(BlockNameGameTests.named(blocks[i].asItem(), names[i]));
+                be.setChanged();
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aNamedBlockKeepsItsNameOverARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new ChunkPos(NAMED_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        String[] names = {"Ballast", "Harbour", "Moor", "Lifeboat"};
+        net.minecraft.world.level.block.Block[] blocks = namedBlocks();
+        List<String> problems = new java.util.ArrayList<>();
+        for (int i = 0; i < blocks.length; i++) {
+            BlockPos at = NAMED_SPOT.east(2 * i);
+            var be = space.getChunk(at).getBlockEntity(at);
+            String own = switch (be) {
+                case com.voidreclaimer.station.StationCoreBlockEntity core -> core.stationName();
+                case com.voidreclaimer.station.StationAnchorBlockEntity anchor -> anchor.stationName();
+                case com.voidreclaimer.core.BackupCoreBlockEntity core -> core.name();
+                case null -> "no block entity";
+                default -> String.valueOf(be.components().get(net.minecraft.core.component.DataComponents.CUSTOM_NAME));
+            };
+            String dropped = be == null ? "nothing" : BlockNameGameTests.ownDrop(space, at, blocks[i]).getHoverName().getString();
+            if (!own.contains(names[i]) || !names[i].equals(dropped)) {
+                problems.add(blocks[i] + " came back named " + own + ", its item " + dropped);
+            }
+        }
+        for (int i = 0; i < blocks.length; i++) {
+            space.setBlock(NAMED_SPOT.east(2 * i), Blocks.AIR.defaultBlockState(), 3);
+        }
+        helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
+        helper.succeed();
+    }
+
+    private static net.minecraft.world.level.block.Block[] namedBlocks() {
+        return new net.minecraft.world.level.block.Block[] {ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.STATION_CORE.get(),
+                ModBlocks.STATION_ANCHOR.get(), ModBlocks.BACKUP_CORE.get()};
+    }
+
     private static final BlockPos WORN_SPOT = new BlockPos(77_400, 80, 0);
 
     /**
