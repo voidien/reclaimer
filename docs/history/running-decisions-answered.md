@@ -2,6 +2,102 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-04: 93 answers
+
+- `n1204m-da-mission-string-result-2` A blank text result (only spaces) is failed with the error "empty result", like a missing one: **Keep (recommended)** Kept as built.
+- `n1204m-da-mission-string-result-1` A text answer's card leaves merged, mergeHash and commit unknown, not guessed from words like "merged as abc123": **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-test-hygiene-3` The test servers still start on port 0 (a free port the kernel picks), not on 8797-8799: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-test-hygiene-2` The land.sh pin runs land.sh's own <code>message=</code> line through bash and a throwaway git repo, not land.sh itself: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-test-hygiene-1` The shared socket helper is <code>tools/mission/nettest.py</code>, not a <code>test_*.py</code> and not loose in <code>tools/</code>: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-tailscale-4` The address classes are <code>local</code>, <code>tailnet</code>, <code>lan</code> and <code>other</code>, and link-local counts as <code>lan</code> (look-only): **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-tailscale-3` Only IPv4 tailnet addresses are printed (the IPv6 fd7a address is classified but not given): **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-tailscale-2` The QR code stays that of the home-network link, and the tailnet link is text only: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-tailscale-1` The tailnet address is read with <code>tailscale status --json</code> (one read-only call), not <code>tailscale ip -4</code>: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-overnight-3` The flag is <code>--overnight</code> on the existing <code>collect.py</code>, with <code>--hours</code> as the window (default 24) and <code>--json</code> printing the report: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-overnight-2` The overnight text lists the first 40 events and counts the rest: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-overnight-1` The times in the overnight text are UTC, as in <code>--json</code> and the snapshot table: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-agent-detail-3` A long transcript is read from its end only (256 KB widening to 16 MB, never whole), and the list says so when it found fewer than 10: **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-agent-detail-2` The list is fetched again at a refresh only for a running agent (list over 10 s old): **Keep (recommended)** Kept as built.
+- `n1204j-da-mission-agent-detail-1` The tool-call list shows 10 calls with a 120-character input, newest first, and no result: **Keep (recommended)** Kept as built.
+- `n1204k-da-mission-prices-more-3` The new price families carry their own <code>source</code> and <code>as_of</code> (the claude-api skill, 2026-12-04): **Keep (recommended)** Kept as built.
+- `n1204k-da-mission-prices-more-2` Haiku 5.5's over-100K rate and fast mode's higher rates are written in the prices file's notes, not modelled: **Keep (recommended)** Kept as built.
+- `n1204k-da-mission-prices-more-1` Haiku 5.5 and Fable 5.2 match on <code>haiku-5-5</code> and <code>fable-5-2</code>, not <code>haiku</code> and <code>fable</code>: **Keep (recommended)** Kept as built.
+- `n1204k-da-mission-look-signals-3` A look's exit kills the browser's helper processes and waits up to 5 s before removing the profile: **Keep (recommended)** Kept as built.
+- `n1204k-da-mission-look-signals-2` The signal handlers are installed only when a Look opens in the main thread, and are restored on exit: **Keep (recommended)** Kept as built.
+- `n1204k-da-mission-look-signals-1` A SIGTERM or SIGHUP makes <code>look.py</code> exit with 128 plus the signal (143, 129): **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-cost-cache-split` A cache write with no 5-minute or 1-hour split is priced as 5-minute: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-cost-wording` Lanes read "about $X"; the body "Cost about $X (estimate)"; one sentence above the lanes says it is an estimate, not a bill: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-cost-unpriced` A model with no price is named and left out of the dollars: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-cost-whole` Cost reads each transcript whole, cached by file size and time: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-cost-place` Prices live in <code>tools/mission/prices.json</code> (with source and date), sums in <code>tools/mission/cost.py</code>: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-look-ci` Its tests are in the CI's tool-test list, and skip where no headless browser exists: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-look-tap` A tap in the helper is a real mouse press and release at the element's centre: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-look-light` Its tests count as light, though they start one headless browser: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-look-place` The page-screenshot helper is <code>tools/mission/look.py</code>, with the look library's folder, names and sheet: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-older-problems-kept` Fetched older problems stay on the page until it reloads: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-older-problems-wording` The button reads "Show N more from lanes that ended over 12 hours ago (W worth a look, R routine)": **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-older-problems-fetch` "Show N more" fetches the whole snapshot once: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-key-hints-own-key` The key file's age and the hint show only for the default key file: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-key-hints-wording` The 403 page says the key was "printed in its terminal when it started": **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-key-hints-accept` A wrong key gets a small readable page in a browser, and plain text for scripts: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-key-hints-order` The server's start line prints the new-key hint below the QR code: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-gzip-level` gzip at level 6, with no cache of compressed bodies: **Keep (recommended)** Kept as built.
+- `n1204e-da-mission-gzip-floor` Mission Control gzips only page and JSON bodies of 1 KB or more: **Keep (recommended)** Kept as built.
+- `n1204h-da-handoff-auto-fresh` In a normal conversation, /fresh runs by itself once, at the end of a turn past 260k, and follows your recap-and-ask setting: **Keep (recommended)** Kept as built.
+- `n1204h-da-phone-prune` The phone mod deletes button files that expired over an hour ago when it sends a new alert with buttons: **Keep (recommended)** Kept as built.
+- `n1204g-da-twin-options-fixes-log` Every name the anvil twin keeps to itself is logged (about 4 lines per open or resize): **Keep (recommended)** Kept as built.
+- `n1204g-da-twin-options-fixes-typing` With no picture name set, typing in the anvil twin renames its result on this client only: **Keep (recommended)** Kept as built.
+- `n1204g-da-twin-options-fixes-menu` The anvil twin stays quiet through its own menu, which never reports a name change: **Keep (recommended)** Kept as built.
+- `n1204g-da-look-lib-fixes-window-cap` The look library refuses a test window bigger than 1280x720: **Keep (recommended)** Kept as built.
+- `n1204g-da-look-lib-fixes-shot-list` A look clears only the shots its own last run listed, not every shot that starts with its name: **Keep (recommended)** Kept as built.
+- `n1204n-i-merge-state` Give text-answer agents an honest merge state: workflow scripts hand every build or land agent a small schema (merged, mergeHash, commit), or a hash in the text ("merged as &lt;sha&gt;") counts only when main's merges confirm it: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-rerun-clears` A failed agent whose label was later run again and finished in a newer run leaves "Needs you": **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-failed-no-reason` A <code>failed</code> journal line with no error text says "failed (no reason in the journal)" and names the run, not "failed: failed": **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-idle-pidns` Check whether <code>idle</code> gives a false "lock left over" alarm when the holder runs in another PID namespace (a sandboxed agent shell): **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-proxy-controls` When the control buttons arrive, refuse controls to any request that came through a proxy (<code>X-Forwarded-For</code>, <code>Tailscale-User-Login</code>, Serve or Funnel): **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-fixtures-move` Move the shared fixtures (<code>Live</code>, <code>FIXTURE</code>, <code>busy_day</code>) from <code>tools/test_mission_server.py</code> into <code>tools/mission/fixtures.py</code>: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-light-list-check` <code>tools/test_light.sh</code> checks that any <code>test_*.py</code> importing from <code>tools/mission/</code> is on <code>light.sh</code>'s list: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-ship-precheck` The ship pre-check runs <code>DebugCommandsListedTest</code>'s file scan (a few lines of Python) before the 30 s <code>fastTest</code>: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-fault-note-helper` A small helper that formats the fault log into a note's "Seen to fail" line: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-overnight-slim` A <code>--slim</code> or <code>--no-events</code> flag for <code>--overnight</code>: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-morning-hook` A morning cron or <code>/solo</code> hook that runs <code>collect.py --overnight --since handoff</code> and puts the text at the top of the morning summary: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-failed-count` The "failed" list holds finished read agents whose result text landed in <code>error</code>, so the failed count is too high: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-overnight-local` A local-time output for <code>--overnight</code> (a <code>--local</code> flag or the machine's zone, or both zones printed): **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-ship-ampersand` A one-line note in agent prompts: no trailing <code>&</code> after <code>run_in_background</code>: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-edges-mixin` A shared mixin so <code>CostOnCards(Edges)</code> stops re-running every <code>Edges</code> test (about 70): **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-debug-row-split` Split the very long Mission row in <code>docs/debug-commands.md</code> into one row per feature: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-failed-prefetch` Open the tool-call list at once for a failed agent's card in "Needs you": **Later (recommended)** Later: waits for a quiet lane.
+- `n1204n-i-tool-errors` Show a failed call's error line in the tool-call list (the next <code>user</code> record's <code>tool_result</code> with <code>is_error</code>): **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-model-guard-verify` Run the model-name guard at verify or note-check time, not only at ship: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-fault-runs-n` <code>fault.py</code> option to run a faulted test N times: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-opus-match` Opus match word becomes <code>opus-5-5</code>, so an older Opus ($5/$25) is not priced at 5.5 rates: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-cost-haiku-fast` <code>cost.py</code> bills Haiku prompts over 100K and fast mode (<code>usage.speed</code>) at their own rates: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-look-clean` <code>look.py --clean</code>: remove <code>/tmp/mission-look-*</code> profiles no running browser uses: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-send-error` The server's error replies (malformed line, 414, unknown method) bypass <code>send()</code>: no security headers, and the request line is echoed to its sender: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-resume-double-count` Check whether a resumed agent's transcript copies its history, so a lane's cost is counted twice: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204l-i-problems-refresh` Older problems refresh on each "show" (the page fetches them once): **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-headless-tests-known` light.sh and verify know which tests need a headless browser; a before/after sheet for page changes: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-prices-stale-check` A check that <code>prices.json</code> still matches the latest token audit: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-cost-report` Cost per day, per lane kind and per merged PR in the overnight report: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-look-py-clean` <code>look.py</code> clears its old shots like the look library does: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-lookup-phone-shot` A lookup word so "screenshot the phone page" finds <code>look.py</code>: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-tool-test-lists-doc` Tell tool-test authors the four lists a new test joins: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-mission-problems-endpoint` A light endpoint for older problems, instead of the 474 KB whole snapshot: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-mods-symlink` Install the mods from the repo by link or a sync step: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-auto-fresh-status` A status line "auto fresh at 260k: tried / not tried": **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-solo-state` Solo says whether a stretch is running through a proper interface: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-mods-test-all` A <code>test-all.sh</code> that tests every mod with its types in place: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-mods-zip-out` Keep <code>claude-mods.zip</code> out of git, with a script that makes it: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-mods-cleanup-daily` The phone mod's 2-day clean-up runs once a day, not only at start: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-notify-prune-all-mods` Copy the pruning alert code into solo, jobs and handoff: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-fasttest-bootstrap-tag` A JUnit tag that fastTest skips, instead of its hand-kept exclude list: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-kit3-anvil-hud` Look at the kit-3 anvil: the HUD shows faintly through its empty slots at GUI scale 3: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-twin-kept-readout` A read-only readout of the open anvil twin's kept-name count: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-twin-log-one-line` The anvil twin logs one line per open, with a running count: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-look-subfolders` One subfolder of look shots per prefix: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-twinsheet-stop` <code>/vrphoto twinsheet stop</code>: **Later (recommended)** Later: waits for a quiet lane.
+- `n1204i-vrclient-sent` A <code>/vrclient sent</code> counter of packets the client sent: **Later (recommended)** Later: waits for a quiet lane.
+
 ## Moved 2026-12-04: 87 answers
 
 - `n1203l-da-vkit-creative-twin` vanilla_creative opens on building blocks; its states set vanilla's remembered tab through an accessor, so the next E opens on that tab; outside creative it says so in chat and opens nothing: **Keep (recommended)** Kept as built.
