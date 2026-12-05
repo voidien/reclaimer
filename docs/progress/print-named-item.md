@@ -6,6 +6,7 @@
   - Called by the four ways a paid item becomes a block: `nanite/SchematicPrint` (the Swarm's print), `blueprint/BlueprintPrinterBlockEntity.printOne`, `blockwear/SwarmRefill` and `helper/RepairWork`; each after the place was accepted and before it pays.
   - Docs: `docs/design/replicator-and-tools.md`.
 - **Tests:** `SchematicPrintGameTests.theSwarmPrintsADeployedBlueprintFromTheBottomUp` and `BlueprintPrinterGameTests.thePrinterPrintsABlueprintFromTheStorageBesideIt` now pay their chest with one named "Strongbox", and the printed chest must be named so (and still empty).
+- Seen to fail: 2 of 2 faults caught by `tools/fault.py` (baseline green): the Swarm's print and the Blueprint Printer each without the `namePrinted` call ("the chest printed from a named one is not named Strongbox").
 - Left: the Swarm's refill and a drone's repair are not tested with a named item; they call the same helper the two tested prints do.
 - Not seen in a client: no text a player reads changes; the name shows as any anvil name does.
 
