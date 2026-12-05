@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,34 @@ try:
 except look.LookError:
     SHELL = None
 TOKEN = "look_test_key_0123456789"
+
+
+# The child run of the signal test: a class of two tests decorated as the Browser class is; the first one sits in a Look on a probe server.
+TWO_TESTS = r'''
+import http.server, os, sys, threading, unittest
+sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])
+import look
+WORK, SHELL = sys.argv[3], sys.argv[4]
+
+@look.stops_the_run_on_signal
+class Two(unittest.TestCase):
+    def test_a_first(self):
+        probe = http.server.ThreadingHTTPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
+        threading.Thread(target=probe.serve_forever, daemon=True).start()
+        def close():
+            probe.shutdown(); probe.server_close()
+            open(os.path.join(WORK, "cleaned"), "w").close()
+        self.addCleanup(close)
+        with look.Look("http://127.0.0.1:%d/" % probe.server_address[1], ready="", shell=SHELL, out=WORK, prefix="two", timeout=30):
+            print("up", flush=True)
+            print(probe.server_address[1], flush=True)
+            import time; time.sleep(60)
+
+    def test_b_second(self):
+        open(os.path.join(WORK, "second-ran"), "w").close()
+
+unittest.main(argv=["run_two"])
+'''
 
 
 class Pure(unittest.TestCase):
@@ -68,6 +97,24 @@ class Pure(unittest.TestCase):
         page.__exit__(None, None, None)
         self.assertEqual(still_running(tree, wait=0), [], "the helper is stopped and gone when the exit returns")
         self.assertFalse(os.path.exists(profile))
+
+    def test_a_signal_during_a_test_stops_the_run_after_the_tests_own_cleanups(self):
+        def walk():
+            raise SystemExit(128 + signal.SIGTERM)  # what look.Look's handler raises
+        cleaned = []
+        with self.assertRaises(KeyboardInterrupt) as stop:
+            look.stopped_by_signal(walk, lambda: cleaned.append("done"))
+        self.assertIn("143", str(stop.exception))
+        self.assertEqual(cleaned, ["done"], "the cleanups unittest skips for a KeyboardInterrupt ran first")
+        self.assertEqual(look.stopped_by_signal(lambda: ["a line"], cleaned.clear), ["a line"])
+        self.assertEqual(cleaned, ["done"], "a test that ends normally runs nothing extra")
+        with self.assertRaises(ValueError):
+            look.stopped_by_signal(lambda: int("x"))  # any other error stays the test's own failure
+
+    def test_the_look_command_line_keeps_the_signals_exit_status(self):
+        # look.py's own handler still raises SystemExit; only the tests turn it into a stop of the run.
+        with open(os.path.join(HERE, "mission", "look.py"), encoding="utf-8") as handle:
+            self.assertIn("raise SystemExit(128 + signum)", handle.read())
 
     def test_the_shot_prefix_is_the_look_librarys(self):
         self.assertEqual(look.shot_prefix("Mission_Look/Two"), "mission-look-two")
@@ -241,6 +288,7 @@ def stop_all(tree):
 
 
 @unittest.skipUnless(SHELL, "no headless shell is installed")
+@look.stops_the_run_on_signal
 class Browser(unittest.TestCase):
     """A real look at Mission Control's page, served from busy_day on a free port with a key (as --lan does)."""
 
@@ -379,6 +427,38 @@ class Browser(unittest.TestCase):
         self.assertEqual(run.returncode, 128 + signal.SIGTERM, "the signal became a clean exit, not a kill")
         self.assertEqual(still_running(tree, wait=0), [], "no browser process is left, not even a helper on its way out")
         self.assertFalse(os.path.exists(os.path.dirname(profile)), "nor its profile folder")
+
+    def test_a_signal_stops_a_whole_unittest_run_not_one_test_and_leaves_nothing_behind(self):
+        """Two tests, the first inside a Look and a probe server; a SIGTERM must end the run before the second starts, and remove the
+        browser, its profile and the server (the old handling failed the first test and went on to the second)."""
+        work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, work, True)
+        script = os.path.join(work, "run_two.py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write(TWO_TESTS)
+        run = subprocess.Popen([sys.executable, "-I", "-u", script, os.path.join(HERE, "mission"), HERE, work, SHELL],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        tree = []
+        self.addCleanup(stop_all, tree)
+        self.addCleanup(run.kill)
+        line = run.stdout.readline()  # the first test is inside its look
+        self.assertEqual(line.strip(), "up", run.stderr.read() if not line else line)
+        tree.extend(browser_tree(run.pid)[1:])
+        self.assertGreater(len(tree), 1, "the browser and its helpers were seen")
+        profiles = {found for pid, _ in tree for found in re.findall(r"--user-data-dir=(\S+)", " ".join(cmdline(pid)))}
+        self.assertEqual(len(profiles), 1)
+        profile = profiles.pop()
+        port = int(run.stdout.readline())
+        run.send_signal(signal.SIGTERM)
+        out, err = run.communicate(timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("KeyboardInterrupt", err)
+        self.assertFalse(os.path.exists(os.path.join(work, "second-ran")), "the second test never started")
+        self.assertTrue(os.path.exists(os.path.join(work, "cleaned")), "the first test's own cleanups ran (its probe server was shut down)")
+        self.assertEqual(still_running(tree, wait=0), [], "no browser process is left")
+        self.assertFalse(os.path.exists(os.path.dirname(profile)), "nor its profile folder")
+        with self.assertRaises(OSError, msg="nor the probe server"):
+            socket.create_connection(("127.0.0.1", port), timeout=2).close()
 
     def test_the_command_line_runs_the_steps_prints_the_paths_and_never_the_key(self):
         run = subprocess.run([sys.executable, "-I", os.path.join(HERE, "mission", "look.py"), self.url, "--out", self.out, "--prefix", "cli",
