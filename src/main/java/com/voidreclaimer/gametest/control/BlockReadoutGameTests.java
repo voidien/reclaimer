@@ -98,7 +98,8 @@ public final class BlockReadoutGameTests {
     /**
      * An addon's kind reads its block through its sampler's {@code sampleBlock}: the stand-in gauge overrides it, so a Target the test
      * pack maps to the gauge reads the number put at the block for {@code sampleBlock}, not the one its projector sampler would read
-     * there; with no number for {@code sampleBlock} it reads nothing. Its one line is no title, so a row keeps it.
+     * there; with no number for {@code sampleBlock} it reads nothing. Its one line is no title, so a row keeps it, and the Create Machine
+     * source sends it too (it reads the same map).
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void anAddonKindReadsItsBlockThroughSampleBlock(GameTestHelper helper) {
@@ -114,9 +115,16 @@ public final class BlockReadoutGameTests {
                 GameTestPack.GAUGE_BLOCK_READINGS.put(target, 7);
                 helper.assertTrue(BlockReadouts.lines(level, target).equals(List.of("gauge 7")), "the gauge's block reads " + BlockReadouts.lines(level, target));
                 helper.assertTrue(BlockReadouts.rowLines(level, target).equals(List.of("gauge 7")), "a row of the gauge reads " + BlockReadouts.rowLines(level, target));
+                // The Create Machine source reads the same map: the Target sends the gauge's line, though no machine kind reads it.
+                BlockPos linkAt = target.above();
+                level.setBlock(linkAt, AllBlocks.DISPLAY_LINK.getDefaultState().setValue(DisplayLinkBlock.FACING, Direction.UP), 3);
+                List<String> sent = HoloDisplaySetup.MACHINE.get().provideText(new DisplayLinkContext(level, (DisplayLinkBlockEntity) level.getBlockEntity(linkAt)), null)
+                        .stream().map(Component::getString).toList();
+                helper.assertTrue(sent.equals(List.of("gauge 7")), "the Machine source sends the Target " + sent);
             } finally {
                 GameTestPack.GAUGE_READINGS.remove(target);
                 GameTestPack.GAUGE_BLOCK_READINGS.remove(target);
+                level.setBlock(target.above(), Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
             }
             helper.succeed();

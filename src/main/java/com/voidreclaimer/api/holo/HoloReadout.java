@@ -32,7 +32,9 @@ public record HoloReadout<S>(Sampler<S> sampler, Function<S, List<String>> forma
          * The snapshot of the block at {@code pos} itself, for a block the {@link #BLOCK_MAP_ID} data map gives this kind (a Control
          * Panel row, a Display Link): null when that block has nothing to read. By default this is {@link #sample} at the block's
          * position, which reads around the block: the block itself when it is of this kind, and otherwise whatever this kind finds
-         * nearest, a neighbour. A kind that searches for its block overrides this to read {@code pos} alone.
+         * nearest, a neighbour. A kind that searches for its block overrides this to read {@code pos} alone. Only the chunk of
+         * {@code pos} is sure to be loaded when this is called: an implementation must not load any other (read a neighbour's
+         * chunk with {@code getChunkNow}, never with {@code getBlockState} on a chunk that may not be there).
          */
         @Nullable
         default S sampleBlock(Level level, BlockPos pos) {
