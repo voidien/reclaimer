@@ -1,6 +1,6 @@
 {
  "version": 1,
- "comment": "Mission Control's section map (mission-sections-map, 2026-12-04). Read by tools/mission/sections.py. A path starting with @ stands for each Java root in java_roots; a path is a prefix, longest match wins, '*' is a glob. gametest_prefixes are the start of a GameTest class name under the gametest folder, kept until the GameTests move into a folder for each section. Ids are never deleted: a removed id goes to retired. gametest_extra_folders names the GameTest folders that are not a section id, each with the section its files count for; GameTestPlacementTest reads them as area folders beside the ids. title_openings are words a merge title may open with that keep tools/ship.sh's area-word warning quiet but name no section, so they never move a merge out of the section its files place it in (review r3: as aliases they moved 26 of 300 merges, some plainly wrong). Before adding an alias, run sections.py --merges 300 --moves-from OLD_MAP to see which merges it moves.",
+ "comment": "Mission Control's section map (mission-sections-map, 2026-12-04). Read by tools/mission/sections.py. A path starting with @ stands for each Java root in java_roots; a path is a prefix, longest match wins, '*' is a glob. A GameTest class is placed by its folder alone: gametest/<section id>/ belongs to that section (sections.py adds the rule for every id), and the classes at the root of gametest/ are the harness, which counts for tests. Ids are never deleted: a removed id goes to retired. gametest_extra_folders names the GameTest folders that are not a section id, each with the section its files count for; GameTestPlacementTest reads them as area folders beside the ids. title_openings are words a merge title may open with that keep tools/ship.sh's area-word warning quiet but name no section, so they never move a merge out of the section its files place it in (review r3: as aliases they moved 26 of 300 merges, some plainly wrong). Before adding an alias, run sections.py --merges 300 --moves-from OLD_MAP to see which merges it moves.",
  "java_roots": [
   "src/main/java/com/voidreclaimer/",
   "src/test/java/com/voidreclaimer/"
@@ -185,36 +185,6 @@
     "@probe/",
     "@client/sound/"
    ],
-   "gametest_prefixes": [
-    "Dust",
-    "Cloud",
-    "Flight",
-    "Asteroid",
-    "Relic",
-    "Archive",
-    "Weather",
-    "BlockWeather",
-    "Climate",
-    "Energy",
-    "Solar",
-    "Probe",
-    "Hint",
-    "Codex",
-    "Zero",
-    "Natural",
-    "Space",
-    "Dimension",
-    "Barren",
-    "Belt",
-    "Mining",
-    "Lightning",
-    "Sunlight",
-    "Acid",
-    "Survey",
-    "Drifting",
-    "Wreck",
-    "Ring"
-   ],
    "area_words": [
     "Flight",
     "World",
@@ -260,15 +230,6 @@
     "@space/NaturalFields",
     "@space/HeldFalling"
    ],
-   "gametest_prefixes": [
-    "Held",
-    "Anchor",
-    "Gravity",
-    "Mag",
-    "Reheld",
-    "Spin",
-    "Carried"
-   ],
    "area_words": [
     "Held bodies",
     "Held",
@@ -306,17 +267,6 @@
     "@client/camera/",
     "@blockwear/",
     "@shield/"
-   ],
-   "gametest_prefixes": [
-    "Body",
-    "BlockWear",
-    "Wear",
-    "Thruster",
-    "Titan",
-    "Assembly",
-    "Pose",
-    "GForce",
-    "Mass"
    ],
    "area_words": [
     "Body",
@@ -357,17 +307,6 @@
     "@salvage/",
     "@tether/",
     "@fabricator/"
-   ],
-   "gametest_prefixes": [
-    "Fabricator",
-    "Replicator",
-    "Nanite",
-    "Salvage",
-    "Tether",
-    "Matter",
-    "Backup",
-    "Starter",
-    "Goggles"
    ],
    "area_words": [
     "Replicator",
@@ -411,28 +350,6 @@
     "@client/render/Dyson",
     "@client/render/Machine",
     "@client/render/Launch"
-   ],
-   "gametest_prefixes": [
-    "Machine",
-    "Launch",
-    "Dyson",
-    "Railgun",
-    "Recipe",
-    "Crusher",
-    "Crushing",
-    "Heater",
-    "Grind",
-    "Steam",
-    "Wafer",
-    "Greenhouse",
-    "Ore",
-    "Materials",
-    "Deployer",
-    "Obtainability",
-    "Hot",
-    "Press",
-    "Collector",
-    "Fan"
    ],
    "area_words": [
     "Machines",
@@ -482,22 +399,6 @@
     "@client/render/Helm",
     "@client/render/Airship"
    ],
-   "gametest_prefixes": [
-    "Ship",
-    "Station",
-    "Aeronautics",
-    "Blueprint",
-    "Starship",
-    "Hull",
-    "Jump",
-    "Docking",
-    "Helm",
-    "Tractor",
-    "Aboard",
-    "Crash",
-    "Schematic",
-    "Cargo"
-   ],
    "area_words": [
     "Ships",
     "Stations",
@@ -540,10 +441,6 @@
     "@client/render/BlackHole",
     "@client/render/DebugBlackHole"
    ],
-   "gametest_prefixes": [
-    "BlackHole",
-    "CCBlackHole"
-   ],
    "area_words": [
     "Black holes",
     "Black hole"
@@ -577,18 +474,6 @@
     "@display/",
     "@client/render/Helper",
     "@client/render/holo/"
-   ],
-   "gametest_prefixes": [
-    "Link",
-    "Helper",
-    "Drone",
-    "Remote",
-    "Control",
-    "Display",
-    "Holo",
-    "Far",
-    "Relay",
-    "Outbox"
    ],
    "area_words": [
     "Remote control",
@@ -630,9 +515,6 @@
     "src/main/resources/data/void_reclaimer/computercraft/",
     "src/main/resources/data/void_reclaimer/found_scripts/"
    ],
-   "gametest_prefixes": [
-    "CC"
-   ],
    "area_words": [
     "CC",
     "CC: Tweaked",
@@ -667,15 +549,6 @@
     "@client/render/Spire",
     "@client/render/RuinedEarth",
     "@client/render/Monolith"
-   ],
-   "gametest_prefixes": [
-    "Earth",
-    "Spire",
-    "Ruined",
-    "Monolith",
-    "Sector",
-    "Planetary",
-    "Hover"
    ],
    "area_words": [
     "Earth",
@@ -716,9 +589,6 @@
     "docs/design/ui.md",
     "src/main/resources/assets/void_reclaimer/textures/gui/"
    ],
-   "gametest_prefixes": [
-    "Menu"
-   ],
    "area_words": [
     "UI redo",
     "UI",
@@ -755,10 +625,6 @@
     "@api/",
     "@registry/",
     "@component/"
-   ],
-   "gametest_prefixes": [
-    "Extension",
-    "Component"
    ],
    "area_words": [
     "Addon API",
@@ -803,9 +669,6 @@
     "docs/art/",
     "docs/design/art.md"
    ],
-   "gametest_prefixes": [
-    "Ponder"
-   ],
    "area_words": [
     "Art",
     "Ponder",
@@ -839,10 +702,6 @@
     "*Bench.java",
     "tools/bench",
     "tools/client-test/jfr"
-   ],
-   "gametest_prefixes": [
-    "Perf",
-    "TickCost"
    ],
    "area_words": [
     "Performance",
@@ -887,13 +746,6 @@
     ".github/",
     "src/test/"
    ],
-   "gametest_prefixes": [
-    "Test",
-    "Debug",
-    "Restart",
-    "Game",
-    "Showcase"
-   ],
    "area_words": [
     "GameTests",
     "Test harness",
@@ -934,7 +786,6 @@
     "docs/machine.md",
     "docs/history.md"
    ],
-   "gametest_prefixes": [],
    "area_words": [
     "Mission Control",
     "Dev tools",
@@ -970,7 +821,6 @@
    "group": "dev",
    "about": "Other is whatever fits no section.",
    "paths": [],
-   "gametest_prefixes": [],
    "area_words": [],
    "known_issue_areas": [],
    "idea_headings": [],

@@ -48,7 +48,7 @@ PLACEHOLDER = re.compile(r"^[A-Z]{1,6}$")          # the word a flag takes, DIR
 DOC_STEMS = ("approved-ideas", "known-issues", "running-decisions", "debug-commands")   # docs named bare in a title, read as words
 HEX_RUN = re.compile(r"[0-9a-f]{7,}")
 NUMBERED = re.compile(r"\b(?:PR|Phase|part|step|item|stage)\s*[0-9]+[a-z]?\b", re.I)
-SIMPLE_KEYS = ("id", "label", "name", "group", "about", "paths", "gametest_prefixes", "area_words", "known_issue_areas", "idea_headings",
+SIMPLE_KEYS = ("id", "label", "name", "group", "about", "paths", "area_words", "known_issue_areas", "idea_headings",
                "keywords", "cuts_across", "design_docs", "world")
 GROUPS = ("game", "dev")
 WORLDS = ("blocks", "bodies", "earth", "factory", "ships", "space", "none")
@@ -107,11 +107,13 @@ class SectionMap:
             for key in SIMPLE_KEYS:
                 if key not in sec:
                     self._err("%s has no %s" % (sid, key))
+            if "gametest_prefixes" in sec:
+                self._err("%s: gametest_prefixes is gone: a GameTest class is placed by its folder, gametest/%s/" % (sid, sid))
             if sec.get("group") not in GROUPS:
                 self._err("%s: group must be one of %s" % (sid, ", ".join(GROUPS)))
             if sec.get("world") not in WORLDS:
                 self._err("%s: world must be one of %s" % (sid, ", ".join(WORLDS)))
-            for key in ("paths", "gametest_prefixes", "area_words", "known_issue_areas", "idea_headings", "keywords", "design_docs"):
+            for key in ("paths", "area_words", "known_issue_areas", "idea_headings", "keywords", "design_docs"):
                 value = sec.get(key, [])
                 if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
                     self._err("%s: %s must be a list of text" % (sid, key))
@@ -130,9 +132,6 @@ class SectionMap:
             rules = []
             for path in sec.get("paths", []):
                 rules.extend(self._expand(path, roots))
-            for prefix in sec.get("gametest_prefixes", []):
-                rules.extend(self._expand("@gametest/" + prefix, roots))
-                rules.extend(self._expand("@gametest/%s/" % sid, []))
             for pattern in rules:
                 self.rules.append((pattern, sid, len(pattern.replace("*", ""))))
         for rule_id in self.order:
