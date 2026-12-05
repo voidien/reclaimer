@@ -1263,6 +1263,26 @@ def collect_agents(projects, now, hours, prices=READ):
     return cards
 
 
+def agent_transcripts(folders):
+    """Every copy of every agent's transcript (workflow agents and subagents) under the project folders."""
+    return globs(folders, "*", "subagents", "workflows", "*", "agent-*.jsonl") + globs(folders, "*", "subagents", "agent-*.jsonl")
+
+
+def collect_agent_cost(projects, now, hours, prices, cards):
+    """What the agents probably cost in the window, for the spend block: cost.cost_of of cost.main_usage over every copy of every agent
+    transcript touched in the window, each message id once and only the messages written inside the window, as the main sessions are
+    priced. Not the cards' sum: a card prices only its agent's newest copy, and when a main session hands off, the agent's transcript
+    goes on in the new session's folder with only the new messages, so the older copy holds messages no other file has. `agents` is
+    the number of cards with a cost. None without prices or without a priced card."""
+    count = sum(1 for card in cards if isinstance(card.get("cost"), dict))
+    if prices is None or not count:
+        return None
+    folders = as_dirs(projects)
+    out = cost.cost_of(cost.main_usage([path for path, _ in recent(agent_transcripts(folders), now, hours)], now - hours * 3600), prices)
+    out["agents"] = count
+    return out
+
+
 def collect_main_cost(projects, now, hours, prices):
     """What the main sessions probably cost in the window (cost.cost_of of cost.main_usage, with `sessions`), or None without prices. The
     files are the top-level session transcripts collect_sessions lists (read only); a message an agent's transcript already counted
@@ -1276,8 +1296,7 @@ def collect_main_cost(projects, now, hours, prices):
             seen.add(os.path.basename(path))
             paths.append(path)
     counted = set()  # the message ids of every agent transcript in the window (each copy of a resumed run), from the usage reads' cache
-    for path, _ in recent(globs(folders, "*", "subagents", "workflows", "*", "agent-*.jsonl") + globs(folders, "*", "subagents", "agent-*.jsonl"),
-                          now, hours):
+    for path, _ in recent(agent_transcripts(folders), now, hours):
         counted |= cost.read_usage(path).get("ids", set())
     usage = cost.main_usage(paths, now - hours * 3600, counted)
     out = cost.cost_of(usage, prices)
@@ -3142,7 +3161,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
                                              glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
-        snap["glance"]["spend"] = cost.spend([card.get("cost") for card in agents], main_cost, hours)
+        snap["glance"]["spend"] = cost.spend(collect_agent_cost(projects, now, hours, prices, agents), main_cost, hours)
         snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources, audit=audit, limits=limits)
         summaries_source(os.path.join(common, SUMMARIES_NAME) if common else None, sources,
                          {sid: entry.get("label") for sid, entry in (snap["sections"].get("by_id") or {}).items()})
