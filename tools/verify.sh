@@ -218,6 +218,7 @@ if [ "${1:-}" = "all" ] || touches '^tools/(mission/|test_mission)'; then
     run mission-timeline python3 tools/test_mission_timeline.py
     run mission-look python3 tools/test_mission_look.py
     run mission-sections python3 tools/test_mission_sections.py
+    run mission-summaries python3 tools/test_mission_summaries.py
 fi
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).

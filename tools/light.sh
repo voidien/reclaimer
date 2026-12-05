@@ -33,7 +33,7 @@ lock=${VR_LIGHT_LOCK:-/tmp/void-reclaimer-light.lock}
 LIGHT_TOOL_TESTS="test_bench_report.py test_ci_due.py test_ci_post.py test_ci_lanes.sh test_ci_reset.py test_client_probe.sh test_config_stale_check.py
 test_datagen_cache.py test_fault.py test_fresh_world.py test_gametest.sh test_heavy.sh test_ideas_built.py test_install_mods.sh
 test_known_issues.py test_land.sh test_light.sh test_long_lines.py test_look_lib.sh test_mission_collect.py test_mission_server.py
-test_mission_look.py test_mission_sections.py test_mission_timeline.py test_mods_refusals.py test_plan_progress.py test_progress_fold.py
+test_mission_look.py test_mission_sections.py test_mission_summaries.py test_mission_timeline.py test_mods_refusals.py test_plan_progress.py test_progress_fold.py
 test_progression.py test_pseudo_locale.py test_quick_gui.py test_quick_idle.py test_reachability.py test_restart_batch.sh test_run_log.py
 test_ship.sh test_stretch_status.py test_verified.sh test_verify_order.py test_warm_weight.sh"
 
