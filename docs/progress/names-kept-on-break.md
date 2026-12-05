@@ -26,3 +26,4 @@
 - Answered (the owner, 2026-12-05): n1205c-names-print-named-item: a nanite print or the Blueprint Printer that spends a named block item places the block with the item's name. Not built here: a known issue (`docs/known-issues/print-named-item.md`) until its own PR.
 - Left: the print that spends a named item and places an unnamed block (above) is a known issue, not fixed in this branch.
 - Left: the review's other should and nit findings are in `~/Projects/reclaimer-audit/review-names-kept-on-break-1205.txt`; none was a must.
+- Docs: the 45 answered Running Decisions lines of 2026-12-05 (pages v514 and v515) moved to the top of `docs/history/running-decisions-answered.md`, word for word.
