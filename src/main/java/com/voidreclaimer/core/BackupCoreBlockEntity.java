@@ -169,6 +169,33 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         }
     }
 
+    /**
+     * A Backup Core item renamed in an anvil, or the item of a broken core, names the core it becomes ({@code cp-names-kept}): the name is
+     * cleaned and cut as a rename's is. With no name it is "Core N" once its owner places it ({@link BackupCores#register}).
+     */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        net.minecraft.network.chat.Component custom = input.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        if (custom != null) {
+            name = cleanName(custom.getString());
+        }
+    }
+
+    /** Breaking the core keeps its name on the item (its loot table copies {@code minecraft:custom_name}). */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name.isEmpty() ? null : net.minecraft.network.chat.Component.literal(name));
+    }
+
+    /** Its name is saved as {@code name}, as before, never twice. */
+    @Override
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("name");
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
