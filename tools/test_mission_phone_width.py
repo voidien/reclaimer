@@ -369,8 +369,8 @@ class Fixture(unittest.TestCase):
         def walk():
             raise SystemExit(143)  # what look.Look's handler raises on a SIGTERM
         with self.assertRaises(KeyboardInterrupt):
-            stopped_by_signal(walk)
-        self.assertEqual(stopped_by_signal(lambda: ["a line"]), ["a line"])
+            look.stopped_by_signal(walk)
+        self.assertEqual(look.stopped_by_signal(lambda: ["a line"]), ["a line"])
 
 
 def period_of(longer):
@@ -394,15 +394,6 @@ def report(found):
     named = sorted({match.group(1) for line in found for match in re.finditer(r"^    (<[^>]*>)", line, re.M)})
     unseen = [line for line in found if line.startswith("these ")]
     return "runs off the side: %s%s\n%s" % (", ".join(named) or "nothing named", "; " + "; ".join(unseen) if unseen else "", "\n".join(found))
-
-
-def stopped_by_signal(walk):
-    """Runs `walk`, a SIGTERM or SIGHUP (which look.Look turns into SystemExit so its browser is stopped) re-raised as a KeyboardInterrupt:
-    unittest counts a SystemExit as one test's error and starts the next scheme's browser, a KeyboardInterrupt stops the run."""
-    try:
-        return walk()
-    except SystemExit as stop:
-        raise KeyboardInterrupt("stopped by a signal (exit status %s)" % stop.code) from stop
 
 
 @unittest.skipUnless(SHELL, "no headless shell is installed, so the phone-width look did not run: %s" % SKIP_WHY)
@@ -479,12 +470,12 @@ class PhoneWidth(unittest.TestCase):
         return found
 
     def test_no_card_scrolls_sideways_at_390_px_in_the_light_scheme(self):
-        found = stopped_by_signal(lambda: self.walk(dark=False))
+        found = look.stopped_by_signal(lambda: self.walk(dark=False))
         if found:
             self.fail(report(found))
 
     def test_no_card_scrolls_sideways_at_390_px_in_the_dark_scheme(self):
-        found = stopped_by_signal(lambda: self.walk(dark=True))
+        found = look.stopped_by_signal(lambda: self.walk(dark=True))
         if found:
             self.fail(report(found))
 

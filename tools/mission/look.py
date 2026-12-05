@@ -32,6 +32,7 @@ status 1 and its reason, after the browser is stopped. In Python: `with Look(url
 """
 import argparse
 import base64
+import functools
 import glob
 import json
 import os
@@ -269,6 +270,32 @@ def stop_helpers(helpers, wait=5.0):
 
 # Signals that stop a look cleanly: no start_new_session either, so a kill of the caller's process group still reaches the browser.
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGHUP)
+
+
+def stopped_by_signal(walk, cleanup=None):
+    """Runs `walk` (a test's body) and gives what it gives; a SIGTERM or SIGHUP during it, which Look turns into SystemExit so its browser is
+    stopped, is re-raised as a KeyboardInterrupt after `cleanup()` (the test's own cleanups, which unittest skips for a KeyboardInterrupt).
+    unittest counts a SystemExit as one test's error and starts the next test's browser; a KeyboardInterrupt stops the whole run
+    (mission-look-signal). Only for tests: look.py's own command line keeps the SystemExit status."""
+    try:
+        return walk()
+    except SystemExit as stop:
+        if cleanup is not None:
+            cleanup()
+        raise KeyboardInterrupt("stopped by a signal (exit status %s)" % stop.code) from stop
+
+
+def stops_the_run_on_signal(test_class):
+    """A unittest class decorator: each test_ method goes through stopped_by_signal, with the test's own cleanups run on a stop."""
+    def wrap(method):
+        @functools.wraps(method)
+        def wrapper(self, *args, **kwargs):
+            return stopped_by_signal(lambda: method(self, *args, **kwargs), self.doCleanups)
+        return wrapper
+    for name, member in list(vars(test_class).items()):
+        if name.startswith("test") and callable(member):
+            setattr(test_class, name, wrap(member))
+    return test_class
 
 
 class Look:
