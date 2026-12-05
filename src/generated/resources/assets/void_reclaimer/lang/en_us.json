@@ -1579,7 +1579,7 @@
   "message.void_reclaimer.gravity_generator.dark": "Gravity Generator dark: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t",
   "message.void_reclaimer.gravity_generator.on": "Gravity Generator on: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t",
   "message.void_reclaimer.gravity_generator.switched_off": "Gravity Generator switched off by redstone: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t",
-  "message.void_reclaimer.gravity_generator.switched_off_by_switch": "Gravity Generator switched off: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t",
+  "message.void_reclaimer.gravity_generator.switched_off_by_switch": "Gravity Generator switched off: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t when on",
   "message.void_reclaimer.greenhouse.state": "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each",
   "message.void_reclaimer.heater.cold": "cold",
   "message.void_reclaimer.heater.heated": "heated",
