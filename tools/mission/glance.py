@@ -43,6 +43,7 @@ STALE_FETCH_HOURS = 6        # the age of the last fetch of origin/main that the
 
 DOC_STALE_WINDOW = 20        # a section's design notes are checked against its last this many code merges (no alert: an amber mark on its panel)
 DOC_STALE_UNTOUCHED = 14     # ... and are marked as possibly out of date when this many of them did not touch the notes (replayed on real history: 14 splits the sections 12 or fewer from the 7 with 14 to 20)
+SUMMARY_STALE_MERGES = 5     # a section's written summary is greyed as out of date once this many of its merges landed after it was written
 CHECKOUT_BEHIND_MAX = 0      # the main checkout counts as behind main past this many changes (no alert: the Sources list shows it amber)
 CHECKOUT_BEHIND_MIN = 30     # ... once it has been behind this many minutes
 OVERLAP_IGNORE = ["src/generated/*", "docs/known-issues.md", "docs/recipes.md", "docs/reachability.md",
@@ -56,9 +57,10 @@ DEFAULTS = {"look_hours": LOOK_HOURS, "silent_agent_min": SILENT_AGENT_S // 60, 
             "stuck_factor": STUCK_FACTOR, "stuck_slack_min": STUCK_SLACK_S // 60, "usual_runs": USUAL_RUNS,
             "worktree_hours": WORKTREE_HOURS, "page_hours": PAGE_HOURS, "late_refresh_s": LATE_REFRESH_S,
             "stale_fetch_hours": STALE_FETCH_HOURS, "checkout_behind_max": CHECKOUT_BEHIND_MAX, "checkout_behind_min": CHECKOUT_BEHIND_MIN,
-            "overlap_ignore": OVERLAP_IGNORE, "doc_stale_untouched": DOC_STALE_UNTOUCHED, "doc_stale_window": DOC_STALE_WINDOW}
+            "overlap_ignore": OVERLAP_IGNORE, "doc_stale_untouched": DOC_STALE_UNTOUCHED, "doc_stale_window": DOC_STALE_WINDOW,
+            "summary_stale_merges": SUMMARY_STALE_MERGES}
 LISTS = ("overlap_ignore",)              # a list of text, not a number
-WHOLE = ("usual_runs", "checkout_behind_max", "doc_stale_untouched", "doc_stale_window")  # a count: a whole number
+WHOLE = ("usual_runs", "checkout_behind_max", "doc_stale_untouched", "doc_stale_window", "summary_stale_merges")  # a count: a whole number
 ZERO_OK = ("checkout_behind_max",)      # zero is a real limit here: any change behind counts
 NOTES = ("as_of", "comment")             # the file's own notes, not limits
 SHIPPERS = ("build", "land", "fix", "apply")  # the kinds of agent that merge: only they ever say merged or not merged

@@ -50,6 +50,7 @@ if HERE not in sys.path:
 import access  # noqa: E402
 import collect  # noqa: E402
 import inbox  # noqa: E402
+import summaries  # noqa: E402  (the written summaries' store: read only here)
 import words  # noqa: E402
 
 INDEX = os.path.join(HERE, "index.html")
@@ -261,21 +262,189 @@ def section_key(snap, sid):
     return (sid, data.get("rev"))
 
 
-def section_answer(snap, sid, memo, lock=None, repo=None):
-    """/api/section?id=ID: (status, JSON bytes). The panel (words.build, cut to words.BODY_LIMIT) is built once for each section_key
-    and kept in `memo`; an unknown id is 404, a snapshot with no sections 503."""
+# ---- the written summary of a section (mission-summary-page): read from summaries.py's store, never written, no model call ---------------
+SUMMARY_NONE = "No summary written yet; one is written at the end of a work stretch."
+COUNT_WORDS = {"landed_7d": "Changes in 7 days", "landed_30d": "Changes in 30 days", "waiting_ci": "Changes waiting for a full test run",
+               "verified_tests": "Game tests that passed in the last full test run", "open_issues": "Known problems open",
+               "planned": "Planned items", "ideas": "Ideas", "found_week": "Problems found in 7 days", "fixed_week": "Problems fixed in 7 days"}
+KIND_WORDS = {"m": "Change", "ki": "Known problem", "plan": "Planned work", "ci": "Full test run", "doc": "Design notes"}
+REASONS = {"fixed": "A problem it mentions has since been fixed.", "plan_landed": "Work it says is planned has since landed.",
+           "idea_built": "An idea it mentions has since been built.", "ci_green": "A change it mentions has since passed a full test run.",
+           "ci_moved": "A change it mentions has a newer test result."}
+_STORED = {}           # a summary file's path -> ((mtime_ns, size), its JSON or None): read again only when the file changes
+_FOLDERS = {}          # repo -> the store folder (summaries.store_dir asks git once)
+_SINCE = {}            # (repo, data_sha, tip) -> the 9-character shas of main's merges after data_sha, or None when git cannot say
+
+
+def summary_folder(repo):
+    if repo not in _FOLDERS:
+        _FOLDERS[repo] = summaries.store_dir(repo) if repo else None
+    return _FOLDERS[repo]
+
+
+def stored_summary(folder, sid):
+    """(stamp, the stored paragraph of `sid` or None): the file is read once for each (mtime, size)."""
+    path = os.path.join(folder, "%s.json" % sid) if folder and re.fullmatch(r"[\w-]+", sid) else None
+    try:
+        stat = os.stat(path) if path else None
+    except OSError:
+        stat = None
+    if stat is None:
+        return None, None
+    stamp = (stat.st_mtime_ns, stat.st_size)
+    kept = _STORED.get(path)
+    if kept is None or kept[0] != stamp:
+        data = summaries.read_stored(folder, sid)
+        if len(_STORED) > 64:
+            _STORED.clear()
+        kept = _STORED[path] = (stamp, data if isinstance(data, dict) and isinstance(data.get("sentences"), list) else None)
+    return stamp, kept[1]
+
+
+def merges_after(repo, data_sha, tip):
+    """The merges on main after `data_sha` up to `tip` (git rev-list --first-parent), as 9-character shas, or None when git cannot say."""
+    if not repo or not data_sha or not tip:
+        return None
+    key = (repo, data_sha, tip)
+    if key not in _SINCE:
+        out, error = collect.git_checked(repo, "rev-list", "--first-parent", "%s..%s" % (data_sha, tip))
+        if len(_SINCE) > 64:
+            _SINCE.clear()
+        _SINCE[key] = None if error else {line.strip()[:9] for line in out.splitlines() if line.strip()}
+    return _SINCE[key]
+
+
+def section_merges_since(entry, stored, repo, tip):
+    """(how many of the section's merges landed after the paragraph's records, whether that is only the most the list can show): by git
+    from the stored data_sha when it can, else by the merge times against the time it was written."""
+    landed = entry.get("landed") or []
+    after = merges_after(repo, stored.get("data_sha"), tip)
+    if after is not None:
+        count = sum(1 for row in landed if str(row.get("sha") or "")[:9] in after)
+    else:
+        written = collect.parse_time(stored.get("written_at"))
+        count = sum(1 for row in landed if written is not None and (collect.parse_time(row.get("time")) or 0) > written)
+    return count, bool(landed) and count == len(landed) and len(landed) >= collect.SECTION_ROWS
+
+
+def note_keys(entry, kind):
+    """Every row key of a section's notes of `kind` (collect.note_group), or None when they were not read or not listed."""
+    group = (entry.get("notes") or {}).get(kind)
+    return set(group["keys"]) if isinstance(group, dict) and isinstance(group.get("keys"), list) else None
+
+
+def stamp_words(stored, now):
+    """'Written 4 December, 23:10, from the records up to "Title".' in this machine's time (the year only when it is not this one)."""
+    written = collect.parse_time(stored.get("written_at"))
+    if written is None:
+        return "Written at a time the file does not say."
+    when = time.localtime(written)
+    day = "%d %s%s" % (when.tm_mday, summaries.MONTHS[when.tm_mon - 1], "" if when.tm_year == time.localtime(now).tm_year else " %d" % when.tm_year)
+    title = stored.get("newest_merge_title")
+    return "Written %s, %02d:%02d%s." % (day, when.tm_hour, when.tm_min, ', from the records up to "%s"' % title if title else "")
+
+
+def cite_row(cite, kept, entry, counts, checked, keys):
+    """One cited record as the page lists it, and what moved since: ({id, text}, a status reason key or None, a 'was, now' text or None)."""
+    prefix, _sep, rest = cite.partition(":")
+    kept = kept if isinstance(kept, dict) else {}
+    if prefix == "n":
+        was, now = kept.get("value"), counts.get(rest)
+        label = COUNT_WORDS.get(rest, "A count")
+        if isinstance(was, int) and isinstance(now, int) and was != now:
+            return {"id": cite, "text": "%s: %d (%d when it was written)" % (label, now, was)}, None, "was %d when written, now %d" % (was, now)
+        return {"id": cite, "text": "%s: %s" % (label, now if now is not None else was if was is not None else "not known")}, None, None
+    title = str(kept.get("title") or "a record no longer listed")
+    date = summaries.human_day(kept["date"]) if summaries.day_of(kept.get("date")) else None
+    kind, reason = KIND_WORDS.get(prefix), None
+    if prefix == "m":
+        row = next((row for row in entry.get("landed") or [] if str(row.get("sha") or "")[:8] == rest), None)
+        was = (kept.get("flags") or {}).get("ci")
+        now = (True if row.get("ci") == "green" else False if row.get("ci") == "waiting" else None) if row and checked else None
+        if isinstance(was, bool) and now is not None and now != was:
+            reason = "ci_green" if now else "ci_moved"
+    elif prefix == "ki":
+        if keys["broken"] is not None and rest not in keys["broken"]:
+            reason = "fixed"
+    elif prefix == "plan":
+        slug = rest.partition("/")[2]
+        if slug and any(row.get("slug") == slug for row in entry.get("landed") or []):
+            reason = "plan_landed"
+    elif prefix == "row":
+        kind = "Approved idea" if rest in (keys["planned"] or set()) | (keys["built"] or set()) else "Idea"
+        if keys["built"] is not None and rest in keys["built"]:
+            reason = "idea_built"
+    text = "%s: %s%s" % (kind or "Record", title, ", " + date if date else "")
+    if reason:
+        text += " (%s)" % {"fixed": "fixed since", "plan_landed": "landed since", "idea_built": "built since"}.get(reason, "its test result moved since")
+    return {"id": cite, "text": text}, reason, None
+
+
+def summary_view(snap, sid, stored, smap=None, repo=None, now=None):
+    """The `summary` of /api/section: {sentences: [{text, cites, changed, was_now}], stamp, stale, stale_reason, tech} from a stored
+    paragraph and the snapshot, or {empty} with none. Greyed (stale) only when a cited record's status moved (each reason its own
+    sentence) or summary_stale_merges of the section's merges landed after it; a cited count that moved only says 'was, now' on its
+    sentence. Live lanes are never read."""
+    if not stored:
+        return {"empty": SUMMARY_NONE, "sentences": [], "stamp": None, "stale": False, "stale_reason": None}
+    now = time.time() if now is None else now
+    data = (snap or {}).get("sections") or {}
+    entry = (data.get("by_id") or {}).get(sid) or {}
+    smap = smap or summaries.sections.load_map()
+    green = ((snap or {}).get("pipeline") or {}).get("green")
+    checked = words.checked_by_full_run(smap, sid) if sid in smap.by_id else False
+    counts = summaries.counts_of(entry, checked, green)
+    keys = {kind: note_keys(entry, kind) for kind in ("broken", "planned", "built")}
+    values = stored.get("cited_values") if isinstance(stored.get("cited_values"), dict) else {}
+    sentences, reasons = [], []
+    for sentence in stored.get("sentences") or []:
+        if not isinstance(sentence, dict):
+            continue
+        rows, changed, moved = [], False, []
+        for cite in [cite for cite in sentence.get("cites") or [] if isinstance(cite, str)][:summaries.CITES[1]]:
+            row, reason, was_now = cite_row(cite, values.get(cite), entry, counts, checked, keys)
+            rows.append(row)
+            if reason:
+                changed = True
+                if reason not in reasons:
+                    reasons.append(reason)
+            if was_now:
+                moved.append(was_now)
+        sentences.append({"text": str(sentence.get("text") or ""), "cites": rows, "changed": changed, "was_now": "; ".join(moved) or None})
+    limits = ((snap or {}).get("glance") or {}).get("limits") or {}
+    most = limits.get("summary_stale_merges")
+    most = int(most) if isinstance(most, (int, float)) and not isinstance(most, bool) and most >= 1 else collect.glance.SUMMARY_STALE_MERGES
+    landed, capped = section_merges_since(entry, stored, repo, data.get("tip"))
+    said = [REASONS[reason] for reason in reasons]
+    if landed >= most:   # most is 1 or more, so '0 changes landed' is never said
+        label = entry.get("label") or (smap.by_id.get(sid) or {}).get("label") or "this part"
+        said.append("Out of date: %s landed in %s since it was written." % (
+            "%d or more changes" % landed if capped else "1 change" if landed == 1 else "%d changes" % landed, label))
+    return {"sentences": sentences, "stamp": stamp_words(stored, now), "stale": bool(said), "stale_reason": " ".join(said) or None,
+            "tech": {"model": stored.get("model"), "data_sha": stored.get("data_sha"), "written_at": stored.get("written_at"),
+                     "evidence_rev": stored.get("evidence_rev")}}
+
+
+def section_answer(snap, sid, memo, lock=None, repo=None, store=None):
+    """/api/section?id=ID: (status, JSON bytes). The panel (words.build, cut to words.BODY_LIMIT) with the section's written summary
+    (summary_view; `store` is the summaries' folder, else the repo's) is built once for each section_key, summary file stamp and
+    summary_stale_merges, and kept in `memo`; an unknown id is 404, a snapshot with no sections 503."""
     if not isinstance(sid, str) or not sid:
         return 404, b'{"error":"no section with that id"}'
-    key = section_key(snap, sid)
-    if key is None:
+    rev = section_key(snap, sid)
+    if rev is None:
         return 503, json.dumps({"error": "the sections could not be read: %s" % (((snap or {}).get("sections") or {}).get("error") or "not collected")}).encode("utf-8")
+    folder = store if store is not None else summary_folder(repo)
+    stamp, stored = stored_summary(folder, sid)
+    key = rev + ("summary", stamp, (((snap or {}).get("glance") or {}).get("limits") or {}).get("summary_stale_merges"))
     with lock or threading.Lock():
         if key in memo:
             return 200, memo[key]
     found = words.build(snap, sid, repo=repo)
     if found is None:
         return 404, b'{"error":"no section with that id"}'
-    found["rev"] = key[1]
+    found["rev"] = rev[1]
+    found["summary"] = summary_view(snap, sid, stored, repo=repo)
     body = words.fit(found)
     with lock or threading.Lock():
         if len(memo) >= SECTION_MEMO:
@@ -462,6 +631,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     lan = False
     index = INDEX
     section_memo = None  # section panels by section_key (make_server gives each server its own)
+    summary_store = None  # the written summaries' folder; None is the repo's own
     section_lock = None
     repo = None      # the checkout whose git the section panel reads (what each section is built from)
     projects = None  # where the agent transcripts live: None reads the base folder and every worktree's own (as the snapshot does)
@@ -574,7 +744,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if "week" in query or "month" in query:
             status, body = period_answer(snap, sid, query, self.section_memo, self.section_lock, self.repo)
         else:
-            status, body = section_answer(snap, sid, self.section_memo, self.section_lock, self.repo)
+            status, body = section_answer(snap, sid, self.section_memo, self.section_lock, self.repo, self.summary_store)
         return self.send(status, body, "application/json; charset=utf-8", head)
 
     def do_GET(self):
@@ -650,9 +820,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, collect_fn=None, index=INDEX, ttl=CACHE_SECONDS,
-                clock=time.monotonic, inbox_file=None, projects=None, repo=None):
+                clock=time.monotonic, inbox_file=None, projects=None, repo=None, summary_store=None):
     """The server, not yet serving. `collect_fn` (no arguments, returns the snapshot dict) defaults to the real collector;
-    `inbox_file` is where posted events are kept (the git common dir's file by default)."""
+    `inbox_file` is where posted events are kept (the git common dir's file by default); `summary_store` is the written summaries'
+    folder (the repo's, summaries.store_dir, by default)."""
     inbox_file = inbox_file or collect.inbox_path(collect.ROOT)
     if collect_fn is None:
         def collect_fn():
@@ -660,7 +831,7 @@ def make_server(host="127.0.0.1", port=8765, token=None, lan=False, hours=24.0, 
     handler = type("MissionHandler", (Handler,), {"cache": SnapshotCache(collect_fn, ttl, clock), "token": token, "lan": lan,
                                                   "index": index, "store": inbox.Inbox(inbox_file) if inbox_file else None,
                                                   "projects": projects, "section_memo": {}, "section_lock": threading.Lock(),
-                                                  "repo": collect.ROOT if repo is None else repo})
+                                                  "repo": collect.ROOT if repo is None else repo, "summary_store": summary_store})
     server = http.server.ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     return server

@@ -132,6 +132,11 @@ a.secchip .sub { display: block; font-size: 13px; color: var(--dim); }
 #sec-panel details.period > summary { color: var(--accent); }
 #sec-panel p.merge { margin: 2px 0 6px 14px; font-size: 14px; }
 #sec-panel p.merge .meta { display: block; font-size: 12px; }
+#sec-panel .summary { margin: 6px 0 10px; padding: 6px 10px; border-left: 3px solid var(--chip); }
+#sec-panel .summary.stale { border-left-color: var(--amber); }
+#sec-panel .summary.stale details.claim > summary { color: var(--dim); }
+#sec-panel details.claim > summary { cursor: pointer; min-height: 40px; display: list-item; padding: 6px 0; }
+#sec-panel details.claim .note { font-size: 13px; margin-left: 10px; }
 footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: center; }
 </style>
 </head>
@@ -390,9 +395,10 @@ function sourceItem(name, source) {
   // The main checkout says where it stands against main (collect.collect_checkout): its own sentence, amber past its limits.
   if (typeof source.behind === "number") return el("li", source.amber === true ? "amber" : "", label + " is " + (source.detail || "not compared with main") + ".");
   var time = when(source.as_of);
-  if (time === null) return el("li", "", label + ": " + (source.detail || "nothing to show its age") + ".");
+  if (time === null) return el("li", source.amber === true ? "amber" : "", label + ": " + (source.detail || "nothing to show its age") + ".");
   var age = (Date.now() - time) / 1000, limit = sourceLimit(name);
-  return el("li", limit !== null && age > limit ? "amber" : "", label + " last changed " + agoWords(age) + (source.detail ? " (" + source.detail + ")" : "") + ".");
+  // a source may flag itself amber (the written summaries, when a newer one was refused)
+  return el("li", (limit !== null && age > limit) || source.amber === true ? "amber" : "", label + " last changed " + agoWords(age) + (source.detail ? " (" + source.detail + ")" : "") + ".");
 }
 function renderSources(sources) {
   sources = sources && typeof sources === "object" ? sources : {};
@@ -1059,6 +1065,31 @@ function trendFold(state, list) {
   remember(fold, "section-trend-" + state.id, false);
   return fold;
 }
+function summaryBlock(state, summary) {
+  // The section's written summary (mission-summary-page), read from the store by the server: no button, no model call. Each sentence
+  // folds out the records it cites by title, their ids one fold further; an out-of-date paragraph is greyed with its reason in amber.
+  var box = el("div", "summary" + (summary.stale ? " stale" : ""));
+  if (!(summary.sentences || []).length) return add(box, el("p", "empty", summary.empty || "No summary written yet."));
+  box.appendChild(el("div", "meta", summary.stamp || ""));
+  if (summary.stale && summary.stale_reason) box.appendChild(el("p", "amber", summary.stale_reason));
+  summary.sentences.forEach(function (sentence, index) {
+    var fold = el("details", "claim" + (sentence.changed ? " changed" : ""));
+    var head = add(el("summary"), text(sentence.text));
+    if (sentence.changed) head.appendChild(el("span", "amber", " (changed since)"));
+    if (sentence.was_now) head.appendChild(el("span", "amber", " (" + sentence.was_now + ")"));
+    fold.appendChild(head);
+    (sentence.cites || []).forEach(function (row) { fold.appendChild(el("div", "note", row.text)); });
+    var ids = el("details", "tech");
+    add(ids, el("summary", "", "details"), el("div", "mono", (sentence.cites || []).map(function (row) { return row.id; }).join(" ")));
+    fold.appendChild(remember(ids, "summary-ids-" + state.id + "-" + index, false));
+    box.appendChild(remember(fold, "summary-" + state.id + "-" + index, false));
+  });
+  var tech = summary.tech || {}, about = el("details", "tech");
+  add(about, el("summary", "", "details"), el("div", "mono", "written by " + (tech.model || "?") + " at " + (tech.written_at || "?") +
+                                              " from the records at " + (tech.data_sha || "?") + ", evidence " + (tech.evidence_rev || "?")));
+  box.appendChild(remember(about, "summary-tech-" + state.id, false));
+  return box;
+}
 function drawSection() {
   var box = $("sec-panel"), state = sectionPanel, data = state.data;
   if (!state.id) { box.style.display = "none"; return; }
@@ -1070,10 +1101,17 @@ function drawSection() {
   var nodes = [el("h2", "", data.header.name), el("div", "meta", plural(data.header.landed_7d, "change", "changes") + " in the last 7 days, " +
                                                  data.header.landed_30d + " in 30 days.")];
   if ((data.marks || []).length) nodes.push(add.apply(null, [el("div", "ticks")].concat(data.marks.map(function (mark) { return chip(mark); }))));
+  // The written summary sits first, after the fixed 'about' line (the first line of Now); a panel with no Now line takes it on top.
+  var summary = data.summary ? summaryBlock(state, data.summary) : null;
+  if (summary && !((((data.groups || [])[0] || {}).lines) || []).length) nodes.push(summary), summary = null;
   (data.groups || []).forEach(function (group) {
     nodes.push(el("h3", "", group.title));
-    (group.lines || []).forEach(function (item) { nodes.push(el("p", item.row ? "row" : "say", fillAges(item.text, item.ages))); });
+    (group.lines || []).forEach(function (item) {
+      nodes.push(el("p", item.row ? "row" : "say", fillAges(item.text, item.ages)));
+      if (summary) nodes.push(summary), summary = null;
+    });
   });
+  if (summary) nodes.push(summary);
   if ((data.earlier || []).length) nodes.push(earlierFold(state, data.earlier));
   if ((data.trend || []).length) nodes.push(trendFold(state, data.trend));
   if (data.details) nodes.push(sectionDetails(data.details));
