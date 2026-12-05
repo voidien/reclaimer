@@ -157,7 +157,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
   <div id="view-now">
   <section class="box alert strip" id="box-needs" style="display: none">
     <h2><span id="needs-title">Needs you</span> <details class="what"><summary>What is this?</summary>Only what waits on you: a failed
-      or overdue full CI, an agent that failed and whose PR did not land, work handed back unmerged that never landed, a worktree
+      or overdue full CI, an agent that failed, was not redone and finished since, and whose PR did not land, work handed back unmerged that never landed, a worktree
       holding work that is not on main, a big job that has run far past its usual time, a heavy lock held with nothing running. Tap
       an item to see it. Routine notes are left out, and the strip is hidden when nothing waits.</details></h2>
     <ul id="needs"></ul>
@@ -606,16 +606,18 @@ var MARK = {done: "✓ ", running: "… ", failed: "✗ "};
 function agentBlock(card) {
   var box = el("div", "agent");
   add(box, el("b", "", card.label || card.id));
-  var bits = [card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
+  // A failed agent whose step was redone and finished since is history, not an alarm: grey words, not red.
+  var redone = card.state === "failed" && !!card.redone_by;
+  var bits = [redone ? "failed, then redone and finished" : card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
               card.reader ? "reading, no worktree" : null, card.read_tree ? "looked at " + card.read_tree : null,
               card.worktree ? "worktree " + card.worktree : null, card.branch ? "branch " + card.branch : null,
               "context " + tokens(card.context_tokens), "output " + tokens(card.output_tokens) + (card.output_partial ? "+" : ""),
               card.cost_usd === null || card.cost_usd === undefined ? null : "cost " + costText(card.cost_usd, card.cost_unpriced, card.cost_usd > 0),
               card.state === "started" ? "quiet " + span(card.idle_s) : "ended " + clockOf(card.last_activity)];
-  add(box, el("div", "", bits.filter(function (bit) { return bit; }).join(", ")));
+  add(box, el("div", redone ? "meta" : "", bits.filter(function (bit) { return bit; }).join(", ")));
   if ((card.cost_unpriced || []).length) add(box, el("div", "", "No price is known for " + unpricedNames(card.cost_unpriced) + "."));
   if (card.last_tool) add(box, el("div", "mono", card.last_tool + ": " + (card.last_tool_arg || "")));
-  if (card.error) add(box, el("div", "red", card.error));
+  if (card.error) add(box, el("div", redone ? "meta" : "red", card.error));
   var result = card.result || {};
   if (result.summary) add(box, el("div", "", result.summary));
   add(box, el("div", "mono", "agent " + card.id + (card.run ? ", run " + card.run : "")));

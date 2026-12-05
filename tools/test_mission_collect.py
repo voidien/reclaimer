@@ -736,6 +736,49 @@ class Glance(unittest.TestCase):
             if "lane" in target:
                 self.assertIn(target["slug"], keys[target["lane"]], "the target names a lane and a PR line the page draws")
 
+    def redone_case(self, failed, later, state="failed", **options):
+        """The glance of a failed card and a card that ended 30 minutes after it (or `options["ended"]`)."""
+        first = gcard(failed, state=state, error="context exhausted", run="wf_old")
+        second = gcard(later, run="wf_new", workflow="lane-b", ended=options.get("ended", "2026-12-04T02:30:00Z"),
+                       state=options.get("later_state", "finished"))
+        snap = gsnap([first, second], timeline=[])
+        return first, second, snap, glance_of(snap)
+
+    def failed_needs(self, glance):
+        return [item for item in glance["needs_you"] if item["kind"] == "failed"]
+
+    def test_a_failed_agent_whose_step_was_redone_and_finished_stops_asking_but_stays_in_history(self):
+        # The same step is the label's kind and slug, the tier tag ignored, in another run (mission-failed-redone, owner 2026-12-04).
+        first, second, snap, glance = self.redone_case("read[sonnet-high]:r3-items", "read[opus-medium]:r3-items")
+        self.assertEqual(self.failed_needs(glance), [])
+        self.assertEqual(snap["agents"][0]["redone_by"], second["id"])
+        self.assertNotIn("redone_by", snap["agents"][1])
+        self.assertEqual(glance["last_12h"]["failed"], 1, "the failure is still counted")
+        events = collect.agent_events(snap["agents"])
+        report = collect.overnight_report({"generated": "2026-12-04T03:00:00Z", "hours": 24.0, "timeline": sorted(events, key=lambda e: -e["ts"])}, "12h")
+        self.assertEqual([row["label"] for row in report["failed"]], ["read[sonnet-high]:r3-items"], "the overnight report keeps it")
+
+    def test_a_finish_that_ended_before_the_failure_does_not_clear_it(self):
+        first, second, snap, glance = self.redone_case("build[sonnet-high]:x", "build[opus-high]:x", ended="2026-12-04T01:30:00Z")
+        self.assertEqual(len(self.failed_needs(glance)), 1)
+        self.assertNotIn("redone_by", snap["agents"][0])
+
+    def test_another_kind_or_slug_or_a_card_still_running_does_not_clear_a_failure(self):
+        for later, state in (("check:x", "finished"), ("build:y", "finished"), ("build[opus-high]:x", "started")):
+            with self.subTest(later=later, state=state):
+                first, second, snap, glance = self.redone_case("build[sonnet-high]:x", later, later_state=state)
+                self.assertEqual(len(self.failed_needs(glance)), 1)
+                self.assertNotIn("redone_by", snap["agents"][0])
+
+    def test_a_second_failure_does_not_clear_the_first(self):
+        first, second, snap, glance = self.redone_case("build:x", "build[opus-high]:x", later_state="failed")
+        self.assertEqual(len(self.failed_needs(glance)), 2)
+
+    def test_a_redone_unreadable_card_still_asks(self):
+        first, second, snap, glance = self.redone_case("build[sonnet-high]:x", "build[opus-high]:x", state="unreadable")
+        self.assertEqual([item["kind"] for item in glance["needs_you"]], ["unreadable"])
+        self.assertNotIn("redone_by", snap["agents"][0])
+
     def test_needs_you_leaves_out_what_landed_what_its_lane_still_works_on_and_routine_states(self):
         landed_later = gcard("build:fixed", state="failed", error="x")
         relanded = gcard("land:fixed", merged=True, mergeHash="abc")
