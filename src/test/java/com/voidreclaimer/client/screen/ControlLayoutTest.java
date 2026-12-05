@@ -5,19 +5,27 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.control.GridInfo;
+import com.voidreclaimer.api.control.GridRow;
+import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.link.FarScreenRow;
+import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.network.ControlRowsPayload;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
-/** The Control tab's layout, scroll, rows and order ({@link ControlLayout}). */
+/** The Control tab's layout, scroll, lines, rows and order ({@link ControlLayout}). */
 class ControlLayoutTest {
     private static final ResourceKey<Level> SPACE = ResourceKey.create(Registries.DIMENSION, VoidReclaimer.id("deep_space"));
     private static final ResourceKey<Level> EARTH = ResourceKey.create(Registries.DIMENSION, VoidReclaimer.id("ruined_earth"));
@@ -41,7 +49,9 @@ class ControlLayoutTest {
             String at = screen[0] + "x" + screen[1];
             assertTrue(layout.left() >= 0 && layout.left() + ControlLayout.WIDTH <= screen[0], "the panel is wider than " + at);
             assertTrue(layout.top() >= 0 && layout.top() + ControlLayout.HEIGHT <= screen[1], "the panel is taller than " + at);
-            assertTrue(layout.rowY(0) >= layout.top() + ControlLayout.HEADER_Y + PaneHeader.HEIGHT, "the first row is under the header at " + at);
+            assertTrue(layout.rowY(0) >= layout.top() + ControlLayout.PANE_TOP, "the first line starts above the pane at " + at);
+            assertTrue(ControlLayout.HEADER_IN_LINE >= 0 && ControlLayout.HEADER_IN_LINE + PaneHeader.HEIGHT <= ControlLayout.ROW_HEIGHT,
+                    "a header does not fit in its line");
             assertTrue(layout.rowY(fit - 1) + ControlLayout.ROW_HEIGHT <= layout.top() + ControlLayout.PANE_BOTTOM - ControlLayout.INSIDE,
                     "the last row shown runs out of the pane at " + at);
             ScrollBar bar = layout.bar(fit + 5);
@@ -106,10 +116,89 @@ class ControlLayoutTest {
     }
 
     @Test
-    void anUnreadListSaysItIsReadingAndAnEmptyOneHowAMachineJoins() {
+    void anUnreadAnswerSaysItIsReadingAndNoSectionIsASpectatorsTab() {
         assertEquals("screen.void_reclaimer.control.reading", key(ControlLayout.message(null)));
-        assertEquals("screen.void_reclaimer.far_screens.empty", key(ControlLayout.message(List.of())));
-        assertNull(ControlLayout.message(List.of(row(SPACE, 1, 10, FarScreenRow.READY))));
+        assertEquals("screen.void_reclaimer.control.spectator", key(ControlLayout.message(List.of())));
+        assertNull(ControlLayout.message(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(), 0))));
+    }
+
+    private static ControlRowsPayload.Row sent(FarScreenRow row, ResourceLocation kind) {
+        return new ControlRowsPayload.Row(row.place(), row.kind(), kind, row.distance(), row.status(), row.strength(), Optional.empty(), List.of());
+    }
+
+    private static ControlRowsPayload.Section section(ResourceLocation kind, Optional<String> name, List<ControlRowsPayload.Row> rows, int cut) {
+        return new ControlRowsPayload.Section(kind, name, rows, cut);
+    }
+
+    /** What each line is, in a few letters: H title count/most, R number (lit when it opens), N key arguments. */
+    private static List<String> describe(List<ControlLayout.Line> lines) {
+        return lines.stream().map(line -> switch (line) {
+            case ControlLayout.Header header -> "H " + key(header.title()) + " " + header.count() + "/" + header.most();
+            case ControlLayout.Item item -> "R" + number(item.row()) + (item.openable() ? " lit" : "");
+            case ControlLayout.Note note -> "N " + key(note.text()) + " " + List.of(((TranslatableContents) note.text().getContents()).getArgs());
+        }).toList();
+    }
+
+    @Test
+    void theGridComesFirstThenRemoteHeadersRowsAndTheCutLineInOneList() {
+        List<ControlRowsPayload.Section> sections = List.of(
+                section(GridInfo.SHIP, Optional.of("Test Deck"), List.of(
+                        sent(row(SPACE, 1, 30, FarScreenRow.OUT_OF_REACH), GridRow.BLOCK),
+                        sent(row(SPACE, 2, 9, FarScreenRow.READY), GridRow.BLOCK),
+                        sent(row(SPACE, 3, 4, FarScreenRow.READY), GridRow.BLOCK),
+                        sent(row(SPACE, 4, 2, FarScreenRow.READY), VoidReclaimer.id("addon_pipe"))), 7),
+                section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                        sent(row(SPACE, 5, 900, FarScreenRow.OUT_OF_REACH), GridRow.BLOCK),
+                        sent(row(SPACE, 6, 1200, FarScreenRow.READY), GridRow.BLOCK)), 0));
+        // 2 is ready but not on the far list; 4 is an addon's row at a far list place: neither lights.
+        Set<GlobalPos> openable = Set.of(pos(SPACE, 3), pos(SPACE, 4), pos(SPACE, 6));
+        List<ControlLayout.Line> lines = ControlLayout.lines(sections, openable);
+        assertEquals(List.of(
+                "H screen.void_reclaimer.control.named 4/" + GridRows.CAP,
+                "R4", "R3 lit", "R2", "R1",
+                "N screen.void_reclaimer.control.cut [7]",
+                "H screen.void_reclaimer.control.remote 2/" + FarScreens.MOST,
+                "R6 lit", "R5"), describe(lines));
+        ControlLayout.Header ship = (ControlLayout.Header) lines.get(0);
+        Object[] named = ((TranslatableContents) ship.title().getContents()).getArgs();
+        assertEquals("screen.void_reclaimer.control.ship", key((Component) named[0]));
+        assertEquals("Test Deck", named[1]);
+        assertEquals(VoidReclaimer.id("addon_pipe"), ((ControlLayout.Item) lines.get(1)).kind(), "a row keeps its kind");
+    }
+
+    @Test
+    void headersAndRowsScrollAsOneList() {
+        List<ControlRowsPayload.Row> rows = IntStream.range(0, 30).mapToObj(i -> sent(row(SPACE, i, 10 + i, FarScreenRow.READY), GridRow.BLOCK)).toList();
+        List<ControlLayout.Line> lines = ControlLayout.lines(List.of(section(GridInfo.STATION, Optional.empty(), rows, 0),
+                section(ControlRowsPayload.REMOTE, Optional.empty(), rows.subList(0, 5), 0)), Set.of());
+        assertEquals(1 + 30 + 1 + 5, lines.size());
+        int fit = ControlLayout.rowsThatFit();
+        assertEquals(lines.size() - fit, ControlLayout.clampScroll(1000, lines.size()), "the list scrolls to its last row, headers counted");
+        ControlLayout layout = ControlLayout.centred(640, 360);
+        int x = layout.left() + ControlLayout.TEXT_X;
+        int remote = layout.rowAt(x, layout.rowY(31 - 25), 25, lines.size());
+        assertTrue(lines.get(remote) instanceof ControlLayout.Header, "scrolled by 25, REMOTE's header is under the mouse with the rows");
+        assertTrue(layout.rowAt(x, layout.rowY(0), 0, lines.size()) == 0 && lines.get(0) instanceof ControlLayout.Header);
+    }
+
+    @Test
+    void notAboardAGridSaysSoAboveAnEmptyRemote() {
+        assertEquals(List.of("N screen.void_reclaimer.control.no_grid []", "H screen.void_reclaimer.control.remote 0/" + FarScreens.MOST,
+                        "N screen.void_reclaimer.far_screens.empty []"),
+                describe(ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(), 0)), Set.of())));
+    }
+
+    @Test
+    void aSectionsTitleIsItsKindsWordsWithItsNameAndAnAddonsKindFallsBackToItsPath() {
+        assertEquals("screen.void_reclaimer.control.world_station", key(ControlLayout.title(GridInfo.WORLD_STATION, Optional.empty())));
+        Component addon = ControlLayout.title(ResourceLocation.fromNamespaceAndPath("addon", "drone_bay"), Optional.empty());
+        assertEquals("screen.addon.control.drone_bay", key(addon));
+        assertEquals("DRONE BAY", ((TranslatableContents) addon.getContents()).getFallback());
+        assertEquals("screen.void_reclaimer.control.remote", key(ControlLayout.title(ControlRowsPayload.REMOTE, Optional.of("ignored"))));
+    }
+
+    private static GlobalPos pos(ResourceKey<Level> dimension, int number) {
+        return GlobalPos.of(dimension, new BlockPos(number, 80, 0));
     }
 
     @Test
@@ -121,7 +210,7 @@ class ControlLayoutTest {
         assertEquals(ControlLayout.Answer.DROPPED, ControlLayout.answer(false, false, false), "a late answer over another screen");
     }
 
-    private static String key(net.minecraft.network.chat.Component text) {
+    private static String key(Component text) {
         return ((TranslatableContents) text.getContents()).getKey();
     }
 }

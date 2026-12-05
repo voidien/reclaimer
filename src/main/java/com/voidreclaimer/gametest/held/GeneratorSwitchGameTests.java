@@ -6,13 +6,16 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.GravityGeneratorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -20,7 +23,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Gravity Generator's own switch: off, a powered generator stays dark, draws nothing and has no field; a redstone signal still keeps a
- * switched-on one dark; the switch is saved, and a generator saved before it loads as on.
+ * switched-on one dark; the switch is saved, and a generator saved before it loads as on. The screen's switch flips it through the menu,
+ * only for a player who may still use the block.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -115,6 +119,91 @@ public final class GeneratorSwitchGameTests {
                         level.removeBlock(pos, false);
                         helper.succeed();
                     });
+                });
+            });
+        });
+    }
+
+    /** A player by the generator with its screen open, the menu the server holds as its open one. */
+    private static ServerPlayer openBy(GameTestHelper helper, GravityGeneratorBlockEntity generator) {
+        BlockPos pos = generator.getBlockPos();
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 2.5);
+        player.openMenu(generator);
+        helper.assertTrue(player.containerMenu instanceof GravityGeneratorMenu, "the generator's screen did not open: " + player.containerMenu);
+        return player;
+    }
+
+    private static GravityGeneratorMenu menu(ServerPlayer player) {
+        return (GravityGeneratorMenu) player.containerMenu;
+    }
+
+    /** The screen's switch pressed as a client sends it, through the server's own handling, which checks the player may still use the block. */
+    private static void pressSwitch(ServerPlayer player) {
+        player.connection.handleContainerButtonClick(new ServerboundContainerButtonClickPacket(player.containerMenu.containerId, GravityGeneratorMenu.SWITCH));
+    }
+
+    /**
+     * The screen's switch, pressed by a player at the block, switches a running generator off and on again, and the menu's number says so;
+     * pressed by a player who has gone out of reach, it does nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theScreensSwitchWorksTheGeneratorOnlyWithinReach(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(295_100, 80, -4_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            GravityGeneratorBlockEntity generator = place(level, pos);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+            ServerPlayer player = openBy(helper, generator);
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(generator.isLit() && menu(player).isOn(), "a new, powered generator is not running: lit " + generator.isLit()
+                        + ", the menu says on " + menu(player).isOn());
+                pressSwitch(player);
+                helper.assertTrue(!generator.isOn() && !generator.isLit() && !hasField(level, pos), "the screen's switch left it on: on "
+                        + generator.isOn() + ", lit " + generator.isLit());
+                helper.assertTrue(!menu(player).isOn(), "switched off, the menu's number still says on");
+                pressSwitch(player);
+                helper.runAfterDelay(5, () -> {
+                    helper.assertTrue(generator.isOn() && menu(player).isOn(), "pressed again, the switch stayed off");
+                    helper.assertTrue(generator.isLit() && hasField(level, pos), "switched on again by the screen with power, it stayed dark");
+                    // Out of reach the server refuses the press, as a client may still send one before its screen closes.
+                    player.teleportTo(level, pos.getX() + 40.5, pos.getY(), pos.getZ() + 0.5, 0f, 0f);
+                    pressSwitch(player);
+                    boolean refused = generator.isOn() && generator.isLit();
+                    TestPlayers.remove(player);
+                    level.removeBlock(pos, false);
+                    helper.assertTrue(refused, "a player 40 blocks off switched it off through the screen");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** The switch's tooltip states it: switched on by the screen under a redstone signal, a powered generator stays dark and uses nothing. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theScreensSwitchNeverOverridesRedstone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(295_300, 80, -4_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            GravityGeneratorBlockEntity generator = place(level, pos);
+            generator.setOn(false);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+            level.setBlock(pos.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            ServerPlayer player = openBy(helper, generator);
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(generator.isPowered(), "the redstone block gives no signal");
+                pressSwitch(player);
+                int held = generator.storedEnergy();
+                helper.runAfterDelay(10, () -> {
+                    boolean on = generator.isOn() && menu(player).isOn();
+                    boolean dark = !generator.isLit() && !hasField(level, pos);
+                    int left = generator.storedEnergy();
+                    TestPlayers.remove(player);
+                    level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                    level.removeBlock(pos, false);
+                    helper.assertTrue(on, "the screen's switch did not switch it on");
+                    helper.assertTrue(dark, "switched on by the screen under a redstone signal, it lit");
+                    helper.assertTrue(left == held, "switched on under a signal, it used energy: " + held + " then " + left);
+                    helper.succeed();
                 });
             });
         });

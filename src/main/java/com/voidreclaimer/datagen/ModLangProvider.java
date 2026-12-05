@@ -278,6 +278,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.gravity_generator.strip.on", "Running");
         add("screen.void_reclaimer.gravity_generator.strip.dark", "Dark: needs FE");
         add("screen.void_reclaimer.gravity_generator.strip.switched_off", "Off by redstone");
+        add("screen.void_reclaimer.gravity_generator.strip.switched_off_by_switch", "Switched off");
+        add("screen.void_reclaimer.gravity_generator.switch_on", "On");
+        add("screen.void_reclaimer.gravity_generator.switch_off", "Off");
+        add("screen.void_reclaimer.gravity_generator.switch.tooltip", "A redstone signal turns it off whatever this switch says");
         add("screen.void_reclaimer.gravity_generator.preview.show", "Show field");
         add("screen.void_reclaimer.gravity_generator.preview.hide", "Hide field");
         add("screen.void_reclaimer.gravity_generator.preview.tooltip", "Draws the field's edge in the world as phantom blocks, for you only: violet where it pulls, amber where it pushes");
@@ -1344,6 +1348,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.control", "Control");
         add("screen.void_reclaimer.control.remote", "REMOTE");
         add("screen.void_reclaimer.control.reading", "Reading your network...");
+        add("screen.void_reclaimer.control.ship", "VESSEL");
+        add("screen.void_reclaimer.control.station", "STATION");
+        add("screen.void_reclaimer.control.world_station", "STATION");
+        add("screen.void_reclaimer.control.named", "%s: %s");
+        add("screen.void_reclaimer.control.no_grid", "Not aboard a vessel or at a station");
+        add("screen.void_reclaimer.control.cut", "%s more not shown");
+        add("screen.void_reclaimer.control.spectator", "Spectators have no network.");
         // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
         add("replicator.void_reclaimer.codex.journal", "Journal");
         add("replicator.void_reclaimer.codex.systems", "Systems");

@@ -23,6 +23,9 @@ public interface GravityGeneratorSettings {
 
     boolean isPowered();
 
+    /** Whether its own switch is on; a redstone signal or no power still keeps a switched-on generator dark. */
+    boolean isOn();
+
     int energyPerTick();
 
     /** Forge Energy it holds now, for the screen's power bar (the UI redo's status strip). */

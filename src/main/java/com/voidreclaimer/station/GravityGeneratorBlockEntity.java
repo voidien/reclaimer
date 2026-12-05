@@ -75,6 +75,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     }
 
     /** Whether its own switch is on; a switched-on generator still needs power and no redstone signal to run. */
+    @Override
     public boolean isOn() {
         return switchedOn;
     }

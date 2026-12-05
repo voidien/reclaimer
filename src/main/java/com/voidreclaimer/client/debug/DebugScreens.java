@@ -115,11 +115,13 @@ public final class DebugScreens {
                     DebugScreens::hopPicker),
             new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
                     DebugScreens::farScreens),
-            new Entry("control", "the terminal's Control tab: those eleven machines under REMOTE, the ones that open now first, then the nearest, past what fits",
-                    mc -> new ControlScreen(farRows()),
-                    List.of(new State("empty", "no machine on the list: the line that says how one joins it",
-                                    mc -> new ControlScreen(List.of())),
-                            new State("reading", "before the server's answer: \"Reading your network...\"", mc -> new ControlScreen(null)))),
+            new Entry("control", "the terminal's Control tab: a named vessel's five blocks with a cut line (one ready block lit, one ready but not on the far list), then those eleven machines under REMOTE, past what fits",
+                    DebugScreens::control,
+                    List.of(new State("empty", "not aboard a grid and no machine on the list: the not-aboard line, then the line that says how one joins it",
+                                    mc -> new ControlScreen(List.of(remoteSection(List.of())), java.util.Set.of())),
+                            new State("spectator", "a spectator's tab: no section, the spectator line",
+                                    mc -> new ControlScreen(List.of(), java.util.Set.of())),
+                            new State("reading", "before the server's answer: \"Reading your network...\"", mc -> new ControlScreen(null, java.util.Set.of())))),
             new Entry("jump_list", "the jump list aboard a vessel: ten places over two pages, ready, out of range, not charged, in a pull, a Backup Core, another mod's kind",
                     mc -> jumpList(mc, false)),
             new Entry("jump_list_spooling", "that list while the vessel spools for Home: every row waits, and a Cancel button", mc -> jumpList(mc, true)),
@@ -130,7 +132,9 @@ public final class DebugScreens {
                     DebugScreens::stationCore),
             new Entry("station_anchor", "the Station Anchor holding, with a nine-digit reserve, a long name and a closed slot that still holds something",
                     mc -> stationAnchor(mc, DebugScreens.STATION_ANCHOR_NUMBERS), stationAnchorStates()),
-            new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
+            new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true),
+                    List.of(new State("off", "switched off by its own switch with a full buffer: the switch says Off, the strip a dim \"Switched off\"",
+                            mc -> gravityGeneratorOff(mc)))),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
             new Entry("matter_extractor", "a Matter Extractor working in orbit at 42% of full output, two kinds of dust in its store and three stacks in its output",
@@ -293,6 +297,35 @@ public final class DebugScreens {
             rows.add(farRow(space, number, "fabricator", number * 130, com.voidreclaimer.link.FarScreenRow.READY, 0.5f));
         }
         return rows;
+    }
+
+    /** The Control tab aboard a named ship: its blocks, three more cut, then the far list as REMOTE; the far list's ready rows open. */
+    private static Screen control(Minecraft mc) {
+        var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
+        java.util.List<com.voidreclaimer.network.ControlRowsPayload.Row> ship = new java.util.ArrayList<>();
+        ship.add(controlRow(farRow(space, 101, "gravity_generator", 4, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
+        ship.add(controlRow(farRow(space, 102, "artificial_mass", 7, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
+        ship.add(controlRow(farRow(space, 103, "station_anchor", 12, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
+        ship.add(controlRow(farRow(space, 104, "probe_launcher", -1, com.voidreclaimer.link.FarScreenRow.NOT_LOADED, 0f)));
+        ship.add(controlRow(farRow(space, 105, "fabricator", 9, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f)));
+        var sections = List.of(new com.voidreclaimer.network.ControlRowsPayload.Section(com.voidreclaimer.api.control.GridInfo.SHIP,
+                Optional.of("Test Deck"), ship, 3), remoteSection(farRows()));
+        java.util.Set<net.minecraft.core.GlobalPos> openable = new java.util.HashSet<>();
+        farRows().stream().filter(com.voidreclaimer.link.FarScreenRow::ready).forEach(row -> openable.add(row.place()));
+        // The generator and the anchor are on the far list too; the Artificial Mass, ready, is not, so it never lights.
+        openable.add(ship.get(0).place());
+        openable.add(ship.get(2).place());
+        return new ControlScreen(sections, openable);
+    }
+
+    private static com.voidreclaimer.network.ControlRowsPayload.Section remoteSection(java.util.List<com.voidreclaimer.link.FarScreenRow> rows) {
+        return new com.voidreclaimer.network.ControlRowsPayload.Section(com.voidreclaimer.network.ControlRowsPayload.REMOTE, Optional.empty(),
+                rows.stream().map(DebugScreens::controlRow).toList(), 0);
+    }
+
+    private static com.voidreclaimer.network.ControlRowsPayload.Row controlRow(com.voidreclaimer.link.FarScreenRow row) {
+        return new com.voidreclaimer.network.ControlRowsPayload.Row(row.place(), row.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
+                row.distance(), row.status(), row.strength(), Optional.empty(), List.of());
     }
 
     private static Screen jumpList(Minecraft mc, boolean spooling) {
@@ -485,6 +518,16 @@ public final class DebugScreens {
         int[][] numbers = with(STATION_ANCHOR_NUMBERS, PagedChestMenu.PAGE, 0);
         numbers = with(numbers, PagedChestMenu.OPEN, SMALL_ANCHOR_SLOTS);
         return with(numbers, PagedChestMenu.PAGES, PagedChestMenu.pages(SMALL_ANCHOR_SLOTS, 0));
+    }
+
+    /** The box generator switched off by its own switch, dark with a full buffer and no signal. */
+    private static Screen gravityGeneratorOff(Minecraft mc) {
+        GravityGeneratorBlockEntity generator = new GravityGeneratorBlockEntity(BlockPos.ZERO,
+                ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(GravityGeneratorBlock.LIT, false));
+        generator.setOn(false);
+        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        GravityGeneratorMenu menu = new GravityGeneratorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return GravityGeneratorScreen.picture(menu, mc.player.getInventory(), ModBlocks.GRAVITY_GENERATOR.get().getName(), generator);
     }
 
     /** A generator that stands in no world, set the way the picture wants it: the screen is shown it in place of one at the menu's place. */

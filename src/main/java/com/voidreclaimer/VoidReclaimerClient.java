@@ -112,6 +112,12 @@ public final class VoidReclaimerClient {
                 case DROPPED -> com.voidreclaimer.client.screen.ControlScreen.settle();
             }
         };
+        // The Control tab's sections go to an open tab only: no other screen shows them, and one that comes after it closed is dropped.
+        com.voidreclaimer.network.ControlRowsPayload.clientHandler = payload -> {
+            if (Minecraft.getInstance().screen instanceof com.voidreclaimer.client.screen.ControlScreen control) {
+                control.sections(payload);
+            }
+        };
         // The jump list the same way: only over the game or the list itself.
         com.voidreclaimer.network.JumpListPayload.clientHandler = payload -> {
             Minecraft mc = Minecraft.getInstance();
