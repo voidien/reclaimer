@@ -21,6 +21,7 @@ The owner's rule of 2026-12-03, in chat, after the token audit of that day (`~/P
 | Kit-restyle steps (`vkit-*`) | **Sonnet high (trial)** | `sonnet-high` | The same pattern step after step, a detailed plan and a client look: the best place to try Sonnet on UI. |
 | Plain read-only lookups (`read:`, `map:`, `scout:`, `gather:`, `extract:`, `look:`, `measure:`, `shots:`; the `explorer` type) | **Sonnet medium (trial)** | `sonnet-medium` | The biggest single bucket by runs (101). Finders are not in it. |
 | Records, page rows, CI records, splitting rows | **Sonnet medium (trial)** | `sonnet-medium` | 11 runs, all returned, under 1% of output. |
+| Section summaries (the `summarizer` agent, the `section-summaries` skill) | Haiku 5.5 low, Sonnet 5.5 medium retry for the refused sections only (owner, 2026-12-04) | `haiku-low`, `sonnet-medium` | One batch at a stretch's end: the packs and the result are files, the agent has only Read and Write, and the validator (`tools/mission/summaries.py`) refuses what the records do not say. Packs stay under 60K tokens an agent. |
 | A hard issue, stuck after an Opus try | Fable 5.2 medium | `fable-medium` | The owner's rule of 2026-11-12, unchanged. |
 | The main session | the owner's choice | | Not part of this rule. |
 
