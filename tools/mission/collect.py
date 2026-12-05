@@ -451,7 +451,7 @@ def is_reader(label, kind, meta, summary):
 def agent_card(source, agent_id, journal, summary, head, now, meta=None, run=None, workflow=None, session=None, mtime=None, usage_cost=None,
                live_sessions=None, project=None):
     """One agent's card from its journal entry (None for an Agent-tool subagent), the transcript summary, the head of the prompt, and
-    `usage_cost` (cost.cost_of: what it probably cost, whole-transcript figures, or None). `pending_tool` is the call it is still in
+    `usage_cost` (priced_agent: what it probably cost over every copy of its transcript, the messages inside the window, or None). `pending_tool` is the call it is still in
     ({tool, arg, age_s, timeout_s, wait}: `wait` says why it is a known wait), only while it is working. `live_sessions` is the ids of the
     sessions that are running (None: not known): a working agent whose session is not among them has `session_ended`, a workflow
     agent with a "started" journal too (a workflow resumed in a live session has its newest copy there, and that is the one read)."""
@@ -1093,6 +1093,21 @@ def newest_copies(paths, now, hours, key):
     return list(best.values())
 
 
+def agent_copies(paths, now, hours, key):
+    """Every copy of each agent touched in the window, by the same name newest_copies uses: {name: [paths]}. A card prices all of them."""
+    copies = {}
+    for path, _ in recent(paths, now, hours):
+        copies.setdefault(key(path), []).append(path)
+    return copies
+
+
+def priced_agent(paths, now, hours, prices):
+    """cost.cost_of of the messages written inside the window across `paths` (every copy of one agent's transcript, or every agent's): each
+    message id once, as the main sessions are priced. The one home of the agents' pricing, for a card and for the spend block's Agents line,
+    so a lane's cards add up to that line."""
+    return cost.cost_of(cost.main_usage(paths, now - hours * 3600), prices)
+
+
 def sibling_meta(folders, path):
     """The agent's meta.json beside this copy of its transcript, else beside any other copy (another session folder of the run)."""
     name = os.path.basename(path)[:-len(".jsonl")] + ".meta.json"
@@ -1230,7 +1245,9 @@ def collect_agents(projects, now, hours, prices=READ):
     if prices is READ:
         prices = read_prices()
     workflow_paths = globs(folders, "*", "subagents", "workflows", "*", "agent-*.jsonl")
-    workflow_copies = newest_copies(workflow_paths, now, hours, lambda p: (os.path.basename(os.path.dirname(p)), os.path.basename(p)))
+    workflow_key = lambda p: (os.path.basename(os.path.dirname(p)), os.path.basename(p))  # noqa: E731
+    workflow_copies = newest_copies(workflow_paths, now, hours, workflow_key)
+    workflow_all = agent_copies(workflow_paths, now, hours, workflow_key)
     names = script_names(folders, sorted({os.path.basename(os.path.dirname(path)) for path, _ in workflow_copies}))
     for path, mtime in workflow_copies:
         run = os.path.basename(os.path.dirname(path))
@@ -1241,11 +1258,12 @@ def collect_agents(projects, now, hours, prices=READ):
             meta = sibling_meta(folders, path)
             cards.append(agent_card("workflow", agent_id, run_journal(folders, run, journals).get(agent_id), read_transcript(path),
                                     read_head(path), now, meta=meta, run=run, workflow=names.get(run), session=session, mtime=mtime,
-                                    usage_cost=cost.cost_of(cost.read_usage(path), prices),
+                                    usage_cost=priced_agent(workflow_all.get(workflow_key(path), [path]), now, hours, prices),
                                     live_sessions=live, project=os.path.basename(folder)))
         except Exception as error:  # one odd file shows as unreadable, the rest of the snapshot stands
             cards.append(unreadable_card("workflow", agent_id, path, error, now, mtime, run, session, os.path.basename(folder)))
     subagent_paths = globs(folders, "*", "subagents", "agent-*.jsonl")
+    subagent_all = agent_copies(subagent_paths, now, hours, os.path.basename)
     for path, mtime in newest_copies(subagent_paths, now, hours, os.path.basename):
         agent_id = os.path.basename(path)[len("agent-"):-len(".jsonl")]
         folder = owner_dir(folders, path)
@@ -1254,7 +1272,7 @@ def collect_agents(projects, now, hours, prices=READ):
             meta = read_json(path[:-len(".jsonl")] + ".meta.json")
             cards.append(agent_card("subagent", agent_id, None, read_transcript(path), read_head(path), now,
                                     meta=meta if isinstance(meta, dict) else None, session=session, mtime=mtime,
-                                    usage_cost=cost.cost_of(cost.read_usage(path), prices),
+                                    usage_cost=priced_agent(subagent_all.get(os.path.basename(path), [path]), now, hours, prices),
                                     live_sessions=live, project=os.path.basename(folder)))
         except Exception as error:
             cards.append(unreadable_card("subagent", agent_id, path, error, now, mtime, None, session, os.path.basename(folder)))
@@ -1269,16 +1287,14 @@ def agent_transcripts(folders):
 
 
 def collect_agent_cost(projects, now, hours, prices, cards):
-    """What the agents probably cost in the window, for the spend block: cost.cost_of of cost.main_usage over every copy of every agent
-    transcript touched in the window, each message id once and only the messages written inside the window, as the main sessions are
-    priced. Not the cards' sum: a card prices only its agent's newest copy, and when a main session hands off, the agent's transcript
-    goes on in the new session's folder with only the new messages, so the older copy holds messages no other file has. `agents` is
-    the number of cards with a cost. None without prices or without a priced card."""
+    """What the agents probably cost in the window, for the spend block: priced_agent over every copy of every agent transcript touched in
+    the window, each message id once and only the messages written inside the window, the same pricing a card uses for its own agent. So a
+    lane's cards add up to this line. `agents` is the number of cards with a cost. None without prices or without a priced card."""
     count = sum(1 for card in cards if isinstance(card.get("cost"), dict))
     if prices is None or not count:
         return None
     folders = as_dirs(projects)
-    out = cost.cost_of(cost.main_usage([path for path, _ in recent(agent_transcripts(folders), now, hours)], now - hours * 3600), prices)
+    out = priced_agent([path for path, _ in recent(agent_transcripts(folders), now, hours)], now, hours, prices)
     out["agents"] = count
     return out
 

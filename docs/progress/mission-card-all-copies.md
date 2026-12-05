@@ -1,0 +1,9 @@
+## Tools, an agent's card prices every copy of its transcript, so a lane's cards add up to the Agents line (2026-12-05, mission-card-all-copies)
+- **Why.** The spend block's Agents line prices every copy of every agent transcript over the window's messages, but an agent's card priced only its newest copy, whole. An agent handed off or resumed has its messages spread over several copies, so its card, its lane's cost and the PR line's cost were low, and a lane's cards did not add up to the Agents line.
+- **What changed.** `collect.priced_agent` is the one home of the agents' pricing (`cost.main_usage` over the copies given, the window's messages, each message id once, then `cost.cost_of`). A card passes all copies of its agent (`collect.agent_copies`, keyed as `newest_copies` is: run and file name for a workflow agent, file name for a subagent); the Agents line passes every agent transcript. No line on the page or in the notes explained the gap, so none was removed; `docs/debug-commands.md` says what a card's cost now is.
+- Tests: `tools/test_mission_collect.py` (`MainSessionCost`): a workflow agent in two session folders has one card with all its messages priced once, and its lane adds up to the Agents line; a subagent with two copies likewise.
+- Seen to fail (`tools/fault.py` through `tools/light.sh`, each failure read): a workflow card on the newest copy only ((20.0, 1000000) != (40, 2000000)); a subagent card on the newest copy only (500000 != 1500000); the window dropped (1500000 != 500000).
+- Not seen in a client: a tools change in the numbers only; the page's text is unchanged.
+
+## Decisions pending (for the owner)
+- Decided alone, yours to undo: n1205a-da-mission-card-all-copies-1: a card's cost counts only the messages written inside the window, like the Agents line, instead of the agent's whole transcript: it is what makes the lane sums and the Agents line agree, and an agent older than the window shows what it cost in it.
