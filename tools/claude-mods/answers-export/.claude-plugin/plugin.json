@@ -1,0 +1,5 @@
+{
+  "name": "answers-export",
+  "version": "0.1.0",
+  "description": "Gives Claude a tool, export_answers, that saves a decisions page's database collection (the claude-artifacts db) to a folder as <id>.json files, one per document, holding its data, without the documents passing through the conversation: Claude reads a one-line count."
+}
