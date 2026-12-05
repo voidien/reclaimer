@@ -691,9 +691,10 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.GravityGeneratorPeripheral();
             var generator = place(level, pos, ModBlocks.GRAVITY_GENERATOR.get(), com.voidreclaimer.station.GravityGeneratorBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Gravity Generator", "isOnline", "isPowered", "getMode", "setMode", "getRadius", "setRadius",
-                    "getMaxRadius", "getStrength", "setStrength", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getShape", "setShape", "getBox", "setBox");
-            helper.assertTrue(!lua.isOnline(generator) && !lua.isPowered(generator) && "plane".equals(lua.getMode(generator)),
-                    "a new generator reads online " + lua.isOnline(generator) + ", mode " + lua.getMode(generator));
+                    "getMaxRadius", "getStrength", "setStrength", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getShape", "setShape", "getBox", "setBox",
+                    "isOn", "setOn");
+            helper.assertTrue(!lua.isOnline(generator) && !lua.isPowered(generator) && lua.isOn(generator) && "plane".equals(lua.getMode(generator)),
+                    "a new generator reads online " + lua.isOnline(generator) + ", switched on " + lua.isOn(generator) + ", mode " + lua.getMode(generator));
             try {
                 helper.assertTrue("point".equals(lua.setMode(generator, "POINT")) && generator.mode() == com.voidreclaimer.space.GravityMode.POINT, "setMode did not set point");
                 lua.setMode(generator, "sideways");
@@ -740,6 +741,34 @@ public final class CCPeripheralGameTests {
             }
             level.removeBlock(pos, false);
             helper.succeed();
+        });
+    }
+
+    /** A script switches a powered Gravity Generator off, and it goes dark and keeps its power; switched on again, it runs. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aScriptSwitchesTheGravityGeneratorOffAndOn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(295_000, 80, -4_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.GravityGeneratorPeripheral();
+            var generator = place(level, pos, ModBlocks.GRAVITY_GENERATOR.get(), com.voidreclaimer.station.GravityGeneratorBlockEntity.class);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(lua.isOnline(generator) && lua.isOn(generator), "a powered generator reads online " + lua.isOnline(generator));
+                lua.setOn(generator, false);
+                helper.assertTrue(!lua.isOn(generator) && !lua.isOnline(generator), "setOn(false) left it online " + lua.isOnline(generator));
+                int held = lua.getEnergy(generator);
+                helper.runAfterDelay(10, () -> {
+                    helper.assertTrue(!lua.isOnline(generator) && lua.getEnergy(generator) == held,
+                            "switched off by a script it reads online " + lua.isOnline(generator) + ", energy " + held + " then " + lua.getEnergy(generator));
+                    lua.setOn(generator, true);
+                    helper.runAfterDelay(5, () -> {
+                        helper.assertTrue(lua.isOn(generator) && lua.isOnline(generator), "setOn(true) left it dark with " + lua.getEnergy(generator) + " FE");
+                        level.removeBlock(pos, false);
+                        helper.succeed();
+                    });
+                });
+            });
         });
     }
 
