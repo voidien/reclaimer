@@ -132,7 +132,9 @@ public final class DebugScreens {
                     DebugScreens::stationCore),
             new Entry("station_anchor", "the Station Anchor holding, with a nine-digit reserve, a long name and a closed slot that still holds something",
                     mc -> stationAnchor(mc, DebugScreens.STATION_ANCHOR_NUMBERS), stationAnchorStates()),
-            new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
+            new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true),
+                    List.of(new State("off", "switched off by its own switch with a full buffer: the switch says Off, the strip a dim \"Switched off\"",
+                            mc -> gravityGeneratorOff(mc)))),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
             new Entry("matter_extractor", "a Matter Extractor working in orbit at 42% of full output, two kinds of dust in its store and three stacks in its output",
@@ -516,6 +518,16 @@ public final class DebugScreens {
         int[][] numbers = with(STATION_ANCHOR_NUMBERS, PagedChestMenu.PAGE, 0);
         numbers = with(numbers, PagedChestMenu.OPEN, SMALL_ANCHOR_SLOTS);
         return with(numbers, PagedChestMenu.PAGES, PagedChestMenu.pages(SMALL_ANCHOR_SLOTS, 0));
+    }
+
+    /** The box generator switched off by its own switch, dark with a full buffer and no signal. */
+    private static Screen gravityGeneratorOff(Minecraft mc) {
+        GravityGeneratorBlockEntity generator = new GravityGeneratorBlockEntity(BlockPos.ZERO,
+                ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(GravityGeneratorBlock.LIT, false));
+        generator.setOn(false);
+        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        GravityGeneratorMenu menu = new GravityGeneratorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return GravityGeneratorScreen.picture(menu, mc.player.getInventory(), ModBlocks.GRAVITY_GENERATOR.get().getName(), generator);
     }
 
     /** A generator that stands in no world, set the way the picture wants it: the screen is shown it in place of one at the menu's place. */

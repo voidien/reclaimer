@@ -32,7 +32,9 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
     private static final int D_STORED_HIGH = 12;
     private static final int D_CAPACITY_LOW = 13;
     private static final int D_CAPACITY_HIGH = 14;
-    public static final int DATA = 15;
+    /** Its own switch ({@link GravityGeneratorBlockEntity#isOn}), so the strip tells switched off from dark for want of power. */
+    private static final int D_ON = 15;
+    public static final int DATA = 16;
     /** The largest strength a 16-bit number holds in thousandths, either way; a field's own is -1 up to 1. */
     private static final double STRENGTH_ROOM = Short.MAX_VALUE / 1000.0;
     /** Swaps the shape, sphere or box. */
@@ -50,6 +52,8 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
     public static final int BIG_STRENGTH = 5;
     private static final int FIRST_STEP = 2;
     private static final int STEPS = 4;
+    /** Flips its own switch, on or off; the button after the last stepper's. A redstone signal still keeps it dark switched on. */
+    public static final int SWITCH = FIRST_STEP + (STRENGTH + 1) * STEPS;
     /** How far past their own reach a player may stand. Sable's check, so it works on a ship too. */
     private static final double REACH = 4.0;
 
@@ -97,6 +101,7 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
                     case D_STORED_HIGH -> StationAnchorMenu.high(generator.storedEnergy());
                     case D_CAPACITY_LOW -> StationAnchorMenu.low(generator.energyCapacity());
                     case D_CAPACITY_HIGH -> StationAnchorMenu.high(generator.energyCapacity());
+                    case D_ON -> generator.isOn() ? 1 : 0;
                     default -> 0;
                 };
             }
@@ -170,6 +175,11 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
     }
 
     @Override
+    public boolean isOn() {
+        return data.get(D_ON) != 0;
+    }
+
+    @Override
     public int energyPerTick() {
         return StationAnchorMenu.join(data.get(D_USE_LOW), data.get(D_USE_HIGH));
     }
@@ -218,6 +228,10 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
         }
         if (id == MODE) {
             generator.setMode(generator.mode().other());
+            return true;
+        }
+        if (id == SWITCH) {
+            generator.setOn(!generator.isOn());
             return true;
         }
         int step = step(id);
