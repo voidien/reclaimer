@@ -4,6 +4,17 @@ The owner's rule of 2026-12-03, in chat, after the token audit of that day (`~/P
 
 **Every spawn names its model and effort** (Agent tool: `model` and `effort`; Workflow `agent()`: `opts.model` and `opts.effort`). Leaving them out inherits the session's: in the audited week 170 of 741 agents ran at the session's xhigh ($777) although the rule said high.
 
+## Spend on building, not checking (owner, 2026-12-05)
+
+The session of 2026-12-04 evening to 2026-12-05 noon spent about $50 on 55 agents and about $17 in its main conversations (API-price estimates by `tools/mission/cost.py`) for 21 merges, none of them game code. By role: checks 39%, fixes 21%, rechecks 13%, builds 14%, the rest 13%. Two Opus-high checks ran on every tool branch; 19 checks found 4 must-fix problems, 26 should-fix and about 60 nits, and every finding became a fix agent, a recheck and a second ship (8 of 9 features landed as a build PR and then a fix PR). The checks' ideas put 95 idea rows on the Running page in one round. A `decisions` mod port ($3.05) was lost when a reboot cleared `/tmp`. The owner's answer, "implement those changes and any that save tokens and produce more work":
+
+1. **Small changes stay in the main session.** A tool, test or docs change under about 100 lines is written there, with no agent: an agent starts with 55-110k tokens of context, about $0.50 before its first step, and its result still has to be read.
+2. **One check at most for a tool, test or docs branch, none under about 100 lines.** The check runs once, on the tier the table below gives (Opus high after a Sonnet or medium build). Gameplay, saved-data, networking and API changes keep their xhigh review (rule 9); nothing about those changes.
+3. **Only a must-fix finding is fixed, in the same branch, before it lands.** The builder (or one fix agent) fixes it and `tools/ship.sh` lands the branch once; no recheck, since the fix is gated by `tools/verify.sh` and its fault check like any code. Should-fix and nit findings go into the branch's progress note as one line each ("Left: ..."), and a should-fix that is a real bug gets a `docs/known-issues/` file instead of a PR.
+4. **A check reports findings only; any agent reports one idea at most,** the one that saves the most time, in its result (rule 10 still applies: the idea is said, not built). The session that spawned it decides whether it goes on the Running page.
+5. **Work that must outlive a reboot is committed in its worktree** (a WIP commit on its branch is fine) **or kept in `~/Projects/reclaimer-audit/`,** never only under `/tmp`, which a reboot clears.
+6. **A workflow lane is build, then (if due) one check, then land:** at most three agents a feature, and usually one. The pattern is under "How to spawn".
+
 ## The table
 
 | Task | Model, effort | Tag | Why |
@@ -13,11 +24,11 @@ The owner's rule of 2026-12-03, in chat, after the token audit of that day (`~/P
 | Reproducing a bug, design, plan, judge, critic, adversarial (`attack:`, `probe:`) | Opus high | `opus-high` | Judges caught false claims in drafts that became owner-facing rows; attacks on the guard are security work. |
 | Audit and perf finders (`find:`, `audit:`, `gap:`, `triage:`) | Opus high | `opus-high` | The adversarial check split them from plain lookups ($110 of the $235 research spend): a cheap finder only moves work to the verifier. |
 | Building gameplay, saved-data, networking or API code | Opus high | `opus-high` | 25 of 25 reached main, yet every reviewed build still had real defects, and 5 builders caught spec errors. Always followed by the xhigh review. |
-| The check after any branch built on Sonnet or at medium | Opus high | `opus-high` | So that the cheaper build's defects are seen; this is also how the trial is measured. |
+| The one check of a branch built on Sonnet or at medium, when it is due (over about 100 lines; see above) | Opus high | `opus-high` | So that the cheaper build's defects are seen; this is also how the trial is measured. |
 | Client and UI builds (control tab, `cp-*`, holo views) | Opus medium | `opus-medium` | 24 of 27 landed; the failures were process (ship refusals, the heavy queue, the guard). 12 of 27 had to notice a wrong spec, so not Sonnet. |
-| Other checks (after an Opus-high build) | Opus medium | `opus-medium` | 40 of 45 checks found something, mostly untested branches and note claims: mid-level judgment. |
+| Other checks (after an Opus-high build), one a branch | Opus medium | `opus-medium` | 40 of 45 checks found something, mostly untested branches and note claims: mid-level judgment. |
 | Landing, fixing review findings, finishing | Opus medium | `opus-medium` | Judgment shows when findings must be weighed; all 7 stalls were heavy-queue waits that no model avoids. |
-| Tool, test, docs and debug-command builds | **Sonnet high (trial to 2026-12-05)** | `sonnet-high` | 54 of 55 landed; `tools/verify.sh`, `tools/fault.py` and `tools/ship.sh` gate them mechanically. |
+| Tool, test, docs and debug-command builds | **Sonnet high (trial to 2026-12-12)** | `sonnet-high` | 54 of 55 landed; `tools/verify.sh`, `tools/fault.py` and `tools/ship.sh` gate them mechanically. |
 | Kit-restyle steps (`vkit-*`) | **Sonnet high (trial)** | `sonnet-high` | The same pattern step after step, a detailed plan and a client look: the best place to try Sonnet on UI. |
 | Plain read-only lookups (`read:`, `map:`, `scout:`, `gather:`, `extract:`, `look:`, `measure:`, `shots:`; the `explorer` type) | **Sonnet medium (trial)** | `sonnet-medium` | The biggest single bucket by runs (101). Finders are not in it. |
 | Records, page rows, CI records, splitting rows | **Sonnet medium (trial)** | `sonnet-medium` | 11 runs, all returned, under 1% of output. |
@@ -49,23 +60,35 @@ From https://code.claude.com/docs/en/sub-agents.md (read 2026-12-03, Claude Code
 
 ```js
 // a tool build, on the trial tier, on the lean builder type
-const r = await agent(`Build ... in the worktree /home/void/Projects/reclaimer-wN ONLY ...`, {
+const r = await agent(`Build ... in the worktree /home/void/Projects/reclaimer-wN ONLY. Commit as you go (a WIP commit is fine),
+  so the work survives a reboot. Do not land it. Report at most one idea.`, {
   label: 'build[sonnet-high]:my-slug',
   model: 'sonnet', effort: 'high', agentType: 'builder',
-  schema: RESULT_SCHEMA,
+  schema: RESULT_SCHEMA,   // includes linesChanged
 })
-// the check after it: Opus high, because the build ran on Sonnet
-const c = await agent(`Check the branch my-slug ...`, {
-  label: 'check[opus-high]:my-slug', model: 'opus', effort: 'high', agentType: 'explorer',
-  schema: CHECK_SCHEMA,
+// one check, only for a branch over about 100 lines: Opus high, because the build ran on Sonnet
+let musts = []
+if (r.linesChanged >= 100) {
+  const c = await agent(`Check the branch my-slug ... Report findings only (must, should, nit), no ideas.`, {
+    label: 'check[opus-high]:my-slug', model: 'opus', effort: 'high', agentType: 'explorer',
+    schema: CHECK_SCHEMA,
+  })
+  musts = c.findings.filter(f => f.severity === 'must')
+}
+// fix only the musts, in the same branch, then land once; should and nit findings go into the note as "Left:" lines
+await agent(`In /home/void/Projects/reclaimer-wN on my-slug: ${musts.length ? 'fix these must-fix findings: ...; then ' : ''}add the
+  should/nit findings as "Left:" lines in the note, and land it with tools/ship.sh.`, {
+  label: 'land[opus-medium]:my-slug', model: 'opus', effort: 'medium', agentType: 'builder',
 })
 ```
 
-An Agent tool call passes the same: `subagent_type: "builder", model: "sonnet", effort: "high"`, with the tag in its description. Pass the rule on in the prompt: the 4-minute limit (`tools/heavy.sh --wait`), rule 10, and the debug-tools lookup.
+An Agent tool call passes the same: `subagent_type: "builder", model: "sonnet", effort: "high"`, with the tag in its description. Pass the rule on in the prompt: the 4-minute limit (`tools/heavy.sh --wait`), rule 10 (one idea at most), commit-as-you-go, and the debug-tools lookup.
 
 **Heavy or light, in every lane prompt (2026-12-03, n1203u-da-lane-light-lock).** Compiles, unit tests (`fastTest`) and unit faults go through `tools/light.sh`, which runs beside the heavy job. Only clients, GameTests, GameTest faults, `runData`, verify and ship go through `tools/heavy.sh`, and a PR's look and its GameTest faults share one heavy script. Never write "every Gradle step goes through heavy.sh". The vanilla kit 3 lane of 12-03 was told just that. It took 13.1 h: 59% of that time it waited for the heavy lock, which was full for 8 hours with five lanes on it; 29% went to running heavy jobs, and 12% to the model's own steps. 40 unit-only jobs waited 148 min for 36 min of work. A lane whose plan fans out gets a second worktree once the lock has room. A faster model would not have shortened it.
 
-## The trial (to 2026-12-05)
+## The trial (to 2026-12-12)
+
+**Extended a week on 2026-12-05,** under the spending rule above. The two days of 12-04/05 cannot be read cleanly: 8 Sonnet-high tool builds all reached main, but 8 fix-up merges named them, and two checks a branch found more than 3.3 problems on most of them. Both measures trip, yet nearly all of it was should-fix and nit findings that the old process turned into separate fix PRs, which the rule above now stops; the 4 must-fix problems (3 in `mission-ended-known-wait`, 1 in the lost `decisions` mod port) were real. Measured from 2026-12-05 on, with only must-fix findings counted.
 
 On trial: Sonnet high for tool, test, docs, debug-command and kit-restyle builds; Sonnet medium for plain lookups and records. Everything at Opus is not on trial. Every Sonnet build is followed by its check at Opus high.
 

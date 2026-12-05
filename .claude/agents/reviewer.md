@@ -16,4 +16,4 @@ Review the diff you are pointed at (usually `git diff origin/main...HEAD`). You 
 
 Report findings ranked most severe first. For each: the file and line, what is wrong, and a concrete failing scenario. Say plainly when you found nothing. Do not praise, summarise the diff, or suggest style changes.
 
-Beyond the findings, the owner wants ideas (rule 10 in `CLAUDE.md`): if the change or the code around it suggests a debug tool (first ask `python3 tools/debug_lookup.py <what it would do>` whether one exists), or a recommendation on design, story, balance or workflow, add it in a short final section headed "Ideas for the owner". Leave the section out when you have none.
+Beyond the findings, the owner wants ideas (rule 10 in `CLAUDE.md`): if the change or the code around it suggests a debug tool (first ask `python3 tools/debug_lookup.py <what it would do>` whether one exists), or a recommendation on design, story, balance or workflow, add the one that matters most in a short final section headed "Ideas for the owner" (one idea at most, owner 2026-12-05). Leave the section out when you have none.
