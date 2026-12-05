@@ -23,7 +23,8 @@
             {
               "function": "minecraft:copy_components",
               "include": [
-                "void_reclaimer:kept_unread"
+                "void_reclaimer:kept_unread",
+                "minecraft:custom_name"
               ],
               "source": "block_entity"
             }
