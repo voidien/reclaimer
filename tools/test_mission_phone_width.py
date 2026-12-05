@@ -8,6 +8,7 @@ skips, and says so.
 
     python3 tools/test_mission_phone_width.py
 """
+import atexit
 import copy
 import json
 import os
@@ -30,6 +31,7 @@ import look  # noqa: E402
 import nettest  # noqa: E402
 import server  # noqa: E402
 import test_mission_server as fixtures  # noqa: E402
+import words  # noqa: E402
 
 try:
     SHELL = look.find_shell()
@@ -150,6 +152,8 @@ def full_day():
     """raw_day with what the page draws that the fixtures leave out."""
     day = with_costs(more_agents(agent_ids(raw_day())))
     day["sources"] = copy.deepcopy(SOURCES)
+    day["sessions"] = [dict(day["sessions"][0], git_branch="a-main-session-on-a-branch"),
+                       {"id": "9c41fe00-1234", "model": "claude-opus-5-5", "context_tokens": 120000, "idle_s": 400, "git_branch": "another-branch"}]
     day["timeline"] = [{"time": "2026-12-04T02:%02d:00Z" % (50 - number), "ts": collect.parse_time("2026-12-04T02:%02d:00Z" % (50 - number)), "kind": kind,
                         "tone": tone, "text": "An event of kind %s that happened. " % kind + "t" * 100, "machine": "the-other-machine" if number % 2 else None,
                         "hash": "7f7d47fcc" if kind == "merge" else None} for number, (kind, tone) in enumerate(TIMELINE_KINDS)]
@@ -175,7 +179,53 @@ def long_day():
     snap["glance"]["cost_note"] = longer.long("The cost is an estimate from token counts at list prices, not a bill", "cost_note")
     snap["glance"]["spend"] = {"hours": 24.0, "agents": dict(totals, agents=13), "main": dict(totals, sessions=3),
                                "total": {"usd": 60.0, "output": 800000, "unpriced": unpriced, "priced": False}}
+    more_problems(snap["glance"]["problems"], longer)
     return snap, longer
+
+
+def more_problems(problems, longer):
+    """What the busy day's problems lack: a routine one in a lane the page shows (the Routine notes fold), and one of each kind in a lane
+    the page leaves out (the slim snapshot counts them in left_out, and the "Show N more" button fetches them from the whole snapshot)."""
+    shown = dict(problems["items"][0], text=longer.long("A routine line the builder wrote", "routine_problem"), routine=True)
+    older = [{"lane": longer.long("A lane that ended long ago", "older_problem"), "key": "a-lane-that-ended-long-ago", "slug": "long-ago",
+              "title": longer.long("A change of long ago", "older_problem"), "text": longer.long("An older problem %d" % number, "older_problem"),
+              "routine": bool(number)} for number in range(2)]
+    problems["items"] = sorted(problems["items"] + [shown] + older, key=lambda item: item["routine"])
+    problems["worth"] = sum(1 for item in problems["items"] if not item["routine"])
+    problems["routine"] = sum(1 for item in problems["items"] if item["routine"])
+
+
+# The sections given a written summary, and the one whose panel is not cut to words.BODY_LIMIT: with every text 300 characters long each
+# panel passes the cap, and words.fit cuts the Details fold's notes and landed rows first, so the cut ones would never be drawn.
+SUMMARISED = ("world", "ships")
+UNCUT = "ships"
+
+
+def summary_of(longer, entry):
+    """A stored summary (as tools/mission/summaries.py writes one) with long sentences, a cite of each kind, a long model and newest merge
+    title, written long before the section's merges so the page greys it with the reason in amber."""
+    sha = str(entry["landed"][0]["sha"])[:8]
+    cites = ["m:" + sha, "ki:broken-thing", "plan:control-panel-plan-1203/a-plan", "row:n1204l-i-something", "n:landed_7d"]
+    return {"sentences": [{"text": longer.long("The first thing this part did", "summary_sentence"), "cites": cites[:3]},
+                          {"text": longer.long("The second thing this part did", "summary_sentence"), "cites": cites[3:]}],
+            "cited_values": {cite: {"title": longer.long("The record %s" % cite, "cite_title"), "date": "2026-11-20", "flags": {"ci": False}}
+                             for cite in cites[:4]} | {"n:landed_7d": {"value": 3}},
+            "written_at": "2026-11-01T10:00:00Z", "newest_merge_title": longer.long("The newest merge it read", "newest_merge_title"),
+            "model": longer.long("the model that wrote it", "summary_model"), "data_sha": "abcdef0123", "evidence_rev": "rev1"}
+
+
+def write_summaries(folder, snap, longer):
+    os.makedirs(folder)
+    for sid in SUMMARISED:
+        with open(os.path.join(folder, sid + ".json"), "w", encoding="utf-8") as handle:
+            json.dump(summary_of(longer, snap["sections"]["by_id"][sid]), handle)
+
+
+def uncut_fit(fit):
+    """words.fit as the server calls it (its limit bound when it was defined), with no cap for UNCUT."""
+    def fitted(found, limit=words.BODY_LIMIT):
+        return fit(found, limit=10 ** 8 if found.get("id") == UNCUT else limit)
+    return fitted
 
 
 # ---- the page, driven ----
@@ -218,10 +268,18 @@ MEASURE = """(function (width) {
   });
   var seen = {};
   (document.body.textContent.match(/Q\\d+Q/g) || []).forEach(function (mark) { seen[mark] = true; });
+  var reached = %s.filter(function (where) {
+    return Array.prototype.some.call(document.querySelectorAll(where), function (node) { return /Q\\d+Q/.test(node.textContent); });
+  });
   var failed = (document.body.innerText.match(/Could not load[^.]*|No transcript found[^.]*|This plan is no longer on the server|No tool calls found[^.]*/g) || []);
   return {scroll: document.documentElement.scrollWidth, inner: window.innerWidth, off: deepest.slice(0, 12), count: deepest.length, seen: Object.keys(seen),
-          failed: failed.slice(0, 3)};
+          failed: failed.slice(0, 3), reached: reached};
 })(%d)"""
+
+# The elements that must hold a long text in some state of the page, each drawn by its own code with CSS of its own: a fixture that stops
+# reaching one (an empty summary store, a panel cut to its limit, a session with no branch) makes the test fail, not pass on nothing.
+REACHED = ("#sessions li", "#problems-routine li", "#sec-panel .notetext", "#sec-panel .summary .meta", "#sec-panel .summary p.amber",
+           "#sec-panel details.claim > summary", "#sec-panel details.claim .note", "#sec-panel .summary .mono")
 
 
 def settle(page, what, tries=40):
@@ -239,12 +297,13 @@ def settle(page, what, tries=40):
     raise AssertionError("%s: the folds never stopped changing (%s)" % (what, last))
 
 
-def measure(page, what, found, seen):
-    """One state of the page: opens everything, measures, and notes in `found` each way it runs off the side (a line each) and in `seen` the
-    markers of the long texts the page showed."""
+def measure(page, what, found, seen, reached):
+    """One state of the page: opens everything, measures, and notes in `found` each way it runs off the side (a line each), in `seen` the
+    markers of the long texts the page showed and in `reached` which of REACHED held one."""
     settle(page, what)
-    result = page.eval(MEASURE % page.width)
+    result = page.eval(MEASURE % (json.dumps(REACHED), page.width))
     seen.update(result["seen"])
+    reached.update(result["reached"])
     if result["failed"]:  # a fold whose answer never came draws nothing long: that is a look at nothing
         found.append("%s: a fold shows no answer: %s" % (what, "; ".join(result["failed"])))
     if result["scroll"] != page.width or result["inner"] != page.width or result["off"]:
@@ -306,6 +365,13 @@ class Fixture(unittest.TestCase):
         self.assertTrue(any(event["kind"] == "agent-finished" and event["agent"]["problems"] for event in snap["timeline"]), "the overnight report has problems to list")
         self.assertGreater(len(longer.made), 200)
 
+    def test_a_signal_during_a_look_stops_the_run_rather_than_failing_one_test(self):
+        def walk():
+            raise SystemExit(143)  # what look.Look's handler raises on a SIGTERM
+        with self.assertRaises(KeyboardInterrupt):
+            stopped_by_signal(walk)
+        self.assertEqual(stopped_by_signal(lambda: ["a line"]), ["a line"])
+
 
 def period_of(longer):
     """collect.section_period without git: one week or month of a section with long titles, five of them left out."""
@@ -319,7 +385,24 @@ def period_of(longer):
 # The fields whose long texts must show up on the page somewhere, or the test looked at nothing: a field the page stopped drawing, or a
 # fixture that stopped carrying one, makes this fail rather than the test pass for want of anything to measure.
 REQUIRED = {"label", "slug", "branch", "worktree", "error", "title", "text", "tree", "folder", "command", "detail", "subject", "summary", "problems",
-            "workflow", "last_tool_arg", "cost_note", "failing", "machine", "held_for", "asked_ago", "read_tree"}
+            "workflow", "last_tool_arg", "cost_note", "failing", "machine", "held_for", "asked_ago", "read_tree", "git_branch", "routine_problem",
+            "older_problem", "summary_sentence", "cite_title", "newest_merge_title", "summary_model"}
+
+
+def report(found):
+    """The failure: a first line with every element named and every check that saw nothing (a fault run reads only that line), then all."""
+    named = sorted({match.group(1) for line in found for match in re.finditer(r"^    (<[^>]*>)", line, re.M)})
+    unseen = [line for line in found if line.startswith("these ")]
+    return "runs off the side: %s%s\n%s" % (", ".join(named) or "nothing named", "; " + "; ".join(unseen) if unseen else "", "\n".join(found))
+
+
+def stopped_by_signal(walk):
+    """Runs `walk`, a SIGTERM or SIGHUP (which look.Look turns into SystemExit so its browser is stopped) re-raised as a KeyboardInterrupt:
+    unittest counts a SystemExit as one test's error and starts the next scheme's browser, a KeyboardInterrupt stops the run."""
+    try:
+        return walk()
+    except SystemExit as stop:
+        raise KeyboardInterrupt("stopped by a signal (exit status %s)" % stop.code) from stop
 
 
 @unittest.skipUnless(SHELL, "no headless shell is installed, so the phone-width look did not run: %s" % SKIP_WHY)
@@ -329,9 +412,13 @@ class PhoneWidth(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.snap, cls.longer = long_day()
-        cls.projects = tempfile.mkdtemp()
+        # one parent folder, removed at exit too: a Ctrl-C skips tearDownClass, and so does a setUpClass that fails part way
+        cls.parent = tempfile.mkdtemp(prefix="mission-phone-width-")
+        atexit.register(shutil.rmtree, cls.parent, True)
+        cls.projects = os.path.join(cls.parent, "projects")
         write_transcripts(cls.projects, cls.snap)
-        cls.inbox = tempfile.mkdtemp()
+        cls.inbox = os.path.join(cls.parent, "inbox")
+        write_summaries(os.path.join(cls.inbox, "summaries"), cls.snap, cls.longer)
         cls.server = server.make_server("127.0.0.1", 0, token=TOKEN, lan=True, collect_fn=lambda: cls.snap, repo="/nonexistent", projects=cls.projects,
                                         inbox_file=os.path.join(cls.inbox, "events.jsonl"), summary_store=os.path.join(cls.inbox, "summaries"))
         cls.server.RequestHandlerClass.log_message = lambda *args: None
@@ -342,54 +429,64 @@ class PhoneWidth(unittest.TestCase):
         cls.seen = set()
         cls.period = mock.patch.object(collect, "section_period", period_of(cls.longer))  # the Earlier fold's weeks come from git: here from the fixture
         cls.period.start()
+        cls.fit = mock.patch.object(words, "fit", uncut_fit(words.fit))
+        cls.fit.start()
 
     @classmethod
     def tearDownClass(cls):
         cls.period.stop()
+        cls.fit.stop()
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(5)
-        shutil.rmtree(cls.projects, True)
-        shutil.rmtree(cls.inbox, True)
+        shutil.rmtree(cls.parent, True)
 
     def walk(self, dark):
         """Every tab and every section at the phone's width in one scheme; the lines naming what ran off the side."""
-        found = []
+        found, reached = [], set()
         out = os.path.join(tempfile.gettempdir(), "mission-phone-width-shots")
         with look.Look(self.url, dark=dark, width=WIDTH, height=844, out=out, prefix="phone-width", timeout=60) as page:
             scheme = "dark" if dark else "light"
-            measure(page, scheme + ", the Now tab", found, self.seen)
+            measure(page, scheme + ", the Now tab", found, self.seen, reached)
+            # the problems of the lanes left out, fetched from the whole snapshot by a tap
+            page.eval('document.getElementById("problems-older").click()')
+            page.until('olderProblems.show && !olderProblems.loading')
+            measure(page, scheme + ", the Now tab with the older problems shown", found, self.seen, reached)
             go(page, "#overnight")
-            measure(page, scheme + ", the Overnight report tab", found, self.seen)
+            measure(page, scheme + ", the Overnight report tab", found, self.seen, reached)
             go(page, "#sections")
             for by in ("sec-by-area", "sec-by-world"):
                 page.eval('document.getElementById("%s").click()' % by)
-                measure(page, "%s, the Sections tab (%s)" % (scheme, by), found, self.seen)
+                measure(page, "%s, the Sections tab (%s)" % (scheme, by), found, self.seen, reached)
             for sid in self.snap["sections"]["order"]:
                 go(page, "#sections/" + sid)
                 page.until("sectionPanel.id === %s && !!sectionPanel.data && !sectionPanel.loading" % json.dumps(sid))
-                measure(page, "%s, the Sections tab, the %s section" % (scheme, sid), found, self.seen)
+                measure(page, "%s, the Sections tab, the %s section" % (scheme, sid), found, self.seen, reached)
             # a word in the link that names no section is quoted back to the reader, and the status line quotes what failed
             go(page, "#" + self.longer.filler(0))
             page.until('document.getElementById("sec-unknown").style.display === "block"')
-            measure(page, scheme + ", a link naming no section", found, self.seen)
+            measure(page, scheme + ", a link naming no section", found, self.seen, reached)
             page.eval('(function () { var line = document.getElementById("status"); line.textContent = "Refresh failed: " + %s; line.style.display = "block"; })()'
                       % json.dumps(self.longer.filler(2)))
-            measure(page, scheme + ", the status line", found, self.seen)
+            measure(page, scheme + ", the status line", found, self.seen, reached)
         shown = set()
         for marker in self.seen:
             shown |= self.longer.fields.get(marker, set())
+        if set(REACHED) - reached:
+            found.append("these elements never held a long text, so they were not measured: %s" % sorted(set(REACHED) - reached))
         if REQUIRED - shown:
             found.append("these fields' long texts never reached the page, so nothing of them was measured: %s" % sorted(REQUIRED - shown))
         return found
 
     def test_no_card_scrolls_sideways_at_390_px_in_the_light_scheme(self):
-        found = self.walk(dark=False)
-        self.assertEqual(found, [], "\n" + "\n".join(found))
+        found = stopped_by_signal(lambda: self.walk(dark=False))
+        if found:
+            self.fail(report(found))
 
     def test_no_card_scrolls_sideways_at_390_px_in_the_dark_scheme(self):
-        found = self.walk(dark=True)
-        self.assertEqual(found, [], "\n" + "\n".join(found))
+        found = stopped_by_signal(lambda: self.walk(dark=True))
+        if found:
+            self.fail(report(found))
 
 
 if __name__ == "__main__":
