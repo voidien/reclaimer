@@ -3,6 +3,7 @@ import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { checkDir, parsePage, safeId } from '../hooks/register'
+import { refusals } from './refusals'
 
 const NAME = 'mcp__answers-export__export_answers'
 const UUID = '6d9c1358-11e4-4359-adbb-7ccd1d5f373c'
@@ -108,7 +109,7 @@ test('two pages joined by a cursor: one file per document, holding its data and 
   expect([...world.files.keys()].sort()).toEqual([`${DIR}/b-draw.json`, `${DIR}/b-energy.json`, `${DIR}/b-last.json`])
   expect(world.files.get(`${DIR}/b-energy.json`)).toBe(JSON.stringify({ picks: ['Change it'], note: SENTINEL }) + '\n')
   expect(world.files.get(`${DIR}/b-draw.json`)).toBe(JSON.stringify({ picks: ['Keep (recommended)'], note: '' }) + '\n')
-  expect(out.result).toMatch(/^Saved 3 documents of "answers" \(artifact 6d9c1358[^)]*\) to \/tmp\/\S+ as <id>\.json in 2 pages\. Next: python3 tools\/decision-page\/build\.py answered PAGE\.json /)
+  expect(out.result).toMatch(/^Saved 3 of 3 listed documents of "answers" \(artifact 6d9c1358[^)]*\) to \/tmp\/\S+ as <id>\.json in 2 pages\. Next: python3 tools\/decision-page\/build\.py answered PAGE\.json /)
 })
 
 test('no document data, pick or note comes back in the result', async ($, on) => {
@@ -124,7 +125,7 @@ test('an id that is not a plain file name is skipped, named and not written', as
   const out = await run($, {})
 
   expect([...world.files.keys()]).toEqual([`${DIR}/ok-1.json`])
-  expect(out.result).toMatch(/Saved 1 documents/)
+  expect(out.result).toMatch(/Saved 1 of 5 listed documents/)
   expect(out.result).toMatch(/skipped 4: \.\.\/x \(not a plain file name\), a\/b \(not a plain file name\), \.hidden \(not a plain file name\), ok-1 \(repeated\)/)
 })
 
@@ -166,6 +167,10 @@ test('db_list that refuses, fails or is missing: a deny with its text, or naming
   world.lists = []
   const failed = await run($, {})
   expect(failed.deny).toBe('E'.repeat(300))
+
+  // Core's own error shape (ToolCallResult): isError at the top, beside the result and its text.
+  world.pages = [{ isError: true, result: 'Error: server down', text: 'server down' }]
+  expect((await run($, {})).deny).toBe('server down')
 
   world.isMissing = true
   expect((await run($, {})).deny).toMatch(/db_list is not in this session's tools .*use the skill's fallback/)
@@ -236,7 +241,18 @@ test('parsePage, checkDir and safeId on their own', () => {
   expect(page.nextCursor).toBe('NEXT')
   expect(page.count).toBe(4)
   expect(parsePage([{ type: 'text', text: 'nothing' }])).toBeUndefined()
-  expect(parsePage([{ type: 'text', text: '{"count":0}' }])).toEqual({ docs: [], skipped: [], nextCursor: '', count: 0 })
+  expect(parsePage([{ type: 'text', text: '{"count":0}' }])).toEqual({ docs: [], skipped: [], nextCursor: '', count: 0, problem: '' })
+  expect(page.problem).toBe('')
+  // A summary that counts documents over a body with none that can be read is a changed format, never an empty page.
+  const other = parsePage([{ type: 'text', text: '{"count":3}' }, { type: 'text', text: '<untrusted-document tag="x">\n' + JSON.stringify(doc('b-1')) }])!
+  expect(other.docs).toEqual([])
+  expect(other.problem).toMatch(/counted 3 documents but no <untrusted-document-NAME> line was found: its format changed/)
+  // The opening tag must be the one the summary's notice names.
+  const wrongTag = listing([doc('b-1')], '', 'abc123').result as { text: string }[]
+  wrongTag[0] = { text: JSON.stringify({ notice: 'wrapped in a tag named untrusted-document-def456.', count: 1 }), type: 'text' } as never
+  expect(parsePage(wrongTag as never)!.problem).toMatch(/no <untrusted-document-def456> line was found/)
+  // Lines inside the tag that all fail still count as read: they are skipped and named, not a format change.
+  expect(parsePage(listing(['not json']).result as never)!.problem).toBe('')
 
   expect(checkDir('/tmp/a/b')).toBe('')
   expect(checkDir('/tmp/a/../b')).not.toBe('')
@@ -247,3 +263,52 @@ test('parsePage, checkDir and safeId on their own', () => {
   for (const id of ['a', 'b-draw', 'n1204v-da-x-1', 'A.b_c-d']) expect(safeId(id), id).toBe(true)
   for (const id of ['', '.a', '-a', 'a/b', '../x', 'a\\b', 'a b', 'a\nb', 'x'.repeat(129)]) expect(safeId(id), id).toBe(false)
 })
+
+test('a page that counts documents but whose tag cannot be found denies and writes nothing', async ($, on) => {
+  const world = engine(on, [{ result: [{ type: 'text', text: '{"count":3}' }, { type: 'text', text: `<untrusted-document tag="x">\n${JSON.stringify(doc('b-1'))}` }] }])
+  const out = await run($, {})
+
+  expect(out.deny).toBe('page 1: db_list counted 3 documents but no <untrusted-document-NAME> line was found: its format changed; 0 documents were written before it')
+  expect(world.files.size).toBe(0)
+
+  world.pages = [listing([doc('b-1')], 'C1'), listing([doc('b-2')], '', 'other')]
+  world.lists = []
+  world.pages[1]!.result = [{ type: 'text', text: JSON.stringify({ notice: 'a tag named untrusted-document-real', count: 1 }) }, ...(world.pages[1]!.result as object[]).slice(1)]
+  world.files.clear()
+  expect((await run($, {})).deny).toMatch(/^page 2: db_list counted 1 documents but no <untrusted-document-real> line was found: its format changed; 1 documents were written before it$/)
+})
+
+test('a listed count that differs from what was read is flagged in the result', async ($, on) => {
+  const page = listing([doc('b-1'), doc('b-2')])
+  const blocks = page.result as { type: string; text: string }[]
+  blocks[0] = { type: 'text', text: JSON.stringify({ ...JSON.parse(blocks[0]!.text), count: 5 }) }
+  const world = engine(on, [page])
+  const out = await run($, {})
+
+  expect(world.files.size).toBe(2)
+  expect(out.result).toMatch(/^Saved 2 of 5 listed documents .*; MISMATCH: db_list counted 5 but 2 were read, so check before trusting the folder\. Next:/)
+})
+
+// refusals:begin
+// Every listed refusal (refusals.ts) still refuses: the folder and id limits that stand in for reclaimer-guard, which $.fs writes skip.
+// tools/mods_refusals.py holds a branch to that list and to this block: a change to either needs the owner's approved row.
+test('every listed refusal still refuses', async ($, on) => {
+  expect(refusals.length).toBeGreaterThan(5)
+  const world = engine(on, [])
+  for (const entry of refusals) {
+    world.dirs.clear()
+    world.files.clear()
+    world.lists = []
+    world.pages = [listing([doc(entry.id_written ?? 'b-1')])]
+    if (entry.holds) world.dirs.set(entry.dir, entry.holds)
+    const out = await run($, { dir: entry.dir })
+    if (entry.id_written === undefined) {
+      expect(`${entry.id}: ${out.deny}`).toMatch(new RegExp(`^${entry.id}: .*${entry.deny}`))
+      expect(`${entry.id}: ${world.lists.length}`).toBe(`${entry.id}: 0`)
+    } else {
+      expect(`${entry.id}: ${out.result}`).toMatch(new RegExp(`^${entry.id}: .*${entry.deny}`))
+    }
+    expect(`${entry.id}: ${world.files.size}`).toBe(`${entry.id}: 0`)
+  }
+})
+// refusals:end
