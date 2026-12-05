@@ -23,6 +23,7 @@ main aTrackerGivesNoMoreStressAfterARestart
 main aVesselLostWhileItsCrewWasAwayOutlivesARestart
 main aWornHullOutlivesARestart
 main aMatterExtractorsOutputOutlivesARestart
+main aSwitchedOffGeneratorOutlivesARestart
 aero aHeldShipLoadsItself
 aero aDriftingShipKeepsItsSpeed
 aero aWornVesselOutlivesARestart
