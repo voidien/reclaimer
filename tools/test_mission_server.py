@@ -338,6 +338,7 @@ def busy_day_sections():
         by_id[sid]["issue_trend"] = {"found_7d": 3, "fixed_7d": 5, "weeks": [{"key": key, "found": 3, "fixed": 2} for key in (
             "2026-11-30", "2026-11-23", "2026-11-16", "2026-11-09", "2026-11-02", "2026-10-26", "2026-10-19", "2026-10-12")]}
     data = {"ok": True, "error": None, "tip": "f" * 40, "order": order, "by_id": by_id, "rev": "0123456789abcdef", "notes": notes,
+            "link_words": sections.load_map().link_words(),
             "unplaced": [{"tree": "reclaimer-w9", "branch": "x", "slug": "x", "label": "Nothing yet", "agents": [], "why": "has changed nothing the map reads yet"}]}
     day = busy_day()
     day["pipeline"] = dict(day["pipeline"], green={"sha": "b8631bc5981234", "time": "2026-12-03T18:00:00Z", "source": "run log",
@@ -2857,7 +2858,7 @@ Object.defineProperty(Node.prototype, 'open', {
   } });
 const nodes = {};
 ids.forEach(id => { nodes[id] = new Node('div'); });
-let asked = [], intervals = [], shift = 0, failing = 0, draws = 0;
+let asked = [], intervals = [], shift = 0, failing = 0, draws = 0, replaced = [];
 const RealDate = Date;
 class ShiftedDate extends RealDate {
   constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); }
@@ -2865,10 +2866,11 @@ class ShiftedDate extends RealDate {
 }
 const location = { search: '', hash: hash, pathname: '/' };
 const context = {
-  console, URLSearchParams, Date: ShiftedDate, Math, String, Array, Error, isNaN, encodeURIComponent, Promise,
+  console, URLSearchParams, Date: ShiftedDate, Math, String, Array, Error, isNaN, encodeURIComponent, decodeURIComponent, Promise,
   document: { hidden: false, getElementById: id => nodes[id] || null, createElement: t => new Node(t), createTextNode: s => { const n = new Node('#text'); n._text = s; return n; },
               addEventListener() {} },
-  location, history: { replaceState() {} },
+  // replaceState puts the new address in the history entry the page is on (Back then skips the replaced one)
+  location, history: { replaceState(state, title, address) { replaced.push(address); location.hash = address.indexOf('#') < 0 ? '' : address.slice(address.indexOf('#')); } },
   setInterval(fn) { intervals.push(fn); return 1; },
   setTimeout(fn) { return 1; },
   fetch: url => {
@@ -2922,7 +2924,29 @@ nodes['sec-panel'].replaceChildren = function () { draws += 1; return panelRepla
 const fold = () => ({ fold: earlier() ? earlier().textContent : null, open: earlier() ? !!earlier().open : null,
                       periods: earlier() ? periods().map(c => c.textContent) : null,
                       period_asks: asked.filter(u => /[?&](week|month)=/.test(u)) });
-if (process.argv[7] === 'summary') {
+if (process.argv[7] === 'words') {
+  // each word typed as a link from the Now view: what it opens, then Back (the entry before it, as a browser keeps it)
+  (async () => {
+    await pause();
+    const out = { start: read(), words: [] };
+    for (const word of JSON.parse(process.argv[8])) {
+      location.hash = word;
+      await refresh();
+      const opened = read();
+      const shown = { hash: location.hash, view: opened.views.sections === 'block' ? 'sections' : opened.views.now === 'block' ? 'now' : 'other',
+                      open: opened.chips.filter(c => c.indexOf('secchip on|') === 0).map(c => c.split('|')[1]),
+                      unknown: nodes['sec-unknown'].style.display === 'block' ? nodes['sec-unknown'].textContent : null,
+                      panel: opened.panel ? opened.panel[0] : null, replaced: replaced.length };
+      location.hash = '#now';         // Back: the entry the word was typed over is the Now view
+      await refresh();
+      const back = read();
+      shown.back = back.views.now === 'block' && back.views.sections === 'none' ? 'now' : 'other';
+      shown.back_unknown = nodes['sec-unknown'].style.display;
+      out.words.push(shown);
+    }
+    console.log(JSON.stringify(out));
+  })();
+} else if (process.argv[7] === 'summary') {
   (async () => {
     await pause();
     const out = { first: read() };
@@ -2991,10 +3015,12 @@ if (process.argv[7] === 'summary') {
 class SectionPage(unittest.TestCase):
     """The Sections tab in node (mission-section-page): the chips, the hash routes and the panel fetched once for each sections_rev."""
 
-    def run_page(self, hash_, mode="", extra=None):
+    def run_page(self, hash_, mode="", extra=None, words=(), aliases=None):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, True)
         day = busy_day_sections()
+        if aliases is not None:
+            day["glance"]["sections_aliases"] = aliases
         panels = {sid: json.loads(server.section_answer(day, sid, {})[1]) for sid in ("ships", "tooling")}
         panels.update(extra or {})
         for name, value in (("harness.js", SECTION_HARNESS), ("page.js", page_script()), ("snapshot.json", json.dumps(server.page_view(day))),
@@ -3003,7 +3029,7 @@ class SectionPage(unittest.TestCase):
                 handle.write(value)
         ids = json.dumps(re.findall(r'id="([^"]+)"', page_text()))
         run = subprocess.run(["node", os.path.join(tmp, "harness.js"), ids, os.path.join(tmp, "snapshot.json"), os.path.join(tmp, "page.js"),
-                              os.path.join(tmp, "panels.json"), hash_, mode], capture_output=True, text=True, timeout=30)
+                              os.path.join(tmp, "panels.json"), hash_, mode, json.dumps(list(words))], capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
 
@@ -3095,6 +3121,41 @@ class SectionPage(unittest.TestCase):
         none = json.loads(server.section_answer(summary_day(), "ships", {}, store=empty)[1])
         self.assertEqual(self.run_page("#sections/ships", "summary", {"ships": none})["first"]["summary"]["lines"],
                          ["empty|No summary written yet; one is written at the end of a work stretch."])
+
+    def test_a_word_in_the_link_opens_its_section_and_back_returns(self):
+        # mission-section-aliases: the owner's own word ('#cc', '#performance'), a retired id kept by the map, and a word no section has
+        import copy
+        import sections
+        data = copy.deepcopy(sections.load_map().data)
+        data["retired"] = {"old-ships": "ships"}
+        retired = sections.SectionMap(data)
+        self.assertEqual(retired.errors, [])
+        aliases = retired.link_words()
+        self.assertIn("old ship", aliases["ships"], "a retired id is kept whole, even of two words")
+        out = self.run_page("#now", "words", words=["#cc", "#perf", "#performance", "#ComputerCraft", "#helm", "#old-ships", "#nonsense"],
+                            aliases=aliases)
+        self.assertEqual(out["start"]["views"]["now"], "block")
+        shown = {item["hash"] if item["unknown"] is None else item["unknown"]: item for item in out["words"]}
+        opened = [(item["hash"], item["view"], item["open"]) for item in out["words"] if item["unknown"] is None]
+        self.assertEqual(opened, [("#sections/cc", "sections", ["#sections/cc"]), ("#sections/perf", "sections", ["#sections/perf"]),
+                                  ("#sections/perf", "sections", ["#sections/perf"]), ("#sections/cc", "sections", ["#sections/cc"]),
+                                  ("#sections/ships", "sections", ["#sections/ships"]), ("#sections/ships", "sections", ["#sections/ships"])])
+        self.assertEqual(shown["#sections/ships"]["panel"], "Ships, stations & Sable", "the panel of the section opens too")
+        self.assertEqual([item["replaced"] for item in out["words"]], [1, 2, 3, 4, 5, 6, 6], "each match replaces the link, so Back skips it")
+        unknown = out["words"][-1]
+        self.assertEqual(unknown["unknown"], 'No section called "nonsense". Tap one below.')
+        self.assertEqual((unknown["hash"], unknown["view"], unknown["open"]), ("#nonsense", "sections", []))
+        self.assertEqual([item["back"] for item in out["words"]], ["now"] * 7, "Back returns to the view before the link")
+        self.assertEqual(unknown["back_unknown"], "none", "the message goes with the word")
+
+    def test_the_words_a_link_may_use_stay_small(self):
+        glance = server.page_view(busy_day_sections())["glance"]
+        words = glance["sections_aliases"]
+        self.assertEqual((words["cc"], words["perf"]), (["computercraft"], ["bench", "framecost", "performance"]))
+        self.assertNotIn("cc", words["cc"], "an id is matched as itself, not carried again")
+        self.assertFalse(any(" " in word for found in words.values() for word in found), "a word of two words is left out")
+        size = len(json.dumps(words, separators=(",", ":")))
+        self.assertLess(size, 1024, "the words for a link are %d bytes" % size)
 
     def test_the_earlier_fold_fetches_a_period_once_on_its_first_tap(self):
         import words

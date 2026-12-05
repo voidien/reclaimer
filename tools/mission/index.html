@@ -242,6 +242,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     waiting for later (both only those placed in it for sure). Tap one to read
     where it stands, in sentences built from the records, and under "Earlier" how many changes it had in each week and month before this
     one (a tap lists their titles); the titles, hashes and paths are behind "Details".</details></h2>
+  <p class="note amber" id="sec-unknown" style="display: none"></p>
   <div class="secchips" id="sec-chips"></div>
   <details class="panel" id="sec-any-box" style="display: none"><summary id="sec-any-title">Problems in any part</summary><ul class="list" id="sec-any"></ul></details>
   <details class="panel" id="sec-next-box" style="display: none"><summary id="sec-next-title">Next, as the handoff says</summary><ul class="list" id="sec-next"></ul></details>
@@ -1156,10 +1157,50 @@ function render(snap) {
 
 function currentView() {
   var hash = String(location.hash || "");
-  return hash === "#overnight" ? "overnight" : hash === "#sections" || hash.indexOf("#sections/") === 0 ? "sections" : "now";
+  // any other word in the link names a section ('#cc', '#perf'): resolveWord opens it, or says no section is called that
+  return hash === "#overnight" ? "overnight" : hash === "#sections" || hash.indexOf("#sections/") === 0 || linkWord() ? "sections" : "now";
+}
+
+// ---- a section named by the owner's own word in the link (mission-section-aliases): '#cc', '#performance', a retired id ----
+function linkWord() {
+  // the word of a hash that is not one of the views, else null
+  var hash = String(location.hash || "");
+  if (hash.length < 2 || hash === "#now" || hash === "#overnight" || hash === "#sections" || hash.indexOf("#sections/") === 0) return null;
+  try { return decodeURIComponent(hash.slice(1)); } catch (error) { return hash.slice(1); }
+}
+function normWord(word) {
+  // sections.norm: lower case, punctuation as a space, each word without a plural s ('Black-Holes' and 'black hole' are one word)
+  return String(word).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean).map(function (part) {
+    return part.length > 3 && /s$/.test(part) && !/(ss|us|is)$/.test(part) ? part.slice(0, -1) : part;
+  }).join(" ");
+}
+function sectionForWord(glance, word) {
+  // a section id as typed, else one whose id or label is the word, else the map's words for it (glance.sections_aliases)
+  var list = glance.sections || [], key = normWord(word), aliases = glance.sections_aliases || {}, found = null;
+  list.forEach(function (section) {
+    if (!found && (section.id === word || normWord(section.id) === key || normWord(section.label) === key)) found = section.id;
+  });
+  list.forEach(function (section) {
+    if (!found && (aliases[section.id] || []).indexOf(key) >= 0) found = section.id;
+  });
+  return found;
+}
+function resolveWord() {
+  // Once the sections are known: a match takes the link's place (replaceState, so Back goes to the view before it), a miss says so.
+  var word = linkWord(), box = $("sec-unknown");
+  box.style.display = "none";
+  if (word === null || !lastGlance || !(lastGlance.sections || []).length) return;
+  var id = sectionForWord(lastGlance, word);
+  if (id) {
+    history.replaceState(null, "", location.pathname + location.search + "#sections/" + id);
+    return;
+  }
+  box.textContent = "No section called \"" + word + "\". Tap one below.";
+  box.style.display = "block";
 }
 
 function applyView() {
+  resolveWord();
   var view = currentView();
   $("view-now").style.display = view === "now" ? "block" : "none";
   $("view-overnight").style.display = view === "overnight" ? "block" : "none";
