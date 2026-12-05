@@ -51,7 +51,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     private int width = 2 * DEFAULT_RADIUS;
     private int height = DEFAULT_RADIUS;
     private int depth = 2 * DEFAULT_RADIUS;
-    /** Its own switch: off, it stays dark and draws nothing whatever its power. A generator saved before the switch loads as on. */
+    /** Its own switch: off, it stays dark and uses nothing whatever its power (its buffer still fills). A generator saved before the switch loads as on. */
     private boolean switchedOn = true;
     /** What the client was last sent for the goggles, so an unchanged generator sends nothing. */
     private int sent = -1;
