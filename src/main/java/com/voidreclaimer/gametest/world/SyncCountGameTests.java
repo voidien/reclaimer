@@ -22,6 +22,20 @@ import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class SyncCountGameTests {
+    /**
+     * Removes the players earlier tests left on the server, naming the test that joined each in the log. This test's batch is its own, so
+     * any other player is a leftover, and one whose energy changes in the window adds a sync this test never sent (the full CI of
+     * 2026-12-05 on 5c92250e5, seed 182000362: 7 players in the window, 8 energy syncs for 7 sent; known issue
+     * {@code test-players-left-behind}).
+     */
+    private static void clearLeftovers(GameTestHelper helper) {
+        for (ServerPlayer other : List.copyOf(helper.getLevel().getServer().getPlayerList().getPlayers())) {
+            VoidReclaimer.LOGGER.warn("SyncCountGameTests: a test player was left behind by {} ({}); removed", TestPlayers.madeBy(other),
+                    other.getGameProfile().getName());
+            TestPlayers.remove(other);
+        }
+    }
+
     /** Energies set inside the window. */
     private static final int SETS = 7;
     /** Ticks watched after the report, in which the same sets may count nothing. */
@@ -32,6 +46,7 @@ public final class SyncCountGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200, batch = "debug_syncs")
     public static void aWindowCountsEachSyncWithItsBytesAndNothingAfter(GameTestHelper helper) {
+        clearLeftovers(helper);
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 649_000.5, 230, 3_000.5);
         List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
         List<SyncCount.Result> reports = new ArrayList<>();
