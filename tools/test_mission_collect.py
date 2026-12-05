@@ -836,6 +836,27 @@ class Glance(unittest.TestCase):
         self.assertIn("ended", [item["kind"] for item in glance["needs_you"]])
         self.assertTrue(snap["agents"][0]["ended_no_result"], "the page's Details read this")
 
+    def test_an_agent_in_a_known_wait_never_counts_as_ended_unless_its_call_is_overdue(self):
+        # mission-ended-known-wait: has_ended ignored card["wait"], so a live agent polling tools/heavy.sh --wait for longer than quiet_s,
+        # with a wrong session_ended flag, got an "ended without a result" item and an "ended" tick, as silent_reason already exempts waits.
+        tree = {"path": "/p/reclaimer-w4", "branch": "half", "head": "a", "ahead": 1, "dirty_files": 2, "last_commit_ts": int(NOW - 600),
+                "files": ["tools/x.py"], "files_more": 0}
+        waiting = dict(self.ended_card("build[sonnet-high]:half"), idle_s=600, worktree="reclaimer-w4", reader=False, branch="half",
+                       wait="the heavy queue", pending_tool={"tool": "Bash", "arg": "tools/heavy.sh --wait LOG 240", "timeout_s": 300, "age_s": 200})
+        snap = gsnap([waiting], timeline=[], worktrees=[tree])
+        glance = glance_of(snap)
+        lane = glance["lanes"][0]
+        self.assertEqual([stage["state"] for stage in lane["prs"][0]["stages"]], ["running"], "not an ended tick")
+        self.assertEqual((lane["running"], lane["prs"][0]["running"]), (True, True), "still running on its lane")
+        self.assertNotIn("ended", [item["kind"] for item in glance["needs_you"]], "no false ended item")
+        self.assertNotIn("ended_no_result", snap["agents"][0])
+        self.assertEqual(len(collect.glance.tree_agents(tree, [waiting])), 1)
+        overdue = dict(waiting, pending_tool=dict(waiting["pending_tool"], age_s=300 + collect.glance.SILENT_GRACE_S + 1))
+        snap = gsnap([overdue], timeline=[], worktrees=[tree])
+        glance = glance_of(snap)
+        self.assertEqual([stage["state"] for stage in glance["lanes"][0]["prs"][0]["stages"]], ["ended"], "a call out past its timeout is over")
+        self.assertIn("ended", [item["kind"] for item in glance["needs_you"]])
+
     def test_an_ended_agent_does_not_make_a_worktree_look_worked_in(self):
         tree = {"path": "/p/reclaimer-w4", "branch": "half", "head": "a", "ahead": 1, "dirty_files": 2, "last_commit_ts": int(NOW - 600),
                 "files": ["tools/x.py"], "files_more": 0}

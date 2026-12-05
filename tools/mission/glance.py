@@ -210,12 +210,25 @@ def words_span(seconds):
     return "%.1f h" % (seconds / 3600)
 
 
+def pending_overdue(card):
+    """The card's pending call when it is still out more than its own timeout plus SILENT_GRACE_S (the wait should have ended), else None."""
+    pending = card.get("pending_tool") if isinstance(card.get("pending_tool"), dict) else None
+    if pending and isinstance(pending.get("age_s"), (int, float)) and isinstance(pending.get("timeout_s"), (int, float)) \
+            and pending["age_s"] > pending["timeout_s"] + SILENT_GRACE_S:
+        return pending
+    return None
+
+
 def has_ended(card, limits=None):
     """Whether a started card ended without a result: its session is over (session_ended) and it has been quiet for quiet_s. The one gate
     for the PR line's tick, the lanes, the worktrees and the Needs strip, so they change together; a card flagged session_ended while
-    it still writes (a wrong flag, or the first seconds after a real end) stays working until it has been quiet that long."""
+    it still writes (a wrong flag, or the first seconds after a real end) stays working until it has been quiet that long. A card in a
+    known wait (card["wait"]: a command polling tools/heavy.sh --wait, the heavy queue) stays working however long it is quiet, as
+    silent_reason exempts it, unless its call is out past its own timeout (pending_overdue): then the wait should have ended."""
     limits = limits or DEFAULTS
     idle = card.get("idle_s")
+    if card.get("wait") and not pending_overdue(card):
+        return False
     return card.get("state") == "started" and bool(card.get("session_ended")) and isinstance(idle, (int, float)) and idle >= limits["quiet_s"]
 
 
@@ -705,8 +718,7 @@ def silent_reason(card, limits, name=None):
     if card.get("state") != "started" or card.get("session_ended") or not isinstance(idle, (int, float)):
         return None
     pending = card.get("pending_tool") if isinstance(card.get("pending_tool"), dict) else None
-    if pending and isinstance(pending.get("age_s"), (int, float)) and isinstance(pending.get("timeout_s"), (int, float)) \
-            and pending["age_s"] > pending["timeout_s"] + SILENT_GRACE_S:
+    if pending_overdue(card):
         return "%s has waited %s on %s that should have ended after %s; it may be stalled." % (
             name, words_span(pending["age_s"]), "a command" if pending.get("tool") == "Bash" else "a " + str(pending.get("tool")).lower() + " call",
             words_span(pending["timeout_s"]))
