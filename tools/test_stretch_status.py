@@ -9,10 +9,13 @@ CI worktree of its own (VR_CI_WORKTREE): none, a result, a run going, and one cu
 import fcntl
 import json
 import os
+import queue
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 import unittest
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stretch-status.sh')
@@ -205,6 +208,41 @@ class SectionSummariesDue(unittest.TestCase):
         self.assertNotIn('Section summaries', self.out_of('pass'))
         self.assertNotIn('Section summaries', self.out_of('print("not a number")'))
         self.assertNotIn('Section summaries', self.out_of('sys.exit(1)'))
+
+    def test_the_count_runs_beside_the_other_checks_and_prints_last(self):
+        # review r3 of section-summaries-run: the count took ~8 s in series before the worktrees and the lock printed. The stand-in
+        # waits for a go file the test makes only once the lock line is out: run in series, the lock line could not come first.
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        started, go = os.path.join(folder, 'started'), os.path.join(folder, 'go')
+        tool = summaries_stub('import os, time\nopen(%r, "w").close()\nend = time.time() + 40\n'
+                              'while not os.path.exists(%r) and time.time() < end:\n    time.sleep(0.05)\nprint(3)' % (started, go))
+        self.addCleanup(os.remove, tool)
+        lock = tempfile.NamedTemporaryFile()
+        self.addCleanup(lock.close)
+        env = {k: v for k, v in os.environ.items() if k not in ('VR_HEAVY_JOBLOG', 'VR_HEAVY_JOBLOG_LINES')}
+        env.update(VR_HEAVY_LOCK=lock.name, VR_STATUS_NO_FETCH='1', VR_SUMMARIES_TOOL=tool, VR_SUMMARIES_WAIT='50')
+        proc = subprocess.Popen(['bash', SCRIPT], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        lines = queue.Queue()
+        reader = threading.Thread(target=lambda: [lines.put(line) for line in proc.stdout], daemon=True)
+        reader.start()
+        seen, end = [], time.time() + 30
+        while not any(line.startswith('lock') for line in seen) and time.time() < end:
+            try:
+                seen.append(lines.get(timeout=1))
+            except queue.Empty:
+                pass
+        lock_first = any(line.startswith('lock') for line in seen)
+        open(go, 'w').close()
+        proc.wait(timeout=60)
+        reader.join(10)
+        proc.stdout.close()
+        while not lines.empty():
+            seen.append(lines.get())
+        self.assertTrue(os.path.exists(started), 'the count never started')
+        self.assertTrue(lock_first, 'the lock line waited for the summaries count: ' + ''.join(seen))
+        self.assertEqual(SUMMARIES_LINE.findall(''.join(seen)), ['3'])
+        self.assertTrue(seen[-1].startswith('Section summaries: 3 due'), seen[-1])
 
     def test_a_tool_over_its_timeout_is_silent_and_the_rest_still_prints(self):
         out = self.out_of('import time; time.sleep(60); print(5)', wait=1)
