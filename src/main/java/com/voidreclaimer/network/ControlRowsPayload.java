@@ -10,7 +10,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
@@ -54,24 +53,35 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
      * link/FarMenus#row}).
      *
      * @param place    where the block is
-     * @param kind     its block's id, or empty when not known yet (a far list row not yet seen)
+     * @param block    its block's id, or empty when not known yet (a far list row not yet seen)
+     * @param kind     what the row is ({@code api/control/GridRow}'s kind): {@code void_reclaimer:block} for a block of ours (the census's rows and every
+     *                 far list row), which a write from afar may go to, or an addon's own id for a row a {@code GridGatherEvent} listener
+     *                 added, which is shown and never written to ({@code control/ControlReach})
      * @param distance blocks from the body, or -1 in another dimension or where it is not loaded
      * @param status   {@code ready}, {@code out_of_reach} or {@code not_loaded} ({@code link/FarScreenRow})
      * @param strength the signal there, 0 to 1
      * @param name     the block's own name, when it has one; empty until the rows carry names
      * @param lines    its state, at most {@link #MOST_LINES} of {@link #LINE_CHARS} characters; empty until the rows carry state
      */
-    public record Row(GlobalPos place, Optional<ResourceLocation> kind, double distance, String status, float strength, Optional<String> name,
-            List<String> lines) {
-        public static final StreamCodec<ByteBuf, Row> STREAM_CODEC = NeoForgeStreamCodecs.composite(
-                GlobalPos.STREAM_CODEC, Row::place,
-                ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), Row::kind,
-                ByteBufCodecs.DOUBLE, Row::distance,
-                ByteBufCodecs.stringUtf8(STATUS_CHARS), Row::status,
-                ByteBufCodecs.FLOAT, Row::strength,
-                ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(NAME_CHARS)), Row::name,
-                ByteBufCodecs.stringUtf8(LINE_CHARS).apply(ByteBufCodecs.list(MOST_LINES)), Row::lines,
-                Row::new);
+    public record Row(GlobalPos place, Optional<ResourceLocation> block, ResourceLocation kind, double distance, String status, float strength,
+            Optional<String> name, List<String> lines) {
+        private static final StreamCodec<ByteBuf, Optional<ResourceLocation>> BLOCK_CODEC = ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC);
+        private static final StreamCodec<ByteBuf, String> STATUS_CODEC = ByteBufCodecs.stringUtf8(STATUS_CHARS);
+        private static final StreamCodec<ByteBuf, Optional<String>> NAME_CODEC = ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(NAME_CHARS));
+        private static final StreamCodec<ByteBuf, List<String>> LINES_CODEC = ByteBufCodecs.stringUtf8(LINE_CHARS).apply(ByteBufCodecs.list(MOST_LINES));
+        /** Written by hand: eight fields, one more than a composite codec takes. */
+        public static final StreamCodec<ByteBuf, Row> STREAM_CODEC = StreamCodec.of((buf, row) -> {
+            GlobalPos.STREAM_CODEC.encode(buf, row.place());
+            BLOCK_CODEC.encode(buf, row.block());
+            ResourceLocation.STREAM_CODEC.encode(buf, row.kind());
+            ByteBufCodecs.DOUBLE.encode(buf, row.distance());
+            STATUS_CODEC.encode(buf, row.status());
+            ByteBufCodecs.FLOAT.encode(buf, row.strength());
+            NAME_CODEC.encode(buf, row.name());
+            LINES_CODEC.encode(buf, row.lines());
+        }, buf -> new Row(GlobalPos.STREAM_CODEC.decode(buf), BLOCK_CODEC.decode(buf), ResourceLocation.STREAM_CODEC.decode(buf),
+                ByteBufCodecs.DOUBLE.decode(buf), STATUS_CODEC.decode(buf), ByteBufCodecs.FLOAT.decode(buf), NAME_CODEC.decode(buf),
+                LINES_CODEC.decode(buf)));
 
         public Row {
             lines = List.copyOf(lines);

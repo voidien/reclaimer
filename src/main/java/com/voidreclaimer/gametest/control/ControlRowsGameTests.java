@@ -7,6 +7,7 @@ import com.voidreclaimer.control.GridCensus;
 import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestGrids;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
@@ -146,8 +147,8 @@ public final class ControlRowsGameTests {
                 helper.assertTrue(deck.rows().stream().map(ControlRowsPayload.Row::place).toList().equals(census.stream().map(GridRow::place).toList()),
                         "the grid's section is not the census's rows in their order: " + deck.rows() + " against " + census);
                 for (int i = 0; i < census.size(); i++) {
-                    helper.assertTrue(deck.rows().get(i).kind().equals(Optional.of(census.get(i).block())),
-                            "the grid's row " + i + " is not its block: " + deck.rows().get(i));
+                    helper.assertTrue(deck.rows().get(i).block().equals(Optional.of(census.get(i).block()))
+                            && deck.rows().get(i).kind().equals(GridRow.BLOCK), "the grid's row " + i + " is not its block's: " + deck.rows().get(i));
                 }
                 helper.assertTrue(deck.cut() == 0, "a deck of a few rows was cut " + deck.cut());
                 ControlRowsPayload.Row onDeck = rowAt(deck, generator);
@@ -156,7 +157,8 @@ public final class ControlRowsGameTests {
                 helper.assertTrue(rowAt(remote, generator) == null, "the generator, on the grid and the far list, is in Remote too: " + remote.rows());
                 ControlRowsPayload.Row far = rowAt(remote, launcher);
                 helper.assertTrue(remote.rows().size() == 1 && far != null
-                        && far.kind().equals(Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.PROBE_LAUNCHER.get())))
+                        && far.block().equals(Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.PROBE_LAUNCHER.get())))
+                        && far.kind().equals(GridRow.BLOCK)
                         && Math.abs(far.distance() - Vec3.atCenterOf(launcherPos).distanceTo(player.position())) < 1e-6,
                         "Remote is not the launcher alone, at its distance: " + remote.rows());
                 for (ControlRowsPayload.Section section : answer.sections()) {
@@ -166,6 +168,36 @@ public final class ControlRowsGameTests {
                 }
             } finally {
                 space.removeBlock(launcherPos, false);
+            }
+        });
+    }
+
+    /**
+     * A row an addon's {@code GridGatherEvent} listener adds is sent with its own kind and block, and only a block row of ours stands for
+     * its place: a far machine at the place of the addon's row stays in Remote, a row of ours.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonsRowKeepsItsKindAndLeavesAFarMachineInRemote(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(799_000, 230, 3_000), (space, grid, player) -> {
+            BlockPos at = player.blockPosition();
+            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(at, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            try {
+                player.addTag(TestEventListeners.GRID_EDIT);
+                GlobalPos launcher = GlobalPos.of(space.dimension(), at);
+                FarScreenPlaces.note(player, launcher);
+                ControlRowsPayload answer = ControlRows.of(player);
+                helper.assertTrue(answer.sections().size() == 2, "the answer is not the grid and Remote: " + answer.sections());
+                ControlRowsPayload.Row added = rowAt(answer.sections().get(0), launcher);
+                helper.assertTrue(added != null && added.kind().equals(TestEventListeners.GRID_ADDED)
+                        && added.block().equals(Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.BELL))),
+                        "the listener's row is not sent with its own kind and block: " + added);
+                ControlRowsPayload.Row far = rowAt(answer.sections().get(1), launcher);
+                helper.assertTrue(far != null && far.kind().equals(GridRow.BLOCK),
+                        "the launcher at the listener's row left Remote, or is not a block row: " + answer.sections().get(1).rows());
+            } finally {
+                player.removeTag(TestEventListeners.GRID_EDIT);
+                space.removeBlock(at, false);
             }
         });
     }
