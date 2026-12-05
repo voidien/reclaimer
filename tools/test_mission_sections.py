@@ -26,6 +26,7 @@ import words  # noqa: E402
 
 JAVA = "src/main/java/com/voidreclaimer/"
 TESTS = "src/test/java/com/voidreclaimer/"
+GAMETEST = JAVA + "gametest"
 SMAP = sections.load_map()
 
 
@@ -169,7 +170,7 @@ class Merges(unittest.TestCase):
     def test_classes_of_a_section_land_in_it(self):
         self.check(merge("Merge bh-x: bh-x: the catch up reads true", TESTS + "blackhole/BlackHoleCatchUpTest.java"), "blackholes", "paths")
         self.check(merge("Merge gt-x: gt-x: the files move", JAVA + "gametest/ships/Lonely.java"), "ships", "paths")
-        self.check(merge("Merge gt-y: gt-y: the files move", JAVA + "gametest/BlackHoleCatchUpGameTests.java"), "blackholes", "paths")
+        self.check(merge("Merge gt-y: gt-y: the files move", JAVA + "gametest/blackholes/BlackHoleCatchUpGameTests.java"), "blackholes", "paths")
         self.check(merge("Merge hold-x: hold-x: the files move", JAVA + "space/hold/Holds.java"), "held", "paths")
         self.check(merge("Merge hold-y: hold-y: the files move", JAVA + "space/GravityField.java", JAVA + "space/GravityFields.java"), "held", "paths")
         self.check(merge("Merge cc-x: cc-x: the files move", JAVA + "compat/cc/Peripheral.java"), "cc", "paths")
@@ -329,7 +330,7 @@ class MapChecks(unittest.TestCase):
             for word in (sid, sec["label"]):
                 self.assertIn(sections.area_word(word, SMAP)[0], (sid, "kind") if sid in kinds else (sid,), word)
             if sid != "other":
-                self.assertTrue(sec["paths"] or sec["gametest_prefixes"], "%s has no path" % sid)
+                self.assertTrue(sec["paths"] or os.path.isdir(os.path.join(ROOT, GAMETEST, sid)), "%s has no path" % sid)
                 self.assertTrue(sec["area_words"] and sec["keywords"] is not None, sid)
         paths = tracked_files()
         for sec in SMAP.sections:
@@ -338,13 +339,32 @@ class MapChecks(unittest.TestCase):
                 if paths and rule.startswith("@"):
                     self.assertTrue(any(sections._matches(p, e) for p in paths for e in expanded), "%s: no file under %s" % (sec["id"], rule))
 
-    def test_every_gametest_prefix_names_a_class(self):
-        names = [p for p in tracked_files() if "/gametest/" in p]
-        if not names:
-            self.skipTest("no git checkout")
-        for sec in SMAP.sections:
-            for prefix in sec["gametest_prefixes"]:
-                self.assertTrue(any(os.path.basename(p).startswith(prefix) for p in names), "%s: no GameTest class starts with %s" % (sec["id"], prefix))
+    def test_a_gametest_class_is_placed_by_its_folder_alone(self):
+        self.assertFalse([sec["id"] for sec in SMAP.sections if "gametest_prefixes" in sec])
+        self.assertEqual(SMAP.path_section(JAVA + "gametest/ships/Lonely.java"), "ships")
+        self.assertEqual(SMAP.path_section(JAVA + "gametest/blackholes/AnyNameGameTests.java"), "blackholes")
+        # a root class is harness, whatever its name starts with: it counts for tests (an old DustGameTests at the root is no longer world)
+        self.assertEqual(SMAP.path_section(JAVA + "gametest/TestPlayers.java"), "tests")
+        self.assertEqual(SMAP.path_section(JAVA + "gametest/DustGameTests.java"), "tests")
+        data = json.loads(json.dumps(SMAP.data))
+        data["sections"][0]["gametest_prefixes"] = ["Dust"]
+        self.assertTrue(any("gametest_prefixes is gone" in e for e in sections.SectionMap(data).errors))
+
+    def test_every_gametest_folder_of_main_maps_to_exactly_one_section_and_the_root_holds_the_harness(self):
+        root = os.path.join(ROOT, GAMETEST)
+        if not os.path.isdir(root):
+            self.skipTest("no source tree")
+        extra = SMAP.data["gametest_extra_folders"]
+        folders = sorted(d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d)))
+        self.assertTrue(folders)
+        for folder in folders:
+            self.assertTrue(folder in SMAP.by_id or folder in extra, "gametest/%s/ is neither a section id nor a gametest_extra_folders entry" % folder)
+            self.assertEqual(SMAP.path_section(JAVA + "gametest/%s/Probe.java" % folder), folder if folder in SMAP.by_id else extra[folder], folder)
+        for folder in list(SMAP.by_id) + list(extra):
+            self.assertFalse(folder in SMAP.by_id and folder in extra, "%s is both a section id and an extra folder" % folder)
+        for name in os.listdir(root):
+            if name.endswith(".java"):
+                self.assertEqual(SMAP.path_section(JAVA + "gametest/" + name), "tests", name)
 
     def test_every_known_issue_area_of_the_layout_maps_to_a_section_or_the_strip(self):
         layout = open(os.path.join(ROOT, "docs/known-issues/_layout.md"), encoding="utf-8").read()
@@ -440,13 +460,12 @@ class Loading(unittest.TestCase):
         self.assertEqual(sections.classify_issue("area: x", "text", [], empty), ("other", "guessed"))
 
     def test_an_extra_gametest_folder_maps_to_its_section_and_is_checked(self):
-        # gametest/debug/ is no section id: the map's gametest_extra_folders sends it to tests, with or without the gametest_prefixes
+        # gametest/debug/ is no section id: the map's gametest_extra_folders sends it to tests, with or without a path for it in the section
         self.assertEqual(SMAP.data["gametest_extra_folders"], {"debug": "tests"})
         for name in ("ZzzNewThingGameTests.java", "WorldDebugGameTests.java"):
             self.assertEqual(SMAP.path_section(JAVA + "gametest/debug/" + name), "tests", name)
         data = json.loads(json.dumps(SMAP.data))
         for sec in data["sections"]:
-            sec["gametest_prefixes"] = []
             sec["paths"] = [p for p in sec["paths"] if not p.startswith("@gametest")]
         self.assertEqual(sections.SectionMap(data).path_section(JAVA + "gametest/debug/ZzzNewThingGameTests.java"), "tests")
         data["gametest_extra_folders"] = {"ships": "tests", "junk": "no-such-section"}

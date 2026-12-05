@@ -1,0 +1,11 @@
+## Tools, Mission Control places GameTests by their area folder alone (2026-12-04, mission-sections-gametest-paths)
+- **What went.** Every section's `gametest_prefixes` list (the start of a GameTest class name) is gone from `tools/mission/sections.json`, and `sections.py` no longer has the prefix step or the key. They were a stopgap kept until the GameTests moved into a folder for each section; the split is done. A map that still carries the key is reported ("gametest_prefixes is gone").
+- **How a GameTest is placed now.** `gametest/<section id>/` belongs to that section (`sections.py` adds the rule for every id, as before), `gametest/debug/` goes to Tests through `gametest_extra_folders`, and a class at the root of `gametest/` is the harness and counts for Tests through the Tests section's `@gametest/` path.
+- **Effect on history.** `sections.py --merges 300 --moves-from` against the old map: 0 of 300 merges move.
+- Tests (`tools/test_mission_sections.py`): a class is placed by its folder alone (`gametest/ships/X.java` is ships, a root `DustGameTests.java` and `TestPlayers.java` are tests, a leftover `gametest_prefixes` is reported); every `gametest/` subfolder of the checkout is a section id or an extra-folder key, maps to exactly one section, and the root holds only classes that count for Tests. The old "every prefix names a class" test is gone with the prefixes.
+- Seen to fail (`tools/fault.py` through `tools/light.sh`, each failure read): 4 faults, all caught. No rule for the section ids (a ships class mapped to tests); the leftover-key error off; a subfolder listed twice (`blackholes` both a section id and an extra folder); the `debug` entry renamed (the folder is neither). 
+- Not seen in a client: no player text.
+
+## Decisions pending (for the owner)
+- Decided alone, yours to undo: n1204p-da-mission-sections-gametest-paths-1: each section's `paths` do not repeat `gametest/<id>/`; `sections.py` adds that rule for every id, because one rule cannot drift from the id list and the folder test checks every folder against it.
+- Decided alone, yours to undo: n1204p-da-mission-sections-gametest-paths-2: a map that still has `gametest_prefixes` is an error rather than ignored, so a stale copy of the map says why a class moved.
