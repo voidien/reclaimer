@@ -811,6 +811,31 @@ class Glance(unittest.TestCase):
         self.assertEqual((busy["running"], [line["running"] for line in sorted(busy["prs"], key=lambda l: l["slug"])]), (True, [False, True]),
                          "a live agent in the same lane still makes it busy, and only its own line")
 
+    def test_an_agent_flagged_ended_but_quiet_for_less_than_quiet_s_stays_running_everywhere(self):
+        # mission-ended-not-running-fix: is_working dropped a session_ended card at once while the Needs strip waited quiet_s, so a wrongly
+        # flagged live agent (or one in its first seconds after a real end) was a grey tick that nothing asked about. One gate now: has_ended.
+        tree = {"path": "/p/reclaimer-w4", "branch": "half", "head": "a", "ahead": 1, "dirty_files": 2, "last_commit_ts": int(NOW - 600),
+                "files": ["tools/x.py"], "files_more": 0}
+        fresh = dict(self.ended_card("build[sonnet-high]:half"), idle_s=30, worktree="reclaimer-w4", reader=False, branch="half")
+        snap = gsnap([fresh], timeline=[], worktrees=[tree])
+        glance = glance_of(snap)
+        lane = glance["lanes"][0]
+        self.assertEqual([stage["state"] for stage in lane["prs"][0]["stages"]], ["running"])
+        self.assertEqual((lane["running"], lane["prs"][0]["running"]), (True, True))
+        self.assertEqual([item["kind"] for item in glance["needs_you"]], [], "no ended item and no unshipped-worktree alert yet")
+        self.assertEqual(len(collect.glance.tree_agents(tree, [fresh])), 1)
+        self.assertNotIn("ended_no_result", snap["agents"][0])
+        redo = gcard("build[opus-high]:half", run="wf_new", workflow="lane-b", ended="2026-12-04T02:30:00Z")
+        redo_snap = gsnap([fresh, redo], timeline=[])
+        glance_of(redo_snap)
+        self.assertNotIn("redone_by", redo_snap["agents"][0], "not yet ended, so not redone either: its tick stays running")
+        later = dict(fresh, idle_s=collect.glance.DEFAULTS["quiet_s"])
+        snap = gsnap([later], timeline=[], worktrees=[tree])
+        glance = glance_of(snap)
+        self.assertEqual([stage["state"] for stage in glance["lanes"][0]["prs"][0]["stages"]], ["ended"], "once quiet for quiet_s it ends")
+        self.assertIn("ended", [item["kind"] for item in glance["needs_you"]])
+        self.assertTrue(snap["agents"][0]["ended_no_result"], "the page's Details read this")
+
     def test_an_ended_agent_does_not_make_a_worktree_look_worked_in(self):
         tree = {"path": "/p/reclaimer-w4", "branch": "half", "head": "a", "ahead": 1, "dirty_files": 2, "last_commit_ts": int(NOW - 600),
                 "files": ["tools/x.py"], "files_more": 0}

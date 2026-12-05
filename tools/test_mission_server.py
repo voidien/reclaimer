@@ -2488,7 +2488,7 @@ class PageRuns(unittest.TestCase):
         agents = [agent("read[sonnet-high]:redone-one", "failed", "wf_a", "2026-12-04T01:10:00Z", error="context exhausted"),
                   agent("read[opus-medium]:redone-one", "finished", "wf_b", "2026-12-04T02:00:00Z"),
                   agent("build[sonnet-high]:alone", "failed", "wf_c", "2026-12-04T02:10:00Z", error="gave up"),
-                  agent("build[sonnet-high]:ended-one", "started", "wf_d", "2026-12-04T01:20:00Z", session_ended=True),
+                  dict(agent("build[sonnet-high]:ended-one", "started", "wf_d", "2026-12-04T01:20:00Z", session_ended=True), idle_s=600),
                   agent("build[opus-high]:ended-one", "finished", "wf_e", "2026-12-04T02:20:00Z")]
         snap = with_glance(dict(FIXTURE, agents=agents))
         out = self.run_page(snapshot=snap)
@@ -2539,6 +2539,16 @@ class PageRuns(unittest.TestCase):
         self.assertNotIn("running", lanes["lane-wf_a"]["text"].split("Details")[0])
         self.assertEqual(lanes["lane-wf_b"]["ticks"], ["redone|\u21bb build"], "a redone ended card keeps its redo tick")
         self.assertNotIn("building half", out["now-lanes"])
+        # mission-ended-not-running-fix: its Details said "started, ..., quiet 10 min" under the grey tick; now they say it ended.
+        blocks = {lines[0].split("|", 1)[1]: lines for lines in out["agent_blocks"]}
+        half = blocks["build[sonnet-high]:half"][1]
+        self.assertTrue(half.startswith("|ended without a result, "), half)
+        self.assertRegex(half, r", ended [-0-9 ]*\d\d:\d\d$")
+        self.assertNotIn("quiet", half)
+        self.assertTrue(blocks["build[sonnet-high]:lost"][1].startswith("meta|ended, then redone and finished, "), "a redone one keeps its words")
+        self.assertEqual({card["label"]: card.get("ended_no_result") for card in server.page_view(snap)["agents"]},
+                         {"build[sonnet-high]:half": True, "build[sonnet-high]:lost": None, "build[opus-high]:lost": None},
+                         "the slim snapshot carries ended_no_result")
         with open(PAGE, encoding="utf-8") as handle:
             page = handle.read()
         self.assertRegex(page, r"\.tick\.ended \{[^}]*color: var\(--dim\)", "the grey the Needs strip's heads-up chip uses")

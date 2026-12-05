@@ -210,10 +210,19 @@ def words_span(seconds):
     return "%.1f h" % (seconds / 3600)
 
 
-def is_working(card):
-    """Whether a card is an agent at work now: started and its session not over. One whose session ended without a result (session_ended)
-    is not working, redone or not: the Needs strip says "ended without a result" and the lanes and PR lines must not call it busy."""
-    return card.get("state") == "started" and not card.get("session_ended")
+def has_ended(card, limits=None):
+    """Whether a started card ended without a result: its session is over (session_ended) and it has been quiet for quiet_s. The one gate
+    for the PR line's tick, the lanes, the worktrees and the Needs strip, so they change together; a card flagged session_ended while
+    it still writes (a wrong flag, or the first seconds after a real end) stays working until it has been quiet that long."""
+    limits = limits or DEFAULTS
+    idle = card.get("idle_s")
+    return card.get("state") == "started" and bool(card.get("session_ended")) and isinstance(idle, (int, float)) and idle >= limits["quiet_s"]
+
+
+def is_working(card, limits=None):
+    """Whether a card is an agent at work now: started and not ended (has_ended). One that ended without a result is not working, redone
+    or not: the Needs strip says "ended without a result" and the lanes and PR lines must not call it busy."""
+    return card.get("state") == "started" and not has_ended(card, limits)
 
 
 def pr_line(slug, cards, titles, limits=None):
@@ -232,10 +241,10 @@ def pr_line(slug, cards, titles, limits=None):
         state = card.get("state")
         # A failed or ended agent whose step was redone and finished since (redone_by, set by glance()) is history: "redone", not red.
         # One that ended with no redo is "ended" (the Needs strip asks about it), never "running".
-        stages.append({"stage": stage_of(card), "state": "redone" if card.get("redone_by") else "ended" if state == "started" and card.get("session_ended")
+        stages.append({"stage": stage_of(card), "state": "redone" if card.get("redone_by") else "ended" if has_ended(card, limits)
                        else "running" if state == "started" else "failed" if state in ("failed", "unreadable") else "done", "id": card.get("id")})
     stages.sort(key=lambda item: STAGE_ORDER.index(item["stage"]) if item["stage"] in STAGE_ORDER else len(STAGE_ORDER))
-    working = [card for card in cards if is_working(card)]
+    working = [card for card in cards if is_working(card, limits)]
     problems = []
     for card in cards:
         result = card.get("result") if isinstance(card.get("result"), dict) else {}
@@ -274,7 +283,7 @@ def build_lanes(cards, titles, limits=None):
         shipping = [line for line in prs if line["landed"] is not None]
         lanes.append({
             "key": key, "name": (first.get("workflow") or first.get("run")) if key.startswith("run:") else "Helper agent: " + str(pr_slug(first)),
-            "workflow": key.startswith("run:"), "running": any(is_working(card) for card in members),
+            "workflow": key.startswith("run:"), "running": any(is_working(card, limits) for card in members),
             "agents": len(members), "prs": prs, "landed": sum(1 for line in shipping if line["landed"]), "total": len(shipping),
             "failed": sum(1 for line in prs if line["failed"]),
             "ended": max((card.get("last_activity") or "" for card in members), default="") or None,
@@ -406,13 +415,13 @@ def is_main_checkout(tree):
     return tree.get("branch") == "main"
 
 
-def tree_agents(tree, cards):
+def tree_agents(tree, cards, limits=None):
     """The started agents working in a tree (one whose session ended is not working): by its folder, or by its branch when that names work (never main or a detached head, which
     any number of trees share). A reader never works in a tree (its worktree is None, its branch only a folder it looked at). Both
     live_work and the worktree alert ask this, so they never disagree on who works where."""
     name = tree_name(tree)
     branch = tree.get("branch") if tree.get("branch") not in (None, "main", "(detached)") else None
-    return [card for card in cards or [] if is_working(card) and not card.get("reader")
+    return [card for card in cards or [] if is_working(card, limits) and not card.get("reader")
             and (card.get("worktree") == name or (branch and card.get("branch") == branch))]
 
 
@@ -425,7 +434,7 @@ def unshipped_worktrees(worktrees, cards, now, limits=None):
     for tree in worktrees or []:
         if not isinstance(tree, dict):
             continue
-        if any(is_shipper(card) for card in tree_agents(tree, cards)):
+        if any(is_shipper(card) for card in tree_agents(tree, cards, limits)):
             continue
         ahead, dirty = tree.get("ahead") or 0, tree.get("dirty_files") or 0
         newest = tree.get("last_commit_ts")
@@ -449,7 +458,7 @@ def live_work(worktrees, cards, lanes, plan_titles, now, limits=None):
             continue
         name = tree_name(tree)
         branch = tree.get("branch") if tree.get("branch") not in (None, "main", "(detached)") else None
-        working = tree_agents(tree, cards)
+        working = tree_agents(tree, cards, limits)
         shippers = [card for card in working if is_shipper(card)]
         newest = tree.get("last_commit_ts")
         recent = isinstance(newest, (int, float)) and newest >= now - limits["worktree_hours"] * 3600
@@ -714,8 +723,7 @@ def ended_items(lanes, cards, limits=None):
     lane_of = lanes_by_agent(lanes)
     out = []
     for card in cards:
-        idle = card.get("idle_s")
-        if card.get("state") != "started" or not card.get("session_ended") or not isinstance(idle, (int, float)) or idle < limits["quiet_s"]:
+        if not has_ended(card, limits):
             continue
         if card.get("redone_by"):
             continue  # its step was redone and finished (glance() set redone_by on the card)
@@ -815,9 +823,9 @@ def step_of(card):
     return (kind, slug) if kind and slug else None
 
 
-def redone_map(cards):
+def redone_map(cards, limits=None):
     """{failed or ended agent id: id of the card that finished its step later}. A failed (never an unreadable) card, or a started one whose
-    session ended without a result (session_ended; its last activity is its end), is redone when another card of the same step (step_of)
+    session ended without a result (has_ended: session_ended and quiet for quiet_s; its last activity is its end), is redone when another card of the same step (step_of)
     finished after it ended; the newest finished card is named. A finish that ended before it clears nothing."""
     finished = {}
     for card in cards:
@@ -827,7 +835,7 @@ def redone_map(cards):
     out = {}
     for card in cards:
         step, ended = step_of(card), card.get("_ended_ts")
-        gone = card.get("state") == "failed" or card.get("state") == "started" and card.get("session_ended")
+        gone = card.get("state") == "failed" or has_ended(card, limits)
         if gone and step and ended is not None and step in finished and finished[step][0] > ended:
             out[card.get("id")] = finished[step][1]
     return out
@@ -980,10 +988,15 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     # A failed or ended agent whose step was redone and finished gains `redone_by` (that card's id), on the snapshot's own card as well as
     # the copy: the page reads it there to say "failed (or ended), then redone and finished" and to draw its tick and lane grey (history
     # keeps the card; only the ask and the red go).
-    redone = redone_map(cards)
+    redone = redone_map(cards, limits)
     for original, copy in zip(originals, cards):
         if copy.get("id") in redone:
             original["redone_by"] = copy["redone_by"] = redone[copy["id"]]
+    # One that ended without a result and was not redone gains `ended_no_result` the same way (has_ended, the gate the tick and the Needs
+    # strip use): the page's Details say "ended without a result" and "ended HH:MM" for it, never "started ... quiet".
+    for original, copy in zip(originals, cards):
+        if has_ended(copy, limits) and not copy.get("redone_by"):
+            original["ended_no_result"] = copy["ended_no_result"] = True
     history = history if history is not None else (snap.get("pipeline") or {}).get("merges") or []
     titles = merge_titles(history)
     lanes = build_lanes(cards, titles, limits)

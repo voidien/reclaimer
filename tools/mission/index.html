@@ -610,12 +610,14 @@ function agentBlock(card) {
   add(box, el("b", "", card.label || card.id));
   // A failed (or ended) agent whose step was redone and finished since is history, not an alarm: grey words, not red.
   var redone = !!card.redone_by;
-  var bits = [redone ? (card.state === "failed" ? "failed" : "ended") + ", then redone and finished" : card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
+  // One that ended without a result and was not redone (ended_no_result, set by the glance) is no longer at work: never "started ... quiet".
+  var ended = !redone && card.state === "started" && !!card.ended_no_result;
+  var bits = [redone ? (card.state === "failed" ? "failed" : "ended") + ", then redone and finished" : ended ? "ended without a result" : card.state, model(card.model), card.effort ? "effort " + card.effort : null, card.tier_tag ? "tag " + card.tier_tag : null,
               card.reader ? "reading, no worktree" : null, card.read_tree ? "looked at " + card.read_tree : null,
               card.worktree ? "worktree " + card.worktree : null, card.branch ? "branch " + card.branch : null,
               "context " + tokens(card.context_tokens), "output " + tokens(card.output_tokens) + (card.output_partial ? "+" : ""),
               card.cost_usd === null || card.cost_usd === undefined ? null : "cost " + costText(card.cost_usd, card.cost_unpriced, card.cost_usd > 0),
-              card.state === "started" && !redone ? "quiet " + span(card.idle_s) : "ended " + clockOf(card.last_activity)];
+              card.state === "started" && !redone && !ended ? "quiet " + span(card.idle_s) : "ended " + clockOf(card.last_activity)];
   add(box, el("div", redone ? "meta" : "", bits.filter(function (bit) { return bit; }).join(", ")));
   if ((card.cost_unpriced || []).length) add(box, el("div", "", "No price is known for " + unpricedNames(card.cost_unpriced) + "."));
   if (card.last_tool) add(box, el("div", "mono", card.last_tool + ": " + (card.last_tool_arg || "")));
@@ -679,7 +681,7 @@ function toolsStale(card) {
   // a rebuild from fetching every five seconds.)
   var entry = toolCalls[card.id];
   if (entry && entry.loading) return false;
-  return !entry || !entry.at || entry.state !== card.state || (card.state === "started" && Date.now() - entry.at > TOOLS_STALE_MS);
+  return !entry || !entry.at || entry.state !== card.state || (card.state === "started" && !card.ended_no_result && !card.redone_by && Date.now() - entry.at > TOOLS_STALE_MS);
 }
 
 function toolsBlock(card) {
