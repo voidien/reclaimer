@@ -81,7 +81,7 @@ public final class BackupCores {
         BackupCoreList list = list(player);
         String name = core.name().isEmpty()
                 ? Component.translatable("block.void_reclaimer.backup_core.default_name", list.cores().size() + 1).getString() : core.name();
-        core.setOwner(player.getUUID(), name);
+        core.setOwner(player.getUUID(), name, !core.name().isEmpty());
         store(player, list.with(entry(player.serverLevel(), core)));
         player.displayClientMessage(Component.translatable("message.void_reclaimer.core.registered").withStyle(ChatFormatting.AQUA), true);
     }

@@ -122,7 +122,8 @@ public final class BlockNameGameTests {
     /**
      * The Station Core, Station Anchor and Backup Core, placed from items named in an anvil, take the names as their own (the core's
      * chest title, the Backup Core's row on its owner's respawn list); broken, their items carry them, and placed again by the player
-     * they keep them. An unnamed Backup Core is still "Core N", N the owner's count of cores.
+     * they keep them. An unnamed Backup Core is still "Core N", N the owner's count of cores; broken, its item carries no name and stacks
+     * with a fresh core, and set down again it is numbered afresh ({@code n1205c-names-core-item-default}).
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theBlocksThatOwnTheirNamesTakeThemFromTheItemAndGiveThemBack(GameTestHelper helper) {
@@ -155,7 +156,18 @@ public final class BlockNameGameTests {
                     place(player, at.above(2), drop);
                 }
                 ownNames(player, level, core.above(2), anchor.above(2), backup.above(2), "Harbour", "Moor", "Lifeboat", problems);
-                for (BlockPos at : List.of(core.above(2), anchor.above(2), backup.above(2), plain)) {
+                // The default "Core 2" is not a given name: its item is a plain Backup Core, and set down it is a "Core N" afresh.
+                ItemStack plainDrop = ownDrop(level, plain, ModBlocks.BACKUP_CORE.get());
+                if (plainDrop.has(DataComponents.CUSTOM_NAME) || !ItemStack.isSameItemSameComponents(plainDrop, new ItemStack(ModBlocks.BACKUP_CORE.get()))) {
+                    problems.add("the unnamed core's item is " + plainDrop + " named " + plainDrop.get(DataComponents.CUSTOM_NAME) + ", not a plain Backup Core");
+                }
+                level.setBlock(plain, Blocks.AIR.defaultBlockState(), 3);
+                place(player, plain.above(2), plainDrop);
+                if (!(level.getBlockEntity(plain.above(2)) instanceof BackupCoreBlockEntity again) || again.nameGiven()
+                        || !again.name().matches("Core \\d+") || !again.name().equals(listedAs(player, level, plain.above(2)))) {
+                    problems.add("the unnamed core set down again is " + level.getBlockEntity(plain.above(2)) + ", not numbered afresh");
+                }
+                for (BlockPos at : List.of(core.above(2), anchor.above(2), backup.above(2), plain, plain.above(2))) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
                 helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
@@ -213,6 +225,13 @@ public final class BlockNameGameTests {
             CompoundTag core = new CompoundTag();
             core.putString("name", "Old Core");
             oldSave(level, OLD_SPOT, ModBlocks.BACKUP_CORE.get(), core, "Old Core", problems);
+            // A core saved before name_given with a default's shape drops a plain item; one saved since keeps the flag it was saved with.
+            CompoundTag numbered = new CompoundTag();
+            numbered.putString("name", "Core 7");
+            oldSave(level, OLD_SPOT, ModBlocks.BACKUP_CORE.get(), numbered, null, problems);
+            CompoundTag chosen = numbered.copy();
+            chosen.putBoolean("name_given", true);
+            oldSave(level, OLD_SPOT, ModBlocks.BACKUP_CORE.get(), chosen, "Core 7", problems);
             CompoundTag both = station.copy();
             both.putString("station_name", "Renamed");
             both.putString("CustomName", Component.Serializer.toJson(Component.literal("Anvil"), registries));

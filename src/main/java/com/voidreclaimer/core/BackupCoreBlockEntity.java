@@ -28,6 +28,12 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
     /** The core's own id, kept wherever it goes: built into a station, set down again or carried through the portal. */
     private UUID id = UUID.randomUUID();
     private String name = "";
+    /**
+     * Whether its name was given (an anvil's, a broken core's given name, a rename) rather than its default "Core N"
+     * ({@code n1205c-names-core-item-default}): only a given name rides on its item when it is broken, so a default name is
+     * numbered afresh when the core is set down again.
+     */
+    private boolean nameGiven;
     private int charges;
     private int sunProgress;
     /** Whether this block entity, in its place, has made sure its owner's list has it; a core that moved is a new one, so this starts false. */
@@ -103,20 +109,43 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         return charges >= CoreCharging.MAX_CHARGES ? 0f : CoreCharging.fraction(sunProgress, Config.CORE_SUN_TICKS.get());
     }
 
-    void setOwner(UUID owner, String name) {
+    /** Its owner places it: {@code given} says whether {@code name} came from its item, or is the default "Core N". */
+    void setOwner(UUID owner, String name, boolean given) {
         this.owner = owner;
         this.name = name;
+        this.nameGiven = given;
         changed();
     }
 
     public void setName(String name) {
         this.name = cleanName(name);
+        this.nameGiven = !this.name.isEmpty();
         changed();
     }
 
     public void setCharges(int charges) {
         this.charges = Math.max(0, Math.min(CoreCharging.MAX_CHARGES, charges));
         changed();
+    }
+
+    /** Whether its name was given rather than its default "Core N"; only a given name stays on its item when it is broken. */
+    public boolean nameGiven() {
+        return nameGiven && !name.isEmpty();
+    }
+
+    /**
+     * Whether {@code name} has the shape of a default name ("Core N" in the server's language): how a core saved before
+     * {@code name_given} existed tells a default name from a given one.
+     */
+    static boolean looksDefault(String name) {
+        String marker = "\u0001";
+        String shape = net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core.default_name", marker).getString();
+        int at = shape.indexOf(marker);
+        if (at < 0) {
+            return false;
+        }
+        String regex = java.util.regex.Pattern.quote(shape.substring(0, at)) + "\\d+" + java.util.regex.Pattern.quote(shape.substring(at + marker.length()));
+        return name.matches(regex);
     }
 
     public static String cleanName(String name) {
@@ -179,14 +208,18 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         net.minecraft.network.chat.Component custom = input.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
         if (custom != null) {
             name = cleanName(custom.getString());
+            nameGiven = !name.isEmpty();
         }
     }
 
-    /** Breaking the core keeps its name on the item (its loot table copies {@code minecraft:custom_name}). */
+    /**
+     * Breaking the core keeps a given name on the item (its loot table copies {@code minecraft:custom_name}); a default "Core N" is
+     * left off, so the item stacks with fresh cores and the core is numbered afresh when set down ({@code n1205c-names-core-item-default}).
+     */
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name.isEmpty() ? null : net.minecraft.network.chat.Component.literal(name));
+        components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, nameGiven() ? net.minecraft.network.chat.Component.literal(name) : null);
     }
 
     /** Its name is saved as {@code name}, as before, never twice. */
@@ -194,6 +227,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         tag.remove("name");
+        tag.remove("name_given");
     }
 
     @Override
@@ -204,6 +238,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         }
         tag.putUUID("core_id", id);
         tag.putString("name", name);
+        tag.putBoolean("name_given", nameGiven);
         tag.putInt("charges", charges);
         tag.putInt("sun_progress", sunProgress);
         tag.putInt("place", place);
@@ -217,6 +252,8 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
             id = tag.getUUID("core_id");
         }
         name = tag.getString("name");
+        // A core saved before name_given: a name with the default's shape is taken as the default, any other as given.
+        nameGiven = tag.contains("name_given") ? tag.getBoolean("name_given") : !name.isEmpty() && !looksDefault(name);
         charges = Math.max(0, Math.min(CoreCharging.MAX_CHARGES, tag.getInt("charges")));
         sunProgress = Math.max(0, tag.getInt("sun_progress"));
         place = Math.max(0, tag.getInt("place"));
