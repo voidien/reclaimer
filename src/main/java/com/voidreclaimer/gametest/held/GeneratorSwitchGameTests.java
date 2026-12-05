@@ -101,6 +101,8 @@ public final class GeneratorSwitchGameTests {
             level.setBlock(pos.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             helper.runAfterDelay(5, () -> {
                 helper.assertTrue(generator.isPowered(), "the redstone block gives no signal");
+                // Off by both, the goggles name redstone, which would keep it dark even switched on.
+                helper.assertTrue(goggleState(generator).endsWith(".switched_off"), "off by both, the goggles say " + goggleState(generator));
                 generator.setOn(true);
                 int held = generator.storedEnergy();
                 helper.runAfterDelay(10, () -> {
