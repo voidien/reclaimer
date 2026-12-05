@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mission Control's section map and its matcher (mission-sections-map, 2026-12-04). Pure functions over tools/mission/sections.json: no
-file but the map is read, no command runs, and nothing is written, except the command line below, which reads git log of origin/main.
+file but the map is read (and the listing of the GameTest folders, to place a class that moved into one), no command runs, and nothing is
+written, except the command line below, which reads git log of origin/main.
 
 The map names the sections of the mod (ships, held bodies, body, ...) and, for each, the paths, area words, known-issue areas, idea
 headings and keywords that place a merge, a known issue, an idea or a text in it. This module places things:
@@ -47,6 +48,7 @@ FLAG = re.compile(r"^--?[a-z][\w-]*$")             # a command's flag, --answers
 PLACEHOLDER = re.compile(r"^[A-Z]{1,6}$")          # the word a flag takes, DIR
 DOC_STEMS = ("approved-ideas", "known-issues", "running-decisions", "debug-commands")   # docs named bare in a title, read as words
 HEX_RUN = re.compile(r"[0-9a-f]{7,}")
+GAMETEST_ROOT_FILE = re.compile(r"^(src/(?:main|test)/java/com/voidreclaimer/)gametest/([^/]+\.java)$")
 NUMBERED = re.compile(r"\b(?:PR|Phase|part|step|item|stage)\s*[0-9]+[a-z]?\b", re.I)
 SIMPLE_KEYS = ("id", "label", "name", "group", "about", "paths", "area_words", "known_issue_areas", "idea_headings",
                "keywords", "cuts_across", "design_docs", "world")
@@ -76,6 +78,7 @@ class SectionMap:
         self.words_longest_first = []
         self.openings = []          # normalised title openings: quiet for ship.sh's warning, never a section
         self.any_area = []
+        self.gametest_tree = None   # {class file name: area folder}, read once by gametest_folders()
         self.data = data or {}
         if isinstance(data, dict):
             self._build(data)
@@ -229,8 +232,38 @@ class SectionMap:
             out.setdefault(sid, []).append(key)
         return {sid: sorted(out[sid]) for sid in self.order if sid in out}
 
+    def gametest_folders(self):
+        """{class file name: its area folder} for each GameTest class in an area folder of the checkout today (gametest/ships/X.java gives
+        X.java: ships); a class at the root is not in it. Read once from the folder listing (no file is opened); a
+        test sets `gametest_tree` itself. Empty when there is no source tree, so a path is then placed as written."""
+        if self.gametest_tree is None:
+            tree = {}
+            for java_root in self.data.get("java_roots", []) if isinstance(self.data.get("java_roots"), list) else []:
+                base = os.path.join(ROOT, java_root, "gametest")
+                if not os.path.isdir(base):
+                    continue
+                for name in sorted(os.listdir(base)):
+                    full = os.path.join(base, name)
+                    if os.path.isdir(full):
+                        for _dir, _dirs, files in os.walk(full):
+                            for file in files:
+                                tree.setdefault(file, name)
+            self.gametest_tree = tree
+        return self.gametest_tree
+
+    def _moved_gametest(self, path):
+        """A path at the root of gametest/ whose class sits in an area folder today (a merge from before the GameTest split, 2026-12-04:
+        gametest/ShipPortalGameTests.java) is read at its folder today (gametest/ships/ShipPortalGameTests.java), so old merges keep their
+        section. A class still at the root (the harness, GameTestPlacementTest.HARNESS) or gone from the tree stays as written."""
+        match = GAMETEST_ROOT_FILE.match(path)
+        if not match:
+            return path
+        folder = self.gametest_folders().get(match.group(2))
+        return path if folder is None else "%sgametest/%s/%s" % (match.group(1), folder, match.group(2))
+
     def path_section(self, path):
         """The section whose longest matching path holds `path` (a cuts-across section included), or None."""
+        path = self._moved_gametest(path)
         for pattern, sid, _length in self.rules:
             if _matches(path, pattern):
                 return sid
@@ -239,6 +272,7 @@ class SectionMap:
     def path_sections(self, path):
         """Every section a path matches, the primary candidate first: the longest match of a section that does not cut across."""
         found = []
+        path = self._moved_gametest(path)
         for pattern, sid, _length in self.rules:
             if _matches(path, pattern) and sid not in found:
                 found.append(sid)
@@ -706,7 +740,8 @@ def _print_merges(merges, smap, counts_only, out):
 
 def moves(merges, old, smap):
     """The merges the map `old` places in another section than `smap`: [(short, (old section, how), (new section, how), title)]. What a
-    change to the map moves, to read before it lands (review r3 of ship-area-word: 70 aliases moved 26 of 300 merges, some plainly wrong)."""
+    change to the map moves, to read before it lands (review r3 of ship-area-word: 70 aliases moved 26 of 300 merges, some plainly wrong).
+    Both maps run under today's code, so it cannot see what a change to the code moves (review r3 of mission-sections-gametest-paths)."""
     moved = []
     for short, subject, files in merges:
         before, after = classify_merge(subject, files, old), classify_merge(subject, files, smap)
@@ -734,7 +769,8 @@ def main(argv=None):
     parser.add_argument("--map", help="the section map to read (default: sections.json beside this file)")
     parser.add_argument("--merges", type=int, metavar="N", help="list the last N merges of origin/main with their section")
     parser.add_argument("--counts", action="store_true", help="with --merges: only the counts by section and by how they were placed")
-    parser.add_argument("--moves-from", metavar="OLD_MAP", help="with --merges: only the merges OLD_MAP places in another section than this map")
+    parser.add_argument("--moves-from", metavar="OLD_MAP", help="with --merges: only the merges OLD_MAP places in another section than this map (both under "
+                        "today's code: to see what a change to this file moves, run the old file on the old map instead)")
     parser.add_argument("--why", metavar="SLUG", help="say how the merge of that slug was placed")
     parser.add_argument("--area-word", metavar="TEXT", help="what a title's opening names, and the three nearest area words")
     parser.add_argument("--replay-titles", type=int, metavar="N", help="the share of the last N merge titles whose opening no section knows")

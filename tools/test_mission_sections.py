@@ -343,12 +343,30 @@ class MapChecks(unittest.TestCase):
         self.assertFalse([sec["id"] for sec in SMAP.sections if "gametest_prefixes" in sec])
         self.assertEqual(SMAP.path_section(JAVA + "gametest/ships/Lonely.java"), "ships")
         self.assertEqual(SMAP.path_section(JAVA + "gametest/blackholes/AnyNameGameTests.java"), "blackholes")
-        # a root class is harness, whatever its name starts with: it counts for tests (an old DustGameTests at the root is no longer world)
+        # a root class is harness, whatever its name starts with: it counts for tests
         self.assertEqual(SMAP.path_section(JAVA + "gametest/TestPlayers.java"), "tests")
-        self.assertEqual(SMAP.path_section(JAVA + "gametest/DustGameTests.java"), "tests")
         data = json.loads(json.dumps(SMAP.data))
         data["sections"][0]["gametest_prefixes"] = ["Dust"]
         self.assertTrue(any("gametest_prefixes is gone" in e for e in sections.SectionMap(data).errors))
+
+    def test_a_root_path_from_before_the_gametest_split_is_placed_by_the_class_folder_today(self):
+        # review r3 of mission-sections-gametest-paths: 8 of 300 merges went to tests when the prefixes went; a merge from before the split
+        # names gametest/ShipPortalGameTests.java, and that class sits in gametest/ships/ today
+        smap = sections.SectionMap(json.loads(json.dumps(SMAP.data)))
+        smap.gametest_tree = {"ShipPortalGameTests.java": "ships", "DustGameTests.java": "world", "BenchGameTests.java": "debug"}
+        self.assertEqual(smap.path_section(JAVA + "gametest/ShipPortalGameTests.java"), "ships")
+        self.assertEqual(smap.path_sections(JAVA + "gametest/DustGameTests.java")[0], "world")
+        self.assertEqual(smap.path_section(JAVA + "gametest/BenchGameTests.java"), "tests")       # an extra folder's own section
+        self.assertEqual(smap.path_section(JAVA + "gametest/TestPlayers.java"), "tests")         # the harness stays at the root
+        self.assertEqual(smap.path_section(JAVA + "gametest/GoneLongAgoGameTests.java"), "tests")  # gone from the tree: as written
+        self.assertEqual(smap.path_section(JAVA + "gametest/ships/ShipPortalGameTests.java"), "ships")
+        got = sections.classify_merge("Merge portal-frames-down: portal-frames-down: the portal frames come down",
+                                      [JAVA + "gametest/ShipPortalGameTests.java"], smap)
+        self.assertEqual((got["primary"], got["how"]), ("ships", "paths"))
+        # and from the real tree, when there is one
+        if os.path.isdir(os.path.join(ROOT, GAMETEST, "ships")):
+            self.assertEqual(SMAP.path_section(JAVA + "gametest/ShipPortalGameTests.java"), "ships")
+            self.assertEqual(SMAP.path_section(JAVA + "gametest/DustGameTests.java"), "world")
 
     def test_every_gametest_folder_of_main_maps_to_exactly_one_section_and_the_root_holds_the_harness(self):
         root = os.path.join(ROOT, GAMETEST)
