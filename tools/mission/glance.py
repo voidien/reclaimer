@@ -224,10 +224,11 @@ def pr_line(slug, cards, titles, limits=None):
     stages = []
     for card in cards:
         state = card.get("state")
-        stages.append({"stage": stage_of(card), "state": "running" if state == "started" else "failed" if state in ("failed", "unreadable")
-                       else "done", "id": card.get("id")})
+        # A failed or ended agent whose step was redone and finished since (redone_by, set by glance()) is history: "redone", not red.
+        stages.append({"stage": stage_of(card), "state": "redone" if card.get("redone_by") else "running" if state == "started"
+                       else "failed" if state in ("failed", "unreadable") else "done", "id": card.get("id")})
     stages.sort(key=lambda item: STAGE_ORDER.index(item["stage"]) if item["stage"] in STAGE_ORDER else len(STAGE_ORDER))
-    working = [card for card in cards if card.get("state") == "started"]
+    working = [card for card in cards if card.get("state") == "started" and not card.get("redone_by")]
     problems = []
     for card in cards:
         result = card.get("result") if isinstance(card.get("result"), dict) else {}
@@ -243,7 +244,7 @@ def pr_line(slug, cards, titles, limits=None):
         "hash": short(merge["sha"] if merge else merged_hash),
         "stages": stages, "agents": [card.get("id") for card in cards],
         "running": bool(working), "now": doing(working[-1], limits) if working else None,
-        "failed": any(card.get("state") in ("failed", "unreadable") for card in cards) and not landed,
+        "failed": any(card.get("state") in ("failed", "unreadable") and not card.get("redone_by") for card in cards) and not landed,
         "ended": max((card.get("last_activity") or "" for card in cards), default="") or None,
         "problems": problems,
     }
@@ -266,7 +267,7 @@ def build_lanes(cards, titles, limits=None):
         shipping = [line for line in prs if line["landed"] is not None]
         lanes.append({
             "key": key, "name": (first.get("workflow") or first.get("run")) if key.startswith("run:") else "Helper agent: " + str(pr_slug(first)),
-            "workflow": key.startswith("run:"), "running": any(card.get("state") == "started" for card in members),
+            "workflow": key.startswith("run:"), "running": any(card.get("state") == "started" and not card.get("redone_by") for card in members),
             "agents": len(members), "prs": prs, "landed": sum(1 for line in shipping if line["landed"]), "total": len(shipping),
             "failed": sum(1 for line in prs if line["failed"]),
             "ended": max((card.get("last_activity") or "" for card in members), default="") or None,
@@ -700,13 +701,17 @@ def silent_reason(card, limits, name=None):
 
 
 def ended_items(lanes, cards, limits=None):
-    """An agent (a subagent or a workflow's) whose session has ended and that never handed anything back: heads-up, nothing broke that Mission Control can see."""
+    """An agent (a subagent or a workflow's) whose session has ended and that never handed anything back: heads-up, nothing broke that
+    Mission Control can see. One whose step was redone and finished since (redone_map) asks nothing."""
     limits = limits or DEFAULTS
     lane_of = lanes_by_agent(lanes)
+    redone = redone_map(cards)
     out = []
     for card in cards:
         idle = card.get("idle_s")
         if card.get("state") != "started" or not card.get("session_ended") or not isinstance(idle, (int, float)) or idle < limits["quiet_s"]:
+            continue
+        if card.get("id") in redone:
             continue
         lane, line = lane_of.get(card.get("id"), (None, None))
         out.append(need_item("ended", "%s ended without a result: the conversation that started it is over." % plain_who(card, line),
@@ -797,15 +802,18 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
 
 def step_of(card):
     """The step an agent was doing, to tell a redo from a different job: (kind, slug) of its label, the tier tag ignored, so
-    `read[sonnet-high]:x` and `read[opus-medium]:x` are one step, in any run or session. None when the card names no kind or slug."""
-    kind, slug = card.get("kind"), card.get("slug")
+    `read[sonnet-high]:x` and `read[opus-medium]:x` are one step, in any run or session. None when the card names no kind or slug, or
+    when its label has no colon: a plain label ("critic", "report") is a generic name that unrelated workflows reuse, not a step."""
+    kind, slug, label = card.get("kind"), card.get("slug"), card.get("label")
+    if not isinstance(label, str) or ":" not in label:
+        return None
     return (kind, slug) if kind and slug else None
 
 
 def redone_map(cards):
-    """{failed agent id: id of the card that finished its step later}. A failed (never an unreadable) card is redone when another card of
-    the same step (step_of) finished after the failed one ended; the newest finished card is named. A finish that ended before the
-    failure clears nothing."""
+    """{failed or ended agent id: id of the card that finished its step later}. A failed (never an unreadable) card, or a started one whose
+    session ended without a result (session_ended; its last activity is its end), is redone when another card of the same step (step_of)
+    finished after it ended; the newest finished card is named. A finish that ended before it clears nothing."""
     finished = {}
     for card in cards:
         step, ended = step_of(card), card.get("_ended_ts")
@@ -814,7 +822,8 @@ def redone_map(cards):
     out = {}
     for card in cards:
         step, ended = step_of(card), card.get("_ended_ts")
-        if card.get("state") == "failed" and step and ended is not None and step in finished and finished[step][0] > ended:
+        gone = card.get("state") == "failed" or card.get("state") == "started" and card.get("session_ended")
+        if gone and step and ended is not None and step in finished and finished[step][0] > ended:
             out[card.get("id")] = finished[step][1]
     return out
 
@@ -963,8 +972,9 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
         copy = dict(card)
         copy["_ended_ts"] = parse_time(card.get("last_activity"))
         cards.append(copy)
-    # A failed agent whose step was redone and finished gains `redone_by` (that card's id), on the snapshot's own card as well as the
-    # copy: the page reads it there to say "failed, then redone and finished" (history keeps the card; only the ask goes).
+    # A failed or ended agent whose step was redone and finished gains `redone_by` (that card's id), on the snapshot's own card as well as
+    # the copy: the page reads it there to say "failed (or ended), then redone and finished" and to draw its tick and lane grey (history
+    # keeps the card; only the ask and the red go).
     redone = redone_map(cards)
     for original, copy in zip(originals, cards):
         if copy.get("id") in redone:

@@ -2487,7 +2487,9 @@ class PageRuns(unittest.TestCase):
                         last_activity=ended, started="2026-12-04T01:00:00Z", **extra)
         agents = [agent("read[sonnet-high]:redone-one", "failed", "wf_a", "2026-12-04T01:10:00Z", error="context exhausted"),
                   agent("read[opus-medium]:redone-one", "finished", "wf_b", "2026-12-04T02:00:00Z"),
-                  agent("build[sonnet-high]:alone", "failed", "wf_c", "2026-12-04T02:10:00Z", error="gave up")]
+                  agent("build[sonnet-high]:alone", "failed", "wf_c", "2026-12-04T02:10:00Z", error="gave up"),
+                  agent("build[sonnet-high]:ended-one", "started", "wf_d", "2026-12-04T01:20:00Z", session_ended=True),
+                  agent("build[opus-high]:ended-one", "finished", "wf_e", "2026-12-04T02:20:00Z")]
         snap = with_glance(dict(FIXTURE, agents=agents))
         out = self.run_page(snapshot=snap)
         blocks = {lines[0].split("|", 1)[1]: lines for lines in out["agent_blocks"]}
@@ -2498,10 +2500,28 @@ class PageRuns(unittest.TestCase):
         self.assertTrue(alone[1].startswith("|failed, "), alone[1])
         self.assertNotIn("then redone", alone[1])
         self.assertIn("red|gave up", alone)
+        ended = blocks["build[sonnet-high]:ended-one"]
+        self.assertTrue(ended[1].startswith("meta|ended, then redone and finished, "), ended[1])
+        self.assertNotIn("quiet", ended[1])
+        # Outside Details too: a redone lane has no red border, no "failed" count and a grey redo tick; the one not redone stays red.
+        lanes = {re.match(r"lane-wf_.", lane["text"]).group(0): lane for lane in out["lanes"]}
+        for name, tick in (("lane-wf_a", "redone|\u21bb read"), ("lane-wf_d", "redone|\u21bb build")):
+            self.assertEqual((lanes[name]["cls"], lanes[name]["ticks"]), ("lane", [tick]), name)
+            self.assertNotIn("failed", lanes[name]["text"].split("Details")[0], name)
+        self.assertIn("not landed", lanes["lane-wf_d"]["text"])
+        self.assertNotIn("failed, not landed", lanes["lane-wf_d"]["text"])
+        self.assertEqual((lanes["lane-wf_c"]["cls"], lanes["lane-wf_c"]["ticks"]), ("lane badlane", ["failed|\u2717 build"]))
+        self.assertIn("1 failed", lanes["lane-wf_c"]["text"])
+        with open(PAGE, encoding="utf-8") as handle:
+            page = handle.read()
+        marks = re.search(r"var MARK = \{([^}]*)\}", page).group(1)
+        for state in re.findall(r"(\w+):", marks):
+            self.assertRegex(page, r"\.tick\.%s \{[^}]*color" % state, "every tick state has its own colour")
         self.assertEqual([item["kind"] for item in snap["glance"]["needs_you"] if item["kind"] == "failed"], ["failed"], "only the one not redone asks")
         slim = {card["label"]: card.get("redone_by") for card in server.page_view(snap)["agents"]}
         self.assertEqual(slim, {"read[sonnet-high]:redone-one": "read[opus-medium]:redone-one@wf_b", "read[opus-medium]:redone-one": None,
-                                "build[sonnet-high]:alone": None}, "the slim snapshot the page asks for carries redone_by")
+                                "build[sonnet-high]:alone": None, "build[sonnet-high]:ended-one": "build[opus-high]:ended-one@wf_e",
+                                "build[opus-high]:ended-one": None}, "the slim snapshot the page asks for carries redone_by")
 
     def test_problems_worth_a_look_leave_routine_notes_out_of_the_count(self):
         agents = [card("build:open", "finished", 60, kind="build", slug="open",

@@ -779,6 +779,35 @@ class Glance(unittest.TestCase):
         self.assertEqual([item["kind"] for item in glance["needs_you"]], ["unreadable"])
         self.assertNotIn("redone_by", snap["agents"][0])
 
+    def test_an_ended_agent_whose_step_was_redone_and_finished_stops_asking(self):
+        # An agent whose session ended without a result is redone like a failed one (mission-failed-redone-fix, review of 2026-12-04).
+        gone = dict(gcard("build[sonnet-high]:sections", state="started", idle_s=600, run="wf_old", ended="2026-12-04T01:30:00Z"), session_ended=True)
+        later = gcard("build[opus-high]:sections", run="wf_new", workflow="lane-b", ended="2026-12-04T02:30:00Z")
+        snap = gsnap([gone, later], timeline=[])
+        glance = glance_of(snap)
+        self.assertEqual([item["kind"] for item in glance["needs_you"]], [])
+        self.assertEqual(snap["agents"][0]["redone_by"], later["id"])
+        old = next(lane for lane in glance["lanes"] if lane["key"] == "run:wf_old")
+        self.assertFalse(old["running"], "an ended agent that was redone is not still at work")
+        self.assertEqual([stage["state"] for stage in old["prs"][0]["stages"]], ["redone"])
+        alone = dict(gcard("build[sonnet-high]:other", state="started", idle_s=600, run="wf_old"), session_ended=True)
+        self.assertEqual([item["kind"] for item in glance_of(gsnap([alone, later], timeline=[]))["needs_you"]], ["ended"], "no redo, still asks")
+
+    def test_two_plain_labels_in_unrelated_workflows_are_not_one_step(self):
+        # "critic" with no colon is a generic name: a later finished "critic" elsewhere did not redo it.
+        first, second, snap, glance = self.redone_case("critic", "critic")
+        self.assertEqual(len(self.failed_needs(glance)), 1)
+        self.assertNotIn("redone_by", snap["agents"][0])
+
+    def test_a_redone_failure_draws_no_red_on_its_pr_line_or_lane(self):
+        first, second, snap, glance = self.redone_case("read[sonnet-high]:r3-items", "read[opus-medium]:r3-items")
+        old = next(lane for lane in glance["lanes"] if lane["key"] == "run:wf_old")
+        self.assertEqual([stage["state"] for stage in old["prs"][0]["stages"]], ["redone"])
+        self.assertEqual((old["failed"], old["prs"][0]["failed"]), (0, False))
+        first, second, snap, glance = self.redone_case("read[sonnet-high]:r3-items", "check:r3-items")
+        old = next(lane for lane in glance["lanes"] if lane["key"] == "run:wf_old")
+        self.assertEqual(([stage["state"] for stage in old["prs"][0]["stages"]], old["failed"]), (["failed"], 1), "not redone: still red")
+
     def test_needs_you_leaves_out_what_landed_what_its_lane_still_works_on_and_routine_states(self):
         landed_later = gcard("build:fixed", state="failed", error="x")
         relanded = gcard("land:fixed", merged=True, mergeHash="abc")
