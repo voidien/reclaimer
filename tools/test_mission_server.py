@@ -2523,6 +2523,27 @@ class PageRuns(unittest.TestCase):
                                 "build[sonnet-high]:alone": None, "build[sonnet-high]:ended-one": "build[opus-high]:ended-one@wf_e",
                                 "build[opus-high]:ended-one": None}, "the slim snapshot the page asks for carries redone_by")
 
+    def test_an_ended_agent_that_was_not_redone_draws_its_own_tick_and_its_lane_is_not_busy(self):
+        # mission-ended-not-running: it said "... build" (running) and showed the lane busy while the strip said "ended without a result".
+        def agent(label, state, run, ended, **extra):
+            parts = collect.parse_label(label)
+            return card(label, state, 600, id=label + "@" + run, kind=parts["kind"], slug=parts["slug"], source="workflow", run=run, workflow="lane-" + run,
+                        last_activity=ended, started="2026-12-04T01:00:00Z", **extra)
+        agents = [agent("build[sonnet-high]:half", "started", "wf_a", "2026-12-04T01:20:00Z", session_ended=True),
+                  agent("build[sonnet-high]:lost", "started", "wf_b", "2026-12-04T01:20:00Z", session_ended=True),
+                  agent("build[opus-high]:lost", "finished", "wf_c", "2026-12-04T02:20:00Z")]
+        snap = with_glance(dict(FIXTURE, agents=agents))
+        out = self.run_page(snapshot=snap)
+        lanes = {re.match(r"lane-wf_.", lane["text"]).group(0): lane for lane in out["lanes"]}
+        self.assertEqual((lanes["lane-wf_a"]["cls"], lanes["lane-wf_a"]["ticks"]), ("lane", ["ended|\u25a0 build"]))
+        self.assertNotIn("running", lanes["lane-wf_a"]["text"].split("Details")[0])
+        self.assertEqual(lanes["lane-wf_b"]["ticks"], ["redone|\u21bb build"], "a redone ended card keeps its redo tick")
+        self.assertNotIn("building half", out["now-lanes"])
+        with open(PAGE, encoding="utf-8") as handle:
+            page = handle.read()
+        self.assertRegex(page, r"\.tick\.ended \{[^}]*color: var\(--dim\)", "the grey the Needs strip's heads-up chip uses")
+        self.assertIn("ended without a result", re.search(r"What is this\?</summary>Only what waits.*?</details>", page, re.S).group(0))
+
     def test_problems_worth_a_look_leave_routine_notes_out_of_the_count(self):
         agents = [card("build:open", "finished", 60, kind="build", slug="open",
                        result={"merged": False, "problems": ["Not shipped, as asked: a check reads it first.", "The spec is wrong about X."]})]
