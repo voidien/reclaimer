@@ -63,6 +63,11 @@ public final class GameTestPack {
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> GAUGE = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "gauge"));
     public static final Map<net.minecraft.core.BlockPos, Integer> GAUGE_READINGS = new ConcurrentHashMap<>();
+    /**
+     * What the gauge reads from a block given it in the {@code void_reclaimer:readout} data map (a Target, in the test pack): its own
+     * {@code sampleBlock}, as an addon's kind that searches for its block would override it; with no number there it reads nothing.
+     */
+    public static final Map<net.minecraft.core.BlockPos, Integer> GAUGE_BLOCK_READINGS = new ConcurrentHashMap<>();
     /** A Holo Projector mode an addon might register: counts its own refreshes, one line, every 5 ticks. */
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloMode> TALLY = ResourceKey.create(VoidReclaimerRegistries.HOLO_MODE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tally"));
@@ -91,7 +96,17 @@ public final class GameTestPack {
                 helper.register(NAN_GRINDER, grinder(Float.NaN));
             });
             event.register(VoidReclaimerRegistries.HOLO_READOUT, helper -> helper.register(GAUGE,
-                    new com.voidreclaimer.api.holo.HoloReadout<>((level, pos) -> GAUGE_READINGS.getOrDefault(pos, 0), reading -> java.util.List.of("gauge " + reading))));
+                    new com.voidreclaimer.api.holo.HoloReadout<>(new com.voidreclaimer.api.holo.HoloReadout.Sampler<Integer>() {
+                        @Override
+                        public Integer sample(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+                            return GAUGE_READINGS.getOrDefault(pos, 0);
+                        }
+
+                        @Override
+                        public Integer sampleBlock(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+                            return GAUGE_BLOCK_READINGS.get(pos);
+                        }
+                    }, reading -> java.util.List.of("gauge " + reading))));
             event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
                     projector -> projector.showLines(java.util.List.of("tally " + TALLIES.merge(projector.getBlockPos(), 1, Integer::sum))), () -> 5, false)));
         }

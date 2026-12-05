@@ -1,0 +1,206 @@
+package com.voidreclaimer.gametest.control;
+
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.holo.HoloReadout;
+import com.voidreclaimer.compat.create.HoloDisplaySetup;
+import com.voidreclaimer.control.BlockReadouts;
+import com.voidreclaimer.display.ReadoutKinds;
+import com.voidreclaimer.gametest.GameTestPack;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.machine.SpinnerBlockEntity;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModRegistries;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The block data map {@code void_reclaimer:readout} ({@link HoloReadout#BLOCK_MAP_ID}) and its resolver {@link BlockReadouts}: what one
+ * block reads for a Control Panel row and the Create Display Link source. The test pack maps a Target to the stand-in addon kind
+ * {@code void_reclaimer_test:gauge} and a Fletching Table to {@code spinner}.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BlockReadoutGameTests {
+    /** The eight kinds the Machine source tried in turn before it read the data map: the reference the map must agree with. */
+    private static final List<Supplier<? extends HoloReadout<?>>> FORMER_MACHINE_KINDS = List.of(ReadoutKinds.HELM, ReadoutKinds.THRUSTER,
+            ReadoutKinds.SIPHON, ReadoutKinds.ELECTROLYZER, ReadoutKinds.SPINNER, ReadoutKinds.LAUNCH, ReadoutKinds.SPIRE, ReadoutKinds.BACKUP_CORE);
+
+    private BlockReadoutGameTests() {}
+
+    private static void set(ServerLevel level, BlockPos at, Block block) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, block.defaultBlockState(), 3);
+    }
+
+    private static SpinnerBlockEntity spinner(ServerLevel level, BlockPos at, int input) {
+        set(level, at, ModBlocks.SPINNER.get());
+        SpinnerBlockEntity spinner = (SpinnerBlockEntity) level.getBlockEntity(at);
+        spinner.inventory().setStackInSlot(0, new ItemStack(Items.STRING, input));
+        return spinner;
+    }
+
+    /**
+     * A mapped block reads its own block, not the nearest of its kind: two Spinners side by side each read their own input, and a
+     * Fletching Table the test pack maps to {@code spinner}, right beside one, reads nothing (it is no Spinner). A row's lines drop the
+     * kind's title, which the row's name shows; the Display Link's keep it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMappedBlockReadsItselfNotTheNearestOfItsKind(GameTestHelper helper) {
+        BlockPos first = new BlockPos(534_000, 80, 0);
+        TestAreas.inLoadedArea(helper, first, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos second = first.east();
+            BlockPos table = first.south();
+            spinner(level, first, 3);
+            spinner(level, second, 7);
+            set(level, table, Blocks.FLETCHING_TABLE);
+            try {
+                helper.assertTrue(BlockReadouts.kind(level, first) == ReadoutKinds.SPINNER.get(), "a Spinner's kind: " + BlockReadouts.kind(level, first));
+                List<String> own = BlockReadouts.lines(level, first);
+                helper.assertTrue(own.size() == 4 && own.get(0).equals("SPINNER") && own.get(3).equals("In 3  Out 0"), "the first Spinner reads " + own);
+                List<String> other = BlockReadouts.lines(level, second);
+                helper.assertTrue(other.size() == 4 && other.get(3).equals("In 7  Out 0"), "the second Spinner reads " + other);
+                List<String> row = BlockReadouts.rowLines(level, first);
+                helper.assertTrue(row.equals(own.subList(1, own.size())), "a row's lines keep the title: " + row);
+                helper.assertTrue(BlockReadouts.kind(level, table) == ReadoutKinds.SPINNER.get(), "the test pack's Fletching Table is not mapped to spinner");
+                helper.assertTrue(BlockReadouts.lines(level, table).isEmpty(), "a Fletching Table mapped to spinner read the Spinner beside it: "
+                        + BlockReadouts.lines(level, table));
+            } finally {
+                for (BlockPos at : List.of(first, second, table)) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * An addon's kind reads its block through its sampler's {@code sampleBlock}: the stand-in gauge overrides it, so a Target the test
+     * pack maps to the gauge reads the number put at the block for {@code sampleBlock}, not the one its projector sampler would read
+     * there; with no number for {@code sampleBlock} it reads nothing. Its one line is no title, so a row keeps it, and the Create Machine
+     * source sends it too (it reads the same map).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anAddonKindReadsItsBlockThroughSampleBlock(GameTestHelper helper) {
+        BlockPos target = new BlockPos(534_400, 80, 0);
+        TestAreas.inLoadedArea(helper, target, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            set(level, target, Blocks.TARGET);
+            GameTestPack.GAUGE_READINGS.put(target, 1);
+            try {
+                helper.assertTrue(BlockReadouts.kind(level, target) == ModRegistries.HOLO_READOUTS.get(GameTestPack.GAUGE.location()),
+                        "the test pack's Target is not mapped to the gauge: " + BlockReadouts.kind(level, target));
+                helper.assertTrue(BlockReadouts.lines(level, target).isEmpty(), "a gauge with nothing for sampleBlock read " + BlockReadouts.lines(level, target));
+                GameTestPack.GAUGE_BLOCK_READINGS.put(target, 7);
+                helper.assertTrue(BlockReadouts.lines(level, target).equals(List.of("gauge 7")), "the gauge's block reads " + BlockReadouts.lines(level, target));
+                helper.assertTrue(BlockReadouts.rowLines(level, target).equals(List.of("gauge 7")), "a row of the gauge reads " + BlockReadouts.rowLines(level, target));
+                // The Create Machine source reads the same map: the Target sends the gauge's line, though no machine kind reads it.
+                BlockPos linkAt = target.above();
+                level.setBlock(linkAt, AllBlocks.DISPLAY_LINK.getDefaultState().setValue(DisplayLinkBlock.FACING, Direction.UP), 3);
+                List<String> sent = HoloDisplaySetup.MACHINE.get().provideText(new DisplayLinkContext(level, (DisplayLinkBlockEntity) level.getBlockEntity(linkAt)), null)
+                        .stream().map(Component::getString).toList();
+                helper.assertTrue(sent.equals(List.of("gauge 7")), "the Machine source sends the Target " + sent);
+            } finally {
+                GameTestPack.GAUGE_READINGS.remove(target);
+                GameTestPack.GAUGE_BLOCK_READINGS.remove(target);
+                level.setBlock(target.above(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A block with no entry reads as {@code device} when it stores energy or fluid (a Heater: its name and its energy, and a row keeps the
+     * name, which is no title), and as nothing when it stores neither (stone).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anUnmappedBlockReadsAsADeviceOrNothing(GameTestHelper helper) {
+        BlockPos heater = new BlockPos(534_800, 80, 0);
+        TestAreas.inLoadedArea(helper, heater, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos stone = heater.east(2);
+            set(level, heater, ModBlocks.HEATER.get());
+            set(level, stone, Blocks.STONE);
+            try {
+                level.getCapability(Capabilities.EnergyStorage.BLOCK, heater, null).receiveEnergy(1234, false);
+                helper.assertTrue(BlockReadouts.kind(level, heater) == null, "a Heater has an entry: " + BlockReadouts.kind(level, heater));
+                List<String> lines = BlockReadouts.lines(level, heater);
+                String name = ModBlocks.HEATER.get().getName().getString();
+                helper.assertTrue(lines.size() == 2 && lines.get(0).equals(name) && lines.get(1).startsWith("Energy 1234 / "), "a Heater reads " + lines);
+                helper.assertTrue(BlockReadouts.rowLines(level, heater).equals(lines), "a Heater's row reads " + BlockReadouts.rowLines(level, heater));
+                helper.assertTrue(BlockReadouts.kind(level, stone) == null && BlockReadouts.lines(level, stone).isEmpty(),
+                        "stone reads " + BlockReadouts.lines(level, stone));
+            } finally {
+                level.setBlock(heater, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Every block of {@code #void_reclaimer:display_machines} has an entry, and what the Machine source sends a Display Link for it is
+     * what the resolver reads and what the first of the eight kinds the source tried before reads, title and all, and not nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void everyDisplayMachineReadsAsItDidBeforeTheMap(GameTestHelper helper) {
+        BlockPos corner = new BlockPos(535_200, 80, 0);
+        TestAreas.inLoadedArea(helper, corner, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            List<BlockPos> placed = new ArrayList<>();
+            try {
+                List<Block> machines = BuiltInRegistries.BLOCK.getTag(ModBlocks.DISPLAY_MACHINES).orElseThrow().stream().map(Holder::value).toList();
+                helper.assertTrue(machines.size() >= 9, "the tag holds " + machines.size() + " blocks");
+                for (int i = 0; i < machines.size(); i++) {
+                    Block block = machines.get(i);
+                    BlockPos at = corner.offset(i % 3 * 4, 0, i / 3 * 4);
+                    set(level, at, block);
+                    placed.add(at);
+                    String name = BuiltInRegistries.BLOCK.getKey(block).toString();
+                    helper.assertTrue(BlockReadouts.kind(level, at) != null, name + " has no readout entry");
+                    List<String> before = List.of();
+                    for (int k = 0; k < FORMER_MACHINE_KINDS.size() && before.isEmpty(); k++) {
+                        before = ReadoutKinds.lines(FORMER_MACHINE_KINDS.get(k).get(), level, at, at);
+                    }
+                    helper.assertTrue(!before.isEmpty(), name + " read nothing before the map");
+                    helper.assertTrue(BlockReadouts.lines(level, at).equals(before), name + " reads " + BlockReadouts.lines(level, at) + ", before " + before);
+
+                    BlockPos linkAt = at.above();
+                    level.setBlock(linkAt, AllBlocks.DISPLAY_LINK.getDefaultState().setValue(DisplayLinkBlock.FACING, Direction.UP), 3);
+                    placed.add(linkAt);
+                    DisplayLinkBlockEntity link = (DisplayLinkBlockEntity) level.getBlockEntity(linkAt);
+                    List<String> sent = HoloDisplaySetup.MACHINE.get().provideText(new DisplayLinkContext(level, link), null).stream()
+                            .map(Component::getString).toList();
+                    helper.assertTrue(sent.equals(before), name + " sends " + sent + ", before " + before);
+                }
+            } finally {
+                for (BlockPos at : placed.reversed()) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+            helper.succeed();
+        });
+    }
+}

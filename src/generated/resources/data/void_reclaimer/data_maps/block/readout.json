@@ -1,0 +1,13 @@
+{
+  "values": {
+    "void_reclaimer:backup_core": "void_reclaimer:backup_core",
+    "void_reclaimer:chemical_thruster": "void_reclaimer:thruster",
+    "void_reclaimer:cloud_siphon": "void_reclaimer:siphon",
+    "void_reclaimer:electrolyzer": "void_reclaimer:electrolyzer",
+    "void_reclaimer:helm": "void_reclaimer:helm",
+    "void_reclaimer:ion_thruster": "void_reclaimer:thruster",
+    "void_reclaimer:launch_controller": "void_reclaimer:launch_complex",
+    "void_reclaimer:spinner": "void_reclaimer:spinner",
+    "void_reclaimer:terraforming_spire": "void_reclaimer:spire"
+  }
+}
