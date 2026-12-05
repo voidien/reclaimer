@@ -28,10 +28,10 @@ The session of 2026-12-04 evening to 2026-12-05 noon spent about $50 on 55 agent
 | Client and UI builds (control tab, `cp-*`, holo views) | Opus medium | `opus-medium` | 24 of 27 landed; the failures were process (ship refusals, the heavy queue, the guard). 12 of 27 had to notice a wrong spec, so not Sonnet. |
 | Other checks (after an Opus-high build), one a branch | Opus medium | `opus-medium` | 40 of 45 checks found something, mostly untested branches and note claims: mid-level judgment. |
 | Landing, fixing review findings, finishing | Opus medium | `opus-medium` | Judgment shows when findings must be weighed; all 7 stalls were heavy-queue waits that no model avoids. |
-| Tool, test, docs and debug-command builds | **Sonnet high (trial to 2026-12-12)** | `sonnet-high` | 54 of 55 landed; `tools/verify.sh`, `tools/fault.py` and `tools/ship.sh` gate them mechanically. |
-| Kit-restyle steps (`vkit-*`) | **Sonnet high (trial)** | `sonnet-high` | The same pattern step after step, a detailed plan and a client look: the best place to try Sonnet on UI. |
-| Plain read-only lookups (`read:`, `map:`, `scout:`, `gather:`, `extract:`, `look:`, `measure:`, `shots:`; the `explorer` type) | **Sonnet medium (trial)** | `sonnet-medium` | The biggest single bucket by runs (101). Finders are not in it. |
-| Records, page rows, CI records, splitting rows | **Sonnet medium (trial)** | `sonnet-medium` | 11 runs, all returned, under 1% of output. |
+| Tool, test, docs and debug-command builds | **Opus medium** (Sonnet high until the trial ended, 2026-12-05) | `opus-medium` | 54 of 55 landed; `tools/verify.sh`, `tools/fault.py` and `tools/ship.sh` gate them mechanically. |
+| Kit-restyle steps (`vkit-*`) | **Opus medium** (Sonnet high until 2026-12-05) | `opus-medium` | The same pattern step after step, a detailed plan and a client look: the best place to try Sonnet on UI. |
+| Plain read-only lookups (`read:`, `map:`, `scout:`, `gather:`, `extract:`, `look:`, `measure:`, `shots:`; the `explorer` type) | **Sonnet medium** (kept after the trial) | `sonnet-medium` | The biggest single bucket by runs (101). Finders are not in it. |
+| Records, page rows, CI records, splitting rows | **Sonnet medium** (kept after the trial) | `sonnet-medium` | 11 runs, all returned, under 1% of output. |
 | Section summaries (the `summarizer` agent, the `section-summaries` skill) | Haiku 5.5 low, Sonnet 5.5 medium retry for the refused sections only (owner, 2026-12-04) | `haiku-low`, `sonnet-medium` | One batch at a stretch's end: the packs and the result are files, the agent has only Read and Write, and the validator (`tools/mission/summaries.py`) refuses what the records do not say. Packs stay under 60K tokens an agent. |
 | A hard issue, stuck after an Opus try | Fable 5.2 medium | `fable-medium` | The owner's rule of 2026-11-12, unchanged. |
 | The main session | the owner's choice | | Not part of this rule. |
@@ -59,14 +59,14 @@ From https://code.claude.com/docs/en/sub-agents.md (read 2026-12-03, Claude Code
 ## How to spawn
 
 ```js
-// a tool build, on the trial tier, on the lean builder type
+// a tool build, on the lean builder type
 const r = await agent(`Build ... in the worktree /home/void/Projects/reclaimer-wN ONLY. Commit as you go (a WIP commit is fine),
   so the work survives a reboot. Do not land it. Report at most one idea.`, {
-  label: 'build[sonnet-high]:my-slug',
-  model: 'sonnet', effort: 'high', agentType: 'builder',
+  label: 'build[opus-medium]:my-slug',
+  model: 'opus', effort: 'medium', agentType: 'builder',
   schema: RESULT_SCHEMA,   // includes linesChanged
 })
-// one check, only for a branch over about 100 lines: Opus high, because the build ran on Sonnet
+// one check, only for a branch over about 100 lines: Opus high, because the build ran at medium
 let musts = []
 if (r.linesChanged >= 100) {
   const c = await agent(`Check the branch my-slug ... Report findings only (must, should, nit), no ideas.`, {
@@ -86,9 +86,9 @@ An Agent tool call passes the same: `subagent_type: "builder", model: "sonnet", 
 
 **Heavy or light, in every lane prompt (2026-12-03, n1203u-da-lane-light-lock).** Compiles, unit tests (`fastTest`) and unit faults go through `tools/light.sh`, which runs beside the heavy job. Only clients, GameTests, GameTest faults, `runData`, verify and ship go through `tools/heavy.sh`, and a PR's look and its GameTest faults share one heavy script. Never write "every Gradle step goes through heavy.sh". The vanilla kit 3 lane of 12-03 was told just that. It took 13.1 h: 59% of that time it waited for the heavy lock, which was full for 8 hours with five lanes on it; 29% went to running heavy jobs, and 12% to the model's own steps. 40 unit-only jobs waited 148 min for 36 min of work. A lane whose plan fans out gets a second worktree once the lock has room. A faster model would not have shortened it.
 
-## The trial (to 2026-12-12)
+## The trial (ended 2026-12-05)
 
-**Extended a week on 2026-12-05,** under the spending rule above. The two days of 12-04/05 cannot be read cleanly: 8 Sonnet-high tool builds all reached main, but 8 fix-up merges named them, and two checks a branch found more than 3.3 problems on most of them. Both measures trip, yet nearly all of it was should-fix and nit findings that the old process turned into separate fix PRs, which the rule above now stops; the 4 must-fix problems (3 in `mission-ended-known-wait`, 1 in the lost `decisions` mod port) were real. Measured from 2026-12-05 on, with only must-fix findings counted.
+**Ended by the owner on 2026-12-05,** after a spend review of 12-04/05. The build tiers failed two undo measures: 8 Sonnet-high tool builds all reached main, but 8 fix-up merges named them (undo at 2), and two checks a branch found more than 3.3 problems on most of them. Most of those were should-fix and nit findings that the old process landed as separate PRs, but there were also 4 real must-fix problems (3 in `mission-ended-known-wait`, 1 in a `decisions` mod port). So tool, test, docs, debug-command and kit-restyle builds moved to Opus medium. The lookup and record tiers met every measure (no wrong fact from a lookup reached a build or a row), so Sonnet medium stays for them, no longer on trial. The table and the steps below are kept as the record.
 
 On trial: Sonnet high for tool, test, docs, debug-command and kit-restyle builds; Sonnet medium for plain lookups and records. Everything at Opus is not on trial. Every Sonnet build is followed by its check at Opus high.
 
