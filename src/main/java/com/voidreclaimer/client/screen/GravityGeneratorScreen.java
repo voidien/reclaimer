@@ -20,8 +20,9 @@ import net.minecraft.world.entity.player.Inventory;
  * shows the field in the world as phantom blocks ({@link GravityPreviewRenderer}). The numbers are the menu's
  * ({@link GravityGeneratorSettings}), so a screen opened from afar shows them too; the field button needs the client's own copy of
  * the block, so it shows only at the block. On the machine standard (the UI redo, plan step 4, {@code ui-gravity-generator}): Kit 3's
- * thin panel, the status strip under the title (✓ running, ■ dark in red, a dim ■ switched off by redstone) with its power bar, and the
- * rows in one settings pane, what it uses beside the field button at its foot.
+ * thin panel, the status strip under the title (✓ running, ■ dark in red, a dim ■ switched off by redstone or by its own switch) with its
+ * power bar, and the rows in one settings pane, what it uses beside the field button at its foot. Its own on/off switch stands at the right
+ * of the title row ({@code generator-switch-screen}), saying "On" or "Off", lit while on.
  */
 public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGeneratorMenu> implements Kit.Framed {
     static final int WIDTH = 176;
@@ -46,9 +47,15 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     /** The field preview's button, right of the line that says what the generator uses. */
     static final int PREVIEW_X = 104;
     static final int PREVIEW_Y = TOP + (ROWS - 1) * ROW;
+    /** The on/off switch, at the right of the title row and above the strip. */
+    static final int SWITCH_WIDTH = 30;
+    static final int SWITCH_HEIGHT = 12;
+    static final int SWITCH_X = PANE_RIGHT - SWITCH_WIDTH;
+    static final int SWITCH_Y = 3;
     private static final String KEY = "screen.void_reclaimer.gravity_generator.";
 
     private Button mode;
+    private Button onOff;
     private Button shape;
     private Tooltip pointIsRound;
     private Button preview;
@@ -123,6 +130,9 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         mode = addRenderableWidget(KitButton.of(Component.empty(), button -> press(GravityGeneratorMenu.MODE), leftPos + LESS_X, topPos + TOP, wide, BUTTON_HEIGHT));
         shape = addRenderableWidget(KitButton.of(Component.empty(), button -> press(GravityGeneratorMenu.SHAPE), leftPos + LESS_X, topPos + TOP + ROW, wide, BUTTON_HEIGHT));
         pointIsRound = Tooltip.create(Component.translatable(KEY + "shape.point"));
+        onOff = addRenderableWidget(new KitButton(leftPos + SWITCH_X, topPos + SWITCH_Y, SWITCH_WIDTH, SWITCH_HEIGHT, Component.empty(),
+                button -> press(GravityGeneratorMenu.SWITCH), () -> settings().isOn()));
+        onOff.setTooltip(Tooltip.create(Component.translatable(KEY + "switch.tooltip")));
         // Client-only: which generators' fields this client draws in the world is nothing the server knows.
         preview = addRenderableWidget(Button.builder(Component.empty(), button -> {
             GravityGeneratorBlockEntity generator = generator();
@@ -162,6 +172,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         GravityGeneratorSettings settings = settings();
         boolean point = settings.mode() == GravityMode.POINT;
         mode.setMessage(Component.translatable(KEY + "mode." + settings.mode().id()));
+        onOff.setMessage(Component.translatable(KEY + (settings.isOn() ? "switch_on" : "switch_off")));
         shape.setMessage(Component.translatable(KEY + "shape." + (settings.isBox() ? "box" : "sphere")));
         shape.active = !point;
         shape.setTooltip(point ? pointIsRound : null);
@@ -194,14 +205,30 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         Kit.pane(graphics, leftPos + PANE_LEFT, topPos + PANES_TOP, leftPos + PANE_RIGHT, topPos + PANE_BOTTOM);
     }
 
-    /** The strip's mark: ✓ while it runs, ■ red when dark for want of power, a dim ■ when redstone switched it off (the player's choice). */
+    /** The strip's mark for a block with no switch of its own (the Artificial Mass), which shares the generator's words. */
     static StatusStrip.State stripState(boolean lit, boolean powered) {
-        return lit ? StatusStrip.RUNNING : powered ? StatusStrip.OFF : StatusStrip.STOPPED;
+        return stripState(lit, powered, true);
     }
 
-    /** The strip's word key, after {@code screen.void_reclaimer.gravity_generator.strip.}: "on", "switched_off" or "dark", as the goggles' lines are named. */
+    /** The strip's word key for a block with no switch of its own. */
     static String stripWord(boolean lit, boolean powered) {
-        return lit ? "on" : powered ? "switched_off" : "dark";
+        return stripWord(lit, powered, true);
+    }
+
+    /**
+     * The strip's mark: ✓ while it runs, ■ red when dark for want of power, a dim ■ when redstone or its own switch switched it off (the
+     * player's choice).
+     */
+    static StatusStrip.State stripState(boolean lit, boolean powered, boolean on) {
+        return lit ? StatusStrip.RUNNING : powered || !on ? StatusStrip.OFF : StatusStrip.STOPPED;
+    }
+
+    /**
+     * The strip's word key, after {@code screen.void_reclaimer.gravity_generator.strip.}: "on", "switched_off" (by redstone, named first as
+     * it would keep it dark even switched on), "switched_off_by_switch" or "dark", as the goggles' lines are named.
+     */
+    static String stripWord(boolean lit, boolean powered, boolean on) {
+        return lit ? "on" : powered ? "switched_off" : !on ? "switched_off_by_switch" : "dark";
     }
 
     private void row(GuiGraphics graphics, int row, String key) {
@@ -215,10 +242,21 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, LEFT, TITLE_Y, Kit.ACCENT, false);
+        // A renamed generator's title is cut short of the switch rather than run under it.
+        int room = SWITCH_X - 4 - LEFT;
+        if (font.width(title) <= room) {
+            graphics.drawString(font, title, LEFT, TITLE_Y, Kit.ACCENT, false);
+        } else {
+            net.minecraft.network.chat.FormattedText cut = net.minecraft.network.chat.FormattedText.composite(
+                    font.substrByWidth(title, room - font.width(net.minecraft.network.chat.CommonComponents.ELLIPSIS)), net.minecraft.network.chat.CommonComponents.ELLIPSIS);
+            graphics.drawString(font, net.minecraft.locale.Language.getInstance().getVisualOrder(cut), LEFT, TITLE_Y, Kit.ACCENT, false);
+        }
         GravityGeneratorSettings generator = settings();
-        StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, stripState(generator.isLit(), generator.isPowered()),
-                Component.translatable(KEY + "strip." + stripWord(generator.isLit(), generator.isPowered())), generator.storedEnergy(), generator.energyCapacity());
+        boolean lit = generator.isLit();
+        boolean powered = generator.isPowered();
+        boolean on = generator.isOn();
+        StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, stripState(lit, powered, on),
+                Component.translatable(KEY + "strip." + stripWord(lit, powered, on)), generator.storedEnergy(), generator.energyCapacity());
         row(graphics, 0, "mode");
         row(graphics, 1, "shape");
         IntSupplier[] sizes = {generator::radius, generator::width, generator::height, generator::depth};
