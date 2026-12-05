@@ -793,6 +793,55 @@ class Glance(unittest.TestCase):
         alone = dict(gcard("build[sonnet-high]:other", state="started", idle_s=600, run="wf_old"), session_ended=True)
         self.assertEqual([item["kind"] for item in glance_of(gsnap([alone, later], timeline=[]))["needs_you"]], ["ended"], "no redo, still asks")
 
+    def ended_card(self, label, run="wf_old", **more):
+        """A started card whose session ended without a result, quiet for 10 minutes."""
+        return dict(gcard(label, state="started", idle_s=600, run=run, ended="2026-12-04T01:30:00Z"), session_ended=True, **more)
+
+    def test_an_ended_agent_that_was_not_redone_is_neither_running_on_its_pr_line_nor_busy_in_its_lane(self):
+        # mission-ended-not-running: the strip said "ended without a result" while the PR line said "... build" and the lane was busy.
+        gone = self.ended_card("build[sonnet-high]:half")
+        glance = glance_of(gsnap([gone], timeline=[]))
+        lane = glance["lanes"][0]
+        self.assertEqual([stage["state"] for stage in lane["prs"][0]["stages"]], ["ended"], "its own stage state, not running and not redone")
+        self.assertEqual((lane["running"], lane["prs"][0]["running"], lane["prs"][0]["now"]), (False, False, None))
+        self.assertEqual(glance["right_now"]["lanes"], [], "nothing is at work")
+        self.assertEqual([item["kind"] for item in glance["needs_you"]], ["ended"], "the strip still asks")
+        live = dict(gcard("build[sonnet-high]:other", state="started", run="wf_old"))
+        busy = glance_of(gsnap([gone, live], timeline=[]))["lanes"][0]
+        self.assertEqual((busy["running"], [line["running"] for line in sorted(busy["prs"], key=lambda l: l["slug"])]), (True, [False, True]),
+                         "a live agent in the same lane still makes it busy, and only its own line")
+
+    def test_an_ended_agent_does_not_make_a_worktree_look_worked_in(self):
+        tree = {"path": "/p/reclaimer-w4", "branch": "half", "head": "a", "ahead": 1, "dirty_files": 2, "last_commit_ts": int(NOW - 600),
+                "files": ["tools/x.py"], "files_more": 0}
+        gone = dict(self.ended_card("build[sonnet-high]:half"), worktree="reclaimer-w4", reader=False, branch="half")
+        self.assertEqual(collect.glance.tree_agents(tree, [gone]), [])
+        self.assertEqual([item["name"] for item in collect.glance.unshipped_worktrees([tree], [gone], NOW)], ["reclaimer-w4"],
+                         "the unshipped-worktree alert is not hidden by a dead agent")
+        found = [item for item in glance_of(gsnap([gone], worktrees=[tree]))["needs_you"] if item["kind"] == "worktree"]
+        self.assertEqual(len(found), 1)
+        self.assertEqual(collect.glance.live_work([tree], [gone], [], {}, NOW)[0]["agents"], [])
+        live = dict(gone, session_ended=False, state="started")
+        self.assertEqual(len(collect.glance.tree_agents(tree, [live])), 1, "a live agent in the tree still counts")
+
+    def test_the_ended_and_failed_items_read_redone_by_from_the_card_and_do_not_work_it_out_again(self):
+        # glance() sets redone_by on every card copy (the one home of the rule); the two items only read it.
+        gone = dict(self.ended_card("build[sonnet-high]:half"), redone_by="build[opus-high]:half@wf_new")
+        lanes = collect.glance.build_lanes([gone], {})
+        self.assertEqual(collect.glance.ended_items(lanes, [gone]), [], "marked redone: asks nothing, with no later card to find")
+        unmarked = dict(gone)
+        del unmarked["redone_by"]
+        later = gcard("build[opus-high]:half", run="wf_new", ended="2026-12-04T02:30:00Z")
+        self.assertEqual(len(collect.glance.ended_items(lanes, [unmarked, later])), 1, "the card's own mark decides, not a second search")
+        failed = dict(gcard("build[sonnet-high]:half", state="failed", error="crashed", ended="2026-12-04T01:30:00Z"),
+                      _ended_ts=collect.parse_time("2026-12-04T01:30:00Z"), redone_by="x")
+        lanes = collect.glance.build_lanes([failed], {})
+        ci = {"passed": True, "due": None, "failing": []}
+        lock = collect.glance.lock_state(None, collect.glance.DEFAULTS)
+        asked = lambda card: [item["kind"] for item in collect.glance.needs_you(lanes, [card], [], ci, lock, NOW)]
+        self.assertEqual(asked(failed), [], "marked redone: no ask")
+        self.assertEqual(asked(dict(failed, redone_by=None)), ["failed"])
+
     def test_two_plain_labels_in_unrelated_workflows_are_not_one_step(self):
         # "critic" with no colon is a generic name: a later finished "critic" elsewhere did not redo it.
         first, second, snap, glance = self.redone_case("critic", "critic")

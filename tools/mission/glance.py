@@ -210,6 +210,12 @@ def words_span(seconds):
     return "%.1f h" % (seconds / 3600)
 
 
+def is_working(card):
+    """Whether a card is an agent at work now: started and its session not over. One whose session ended without a result (session_ended)
+    is not working, redone or not: the Needs strip says "ended without a result" and the lanes and PR lines must not call it busy."""
+    return card.get("state") == "started" and not card.get("session_ended")
+
+
 def pr_line(slug, cards, titles, limits=None):
     """One PR's line from the agents that share its slug (oldest first)."""
     cards = sorted(cards, key=lambda card: card.get("started") or card.get("last_activity") or "")
@@ -225,10 +231,11 @@ def pr_line(slug, cards, titles, limits=None):
     for card in cards:
         state = card.get("state")
         # A failed or ended agent whose step was redone and finished since (redone_by, set by glance()) is history: "redone", not red.
-        stages.append({"stage": stage_of(card), "state": "redone" if card.get("redone_by") else "running" if state == "started"
-                       else "failed" if state in ("failed", "unreadable") else "done", "id": card.get("id")})
+        # One that ended with no redo is "ended" (the Needs strip asks about it), never "running".
+        stages.append({"stage": stage_of(card), "state": "redone" if card.get("redone_by") else "ended" if state == "started" and card.get("session_ended")
+                       else "running" if state == "started" else "failed" if state in ("failed", "unreadable") else "done", "id": card.get("id")})
     stages.sort(key=lambda item: STAGE_ORDER.index(item["stage"]) if item["stage"] in STAGE_ORDER else len(STAGE_ORDER))
-    working = [card for card in cards if card.get("state") == "started" and not card.get("redone_by")]
+    working = [card for card in cards if is_working(card)]
     problems = []
     for card in cards:
         result = card.get("result") if isinstance(card.get("result"), dict) else {}
@@ -267,7 +274,7 @@ def build_lanes(cards, titles, limits=None):
         shipping = [line for line in prs if line["landed"] is not None]
         lanes.append({
             "key": key, "name": (first.get("workflow") or first.get("run")) if key.startswith("run:") else "Helper agent: " + str(pr_slug(first)),
-            "workflow": key.startswith("run:"), "running": any(card.get("state") == "started" and not card.get("redone_by") for card in members),
+            "workflow": key.startswith("run:"), "running": any(is_working(card) for card in members),
             "agents": len(members), "prs": prs, "landed": sum(1 for line in shipping if line["landed"]), "total": len(shipping),
             "failed": sum(1 for line in prs if line["failed"]),
             "ended": max((card.get("last_activity") or "" for card in members), default="") or None,
@@ -400,12 +407,12 @@ def is_main_checkout(tree):
 
 
 def tree_agents(tree, cards):
-    """The started agents working in a tree: by its folder, or by its branch when that names work (never main or a detached head, which
+    """The started agents working in a tree (one whose session ended is not working): by its folder, or by its branch when that names work (never main or a detached head, which
     any number of trees share). A reader never works in a tree (its worktree is None, its branch only a folder it looked at). Both
     live_work and the worktree alert ask this, so they never disagree on who works where."""
     name = tree_name(tree)
     branch = tree.get("branch") if tree.get("branch") not in (None, "main", "(detached)") else None
-    return [card for card in cards or [] if card.get("state") == "started" and not card.get("reader")
+    return [card for card in cards or [] if is_working(card) and not card.get("reader")
             and (card.get("worktree") == name or (branch and card.get("branch") == branch))]
 
 
@@ -702,17 +709,16 @@ def silent_reason(card, limits, name=None):
 
 def ended_items(lanes, cards, limits=None):
     """An agent (a subagent or a workflow's) whose session has ended and that never handed anything back: heads-up, nothing broke that
-    Mission Control can see. One whose step was redone and finished since (redone_map) asks nothing."""
+    Mission Control can see. One whose step was redone and finished since (`redone_by`, set on each card by glance() from redone_map) asks nothing."""
     limits = limits or DEFAULTS
     lane_of = lanes_by_agent(lanes)
-    redone = redone_map(cards)
     out = []
     for card in cards:
         idle = card.get("idle_s")
         if card.get("state") != "started" or not card.get("session_ended") or not isinstance(idle, (int, float)) or idle < limits["quiet_s"]:
             continue
-        if card.get("id") in redone:
-            continue
+        if card.get("redone_by"):
+            continue  # its step was redone and finished (glance() set redone_by on the card)
         lane, line = lane_of.get(card.get("id"), (None, None))
         out.append(need_item("ended", "%s ended without a result: the conversation that started it is over." % plain_who(card, line),
                              {"lane": lane["key"], "slug": line["slug"]} if line is not None else {"box": "now"},
@@ -746,11 +752,10 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
     out.extend(stalled_items(lanes, cards, lock, limits))
     out.extend(ended_items(lanes, cards, limits))
     lane_of = lanes_by_agent(lanes)
-    redone = redone_map(cards)
     for card in cards:
         if card.get("state") not in ("failed", "unreadable"):
             continue
-        if card.get("id") in redone:
+        if card.get("redone_by"):
             continue  # its step was redone and finished: the card stays in the agent list, the 12 h count and the report, but asks nothing
         ended = card.get("_ended_ts")
         lane, line = lane_of.get(card.get("id"), (None, None))
