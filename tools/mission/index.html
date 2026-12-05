@@ -330,6 +330,11 @@ function unpricedNames(ids) {
   (ids || []).forEach(function (id) { var name = familyName(id); if (names.indexOf(name) < 0) names.push(name); });
   return names.join(", ");
 }
+function shownUsd(usd) {
+  // A cost in dollars as money() shows it (whole dollars from ten up, else cents), so a total built from these equals its parts on screen.
+  usd = usd || 0;
+  return usd >= 10 ? Math.round(usd) : Math.round(usd * 100) / 100;
+}
 function costText(usd, unpriced, priced) {
   // A cost as it reads: "about $3.20"; "about $3.20 + unpriced" when some model has no price; "?" when none has one (never "$0.00" for it).
   if ((unpriced || []).length) return priced ? "about " + money(usd) + " + unpriced" : "?";
@@ -754,6 +759,14 @@ function costLine(cost) {
   return box;
 }
 
+function totalText(total, cents, whole) {
+  // costText for a total built with shownUsd: in cents when a part is shown in cents ($5.40 and $12 make $17.40), "under $0.01" when
+  // every part was next to nothing.
+  if ((whole.unpriced || []).length && !whole.priced) return "?";
+  var shown = total === 0 && whole.usd > 0 ? "under $0.01" : "$" + (cents ? total.toFixed(2) : String(Math.round(total)));
+  return "about " + shown + ((whole.unpriced || []).length ? " + unpriced" : "");
+}
+
 function renderSpend(spend) {
   // The spend block above the lanes: the agents, the main sessions (the conversations that start the agents) and both together, in the
   // window the snapshot covers. Hidden when nothing was priced (no prices file).
@@ -768,7 +781,11 @@ function renderSpend(spend) {
                                spend.agents.agents + " agent" + (spend.agents.agents === 1 ? "" : "s")]);
   if (spend.main) rows.push(["Main sessions", costText(spend.main.usd, spend.main.unpriced, lanePriced(spend.main)),
                              spend.main.sessions + " session" + (spend.main.sessions === 1 ? "" : "s")]);
-  rows.push(["Total", costText(spend.total.usd, spend.total.unpriced, spend.total.priced), null]);
+  // The total is the sum of the parts as shown, never rounded on its own: $210 and $28 make $238, not the $239 of 210.4 + 28.4.
+  var parts = [spend.agents, spend.main].filter(function (part) { return part; });
+  var total = parts.reduce(function (sum, part) { return sum + shownUsd(part.usd); }, 0);
+  var cents = parts.some(function (part) { return (part.usd || 0) < 10; });
+  rows.push(["Total", totalText(total, cents, spend.total), null]);
   rows.forEach(function (row) {
     add(box, el("div", "meta", row[0] + " " + row[1] + (row[2] ? " (" + row[2] + ")" : "")));
   });

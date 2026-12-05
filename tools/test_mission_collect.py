@@ -1501,7 +1501,8 @@ class MainSessionCost(Edges):
         self.assertIsNone(collect.collect_main_cost(self.projects, NOW, 24, None))
 
     def test_the_spend_adds_agents_and_main_sessions_and_names_what_has_no_price(self):
-        agents = [self.cost.cost_of(self.cost.usage_of([assistant("2026-12-04T02:00:00Z", "a", usage(0, 0, 0, 1_000_000))]), self.cost.load_prices())]
+        agents = self.cost.cost_of(self.cost.usage_of([assistant("2026-12-04T02:00:00Z", "a", usage(0, 0, 0, 1_000_000))]), self.cost.load_prices())
+        agents["agents"] = 1
         main = self.cost.cost_of(self.cost.usage_of([assistant("2026-12-04T02:00:00Z", "m", usage(0, 0, 0, 1_000_000), model="claude-sonnet-5-5"),
                                                       assistant("2026-12-04T02:00:01Z", "n", usage(0, 0, 0, 5), model="claude-haiku-9")]),
                                  self.cost.load_prices())
@@ -1509,8 +1510,8 @@ class MainSessionCost(Edges):
         out = self.cost.spend(agents, main, 24)
         self.assertEqual((out["agents"]["usd"], out["main"]["usd"], out["total"]["usd"]), (20, 10, 30))
         self.assertEqual((out["total"]["output"], out["total"]["unpriced"], out["hours"]), (2_000_005, ["claude-haiku-9"], 24))
-        self.assertEqual(self.cost.spend([None], None, 24), None)
-        self.assertEqual(self.cost.spend([None], main, 24)["agents"], None)
+        self.assertEqual(self.cost.spend(None, None, 24), None)
+        self.assertEqual(self.cost.spend(None, main, 24)["agents"], None)
 
     def test_the_snapshot_carries_the_spend_with_the_main_sessions_beside_the_agents(self):
         self.script()
@@ -1522,6 +1523,33 @@ class MainSessionCost(Edges):
         spend = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull,
                                  joblog=os.devnull)["glance"]["spend"]
         self.assertEqual((spend["agents"]["usd"], spend["main"]["usd"], spend["main"]["sessions"], spend["total"]["usd"]), (20, 20, 1, 40))
+
+    def spend(self, hours=24):
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        return collect.snapshot(now=NOW, hours=hours, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull,
+                                joblog=os.devnull)["glance"]["spend"]
+
+    def test_the_agents_spend_counts_every_copy_of_an_agent_each_message_once(self):
+        # mission-main-cost-fix: after a main session hands off, the agent's transcript goes on in the new session's folder with only
+        # the new messages; the older copy's messages are on no other line, so the Agents line counts them too (one card still).
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:00:00Z", "early", usage(0, 0, 0, 1_000_000)),
+                                          assistant("2026-12-04T02:01:00Z", "both", usage(0, 0, 0, 500_000))], mtime_age=3000)
+        self.folder = os.path.join(self.projects, "sess-2", "subagents", "workflows", self.run)
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:50:00Z", "late", usage(0, 0, 0, 500_000)),
+                                          assistant("2026-12-04T02:01:00Z", "both", usage(0, 0, 0, 500_000))])
+        spend = self.spend()
+        self.assertEqual((spend["agents"]["usd"], spend["agents"]["agents"], spend["agents"]["output"]), (40, 1, 2_000_000))
+        self.assertEqual(spend["total"]["usd"], 40)
+
+    def test_the_agents_spend_counts_only_the_messages_inside_the_window(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-02T02:00:00Z", "old", usage(0, 0, 0, 1_000_000)),
+                                          assistant("2026-12-04T02:58:00Z", "new", usage(0, 0, 0, 500_000))])
+        self.assertEqual(self.spend()["agents"]["output"], 500_000)
 
 
 class AgentTools(unittest.TestCase):

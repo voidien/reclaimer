@@ -2777,6 +2777,20 @@ class PageRuns(unittest.TestCase):
         self.assertIn("not a bill", out["cost-note"])
         self.assertNotIn("An estimate from token counts", first)
 
+    def spent(self, agents, main):
+        snap = copy.deepcopy(FIXTURE)
+        snap["glance"]["spend"] = {"hours": 24, "agents": {"usd": agents, "agents": 137, "by_family": {"opus": {}}, "unpriced": []},
+                                   "main": {"usd": main, "sessions": 8, "by_family": {"opus": {}}, "unpriced": []},
+                                   "total": {"usd": round(agents + main, 2), "unpriced": [], "priced": True}}
+        return self.run_page(snapshot=snap)["spend"]
+
+    def test_the_spend_total_is_the_sum_of_the_parts_as_shown(self):
+        # mission-main-cost-fix: 210.4 and 28.4 show as $210 and $28, so the total reads $238, not the $239 of 238.8 rounded alone.
+        self.assertIn("Agents about $210 (137 agents)Main sessions about $28 (8 sessions)Total about $238", self.spent(210.4, 28.4))
+        # a part shown in cents keeps the total in cents: $5.40 and $12 make $17.40, not $17
+        self.assertIn("Total about $17.40", self.spent(5.4, 12.3))
+        self.assertIn("Total about $3.75", self.spent(1.25, 2.5))
+
     def test_a_lane_whose_every_model_is_unpriced_reads_a_question_mark_not_nothing(self):
         snap = self.costed()
         snap["glance"]["lanes"][0]["cost"].update(usd=0.0, by_family={}, unpriced=["claude-haiku-9", "claude-sonnet-4-5-20250929"])

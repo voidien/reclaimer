@@ -249,10 +249,10 @@ def main_usage(paths, since, exclude=(), cache=_MAIN):
     return out
 
 
-def spend(agent_costs, main, hours):
-    """What the page's spend block shows, or None when nothing was priced: the agents' lane_cost, the main sessions' cost (cost_of of
-    main_usage, with `sessions`), and the total of both (usd, output, the models with no price). `hours` is the window."""
-    agents = lane_cost(agent_costs)
+def spend(agents, main, hours):
+    """What the page's spend block shows, or None when nothing was priced: the agents' cost and the main sessions' cost (each cost_of of
+    main_usage, with `agents` or `sessions`), and the total of both (usd, output, the models with no price). `hours` is the window."""
+    agents = agents if isinstance(agents, dict) else None
     main = main if isinstance(main, dict) else None
     if agents is None and main is None:
         return None
