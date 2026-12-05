@@ -763,6 +763,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("holo_readout.void_reclaimer.dyson", "Dyson Sphere");
         add("holo_readout.void_reclaimer.spire", "Terraforming Spire");
         add("holo_readout.void_reclaimer.backup_core", "Backup Core");
+        add("holo_readout.void_reclaimer.gravity_generator", "Gravity Generator");
         add("holo_readout.void_reclaimer.player", "Nearest body");
         add("holo_readout.void_reclaimer.cloud", "Dust cloud");
         add("holo_readout.void_reclaimer.device", "Device beside it");
