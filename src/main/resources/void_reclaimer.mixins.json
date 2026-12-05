@@ -33,7 +33,6 @@
     "LevelChunkSectionAccessor",
     "MinecraftServerStorageAccessor",
     "GameTestRegistryMixin",
-    "GameTestShuffleMixin",
     "BlockEntityKeptKeysMixin",
     "GameTestBatchCheckMixin",
     "GameTestStepThrowsMixin",

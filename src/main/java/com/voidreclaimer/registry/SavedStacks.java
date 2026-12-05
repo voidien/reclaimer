@@ -344,6 +344,32 @@ public final class SavedStacks {
                 || one instanceof com.simibubi.create.content.schematics.requirement.ItemRequirement.StrictNbtStackRequirement || paysAsPlain(stack));
     }
 
+    /**
+     * A print, refill or repair paid with {@code paid} has just set down the block at {@code pos}: a name the item carries goes onto the
+     * block, as setting the item down by hand gives it (the owner's answer {@code n1205c-names-print-named-item}, 2026-12-05). The block
+     * entity's other components go back as it gives them ({@code collectComponents}), so only the name changes. A block with no block
+     * entity keeps no name, as by hand.
+     */
+    public static void namePrinted(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, ItemStack paid) {
+        net.minecraft.network.chat.Component name = paid.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        net.minecraft.world.level.block.entity.BlockEntity be = name == null ? null : level.getBlockEntity(pos);
+        if (be == null) {
+            return;
+        }
+        net.minecraft.core.component.DataComponentPatch.Builder patch = net.minecraft.core.component.DataComponentPatch.builder();
+        for (net.minecraft.core.component.TypedDataComponent<?> component : be.collectComponents()) {
+            put(patch, component);
+        }
+        patch.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name);
+        be.applyComponents(net.minecraft.core.component.DataComponentMap.EMPTY, patch.build());
+        be.setChanged();
+        level.sendBlockUpdated(pos, be.getBlockState(), be.getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
+    private static <T> void put(net.minecraft.core.component.DataComponentPatch.Builder patch, net.minecraft.core.component.TypedDataComponent<T> component) {
+        patch.set(component.type(), component.value());
+    }
+
     /** Writes {@code slots} as {@link ContainerHelper#saveAllItems} does, then {@code kept} after them, as saved. */
     public static void saveItems(CompoundTag tag, net.minecraft.core.NonNullList<ItemStack> slots, List<CompoundTag> kept, HolderLookup.Provider registries) {
         ContainerHelper.saveAllItems(tag, slots, registries);

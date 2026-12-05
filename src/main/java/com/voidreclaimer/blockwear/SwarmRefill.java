@@ -162,6 +162,7 @@ public final class SwarmRefill {
             snapshot.restore();
             return Result.REFUSED;
         }
+        com.voidreclaimer.registry.SavedStacks.namePrinted(level, pos, used);
         SchematicPrint.pay(player, needs, false);
         com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
         Replicator.countBlockPlaced(player);

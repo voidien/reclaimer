@@ -173,6 +173,7 @@ jobs:
           - aSpillOutlivesACrash
           - aWornHullOutlivesARestart
           - aMatterExtractorsOutputOutlivesARestart
+          - aNamedBlockKeepsItsNameOverARestart
           - aKeptItemThatCantBeReadOutlivesARestart
           - aBrokenAnchorsFreedClipsOutliveARestart
           - anEffectItCantReadOutlivesACrash
