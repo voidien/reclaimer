@@ -217,6 +217,7 @@ if [ "${1:-}" = "all" ] || touches '^tools/(mission/|test_mission)'; then
     run mission-server python3 tools/test_mission_server.py
     run mission-timeline python3 tools/test_mission_timeline.py
     run mission-look python3 tools/test_mission_look.py
+    run mission-phone-width python3 tools/test_mission_phone_width.py
     run mission-sections python3 tools/test_mission_sections.py
     run mission-summaries python3 tools/test_mission_summaries.py
 fi
