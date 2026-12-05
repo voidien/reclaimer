@@ -54,6 +54,7 @@ jobs:
           python3 tools/test_mission_server.py
           python3 tools/test_mission_timeline.py
           python3 tools/test_mission_look.py
+          python3 tools/test_mission_phone_width.py
           python3 tools/test_mission_sections.py
           python3 tools/test_mission_summaries.py
           python3 tools/test_stretch_status.py
