@@ -198,6 +198,7 @@ footer { color: var(--dim); font-size: 12px; padding: 12px 16px; text-align: cen
     "Details" for the agents' models, worktrees, branches and token counts. The cost in a lane's line and in an agent's details is an
     estimate from token counts at list prices (tools/mission/prices.json), not a bill.</details></h2>
   <div class="meta" id="cost-note" style="display:none"></div>
+  <div class="cost" id="spend" style="display:none"></div>
   <div id="lanes"></div>
   <details class="fold" id="older-lanes"><summary><span id="older-count">Older lanes</span><span class="sub">Lanes that ended
     earlier in the last 24 hours.</span></summary><div class="body" id="lanes-older"></div></details>
@@ -753,6 +754,26 @@ function costLine(cost) {
   return box;
 }
 
+function renderSpend(spend) {
+  // The spend block above the lanes: the agents, the main sessions (the conversations that start the agents) and both together, in the
+  // window the snapshot covers. Hidden when nothing was priced (no prices file).
+  var box = $("spend");
+  box.textContent = "";
+  box.style.display = spend ? "block" : "none";
+  if (!spend) return;
+  var hours = Math.round(spend.hours || 24);
+  add(box, el("b", "", "Spend in the last " + hours + " hours (estimate)"));
+  var rows = [];
+  if (spend.agents) rows.push(["Agents", costText(spend.agents.usd, spend.agents.unpriced, lanePriced(spend.agents)),
+                               spend.agents.agents + " agent" + (spend.agents.agents === 1 ? "" : "s")]);
+  if (spend.main) rows.push(["Main sessions", costText(spend.main.usd, spend.main.unpriced, lanePriced(spend.main)),
+                             spend.main.sessions + " session" + (spend.main.sessions === 1 ? "" : "s")]);
+  rows.push(["Total", costText(spend.total.usd, spend.total.unpriced, spend.total.priced), null]);
+  rows.forEach(function (row) {
+    add(box, el("div", "meta", row[0] + " " + row[1] + (row[2] ? " (" + row[2] + ")" : "")));
+  });
+}
+
 function laneNode(lane, index, cards, older) {
   var node = remember(el("details", "lane" + (lane.running ? " running" : lane.failed ? " badlane" : "")), lane.key, lane.running || index === 0);
   add(node, add(el("summary"), el("span", "lanename", lane.name), el("span", "sub", laneSummary(lane))));
@@ -783,6 +804,7 @@ function renderLanes(glance, agents) {
   // The note that the cost figures are estimates, once above the lanes (hidden when the prices file is missing).
   $("cost-note").textContent = glance.cost_note || "";
   $("cost-note").style.display = glance.cost_note ? "block" : "none";
+  renderSpend(glance.spend);
   lastGlance = glance;
   renderProblems(glance);
 }

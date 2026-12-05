@@ -1393,6 +1393,137 @@ class CostOnCards(Edges):
         self.assertIsNone(glance_of(gsnap(list(cards.values())))["lanes"][0]["cost"])
 
 
+class MainSessionCost(Edges):
+    """The main sessions' cost beside the agents' (n1204l-i-main-cost, 2026-12-04): the top-level session transcripts, priced the same way,
+    over the same window, never counting a message twice."""
+
+    def main(self, name, records, mtime_age=60, folder=None):
+        path = os.path.join(folder or self.projects, "%s.jsonl" % name)
+        write_lines(path, records)
+        age(path, mtime_age)
+        return path
+
+    def main_cost(self, hours=24, projects=None):
+        return collect.collect_main_cost(projects or self.projects, NOW, hours, self.cost.load_prices())
+
+    def setUp(self):
+        super().setUp()
+        self.cost = collect.cost
+        collect.cost._MAIN.clear()
+        self.addCleanup(collect.cost._MAIN.clear)
+
+    def test_a_main_session_is_priced_like_an_agent_and_counted_as_a_session(self):
+        self.main("s1", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 400_000, 0, 1_000_000)),
+                         assistant("2026-12-04T02:01:00Z", "m2", usage(0, 0, 0, 1_000_000), model="claude-sonnet-5-5")])
+        out = self.main_cost()
+        self.assertEqual((out["usd"], out["output"], out["sessions"]), (20.08 + 10, 2_000_000, 1))
+        self.assertEqual(sorted(out["by_family"]), ["opus", "sonnet"])
+
+    def test_an_agents_own_transcript_is_not_read_as_a_main_session(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:58:00Z", "a1", usage(0, 0, 0, 1_000_000))])
+        self.assertEqual(self.main_cost()["sessions"], 0)
+        self.assertEqual(self.main_cost()["usd"], 0)
+
+    def test_a_message_the_agent_already_counted_is_left_out_of_the_main_session(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:58:00Z", "shared", usage(0, 0, 0, 1_000_000))])
+        self.main("s1", [assistant("2026-12-04T02:58:00Z", "shared", usage(0, 0, 0, 1_000_000)),
+                         assistant("2026-12-04T02:59:00Z", "own", usage(0, 0, 0, 500_000))])
+        out = self.main_cost()
+        self.assertEqual(out["output"], 500_000)
+        self.assertEqual(out["usd"], 10)
+
+    def test_a_message_id_repeated_in_one_file_or_two_counts_once_with_the_largest_figures(self):
+        self.main("s1", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 100)), assistant("2026-12-04T02:00:01Z", "m1", usage(0, 0, 0, 900))])
+        self.main("s1-resumed", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 900)), assistant("2026-12-04T02:05:00Z", "m2", usage(0, 0, 0, 50))])
+        out = self.main_cost()
+        self.assertEqual((out["output"], out["sessions"]), (950, 2))
+
+    def test_the_same_session_in_two_project_folders_is_counted_once(self):
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other, True)
+        records = [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 700))]
+        self.main("s1", records)
+        self.main("s1", records, folder=other)
+        self.assertEqual(self.main_cost(projects=[self.projects, other])["output"], 700)
+
+    def test_only_the_messages_inside_the_window_count(self):
+        self.main("s1", [assistant("2026-12-02T02:00:00Z", "old", usage(0, 0, 0, 1_000_000)),
+                         assistant("2026-12-04T02:00:00Z", "new", usage(0, 0, 0, 10))])
+        self.assertEqual(self.main_cost(hours=24)["output"], 10)
+        self.assertEqual(self.main_cost(hours=100)["output"], 1_000_010)
+
+    def test_a_session_not_touched_in_the_window_is_not_read(self):
+        self.main("s1", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 77))], mtime_age=30 * 3600)
+        self.assertEqual(self.main_cost()["sessions"], 0)
+
+    def test_a_growing_session_is_read_from_where_it_stopped_and_a_half_written_line_waits(self):
+        path = self.main("s1", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 100))])
+        self.assertEqual(self.main_cost()["output"], 100)
+        offset = collect.cost._MAIN[path]["offset"]
+        half = json.dumps(assistant("2026-12-04T02:30:00Z", "m3", usage(0, 0, 0, 5)))
+        with open(path, "a") as handle:
+            handle.write(json.dumps(assistant("2026-12-04T02:10:00Z", "m2", usage(0, 0, 0, 20))) + "\n" + half[:30])
+        age(path, 30)
+        self.assertEqual(self.main_cost()["output"], 120)
+        self.assertGreater(collect.cost._MAIN[path]["offset"], offset)
+        with open(path, "a") as handle:
+            handle.write(half[30:] + "\n")
+        age(path, 20)
+        self.assertEqual(self.main_cost()["output"], 125)
+
+    def test_a_session_file_that_was_rewritten_shorter_is_read_again_from_its_start(self):
+        path = self.main("s1", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 100)), assistant("2026-12-04T02:00:01Z", "m2", usage(0, 0, 0, 100))])
+        self.assertEqual(self.main_cost()["output"], 200)
+        self.main("s1", [assistant("2026-12-04T02:00:00Z", "m9", usage(0, 0, 0, 7))])
+        self.assertEqual(self.main_cost()["output"], 7)
+
+    def test_a_session_that_did_not_change_is_not_read_again(self):
+        path = self.main("s1", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 100))])
+        self.main_cost()
+        real, opened = open, []
+
+        def spy(name, *args, **kwargs):
+            opened.append(name)
+            return real(name, *args, **kwargs)
+        collect.cost.open = spy
+        try:
+            self.main_cost()
+        finally:
+            del collect.cost.open
+        self.assertNotIn(path, opened)
+
+    def test_no_prices_means_no_main_cost(self):
+        self.main("s1", [assistant("2026-12-04T02:00:00Z", "m1", usage(0, 0, 0, 100))])
+        self.assertIsNone(collect.collect_main_cost(self.projects, NOW, 24, None))
+
+    def test_the_spend_adds_agents_and_main_sessions_and_names_what_has_no_price(self):
+        agents = [self.cost.cost_of(self.cost.usage_of([assistant("2026-12-04T02:00:00Z", "a", usage(0, 0, 0, 1_000_000))]), self.cost.load_prices())]
+        main = self.cost.cost_of(self.cost.usage_of([assistant("2026-12-04T02:00:00Z", "m", usage(0, 0, 0, 1_000_000), model="claude-sonnet-5-5"),
+                                                      assistant("2026-12-04T02:00:01Z", "n", usage(0, 0, 0, 5), model="claude-haiku-9")]),
+                                 self.cost.load_prices())
+        main["sessions"] = 2
+        out = self.cost.spend(agents, main, 24)
+        self.assertEqual((out["agents"]["usd"], out["main"]["usd"], out["total"]["usd"]), (20, 10, 30))
+        self.assertEqual((out["total"]["output"], out["total"]["unpriced"], out["hours"]), (2_000_005, ["claude-haiku-9"], 24))
+        self.assertEqual(self.cost.spend([None], None, 24), None)
+        self.assertEqual(self.cost.spend([None], main, 24)["agents"], None)
+
+    def test_the_snapshot_carries_the_spend_with_the_main_sessions_beside_the_agents(self):
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:58:00Z", "a1", usage(0, 0, 0, 1_000_000))])
+        self.main("s1", [assistant("2026-12-04T02:58:00Z", "m1", usage(0, 0, 0, 1_000_000))])
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        spend = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull,
+                                 joblog=os.devnull)["glance"]["spend"]
+        self.assertEqual((spend["agents"]["usd"], spend["main"]["usd"], spend["main"]["sessions"], spend["total"]["usd"]), (20, 20, 1, 40))
+
+
 class AgentTools(unittest.TestCase):
     """An agent's last tool calls (the detail view): found by listing the transcripts the snapshot reads, never by a path from a request."""
     setUp, agent = Edges.setUp, Edges.agent  # the fixture folder and the agent writer, without running Edges's tests again

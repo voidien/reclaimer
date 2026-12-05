@@ -7,8 +7,13 @@ A transcript's assistant lines each carry the turn's usage: input tokens (what i
 1 hour) and output tokens. A turn written over several lines repeats its usage, so each message id counts once (its largest figures).
 The estimate is tokens times price: no discount, no plan limit and no tool charge are known, so the page calls it an estimate.
 
+The main sessions (the top-level <session>.jsonl transcripts, n1204l-i-main-cost) are priced the same way but only for the messages written
+inside the window, since one session runs for days: main_usage. A message id counts once across files and never when an agent's
+transcript already counted it. A main transcript grows while its session runs, so it is read on from where the last read stopped.
+
     python3 tools/mission/cost.py PATH...      the estimate of each transcript file, one line each
 """
+import datetime
 import json
 import os
 import re
@@ -21,6 +26,7 @@ PRICES_FILE = os.path.join(HERE, "prices.json")
 RATES = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
 ASSISTANT = re.compile(rb'"type"\s*:\s*"assistant"')
 _CACHE = {}  # path -> (size, mtime_ns, usage): a transcript that did not change is not read again
+_MAIN = {}  # path -> {size, mtime_ns, offset, messages}: a main session's lines read so far (it grows, so only its new lines are read)
 
 
 def as_int(value):
@@ -56,42 +62,52 @@ def family(model, prices):
 
 
 def empty_usage():
-    return {"turns": 0, "max_context": 0, "models": {}}
+    return {"turns": 0, "max_context": 0, "models": {}, "ids": set()}
 
 
-def usage_of(records):
-    """{turns, max_context, models: {model id: {input, output, cache_read, cache_write_5m, cache_write_1h, messages}}} from parsed lines (only
-    assistant lines with a usage count). A message id seen on several lines counts once, with the largest of each figure."""
-    by_message = {}
-    anon = 0
-    for record in records:
-        message = record.get("message") if isinstance(record, dict) and record.get("type") == "assistant" else None
-        usage = message.get("usage") if isinstance(message, dict) else None
-        if not isinstance(usage, dict):
-            continue
-        model = message.get("model")
-        if not isinstance(model, str) or not model or model == "<synthetic>":
-            continue
-        key = message.get("id")
-        if not isinstance(key, str):
-            anon += 1
-            key = "anon%d" % anon
-        created = usage.get("cache_creation") if isinstance(usage.get("cache_creation"), dict) else None
-        total_write = as_int(usage.get("cache_creation_input_tokens"))
-        if created is not None:
-            write_1h = as_int(created.get("ephemeral_1h_input_tokens"))
-            write_5m = as_int(created.get("ephemeral_5m_input_tokens"))
-            if write_1h + write_5m < total_write:  # a split that does not add up: the rest is a 5-minute write, the cheaper reading
-                write_5m += total_write - write_1h - write_5m
-        else:
-            write_5m, write_1h = total_write, 0
-        figures = {"input": as_int(usage.get("input_tokens")), "output": as_int(usage.get("output_tokens")),
-                   "cache_read": as_int(usage.get("cache_read_input_tokens")), "cache_write_5m": write_5m, "cache_write_1h": write_1h}
-        seen = by_message.setdefault(key, {"model": model, **{name: 0 for name in figures}})
-        for name, value in figures.items():
-            seen[name] = max(seen[name], value)
+def message_of(record):
+    """(message id or None, model, figures, timestamp text or None) of one parsed assistant line with a usage, else None. `figures` are the
+    five RATES counts of that line."""
+    message = record.get("message") if isinstance(record, dict) and record.get("type") == "assistant" else None
+    usage = message.get("usage") if isinstance(message, dict) else None
+    if not isinstance(usage, dict):
+        return None
+    model = message.get("model")
+    if not isinstance(model, str) or not model or model == "<synthetic>":
+        return None
+    created = usage.get("cache_creation") if isinstance(usage.get("cache_creation"), dict) else None
+    total_write = as_int(usage.get("cache_creation_input_tokens"))
+    if created is not None:
+        write_1h = as_int(created.get("ephemeral_1h_input_tokens"))
+        write_5m = as_int(created.get("ephemeral_5m_input_tokens"))
+        if write_1h + write_5m < total_write:  # a split that does not add up: the rest is a 5-minute write, the cheaper reading
+            write_5m += total_write - write_1h - write_5m
+    else:
+        write_5m, write_1h = total_write, 0
+    figures = {"input": as_int(usage.get("input_tokens")), "output": as_int(usage.get("output_tokens")),
+               "cache_read": as_int(usage.get("cache_read_input_tokens")), "cache_write_5m": write_5m, "cache_write_1h": write_1h}
+    key = message.get("id")
+    stamp = record.get("timestamp")
+    return (key if isinstance(key, str) else None), model, figures, (stamp if isinstance(stamp, str) else None)
+
+
+def merge_message(by_message, key, model, figures, stamp=None):
+    """One line's figures into `by_message` ({key: {model, figures..., ts}}): a message id seen again keeps the largest of each figure
+    and its first time."""
+    seen = by_message.setdefault(key, {"model": model, "ts": stamp, **{name: 0 for name in figures}})
+    for name, value in figures.items():
+        seen[name] = max(seen[name], value)
+    if seen.get("ts") is None:
+        seen["ts"] = stamp
+
+
+def fold(by_message):
+    """The usage dict ({turns, max_context, models, ids}) of `by_message` entries. `ids` holds the real message ids (not the made-up ones
+    of a line with none), so a reader of another file can leave out what this one counted."""
     out = empty_usage()
-    for seen in by_message.values():
+    for key, seen in by_message.items():
+        if not key.startswith("\x00"):
+            out["ids"].add(key)
         bucket = out["models"].setdefault(seen["model"], {"input": 0, "output": 0, "cache_read": 0, "cache_write_5m": 0,
                                                           "cache_write_1h": 0, "messages": 0})
         for name in RATES:
@@ -100,6 +116,23 @@ def usage_of(records):
         out["turns"] += 1
         out["max_context"] = max(out["max_context"], seen["input"] + seen["cache_read"] + seen["cache_write_5m"] + seen["cache_write_1h"])
     return out
+
+
+def usage_of(records):
+    """{turns, max_context, models: {model id: {input, output, cache_read, cache_write_5m, cache_write_1h, messages}}, ids} from parsed lines
+    (only assistant lines with a usage count). A message id seen on several lines counts once, with the largest of each figure."""
+    by_message = {}
+    anon = 0
+    for record in records:
+        found = message_of(record)
+        if found is None:
+            continue
+        key, model, figures, stamp = found
+        if key is None:
+            anon += 1
+            key = "\x00anon%d" % anon
+        merge_message(by_message, key, model, figures, stamp)
+    return fold(by_message)
 
 
 def cost_of(usage, prices):
@@ -152,6 +185,82 @@ def read_usage(path, cache=_CACHE):
     usage = usage_of(records)
     cache[path] = (stamp[0], stamp[1], usage)
     return usage
+
+
+def time_of(text):
+    """Seconds since 1970 of an ISO time such as 2026-12-04T02:18:34.872Z, or None."""
+    try:
+        return datetime.datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp() if isinstance(text, str) else None
+    except ValueError:
+        return None
+
+
+def read_messages(path, cache=_MAIN):
+    """The messages of one main session's transcript, {key: {model, ts, figures}}, each message id once (the largest of each figure). The file
+    grows while the session runs, so a read goes on from where the last one stopped (whole lines only); a file that got smaller, or was
+    changed without growing, is read again from its start. An unreadable file has none."""
+    try:
+        info = os.stat(path)
+    except OSError:
+        return {}
+    kept = cache.get(path)
+    if kept and kept["size"] == info.st_size and kept["mtime_ns"] == info.st_mtime_ns:
+        return kept["messages"]
+    if not kept or info.st_size <= kept["size"]:
+        kept = {"size": 0, "mtime_ns": 0, "offset": 0, "messages": {}}
+    messages, offset = kept["messages"], kept["offset"]
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(offset)
+            for line in handle:
+                if not line.endswith(b"\n"):
+                    break  # a line the session is still writing: read whole next time
+                if ASSISTANT.search(line):
+                    try:
+                        found = message_of(json.loads(line))
+                    except ValueError:
+                        found = None
+                    if found is not None:
+                        key, model, figures, stamp = found
+                        merge_message(messages, key if key is not None else "\x00%s:%d" % (path, offset), model, figures, stamp)
+                offset += len(line)
+    except OSError:
+        return {}
+    cache[path] = {"size": info.st_size, "mtime_ns": info.st_mtime_ns, "offset": offset, "messages": messages}
+    return messages
+
+
+def main_usage(paths, since, exclude=(), cache=_MAIN):
+    """The usage of the main sessions' transcripts `paths` for the messages written at or after `since` (seconds since 1970; a message
+    with no time counts). A message id seen in two files (a resumed or copied session) counts once, and one in `exclude` (the ids an
+    agent's transcript already counted) not at all. Returns usage_of's dict plus `sessions`: the files with a message counted."""
+    merged, sessions = {}, 0
+    for path in paths:
+        counted = False
+        for key, seen in read_messages(path, cache).items():
+            when = time_of(seen["ts"])
+            if (when is not None and when < since) or key in exclude:
+                continue
+            merge_message(merged, key, seen["model"], {name: seen[name] for name in RATES}, seen["ts"])
+            counted = True
+        sessions += counted
+    out = fold(merged)
+    out["sessions"] = sessions
+    return out
+
+
+def spend(agent_costs, main, hours):
+    """What the page's spend block shows, or None when nothing was priced: the agents' lane_cost, the main sessions' cost (cost_of of
+    main_usage, with `sessions`), and the total of both (usd, output, the models with no price). `hours` is the window."""
+    agents = lane_cost(agent_costs)
+    main = main if isinstance(main, dict) else None
+    if agents is None and main is None:
+        return None
+    parts = [part for part in (agents, main) if part]
+    return {"hours": hours, "agents": agents, "main": main,
+            "total": {"usd": round(sum(part.get("usd") or 0 for part in parts), 2), "output": sum(part.get("output") or 0 for part in parts),
+                      "unpriced": sorted({model for part in parts for model in part.get("unpriced") or []}),
+                      "priced": any(part.get("by_family") for part in parts)}}
 
 
 def lane_cost(costs):
