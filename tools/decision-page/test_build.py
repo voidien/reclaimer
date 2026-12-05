@@ -228,6 +228,18 @@ class SectionTest(unittest.TestCase):
             self.assertEqual(main(["build", str(src), str(out), "--new", "n1204a-sec"]), 1, "a new row is refused")
             self.assertEqual(main(["build", str(src), str(out), "--old", "n1204a-sec"]), 2)
 
+    def test_decided_alone_sections_start_folded_and_titles_wrap(self):
+        """Only a "Decided alone" section folds its rows (they are kept unless ticked); its button stays outside the fold, and a
+        link to a row unfolds it. A long title wraps at a phone's width."""
+        text = build(dict(PAGE, sections=PAGE["sections"] + [{"h": "Decided alone, yours to undo: Tools", "s": "", "items": [
+            dict(ROW, id="n1204v-da-tool", opts=["Keep (recommended)", "Undo it"])]}]))
+        script = text.split("const SECTIONS=")[1]
+        self.assertIn("if(/^Decided alone/.test(s.h)){box=el('details','fold')", script)
+        self.assertIn("x.append(bar(k));let box=x;", script, "the section's button is drawn before the fold, so it shows folded")
+        self.assertIn("s.items.forEach(i=>box.append(row(i)))", script)
+        self.assertIn("closest('details.fold')", script, "a link to a folded row must open its fold")
+        self.assertRegex(text, r"\.t\{[^}]*overflow-wrap:anywhere")
+
 
 if __name__ == "__main__":
     unittest.main()

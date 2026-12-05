@@ -23,7 +23,7 @@ section{display:grid;gap:12px}.sub{margin:-6px 0 2px;color:var(--dim);font-size:
 .row{background:var(--panel);border:1px solid var(--line);padding:14px 16px;display:grid;gap:8px;min-width:0}
 .row.answered{border-left:3px solid var(--cyan)}
 .head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
-.t{font-weight:600}
+.t{font-weight:600;overflow-wrap:anywhere}
 .sec{font-size:12px;color:var(--dim);border:1px solid var(--line);padding:0 6px}
 .have,.take-line{font-size:14px;color:var(--dim);max-width:72ch;overflow-wrap:anywhere}
 .take-line b,.have b{color:var(--fg);font-weight:500}
@@ -42,6 +42,10 @@ textarea:focus-visible,.opts input:focus-visible{outline:2px solid var(--cyan);o
 .group .take:disabled{background:var(--chip);color:var(--dim);border-color:var(--line);cursor:default}
 .group .undo{background:transparent;color:var(--cyan)}
 .group button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+/* A "Decided alone" section starts folded: its rows are kept unless the owner ticks one, so the open questions stay near the top on a phone. Its button works folded too. */
+details.fold>summary{cursor:pointer;color:var(--cyan);font-size:14px;padding:4px 0;min-height:32px;box-sizing:border-box}
+details.fold>summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+details.fold[open]>.row{margin-top:12px}
 </style>
 <main>
 <header><h1>__HEADING__</h1><p class="lead">__LEAD__</p></header>
@@ -71,9 +75,10 @@ const u=el('button','undo','Undo');u.type='button';u.id='u-'+k;u.hidden=true;u.o
 function waiting(s){return s.items.filter(i=>!answers[i.id]&&recs(i).length)}
 function takeAll(k){const list=waiting(SECTIONS[k]).map(i=>[i.id,{picks:recs(i),note:''}]);filled[k]=list;saveMany(list)}
 function undoAll(k){const list=(filled[k]||[]).filter(([id,v])=>same(answers[id],v)).map(([id])=>[id,null]);filled[k]=[];saveMany(list)}
-SECTIONS.forEach((s,k)=>{const x=el('section');const h=el('h2',null,s.h);h.id='s-'+k;x.append(h);if(s.s)x.append(el('p','sub',s.s));x.append(bar(k));s.items.forEach(i=>x.append(row(i)));out.append(x);
+SECTIONS.forEach((s,k)=>{const x=el('section');const h=el('h2',null,s.h);h.id='s-'+k;x.append(h);if(s.s)x.append(el('p','sub',s.s));x.append(bar(k));let box=x;if(/^Decided alone/.test(s.h)){box=el('details','fold');box.append(el('summary',null,'Show its '+(s.items.length===1?'row':s.items.length+' rows')));x.append(box)}s.items.forEach(i=>box.append(row(i)));out.append(x);
 const a=el('a',null,s.h.replace(/ \(.*/,''));a.href='#s-'+k;const n=el('span');n.id='t-'+k;a.append(n);toc.append(a)});
 if(document.getElementById('s-answered')){const a=el('a',null,'Answered already');a.href='#s-answered';toc.append(a)}
+function unfold(){const r=location.hash.length>1&&document.getElementById(location.hash.slice(1));const d=r&&r.closest('details.fold');if(d){d.open=true;r.scrollIntoView()}}unfold();addEventListener('hashchange',unfold);
 function read(id){const picks=[...document.querySelectorAll('#r-'+id+' input:checked')].map(c=>c.value);const n=document.getElementById('n-'+id);return{picks,note:n?n.value:''}}
 function change(id){const v=read(id);save(id,v.picks.length||v.note?v:null)}
 function paint(){let n=0;ids.forEach(id=>{const a=answers[id];const r=document.getElementById('r-'+id);r.classList.toggle('answered',!!a);if(a)n++;
