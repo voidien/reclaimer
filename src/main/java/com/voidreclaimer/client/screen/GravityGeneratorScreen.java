@@ -242,7 +242,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        // A renamed generator's title is cut short of the switch rather than run under it.
+        // Only a guard for a long translation of the block's name (a generator has no custom name): cut short of the switch rather than run under it.
         int room = SWITCH_X - 4 - LEFT;
         if (font.width(title) <= room) {
             graphics.drawString(font, title, LEFT, TITLE_Y, Kit.ACCENT, false);
