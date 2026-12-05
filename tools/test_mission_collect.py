@@ -1608,6 +1608,37 @@ class MainSessionCost(Edges):
         self.assertEqual((spend["agents"]["usd"], spend["agents"]["agents"], spend["agents"]["output"]), (40, 1, 2_000_000))
         self.assertEqual(spend["total"]["usd"], 40)
 
+    def test_a_card_prices_every_copy_of_its_agent_and_the_lane_adds_up_to_the_agents_line(self):
+        # mission-card-all-copies: a handed-off agent has its messages spread over copies; the card, the lane and the Agents line agree.
+        self.script()
+        self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:00:00Z", "early", usage(0, 0, 0, 1_000_000)),
+                                          assistant("2026-12-04T02:01:00Z", "both", usage(0, 0, 0, 500_000))], mtime_age=3000)
+        self.folder = os.path.join(self.projects, "sess-2", "subagents", "workflows", self.run)
+        self.agent("c1", "build:slug-a", [assistant("2026-12-04T02:50:00Z", "late", usage(0, 0, 0, 500_000)),
+                                          assistant("2026-12-04T02:01:00Z", "both", usage(0, 0, 0, 500_000))])
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        snap = collect.snapshot(now=NOW, hours=24, projects=self.projects, repo=repo, audit=repo, inbox=os.devnull, joblog=os.devnull)
+        cards = [card for card in snap["agents"] if card["id"] == "c1"]
+        self.assertEqual(len(cards), 1)
+        self.assertEqual((cards[0]["cost"]["usd"], cards[0]["cost"]["output"]), (40, 2_000_000))
+        lanes = snap["glance"]["lanes"]
+        self.assertEqual(sum(lane["cost"]["usd"] for lane in lanes if lane["cost"]), snap["glance"]["spend"]["agents"]["usd"])
+
+    def test_a_subagent_card_prices_every_copy_too(self):
+        for session, age, records in (("sess-1", 3000, [assistant("2026-12-04T02:00:00Z", "early", usage(0, 0, 0, 1_000_000))]),
+                                      ("sess-2", 60, [assistant("2026-12-04T02:50:00Z", "late", usage(0, 0, 0, 500_000))])):
+            folder = os.path.join(self.projects, session, "subagents")
+            os.makedirs(folder)
+            path = os.path.join(folder, "agent-a1.jsonl")
+            with open(path, "w") as handle:
+                handle.write("".join(json.dumps(record) + "\n" for record in records))
+            os.utime(path, (NOW - age, NOW - age))
+        cards = [card for card in collect.collect_agents(self.projects, NOW, 24) if card["id"] == "a1"]
+        self.assertEqual(len(cards), 1)
+        self.assertEqual(cards[0]["cost"]["output"], 1_500_000)
+
     def test_the_agents_spend_counts_only_the_messages_inside_the_window(self):
         self.script()
         self.journal({"type": "started", "agentId": "c1", "label": "build:slug-a", "phase": "Build"})
