@@ -6,6 +6,13 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-05: 1 idea(s)
+
+### Built
+
+- (n1126e-sneak-key-in-flight) **One rule for the sneak in flight.** Each fix so far names its case (a block in hand, a tagged block). The cases left (an entity, an item's own sneaking use) could all go by one rule: the server takes "thrust down held" for the sneak on any use. It would make every sneaking use work in flight at once, at the price that a player sinking past a machine with Shift held gets the sneaking use where today it gets the plain one.
+  - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`n1126e-sneak-key-in-flight`): A released Helper Drone cannot be taken back, and its item cannot set a collect point in flight: **Fix the Helper Drone's two uses (recommended) Note: Answered in the briefing of 2026-11-26 16:02: take all recommended.** Built by the Omen (`05b6651dd`): a click on a Helper Drone is the hand's and never the tool's, so its status line is in reach and a sneaking click takes it back; with thrust down held a flying body takes it back, links its item to a block without opening the block (item tag `#void_reclaimer:sneak_use`) and sets its collect point in the air. A test was seen to fail three ways. Seen with real keys in a copy of the save: the collect point set, the drone released and taken back (clip `drone-sneak-in-flight.mp4`); the status line was not seen. The shell's scrap and the Body Blueprint's save-over are untouched (idea `n1126f-sneak-helper-for-shell-and-blueprint`).
+
 ## Moved 2026-12-03: 1 idea(s)
 
 ### Answered otherwise (Keep, Leave it and the like)
