@@ -3,7 +3,8 @@ looking at exactly"; the phone is the main screen). Pure functions over a collec
 
   right_now   one plain sentence per lane that has an agent working, and the heavy lock (one big job at a time): free, or busy with
               what and for how long, and how many wait.
-  needs_you   only what waits on the owner: a failed agent whose PR has not landed, work handed back unmerged that has not landed later
+  needs_you   only what waits on the owner: a failed agent whose PR has not landed and whose step was not redone and finished since
+              (redone_map), work handed back unmerged that has not landed later
               (once its lane stopped), a red or overdue full CI, a heavy job holding the lock too long (or far past its usual time),
               the lock held with no job it can name, an agent quiet too long while still marked working, a worktree holding work
               not on main with no agent in it, a plan change that could start now but would change files live work holds (plan_overlap_items),
@@ -740,9 +741,12 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
     out.extend(stalled_items(lanes, cards, lock, limits))
     out.extend(ended_items(lanes, cards, limits))
     lane_of = lanes_by_agent(lanes)
+    redone = redone_map(cards)
     for card in cards:
         if card.get("state") not in ("failed", "unreadable"):
             continue
+        if card.get("id") in redone:
+            continue  # its step was redone and finished: the card stays in the agent list, the 12 h count and the report, but asks nothing
         ended = card.get("_ended_ts")
         lane, line = lane_of.get(card.get("id"), (None, None))
         if ended is not None and ended < since or line is None or line["landed"]:
@@ -788,6 +792,30 @@ def needs_you(lanes, cards, timeline, ci, lock, now, worktrees=(), limits=None, 
             # One plain sentence: the raw error (a path, an errno, a script's stderr) stays behind the sources box's details tap.
             out.append(need_item("source", "Mission Control could not read %s; the reason is under Where the data comes from."
                                  % (source.get("label") or "one of its sources"), {"box": "sources"}))
+    return out
+
+
+def step_of(card):
+    """The step an agent was doing, to tell a redo from a different job: (kind, slug) of its label, the tier tag ignored, so
+    `read[sonnet-high]:x` and `read[opus-medium]:x` are one step, in any run or session. None when the card names no kind or slug."""
+    kind, slug = card.get("kind"), card.get("slug")
+    return (kind, slug) if kind and slug else None
+
+
+def redone_map(cards):
+    """{failed agent id: id of the card that finished its step later}. A failed (never an unreadable) card is redone when another card of
+    the same step (step_of) finished after the failed one ended; the newest finished card is named. A finish that ended before the
+    failure clears nothing."""
+    finished = {}
+    for card in cards:
+        step, ended = step_of(card), card.get("_ended_ts")
+        if card.get("state") == "finished" and step and ended is not None and (step not in finished or ended >= finished[step][0]):
+            finished[step] = (ended, card.get("id"))
+    out = {}
+    for card in cards:
+        step, ended = step_of(card), card.get("_ended_ts")
+        if card.get("state") == "failed" and step and ended is not None and step in finished and finished[step][0] > ended:
+            out[card.get("id")] = finished[step][1]
     return out
 
 
@@ -930,11 +958,17 @@ def glance(snap, parse_time, history=None, limits=None, limits_errors=()):
     thresholds.json's dict (None: the defaults); `limits_errors` are the reader's own lines (the file could not be read), put first."""
     limits, errors = read_limits(limits)
     now = parse_time(snap.get("generated")) or 0
-    cards = []
-    for card in snap.get("agents") or []:
+    cards, originals = [], snap.get("agents") or []
+    for card in originals:
         copy = dict(card)
         copy["_ended_ts"] = parse_time(card.get("last_activity"))
         cards.append(copy)
+    # A failed agent whose step was redone and finished gains `redone_by` (that card's id), on the snapshot's own card as well as the
+    # copy: the page reads it there to say "failed, then redone and finished" (history keeps the card; only the ask goes).
+    redone = redone_map(cards)
+    for original, copy in zip(originals, cards):
+        if copy.get("id") in redone:
+            original["redone_by"] = copy["redone_by"] = redone[copy["id"]]
     history = history if history is not None else (snap.get("pipeline") or {}).get("merges") or []
     titles = merge_titles(history)
     lanes = build_lanes(cards, titles, limits)
