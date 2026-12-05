@@ -347,7 +347,7 @@ class DebugScreensTest {
             assertEquals(entry.states().stream().map(DebugScreens.State::name).toList(), DebugScreens.states(entry.name()), "the words the command suggests for " + entry.name());
             withStates += entry.states().isEmpty() || !DebugScreens.OWN.contains(entry) ? 0 : 1;
         }
-        assertEquals(9, withStates, "the monolith, the backup core, the probe, the fabricator, its grid, its far screen, the Matter Extractor, the Station Anchor and the Control tab take a state (of our own screens; vanilla's twins are not counted here): the four n1118c-vrphoto-state asks for, the empty Grid, the far one set to pay from the body, the full extractor, the Anchor's strips and the Control tab's empty and reading lines");
+        assertEquals(10, withStates, "the monolith, the backup core, the probe, the fabricator, its grid, its far screen, the Matter Extractor, the Station Anchor, the Control tab and the Gravity Generator take a state (of our own screens; vanilla's twins are not counted here): the four n1118c-vrphoto-state asks for, the empty Grid, the far one set to pay from the body, the full extractor, the Anchor's strips, the Control tab's empty and reading lines and the generator switched off");
         assertEquals(List.of(), DebugScreens.states("no_such_screen"));
     }
 

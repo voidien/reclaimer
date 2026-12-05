@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GravityGeneratorMenuTest {
     @Test
     void everyStepperHasAButtonOfItsOwn() {
-        Set<Integer> seen = new HashSet<>(Set.of(GravityGeneratorMenu.SHAPE, GravityGeneratorMenu.MODE));
+        Set<Integer> seen = new HashSet<>(Set.of(GravityGeneratorMenu.SHAPE, GravityGeneratorMenu.MODE, GravityGeneratorMenu.SWITCH));
         for (int setting = GravityGeneratorMenu.RADIUS; setting <= GravityGeneratorMenu.STRENGTH; setting++) {
             for (boolean up : new boolean[] {false, true}) {
                 for (boolean big : new boolean[] {false, true}) {
@@ -29,6 +29,8 @@ class GravityGeneratorMenuTest {
     void theChoiceButtonsAndUnknownOnesAreNoSteppers() {
         assertEquals(-1, GravityGeneratorMenu.setting(GravityGeneratorMenu.SHAPE));
         assertEquals(-1, GravityGeneratorMenu.setting(GravityGeneratorMenu.MODE));
+        assertEquals(-1, GravityGeneratorMenu.setting(GravityGeneratorMenu.SWITCH), "the on/off switch steps no setting");
+        assertTrue(GravityGeneratorMenu.SWITCH >= 0 && GravityGeneratorMenu.SWITCH < 128, "a menu button travels as one byte");
         assertEquals(-1, GravityGeneratorMenu.setting(-1));
         assertEquals(-1, GravityGeneratorMenu.setting(GravityGeneratorMenu.button(GravityGeneratorMenu.STRENGTH, true, true) + 1));
     }

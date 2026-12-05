@@ -7,17 +7,29 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 
-/** Lua functions of the Gravity Generator (CC: Tweaked generic peripheral): read it, and set its mode, radius and strength. */
+/** Lua functions of the Gravity Generator (CC: Tweaked generic peripheral): read it, switch it on or off, and set its mode, radius and strength. */
 public final class GravityGeneratorPeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("gravity_generator").toString();
     }
 
-    /** Whether its field is on: it has power and no redstone signal switches it off. */
+    /** Whether its field is on: it is switched on, has power and no redstone signal switches it off. */
     @LuaFunction(mainThread = true)
     public final boolean isOnline(GravityGeneratorBlockEntity generator) {
         return generator.isLit();
+    }
+
+    /** Whether its own switch is on; it still needs power and no redstone signal to run. */
+    @LuaFunction(mainThread = true)
+    public final boolean isOn(GravityGeneratorBlockEntity generator) {
+        return generator.isOn();
+    }
+
+    /** Switches it on or off (saved). Off goes dark at once and takes its field down; on runs from its next tick with power and no signal. */
+    @LuaFunction(mainThread = true)
+    public final void setOn(GravityGeneratorBlockEntity generator, boolean on) {
+        generator.setOn(on);
     }
 
     /** Whether a redstone signal switches it off, which a script can't override. */

@@ -185,6 +185,20 @@ public final class ReadoutKinds {
         }
     }
 
+    /**
+     * The lines {@code kind} reads from the block at {@code block} itself, through its sampler's {@link HoloReadout.Sampler#sampleBlock}
+     * with the block pinned: our own kinds read that block only, an addon's kind what its {@code sampleBlock} reads.
+     */
+    public static <S> List<String> blockLines(HoloReadout<S> kind, Level level, BlockPos block) {
+        PINNED.set(block.immutable());
+        try {
+            S snapshot = kind.sampler().sampleBlock(level, block);
+            return snapshot == null ? List.of() : kind.formatter().apply(snapshot);
+        } finally {
+            PINNED.remove();
+        }
+    }
+
     /** The wear of the projector's vessel, or null off the server. */
     @Nullable
     private static Readouts.Wear wear(Level level, BlockPos pos) {
