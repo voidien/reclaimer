@@ -65,7 +65,10 @@ class HiddenLayersTest {
     private static final Pattern OVER_BOSS_BARS = Pattern.compile("registerAbove\\(VanillaGuiLayers\\.BOSS_OVERLAY, ([^,]+), .*?(\\w+)::render\\)");
     private static final Pattern OUR_ID = Pattern.compile("VoidReclaimer\\.id\\(\"(\\w+)\"\\)");
 
-    /** Every layer over the boss bars that marks a place on the screen (by ScreenProjection) is a mark the death screen hides. */
+    /**
+     * Every layer over the boss bars that marks a place on the screen, by ScreenProjection or drawn by the marker layers' base (MarkLayer),
+     * is a mark the death screen hides.
+     */
     @Test
     void everyMarkerLayerIsAMark() throws IOException {
         Path root = Path.of("").toAbsolutePath();
@@ -77,7 +80,7 @@ class HiddenLayersTest {
         List<String> found = new ArrayList<>();
         for (String line : Files.readAllLines(root.resolve("src/main/java/com/voidreclaimer/VoidReclaimerClient.java"))) {
             Matcher layer = OVER_BOSS_BARS.matcher(line);
-            if (!layer.find() || !Files.readString(hud.resolve(layer.group(2) + ".java")).contains("ScreenProjection.project")) {
+            if (!layer.find() || !marksPlaces(Files.readString(hud.resolve(layer.group(2) + ".java")))) {
                 continue;
             }
             Matcher id = OUR_ID.matcher(layer.group(1));
@@ -87,5 +90,22 @@ class HiddenLayersTest {
             found.add(layer.group(2));
         }
         assertEquals(HiddenLayers.MARKS.size(), found.size(), "the marker layers found: " + found);
+    }
+
+    /** Whether a layer's source marks places: it projects them itself, or a MarkLayer (which projects them) draws its marks. */
+    static boolean marksPlaces(String source) {
+        return source.contains("ScreenProjection.project") || source.contains("new MarkLayer(");
+    }
+
+    @Test
+    void aLayerDrawnByTheBaseMarksPlaces() throws IOException {
+        Path root = Path.of("").toAbsolutePath();
+        while (!Files.exists(root.resolve("CLAUDE.md"))) {
+            root = root.getParent();
+        }
+        assertTrue(Files.readString(root.resolve("src/main/java/com/voidreclaimer/client/hud/MarkLayer.java")).contains("ScreenProjection.project"),
+                "the base projects its marks");
+        assertTrue(marksPlaces("private static final MarkLayer LAYER = new MarkLayer(new StationMarkerLayer());"));
+        assertFalse(marksPlaces("TopCentreLayer.render(graphics);"));
     }
 }
