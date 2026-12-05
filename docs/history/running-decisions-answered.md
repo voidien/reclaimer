@@ -2,6 +2,11 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-04: 2 answers
+
+- `n1204l-i-phone-width-look` A phone-width look test: open every fold, feed long unbroken strings, assert scrollWidth equals innerWidth: **Build it** Built: a phone-width look test opens every fold with long text at 390 px, light and dark; it fixed the overflows it found (28af8fd65, fixed in 86ab52f9c).
+- `n1204l-i-main-cost` Count the main sessions' cost too, not only the subagents': **Build it** Built: Mission Control's spend now shows the main sessions beside the agents, with a total (6da5bb33d, fixed in f18111cae).
+
 ## Moved 2026-12-04: 93 answers
 
 - `n1204m-da-mission-string-result-2` A blank text result (only spaces) is failed with the error "empty result", like a missing one: **Keep (recommended)** Kept as built.
