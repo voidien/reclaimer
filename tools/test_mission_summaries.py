@@ -216,6 +216,9 @@ class Pack(Scratch):
             code = summaries.main(["--store", self.store, "due", "--count", "--timeout", "0.2"])
         self.assertEqual((code, out.getvalue(), err.getvalue()), (0, "", ""))
 
+    def test_the_default_timeout_fits_a_cold_snapshot_with_room(self):
+        self.assertGreaterEqual(summaries.TIMEOUT, 2 * summaries.COLD_SNAPSHOT, "a status line's `due --count` must not always time out")
+
     def test_a_pack_over_the_token_limit_is_split_in_parts(self):
         packs = list(packs_of().values())
         parts = summaries.split_parts(packs, 200)
