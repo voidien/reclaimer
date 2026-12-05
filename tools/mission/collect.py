@@ -1263,6 +1263,28 @@ def collect_agents(projects, now, hours, prices=READ):
     return cards
 
 
+def collect_main_cost(projects, now, hours, prices):
+    """What the main sessions probably cost in the window (cost.cost_of of cost.main_usage, with `sessions`), or None without prices. The
+    files are the top-level session transcripts collect_sessions lists (read only); a message an agent's transcript already counted
+    is left out, so a subagent is never counted twice."""
+    if prices is None:
+        return None
+    folders = as_dirs(projects)
+    paths, seen = [], set()
+    for path, _ in recent(globs(folders, "*.jsonl"), now, hours):
+        if os.path.basename(path) not in seen:  # the same session in two folders is read once (its messages would dedupe anyway)
+            seen.add(os.path.basename(path))
+            paths.append(path)
+    counted = set()  # the message ids of every agent transcript in the window (each copy of a resumed run), from the usage reads' cache
+    for path, _ in recent(globs(folders, "*", "subagents", "workflows", "*", "agent-*.jsonl") + globs(folders, "*", "subagents", "agent-*.jsonl"),
+                          now, hours):
+        counted |= cost.read_usage(path).get("ids", set())
+    usage = cost.main_usage(paths, now - hours * 3600, counted)
+    out = cost.cost_of(usage, prices)
+    out["sessions"] = usage["sessions"]
+    return out
+
+
 def collect_sessions(projects, now, hours):
     lines = []
     folders = as_dirs(projects)
@@ -3088,6 +3110,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         history = pool.submit(main_history, repo, sources)
         agents = collect_agents(projects, now, hours, prices)
         sessions = collect_sessions(projects, now, hours)
+        main_cost = collect_main_cost(projects, now, hours, prices)
         transcripts_source(sources, projects, agents, sessions)
         merges = history.result()
         tree_text, tree_error = trees.result()
@@ -3119,6 +3142,7 @@ def snapshot(now=None, hours=24.0, projects=None, repo=ROOT, audit=AUDIT, inbox=
         snap["live_work"] = glance.live_work(snap["pipeline"]["worktrees"], agents, snap["glance"]["lanes"],
                                              glance.plan_titles(snap["pipeline"]), now, limits)
         snap["glance"]["cost_note"] = cost.note(prices)
+        snap["glance"]["spend"] = cost.spend([card.get("cost") for card in agents], main_cost, hours)
         snap["sections"] = collect_sections(repo, pipe, snap["live_work"], now, sources, audit=audit, limits=limits)
         summaries_source(os.path.join(common, SUMMARIES_NAME) if common else None, sources,
                          {sid: entry.get("label") for sid, entry in (snap["sections"].get("by_id") or {}).items()})
