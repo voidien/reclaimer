@@ -898,7 +898,7 @@ class SummaryRoute(unittest.TestCase):
             with open(os.path.join(self.store, "refusals.jsonl"), "w", encoding="utf-8") as handle:
                 handle.write("".join(json.dumps(line) + "\n" for line in lines))
             found = collect.Sources()
-            collect.summaries_source(self.store, found, {"ships": "Ships", "earth": "Earth"})
+            collect.summaries_source(self.store, found, {"ships": "Ships", "earth": "Earth"}, now=collect.parse_time("2026-12-04T12:00:00Z"))
             return found.as_dict()["summaries"]
         older = {"time": "2026-12-03T22:00:00Z", "section": "ships", "rule": "number", "sentence": "", "reason": "sentence 1 says 3"}
         quiet = source([older])
@@ -911,7 +911,32 @@ class SummaryRoute(unittest.TestCase):
                                          "so the older one still shows")
         self.assertNotIn("sentence 1 says", late["detail"])
         many = source([newer, dict(newer, section="earth", rule="time"), dict(newer, section=None, rule="writer")])
-        self.assertEqual(many["detail"], "1 section has one; newer ones for Earth, Ships and a whole batch were refused, so the older ones still show")
+        self.assertEqual(many["detail"], "1 section has one; a first one for Earth was refused because it used a relative time, so it has none yet; "
+                                         "newer ones for Ships and a whole batch were refused, so the older ones still show")
+        made_up = source([dict(newer, section="made_up", rule="section")])
+        self.assertEqual((made_up["amber"], made_up["detail"]), (False, "1 section has one"), "a part the model made up replaced nothing")
+        stale = source([dict(newer, section="earth", time="2026-11-20T00:00:00Z")])
+        self.assertEqual((stale["amber"], stale["detail"]), (False, "1 section has one"), "a refused first one is named for a week")
+
+    def test_a_refusal_with_no_kept_file_says_none_shows_yet(self):
+        os.remove(os.path.join(self.store, "ships.json"))
+        with open(os.path.join(self.store, "refusals.jsonl"), "w", encoding="utf-8") as handle:
+            for line in ({"time": "2026-12-04T01:00:00Z", "section": "ships", "rule": "number"},
+                         {"time": "2026-12-04T01:00:00Z", "section": "made_up", "rule": "section"}):
+                handle.write(json.dumps(line) + "\n")
+        found = collect.Sources()
+        collect.summaries_source(self.store, found, {"ships": "Ships"}, now=collect.parse_time("2026-12-04T12:00:00Z"))
+        got = found.as_dict()["summaries"]
+        self.assertTrue(got["amber"])
+        self.assertEqual(got["detail"], "0 sections have one; a first one for Ships was refused because it gave a number the records do not, "
+                                        "so it has none yet")
+        self.assertNotIn("made_up", got["detail"])
+        with open(os.path.join(self.store, "refusals.jsonl"), "w", encoding="utf-8") as handle:
+            handle.write(json.dumps({"time": "2026-12-04T01:00:00Z", "section": None, "rule": "writer"}) + "\n")
+        found = collect.Sources()
+        collect.summaries_source(self.store, found, {"ships": "Ships"}, now=collect.parse_time("2026-12-04T12:00:00Z"))
+        self.assertEqual(found.as_dict()["summaries"]["detail"], "0 sections have one; the first batch was refused because there was no record "
+                                                                  "of who wrote it, so none shows yet")
         found = collect.Sources()
         collect.summaries_source(os.path.join(self.store, "nothing-here"), found)
         self.assertEqual(found.as_dict()["summaries"]["detail"], "none written yet")
