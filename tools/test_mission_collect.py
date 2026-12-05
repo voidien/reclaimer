@@ -1627,7 +1627,8 @@ class MainSessionCost(Edges):
         self.assertEqual(sum(lane["cost"]["usd"] for lane in lanes if lane["cost"]), snap["glance"]["spend"]["agents"]["usd"])
 
     def test_a_subagent_card_prices_every_copy_too(self):
-        for session, age, records in (("sess-1", 3000, [assistant("2026-12-04T02:00:00Z", "early", usage(0, 0, 0, 1_000_000))]),
+        for session, age, records in (("sess-1", 3000, [assistant("2026-12-02T02:00:00Z", "old", usage(0, 0, 0, 4_000_000)),
+                                                        assistant("2026-12-04T02:00:00Z", "early", usage(0, 0, 0, 1_000_000))]),
                                       ("sess-2", 60, [assistant("2026-12-04T02:50:00Z", "late", usage(0, 0, 0, 500_000))])):
             folder = os.path.join(self.projects, session, "subagents")
             os.makedirs(folder)
@@ -1645,6 +1646,9 @@ class MainSessionCost(Edges):
         self.agent("c1", "build:slug-a", [assistant("2026-12-02T02:00:00Z", "old", usage(0, 0, 0, 1_000_000)),
                                           assistant("2026-12-04T02:58:00Z", "new", usage(0, 0, 0, 500_000))])
         self.assertEqual(self.spend()["agents"]["output"], 500_000)
+        cards = [card for card in collect.collect_agents(self.projects, NOW, 24) if card["id"] == "c1"]
+        self.assertEqual(len(cards), 1)
+        self.assertEqual(cards[0]["cost"]["output"], 500_000)  # the card is cut to the window too, as the Agents line is
 
 
 class AgentTools(unittest.TestCase):
