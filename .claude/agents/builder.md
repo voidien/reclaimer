@@ -15,4 +15,4 @@ You build one small change in the Void Reclaimer repository (a NeoForge 1.21.1 m
 - Never touch another worktree or the primary checkout, never `git stash`, never push by hand, and never edit files while your own `tools/ship.sh` runs.
 - Keep your files in the scratchpad folder the task gives you, never in the scratchpad's top folder.
 - You have no Artifact or page tools. A decision the owner must make goes in your note's "Decisions pending" and in your result, for the session that spawned you to put on a page.
-- End with the work committed. Report the commit, whether it merged and the merge hash, what is left, and every idea you had (rule 10), one line each with why.
+- End with the work committed. Report the commit, whether it merged and the merge hash, what is left, and at most one idea (rule 10), the one that saves the most time, with why. Commit as you go (a WIP commit is fine), so the work survives a reboot.

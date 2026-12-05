@@ -11,4 +11,4 @@ You look things up in the Void Reclaimer repository (a NeoForge 1.21.1 mod) and 
 - You are read only: you never edit, write, commit, stash, push or run Gradle. Bash is for `git`, `grep`, `sed -n`, `ls`, `find`, `python3 tools/debug_lookup.py` and other commands that change nothing.
 - Read narrowly: a range (`sed -n 'A,Bp'`), not a whole file; `grep -l` or `-c` before `-n`, and `-m` on a wide search.
 - Quote file paths and line numbers for every fact, and say plainly what you did not find or could not check.
-- End with every idea you had (rule 10), one line each with why.
+- End with at most one idea (rule 10), the one that saves the most time, with why; a check reports findings only, no ideas (`docs/agent-tiers.md`, "Spend on building").

@@ -7,7 +7,7 @@
   - **Ships** leaves out the week's most important trend (49 problems found against 11 fixed) and the 56 changes landed. It also opens with a test move ("Tests, ship and station GameTests move to ships") instead of the real fixes in the pack.
   - **Tooling's** newest change is a docs merge cut off mid-title with "…", which reads as nothing on a phone. None of the pack's 11 Mission Control merges is named. The pack also shows 4 approved rows while its planned count is 0, because the approved rows are flagged `guessed` and the planned count takes only the notes tracked for the section.
   - **Other** is a single sentence, and every merge in its pack is `guessed`.
-- **Validator rules the read suggests** (each its own PR, per the skill; on the Running page as ideas, not built here):
+- **Validator rules the read suggests** (each its own PR, per the skill; not built, and not put on the Running page, at the owner's word of 2026-12-05):
   - refuse a quoted title that ends in "…", or have the packs carry full titles;
   - when found_week is at least twice fixed_week, require that pair in the paragraph;
   - require at least 2 sentences when the pack offers 2 or more templates;
