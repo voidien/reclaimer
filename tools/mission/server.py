@@ -107,7 +107,8 @@ PAGE_LIMITS = ("silent_agent_min", "stuck_lock_min", "late_refresh_s", "stale_fe
 ARG_MOST = 160        # of an agent's last tool argument, the slim snapshot keeps this many characters
 TEXT_MOST = 400       # ...and of an error, a summary or a timeline line
 CARD_FIELDS = ("id", "label", "state", "model", "effort", "tier_tag", "worktree", "branch", "reader", "read_tree", "context_tokens",
-               "output_tokens", "output_partial", "idle_s", "last_activity", "last_tool", "last_tool_arg", "error", "run", "redone_by")  # what Details shows
+               "output_tokens", "output_partial", "idle_s", "last_activity", "last_tool", "last_tool_arg", "error", "run", "redone_by",
+               "ended_no_result")  # what Details shows
 EVENT_FIELDS = ("ts", "kind", "tone", "text", "machine", "hash")  # what the timeline shows
 
 
