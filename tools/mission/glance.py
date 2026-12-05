@@ -31,6 +31,7 @@ import cost  # noqa: E402  (its pure sums over the cards' own cost: no file is r
 
 LOOK_HOURS = 12.0            # the "last 12 hours" counts, and how far back a failure or unshipped work still needs the owner
 SILENT_AGENT_S = 15 * 60     # an agent still marked working that has been quiet this long, and is in no known wait, is counted silent
+BASH_CEILING_S = 600         # the most a foreground Bash call can run: has_ended's limit for one that names no timeout
 SILENT_GRACE_S = 2 * 60      # a call still running this long past its own timeout is raised even in a known wait
 QUIET_S = 120                # quieter than this, a working agent's sentence says how long
 STUCK_LOCK_S = 75 * 60       # the heavy lock held longer than this needs the owner (a full CI is about 25 minutes, a ship under an hour)
@@ -219,15 +220,33 @@ def pending_overdue(card):
     return None
 
 
+def wait_may_hold(card):
+    """Whether the card's own pending call may still be running: it has one, and it is not out past its limit plus SILENT_GRACE_S. The
+    limit is the timeout the call names, else BASH_CEILING_S for a Bash call (the most a foreground one can run). A helper or monitor
+    call that names none has no limit to hold it to, so it cannot vouch for a card whose session is over. A card with no pending call
+    (a folder-level queue wait from collect.fill_waits, which may be another agent's job in the same worktree) has nothing to vouch either."""
+    pending = card.get("pending_tool") if isinstance(card.get("pending_tool"), dict) else None
+    if not pending:
+        return False
+    limit = pending.get("timeout_s")
+    if not isinstance(limit, (int, float)) or isinstance(limit, bool):
+        limit = BASH_CEILING_S if pending.get("tool") == "Bash" else None
+    if limit is None:
+        return False
+    age = pending.get("age_s")
+    return not isinstance(age, (int, float)) or age <= limit + SILENT_GRACE_S
+
+
 def has_ended(card, limits=None):
     """Whether a started card ended without a result: its session is over (session_ended) and it has been quiet for quiet_s. The one gate
     for the PR line's tick, the lanes, the worktrees and the Needs strip, so they change together; a card flagged session_ended while
     it still writes (a wrong flag, or the first seconds after a real end) stays working until it has been quiet that long. A card in a
     known wait (card["wait"]: a command polling tools/heavy.sh --wait, the heavy queue) stays working however long it is quiet, as
-    silent_reason exempts it, unless its call is out past its own timeout (pending_overdue): then the wait should have ended."""
+    silent_reason exempts it, but only while its own pending call may still be running (wait_may_hold): past its limit the wait should
+    have ended, and a wait with no call of its own or no limit cannot keep a dead session's card alive."""
     limits = limits or DEFAULTS
     idle = card.get("idle_s")
-    if card.get("wait") and not pending_overdue(card):
+    if card.get("wait") and wait_may_hold(card):
         return False
     return card.get("state") == "started" and bool(card.get("session_ended")) and isinstance(idle, (int, float)) and idle >= limits["quiet_s"]
 

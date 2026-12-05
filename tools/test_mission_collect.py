@@ -857,6 +857,49 @@ class Glance(unittest.TestCase):
         self.assertEqual([stage["state"] for stage in glance["lanes"][0]["prs"][0]["stages"]], ["ended"], "a call out past its timeout is over")
         self.assertIn("ended", [item["kind"] for item in glance["needs_you"]])
 
+    def test_a_dead_session_in_a_wait_whose_call_names_no_timeout_still_ends(self):
+        # mission-ended-known-wait-fix: a pending call with no timeout was never overdue, so a card whose session really died mid-wait
+        # stayed running for the whole transcript window. A Bash call is held to BASH_CEILING_S; a helper call that names none cannot vouch.
+        quiet = 5 * 3600
+        bash = dict(self.ended_card("build[sonnet-high]:half"), idle_s=quiet, wait="a command that waits its turn",
+                    pending_tool={"tool": "Bash", "arg": "tools/light.sh python3 tools/test_x.py", "timeout_s": None, "age_s": quiet,
+                                  "wait": "a command that waits its turn"})
+        helper = dict(bash, wait="a helper", pending_tool={"tool": "Agent", "arg": "a helper", "timeout_s": None, "age_s": quiet, "wait": "a helper"})
+        for card in (bash, helper):
+            snap = gsnap([card], timeline=[])
+            glance = glance_of(snap)
+            self.assertEqual([stage["state"] for stage in glance["lanes"][0]["prs"][0]["stages"]], ["ended"], card["pending_tool"]["tool"])
+            self.assertFalse(glance["lanes"][0]["running"])
+            self.assertIn("ended", [item["kind"] for item in glance["needs_you"]])
+            self.assertTrue(snap["agents"][0]["ended_no_result"])
+        young = dict(bash, idle_s=300, pending_tool=dict(bash["pending_tool"], age_s=300))
+        self.assertFalse(collect.glance.has_ended(young), "a Bash wait inside the tool's ceiling still holds")
+
+    def test_a_dead_card_with_no_call_of_its_own_ends_though_its_worktree_holds_the_queue(self):
+        # mission-ended-known-wait-fix: fill_waits stamps "the heavy queue" on any started card in the queue's worktree, so a dead agent
+        # came back as running whenever a newer job in the same worktree held or waited for the heavy lock.
+        dead = dict(self.ended_card("build[sonnet-high]:half"), idle_s=5 * 3600, worktree="reclaimer-w4", pending_tool=None, wait=None)
+        collect.fill_waits([dead], {"holder": {"folder": "/home/void/Projects/reclaimer-w4"}, "waiters": []})
+        self.assertEqual(dead["wait"], "the heavy queue", "the folder-level wait is still stamped (silent_reason reads it)")
+        snap = gsnap([dead], timeline=[])
+        glance = glance_of(snap)
+        self.assertEqual([stage["state"] for stage in glance["lanes"][0]["prs"][0]["stages"]], ["ended"])
+        self.assertIn("ended", [item["kind"] for item in glance["needs_you"]])
+        self.assertTrue(snap["agents"][0]["ended_no_result"])
+
+    def test_a_dead_attempt_in_a_timeoutless_wait_is_redone_by_a_finished_redo(self):
+        # mission-ended-known-wait-fix: redone_map counts only failed or ended cards, so a dead attempt held "not ended" by a wait with no
+        # timeout stayed running beside its finished redo.
+        gone = dict(self.ended_card("build[sonnet-high]:half"), idle_s=6 * 3600, wait="a command that waits its turn",
+                    pending_tool={"tool": "Bash", "arg": "tools/heavy.sh --wait LOG", "timeout_s": None, "age_s": 6 * 3600,
+                                  "wait": "a command that waits its turn"})
+        redo = gcard("build[opus-high]:half", run="wf_new", workflow="lane-b", ended="2026-12-04T02:30:00Z")
+        snap = gsnap([gone, redo], timeline=[])
+        glance = glance_of(snap)
+        self.assertEqual(snap["agents"][0].get("redone_by"), redo["id"])
+        old = next(lane for lane in glance["lanes"] if lane["key"] == "run:wf_old")
+        self.assertEqual([stage["state"] for stage in old["prs"][0]["stages"]], ["redone"])
+
     def test_an_ended_agent_does_not_make_a_worktree_look_worked_in(self):
         tree = {"path": "/p/reclaimer-w4", "branch": "half", "head": "a", "ahead": 1, "dirty_files": 2, "last_commit_ts": int(NOW - 600),
                 "files": ["tools/x.py"], "files_more": 0}
