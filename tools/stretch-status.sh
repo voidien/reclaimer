@@ -6,6 +6,7 @@
 # tools/heavy.sh; VR_CI_WORKTREE moves the CI worktree, as for tools/ci-local.sh. A worktree where tools/fault.py has a fault in (its
 # .fault-backup.json is there; VR_FAULT_FILE names another file, for the test) is always listed, marked FAULT IN PLACE, with a banner
 # naming the files broken on purpose, so nobody reads them as the code (the owner's n1129d-fault-marker).
+# Section summaries: N due (the section-summaries skill), when any are out of date (n1204p-da-section-summaries-run-4).
 # The room: the characters left under each cap ContextSizeTest checks, LOW or OVER marked (n1203s-i-cap-headroom).
 #   tools/stretch-status.sh
 set -u
@@ -36,6 +37,17 @@ fi
 # docs/progress would leave them, LOW under 3% left (tools/progress_fold.py --room; the owner's n1203s-i-cap-headroom).
 room=$(cd "$here" && python3 tools/progress_fold.py --room 2>&1)
 sed 's/^/room:   /' <<< "${room:-cannot be counted: python3 tools/progress_fold.py --room printed nothing}"
+
+# The sections whose written summary is out of date (tools/mission/summaries.py due --count; n1204p-da-section-summaries-run-4): one
+# line, and only when some are due. Silent at 0, when the tool is missing, when it prints no number and when it is too slow (the
+# collector takes about 8 s cold; VR_SUMMARIES_TOOL names another program for the test, VR_SUMMARIES_WAIT the seconds to wait).
+summaries_tool=${VR_SUMMARIES_TOOL:-$here/tools/mission/summaries.py}
+if [ -f "$summaries_tool" ]; then
+    due_count=$(cd "$here" && timeout "$(( ${VR_SUMMARIES_WAIT:-30} + 5 ))" python3 "$summaries_tool" due --count --timeout "${VR_SUMMARIES_WAIT:-30}" 2>/dev/null | tail -n 1)
+    if [[ $due_count =~ ^[0-9]+$ ]] && [ "$due_count" -gt 0 ]; then
+        echo "Section summaries: $due_count due (the section-summaries skill)"
+    fi
+fi
 
 # Only this worktree and those with work in them (changes, or a commit not on main); the rest are counted.
 echo "worktrees (this one, and any with changes or commits not on main):"

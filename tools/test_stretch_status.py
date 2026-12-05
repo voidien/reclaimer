@@ -18,9 +18,12 @@ import unittest
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stretch-status.sh')
 
 
-def status(lock, ci_tree=None, fault_file=None, proc_locks=None):
+def status(lock, ci_tree=None, fault_file=None, proc_locks=None, summaries_tool=None, summaries_wait=None):
     env = {k: v for k, v in os.environ.items() if k not in ('VR_HEAVY_JOBLOG', 'VR_HEAVY_JOBLOG_LINES')}
-    env.update(VR_HEAVY_LOCK=lock, VR_STATUS_NO_FETCH='1')
+    # The real collector takes seconds: a test that is not about the summaries line points it at no file.
+    env.update(VR_HEAVY_LOCK=lock, VR_STATUS_NO_FETCH='1', VR_SUMMARIES_TOOL=summaries_tool or '/nonexistent/summaries.py')
+    if summaries_wait is not None:
+        env['VR_SUMMARIES_WAIT'] = str(summaries_wait)
     if proc_locks is not None:
         env['VR_HEAVY_PROC_LOCKS'] = proc_locks
     if ci_tree is not None:
@@ -162,6 +165,52 @@ class FaultInPlace(unittest.TestCase):
         with tempfile.NamedTemporaryFile() as lock:
             out = status(lock.name, fault_file='.fault-backup-none-%d.json' % os.getpid())
         self.assertNotIn('FAULT IN PLACE', out)
+
+
+SUMMARIES_LINE = re.compile(r'(?m)^Section summaries: (\d+) due \(the section-summaries skill\)$')
+
+
+def summaries_stub(body):
+    """A stand-in for tools/mission/summaries.py: a python file that runs `body` when asked `due --count --timeout N`."""
+    handle, path = tempfile.mkstemp(suffix='.py')
+    with os.fdopen(handle, 'w') as f:
+        f.write('import sys\nassert sys.argv[1:4] == ["due", "--count", "--timeout"], sys.argv\n' + body + '\n')
+    return path
+
+
+class SectionSummariesDue(unittest.TestCase):
+    """n1204p-da-section-summaries-run-4: one line saying how many written summaries are out of date, silent when none are, when
+    the tool is missing, when it prints no number and when it is too slow."""
+
+    def out_of(self, body, wait=None):
+        tool = summaries_stub(body)
+        self.addCleanup(os.remove, tool)
+        with tempfile.NamedTemporaryFile() as lock:
+            return status(lock.name, summaries_tool=tool, summaries_wait=wait)
+
+    def test_the_line_shows_the_due_count(self):
+        out = self.out_of('print(7)')
+        self.assertEqual(SUMMARIES_LINE.findall(out), ['7'])
+
+    def test_nothing_due_is_silent(self):
+        self.assertNotIn('Section summaries', self.out_of('print(0)'))
+
+    def test_a_missing_tool_is_silent(self):
+        with tempfile.NamedTemporaryFile() as lock:
+            out = status(lock.name)
+        self.assertNotIn('Section summaries', out)
+        self.assertIn('lock:   free', out)
+
+    def test_a_tool_that_prints_nothing_or_fails_is_silent(self):
+        self.assertNotIn('Section summaries', self.out_of('pass'))
+        self.assertNotIn('Section summaries', self.out_of('print("not a number")'))
+        self.assertNotIn('Section summaries', self.out_of('sys.exit(1)'))
+
+    def test_a_tool_over_its_timeout_is_silent_and_the_rest_still_prints(self):
+        out = self.out_of('import time; time.sleep(60); print(5)', wait=1)
+        self.assertNotIn('Section summaries', out)
+        self.assertRegex(out, r'(?m)^main:   ')
+        self.assertIn('lock:   free', out)
 
 
 if __name__ == '__main__':
