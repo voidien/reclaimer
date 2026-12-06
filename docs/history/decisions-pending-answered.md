@@ -7,6 +7,33 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-06: 22 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- n1205f-control-rows-state-q1: whether an addon's row of its own kind (added through `GridGatherEvent`) carries the name and lines of the block at its place. Options: (a, recommended) no, as built: the row is the addon's, and the block at its place may not be what it stands for; (b) yes, read like a block row. Built: (a).
+- n1205f-da-control-rows-state-1: decided alone, yours to undo: `Signal.bodyReads`, a public counter of the body's signal reads. Why: the cost test needs to count reads, and there is no other seam for it.
+- n1205f-da-control-rows-state-2: decided alone, yours to undo: state lines past the payload's caps (8 lines, 48 characters) are cut, not refused. Why: a cut row beats an answer the codec refuses.
+- n1205f-da-control-tab-state-1: decided alone, yours to undo: the detail pane shows only while a row is picked; with none picked the list fills the tab, and a second click on the picked row puts the pane away. Why: the list keeps its 10 lines until a row is wanted.
+- n1205f-da-control-tab-state-2: decided alone, yours to undo: "Open screen" sits on the pane's title line, right of the name, and a click on a row only picks it. Why: one click no longer leaves the tab by surprise, and the pane keeps room for 8 lines.
+- n1205f-da-control-tab-state-3: decided alone, yours to undo: the place line reads the far list's "At x, y, z in Deep Space"; a not-loaded row's pane says "not loaded" in place of "no readout". Why: reuses the far list's words, no new keys; "no readout" would mislead for a block that may have one.
+- n1205f-da-control-tab-state-4: decided alone, yours to undo: the picked row is filled with the selected row colour and a hovered one gets a thin outline. Why: the pick and the mouse are told apart at a glance.
+- Decided alone, yours to undo: n1205f-da-names-jade-1: the toggle reads "Void Reclaimer: a block's given name". Why: the plan's wording, in the shape of the plugin's other toggles.
+- Decided alone, yours to undo: n1205f-da-names-jade-2: the name is a line of its own right under Jade's title, in italics, and only when the title's text is not already the name (a named chest's title is). Why: italics is how vanilla marks a renamed item, and the head keeps the name beside the title it qualifies.
+- Decided alone, yours to undo: n1205f-da-readouts-monolith-1: the raised lines are its right-click's and its screen's in their order (title, online or dark with what it uses, energy, trust with its word, houses, villagers, the archive's line); before it rises, its right-click's "N of M blocks left to fill with the Nanite Swarm" on two lines. Why: the words a player already reads on the block, and both fit 48 characters with the largest numbers.
+- Decided alone, yours to undo: n1205f-da-readouts-monolith-2: the screen's "Houses: H of A, V villagers" is split into "Houses: H of A" and "V villagers", and the right-click's energy line into "Online, using P FE/t" and "Energy X / Y FE". Why: one line each overflows 48 characters with the largest numbers; split they fit, and the readout still has 7 of its 8 lines.
+- Decided alone, yours to undo: n1205f-da-readouts-monolith-3: no sector line and no tributes line. Why: the screen shows neither as text (the tributes are its slots), and the row's place on the grid already says where it stands.
+- Decided alone, yours to undo: n1205f-da-readouts-probe-launcher-1: the lines are the goggles' in their order (title, ready or what it lacks in the screen's words, energy, range with coils, blind or "Aimed at x y z"), with "Payload: NAME" and "N casings" added after the state. Why: the goggles' own words, plus the load the plan asks for, which the goggles do not show.
+- Decided alone, yours to undo: n1205f-da-readouts-probe-launcher-2: a payload name is cut with "~" at 39 characters. Why: the longest that keeps "Payload: " within 48 characters, as the Fabricator's names are cut.
+- n1205f-readouts-probe-launcher-q1: the plan's "the last launch's state" would need the launcher to remember its last shot (new saved data). Built: no new field; the state line is whether it can fire now and what it lacks. Recommended: keep it so; a remembered last shot only if you want one.
+- n1206a-da-thin-buttons-rest: decided alone, yours to undo: the other screens' buttons go thin screen by screen, each with that screen's redo step, not in one sweep now. Why: the plan's order, and each screen's look is checked once, with its own layout.
+- n1206b-da-spots-first-skip: decided alone, yours to undo: the spots check runs only when the GameTest folder differs from where the branch left `origin/main`. Why: main is green, so its spots are apart; a fault run on a branch that adds no GameTest spends no 20 s.
+- n1206b-da-spots-first-no-ship: decided alone, yours to undo: a ship or a verify is not checked. Why: its fastTest already runs GameTestSpotsTest before the GameTests, and the check is about runs that boot a GameTest server straight away.
+- n1206b-da-spots-first-no-run-refuses: decided alone, yours to undo: when the check cannot run (a compile error), the job is not queued either, with `VR_HEAVY_SPOTS=0` to queue it anyway. Why: that GameTest run would fail on the same compile error after its wait.
+- n1206b-da-station-rig-spots: decided alone, yours to undo: `GameTestSpotsTest` reads `StationRigs.anchorStation` as a `clearArea` by its name. Why: the scan leaves out a helper only another class calls, so without it every rigged station's cleared cube would fall out of the clash net.
+- n1206b-da-station-rig-name-check: decided alone, yours to undo: the rig refuses a name a live ship already has. Why: tests remove a station by name, and two of one name would let one test remove the other's (the reason `nameShip` refuses too).
+- n1206b-da-titled-kind-source: decided alone, yours to undo: the test reads each kind's flag from `ReadoutKinds.java`'s text rather than from the registry. Why: the registry is not reachable in a unit test, the GameTest that reads the registry already exists, and calling the formatters is what the idea asked for.
+
 ## Moved 2026-12-06: 21 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

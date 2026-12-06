@@ -2,6 +2,41 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-06: 32 answers
+
+- `n1206b-da-fog-named-block` A far open through a grid row needs the row to name a far-screens block, and that very block standing there: **Keep (recommended)** Kept.
+- `n1206b-da-fog-refusal-words` The far open's "not listed" refusal now reads "That machine is not on my list of far screens or my grid": **Keep (recommended)** Kept.
+- `n1206b-da-titled-kind-source` The titled-kinds test reads each kind's flag from ReadoutKinds.java's text, not the registry: **Keep (recommended)** Kept.
+- `n1206b-da-station-rig-name-check` The station rig refuses a name a live ship already has: **Keep (recommended)** Kept.
+- `n1206b-da-station-rig-spots` The spots test reads the station rig helper's call as a cleared area: **Keep (recommended)** Kept.
+- `n1206b-da-spots-first-no-run-refuses` When the spots check cannot run (a compile error), the GameTest run is not queued either; VR_HEAVY_SPOTS=0 queues it anyway: **Keep (recommended)** Kept.
+- `n1206b-da-spots-first-no-ship` A ship or a verify is not checked again before it queues: **Keep (recommended)** Kept.
+- `n1206b-da-spots-first-skip` A GameTest run checks its spots apart first only when its branch changed the GameTests: **Keep (recommended)** Kept.
+- `n1206a-da-thin-buttons-rest` The other screens' buttons go to the thin look screen by screen, with each screen's redo step, not in one sweep now: **Keep (recommended)** Kept.
+- `n1205f-da-control-tab-state-4` The picked row is filled with the selected colour; a hovered row gets a thin outline: **Keep (recommended)** Kept.
+- `n1205f-da-control-tab-state-3` The detail pane's place line reads the far list's "At x, y, z in Deep Space"; a not-loaded row says "not loaded", not "no readout": **Keep (recommended)** Kept.
+- `n1205f-da-control-tab-state-2` "Open screen" sits on the detail pane's title line, and a click on a row only picks it: **Keep (recommended)** Kept.
+- `n1205f-da-control-tab-state-1` The Control tab's detail pane shows only while a row is picked; a second click on the picked row puts it away: **Keep (recommended)** Kept.
+- `n1205f-da-names-jade-2` In Jade, a block's given name is an italic line right under the title, shown only when the title isn't already that name: **Keep (recommended)** Kept.
+- `n1205f-da-names-jade-1` Jade's toggle for the name line reads "Void Reclaimer: a block's given name": **Keep (recommended)** Kept.
+- `n1205f-da-readouts-monolith-3` The Monolith's readout has no sector line and no tributes line: **Keep (recommended)** Kept.
+- `n1205f-da-readouts-monolith-2` The Monolith's houses-and-villagers and energy sentences are split over two lines each: **Keep (recommended)** Kept.
+- `n1205f-da-readouts-monolith-1` The Data Monolith's readout lines are its right-click's and its screen's words, in their order: **Keep (recommended)** Kept.
+- `n1205f-da-control-rows-state-2` A row's state lines past the payload's caps (8 lines, 48 characters) are cut, not refused: **Keep (recommended)** Kept.
+- `n1205f-da-control-rows-state-1` Signal.bodyReads: a public counter of the body's signal reads, for the cost test: **Keep (recommended)** Kept.
+- `n1205f-da-readouts-probe-launcher-2` A payload name on the Probe Launcher's readout is cut with "~" at 39 characters: **Keep (recommended)** Kept.
+- `n1205f-da-readouts-probe-launcher-1` The Probe Launcher's readout lines are the goggles' own, in their order, with its payload and casings added: **Keep (recommended)** Kept.
+- `n1206b-idea-debug-far-grid` Idea: debug far grid N, opening grid row N with the gate-by-gate readout debug far N gives: **Later (recommended)** Moved to docs/approved-ideas.md, "Later" (answers-1206c).
+- `n1205f-idea-control-tab-live` Idea: the Control tab asks for its rows again every second or so while a row is picked: **Build it** Moved to docs/approved-ideas.md, "Build it" (answers-1206c).
+- `n1205f-idea-extension-list-skip-singletons` Idea: ExtensionPointsListedTest skips single-instance enums (one constant, INSTANCE): **Build it** Moved to docs/approved-ideas.md, "Build it" (answers-1206c).
+- `n1205f-idea-monolith-raise-debug` Idea: a debug command that raises an unraised Data Monolith on the spot: **Build it** Moved to docs/approved-ideas.md, "Build it" (answers-1206c).
+- `n1205f-idea-ship-name-x-check` Idea: a fastTest check that no two ship-naming GameTests share an X: **Later (recommended)** Moved to docs/approved-ideas.md, "Later" (answers-1206c).
+- `n1205f-idea-brief-stop-check` Idea: every agent brief's first step checks the clock against its stop time: **Later (recommended)** Moved to docs/approved-ideas.md, "Later" (answers-1206c).
+- `n1205f-idea-light-lane-same-checkout` Idea: tools/light.sh waits while a heavy job runs in the same checkout: **Build it** Moved to docs/approved-ideas.md, "Build it" (answers-1206c).
+- `n1205f-idea-probe-goggles-load` Idea: give the Probe Launcher's goggles its payload and casings lines: **Build it** Moved to docs/approved-ideas.md, "Build it" (answers-1206c).
+- `n1205f-control-rows-state-q1` An addon's own Control row (added through GridGatherEvent) carries no name or state lines: **No, as built (recommended)** Built as recommended; nothing changes.
+- `n1205f-readouts-probe-launcher-q1` The Probe Launcher's readout shows whether it can fire now, not "the last launch's state": **Keep: ready or what it lacks, no new field (recommended)** Built as recommended; nothing changes.
+
 ## Moved 2026-12-06: 34 answers
 
 - `n1205d-da-readouts-fabricator-4` The Fabricator's "kept for a missing mod" warning is left out of its readout: **Keep (recommended)** Kept as built.
