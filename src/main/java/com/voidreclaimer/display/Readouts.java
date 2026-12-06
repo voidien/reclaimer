@@ -303,6 +303,50 @@ public final class Readouts {
     static final int FABRICATOR_MAKING = 35;
     static final int FABRICATOR_WAITING = 21;
 
+    /**
+     * What the nearest Probe Launcher reads, as its goggles show it, in their order. {@code missing} what it lacks to fire, one of its
+     * {@code WHY_NOT} words, empty when ready; {@code payload} the loaded payload's name, empty when none; {@code casings} the casings
+     * stacked; {@code range} in blocks with {@code coils} fitted; {@code blind} that it fires the way it faces; {@code target} where it is
+     * aimed, "x y z", empty when nowhere.
+     */
+    public record ProbeLauncher(String missing, String payload, int casings, int energy, int capacity, long range, int coils, boolean blind,
+                                String target) {}
+
+    public static List<String> probeLauncher(ProbeLauncher launcher) {
+        List<String> lines = new ArrayList<>();
+        lines.add("PROBE LAUNCHER");
+        lines.add(probeState(launcher.missing));
+        if (!launcher.payload.isEmpty()) {
+            lines.add("Payload: " + cut(launcher.payload, PROBE_PAYLOAD));
+        }
+        lines.add(launcher.casings == 1 ? "1 casing" : launcher.casings + " casings");
+        lines.add("Energy " + launcher.energy + " / " + launcher.capacity + " FE");
+        lines.add("Range: " + launcher.range + " blocks, with " + (launcher.coils == 1 ? "1 coil" : launcher.coils + " coils"));
+        if (launcher.blind) {
+            lines.add("Fires blind, the way it faces");
+        } else if (!launcher.target.isEmpty()) {
+            lines.add("Aimed at " + launcher.target);
+        }
+        return lines;
+    }
+
+    /** Ready, or what it lacks, in its screen's words. */
+    private static String probeState(String missing) {
+        return switch (missing) {
+            case "" -> "Ready to fire";
+            case "no_payload" -> "Needs a payload";
+            case "no_casing" -> "Needs a casing";
+            case "no_target" -> "Type where to aim";
+            case "out_of_range" -> "Out of range";
+            case "no_rotation" -> "The shaft is too slow";
+            case "no_energy" -> "Not enough power";
+            default -> "Can't fire: " + named(missing);
+        };
+    }
+
+    /** The longest payload name the Probe Launcher's lines show. */
+    static final int PROBE_PAYLOAD = 39;
+
     /** {@code text} cut to {@code most} characters, its last one a ~ when cut. */
     static String cut(String text, int most) {
         return text.length() > most ? text.substring(0, most - 1) + "~" : text;
