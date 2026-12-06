@@ -89,6 +89,36 @@ public record ControlLayout(int left, int top) {
     /** The detail text's room, the pane's width inside. */
     static final int DETAIL_ROOM = PANE_RIGHT - INSIDE - 2 - DETAIL_TEXT_X;
 
+    /**
+     * The name box on the detail pane's title line (control-tab-rename): it starts at the pane's inside edge, so its text, 4 px in, stands
+     * where the place line's does, and ends 4 px before the open button, or at the pane's inside edge when there is none.
+     */
+    static final int NAME_BOX_X = PANE_LEFT + INSIDE;
+    static final int NAME_BOX_Y = OPEN_Y;
+
+    /** The name box's width on a row that opens ({@code opens}, the open button beside it) or one that does not. */
+    static int nameBoxWidth(boolean opens) {
+        return (opens ? OPEN_X - 4 : PANE_RIGHT - INSIDE) - NAME_BOX_X;
+    }
+
+    /**
+     * Whether the picked row may be renamed from the tab, so the name box shows: a block row ({@link GridRow#BLOCK}, other mods' blocks
+     * included; an addon's own row is never written to) whose block is known and loaded, since the server reads and writes the name on the
+     * block entity there. A row out of reach keeps its box: the server says why it refuses.
+     */
+    public static boolean renamable(Item item) {
+        return item.kind().equals(GridRow.BLOCK) && item.row().kind().isPresent() && !item.row().status().equals(FarScreenRow.NOT_LOADED);
+    }
+
+    /**
+     * The name a typed {@code value} sends for a row now named {@code current} (empty: the block's own), or empty when it would change
+     * nothing: the name is stripped as the server strips it, and an empty one clears it.
+     */
+    public static Optional<String> renameTo(String value, Optional<String> current) {
+        String name = value.strip();
+        return name.equals(current.orElse("")) ? Optional.empty() : Optional.of(name);
+    }
+
     /** The list's pane's bottom: the panel's pane, or above the detail pane while a row is picked. */
     static int listBottom(boolean picked) {
         return picked ? DETAIL_TOP - PANE_GAP : PANE_BOTTOM;

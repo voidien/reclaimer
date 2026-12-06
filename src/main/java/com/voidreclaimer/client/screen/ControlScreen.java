@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.client.input.ClientInventoryController;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.control.BlockNames;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.network.AskControlRowsPayload;
@@ -9,6 +10,7 @@ import com.voidreclaimer.network.AskFarScreensPayload;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
 import com.voidreclaimer.network.OpenInventoryPayload;
+import com.voidreclaimer.network.RenameBlockPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,11 +21,13 @@ import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The terminal's Control tab (docs/design/ui.md, "The Control Panel"): under the one tab bar, one pane listing the server's sections
@@ -34,7 +38,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * a grid whose block is in {@code #void_reclaimer:far_screens} (far-open-grid), has it, as the server opens just those. The pick stays on its place when the rows come again. The tab asks for
  * both as it opens and again every 2 s while open ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
  * ({@link #sections}, {@link #rows}), each relisting it. Each row's words come from {@link FarRowText}, shared
- * with the far screens list. Holds no items, so JEI keeps away from it.
+ * with the far screens list. A picked block row's name is a text box on the detail pane's title line (control-tab-rename): Enter sends
+ * the typed name ({@link RenameBlockPayload}, an empty one clearing it), Esc leaves the box, and while it has the keys the tab's keys are
+ * letters; the new name comes with the next rows. Holds no items, so JEI keeps away from it.
  */
 public final class ControlScreen extends Screen {
     /** Whether the open tab's ask still waits for its answer: one that comes after the tab closed is dropped, not opened as the far list. */
@@ -59,6 +65,9 @@ public final class ControlScreen extends Screen {
     private int pickedIndex = -1;
     @Nullable
     private KitButton openButton;
+    /** The picked row's name, typed over in place; shown only for a row {@link ControlLayout#renamable}. */
+    @Nullable
+    private KitTextBox nameBox;
     private ControlLayout layout = ControlLayout.centred(0, 0);
     private int margin;
     private int scroll;
@@ -129,6 +138,10 @@ public final class ControlScreen extends Screen {
         }
         scroll = ControlLayout.clampScroll(scroll, lines.size(), picking());
         showOpen();
+        // A name being typed is kept; otherwise the box shows the name the rows came with, a rename's new one included.
+        if (nameBox != null && !nameBox.isFocused()) {
+            fillName();
+        }
     }
 
     private boolean picking() {
@@ -141,6 +154,9 @@ public final class ControlScreen extends Screen {
         picked = picking() && lines.get(pickedIndex) instanceof ControlLayout.Item item ? item.row().place() : null;
         scroll = picking() ? ControlLayout.scrollToShow(scroll, pickedIndex, lines.size(), true) : ControlLayout.clampScroll(scroll, lines.size());
         showOpen();
+        // A new pick starts from its own name, the box not typing.
+        leaveNameBox();
+        fillName();
     }
 
     @Nullable
@@ -148,12 +164,51 @@ public final class ControlScreen extends Screen {
         return picking() && lines.get(pickedIndex) instanceof ControlLayout.Item item ? item : null;
     }
 
-    /** The open button shows only on a picked row a click can open. */
+    /** The open button shows only on a picked row a click can open; the name box on a picked row that may be renamed, up to the button. */
     private void showOpen() {
+        ControlLayout.Item item = pickedItem();
         if (openButton != null) {
-            ControlLayout.Item item = pickedItem();
             openButton.visible = item != null && item.openable();
         }
+        if (nameBox != null) {
+            nameBox.visible = item != null && ControlLayout.renamable(item);
+            nameBox.setWidth(ControlLayout.nameBoxWidth(item != null && item.openable()));
+            if (!nameBox.visible) {
+                leaveNameBox();
+            }
+        }
+    }
+
+    /** The box holds the picked row's own name, empty for none, with the block's name dim behind it. */
+    private void fillName() {
+        ControlLayout.Item item = pickedItem();
+        if (nameBox == null || item == null) {
+            return;
+        }
+        nameBox.setValue(item.name().orElse(""));
+        nameBox.setHint(FarRowText.name(item.row(), FarRowText.block(item.row()).map(Block::getName)).copy().withColor(Kit.DIM));
+    }
+
+    private void leaveNameBox() {
+        if (nameBox != null && nameBox.isFocused()) {
+            nameBox.setFocused(false);
+        }
+        if (getFocused() == nameBox) {
+            setFocused(null);
+        }
+    }
+
+    /** Enter in the box: sends the typed name when it changes the row's, and leaves the box; the new name comes with the next rows. */
+    private void rename() {
+        ControlLayout.Item item = pickedItem();
+        if (nameBox != null && item != null && ControlLayout.renamable(item)) {
+            ControlLayout.renameTo(nameBox.getValue(), item.name()).ifPresent(name -> {
+                if (asks) {
+                    PacketDistributor.sendToServer(new RenameBlockPayload(item.row().place(), item.row().kind().orElseThrow(), name));
+                }
+            });
+        }
+        leaveNameBox();
     }
 
     @Override
@@ -167,7 +222,13 @@ public final class ControlScreen extends Screen {
                 open(item.row());
             }
         }, layout.left() + ControlLayout.OPEN_X, layout.top() + ControlLayout.OPEN_Y, ControlLayout.OPEN_WIDTH, ControlLayout.TITLE_HEIGHT).thin());
+        Component rename = Component.translatable("screen.void_reclaimer.control.rename");
+        nameBox = addRenderableWidget(new KitTextBox(font, layout.left() + ControlLayout.NAME_BOX_X, layout.top() + ControlLayout.NAME_BOX_Y,
+                ControlLayout.nameBoxWidth(false), ControlLayout.TITLE_HEIGHT, rename));
+        nameBox.setMaxLength(BlockNames.MAX_LENGTH);
+        nameBox.setTooltip(Tooltip.create(rename));
         showOpen();
+        fillName();
         // Once per tab, not on every resize; tick() asks again while it is open.
         if (asks && !asked) {
             asked = true;
@@ -209,6 +270,10 @@ public final class ControlScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // A click off the name box leaves it, so the tab's keys work again.
+        if (nameBox != null && nameBox.isFocused() && !nameBox.isMouseOver(mouseX, mouseY)) {
+            leaveNameBox();
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -267,6 +332,18 @@ public final class ControlScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // While the name box has the keys every key is the box's: K, I, R and Control's key type letters; Enter saves, Esc leaves the box.
+        if (nameBox != null && nameBox.isVisible() && nameBox.isFocused()) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                rename();
+            } else if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                leaveNameBox();
+                fillName();
+            } else {
+                nameBox.keyPressed(keyCode, scanCode, modifiers);
+            }
+            return true;
+        }
         // K and Control's own key close it; R, the Body's and the Codex's keys open their tabs, and I or E the Inventory (AiTabs).
         if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode) || ModKeyMappings.CONTROL_TAB.matches(keyCode, scanCode)) {
             onClose();
@@ -360,9 +437,12 @@ public final class ControlScreen extends Screen {
     private void drawDetail(GuiGraphics graphics, ControlLayout.Item item) {
         FarScreenRow row = item.row();
         int x = layout.left() + ControlLayout.DETAIL_TEXT_X;
-        int room = item.openable() ? ControlLayout.NAME_ROOM : ControlLayout.DETAIL_ROOM;
-        String name = CutLines.fit(font::width, ControlLayout.name(item, FarRowText.block(row).map(Block::getName)).getString(), room);
-        graphics.drawString(font, name, x, layout.top() + ControlLayout.OPEN_Y + 3, Kit.TEXT, false);
+        if (nameBox == null || !nameBox.isVisible()) {
+            // A row that is not renamed here (an addon's, or not loaded) shows its name as words.
+            int room = item.openable() ? ControlLayout.NAME_ROOM : ControlLayout.DETAIL_ROOM;
+            String name = CutLines.fit(font::width, ControlLayout.name(item, FarRowText.block(row).map(Block::getName)).getString(), room);
+            graphics.drawString(font, name, x, layout.top() + ControlLayout.OPEN_Y + 3, Kit.TEXT, false);
+        }
         graphics.drawString(font, CutLines.fit(font::width, FarRowText.where(row).getString(), ControlLayout.DETAIL_ROOM), x,
                 layout.top() + ControlLayout.detailLineY(0), Kit.DIM, false);
         List<Component> state = ControlLayout.state(item);
