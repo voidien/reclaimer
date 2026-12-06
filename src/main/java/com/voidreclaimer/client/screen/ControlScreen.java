@@ -160,7 +160,7 @@ public final class ControlScreen extends Screen {
             if (item != null && item.openable()) {
                 open(item.row());
             }
-        }, layout.left() + ControlLayout.OPEN_X, layout.top() + ControlLayout.OPEN_Y, ControlLayout.OPEN_WIDTH, ControlLayout.TITLE_HEIGHT));
+        }, layout.left() + ControlLayout.OPEN_X, layout.top() + ControlLayout.OPEN_Y, ControlLayout.OPEN_WIDTH, ControlLayout.TITLE_HEIGHT).thin());
         showOpen();
         // Once per tab, not on every resize.
         if (asks && !asked) {
