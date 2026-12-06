@@ -243,11 +243,11 @@ class ControlLayoutTest {
     void aPickStaysOnItsPlaceAcrossAnswersAndScrollsIntoView() {
         List<ControlLayout.Line> before = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
                 sent(row(SPACE, 1, 10, FarScreenRow.READY), GridRow.BLOCK), sent(row(SPACE, 2, 20, FarScreenRow.READY), GridRow.BLOCK)), 0)), Set.of());
-        assertEquals(2, ControlLayout.find(before, pos(SPACE, 2)));
+        assertEquals(3, ControlLayout.find(before, pos(SPACE, 2)), "under the not-aboard line and the header, the second row");
         // The next answer has 2 nearer, so it comes first: the pick follows its place, not its index.
         List<ControlLayout.Line> after = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
                 sent(row(SPACE, 1, 10, FarScreenRow.READY), GridRow.BLOCK), sent(row(SPACE, 2, 5, FarScreenRow.READY), GridRow.BLOCK)), 0)), Set.of());
-        assertEquals(1, ControlLayout.find(after, pos(SPACE, 2)));
+        assertEquals(2, ControlLayout.find(after, pos(SPACE, 2)));
         assertEquals(-1, ControlLayout.find(after, pos(SPACE, 9)), "a place gone from the list drops the pick");
         assertEquals(-1, ControlLayout.find(after, null));
         int fit = ControlLayout.rowsThatFit(true);
@@ -271,7 +271,7 @@ class ControlLayoutTest {
         List<ControlLayout.Line> lines = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
                 new ControlRowsPayload.Row(ready.place(), ready.kind(), GridRow.BLOCK, 10, FarScreenRow.READY, 0.5f, Optional.of("Deck Gravity"),
                         List.of("On"))), 0)), Set.of());
-        ControlLayout.Item sentItem = (ControlLayout.Item) lines.get(1);
+        ControlLayout.Item sentItem = (ControlLayout.Item) lines.get(2);
         assertEquals(Optional.of("Deck Gravity"), sentItem.name(), "the list keeps the row's name");
         assertEquals(List.of("On"), sentItem.state(), "the list keeps the row's lines");
     }
