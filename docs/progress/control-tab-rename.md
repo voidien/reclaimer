@@ -11,4 +11,9 @@
 - Decided alone: `n1206c-da-ctr-rows`: the box shows for block rows whose block is known and loaded, out-of-reach ones included (the server says why it refuses); not for an addon's own row or a row not loaded.
 - Decided alone: `n1206c-da-ctr-keys`: Esc in the box leaves it with the row's name back rather than closing the tab; a click off the box leaves it too.
 - Decided alone: `n1206c-da-ctr-unchanged`: Enter on a name equal to the row's sends nothing, so no action bar line is spent.
-- Decisions pending: None.
+- Check (one, Opus high): no must-fix. Fixed here: a click off the box now puts the row's name back, as the note said and Esc does (it only left the box). Notes left: a window resize while typing loses the typed text (init builds a new box); a rows answer already on its way can show the old name for up to 2 s after Enter; Tab does nothing inside the box; a name over 32 characters (an anvil name can have 50) arrives cut to 32, so editing it keeps only those 32 (the cap, `BlockNames.MAX_LENGTH`, is not new).
+- Decisions pending: the five decided-alone rows above, on the Running page.
+
+## Ideas for the owner
+- (n1206c-idea-tab-refusal-line) **A refused write's reason in the Control tab itself**, as a line in the detail pane, not only on the action bar: at GUI scale 2 the panel covers the action bar, so a refused rename can't be read (known issue `control-tab-rename-refusal-hidden`), and every later write from the tab (settings, pins) meets the same.
+- (n1206c-idea-screen-keys-debug) **A debug command that types into and presses keys on the open screen's focused widget**, run from the test client, so a text box's focus and key rules (Esc, Enter, click-off, Tab) get a scripted check instead of a look by hand; text boxes are spreading across the terminal tabs.

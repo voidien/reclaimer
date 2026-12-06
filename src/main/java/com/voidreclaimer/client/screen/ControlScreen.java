@@ -272,9 +272,11 @@ public final class ControlScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // A click off the name box leaves it, so the tab's keys work again.
+        // A click off the name box leaves it, so the tab's keys work again, and puts the row's name back, as Esc does: unsent words
+        // never stay there looking saved.
         if (nameBox != null && nameBox.isFocused() && !nameBox.isMouseOver(mouseX, mouseY)) {
             leaveNameBox();
+            fillName();
         }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
