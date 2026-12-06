@@ -162,6 +162,34 @@ public final class Readouts {
                 "Radius " + spire.radius);
     }
 
+    /**
+     * What the nearest Gravity Generator reads. {@code state} is its goggles' state word ({@code on}, {@code switched_off} for a redstone
+     * signal, {@code switched_off_by_switch}, {@code dark}); {@code mode} its mode's id; a negative width means a sphere of {@code radius}.
+     */
+    public record Gravity(String state, String mode, int radius, int width, int height, int depth, double strength,
+                          int energy, int capacity, int use) {}
+
+    public static List<String> gravity(Gravity gravity) {
+        String size = gravity.width < 0 ? "radius " + gravity.radius : gravity.width + " x " + gravity.height + " x " + gravity.depth + " box";
+        boolean on = gravity.state.equals("on");
+        return List.of("GRAVITY GENERATOR",
+                gravityState(gravity.state),
+                named(gravity.mode) + " field, " + size,
+                "Strength " + Math.round(gravity.strength * 100) + "%" + (gravity.strength < 0 ? ", pushing" : ""),
+                "Energy " + gravity.energy + " / " + gravity.capacity + " FE",
+                (on ? "Uses " : "Needs ") + gravity.use + " FE/t");
+    }
+
+    /** On, or dark and why, in the goggles' words: redstone is named when a signal and the switch both hold, as there. */
+    private static String gravityState(String state) {
+        return switch (state) {
+            case "on" -> "On";
+            case "switched_off" -> "Switched off by redstone";
+            case "switched_off_by_switch" -> "Switched off";
+            default -> "Dark: needs FE";
+        };
+    }
+
     /** What the nearest Backup Core reads. */
     public record Core(String name, int charges, int maxCharges, double sun) {}
 

@@ -296,7 +296,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
      * On, or dark and why: "on", "switched_off" (by redstone, which overrides the switch, so it is named first), "switched_off_by_switch"
      * or "dark" (no power), as the readout's and the goggles' keys are named.
      */
-    private String stateName() {
+    public String stateName() {
         return isLit() ? "on" : isPowered() ? "switched_off" : !switchedOn ? "switched_off_by_switch" : "dark";
     }
 
