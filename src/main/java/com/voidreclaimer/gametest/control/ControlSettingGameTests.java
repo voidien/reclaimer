@@ -89,6 +89,13 @@ public final class ControlSettingGameTests {
                 GameTestPack.BARREL_FLAG_HIDDEN.add(barrelPos);
                 Controls.Result hidden = Controls.apply(barrel, FLAG, true, null);
                 helper.assertTrue(hidden.refusal() == Controls.Refusal.HIDDEN, "a hidden setting gave " + hidden);
+                // `debug settings` lists the test pack's three in their order and says which is hidden (SettingsReadout, read only).
+                List<String> readout = com.voidreclaimer.debug.SettingsReadout.lines(level, barrelPos).stream()
+                        .filter(line -> line.contains(GameTestPack.NAMESPACE + ":")).toList();
+                helper.assertTrue(readout.size() == 3 && readout.get(0).contains(FLAG + " (toggle)") && readout.get(0).endsWith(", hidden")
+                                && readout.get(1).contains(MODE + " (choice of ") && !readout.get(1).endsWith("hidden")
+                                && readout.get(2).contains(LEVEL + " (slider, step 0.5)"),
+                        "debug settings on the barrel reads " + com.voidreclaimer.debug.SettingsReadout.lines(level, barrelPos));
                 GameTestPack.BARREL_FLAG_HIDDEN.remove(barrelPos);
                 BlockEntity gone = place(level, gonePos, Blocks.BARREL);
                 level.setBlock(gonePos, Blocks.AIR.defaultBlockState(), 3);
@@ -98,6 +105,9 @@ public final class ControlSettingGameTests {
                 GameTestPack.BARREL_FLAG_INACTIVE.add(barrelPos);
                 Controls.Result greyed = Controls.apply(barrel, FLAG, true, null);
                 helper.assertTrue(greyed.refusal() == Controls.Refusal.INACTIVE, "a greyed setting gave " + greyed);
+                helper.assertTrue(com.voidreclaimer.debug.SettingsReadout.lines(level, barrelPos).stream()
+                                .anyMatch(line -> line.contains(FLAG + " (toggle)") && line.endsWith(", greyed")),
+                        "debug settings does not say the greyed flag is greyed: " + com.voidreclaimer.debug.SettingsReadout.lines(level, barrelPos));
                 GameTestPack.BARREL_FLAG_INACTIVE.remove(barrelPos);
                 helper.assertTrue(!GameTestPack.BARREL_FLAGS.containsKey(barrelPos) && posted(barrelPos).isEmpty(),
                         "a refused write reached the barrel: " + GameTestPack.BARREL_FLAGS.get(barrelPos) + ", posted " + posted(barrelPos));
