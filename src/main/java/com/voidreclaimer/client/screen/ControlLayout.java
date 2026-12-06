@@ -32,6 +32,16 @@ public record ControlLayout(int left, int top) {
     /** The panel's size: the Inventory's ({@link BodyInventoryScreen}), so the tab bar stays put when the tab changes. */
     public static final int WIDTH = BodyInventoryScreen.WIDTH;
     public static final int HEIGHT = BodyInventoryScreen.HEIGHT;
+    /**
+     * How often an open tab asks for its rows and the far list again, in client ticks: every 2 s (the owner's answer {@code cp-live-rows};
+     * n1205f-idea-control-tab-live), so a row's state and the picked row's detail pane follow the machine, and a row that left reach dims.
+     */
+    public static final int ASK_AGAIN_TICKS = 40;
+
+    /** Whether a tab open {@code ticks} client ticks (counted from 1) asks again on this tick. */
+    public static boolean asksAgain(int ticks) {
+        return ticks > 0 && ticks % ASK_AGAIN_TICKS == 0;
+    }
     /** The pane round the list: 4 px under the tab bar, 6 px inside the panel's other edges, as the Inventory's panes. */
     static final int PANE_LEFT = 6;
     static final int PANE_TOP = AiTabs.TOP + AiTabs.HEIGHT + 4;
