@@ -235,6 +235,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `mode <id> [setting]` | Shows any mode of `void_reclaimer:holo_mode` by id, an addon's too, with its setting; an id nothing registered is kept and does nothing, as a gone addon's mode would |
 | `pin <dx> <dy> <dz>`, `unpin` | Pins its readout (or contact map) to the block at that offset from it, as the CC `pin` does (refused for itself or past `holo.sourceRange`), or back to the nearest |
 | `clear` | Clears it |
+| `look <block> <source>` | Sets one up to look at (n1205c-idea-holo-look-command): a projector at `<pos>` showing `<source>`, the block two east of it (each replacing what was there) with the readout pinned to it, and you standing six south, facing them. Refused when any of the three places is not loaded; give a `<pos>` near you. For a readout PR's client look: `holo ~ ~ ~-8 look void_reclaimer:gravity_generator void_reclaimer:gravity_generator`, then `/vrphoto` |
 
 ### Readouts
 | Command | What it does |
