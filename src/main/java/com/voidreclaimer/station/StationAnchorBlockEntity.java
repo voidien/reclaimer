@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * go and the station drifts; it takes hold again on its own once it has charge. Its chest starts small and grows with the station
  * (the owner's answer of 2026-11-06), open to hoppers and Helper Drones on any face.
  */
-public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
+public class StationAnchorBlockEntity extends BlockEntity implements StationHeart, com.voidreclaimer.api.control.NamedBlock,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
         com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider, PagedChestMenu.Host, com.voidreclaimer.api.link.FarScreenHost,
         com.voidreclaimer.registry.KeepsUnread {
@@ -139,6 +139,18 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     public void setStationName(String name) {
         this.stationName = name.strip();
         setChanged();
+    }
+
+    /** The station's name ({@link com.voidreclaimer.api.control.NamedBlock}): its own, or its default. */
+    @Override
+    public String name() {
+        return stationName();
+    }
+
+    /** Renames the station ({@link com.voidreclaimer.api.control.NamedBlock}); {@code BlockNames} has cleaned it, and empty restores the default. */
+    @Override
+    public void setName(String name) {
+        setStationName(name);
     }
 
     @Override

@@ -132,6 +132,23 @@ public final class BackupCores {
         return owner == null ? -1 : list(owner).place(entry(level, core));
     }
 
+    /** A core's default name, "Core N": N its slot on its owner's list, or the next slot when it is not on it (or its owner is offline: 1). */
+    static String defaultName(ServerLevel level, BackupCoreBlockEntity core) {
+        ServerPlayer owner = online(level.getServer(), core.owner());
+        int number = 1;
+        if (owner != null) {
+            java.util.List<BackupCoreList.Entry> cores = list(owner).cores();
+            BackupCoreList.Entry entry = entry(level, core);
+            number = cores.size() + 1;
+            for (int i = 0; i < cores.size(); i++) {
+                if (cores.get(i).sameCore(entry)) {
+                    number = i + 1;
+                }
+            }
+        }
+        return Component.translatable("block.void_reclaimer.backup_core.default_name", number).getString();
+    }
+
     /** Whether the owner's list, the one the death screen offers, has {@code core}; false while the owner is offline. */
     public static boolean isListed(ServerLevel level, BackupCoreBlockEntity core) {
         ServerPlayer owner = online(level.getServer(), core.owner());
@@ -271,7 +288,8 @@ public final class BackupCores {
         }
         String clean = BackupCoreBlockEntity.cleanName(name);
         if (!clean.isEmpty()) {
-            core.setName(clean);
+            // The one path every rename takes, so BlockRenameEvent hears it (block-names-api).
+            com.voidreclaimer.control.BlockNames.rename(core, clean, player);
         }
         return true;
     }

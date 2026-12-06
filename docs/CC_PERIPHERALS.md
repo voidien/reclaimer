@@ -271,7 +271,7 @@ What a player can do at the core by hand.
 | Function | Returns |
 |---|---|
 | `getName()` | the station's name |
-| `setName(name)` | renames the station (empty restores the default; 32 characters at most) |
+| `setName(name)` | renames the station (empty restores the default; cut at 32 characters; an addon may refuse it, `BlockRenameEvent`) |
 | `isAssembled()` | whether the core is built into an assembled station (a Sable ship) |
 | `assemble()` | assembles the connected blocks into a station: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
 | `disassemble()` | sets the station down as blocks: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked` (a clamp holds a ship), `outside_world`, `nothing` or `failed` |
@@ -283,13 +283,21 @@ CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDeta
 | `preview()` | what sneak-use would do now, changing nothing: `{ action, blocks, limit, problem, count }`; `action` is `assemble` or `set_down`, `problem` is `none` or what `assemble()`/`disassemble()` would return, `count` the blocks that are the problem (or the degrees off level for `not_level`) |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |
 
+## Block names (`BlockLabelPeripheral`)
+On every block that owns its name (`api.control.NamedBlock`): the Station Core, the Station Anchor and the Backup Core, and an addon's block that implements it. It is bound to that interface only, never to block entities at large, which would put a peripheral on every block of the game. Both go through `control/BlockNames`, the one path every rename takes, so the name is cleaned as any rename is and `BlockRenameEvent` may refuse it. A station has both pairs: `getName`/`setName` is the station's name, and `getLabel`/`setLabel` the same name through the generic path.
+
+| Function | Returns |
+|---|---|
+| `getLabel()` | the block's name: its given name, or its default (a station's own, a Backup Core's "Core N") |
+| `setLabel(name)` | renames the block, the name cleaned (control characters out, stripped); empty restores the default; a name over 32 characters is an error ("A name is at most 32 characters") and changes nothing. Returns `false` when an addon refused the rename (`BlockRenameEvent`), else `true`. A Backup Core is never renamed by a computer (only its owner renames it, at its screen): `setLabel` on one returns `false` and changes nothing |
+
 ## Station Anchor (`StationAnchorPeripheral`)
 What a player can do at the anchor by hand.
 
 | Function | Returns |
 |---|---|
 | `getName()` | the station's name |
-| `setName(name)` | renames the station (empty restores the default; 32 characters at most) |
+| `setName(name)` | renames the station (empty restores the default; cut at 32 characters; an addon may refuse it, `BlockRenameEvent`) |
 | `isAssembled()` | whether the anchor is built into an assembled station (a Sable ship) |
 | `assemble()` | assembles the connected blocks into a station, as at a Station Core: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
 | `disassemble()` | sets the station down as blocks, as at a Station Core: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked`, `outside_world`, `nothing` or `failed` |
