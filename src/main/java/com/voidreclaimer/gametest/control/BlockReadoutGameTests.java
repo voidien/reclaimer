@@ -40,7 +40,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The block data map {@code void_reclaimer:readout} ({@link HoloReadout#BLOCK_MAP_ID}) and its resolver {@link BlockReadouts}: what one
  * block reads for a Control Panel row and the Create Display Link source. The test pack maps a Target to the stand-in addon kind
- * {@code void_reclaimer_test:gauge} and a Fletching Table to {@code spinner}.
+ * {@code void_reclaimer_test:gauge}, a Fletching Table to {@code spinner}, a Cartography Table to {@code void_reclaimer_test:status}
+ * (no title) and a Stonecutter to {@code void_reclaimer_test:titled_status}.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -101,7 +102,7 @@ public final class BlockReadoutGameTests {
     /**
      * An addon's kind reads its block through its sampler's {@code sampleBlock}: the stand-in gauge overrides it, so a Target the test
      * pack maps to the gauge reads the number put at the block for {@code sampleBlock}, not the one its projector sampler would read
-     * there; with no number for {@code sampleBlock} it reads nothing. Its one line is no title, so a row keeps it, and the Create Machine
+     * there; with no number for {@code sampleBlock} it reads nothing. Its kind says nothing of a title, so a row keeps its one line, and the Create Machine
      * source sends it too (it reads the same map).
      */
     @GameTest(template = "empty", timeoutTicks = 300)
@@ -165,7 +166,8 @@ public final class BlockReadoutGameTests {
 
     /**
      * Every block of {@code #void_reclaimer:display_machines} has an entry, and what the Machine source sends a Display Link for it is
-     * what the resolver reads and what the first of the eight kinds the source tried before reads, title and all, and not nothing.
+     * what the resolver reads and what the first of the eight kinds the source tried before reads, title and all, and not nothing; its
+     * Control Panel row reads the same less the title, as it did when a row guessed the title from its capitals.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void everyDisplayMachineReadsAsItDidBeforeTheMap(GameTestHelper helper) {
@@ -189,6 +191,8 @@ public final class BlockReadoutGameTests {
                     }
                     helper.assertTrue(!before.isEmpty(), name + " read nothing before the map");
                     helper.assertTrue(BlockReadouts.lines(level, at).equals(before), name + " reads " + BlockReadouts.lines(level, at) + ", before " + before);
+                    List<String> row = BlockReadouts.rowLines(level, at);
+                    helper.assertTrue(row.equals(before.subList(1, before.size())), name + "'s row reads " + row + ", its lines " + before);
 
                     BlockPos linkAt = at.above();
                     level.setBlock(linkAt, AllBlocks.DISPLAY_LINK.getDefaultState().setValue(DisplayLinkBlock.FACING, Direction.UP), 3);
@@ -205,6 +209,68 @@ public final class BlockReadoutGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * A kind says whether its first line is a title (the owner's answer n1205c-readout-for-block-q3): an addon's kind made with the
+     * two-argument constructor keeps every line in a row, an all-capitals status ("ONLINE") included, and its only line too; one that
+     * says it is titled loses its first line in a row and keeps it for the Display Link.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRowLeavesOutAFirstLineOnlyWhenItsKindSaysItIsATitle(GameTestHelper helper) {
+        BlockPos plain = new BlockPos(535_600, 80, 0);
+        TestAreas.inLoadedArea(helper, plain, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos titled = plain.east(2);
+            set(level, plain, Blocks.CARTOGRAPHY_TABLE);
+            set(level, titled, Blocks.STONECUTTER);
+            List<String> status = List.of("ONLINE", "64 RPM");
+            GameTestPack.STATUS_LINES.put(plain, status);
+            GameTestPack.STATUS_LINES.put(titled, status);
+            try {
+                HoloReadout<?> plainKind = BlockReadouts.kind(level, plain);
+                HoloReadout<?> titledKind = BlockReadouts.kind(level, titled);
+                helper.assertTrue(plainKind == ModRegistries.HOLO_READOUTS.get(GameTestPack.STATUS.location()) && !plainKind.titled(),
+                        "the test pack's Cartography Table is not read by the untitled status kind: " + plainKind);
+                helper.assertTrue(titledKind == ModRegistries.HOLO_READOUTS.get(GameTestPack.TITLED_STATUS.location()) && titledKind.titled(),
+                        "the test pack's Stonecutter is not read by the titled status kind: " + titledKind);
+                helper.assertTrue(BlockReadouts.lines(level, plain).equals(status), "the status kind reads " + BlockReadouts.lines(level, plain));
+                helper.assertTrue(BlockReadouts.rowLines(level, plain).equals(status), "a row of a kind with no title reads " + BlockReadouts.rowLines(level, plain));
+                helper.assertTrue(BlockReadouts.lines(level, titled).equals(status), "the titled kind reads " + BlockReadouts.lines(level, titled));
+                helper.assertTrue(BlockReadouts.rowLines(level, titled).equals(List.of("64 RPM")), "a row of a titled kind reads "
+                        + BlockReadouts.rowLines(level, titled));
+                GameTestPack.STATUS_LINES.put(plain, List.of("ONLINE"));
+                helper.assertTrue(BlockReadouts.rowLines(level, plain).equals(List.of("ONLINE")), "a row of a kind with no title and one line reads "
+                        + BlockReadouts.rowLines(level, plain));
+            } finally {
+                GameTestPack.STATUS_LINES.remove(plain);
+                GameTestPack.STATUS_LINES.remove(titled);
+                level.setBlock(plain, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(titled, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Each of our kinds that starts with its title in capitals says it is titled, so our rows read as they did when a row guessed the
+     * title: all but {@code device} and {@code player}, which start with a block's or a body's name and keep it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void ourKindsWithATitleSayTheyHaveOne(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        int ours = 0;
+        for (var entry : ReadoutKinds.KINDS.getEntries()) {
+            String path = entry.getId().getPath();
+            boolean named = path.equals("device") || path.equals("player");
+            ours++;
+            if (entry.get().titled() == named) {
+                wrong.add(path + (named ? " says it has a title" : " says it has none"));
+            }
+        }
+        helper.assertTrue(ours >= 14, "only " + ours + " kinds of ours");
+        helper.assertTrue(wrong.isEmpty(), "our kinds: " + wrong);
+        helper.succeed();
     }
 
     /**

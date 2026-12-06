@@ -15,11 +15,21 @@ import net.minecraft.world.level.Level;
  * <p>A block can name the kind that reads it in the block data map {@link #BLOCK_MAP_ID} ({@code void_reclaimer:readout}, block to
  * readout id), which the Control Panel's rows and the Create Display Link source read through {@link Sampler#sampleBlock}.
  *
+ * <p>A kind whose formatter's first line is its title ({@code HELM}, {@code MISSION CLOCK}) says so with {@code titled}: a Control
+ * Panel row leaves that line out, as the row's name already shows the block, while a projector and a Display Link show it. A kind
+ * made with the two-argument constructor has no title, so a row shows every one of its lines, whatever they look like.
+ *
  * @param <S> the snapshot
+ * @param titled whether the formatter's first line is the kind's title, which a Control Panel row leaves out (added 2026-12-05)
  */
-public record HoloReadout<S>(Sampler<S> sampler, Function<S, List<String>> formatter) {
+public record HoloReadout<S>(Sampler<S> sampler, Function<S, List<String>> formatter, boolean titled) {
     /** The block data map naming the readout kind that reads a block: {@code data/<ns>/data_maps/block/readout.json}, block to readout id. */
     public static final ResourceLocation BLOCK_MAP_ID = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "readout");
+
+    /** A kind with no title: a Control Panel row shows all of its lines. The constructor every kind used before {@code titled}. */
+    public HoloReadout(Sampler<S> sampler, Function<S, List<String>> formatter) {
+        this(sampler, formatter, false);
+    }
 
     /** Reads the world around a projector. */
     @FunctionalInterface
