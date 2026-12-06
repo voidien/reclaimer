@@ -266,6 +266,48 @@ public final class Readouts {
         return lines;
     }
 
+    /**
+     * What the nearest Fabricator reads, as its goggles show it. {@code making} the front job's result, empty when idle; {@code share} its
+     * progress, 0 to 1; {@code waiting} that it is done and finds no room; {@code powered} that it works on Forge Energy, {@code speed}
+     * times as fast; {@code jobs} and {@code queue} the queue and its size; {@code toTake} the items in its output; {@code orders} its
+     * standing orders.
+     */
+    public record Fabricator(String making, double share, boolean waiting, boolean powered, double speed, int jobs, int queue, int toTake,
+                             int orders, int energy, int capacity) {}
+
+    public static List<String> fabricator(Fabricator fabricator) {
+        List<String> lines = new ArrayList<>();
+        lines.add("FABRICATOR");
+        if (fabricator.making.isEmpty()) {
+            lines.add("Idle");
+        } else if (fabricator.waiting) {
+            lines.add(cut(fabricator.making, FABRICATOR_WAITING) + " is done: no room to put it");
+        } else {
+            lines.add("Making " + cut(fabricator.making, FABRICATOR_MAKING) + ", " + percent(fabricator.share));
+            if (fabricator.powered) {
+                lines.add("On Forge Energy: " + times(fabricator.speed) + "x as fast");
+            }
+        }
+        lines.add("Queue: " + fabricator.jobs + " of " + fabricator.queue);
+        if (fabricator.toTake > 0) {
+            lines.add(fabricator.toTake == 1 ? "1 item to take" : fabricator.toTake + " items to take");
+        }
+        if (fabricator.orders > 0) {
+            lines.add("Standing orders: " + fabricator.orders);
+        }
+        lines.add("Energy " + fabricator.energy + " / " + fabricator.capacity + " FE");
+        return lines;
+    }
+
+    /** The longest item name the Fabricator's lines show while making it, and while it waits for room. */
+    static final int FABRICATOR_MAKING = 35;
+    static final int FABRICATOR_WAITING = 21;
+
+    /** {@code text} cut to {@code most} characters, its last one a ~ when cut. */
+    static String cut(String text, int most) {
+        return text.length() > most ? text.substring(0, most - 1) + "~" : text;
+    }
+
     /** A number as the goggles print it: whole numbers bare, others to one decimal. */
     static String times(double value) {
         double tenths = Math.round(value * 10.0) / 10.0;

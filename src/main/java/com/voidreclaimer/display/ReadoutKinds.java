@@ -14,6 +14,8 @@ import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.machine.ElectrolyzerBlockEntity;
 import com.voidreclaimer.machine.SpinnerBlockEntity;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
 import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
@@ -160,6 +162,9 @@ public final class ReadoutKinds {
                         anchor.energyPerTick(), anchor.holdCostShown(), anchor.losingShown());
             }, Readouts::anchor, true));
 
+    public static final Supplier<HoloReadout<Readouts.Fabricator>> FABRICATOR = KINDS.register("fabricator",
+            () -> new HoloReadout<>(ReadoutKinds::fabricator, Readouts::fabricator, true));
+
     public static final Supplier<HoloReadout<Readouts.StationCore>> STATION_CORE = KINDS.register("station_core",
             () -> new HoloReadout<>(ReadoutKinds::stationCore, Readouts::stationCore, true));
 
@@ -229,6 +234,21 @@ public final class ReadoutKinds {
         } finally {
             PINNED.remove();
         }
+    }
+
+    /** The nearest Fabricator (the pinned one when pinned): the job in front, its queue, its output and orders, as its goggles show them. */
+    @Nullable
+    private static Readouts.Fabricator fabricator(Level level, BlockPos pos) {
+        FabricatorBlockEntity fabricator = nearest(level, pos, FabricatorBlockEntity.class);
+        if (fabricator == null) {
+            return null;
+        }
+        List<FabricatorJob> jobs = fabricator.jobs();
+        FabricatorJob head = jobs.isEmpty() ? null : jobs.get(0);
+        return new Readouts.Fabricator(head == null ? "" : head.result().getHoverName().getString(), head == null ? 0 : head.share(),
+                fabricator.waitingForRoom(), head != null && !head.isDone() && fabricator.powered(), com.voidreclaimer.Config.FABRICATOR_FE_SPEED.get(),
+                jobs.size(), com.voidreclaimer.Config.FABRICATOR_QUEUE.get(), fabricator.itemsToTake(), fabricator.orders().size(),
+                fabricator.storedEnergy(), fabricator.energyCapacity());
     }
 
     /** The nearest Station Core (the pinned one when pinned): its station's name and size, as its goggles show them, and its chest. */

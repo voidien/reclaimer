@@ -5,6 +5,7 @@
     "void_reclaimer:chemical_thruster": "void_reclaimer:thruster",
     "void_reclaimer:cloud_siphon": "void_reclaimer:siphon",
     "void_reclaimer:electrolyzer": "void_reclaimer:electrolyzer",
+    "void_reclaimer:fabricator": "void_reclaimer:fabricator",
     "void_reclaimer:gravity_generator": "void_reclaimer:gravity_generator",
     "void_reclaimer:helm": "void_reclaimer:helm",
     "void_reclaimer:ion_thruster": "void_reclaimer:thruster",

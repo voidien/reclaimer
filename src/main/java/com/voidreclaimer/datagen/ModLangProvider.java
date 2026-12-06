@@ -771,6 +771,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("holo_readout.void_reclaimer.artificial_mass", "Artificial Mass");
         add("holo_readout.void_reclaimer.station_anchor", "Station Anchor");
         add("holo_readout.void_reclaimer.station_core", "Station Core");
+        add("holo_readout.void_reclaimer.fabricator", "Fabricator");
         add("holo_readout.void_reclaimer.player", "Nearest body");
         add("holo_readout.void_reclaimer.cloud", "Dust cloud");
         add("holo_readout.void_reclaimer.device", "Device beside it");
