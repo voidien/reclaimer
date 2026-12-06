@@ -667,6 +667,9 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - Decided alone, yours to undo: n1205f-da-readouts-probe-launcher-2: a payload name is cut with "~" at 39 characters. Why: the longest that keeps "Payload: " within 48 characters, as the Fabricator's names are cut.
 - n1205f-readouts-probe-launcher-q1: the plan's "the last launch's state" would need the launcher to remember its last shot (new saved data). Built: no new field; the state line is whether it can fire now and what it lacks. Recommended: keep it so; a remembered last shot only if you want one.
 - n1206a-da-thin-buttons-rest: decided alone, yours to undo: the other screens' buttons go thin screen by screen, each with that screen's redo step, not in one sweep now. Why: the plan's order, and each screen's look is checked once, with its own layout.
+- n1206b-da-spots-first-skip: decided alone, yours to undo: the spots check runs only when the GameTest folder differs from where the branch left `origin/main`. Why: main is green, so its spots are apart; a fault run on a branch that adds no GameTest spends no 20 s.
+- n1206b-da-spots-first-no-ship: decided alone, yours to undo: a ship or a verify is not checked. Why: its fastTest already runs GameTestSpotsTest before the GameTests, and the check is about runs that boot a GameTest server straight away.
+- n1206b-da-spots-first-no-run-refuses: decided alone, yours to undo: when the check cannot run (a compile error), the job is not queued either, with `VR_HEAVY_SPOTS=0` to queue it anyway. Why: that GameTest run would fail on the same compile error after its wait.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -13662,6 +13665,37 @@ Not seen in a client: no new text; only when the panel is fetched again changes,
 - **Tests:** `AiTabsTest.everyTabTheBarAddsIsThin`. Seen to fail: with `.thin()` taken off the tabs (`tools/fault.py`, unit), "every tab in the thin look ==> expected: <true> but was: <false>"; 1 of 1 caught.
 - Client look: `tools/client-test/look.sh --prefix thin-tabs` (`/vrphoto screen control` and `body_inventory`, GUI scale 2 and 3, panels cropped): every tab a plain face in a thin andesite edge, the open one edged cyan, the labels clear of any picture; "Open screen" the same on the detail pane's title line.
 - Left: the other screens' buttons (the Inventory's own, the Fabricator, Gravity Generator, Monolith, Probe, Station Anchor and Station Core) still draw kit 2's picture; each goes thin with its screen's redo step.
+
+## Debug tools: `debug name <pos>`, every place a block's name comes from (2026-12-06, debug-name-command)
+- The owner's Build it on row n1205d-idea-debug-name-command (answered 2026-12-06). Read-only.
+- **What changed:** `debug/NameReadout` and `/void_reclaimer debug name <pos>` (`command/ModCommands`): the name `BlockNames.name` reads, then the block's `NamedBlock` name, `Nameable` custom name, unconsumed `minecraft:custom_name` component and the name its drop would carry (`Block.getDrops`, nothing dropped). Listed in `docs/debug-commands.md`.
+- **Tests:** `NameReadoutGameTests.theNameReadoutSaysWhereABlocksNameSits` (a renamed chest, a renamed bell, a plain stone; X 788_000).
+- **Seen to fail:** `tools/fault.py`, 2 of 2 caught: the drop's name read as none ("the chest's drop: ...") and the unconsumed component read as none ("the bell's component line: ...").
+- Check: one, in the main session (140 lines), no must.
+- Not seen in a client: a chat readout; its lines are the test's.
+
+## Debug tools: `debug readout <pos>`, a block's readout kind and both its line sets (2026-12-06, debug-readout-command)
+- The owner's Build it on row n1205d-idea-debug-readout-command (answered 2026-12-06). Read-only.
+- **What changed:** `debug/ReadoutReadout` and `/void_reclaimer debug readout <pos>` (`command/ModCommands`): the kind its data map entry names (or none, or a gone addon's id), whether it is titled, the Display Link lines and the Control row lines. Listed in `docs/debug-commands.md`.
+- **Tests:** `ReadoutReadoutGameTests.theReadoutReadoutNamesTheKindAndBothLineSets` (a Gravity Generator and a stone; X 789_000).
+- **Seen to fail:** `tools/fault.py`, 2 of 2 caught: the Display Link lines read as the row's ("six Display Link lines, then five row lines: ...") and the kind read as not titled ("the kind line: ...").
+- Check: one, in the main session (123 lines), no must.
+- Not seen in a client: a chat readout; its lines are the test's.
+
+## Tools: a GameTest run checks its spots apart before it queues (2026-12-06, fault-spots-first)
+- The owner's Build it on row n1205d-idea-fault-spots-first (answered 2026-12-06).
+- Closes: n1205d-idea-fault-spots-first
+- **What changed:** `tools/spots-first.sh`, called by `tools/heavy.sh` before a job takes its ticket. A GameTest run (`tools/gametest.sh main|aero|restart`, `tools/gametest-warm.sh run`, `tools/fault.py` with a `main`, `aero` or `restart` target) whose GameTest folder differs from where the branch left `origin/main` first runs `GameTestSpotsTest` in the light lane (about 20 s on the Omen, 10 tests); a clash prints the test's failure and the job is not queued. `VR_HEAVY_SPOTS=0` skips it. `tools/verify.sh` runs its test when `heavy.sh` or the script changes; `tools/light.sh` lists the test as light. Listed in `docs/debug-commands.md`.
+- **Tests:** `tools/test_spots_first.sh` (28 checks): which commands are checked, the skip when the tests match main (committed, changed and new files each count), a clash and a check that did not run both stop the job, an old result is not shown again, and through `heavy.sh` a clash queues and runs nothing while a pass runs the job. The real light run was tried once in this worktree with a GameTest file touched: 10 tests, exit 0, 21 s.
+- **Seen to fail:** `tools/fault.py`, 3 of 3 caught (light lane): heavy.sh ignoring the script's refusal, a new GameTest file not counted as a change, and a `main` fault target not read as a GameTest run.
+- Check: none (under 100 lines of script and test logic each).
+- Not seen in a client: tools only.
+
+## Tests: every Gravity Generator goggle state reads in the same words on its readout (2026-12-06, gravity-state-keys-test)
+- The owner's Build it on row n1205d-idea-gravity-state-keys-test (answered 2026-12-06).
+- **What changed:** `GravityStateKeysTest` (unit) walks the generated en_us.json's `goggles.void_reclaimer.gravity_generator.*` state keys (those whose words take no argument; "field" and "use" are detail lines) and checks `Readouts.gravity` reads each in the goggles' words, "dark" as a "Dark..." line (the plate's shorter "Dark: needs FE"). A new state with goggle words but no readout case would read "Dark: needs FE" on a projector; this catches it at build time, where the GameTest covered only a few states.
+- **Seen to fail:** with the `switched_off_by_switch` case taken out of `Readouts.gravityState` (`tools/fault.py`, unit): "the readout's words for the goggles' state switched_off_by_switch ==> expected: <Switched off> but was: <Dark: needs FE>"; 1 of 1 caught.
+- Not seen in a client: a test only.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
