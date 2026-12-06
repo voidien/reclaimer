@@ -1395,9 +1395,30 @@ public final class TestEventListeners {
     public static final net.minecraft.resources.ResourceLocation GRID_ADDED =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "added");
 
+    /** A test player with this tag has {@link #gridFarRow} added to its grid's rows ({@code GridGatherEvent}), as an addon would (far-open-grid). */
+    public static final String GRID_FAR = "vr_test_grid_far";
+    /** The row {@link #GRID_FAR} adds; set by the test that tags its player, null otherwise. */
+    public static volatile com.voidreclaimer.api.control.GridRow gridFarRow;
+
+    static {
+        // A warm run starts with what a cold server starts with: no row, answer, spire or fracture switch left by the run before (each test
+        // also clears its own in a finally, pass or fail).
+        WarmRuns.onBegin(() -> {
+            gridFarRow = null;
+            fieldAnswer = FIELD_NONE;
+            noFractures = false;
+            SPIRE_COST_AT = null;
+            SPIRE_COST_MODE = "";
+        });
+    }
+
     @SubscribeEvent
     static void onGridGather(com.voidreclaimer.api.event.GridGatherEvent event) {
         var rows = event.getRows();
+        var far = gridFarRow;
+        if (far != null && event.getPlayer().getTags().contains(GRID_FAR)) {
+            rows.add(far);
+        }
         var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(net.minecraft.world.level.block.Blocks.BELL);
         if (event.getPlayer().getTags().contains(GRID_EDIT)) {
             var chest = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(net.minecraft.world.level.block.Blocks.CHEST);

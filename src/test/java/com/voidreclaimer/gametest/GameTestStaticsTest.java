@@ -46,10 +46,6 @@ class GameTestStaticsTest {
             "ShipSpeedLimitGameTests.breaksBefore",
             "ShipSpeedLimitGameTests.benchLimitBefore",
             "ShipSpeedLimitGameTests.benchSweepBefore",
-            "TestEventListeners.fieldAnswer",
-            "TestEventListeners.noFractures",
-            "TestEventListeners.SPIRE_COST_AT",
-            "TestEventListeners.SPIRE_COST_MODE",
             "WarmRuns.run",
             "WarmRuns.listening");
 

@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Client to server: open the screen of the machine at {@code place} from afar (far machine screens, {@link FarMenus#open}). A client can
- * send anything: the place must be on the player's list and the network must reach it, and the rest is checked there too.
+ * send anything: the place must be on the player's list or a far-screens machine's block row of their grid, and the network must reach it, and the rest is checked there too.
  */
 public record OpenFarScreenPayload(GlobalPos place) implements CustomPacketPayload {
     public static final Type<OpenFarScreenPayload> TYPE = new Type<>(VoidReclaimer.id("open_far_screen"));

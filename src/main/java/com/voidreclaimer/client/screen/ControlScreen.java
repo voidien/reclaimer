@@ -9,6 +9,7 @@ import com.voidreclaimer.network.AskFarScreensPayload;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
 import com.voidreclaimer.network.OpenInventoryPayload;
+import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -28,8 +30,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * ({@link ControlRowsPayload}) as one scrolled list, each a header and its rows: the grid the player is on first, then REMOTE, the far
  * screens list ({@link ControlLayout#lines}), each row named by the name a player gave its block, else the block's own. A click picks a
  * row: a detail pane under the list shows its name, place and state lines (or "no readout"), and its open button opens the machine's
- * screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do; only a row on that list's ready rows has it, as
- * the server opens nothing else from afar yet. The pick stays on its place when the rows come again. The tab asks for
+ * screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do: a ready row of that list, or a ready block row of
+ * a grid whose block is in {@code #void_reclaimer:far_screens} (far-open-grid), has it, as the server opens just those. The pick stays on its place when the rows come again. The tab asks for
  * both as it opens ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
  * ({@link #sections}, {@link #rows}) and are read once, not again while it is open. Each row's words come from {@link FarRowText}, shared
  * with the far screens list. Holds no items, so JEI keeps away from it.
@@ -116,7 +118,9 @@ public final class ControlScreen extends Screen {
     }
 
     private void relist() {
-        lines = sections == null ? List.of() : ControlLayout.lines(sections, openable);
+        // A grid's machine in #void_reclaimer:far_screens opens from its row, listed or not (far-open-grid); the tag is the client's copy.
+        lines = sections == null ? List.of() : ControlLayout.lines(sections, openable,
+                block -> BuiltInRegistries.BLOCK.get(block).defaultBlockState().is(ModBlocks.FAR_SCREENS));
         pickedIndex = ControlLayout.find(lines, picked);
         if (pickedIndex < 0) {
             picked = null;
