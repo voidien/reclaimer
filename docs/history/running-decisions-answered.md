@@ -2,6 +2,43 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-06: 34 answers
+
+- `n1205d-da-readouts-fabricator-4` The Fabricator's "kept for a missing mod" warning is left out of its readout: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-fabricator-3` An item name on the Fabricator's readout is cut with ~ at 35 characters while making, 21 while waiting for room: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-fabricator-2` "The output's fill" is read as the goggles' "n items to take", shown only when there are any: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-fabricator-1` The Fabricator's readout lines are the goggles' own, in their order, under FABRICATOR: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-station-core-3` The Core's readout reuses the goggles' cached block count (a new stationBlocks()), rather than counting again: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-station-core-2` "The hold's state" in the plan is read as the Core's chest (slots open and filled), not an Anchor's hold: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-station-core-1` The Station Core's readout lines: STATION CORE, its name, the goggles' block words, its chest, and the Replicator line only when boosted: **Keep (recommended)** Kept as built.
+- `n1205d-da-block-names-api-4` The aero check extends the existing BlockNameShipGameTests assembly test: **Keep (recommended)** Kept as built.
+- `n1205d-da-block-names-api-3` The Backup Core screen's rename goes through BlockNames.rename; the core still cuts its own names at 24: **Keep (recommended)** Kept as built.
+- `n1205d-da-block-names-api-2` A block name is stripped again after the 32-character cut: **Keep (recommended)** Kept as built.
+- `n1205d-da-block-names-api-1` The test listener refuses a rename by a player tagged vr_test_refuse_rename, or to the name vr_test_refused_name: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-mass-anchor-3` The Anchor's readout reuses the goggles' cached block count (a new stationBlocks()), rather than counting again: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-mass-anchor-2` The Station Anchor's readout has its own "Hold switch on/off" line and one warning line, losing to a black hole put first: **Keep (recommended)** Kept as built.
+- `n1205d-da-readouts-mass-anchor-1` The Artificial Mass's readout lines follow its goggles' order, with the Gravity Generator's state words: **Keep (recommended)** Kept as built.
+- `n1205d-da-readout-title-api-2` Two new test-pack readout kinds, status (no title) and titled_status, rather than changing gauge: **Keep (recommended)** Kept as built.
+- `n1205d-da-readout-title-api-1` device and player are our only readout kinds with no title: **Keep (recommended)** Kept as built.
+- `n1205d-da-holo-look-command-2` The holo look command replaces whatever stood at its two places: **Keep (recommended)** Kept as built.
+- `n1205d-da-holo-look-command-1` The holo look layout is fixed: block two east, the player six south facing north: **Keep (recommended)** Kept as built.
+- `n1205d-da-generator-seton-returns-1` CC's setOn returns the switch's state read back after the call, not the argument: **Keep (recommended)** Kept as built.
+- `n1128c-forge-agent-user` Swap the agents to their own Forgejo user, so the forge's protection is out of their reach: **I will do it: keep this open until then (recommended)** Taken as answered.
+- `n1205d-idea-warm-faults-during-ci` Idea: tools/fault.py runs GameTest faults on the warm server while a full CI holds the heavy lock, confirmed cold later: **Later (recommended)** Taken as answered.
+- `n1205d-idea-readout-lang-key-check` Idea: the readout coverage test also fails when a mapped kind has no holo_readout.<ns>.<kind> lang key: **Later (recommended)** Taken as answered.
+- `n1205d-idea-debug-name-command` Idea: /void_reclaimer name <pos>, printing every place a block's name can come from, side by side: **Build it** Build it: on the approved-builds list for the next stretch.
+- `n1205d-block-names-api-q5` Whether a CC computer may rename a Backup Core: **No: only its owner, through its screen (recommended)** Taken as answered.
+- `n1205d-block-names-api-q4` Whether BlockRenameEvent lets a listener change the name: **Cancel only (recommended)** Taken as answered.
+- `n1205d-block-names-api-q3` What CC setLabel returns when an addon refuses the rename: **false when refused, true when renamed (recommended)** Taken as answered.
+- `n1205d-block-names-api-q2` What a Backup Core's name becomes when it is cleared: **Core N, from its slot (recommended)** Taken as answered.
+- `n1205d-block-names-api-q1` Which blocks get the CC functions getLabel and setLabel: **Every block entity type of ours, in a follow-up PR (recommended)** Taken as answered.
+- `n1205d-idea-station-rig-helper` Idea: a GameTest helper that assembles a small station (an Anchor on a deck) in one call: **Build it** Build it: on the approved-builds list for the next stretch.
+- `n1205d-idea-debug-readout-command` Idea: /void_reclaimer debug readout <pos>, printing the kind that reads a block, whether it is titled, its Display Link lines and its Control Panel row lines: **Build it** Build it: on the approved-builds list for the next stretch.
+- `n1205d-idea-titled-kind-check` Idea: a unit test that fails when a readout kind whose formatter starts with a capitals line is not made titled: **Build it** Build it: on the approved-builds list for the next stretch.
+- `n1205d-readout-title-api-q1` How a readout kind says its first line is a title (the API addons see): **A third field, titled, as built (recommended)** Taken as answered.
+- `n1205d-idea-fault-spots-first` Idea: tools/fault.py (or light.sh) runs GameTestSpotsTest before a heavy fault run: **Build it** Build it: on the approved-builds list for the next stretch.
+- `n1205d-idea-gravity-state-keys-test` Idea: A unit test that walks the goggles' gravity_generator state keys against Readouts.gravityState's cases: **Build it** Build it: on the approved-builds list for the next stretch.
+
 ## Moved 2026-12-05: 54 answers
 
 - `n1205c-da-readouts-gravity-3` The readout coverage test counts only a readout entry naming a kind, with a list of the six still to come: **Keep (recommended) (the owner took every recommended answer, 2026-12-05 evening briefing)** Kept.
