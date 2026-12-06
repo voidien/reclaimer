@@ -801,6 +801,7 @@
   "holo_readout.void_reclaimer.backup_core": "Backup Core",
   "holo_readout.void_reclaimer.clock": "Mission clock",
   "holo_readout.void_reclaimer.cloud": "Dust cloud",
+  "holo_readout.void_reclaimer.data_monolith": "Data Monolith",
   "holo_readout.void_reclaimer.device": "Device beside it",
   "holo_readout.void_reclaimer.dyson": "Dyson Sphere",
   "holo_readout.void_reclaimer.electrolyzer": "Electrolyzer",

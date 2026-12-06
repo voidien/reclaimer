@@ -347,6 +347,42 @@ public final class Readouts {
     /** The longest payload name the Probe Launcher's lines show. */
     static final int PROBE_PAYLOAD = 39;
 
+    /**
+     * What the nearest Data Monolith reads, as its right-click and its screen show it. Not {@code raised}: {@code left} of its {@code cells}
+     * still to fill. Raised: {@code lit} or dark, its energy, {@code perTick} it uses, {@code trust} out of 100, its {@code houses} of those
+     * allowed, its {@code villagers}, and its archive: {@code archive} one of {@code Archives.State}'s names in lower case, with its decoding
+     * {@code percent}, the {@code shards} in its slot of the {@code shardsNeeded} a log, and the logs read of all.
+     */
+    public record Monolith(boolean raised, int left, int cells, boolean lit, int energy, int capacity, int perTick, int trust, int houses,
+                           int housesAllowed, int villagers, String archive, int percent, int shards, int shardsNeeded, int logsRead, int logsAll) {}
+
+    public static List<String> monolith(Monolith monolith) {
+        List<String> lines = new ArrayList<>();
+        lines.add("DATA MONOLITH");
+        if (!monolith.raised) {
+            lines.add(monolith.left + " of " + monolith.cells + " blocks left to fill");
+            lines.add("with the Nanite Swarm");
+            return lines;
+        }
+        lines.add(monolith.lit ? "Online, using " + monolith.perTick + " FE/t" : "Dark: no power, needs " + monolith.perTick + " FE/t");
+        lines.add("Energy " + monolith.energy + " / " + monolith.capacity + " FE");
+        lines.add("Trust: " + monolith.trust + " of " + com.voidreclaimer.monolith.Trust.MOST + ", " + TRUST_WORDS.get(com.voidreclaimer.monolith.Trust.word(monolith.trust)));
+        lines.add("Houses: " + monolith.houses + " of " + monolith.housesAllowed);
+        lines.add(monolith.villagers == 1 ? "1 villager" : monolith.villagers + " villagers");
+        lines.add("Archive: " + switch (monolith.archive) {
+            case "idle" -> monolith.logsRead + " of " + monolith.logsAll + " logs";
+            case "decoding" -> "decoding " + monolith.percent + "%";
+            case "dark" -> "needs power";
+            case "needs_shards" -> monolith.shards + " of " + monolith.shardsNeeded + " shards";
+            case "nothing_new" -> "nothing new in this";
+            default -> named(monolith.archive);
+        });
+        return lines;
+    }
+
+    /** Its screen's words for how far the villagers trust you, by {@code Trust.word}. */
+    private static final List<String> TRUST_WORDS = List.of("wary", "watchful", "warming", "grateful");
+
     /** {@code text} cut to {@code most} characters, its last one a ~ when cut. */
     static String cut(String text, int most) {
         return text.length() > most ? text.substring(0, most - 1) + "~" : text;
