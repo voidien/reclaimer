@@ -1447,6 +1447,40 @@ public final class TestEventListeners {
         }
     }
 
+    /** A player with this tag has every setting write cancelled ({@code ControlSettingEvent.Pre}), as an addon could refuse one. */
+    public static final String CANCEL_SETTING = "vr_test_cancel_setting";
+    /** A player with this tag has a toggle's value turned the other way before it is written ({@code ControlSettingEvent.Pre}). */
+    public static final String FLIP_SETTING = "vr_test_flip_setting";
+    /** A player with this tag has the value made a word ({@code ControlSettingEvent.Pre}), the wrong kind for any but a choice: a broken addon. */
+    public static final String SPOIL_SETTING = "vr_test_spoil_setting";
+    /** The values {@code ControlSettingEvent.Post} saw written to the test pack's barrel setting, by the barrel's position, in order. */
+    public static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<Object>> SETTINGS_POSTED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onSettingPre(com.voidreclaimer.api.event.ControlSettingEvent.Pre event) {
+        var player = event.getPlayer();
+        if (player == null) {
+            return;
+        }
+        if (player.getTags().contains(CANCEL_SETTING)) {
+            event.setCanceled(true);
+        }
+        if (player.getTags().contains(FLIP_SETTING) && event.getValue() instanceof Boolean on) {
+            event.setValue(!on);
+        }
+        if (player.getTags().contains(SPOIL_SETTING)) {
+            event.setValue("up");
+        }
+    }
+
+    @SubscribeEvent
+    static void onSettingPost(com.voidreclaimer.api.event.ControlSettingEvent.Post event) {
+        if (event.getId().equals(GameTestPack.BARREL_FLAG.location())) {
+            SETTINGS_POSTED.computeIfAbsent(event.getPos().immutable(), pos -> java.util.Collections.synchronizedList(new java.util.ArrayList<>()))
+                    .add(event.getValue());
+        }
+    }
+
     private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
         return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");

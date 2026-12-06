@@ -83,6 +83,16 @@ public final class GameTestPack {
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tally"));
     public static final Map<net.minecraft.core.BlockPos, Integer> TALLIES = new ConcurrentHashMap<>();
 
+    /**
+     * A block setting an addon might register ({@code void_reclaimer:control_setting}): a toggle on any barrel, kept in
+     * {@link #BARREL_FLAGS} by the barrel's position (off when there is none), and greyed (inactive) at a position in
+     * {@link #BARREL_FLAG_INACTIVE}.
+     */
+    public static final ResourceKey<com.voidreclaimer.api.control.ControlSetting<?>> BARREL_FLAG = ResourceKey.create(VoidReclaimerRegistries.CONTROL_SETTING,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "barrel_flag"));
+    public static final Map<net.minecraft.core.BlockPos, Boolean> BARREL_FLAGS = new ConcurrentHashMap<>();
+    public static final java.util.Set<net.minecraft.core.BlockPos> BARREL_FLAG_INACTIVE = ConcurrentHashMap.newKeySet();
+
     private GameTestPack() {}
 
     @SubscribeEvent
@@ -123,6 +133,15 @@ public final class GameTestPack {
                 helper.register(TITLED_STATUS, new com.voidreclaimer.api.holo.HoloReadout<java.util.List<String>>((level, pos) -> STATUS_LINES.get(pos),
                         lines -> lines, true));
             });
+            event.register(VoidReclaimerRegistries.CONTROL_SETTING, helper -> helper.register(BARREL_FLAG,
+                    new com.voidreclaimer.api.control.ControlSetting.Toggle<>(net.minecraft.world.level.block.entity.BarrelBlockEntity.class, 0,
+                            barrel -> BARREL_FLAGS.getOrDefault(barrel.getBlockPos(), false),
+                            (barrel, on) -> {
+                                BARREL_FLAGS.put(barrel.getBlockPos().immutable(), on);
+                                return on;
+                            },
+                            barrel -> true, barrel -> !BARREL_FLAG_INACTIVE.contains(barrel.getBlockPos()),
+                            barrel -> Component.literal(BARREL_FLAGS.getOrDefault(barrel.getBlockPos(), false) ? "flag up" : "flag down"))));
             event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
                     projector -> projector.showLines(java.util.List.of("tally " + TALLIES.merge(projector.getBlockPos(), 1, Integer::sum))), () -> 5, false)));
         }

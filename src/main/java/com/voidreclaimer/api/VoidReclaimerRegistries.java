@@ -74,6 +74,11 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.holo.HoloReadout<?>>> HOLO_READOUT = key("holo_readout");
     /** Code registry: what a Holo Projector can show (text, a readout, a globe, ...), the server's half of each. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.holo.HoloMode>> HOLO_MODE = key("holo_mode");
+    /**
+     * Code registry: the settings a Control Panel row can change on a block ({@code api.control.ControlSetting}), each for the block
+     * entities of one class. Not synced: the server reads and writes them, and a row is sent what they show.
+     */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.control.ControlSetting<?>>> CONTROL_SETTING = key("control_setting");
     /** Code registry: the codecs of milestone criterion types, by the {@code type} name used in JSON. */
     public static final ResourceKey<Registry<MapCodec<? extends MilestoneCriterion>>> MILESTONE_CRITERION_TYPE =
             key("milestone_criterion_type");
