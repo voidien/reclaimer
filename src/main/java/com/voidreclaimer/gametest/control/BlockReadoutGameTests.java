@@ -18,6 +18,7 @@ import com.voidreclaimer.registry.ModRegistries;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationCoreBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -400,6 +401,37 @@ public final class BlockReadoutGameTests {
                 helper.assertTrue(fed.get(2).equals("Reserve 50%") && fed.get(5).equals("Energy " + anchor.energyCapacity() / 2 + " / " + anchor.energyCapacity() + " FE"),
                         "given half its buffer it reads " + fed);
             } finally {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A Station Core in the world reads its own kind: not assembled, with the most blocks it may hold, and its chest; its name follows
+     * {@code setStationName} and its chest line the items put in it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStationCoresReadoutFollowsItsNameAndItsChest(GameTestHelper helper) {
+        BlockPos at = new BlockPos(538_000, 80, 6_000);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            set(level, at, ModBlocks.STATION_CORE.get());
+            StationCoreBlockEntity core = (StationCoreBlockEntity) level.getBlockEntity(at);
+            try {
+                helper.assertTrue(BlockReadouts.kind(level, at) == ReadoutKinds.STATION_CORE.get(), "the core's kind: " + BlockReadouts.kind(level, at));
+                List<String> first = BlockReadouts.lines(level, at);
+                helper.assertTrue(first.get(0).equals("STATION CORE") && first.get(1).equals("Station: " + core.stationName())
+                        && first.get(2).equals("Not assembled: up to " + core.maxBlocks() + " blocks")
+                        && first.get(3).equals("Chest: " + core.chestSlots() + " slots open, 0 filled"), "a new Core reads " + first);
+                core.setStationName("Kestrel");
+                helper.assertTrue(BlockReadouts.lines(level, at).get(1).equals("Station: Kestrel"), "renamed it reads " + BlockReadouts.lines(level, at));
+                core.chest().insertItem(0, new ItemStack(Items.COBBLESTONE, 3), false);
+                core.chest().insertItem(1, new ItemStack(Items.DIRT, 3), false);
+                List<String> filled = BlockReadouts.lines(level, at);
+                helper.assertTrue(filled.get(3).equals("Chest: " + core.chestSlots() + " slots open, 2 filled"), "given two stacks it reads " + filled);
+            } finally {
+                core.clearContent();
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             }
             helper.succeed();

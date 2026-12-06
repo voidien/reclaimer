@@ -214,4 +214,25 @@ class ReadoutsTest {
         fits(lines);
         fits(Readouts.anchor(new Readouts.Anchor("x".repeat(80), AnchorRules.HOLDING, true, 100, big, big, big, big, big, big, true)));
     }
+
+    @Test
+    void theStationCoreSaysItsStationItsChestAndItsReplicatorAsItsGogglesDo() {
+        assertEquals(List.of("STATION CORE", "Station: Kestrel", "Assembled: 120 of 50000 blocks", "Chest: 30 slots open, 4 filled",
+                "Replicator 2x within 8 blocks"), Readouts.stationCore(new Readouts.StationCore("Kestrel", true, true, 120, 50_000, 4, 30, 2, 8)));
+        List<String> world = Readouts.stationCore(new Readouts.StationCore("Kestrel", false, false, 0, 50_000, 0, 27, 1, 8));
+        assertEquals("Not assembled: up to 50000 blocks", world.get(2));
+        assertEquals(4, world.size(), "no Replicator line when it gives no boost");
+        assertEquals("Not its station: 77 blocks", Readouts.stationCore(new Readouts.StationCore("K", true, false, 77, 9, 0, 1, 1, 8)).get(2));
+        assertEquals("Replicator 2.5x within 8.3 blocks", Readouts.stationCore(new Readouts.StationCore("K", true, true, 1, 9, 0, 1, 2.5, 8.25)).get(4));
+    }
+
+    @Test
+    void theStationCoreFitsWithALongNameAndTheLargestNumbers() {
+        int big = Integer.MAX_VALUE;
+        List<String> lines = Readouts.stationCore(new Readouts.StationCore("x".repeat(80), true, true, big, big, big, big, 10.55, 64));
+        assertEquals("Station: " + "x".repeat(38) + "~", lines.get(1));
+        fits(lines);
+        fits(Readouts.stationCore(new Readouts.StationCore("x".repeat(80), true, false, big, big, big, big, 10, 64)));
+        fits(Readouts.stationCore(new Readouts.StationCore("x".repeat(80), false, false, big, big, big, big, 10, 64)));
+    }
 }

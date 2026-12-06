@@ -811,6 +811,7 @@
   "holo_readout.void_reclaimer.spinner": "Spinner",
   "holo_readout.void_reclaimer.spire": "Terraforming Spire",
   "holo_readout.void_reclaimer.station_anchor": "Station Anchor",
+  "holo_readout.void_reclaimer.station_core": "Station Core",
   "holo_readout.void_reclaimer.thruster": "Thruster",
   "holo_readout.void_reclaimer.wear": "Vessel condition",
   "hud.void_reclaimer.afterburner": "Burner %s%%",

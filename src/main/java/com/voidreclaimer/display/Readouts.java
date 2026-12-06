@@ -244,6 +244,34 @@ public final class Readouts {
         return lines;
     }
 
+    /**
+     * What the nearest Station Core reads. {@code assembled}: built into a vessel; {@code itsStation}: that vessel is a station;
+     * {@code blocks} its count (0 in the world); {@code filled} and {@code open} its chest's slots; {@code speed} and {@code range} the
+     * Replicator's boost near it.
+     */
+    public record StationCore(String name, boolean assembled, boolean itsStation, int blocks, int max, int filled, int open, double speed,
+                              double range) {}
+
+    public static List<String> stationCore(StationCore core) {
+        List<String> lines = new ArrayList<>();
+        lines.add("STATION CORE");
+        lines.add("Station: " + (core.name.length() > STATION_NAME ? core.name.substring(0, STATION_NAME - 1) + "~" : core.name));
+        lines.add(!core.assembled ? "Not assembled: up to " + core.max + " blocks"
+                : core.itsStation ? "Assembled: " + core.blocks + " of " + core.max + " blocks"
+                : "Not its station: " + core.blocks + " blocks");
+        lines.add("Chest: " + core.open + " slots open, " + core.filled + " filled");
+        if (core.speed > 1.0) {
+            lines.add("Replicator " + times(core.speed) + "x within " + times(core.range) + " blocks");
+        }
+        return lines;
+    }
+
+    /** A number as the goggles print it: whole numbers bare, others to one decimal. */
+    static String times(double value) {
+        double tenths = Math.round(value * 10.0) / 10.0;
+        return tenths == Math.rint(tenths) ? Long.toString((long) tenths) : Double.toString(tenths);
+    }
+
     /** What the nearest Backup Core reads. */
     public record Core(String name, int charges, int maxCharges, double sun) {}
 
