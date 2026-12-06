@@ -2469,6 +2469,7 @@
   "screen.void_reclaimer.control.open": "Open screen",
   "screen.void_reclaimer.control.reading": "Reading your network...",
   "screen.void_reclaimer.control.remote": "REMOTE",
+  "screen.void_reclaimer.control.rename": "Rename",
   "screen.void_reclaimer.control.ship": "VESSEL",
   "screen.void_reclaimer.control.spectator": "Spectators have no network.",
   "screen.void_reclaimer.control.station": "STATION",

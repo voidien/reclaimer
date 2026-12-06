@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -307,6 +308,53 @@ class ControlLayoutTest {
         ControlLayout.Item sentItem = (ControlLayout.Item) lines.get(2);
         assertEquals(Optional.of("Deck Gravity"), sentItem.name(), "the list keeps the row's name");
         assertEquals(List.of("On"), sentItem.state(), "the list keeps the row's lines");
+    }
+
+    /** The picked row's name box stands on the title line, clear of the open button and the place line, at GUI scale 2 and 3 (control-tab-rename). */
+    @Test
+    void theNameBoxFitsTheTitleLineBesideTheOpenButtonAtGuiScaleTwoAndThree() {
+        // 1280x720 at GUI scale 3 and 2.
+        for (int[] screen : new int[][] {{426, 240}, {640, 360}}) {
+            ControlLayout layout = ControlLayout.centred(screen[0], screen[1]);
+            String at = screen[0] + "x" + screen[1];
+            int x = layout.left() + ControlLayout.NAME_BOX_X;
+            int y = layout.top() + ControlLayout.NAME_BOX_Y;
+            assertTrue(x >= layout.left() + ControlLayout.PANE_LEFT + ControlLayout.INSIDE, "the name box starts outside the pane at " + at);
+            assertTrue(y >= layout.top() + ControlLayout.DETAIL_TOP + ControlLayout.INSIDE, "the name box starts above the detail pane at " + at);
+            assertTrue(y + ControlLayout.TITLE_HEIGHT <= layout.top() + ControlLayout.detailLineY(0), "the name box runs over the place line at " + at);
+            assertTrue(x + ControlLayout.nameBoxWidth(true) < layout.left() + ControlLayout.OPEN_X, "the name box runs under the open button at " + at);
+            assertTrue(x + ControlLayout.nameBoxWidth(false) <= layout.left() + ControlLayout.PANE_RIGHT - ControlLayout.INSIDE,
+                    "the name box leaves the pane at " + at);
+            assertTrue(x >= 0 && x + ControlLayout.nameBoxWidth(false) <= screen[0], "the name box is off the screen at " + at);
+        }
+        // A whole name of the widest common letters (6 px) shows beside the open button, inside the box's 4 px each side.
+        assertTrue(com.voidreclaimer.control.BlockNames.MAX_LENGTH * 6 <= ControlLayout.nameBoxWidth(true) - 8, "a long name does not fit the box");
+    }
+
+    /** A block row, ours or another mod's, is renamed from the tab when its block is known and loaded; an addon's own row never is. */
+    @Test
+    void onlyABlockRowWithItsBlockKnownAndLoadedIsRenamed() {
+        FarScreenRow ready = row(SPACE, 1, 10, FarScreenRow.READY);
+        assertTrue(ControlLayout.renamable(new ControlLayout.Item(ready, GridRow.BLOCK, true, Optional.empty(), List.of())));
+        assertTrue(ControlLayout.renamable(new ControlLayout.Item(row(SPACE, 2, 400, FarScreenRow.OUT_OF_REACH), GridRow.BLOCK, false,
+                Optional.of("Far"), List.of())), "a row out of reach keeps its box: the server says why not");
+        assertFalse(ControlLayout.renamable(new ControlLayout.Item(row(SPACE, 3, -1, FarScreenRow.NOT_LOADED), GridRow.BLOCK, false,
+                Optional.empty(), List.of())), "a row not loaded is renamed");
+        assertFalse(ControlLayout.renamable(new ControlLayout.Item(ready, ResourceLocation.fromNamespaceAndPath("addon", "drone"), false,
+                Optional.empty(), List.of())), "an addon's own row is renamed");
+        FarScreenRow unknown = new FarScreenRow(ready.place(), Optional.empty(), 10, FarScreenRow.READY, 0.5f);
+        assertFalse(ControlLayout.renamable(new ControlLayout.Item(unknown, GridRow.BLOCK, false, Optional.empty(), List.of())),
+                "a row whose block is not known is renamed");
+    }
+
+    /** Enter sends the typed name stripped, an empty one clearing the name, and nothing when it changes nothing. */
+    @Test
+    void aTypedNameIsSentStrippedAndAnEmptyOneClearsAndAnUnchangedOneIsNotSent() {
+        assertEquals(Optional.of("Deck Gravity"), ControlLayout.renameTo("  Deck Gravity ", Optional.empty()));
+        assertEquals(Optional.of("Aft"), ControlLayout.renameTo("Aft", Optional.of("Fore")));
+        assertEquals(Optional.of(""), ControlLayout.renameTo("   ", Optional.of("Fore")), "an empty name does not clear it");
+        assertEquals(Optional.empty(), ControlLayout.renameTo("Fore ", Optional.of("Fore")), "an unchanged name is sent");
+        assertEquals(Optional.empty(), ControlLayout.renameTo("", Optional.empty()), "clearing no name is sent");
     }
 
     private static String key(Component text) {

@@ -1,0 +1,3 @@
+area: UI and HUD
+
+A rename the server refuses from the Control tab (the `#void_reclaimer:control_panel_no_rename` tag, a gate of `control/ControlReach`, another player's Backup Core) says why on the action bar, which the tab's panel covers at GUI scale 2 (the 320 x 236 panel reaches below the action bar's line at 640 x 360): the words show only faintly through the panel. The box itself goes back to the row's name with the next rows (within 2 s), so the name is never shown wrong, but the reason is hard to read. Fix by showing the refusal in the tab (a line in the detail pane, from a reply payload or by reading the action bar's last message while the tab is open). (`control-tab-rename`, 2026-12-06)

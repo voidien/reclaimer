@@ -1363,6 +1363,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.control.spectator", "Spectators have no network.");
         // A picked row's detail pane (control-tab-state): its open button, and the line for a block with no readout.
         add("screen.void_reclaimer.control.open", "Open screen");
+        add("screen.void_reclaimer.control.rename", "Rename");
         add("screen.void_reclaimer.control.no_readout", "no readout");
         // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
         add("replicator.void_reclaimer.codex.journal", "Journal");
