@@ -54,6 +54,9 @@ public final class BlockNameGameTests {
     private static final BlockPos OLD_SPOT = new BlockPos(774_000, 80, 0);
     private static final BlockPos KEPT_SPOT = new BlockPos(775_000, 80, 0);
     private static final BlockPos BEARING_SPOT = new BlockPos(776_000, 80, 0);
+    private static final BlockPos RENAME_SPOT = new BlockPos(781_000, 80, 0);
+    private static final BlockPos REFUSE_SPOT = new BlockPos(782_000, 80, 0);
+    private static final BlockPos OTHERS_SPOT = new BlockPos(783_000, 80, 0);
 
     private BlockNameGameTests() {}
 
@@ -345,6 +348,194 @@ public final class BlockNameGameTests {
                     "put back, the generator is named " + ballast + " and drops " + dropped);
             helper.assertTrue("Spinner".equals(spinner), "put back, the core is named " + spinner);
             helper.succeed();
+        });
+    }
+
+    /**
+     * A rename through {@code BlockNames} (block-names-api) reads back the same on every surface: CC's {@code getLabel}, the Station
+     * Core's chest title and CC {@code getName}, the Backup Core's row on its owner's respawn list, and a plain block of ours' drop. An
+     * empty name clears each back to its default: the station's own, the core's "Core N", the plain block's none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRenameReadsTheSameEverywhere(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, RENAME_SPOT, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, RENAME_SPOT.getX() + 0.5, RENAME_SPOT.getY(), RENAME_SPOT.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BlockPos core = RENAME_SPOT.offset(2, 0, 0);
+            BlockPos anchor = RENAME_SPOT.offset(4, 0, 0);
+            BlockPos backup = RENAME_SPOT.offset(6, 0, 0);
+            BlockPos plain = RENAME_SPOT.offset(8, 0, 0);
+            try {
+                for (BlockPos at : List.of(core, anchor, backup, plain)) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                place(player, core, new ItemStack(ModBlocks.STATION_CORE.get()));
+                place(player, anchor, new ItemStack(ModBlocks.STATION_ANCHOR.get()));
+                place(player, backup, new ItemStack(ModBlocks.BACKUP_CORE.get()));
+                level.setBlock(plain, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
+                var lua = new com.voidreclaimer.compat.cc.BlockLabelPeripheral();
+                var station = new com.voidreclaimer.compat.cc.StationPeripheral();
+                StationCoreBlockEntity coreEntity = (StationCoreBlockEntity) level.getBlockEntity(core);
+                StationAnchorBlockEntity anchorEntity = (StationAnchorBlockEntity) level.getBlockEntity(anchor);
+                BackupCoreBlockEntity backupEntity = (BackupCoreBlockEntity) level.getBlockEntity(backup);
+                BlockEntity plainEntity = level.getBlockEntity(plain);
+                String coreDefault = coreEntity.stationName();
+                String anchorDefault = anchorEntity.stationName();
+                String backupDefault = backupEntity.name();
+                List<String> problems = new ArrayList<>();
+                helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(coreEntity, "  Harbour\u0007  ", player), "the core's rename was refused");
+                helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(anchorEntity, "Moor", player), "the anchor's rename was refused");
+                // A computer may not rename a Backup Core: only its owner does, at its screen (n1205d-block-names-api-q5).
+                helper.assertFalse(lua.setLabel(backupEntity, "Pirate") || !backupDefault.equals(backupEntity.name()),
+                        "a computer renamed the Backup Core '" + backupEntity.name() + "'");
+                helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(backupEntity, "Lifeboat", player), "the Backup Core's rename was refused");
+                helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(plainEntity, "Ballast", player), "the plain block's rename was refused");
+                if (!"Harbour".equals(lua.getLabel(coreEntity)) || !"Harbour".equals(station.getName(coreEntity)) || !"Harbour".equals(coreEntity.getDisplayName().getString())) {
+                    problems.add("the core reads '" + lua.getLabel(coreEntity) + "' in getLabel, '" + station.getName(coreEntity) + "' in getName, '"
+                            + coreEntity.getDisplayName().getString() + "' as its chest's title, not Harbour");
+                }
+                if (!"Moor".equals(lua.getLabel(anchorEntity)) || !"Moor".equals(anchorEntity.stationName())) {
+                    problems.add("the anchor reads '" + lua.getLabel(anchorEntity) + "', not Moor");
+                }
+                if (!"Lifeboat".equals(com.voidreclaimer.control.BlockNames.name(backupEntity)) || !"Lifeboat".equals(listedAs(player, level, backup))) {
+                    problems.add("the Backup Core reads '" + backupEntity.name() + "', listed as '" + listedAs(player, level, backup) + "', not Lifeboat");
+                }
+                ItemStack plainDrop = ownDrop(level, plain, ModBlocks.GRAVITY_GENERATOR.get());
+                if (!"Ballast".equals(com.voidreclaimer.control.BlockNames.name(plainEntity)) || !"Ballast".equals(plainDrop.getHoverName().getString())) {
+                    problems.add("the plain block reads '" + com.voidreclaimer.control.BlockNames.name(plainEntity) + "', its drop '" + plainDrop.getHoverName().getString() + "', not Ballast");
+                }
+                // An empty name clears each back to its default.
+                station.setName(coreEntity, "");
+                com.voidreclaimer.control.BlockNames.rename(anchorEntity, "", player);
+                com.voidreclaimer.control.BlockNames.rename(backupEntity, "", player);
+                com.voidreclaimer.control.BlockNames.rename(plainEntity, " ", player);
+                if (!coreDefault.equals(lua.getLabel(coreEntity)) || !anchorDefault.equals(lua.getLabel(anchorEntity))) {
+                    problems.add("cleared, the stations read '" + lua.getLabel(coreEntity) + "' and '" + lua.getLabel(anchorEntity) + "', not their defaults");
+                }
+                if (!backupDefault.equals(backupEntity.name()) || backupEntity.nameGiven() || !backupDefault.equals(listedAs(player, level, backup))) {
+                    problems.add("cleared, the Backup Core reads '" + backupEntity.name() + "', listed as '" + listedAs(player, level, backup) + "', not " + backupDefault);
+                }
+                if (com.voidreclaimer.control.BlockNames.name(plainEntity) != null || ownDrop(level, plain, ModBlocks.GRAVITY_GENERATOR.get()).has(DataComponents.CUSTOM_NAME)) {
+                    problems.add("cleared, the plain block still reads '" + com.voidreclaimer.control.BlockNames.name(plainEntity) + "'");
+                }
+                helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
+                helper.succeed();
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("setLabel threw " + e.getMessage());
+            } finally {
+                for (BlockPos at : List.of(core, anchor, backup, plain)) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * An addon can refuse a rename ({@code BlockRenameEvent}, cancelled by {@code TestEventListeners} for a tagged player or a refused
+     * name): through {@code BlockNames} and through the station's CC {@code setName}, the name stays. CC's {@code setLabel} refuses a name
+     * over 32 characters with an error and leaves the name.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRenameCanBeRefused(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, REFUSE_SPOT, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, REFUSE_SPOT.getX() + 0.5, REFUSE_SPOT.getY(), REFUSE_SPOT.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BlockPos core = REFUSE_SPOT.offset(2, 0, 0);
+            BlockPos plain = REFUSE_SPOT.offset(4, 0, 0);
+            try {
+                level.setBlock(core, Blocks.AIR.defaultBlockState(), 3);
+                place(player, core, named(ModBlocks.STATION_CORE.get().asItem(), "Harbour"));
+                level.setBlock(plain, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
+                StationCoreBlockEntity coreEntity = (StationCoreBlockEntity) level.getBlockEntity(core);
+                BlockEntity plainEntity = level.getBlockEntity(plain);
+                player.addTag(com.voidreclaimer.gametest.TestEventListeners.REFUSE_RENAME);
+                boolean renamed = com.voidreclaimer.control.BlockNames.rename(plainEntity, "Ballast", player);
+                helper.assertFalse(renamed || com.voidreclaimer.control.BlockNames.name(plainEntity) != null,
+                        "a refused rename named the plain block '" + com.voidreclaimer.control.BlockNames.name(plainEntity) + "'");
+                new com.voidreclaimer.compat.cc.StationPeripheral().setName(coreEntity, com.voidreclaimer.gametest.TestEventListeners.REFUSED_NAME);
+                helper.assertTrue("Harbour".equals(coreEntity.stationName()), "a refused CC setName renamed the station '" + coreEntity.stationName() + "'");
+                String tooLong = "A".repeat(com.voidreclaimer.control.BlockNames.MAX_LENGTH + 1);
+                try {
+                    new com.voidreclaimer.compat.cc.BlockLabelPeripheral().setLabel(coreEntity, tooLong);
+                    helper.fail("setLabel took a name of " + tooLong.length() + " characters");
+                } catch (dan200.computercraft.api.lua.LuaException expected) {
+                    helper.assertTrue("Harbour".equals(coreEntity.stationName()), "a refused setLabel renamed the station '" + coreEntity.stationName() + "'");
+                }
+                helper.succeed();
+            } finally {
+                level.setBlock(core, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(plain, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * Other mods' blocks take a rename too ({@code cp-other-mods-names}). A vanilla chest holding items and a lock (it consumes
+     * {@code custom_name}) keeps its items, its lock and an unconsumed component, its menu title shows the name, and its drop is named (its
+     * loot copies it). A vanilla bell and a Create depot (which do not) keep the name among their components through a
+     * {@code saveWithFullMetadata}/{@code loadStatic} round trip, as a save, a chunk load or Sable's move copies them; a bell's drop is plain.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void otherModsBlocksKeepARename(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, OTHERS_SPOT, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos chestPos = OTHERS_SPOT.offset(2, 0, 0);
+            BlockPos bellPos = OTHERS_SPOT.offset(4, 0, 0);
+            BlockPos depotPos = OTHERS_SPOT.offset(6, 0, 0);
+            try {
+                for (BlockPos at : List.of(chestPos, bellPos, depotPos)) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 3);
+                level.setBlock(bellPos, Blocks.BELL.defaultBlockState(), 3);
+                level.setBlock(depotPos, com.simibubi.create.AllBlocks.DEPOT.get().defaultBlockState(), 3);
+                var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chestPos);
+                chest.applyComponents(net.minecraft.core.component.DataComponentMap.EMPTY, net.minecraft.core.component.DataComponentPatch.builder()
+                        .set(DataComponents.LOCK, new net.minecraft.world.LockCode("key"))
+                        .set(DataComponents.RARITY, net.minecraft.world.item.Rarity.EPIC).build());
+                chest.setItem(0, new ItemStack(Items.DIAMOND, 5));
+                chest.setItem(13, new ItemStack(Items.IRON_INGOT, 7));
+                List<String> problems = new ArrayList<>();
+                helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(chest, "Vault", null), "the chest's rename was refused");
+                if (!"Vault".equals(chest.getDisplayName().getString())) {
+                    problems.add("the chest's menu title is '" + chest.getDisplayName().getString() + "', not Vault");
+                }
+                if (chest.getItem(0).getCount() != 5 || !chest.getItem(0).is(Items.DIAMOND) || chest.getItem(13).getCount() != 7) {
+                    problems.add("the chest's items are " + chest.getItem(0) + " and " + chest.getItem(13) + " after the rename");
+                }
+                var kept = chest.collectComponents();
+                if (!new net.minecraft.world.LockCode("key").equals(kept.get(DataComponents.LOCK)) || kept.get(DataComponents.RARITY) != net.minecraft.world.item.Rarity.EPIC) {
+                    problems.add("the chest's lock is " + kept.get(DataComponents.LOCK) + " and rarity " + kept.get(DataComponents.RARITY) + " after the rename");
+                }
+                ItemStack chestDrop = ownDrop(level, chestPos, Blocks.CHEST);
+                if (!"Vault".equals(chestDrop.getHoverName().getString())) {
+                    problems.add("the chest drops '" + chestDrop.getHoverName().getString() + "', not Vault");
+                }
+                for (BlockPos at : List.of(bellPos, depotPos)) {
+                    BlockEntity entity = level.getBlockEntity(at);
+                    helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(entity, "Chime", null), "the rename of " + entity + " was refused");
+                    CompoundTag saved = entity.saveWithFullMetadata(level.registryAccess());
+                    BlockEntity copy = BlockEntity.loadStatic(at, entity.getBlockState(), saved, level.registryAccess());
+                    String name = copy == null ? null : com.voidreclaimer.control.BlockNames.name(copy);
+                    if (!"Chime".equals(com.voidreclaimer.control.BlockNames.name(entity)) || !"Chime".equals(name)) {
+                        problems.add(level.getBlockState(at).getBlock() + " reads '" + com.voidreclaimer.control.BlockNames.name(entity) + "', its copy '" + name + "', not Chime");
+                    }
+                }
+                if (ownDrop(level, bellPos, Blocks.BELL).has(DataComponents.CUSTOM_NAME)) {
+                    problems.add("the bell's drop is named, though its loot does not copy custom_name");
+                }
+                helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
+                helper.succeed();
+            } finally {
+                for (BlockPos at : List.of(chestPos, bellPos, depotPos)) {
+                    if (level.getBlockEntity(at) instanceof net.minecraft.world.Clearable clearable) {
+                        clearable.clearContent();
+                    }
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
         });
     }
 

@@ -1414,6 +1414,18 @@ public final class TestEventListeners {
         }
     }
 
+    /** A player with this tag is refused every rename ({@code BlockRenameEvent}), as an addon could refuse one. */
+    public static final String REFUSE_RENAME = "vr_test_refuse_rename";
+    /** A rename to this name is refused, whoever asks (a CC computer has no player), as an addon could refuse one. */
+    public static final String REFUSED_NAME = "vr_test_refused_name";
+
+    @SubscribeEvent
+    static void refuseRename(com.voidreclaimer.api.event.BlockRenameEvent event) {
+        if (REFUSED_NAME.equals(event.getName()) || event.getPlayer() != null && event.getPlayer().getTags().contains(REFUSE_RENAME)) {
+            event.setCanceled(true);
+        }
+    }
+
     private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
         return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");

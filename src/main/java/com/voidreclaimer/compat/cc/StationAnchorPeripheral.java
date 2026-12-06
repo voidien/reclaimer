@@ -22,10 +22,10 @@ public final class StationAnchorPeripheral implements GenericPeripheral {
         return anchor.stationName();
     }
 
-    /** Renames the station (an empty name restores the default). */
+    /** Renames the station (an empty name restores the default), cut at 32 characters; an addon may refuse it ({@code BlockRenameEvent}). */
     @LuaFunction(mainThread = true)
     public final void setName(StationAnchorBlockEntity anchor, String name) {
-        anchor.setStationName(name.length() > 32 ? name.substring(0, 32) : name);
+        com.voidreclaimer.control.BlockNames.rename(anchor, name.length() > 32 ? name.substring(0, 32) : name, null);
     }
 
     /** Whether the anchor is built into an assembled station (a Sable ship) rather than sitting in the world. */
