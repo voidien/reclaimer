@@ -256,7 +256,7 @@ public final class HoloGameTests {
     /** {@code holo <pos> look}'s set-up (the debug command): a projector showing the readout, pinned to the block two east of it. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHoloLookCommandSetsUpAPinnedReadout(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(132_500, 80, 0);
+        BlockPos pos = new BlockPos(132_600, 80, 0);
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HoloProjectorBlockEntity projector = com.voidreclaimer.command.HoloCommand.setUp(level, pos, ModBlocks.BACKUP_CORE.get(),
