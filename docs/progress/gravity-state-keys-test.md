@@ -1,0 +1,5 @@
+## Tests: every Gravity Generator goggle state reads in the same words on its readout (2026-12-06, gravity-state-keys-test)
+- The owner's Build it on row n1205d-idea-gravity-state-keys-test (answered 2026-12-06).
+- **What changed:** `GravityStateKeysTest` (unit) walks the generated en_us.json's `goggles.void_reclaimer.gravity_generator.*` state keys (those whose words take no argument; "field" and "use" are detail lines) and checks `Readouts.gravity` reads each in the goggles' words, "dark" as a "Dark..." line (the plate's shorter "Dark: needs FE"). A new state with goggle words but no readout case would read "Dark: needs FE" on a projector; this catches it at build time, where the GameTest covered only a few states.
+- **Seen to fail:** with the `switched_off_by_switch` case taken out of `Readouts.gravityState` (`tools/fault.py`, unit): "the readout's words for the goggles' state switched_off_by_switch ==> expected: <Switched off> but was: <Dark: needs FE>"; 1 of 1 caught.
+- Not seen in a client: a test only.
