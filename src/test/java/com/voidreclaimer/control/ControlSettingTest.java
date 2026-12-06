@@ -36,6 +36,11 @@ class ControlSettingTest {
                 (be, value) -> value, be -> true, be -> true, be -> Component.empty());
     }
 
+    private static ControlSetting.Number<BlockEntity> number(double step, double bigStep) {
+        return new ControlSetting.Number<>(BlockEntity.class, 0, be -> 0, be -> 1, step, bigStep, be -> 0, (be, value) -> value, be -> true,
+                be -> true, be -> Component.empty());
+    }
+
     private static ControlSetting.Choice<BlockEntity> choice(String... options) {
         return new ControlSetting.Choice<>(BlockEntity.class, 0, List.of(options), be -> options[0], (be, option) -> option, be -> true,
                 be -> true, be -> Component.empty());
@@ -135,8 +140,10 @@ class ControlSettingTest {
     @Test
     void aNumbersStepsMustBeAboveZeroAndFinite() {
         for (double bad : new double[] {0, -0.1, Double.NaN, Double.POSITIVE_INFINITY}) {
-            assertThrows(IllegalArgumentException.class, () -> number(bad, 0, 1), "a step of " + bad);
+            assertThrows(IllegalArgumentException.class, () -> number(bad, 1), "a step of " + bad);
+            assertThrows(IllegalArgumentException.class, () -> number(0.1, bad), "a big step of " + bad);
         }
+        assertEquals(0.5, number(0.1, 0.5).bigStep(), 0.0);
     }
 
     @Test
