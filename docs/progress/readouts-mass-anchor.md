@@ -20,6 +20,7 @@
 - Left: gravityPercent() and pullFace() each run MassPull.felt and Ships.shipAt, so every sample does that work twice (ReadoutKinds.java:148-149).
 - Left: the station name's substring(0, 38) can split a surrogate pair. The older cut at Readouts.java:338 has the same flaw.
 - Left: Readouts.java now imports station.AnchorRules. Until now the pure formatter imported only the API.
+- Old wording: none.
 
 ## Decisions pending (for the owner)
 - Decided alone, yours to undo: n1205d-da-readouts-mass-anchor-1: the Artificial Mass's lines: "ARTIFICIAL MASS", its state in the Gravity Generator's readout words, "Mass 50%", "Gravity here 30%, pulling down", "Energy x / y FE", "Uses" or "Needs n FE/t". Why: its goggles' lines in their order, with the generator's state words, which its goggles already share.
