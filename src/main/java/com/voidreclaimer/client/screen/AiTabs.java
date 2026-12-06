@@ -125,11 +125,13 @@ public final class AiTabs {
         for (int i = 0; i < KEYS.length; i++) {
             int index = i;
             // A label still too long for its tab is shrunk, then cut with "..." and read whole under the mouse (KitButton).
+            // In kit 3's thin look on every screen (the redo's "terminal's tab strip" step): kit 2's button picture, squeezed to 14 px, put
+            // its cyan studs and circuit lines behind the letters.
             add.apply(new KitButton(left + bar.x(i), top + TOP, bar.width(i), HEIGHT, Component.translatable(KEYS[i]), b -> {
                 if (current.getAsInt() != index) {
                     open.accept(index);
                 }
-            }, () -> current.getAsInt() == index));
+            }, () -> current.getAsInt() == index).thin());
         }
         return bar;
     }
