@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests tools/light.sh: what it lets through, what it refuses, and that two light jobs take turns while a heavy lock is ignored.
+# Tests tools/light.sh: what it lets through, what it refuses, that two light jobs take turns, and that a heavy lock is ignored but for one
+# held in the same checkout.
 set -u
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
@@ -7,8 +8,10 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (expected $2, got $3)"; fails=$((fails + 1)); fi; }
 export VR_LIGHT_LOCK=$tmp/light.lock
-# Run inside a light-lane fault check, this test inherits VR_LIGHT_LANE=1: its own checks must see only what light.sh sets.
-unset VR_LIGHT_LANE
+# Run inside a light-lane fault check, this test inherits VR_LIGHT_LANE=1: its own checks must see only what light.sh sets. Run by a
+# verify, it inherits VR_HEAVY_HELD=1 and the machine's heavy lock is held in this checkout: it reads a heavy lock of its own.
+unset VR_LIGHT_LANE VR_HEAVY_HELD
+export VR_HEAVY_LOCK=$tmp/heavy.lock VR_LIGHT_POLL=0.2
 # A stand-in for the wrapper: it notes its arguments and how long it ran.
 cat > "$tmp/gradlew" <<'G'
 #!/usr/bin/env bash
@@ -96,13 +99,30 @@ sleep 0.3
 wait
 check "two light jobs take turns" "start compileJava,end compileJava,start fastTest,end fastTest" "$(paste -sd, "$tmp/calls")"
 
-# A held heavy lock does not hold a light job back.
-heavy=$tmp/heavy.lock
-( flock 9; sleep 2 ) 9>"$heavy" &
-sleep 0.2
+# A heavy lock held in another folder does not hold a light job back (the holder is a flock, as tools/heavy.sh's is).
+heavy=$VR_HEAVY_LOCK
+( cd "$tmp" && exec flock "$heavy" sleep 2 ) &
+sleep 0.3
 SECONDS=0
 "$light" "$tmp/gradlew" compileJava
-check "a light job runs beside a heavy one" 0 "$SECONDS"
+check "a light job runs beside a heavy one in another checkout" 0 "$SECONDS"
+wait
+
+# One held in this checkout does (n1205f-idea-light-lane-same-checkout): the light job starts once it ends, and says why it waits.
+: > "$tmp/calls"
+( flock "$heavy" bash -c "sleep 1.5; echo heavy-end >> '$tmp/calls'" ) &
+sleep 0.3
+said=$("$light" "$tmp/gradlew" compileJava 2>&1 >/dev/null)
+wait
+check "a light job waits for a heavy one in its checkout" "heavy-end,start compileJava,end compileJava" "$(paste -sd, "$tmp/calls")"
+check "it says why it waits" 1 "$(grep -c 'waiting for the heavy job in this checkout' <<< "$said")"
+
+# A light job run from inside that heavy job (VR_HEAVY_HELD=1) does not wait on it.
+( flock "$heavy" sleep 2 ) &
+sleep 0.3
+SECONDS=0
+VR_HEAVY_HELD=1 "$light" "$tmp/gradlew" compileJava
+check "a light job inside the heavy job runs at once" 0 "$SECONDS"
 wait
 [ "$fails" -eq 0 ] && echo "all light.sh tests passed"
 exit "$fails"
