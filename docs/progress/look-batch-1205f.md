@@ -1,7 +1,7 @@
 ## The 12-05/06 stretch's batch client look, and its answers moved (2026-12-06, look-batch-1205f)
 - The stretch's one batch look (the owner's answer at its briefing: client looks in one batch near the end), at main after the Data Monolith's readout landed.
 - Client look (readouts): `~/Projects/reclaimer-audit/lanes-1205f/readouts-look.sh` (a Holo Projector per kind, `holo ~24 ~ ~6 look`, at main `806f1b6ec`) for the Fabricator, Artificial Mass, Station Anchor, Probe Launcher and Data Monolith: each readout's lines fit their plate, none cut or overlapping; the Station Core's was seen earlier in the stretch. Nit: energy reads "100000 FE" with no thousands separators, where the Control tab's pane reads "20,000 FE".
-- Client look (names-jade): JADE_LOOK
+- Client look (names-jade): `~/Projects/reclaimer-audit/lanes-1205f/jade-names-look.sh` (a block set and named by `/data merge block`, looked at, GUI scale 2 and 3): a Gravity Generator named "Ore bay lift" and a bell named "Dinner bell" show the name in grey italics under Jade's title; a chest named "Ore chest" (vanilla Nameable: the title is already the name) shows no second line, as designed. A Drone's eye is low: the script aims with `/tp @s ~ ~ ~ facing ~ ~1.25 ~3`, or the crosshair passes over a bell or chest.
 - `docs/history/running-decisions-answered.md`: the Running page's 34 answers of 12-05/06 (all 34 open rows; 28 Keep, 6 ideas Build it: n1205d-idea-gravity-state-keys-test, -fault-spots-first, -titled-kind-check, -debug-readout-command, -station-rig-helper, -debug-name-command).
 
 ## Ideas for the owner
