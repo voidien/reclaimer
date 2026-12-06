@@ -1,6 +1,8 @@
 {
   "values": {
     "minecraft:target": "void_reclaimer_test:gauge",
-    "minecraft:fletching_table": "spinner"
+    "minecraft:fletching_table": "spinner",
+    "minecraft:cartography_table": "void_reclaimer_test:status",
+    "minecraft:stonecutter": "void_reclaimer_test:titled_status"
   }
 }

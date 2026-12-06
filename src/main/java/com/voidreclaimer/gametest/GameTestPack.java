@@ -68,6 +68,16 @@ public final class GameTestPack {
      * {@code sampleBlock}, as an addon's kind that searches for its block would override it; with no number there it reads nothing.
      */
     public static final Map<net.minecraft.core.BlockPos, Integer> GAUGE_BLOCK_READINGS = new ConcurrentHashMap<>();
+    /**
+     * Two readout kinds an addon might register, each showing the lines a test put at a block ({@link #STATUS_LINES}): {@code status}
+     * made with the two-argument constructor, so it says nothing of a title, and {@code titled_status}, which says its first line is
+     * one. The test pack maps a Cartography Table to the first and a Stonecutter to the second.
+     */
+    public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> STATUS = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "status"));
+    public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> TITLED_STATUS = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "titled_status"));
+    public static final Map<net.minecraft.core.BlockPos, java.util.List<String>> STATUS_LINES = new ConcurrentHashMap<>();
     /** A Holo Projector mode an addon might register: counts its own refreshes, one line, every 5 ticks. */
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloMode> TALLY = ResourceKey.create(VoidReclaimerRegistries.HOLO_MODE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tally"));
@@ -107,6 +117,12 @@ public final class GameTestPack {
                             return GAUGE_BLOCK_READINGS.get(pos);
                         }
                     }, reading -> java.util.List.of("gauge " + reading))));
+            event.register(VoidReclaimerRegistries.HOLO_READOUT, helper -> {
+                helper.register(STATUS, new com.voidreclaimer.api.holo.HoloReadout<java.util.List<String>>((level, pos) -> STATUS_LINES.get(pos),
+                        lines -> lines));
+                helper.register(TITLED_STATUS, new com.voidreclaimer.api.holo.HoloReadout<java.util.List<String>>((level, pos) -> STATUS_LINES.get(pos),
+                        lines -> lines, true));
+            });
             event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
                     projector -> projector.showLines(java.util.List.of("tally " + TALLIES.merge(projector.getBlockPos(), 1, Integer::sum))), () -> 5, false)));
         }
