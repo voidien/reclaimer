@@ -24,7 +24,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * plot, must be loaded and stay unloaded if it is not (a write never loads a chunk: a client can send one again and again), still hold the
  * block the row named (with its block entity), be on the player's grid ({@link Grids}, {@link GridCensus#gather}) or far screens list
  * ({@link FarScreenPlaces#checked}), and be reached by the network from the body ({@link FarMenus#reaches}), read once a write and last, after
- * every cheaper gate. No owner check: anyone the block is listed for, and in reach, may write to it, a LAN guest included (the owner's
+ * every cheaper gate. No owner check here (a Backup Core's rename adds its owner's, {@code network/RenameBlockPayload}): anyone the block is listed for, and in reach, may write to it, a LAN guest included (the owner's
  * answer {@code cp-who-writes}). A refusal names the gate it stopped at, so a test, a debug command or an addon maker can tell apart the
  * gates that say the same words to the player. Server thread only, and refused loudly off it: a payload handled on the network thread
  * would read no block entity there and be refused as "gone" with nothing to say why.
