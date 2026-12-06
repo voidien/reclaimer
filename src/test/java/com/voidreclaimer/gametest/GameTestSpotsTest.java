@@ -57,8 +57,11 @@ class GameTestSpotsTest {
         }
     }
 
-    private static final Pattern CALL = Pattern.compile("\\b(inLoadedArea|inEntityTickingArea|clearArea)\\s*\\(");
-    /** What {@code AeronauticsGameTests.clearArea(server, level, pos)} empties: the cube of this many blocks each way round {@code pos}. */
+    private static final Pattern CALL = Pattern.compile("\\b(inLoadedArea|inEntityTickingArea|clearArea|anchorStation)\\s*\\(");
+    /**
+     * What {@code AeronauticsGameTests.clearArea(server, level, pos)} empties: the cube of this many blocks each way round {@code pos}.
+     * {@code StationRigs.anchorStation(server, level, pos, ...)} clears the same cube first, so it reads as one (station-rig-helper).
+     */
     private static final long CLEAR_RADIUS = 10;
     private static final Pattern METHOD =
             Pattern.compile("(?m)^    (?:(?:public|private|protected|static|final)\\s+)+[\\w<>\\[\\].,? ]+?\\s+(\\w+)\\s*\\(");
@@ -118,7 +121,7 @@ class GameTestSpotsTest {
                 continue;
             }
             List<String> arguments = arguments(code, call.end());
-            boolean clear = call.group(1).equals("clearArea");
+            boolean clear = call.group(1).equals("clearArea") || call.group(1).equals("anchorStation");
             boolean ownLevel = !clear && arguments.size() >= 5;
             if (arguments.size() < 3) {
                 leftOut++;
@@ -654,6 +657,12 @@ class GameTestSpotsTest {
                     clearArea(server, earth, pos);
                 }
 
+                @GameTest(template = "empty")
+                public static void rigsAStation(GameTestHelper helper) {
+                    BlockPos pos = new BlockPos(2_045, 200, 3_000);
+                    StationRigs.anchorStation(server, space, pos, "Rig", 3, (level, deck) -> {});
+                }
+
                 static void clearArea(MinecraftServer server, ServerLevel space, BlockPos pos) {
                     removeShipsFromEarlierRuns(server, space, pos);
                 }
@@ -662,16 +671,19 @@ class GameTestSpotsTest {
 
     @Test
     void aClearAreaCallIsACubeOfTenAndItsLevelIsTheTestsOwn() {
+        // A station rigged in one call (StationRigs.anchorStation) clears the same cube first, so it is read as one.
         Scan scan = scan("Tests", CLEARS);
         assertEquals(List.of(
                 new Spot("Tests.clears", "", "deep space", 2_000, 200, 3_000, 10),
                 new Spot("Tests.clears", "", "deep space", 2_030, 200, 3_000, 10),
                 new Spot("Tests.clearsNear", "", "deep space", 2_015, 200, 3_000, 10),
-                new Spot("Tests.clearsNearInItsOwnBatch", "\"own\"", "earth", 2_015, 200, 3_000, 10)), scan.spots());
+                new Spot("Tests.clearsNearInItsOwnBatch", "\"own\"", "earth", 2_015, 200, 3_000, 10),
+                new Spot("Tests.rigsAStation", "", "deep space", 2_045, 200, 3_000, 10)), scan.spots());
         assertEquals(0, scan.leftOut(), "the helper's own declaration is no call");
         // 2,015 is 15 from 2,000 and from 2,030, inside the 20 two cubes of 10 reach; the other level and batch never clash.
         assertEquals(Set.of("Tests.clears (2000, 200, 3000) radius 10 and Tests.clearsNear (2015, 200, 3000) radius 10",
-                "Tests.clears (2030, 200, 3000) radius 10 and Tests.clearsNear (2015, 200, 3000) radius 10"), clashes(scan.spots()));
+                "Tests.clears (2030, 200, 3000) radius 10 and Tests.clearsNear (2015, 200, 3000) radius 10",
+                "Tests.clears (2030, 200, 3000) radius 10 and Tests.rigsAStation (2045, 200, 3000) radius 10"), clashes(scan.spots()));
     }
 
     private static final String LEVELS = """
