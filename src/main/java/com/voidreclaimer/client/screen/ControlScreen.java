@@ -32,8 +32,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * row: a detail pane under the list shows its name, place and state lines (or "no readout"), and its open button opens the machine's
  * screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do: a ready row of that list, or a ready block row of
  * a grid whose block is in {@code #void_reclaimer:far_screens} (far-open-grid), has it, as the server opens just those. The pick stays on its place when the rows come again. The tab asks for
- * both as it opens ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
- * ({@link #sections}, {@link #rows}) and are read once, not again while it is open. Each row's words come from {@link FarRowText}, shared
+ * both as it opens and again every 2 s while open ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
+ * ({@link #sections}, {@link #rows}), each relisting it. Each row's words come from {@link FarRowText}, shared
  * with the far screens list. Holds no items, so JEI keeps away from it.
  */
 public final class ControlScreen extends Screen {
@@ -43,6 +43,8 @@ public final class ControlScreen extends Screen {
     /** Whether this tab asks the server for its rows: {@code /vrphoto screen control} shows made-up ones and asks nothing. */
     private final boolean asks;
     private boolean asked;
+    /** Client ticks since it first asked: it asks again every {@link ControlLayout#ASK_AGAIN_TICKS}. */
+    private int ticksOpen;
     /** The server's sections, or null until the answer comes; none for a spectator. */
     @Nullable
     private List<ControlRowsPayload.Section> sections;
@@ -166,12 +168,28 @@ public final class ControlScreen extends Screen {
             }
         }, layout.left() + ControlLayout.OPEN_X, layout.top() + ControlLayout.OPEN_Y, ControlLayout.OPEN_WIDTH, ControlLayout.TITLE_HEIGHT).thin());
         showOpen();
-        // Once per tab, not on every resize.
+        // Once per tab, not on every resize; tick() asks again while it is open.
         if (asks && !asked) {
             asked = true;
-            owed = true;
-            PacketDistributor.sendToServer(new AskControlRowsPayload());
-            PacketDistributor.sendToServer(new AskFarScreensPayload());
+            ask();
+        }
+    }
+
+    private static void ask() {
+        owed = true;
+        PacketDistributor.sendToServer(new AskControlRowsPayload());
+        PacketDistributor.sendToServer(new AskFarScreensPayload());
+    }
+
+    /**
+     * Asks again every 2 s while open (control-tab-live): the answers relist it, the picked row and the scroll kept on the same place
+     * ({@link #relist}). The server answers each player at most once in 10 ticks (its {@code AskLimit}s).
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (asks && asked && ControlLayout.asksAgain(++ticksOpen)) {
+            ask();
         }
     }
 

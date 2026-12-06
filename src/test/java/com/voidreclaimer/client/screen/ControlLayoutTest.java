@@ -39,6 +39,14 @@ class ControlLayoutTest {
         return row.place().pos().getX();
     }
 
+    /** An open tab asks again every 2 s, on the 40th tick and each 40th after, never on its first (control-tab-live, cp-live-rows). */
+    @Test
+    void anOpenTabAsksAgainEveryTwoSeconds() {
+        assertEquals(40, ControlLayout.ASK_AGAIN_TICKS);
+        List<Integer> asked = java.util.stream.IntStream.rangeClosed(0, 130).filter(ControlLayout::asksAgain).boxed().toList();
+        assertEquals(List.of(40, 80, 120), asked);
+    }
+
     @Test
     void theRowsFitInsideThePaneAndThePanelOnTheSmallScreensAGuiScaleGives() {
         int fit = ControlLayout.rowsThatFit();
