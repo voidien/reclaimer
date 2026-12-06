@@ -12,7 +12,7 @@
   - `BlockReadoutCoverageGameTests`: the Probe Launcher off `STILL_MISSING` (one left: the Data Monolith). `ourKindsWithATitleSayTheyHaveOne` takes it as titled with no change (it has no list).
 - **Seen to fail:** unit, 3 of 3 (light lane): "1 casings"; a target shown over blind fire; the payload name not cut. GameTests, 3 of 3 (baseline 3 of 3 green): the energy read as 0 ("given 100 FE and a target it reads"), the casings read as 0 ("loaded it reads"), and the launcher's line taken out of the generated `readout.json` ("void_reclaimer:probe_launcher has no readout entry"). The first unit fault's first run "proved nothing" because a GameTest compile in the same worktree raced its `compileJava`; it was caught on its rerun.
 - Not seen in a client: one batch look at the stretch's end (the holo look command).
-- Left: the client look (the stretch's batch look).
+- Left: the client look (the stretch's batch look). From the one check (main session, 2026-12-05, no must): the state words in `Readouts.probeState` are English copies of the screen's `screen.void_reclaimer.probe.*` lang lines, as the other kinds' lines are server-side English; a change to one wording does not reach the other (a test could hold them equal, or the readout could send translatable lines).
 - Old wording: none.
 
 ## Decisions pending (for the owner)
