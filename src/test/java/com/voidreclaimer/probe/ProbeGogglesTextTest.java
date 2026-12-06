@@ -12,7 +12,7 @@ import java.util.List;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
-/** The Probe Launcher's goggles count its coils: "with 1 coil", not "with 1 coils". */
+/** The Probe Launcher's goggles count its coils and its casings: "with 1 coil", not "with 1 coils"; "1 casing", not "1 casings". */
 class ProbeGogglesTextTest {
     private static final Path LANG = root().resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json");
     private static final String RANGE = "goggles.void_reclaimer.probe.range";
@@ -41,6 +41,17 @@ class ProbeGogglesTextTest {
     void bothLinesAreGivenTheRangeThenTheCoils() {
         assertEquals(List.of(2000L, 1), List.of(line(2000, 1).getArgs()));
         assertEquals(List.of(3000L, 3), List.of(line(3000, 3).getArgs()));
+    }
+
+    @Test
+    void oneCasingSaysOneCasingAndNoneOrManySayHowMany() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (int casings : new int[] {0, 1, 2, 16}) {
+            TranslatableContents line = (TranslatableContents) ProbeLauncherBlockEntity.casingsLine(casings).getContents();
+            assertEquals(List.of(casings), List.of(line.getArgs()));
+            String words = lang.get(line.getKey()).getAsString().replace("%s", String.valueOf(casings));
+            assertEquals(casings + (casings == 1 ? " casing" : " casings"), words);
+        }
     }
 
     @Test

@@ -709,6 +709,21 @@ public final class MonolithGameTests {
                         helper.assertTrue(monolith.debugStandFor(wanted) && monolith.trust() >= wanted && monolith.trust() <= wanted + 1,
                                 "trust " + monolith.trust() + " after asking for " + wanted);
                         helper.assertTrue(monolith.debugStandFor(0) && monolith.trust() < wanted, "asking for none left it at " + monolith.trust());
+                    })
+                    // Raised by the tool and powered, its readout (a holo-display's, the Control tab's) gives the raised lines, once its
+                    // light is on (n1205f-idea-monolith-raise-debug).
+                    .thenWaitUntil(() -> {
+                        List<String> lines = com.voidreclaimer.control.BlockReadouts.lines(earth, pos);
+                        helper.assertTrue(lines.size() == 7 && lines.get(1).startsWith("Online, using "), "a raised, powered Monolith reads " + lines);
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines = com.voidreclaimer.control.BlockReadouts.lines(earth, pos);
+                        helper.assertTrue(lines.get(0).equals("DATA MONOLITH")
+                                        && lines.get(2).equals("Energy " + monolith.storedEnergy() + " / " + monolith.energyCapacity() + " FE")
+                                        && lines.get(3).startsWith("Trust: " + monolith.trust() + " of " + com.voidreclaimer.monolith.Trust.MOST + ", ")
+                                        && lines.get(4).equals("Houses: " + monolith.village().finished() + " of " + monolith.housesAllowed())
+                                        && lines.get(5).matches("1 villager|\\d+ villagers") && lines.get(6).startsWith("Archive: "),
+                                "a raised Monolith's readout lines: " + lines);
                         earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
                         SpireGameTests.forceChunks(earth, pos, 3, false);

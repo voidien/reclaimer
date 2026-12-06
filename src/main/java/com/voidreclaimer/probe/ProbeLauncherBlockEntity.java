@@ -430,7 +430,15 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return Component.translatable("goggles.void_reclaimer." + (coils == 1 ? "probe.range_one" : "probe.range"), range, coils);
     }
 
-    /** What the goggles add under Create's speed and stress: ready or what it lacks, as its screen says, then power, reach and aim. */
+    /** The goggles' line for the casings stacked: {@code probe.casings_one} for one, so it reads "1 casing", not "1 casings". */
+    static MutableComponent casingsLine(int casings) {
+        return Component.translatable("goggles.void_reclaimer." + (casings == 1 ? "probe.casings_one" : "probe.casings"), casings);
+    }
+
+    /**
+     * What the goggles add under Create's speed and stress: ready or what it lacks, as its screen says, then the payload loaded and the
+     * casings stacked, power, reach and aim, in its readout's order ({@code display/Readouts.probeLauncher}; n1205f-idea-probe-goggles-load).
+     */
     @Override
     public void addMachineLines(List<Component> tooltip) {
         int status = level != null && level.isClientSide ? statusSeen : status();
@@ -439,6 +447,11 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         } else if (status > 0 && status <= WHY_NOT.size()) {
             tooltip.add(Component.translatable("screen.void_reclaimer.probe." + WHY_NOT.get(status - 1)).withStyle(ChatFormatting.GOLD));
         }
+        ItemStack loaded = payload.getStackInSlot(0);
+        if (!loaded.isEmpty()) {
+            MachineGoggles.say(tooltip, ChatFormatting.GRAY, "probe.payload", loaded.getHoverName());
+        }
+        tooltip.add(casingsLine(casings.getStackInSlot(0).getCount()).withStyle(ChatFormatting.GRAY));
         MachineGoggles.energy(tooltip, stored, energyCapacity());
         tooltip.add(rangeLine((long) range(), coilCount()).withStyle(ChatFormatting.GRAY));
         if (blind) {
