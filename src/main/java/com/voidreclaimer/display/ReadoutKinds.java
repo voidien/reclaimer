@@ -20,7 +20,9 @@ import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.ThrusterLike;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Comparator;
@@ -136,6 +138,25 @@ public final class ReadoutKinds {
 
     public static final Supplier<HoloReadout<Readouts.Gravity>> GRAVITY_GENERATOR = KINDS.register("gravity_generator",
             () -> new HoloReadout<>(ReadoutKinds::gravity, Readouts::gravity, true));
+
+    public static final Supplier<HoloReadout<Readouts.Mass>> ARTIFICIAL_MASS = KINDS.register("artificial_mass",
+            () -> new HoloReadout<>((level, pos) -> {
+                ArtificialMassBlockEntity mass = nearest(level, pos, ArtificialMassBlockEntity.class);
+                if (mass == null) {
+                    return null;
+                }
+                var face = mass.pullFace();
+                return new Readouts.Mass(mass.stateName(), mass.mass(), mass.gravityPercent(), face == null ? "" : face.getSerializedName(),
+                        mass.storedEnergy(), mass.energyCapacity(), mass.energyPerTick());
+            }, Readouts::mass, true));
+
+    public static final Supplier<HoloReadout<Readouts.Anchor>> STATION_ANCHOR = KINDS.register("station_anchor",
+            () -> new HoloReadout<>((level, pos) -> {
+                StationAnchorBlockEntity anchor = nearest(level, pos, StationAnchorBlockEntity.class);
+                return anchor == null ? null : new Readouts.Anchor(anchor.stationName(), anchor.state(), anchor.holdSwitch(),
+                        anchor.reservePercent(), anchor.stationBlocks(), anchor.maxBlocks(), anchor.storedEnergy(), anchor.energyCapacity(),
+                        anchor.energyPerTick(), anchor.holdCostShown(), anchor.losingShown());
+            }, Readouts::anchor, true));
 
     public static final Supplier<HoloReadout<Readouts.Body>> PLAYER = KINDS.register("player",
             () -> new HoloReadout<>((level, pos) -> {

@@ -3,6 +3,7 @@ package com.voidreclaimer.display;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.station.AnchorRules;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.resources.ResourceLocation;
@@ -169,5 +170,48 @@ class ReadoutsTest {
         assertEquals("Plane field, 64 x 64 x 64 box", lines.get(2));
         assertEquals("Strength -100%, pushing", lines.get(3));
         fits(lines);
+    }
+
+    @Test
+    void theArtificialMassSaysItsStateMassAndPullAsItsGogglesDo() {
+        assertEquals(List.of("ARTIFICIAL MASS", "On", "Mass 50%", "Gravity here 30%, pulling down", "Energy 900 / 10000 FE", "Uses 12 FE/t"),
+                Readouts.mass(new Readouts.Mass("on", 0.5, 30, "down", 900, 10_000, 12)));
+        List<String> off = Readouts.mass(new Readouts.Mass("switched_off", 1.0, 0, "", 0, 10_000, 20));
+        assertEquals("Switched off by redstone", off.get(1));
+        assertEquals("Gravity here 0%", off.get(3), "no pull, no way it pulls");
+        assertEquals("Needs 20 FE/t", off.get(5), "a mass that does not run says what it needs");
+        assertEquals("Dark: needs FE", Readouts.mass(new Readouts.Mass("dark", 0, 0, "", 0, 1, 1)).get(1));
+        fits(Readouts.mass(new Readouts.Mass("on", 1.0, Integer.MAX_VALUE, "north", Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE)));
+    }
+
+    @Test
+    void theStationAnchorSaysItsHoldAndItsBlocksAsItsGogglesDo() {
+        List<String> holding = Readouts.anchor(new Readouts.Anchor("Kestrel", AnchorRules.HOLDING, true, 80, 120, 4096, 8000, 10_000, 4, 0, false));
+        assertEquals(List.of("STATION ANCHOR", "Station: Kestrel", "Holding, reserve 80%", "Hold switch on", "Assembled: 120 of 4096 blocks",
+                "Energy 8000 / 10000 FE", "Uses 4 FE/t"), holding);
+        List<String> off = Readouts.anchor(new Readouts.Anchor("Kestrel", AnchorRules.SWITCHED_OFF, false, 80, 120, 4096, 8000, 10_000, 4, 0, false));
+        assertEquals("Hold off, reserve 80%", off.get(2));
+        assertEquals("Hold switch off", off.get(3));
+        assertEquals("Needs 4 FE/t", off.get(6), "an Anchor that does not hold says what holding needs");
+        List<String> world = Readouts.anchor(new Readouts.Anchor("Kestrel", AnchorRules.NOT_A_STATION, true, 5, 0, 4096, 500, 10_000, 4, 0, false));
+        assertEquals("Reserve 5%", world.get(2));
+        assertEquals("Not assembled: up to 4096 blocks", world.get(4));
+        List<String> helm = Readouts.anchor(new Readouts.Anchor("Kestrel", AnchorRules.NOT_ITS_STATION, true, 5, 77, 4096, 500, 10_000, 4, 0, false));
+        assertEquals("Can't hold: not its station, reserve 5%", helm.get(2));
+        assertEquals("Not its station: 77 blocks", helm.get(4));
+        assertEquals("Drifting: reserve empty", Readouts.anchor(new Readouts.Anchor("K", AnchorRules.EMPTY, true, 0, 9, 9, 0, 1, 1, 0, false)).get(2));
+        assertEquals("Holding against a pull: 37 FE/t more",
+                Readouts.anchor(new Readouts.Anchor("K", AnchorRules.HOLDING, true, 50, 9, 9, 5, 10, 1, 37, false)).get(7));
+        assertEquals("Losing to a black hole's pull: drifting in",
+                Readouts.anchor(new Readouts.Anchor("K", AnchorRules.HOLDING, true, 50, 9, 9, 5, 10, 1, 37, true)).get(7));
+    }
+
+    @Test
+    void theStationAnchorFitsWithALongNameAndTheLargestNumbers() {
+        int big = Integer.MAX_VALUE;
+        List<String> lines = Readouts.anchor(new Readouts.Anchor("x".repeat(80), AnchorRules.NOT_ITS_STATION, true, 100, big, big, big, big, big, big, false));
+        assertEquals("Station: " + "x".repeat(38) + "~", lines.get(1));
+        fits(lines);
+        fits(Readouts.anchor(new Readouts.Anchor("x".repeat(80), AnchorRules.HOLDING, true, 100, big, big, big, big, big, big, true)));
     }
 }
