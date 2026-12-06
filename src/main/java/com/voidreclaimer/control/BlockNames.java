@@ -2,6 +2,7 @@ package com.voidreclaimer.control;
 
 import com.voidreclaimer.api.control.NamedBlock;
 import com.voidreclaimer.api.event.BlockRenameEvent;
+import com.voidreclaimer.registry.ModBlocks;
 import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
@@ -25,6 +26,8 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class BlockNames {
     /** The longest name a block takes ({@code cp-name-cap}); a Backup Core cuts its own at 24. */
     public static final int MAX_LENGTH = 32;
+    /** What a refused rename says ({@link #refusal}). */
+    public static final String NO_RENAME = "message.void_reclaimer.control.no_rename";
 
     private BlockNames() {}
 
@@ -48,8 +51,18 @@ public final class BlockNames {
     }
 
     /**
-     * Renames the block to {@code name}, cleaned; empty clears it back to the block's default. Fires {@link BlockRenameEvent} first, and
-     * returns false when a listener cancels it (or the block entity is not in a server level), true once renamed.
+     * Why the block takes no rename, or null when it may: a block in {@code #void_reclaimer:control_panel_no_rename} keeps its own name
+     * (the owner's answer {@code cp-rename-guard}), whoever asks.
+     */
+    @Nullable
+    public static Component refusal(BlockEntity blockEntity) {
+        return blockEntity.getBlockState().is(ModBlocks.CONTROL_PANEL_NO_RENAME) ? Component.translatable(NO_RENAME) : null;
+    }
+
+    /**
+     * Renames the block to {@code name}, cleaned; empty clears it back to the block's default. Returns false, changing nothing, for a block
+     * {@link #refusal} refuses; then fires {@link BlockRenameEvent}, and returns false when a listener cancels it (or the block entity is
+     * not in a server level), true once renamed.
      * <ul>
      * <li>A {@link NamedBlock} takes it through its setter.</li>
      * <li>A {@link Nameable} (vanilla's and most mods' containers) consumes {@code minecraft:custom_name} as it is placed from an item, so
@@ -60,6 +73,9 @@ public final class BlockNames {
      */
     public static boolean rename(BlockEntity blockEntity, String name, @Nullable ServerPlayer player) {
         if (!(blockEntity.getLevel() instanceof ServerLevel level)) {
+            return false;
+        }
+        if (refusal(blockEntity) != null) {
             return false;
         }
         String clean = clean(name);

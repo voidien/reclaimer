@@ -1421,6 +1421,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.control.out_of_reach", "No signal reaches that block from here");
         add("message.void_reclaimer.control.not_loaded", "That block is not there to reach: its vessel or its world is not loaded");
         add("message.void_reclaimer.control.gone", "That block is gone");
+        add("message.void_reclaimer.control.no_rename", "That block keeps its own name");
         add("message.void_reclaimer.control.not_listed", "That block is not on my grid or my list of far screens");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
