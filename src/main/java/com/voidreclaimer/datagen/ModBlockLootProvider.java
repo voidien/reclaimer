@@ -3,17 +3,21 @@ package com.voidreclaimer.datagen;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModMaterials;
+import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.InvertedLootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
@@ -21,8 +25,17 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
-/** Block drops when broken without the Salvage Tool (which refunds dust instead). */
+/**
+ * Block drops when broken without the Salvage Tool (which refunds dust instead). Every block of ours with a block entity keeps its name
+ * through breaking and placing (the owner's answer {@code cp-names-kept}, 2026-12-03): its drop copies {@code minecraft:custom_name} from
+ * the block entity, which keeps the name of the item it was placed from in its components (or, for a block that owns its name, the
+ * Station Core, Station Anchor and Backup Core, gives it back from {@code collectImplicitComponents}). {@link #generate} refuses a block
+ * entity's block whose table does not.
+ */
 public final class ModBlockLootProvider extends BlockLootSubProvider {
+    /** The blocks given a table that copies {@code minecraft:custom_name}: every block of ours with a block entity must be one. */
+    private final Set<Block> keepingNames = new HashSet<>();
+
     public ModBlockLootProvider(HolderLookup.Provider registries) {
         super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);
     }
@@ -106,19 +119,21 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.SURVEY_SCANNER.get());
         dropSelf(ModBlocks.BACKUP_CORE.get());
         // Its tanks go with it (machine/ElectrolyzerBlockEntity, the tanks component).
+        keepingNames.add(ModBlocks.ELECTROLYZER.get());
         add(ModBlocks.ELECTROLYZER.get(), block -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(block,
                 net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                         .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(block)
                                 .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
                                         net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
-                                        .include(com.voidreclaimer.registry.ModDataComponents.TANKS.get()))))));
+                                        .include(com.voidreclaimer.registry.ModDataComponents.TANKS.get()).include(DataComponents.CUSTOM_NAME))))));
         // Its tanks go with it, as the Electrolyzer's do (machine/GreenhouseBlockEntity).
+        keepingNames.add(ModBlocks.GREENHOUSE.get());
         add(ModBlocks.GREENHOUSE.get(), block -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(block,
                 net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                         .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(block)
                                 .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
                                         net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
-                                        .include(com.voidreclaimer.registry.ModDataComponents.TANKS.get()))))));
+                                        .include(com.voidreclaimer.registry.ModDataComponents.TANKS.get()).include(DataComponents.CUSTOM_NAME))))));
         dropSelfCarryingUnread(ModBlocks.SPINNER.get());
         dropSelfCarryingUnread(ModBlocks.CLOUD_SIPHON.get());
         dropSelf(ModBlocks.KINETIC_DRIVE_BASE.get());
@@ -160,6 +175,29 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RICH_ASTEROID_CARBON.get());
         dropSelf(ModBlocks.RICH_ASTEROID_METALLIC.get());
         dropSelf(ModBlocks.DENSE_CORE.get());
+        for (Block block : getKnownBlocks()) {
+            if (block instanceof EntityBlock && !block.asItem().equals(net.minecraft.world.item.Items.AIR) && !keepingNames.contains(block)) {
+                throw new IllegalStateException(block + " has a block entity, but its drop does not keep its name: give it a table through"
+                        + " dropSelf, dropSelfCarryingUnread or keepingName (cp-names-kept)");
+            }
+        }
+    }
+
+    /** Drops itself; a block with a block entity keeps its name ({@link #keepingName}). */
+    @Override
+    public void dropSelf(Block block) {
+        if (block instanceof EntityBlock) {
+            add(block, self -> LootTable.lootTable().withPool(applyExplosionCondition(self, LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
+                    .add(LootItem.lootTableItem(self).apply(keepingName(self, CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)))))));
+        } else {
+            super.dropSelf(block);
+        }
+    }
+
+    /** {@code copy} with the block entity's {@code minecraft:custom_name} included, {@code block} noted as keeping its name. */
+    private CopyComponentsFunction.Builder keepingName(Block block, CopyComponentsFunction.Builder copy) {
+        keepingNames.add(block);
+        return copy.include(DataComponents.CUSTOM_NAME);
     }
 
     /**
@@ -200,15 +238,16 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         return applyExplosionCondition(block, pool);
     }
 
-    /** Drops itself, carrying what the block kept and could not read (the {@code kept_unread} component, L134). */
+    /** Drops itself, carrying what the block kept and could not read (the {@code kept_unread} component, L134), and its name. */
     private void dropSelfCarryingUnread(Block block) {
+        keepingNames.add(block);
         // Blown up, it drops by the explosion's chance unless it keeps a stack it can't read: only its item carries those (L134).
         add(block, self -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(
                 net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
                         .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(self)
                                 .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
                                         net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
-                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get())))
+                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()).include(DataComponents.CUSTOM_NAME)))
                         .when(net.minecraft.world.level.storage.loot.predicates.ExplosionCondition.survivesExplosion()
                                 .or(com.voidreclaimer.registry.KeepsUnreadCondition.keepsUnread()))));
     }

@@ -157,6 +157,25 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
 
 ## Later
 
+### Tests, tools and the Control Panel (2026-12-05)
+
+- (n1205c-idea-testareas-keep-load) **A TestAreas load that does not clear the area, for a restart pair's second half.** The second half of a restart test reads what the first half saved; a load that clears first can wipe it, so each pair works around it today.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-testareas-keep-load`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+- (n1205c-idea-fault-compile-first) **tools/fault.py compiles a fault's Java before taking the heavy lock.** A fault that does not compile now waits its turn in the heavy queue, then fails in seconds; compiling under the light lock first frees the queue.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-fault-compile-first`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+- (n1205c-idea-press-menu-button) **A TestPlayers.pressMenuButton helper that goes through the real handleContainerButtonClick.** Screen-button tests then check the stillValid gate and the packet path, as generator-switch-screen's test does by hand.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-press-menu-button`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+- (n1205c-idea-grid-row-unready-hint) **A hover hint on a ready Control-tab grid row that cannot be opened yet.** Until far-open-grid lands, a grid block not on the far list shows unlit with no reason given.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-grid-row-unready-hint`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+- (n1205c-idea-payload-assert-fits) **PayloadSize.assertFits, a test helper that encodes a payload at its caps and checks it is under 1 MB.** ControlRowsPayload's caps were sized by hand; a helper would hold every capped payload to the limit.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-payload-assert-fits`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+- (n1205c-idea-break-place-nbt-check) **A general break-and-place check that a block keeps its whole saved data.** names-kept-on-break checks the name; one check over every block of ours would catch any other field a drop loses.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-break-place-nbt-check`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+- (n1205c-idea-fault-datagen-entry) **A tools/fault.py "datagen-entry" shortcut that removes one generated JSON entry.** Faulting a recipe, loot or milestone entry is done by hand in src/generated today.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-fault-datagen-entry`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+- (n1205c-idea-photo-markers-through-base) **/vrphoto markers draws its fake marks through MarkLayer too.** One photo would then check the real drawing code of every layer moved onto the base, so the client looks owed for the step 8 PRs could be done in one batch.
+  - *Added 2026-12-05:* the owner's answer on the Running page (`n1205c-idea-photo-markers-through-base`): **Later (recommended)** Note: Answered in the 2026-12-05 evening briefing: take every recommended answer.
+
 ### Art and Ponder
 
 - ~~(i080) **Ponder scenes still missing:** of the machines, only the Airship Propeller, which works as Aeronautics' propellers do (not checked whether Aeronautics has a scene for those). Of the rigs, the assembly and heated mixer ones are scenes now; the press, fan, millstone, crusher and deployer rigs aren't, since Create's own scenes teach those machines and our recipes on them hold no surprise. Monolith Stone is dark on Ponder's dark background; art for it would read better.~~ **Built (2026-11-16, `propeller-ponder`):** the Airship Propeller's scene, "Pushing an Airship with a Propeller", whose every line a test has shown. The same night, from the catalog's "Machines with no scene": the Solar Tracker and its Mk II, the Solar Panel, the Steam Turbine, the Asteroid Tug, the Hull Battery, the Station Anchor, the Gravity Generator, Artificial Mass, the Sliding Hatch and the Iris Hatch (`docs/ponder-catalog.md`); only the Fabricator is left there, the T14's. Not built: art for Monolith Stone, an art-list item.
@@ -221,7 +240,7 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1130a-cc-orbit-same-hole`): **Later (recommended)**
 - (n1201c-anchor-kept-count) **The Station Anchor shows how many stacks it keeps unread**, on the goggles or its CC peripheral (`getKeptUnread`): a slot that looks empty may be held for a gone mod's stack, and nothing tells the player (anchor-chest-unread's reviewer).
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201c-anchor-kept-count`): **Later (recommended)**
-- (n1201c-anchor-name-on-item) **A broken Station Anchor's item keeps the station's name** (the loot copies `minecraft:custom_name` too): the old comment promised it and players who rename stations would expect it; a design call (anchor-chest-unread's reviewer).
+- ~~(n1201c-anchor-name-on-item) **A broken Station Anchor's item keeps the station's name** (the loot copies `minecraft:custom_name` too): the old comment promised it and players who rename stations would expect it; a design call (anchor-chest-unread's reviewer).~~ **Built (2026-12-05, `names-kept-on-break`).**
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201c-anchor-name-on-item`): **Later (recommended)**
 - (n1201c-ship-tool-writes) **`tools/ship.sh` accepts the tool-only PROGRESS.md runs (--move-answered, --prune-ideas, --archive-before) by the history file they write, instead of needing SHIP_PROGRESS_MEANT=1.** (the helper of the PROGRESS.md tool PRs.)
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201c-ship-tool-writes`): **Later (recommended)**

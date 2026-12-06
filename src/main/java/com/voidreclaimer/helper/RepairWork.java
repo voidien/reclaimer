@@ -283,6 +283,7 @@ public final class RepairWork {
             giveBack(level, pad, taken);
             return false;
         }
+        com.voidreclaimer.registry.SavedStacks.namePrinted(level, place, used);
         Ghosts.fill(level, vessel, place);
         return true;
     }

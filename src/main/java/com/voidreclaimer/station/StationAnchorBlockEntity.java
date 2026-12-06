@@ -783,8 +783,8 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     }
 
     /**
-     * The station's name and what the anchor kept and can't read, as components of its item. Breaking it carries only what it kept (L134):
-     * its loot table copies {@code kept_unread} alone, so the name stays behind; a creative pick-block copy keeps both.
+     * The station's name and what the anchor kept and can't read, as components of its item: breaking it carries both, its loot table
+     * copying {@code kept_unread} (L134) and {@code minecraft:custom_name} ({@code cp-names-kept}), and a creative pick-block copy keeps both.
      */
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
@@ -845,6 +845,13 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (toldAt != null) {
             GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, toldAt).result().ifPresent(at -> tag.put("told_at", at));
         }
+    }
+
+    /** Its name goes on the item as {@code minecraft:custom_name}, never twice. */
+    @Override
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("station_name");
     }
 
     /** Takes energy up to the configured reserve; gives none back. */

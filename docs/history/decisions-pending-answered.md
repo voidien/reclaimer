@@ -7,6 +7,24 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-05: 13 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- Decided alone, yours to undo: n1205a-da-mission-card-all-copies-1: a card's cost counts only the messages written inside the window, like the Agents line, instead of the agent's whole transcript: it is what makes the lane sums and the Agents line agree, and an agent older than the window shows what it cost in it.
+- Decided alone, yours to undo: n1205a-da-mission-cost-cache-evict-1: the sweep runs once per snapshot (not per cost read), because one refresh reads the agents' and the main sessions' paths in separate calls and a per-call sweep would drop the other call's files: an implementation detail with no effect on a figure.
+- Decided alone, yours to undo: n1205a-da-mission-ended-known-wait-fix-1: a Bash wait that names no timeout is held to 600 s (the Bash tool's ceiling) before a dead session's card counts as ended: the longest it can really run, so a live agent is never called ended early.
+- Decided alone, yours to undo: n1205a-da-mission-ended-known-wait-fix-2: a helper or monitor call that names no limit, or a queue wait with no call of the card's own, no longer keeps a dead session's card from ending (as before mission-ended-known-wait): nothing bounds such a wait, and a dead session's helper call cannot return.
+- Decided alone, yours to undo: n1205a-da-mission-ended-known-wait-1: a known wait keeps a card from ending only until its pending call is past its own timeout plus the 2-minute grace, as the "silent" alert already counts it: a session that really died mid-wait would otherwise read as working for good.
+- Decided alone, yours to undo: n1205a-da-mission-look-signal-fix-1: a Ctrl-C while the browser starts is not held like SIGTERM and SIGHUP; the exit finds that browser by the profile on its command line instead: Python raises KeyboardInterrupt with no handler of ours, and holding it would mean taking over SIGINT for every look. Tool.
+- Decided alone, yours to undo: n1205a-da-mission-look-signal-1: the shared helper lives in `look.py` beside `Look`, not in a separate test-helper module: both tests already import it, so no new file is listed in the four test lists. Tool.
+- Decided alone, yours to undo: n1205b-da-install-mods-enabled-1: `tools/install-mods.sh --check` fails for an installed mod that the settings do not load, so the solo mod refuses a stretch until it is enabled: a mod that is copied but never loaded is as missing as one that is behind.
+- Answered (the owner, 2026-12-05, taking the recommended picks of the five names questions): n1205c-names-core-item-default: only a name given to a Backup Core (an anvil's, a rename, a broken core's given name) rides on its item; a default "Core N" is left off, so the item stacks with fresh cores and the core is numbered afresh when set down. A new saved flag, `name_given`; a core saved before it reads a name with the default's shape ("Core N" in the server's language) as the default and any other as given.
+- Answered (the owner, 2026-12-05, Keep): n1205c-names-station-core-one-name: the Station Core's chest title and its item's name come from the station's name alone, and the container's own `CustomName` is no longer saved (it is never read). Why: the two could differ after a CC rename, and the stale one titled the chest and would have come back on a cleared station's item (the spec's "must stay one value").
+- Answered (the owner, 2026-12-05, Keep): n1205c-names-pick-block-copy: a creative pick-block copy of a Backup Core carries its name only as `minecraft:custom_name`, not also in its block entity data, so clearing the copy's name in an anvil places it unnamed. (A copy of a Station Core or Anchor has never carried a name: the client does not have it; this row said it did.)
+- Answered (the owner, 2026-12-05, Keep): n1205c-names-length-cap: an anvil's name on a Station Core or Anchor is not cut here (an anvil allows 50 characters); the 32-character cap comes with the rename (`block-names-api`, `BlockNames`). A Backup Core's is cut to its 24 now, as its rename always cut it. Why: the cap belongs with the one filter the rename PR adds.
+- Answered (the owner, 2026-12-05): n1205c-names-print-named-item: a nanite print or the Blueprint Printer that spends a named block item places the block with the item's name. Not built here: a known issue (`docs/known-issues/print-named-item.md`) until its own PR.
+
 ## Moved 2026-12-05: 254 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
