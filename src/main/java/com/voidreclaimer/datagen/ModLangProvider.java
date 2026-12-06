@@ -1423,6 +1423,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.control.rename_refused", "That block's name was not changed");
         add("message.void_reclaimer.control.gone", "That block is gone");
         add("message.void_reclaimer.control.name_too_long", "A name holds at most %s characters");
+        add("message.void_reclaimer.control.no_rename", "That block keeps its own name");
         add("message.void_reclaimer.control.not_listed", "That block is not on my grid or my list of far screens");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
