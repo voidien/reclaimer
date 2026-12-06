@@ -17,11 +17,17 @@
 #      as a run would and says so, and each tool target's command must be a tool test of the list below. The run gets
 #      VR_LIGHT_LANE=1, so its unit faults run on fastTest, which boots no game.
 #   3. One tool test from the list below: python3 tools/test_NAME.py, tools/test_NAME.py, tools/test_NAME.sh or bash tools/test_NAME.sh.
-# Beside a heavy job in the same checkout Gradle makes the two take turns on the build directory, so the gain is in another worktree.
+# Beside a heavy job in the same checkout the two share its build directory, and once broke each other's compile (2026-12-05), so a light
+# job waits while the heavy lock's holder runs in this checkout (its folder is this checkout's top or under it), before it takes the light
+# lock, so other light jobs pass it meanwhile (n1205f-idea-light-lane-same-checkout). The gain is in another worktree. A light job run from
+# inside a heavy one (VR_HEAVY_HELD=1: a verify's tool tests, ship.sh's spots-first) never waits, for it would wait on itself.
 #
-# The lock is /tmp/void-reclaimer-light.lock; flock -o keeps it out of the command, as in tools/heavy.sh.
+# The lock is /tmp/void-reclaimer-light.lock; flock -o keeps it out of the command, as in tools/heavy.sh. The heavy lock is read as
+# tools/heavy.sh --queue reads it (VR_HEAVY_LOCK, VR_HEAVY_PROC_LOCKS), never taken.
 set -u
 lock=${VR_LIGHT_LOCK:-/tmp/void-reclaimer-light.lock}
+heavy_lock=${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}
+proc_locks=${VR_HEAVY_PROC_LOCKS:-/proc/locks}
 
 # The tool tests that start no real Gradle, game or client (each read on 2026-12-02; the six that name gradlew run a stand-in for it or
 # only read a script's text; the three test_mission_*.py start a local web server on port 0 and node, read the repo's files and write only to
@@ -67,7 +73,39 @@ light_tool_test() {
     return 1
 }
 
+# The process holding the heavy lock, from the kernel's table of locks (a line naming the lock file's inode, held, not waited for, by a
+# process that has the lock file open), or nothing. As tools/heavy.sh's lock_table, without its fallback for a process it cannot read:
+# such a job is not this user's, so not in this checkout.
+heavy_holder() {
+    local inode pid f
+    [ -r "$proc_locks" ] && inode=$(stat -L -c '%i' "$heavy_lock" 2>/dev/null) || return 0
+    for pid in $(awk -v inode="$inode" '$2 != "->" { for (i = 3; i <= NF; i++) if ($i ~ ("^[0-9a-f]+:[0-9a-f]+:" inode "$")) { print $(i - 1); break } }' "$proc_locks"); do
+        for f in "/proc/$pid/fd"/*; do
+            if [ "$f" -ef "$heavy_lock" ]; then
+                echo "$pid"
+                return 0
+            fi
+        done
+    done
+}
+
+# Waits while the heavy lock's holder runs in this checkout.
+wait_heavy_here() {
+    [ "${VR_HEAVY_HELD:-}" = 1 ] && return 0
+    local root pid dir said=""
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
+    while pid=$(heavy_holder) && [ -n "$pid" ] && dir=$(readlink "/proc/$pid/cwd" 2>/dev/null); do
+        case "$dir/" in "$root"/*) ;; *) return 0 ;; esac
+        if [ -z "$said" ]; then
+            echo "light.sh: waiting for the heavy job in this checkout to finish (pid $pid): the two would share its build directory" >&2
+            said=1
+        fi
+        sleep "${VR_LIGHT_POLL:-2}"
+    done
+}
+
 run_light() {
+    wait_heavy_here
     flock -n "$lock" true 2>/dev/null || echo "light.sh: waiting for another light job to finish" >&2
     exec flock -o "$lock" "$@"
 }

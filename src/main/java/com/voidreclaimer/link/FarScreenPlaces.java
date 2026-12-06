@@ -6,7 +6,9 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -47,7 +49,7 @@ public final class FarScreenPlaces {
         if (event instanceof BlockEvent.EntityMultiPlaceEvent many) {
             for (BlockSnapshot placed : many.getReplacedBlockSnapshots()) {
                 // A stale change can be far off (a ship's plot): reading an unloaded place would load its chunk.
-                if (placed.getLevel() != level || !level.isLoaded(placed.getPos())) {
+                if (placed.getLevel() != level || !loadedNow(level, placed.getPos())) {
                     continue;
                 }
                 BlockState now = level.getBlockState(placed.getPos());
@@ -84,7 +86,7 @@ public final class FarScreenPlaces {
             note(player, null, place, Optional.empty());
             return;
         }
-        note(player, level, place, level.isLoaded(place.pos()) ? kindAt(level, place) : Optional.empty());
+        note(player, level, place, loadedNow(level, place.pos()) ? kindAt(level, place) : Optional.empty());
     }
 
     private static void note(ServerPlayer player, ServerLevel level, GlobalPos place, Optional<ResourceLocation> kind) {
@@ -97,6 +99,17 @@ public final class FarScreenPlaces {
         if (!list.has(place)) {
             Links.saveNow(player.server);
         }
+    }
+
+    /**
+     * Whether the chunk at {@code pos} is fully loaded now. {@code getChunkNow} never loads a chunk or waits for one, where
+     * {@code isLoaded} also counts a chunk whose ticket is up but which is still loading, and a block read there would hold the server
+     * thread until it was done: on every write from afar ({@code control/ControlReach}'s listed gate reads the whole list) and every far
+     * open (the review of control-rename-payload, 2026-12-06).
+     */
+    static boolean loadedNow(ServerLevel level, BlockPos pos) {
+        return !level.isOutsideBuildHeight(pos)
+                && level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())) != null;
     }
 
     /** The machine at {@code place}, in a loaded chunk: its block's id while it is one of the far screens machines. */
@@ -116,7 +129,7 @@ public final class FarScreenPlaces {
         for (FarScreens.Row row : list.rows()) {
             GlobalPos place = row.place();
             ServerLevel level = player.server.getLevel(place.dimension());
-            if (level == null || !level.isLoaded(place.pos())) {
+            if (level == null || !loadedNow(level, place.pos())) {
                 continue;
             }
             Optional<ResourceLocation> kind = kindAt(level, place);
