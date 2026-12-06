@@ -7,6 +7,7 @@
 - **Seen to fail:** 6 of 7 faults caught by `tools/fault.py`, each by its own message: no lines read ("the generator's row does not carry its lines"); an unmapped block given a line ("the chest's row carries lines"); the name not kept ("the chest's row does not carry its name"); `getChunk` for `getChunkNow` ("the answer loaded a chunk"); a second signal read per row ("one ask read the body's signal 6 times"); a second census ("one ask took 2 censuses"). Not caught, as expected: dropping the `not_loaded` status check, run twice. A `not_loaded` row whose chunk is loaded is a removed ship's lingering plot, and the test cannot make one, so `getChunkNow` alone answers every case it can build.
 - Left: no test for a lingering plot's row (the status check above); a test would remove a second deck and ask while its plot lingers.
 - Left: lines past 8, or past 48 characters, are cut without a mark; no readout of ours reaches either today.
+- Left (the one check, main session, 2026-12-05, no must): `Signal.bodyReads` is a public mutable counter in game code, there only for the cost test; a test hook kept under gametest/ (or a package-private counter read through a test accessor) would keep it out of the API's view.
 - Old wording: none.
 - Not seen in a client: server only; the Control tab shows these fields from `control-tab-state`.
 
