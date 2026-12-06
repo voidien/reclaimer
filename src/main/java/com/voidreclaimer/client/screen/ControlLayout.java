@@ -23,7 +23,9 @@ import net.minecraft.util.Mth;
  * one tab bar on top, a pane under it with the server's sections ({@link ControlRowsPayload}) as one scrolled list of {@link Line}s, each
  * section a header and its rows (the grid the player is on first, then REMOTE, the far screens list), a scroll bar on the pane's right.
  * Pure, so {@code ControlLayoutTest} checks what fits, the scroll, which line the mouse is on, the lines a set of sections makes, the rows'
- * order and which line an unread answer or a spectator's shows.
+ * order and which line an unread answer or a spectator's shows. While a row is picked the list stands over a detail pane holding the
+ * row's name, its place and up to {@link ControlRowsPayload#MOST_LINES} state lines, with the open button on its title line, so the list
+ * shows fewer lines ({@link #rowsThatFit(boolean)}).
  */
 public record ControlLayout(int left, int top) {
     /** The panel's size: the Inventory's ({@link BodyInventoryScreen}), so the tab bar stays put when the tab changes. */
@@ -58,14 +60,59 @@ public record ControlLayout(int left, int top) {
     /** Where a header's {@link PaneHeader} stands in its line: its middle. */
     static final int HEADER_IN_LINE = (ROW_HEIGHT - PaneHeader.HEIGHT) / 2;
 
-    /** How many lines the pane shows at once. */
+    /** A line of the detail pane's text: the place and each state line. */
+    static final int DETAIL_LINE = 10;
+    /** The detail pane's title line: the row's name, and the open button at its right. */
+    static final int TITLE_HEIGHT = 14;
+    static final int OPEN_WIDTH = 72;
+    /** The detail pane while a row is picked: the title line, the place and up to 8 state lines, 3 px inside its edges. */
+    static final int DETAIL_HEIGHT = INSIDE + TITLE_HEIGHT + DETAIL_LINE * (1 + ControlRowsPayload.MOST_LINES) + INSIDE;
+    static final int DETAIL_TOP = PANE_BOTTOM - DETAIL_HEIGHT;
+    /** The list's pane ends this far above the detail pane, as the Inventory's panes stand apart. */
+    static final int PANE_GAP = 4;
+    static final int DETAIL_TEXT_X = PANE_LEFT + INSIDE + 2;
+    static final int OPEN_X = PANE_RIGHT - INSIDE - OPEN_WIDTH;
+    static final int OPEN_Y = DETAIL_TOP + INSIDE;
+    /** The name's room on the title line, before the open button. */
+    static final int NAME_ROOM = OPEN_X - 4 - DETAIL_TEXT_X;
+    /** The detail text's room, the pane's width inside. */
+    static final int DETAIL_ROOM = PANE_RIGHT - INSIDE - 2 - DETAIL_TEXT_X;
+
+    /** The list's pane's bottom: the panel's pane, or above the detail pane while a row is picked. */
+    static int listBottom(boolean picked) {
+        return picked ? DETAIL_TOP - PANE_GAP : PANE_BOTTOM;
+    }
+
+    /** The top of the detail pane's {@code line}th text line: 0 the place, 1 to 8 the state lines. */
+    static int detailLineY(int line) {
+        return OPEN_Y + TITLE_HEIGHT + line * DETAIL_LINE + 1;
+    }
+
+    /** How many lines the pane shows at once with nothing picked. */
     public static int rowsThatFit() {
-        return (ROWS_BOTTOM - ROWS_TOP) / ROW_HEIGHT;
+        return rowsThatFit(false);
+    }
+
+    /** How many lines the list shows at once, fewer while a row is {@code picked} and the detail pane takes the bottom. */
+    public static int rowsThatFit(boolean picked) {
+        return (listBottom(picked) - INSIDE - ROWS_TOP) / ROW_HEIGHT;
     }
 
     /** {@code scroll} held between the top and the furthest offset that still fills the pane, for a list of {@code total} rows. */
     public static int clampScroll(int scroll, int total) {
-        return Mth.clamp(scroll, 0, Math.max(0, total - rowsThatFit()));
+        return clampScroll(scroll, total, false);
+    }
+
+    /** {@link #clampScroll(int, int)} for the list as tall as it is while a row is {@code picked} or not. */
+    public static int clampScroll(int scroll, int total, boolean picked) {
+        return Mth.clamp(scroll, 0, Math.max(0, total - rowsThatFit(picked)));
+    }
+
+    /** The scroll that shows line {@code index}: {@code scroll} if it is in view already, else the least move that brings it in. */
+    public static int scrollToShow(int scroll, int index, int total, boolean picked) {
+        int fit = rowsThatFit(picked);
+        int moved = index < scroll ? index : index >= scroll + fit ? index - fit + 1 : scroll;
+        return clampScroll(moved, total, picked);
     }
 
     /** The top of the {@code shown}th row in view, on the screen. */
@@ -75,26 +122,73 @@ public record ControlLayout(int left, int top) {
 
     /** The scroll bar for a list of {@code total} rows: the rows' column is its track. */
     public ScrollBar bar(int total) {
-        return new ScrollBar(top + ROWS_TOP, rowsThatFit() * ROW_HEIGHT, rowsThatFit(), total);
+        return bar(total, false);
+    }
+
+    /** {@link #bar(int)} for the list as tall as it is while a row is {@code picked} or not. */
+    public ScrollBar bar(int total, boolean picked) {
+        return new ScrollBar(top + ROWS_TOP, rowsThatFit(picked) * ROW_HEIGHT, rowsThatFit(picked), total);
     }
 
     /** Whether the mouse is on the scroll bar's track. */
     public boolean onBar(double mouseX, double mouseY) {
+        return onBar(mouseX, mouseY, false);
+    }
+
+    /** {@link #onBar(double, double)} for the list as tall as it is while a row is {@code picked} or not. */
+    public boolean onBar(double mouseX, double mouseY, boolean picked) {
         int x = left + BAR_X;
-        return mouseX >= x && mouseX < x + Kit.SCROLL_BAR && mouseY >= top + ROWS_TOP && mouseY < top + ROWS_TOP + rowsThatFit() * ROW_HEIGHT;
+        return mouseX >= x && mouseX < x + Kit.SCROLL_BAR && mouseY >= top + ROWS_TOP
+                && mouseY < top + ROWS_TOP + rowsThatFit(picked) * ROW_HEIGHT;
     }
 
     /** The index in the list of the row under the mouse, scrolled by {@code scroll}, or -1 off every row (a row past the list's end too). */
     public int rowAt(double mouseX, double mouseY, int scroll, int total) {
+        return rowAt(mouseX, mouseY, scroll, total, false);
+    }
+
+    /** {@link #rowAt(double, double, int, int)} for the list as tall as it is while a row is {@code picked} or not. */
+    public int rowAt(double mouseX, double mouseY, int scroll, int total, boolean picked) {
         if (mouseX < left + ROW_LEFT || mouseX >= left + ROW_RIGHT || mouseY < top + ROWS_TOP) {
             return -1;
         }
         int shown = (int) Math.floor((mouseY - top - ROWS_TOP) / ROW_HEIGHT);
-        if (shown >= rowsThatFit()) {
+        if (shown >= rowsThatFit(picked)) {
             return -1;
         }
-        int index = clampScroll(scroll, total) + shown;
+        int index = clampScroll(scroll, total, picked) + shown;
         return index < total ? index : -1;
+    }
+
+    /** The index of the first row at {@code place} in {@code lines}, or -1 when none is there (or nothing is picked): a pick stays on its place. */
+    public static int find(List<Line> lines, @Nullable GlobalPos place) {
+        if (place != null) {
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i) instanceof Item item && item.row().place().equals(place)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /** A row's name: the one a player gave the block, else {@code blockName}, else the far list's "A machine" ({@link FarRowText#name}). */
+    public static Component name(Item item, Optional<? extends Component> blockName) {
+        return item.name().<Component>map(Component::literal).orElseGet(() -> FarRowText.name(item.row(), blockName));
+    }
+
+    /**
+     * What the detail pane says under the place: the row's state lines, at most {@link ControlRowsPayload#MOST_LINES}; with none, the far
+     * list's "not loaded" for a row whose block is not loaded (the server reads nothing there), else "no readout".
+     */
+    public static List<Component> state(Item item) {
+        if (!item.state().isEmpty()) {
+            return item.state().stream().limit(ControlRowsPayload.MOST_LINES).<Component>map(Component::literal).toList();
+        }
+        if (item.row().status().equals(FarScreenRow.NOT_LOADED)) {
+            return List.of(FarRowText.status(item.row()));
+        }
+        return List.of(Component.translatable("screen.void_reclaimer.control.no_readout"));
     }
 
     /**
@@ -140,11 +234,13 @@ public record ControlLayout(int left, int top) {
      *
      * @param row      the block, where it is and whether the network reaches it
      * @param kind     the row's kind ({@code api/control/GridRow}'s)
-     * @param openable whether a click opens its screen from afar: a block row of ours ({@link GridRow#BLOCK}; an addon's row is shown
-     *                 only), ready, and on the far screens list's ready rows (until {@code far-open-grid}, a grid's block not on that list
-     *                 cannot be opened from here)
+     * @param openable whether its open button opens its screen from afar: a block row of ours ({@link GridRow#BLOCK}; an addon's row is
+     *                 shown only), ready, and on the far screens list's ready rows (until {@code far-open-grid}, a grid's block not on that
+     *                 list cannot be opened from here)
+     * @param name     the name a player gave the block, if any
+     * @param state    its state lines as the server read them; empty for a block with no readout or not loaded
      */
-    public record Item(FarScreenRow row, ResourceLocation kind, boolean openable) implements Line {}
+    public record Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state) implements Line {}
 
     /** A dim line of words in the list: no grid, an empty far list, or how many rows a cap cut. */
     public record Note(Component text) implements Line {}
@@ -165,7 +261,8 @@ public record ControlLayout(int left, int top) {
             List<ControlRowsPayload.Row> rows = section.rows();
             for (ControlRowsPayload.Row sent : order(rows, ControlLayout::farRow)) {
                 FarScreenRow row = farRow(sent);
-                lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && openable.contains(row.place())));
+                lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && openable.contains(row.place()), sent.name(),
+                        sent.lines()));
             }
             if (remote && rows.isEmpty()) {
                 lines.add(new Note(FarRowText.empty()));

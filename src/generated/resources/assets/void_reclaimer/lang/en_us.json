@@ -2458,6 +2458,8 @@
   "screen.void_reclaimer.control.cut": "%s more not shown",
   "screen.void_reclaimer.control.named": "%s: %s",
   "screen.void_reclaimer.control.no_grid": "Not aboard a vessel or at a station",
+  "screen.void_reclaimer.control.no_readout": "no readout",
+  "screen.void_reclaimer.control.open": "Open screen",
   "screen.void_reclaimer.control.reading": "Reading your network...",
   "screen.void_reclaimer.control.remote": "REMOTE",
   "screen.void_reclaimer.control.ship": "VESSEL",

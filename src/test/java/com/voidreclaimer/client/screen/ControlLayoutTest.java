@@ -210,6 +210,72 @@ class ControlLayoutTest {
         assertEquals(ControlLayout.Answer.DROPPED, ControlLayout.answer(false, false, false), "a late answer over another screen");
     }
 
+    @Test
+    void anEightLinePaneAndTheListRowsAboveItFitAtGuiScaleThree() {
+        int fit = ControlLayout.rowsThatFit(true);
+        assertTrue(fit >= 4, "only " + fit + " rows show over the detail pane");
+        assertEquals(8, ControlRowsPayload.MOST_LINES, "the pane is sized for the payload's most lines");
+        // 1280x720 at GUI scale 3, the smallest screen the tab is drawn on whole, and scale 2.
+        for (int[] screen : new int[][] {{426, 240}, {640, 360}}) {
+            ControlLayout layout = ControlLayout.centred(screen[0], screen[1]);
+            String at = screen[0] + "x" + screen[1];
+            assertTrue(layout.top() >= 0 && layout.top() + ControlLayout.HEIGHT <= screen[1], "the panel is taller than " + at);
+            int listBottom = layout.top() + ControlLayout.listBottom(true);
+            assertTrue(layout.rowY(fit - 1) + ControlLayout.ROW_HEIGHT <= listBottom - ControlLayout.INSIDE, "the last row runs out of the list at " + at);
+            ScrollBar bar = layout.bar(fit + 5, true);
+            assertTrue(bar.top() + bar.height() <= listBottom, "the scroll bar runs into the detail pane at " + at);
+            assertTrue(listBottom < layout.top() + ControlLayout.DETAIL_TOP, "the list's pane overlaps the detail pane at " + at);
+            int lastLine = layout.top() + ControlLayout.detailLineY(ControlRowsPayload.MOST_LINES) + 9;
+            assertTrue(lastLine <= layout.top() + ControlLayout.PANE_BOTTOM - ControlLayout.INSIDE, "the eighth state line runs out of the pane at " + at);
+            assertTrue(layout.top() + ControlLayout.detailLineY(0) >= layout.top() + ControlLayout.OPEN_Y + ControlLayout.TITLE_HEIGHT,
+                    "the place line runs under the open button at " + at);
+            assertTrue(ControlLayout.OPEN_X + ControlLayout.OPEN_WIDTH <= ControlLayout.PANE_RIGHT - ControlLayout.INSIDE, "the open button leaves the pane");
+            assertTrue(ControlLayout.NAME_ROOM > 100, "the name has no room beside the open button");
+        }
+        ControlLayout layout = ControlLayout.centred(426, 240);
+        int x = layout.left() + ControlLayout.TEXT_X;
+        assertEquals(-1, layout.rowAt(x, layout.rowY(fit), 0, 30, true), "the detail pane is no row");
+        assertEquals(fit, layout.rowAt(x, layout.rowY(fit), 0, 30, false), "with nothing picked the list goes on there");
+        assertEquals(30 - fit, ControlLayout.clampScroll(1000, 30, true));
+    }
+
+    @Test
+    void aPickStaysOnItsPlaceAcrossAnswersAndScrollsIntoView() {
+        List<ControlLayout.Line> before = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                sent(row(SPACE, 1, 10, FarScreenRow.READY), GridRow.BLOCK), sent(row(SPACE, 2, 20, FarScreenRow.READY), GridRow.BLOCK)), 0)), Set.of());
+        assertEquals(3, ControlLayout.find(before, pos(SPACE, 2)), "under the not-aboard line and the header, the second row");
+        // The next answer has 2 nearer, so it comes first: the pick follows its place, not its index.
+        List<ControlLayout.Line> after = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                sent(row(SPACE, 1, 10, FarScreenRow.READY), GridRow.BLOCK), sent(row(SPACE, 2, 5, FarScreenRow.READY), GridRow.BLOCK)), 0)), Set.of());
+        assertEquals(2, ControlLayout.find(after, pos(SPACE, 2)));
+        assertEquals(-1, ControlLayout.find(after, pos(SPACE, 9)), "a place gone from the list drops the pick");
+        assertEquals(-1, ControlLayout.find(after, null));
+        int fit = ControlLayout.rowsThatFit(true);
+        assertEquals(0, ControlLayout.scrollToShow(0, fit - 1, 30, true), "a row in view keeps the scroll");
+        assertEquals(1, ControlLayout.scrollToShow(0, fit, 30, true), "a row under the list scrolls up to the bottom");
+        assertEquals(3, ControlLayout.scrollToShow(9, 3, 30, true), "a row above the list scrolls to the top");
+    }
+
+    @Test
+    void aRowsNameIsItsOwnElseItsBlocksAndItsPaneSaysItsLinesOrWhyThereAreNone() {
+        FarScreenRow ready = row(SPACE, 1, 10, FarScreenRow.READY);
+        ControlLayout.Item named = new ControlLayout.Item(ready, GridRow.BLOCK, true, Optional.of("Deck Gravity"), List.of("Pull: 0.80 g", "On"));
+        ControlLayout.Item plain = new ControlLayout.Item(ready, GridRow.BLOCK, true, Optional.empty(), List.of());
+        Optional<Component> block = Optional.of(Component.literal("Gravity Generator"));
+        assertEquals("Deck Gravity", ControlLayout.name(named, block).getString());
+        assertEquals("Gravity Generator", ControlLayout.name(plain, block).getString());
+        assertEquals(List.of("Pull: 0.80 g", "On"), ControlLayout.state(named).stream().map(Component::getString).toList());
+        assertEquals(List.of("screen.void_reclaimer.control.no_readout"), ControlLayout.state(plain).stream().map(ControlLayoutTest::key).toList());
+        ControlLayout.Item away = new ControlLayout.Item(row(SPACE, 2, -1, FarScreenRow.NOT_LOADED), GridRow.BLOCK, false, Optional.empty(), List.of());
+        assertEquals(List.of("screen.void_reclaimer.far_screens.not_loaded"), ControlLayout.state(away).stream().map(ControlLayoutTest::key).toList());
+        List<ControlLayout.Line> lines = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                new ControlRowsPayload.Row(ready.place(), ready.kind(), GridRow.BLOCK, 10, FarScreenRow.READY, 0.5f, Optional.of("Deck Gravity"),
+                        List.of("On"))), 0)), Set.of());
+        ControlLayout.Item sentItem = (ControlLayout.Item) lines.get(2);
+        assertEquals(Optional.of("Deck Gravity"), sentItem.name(), "the list keeps the row's name");
+        assertEquals(List.of("On"), sentItem.state(), "the list keeps the row's lines");
+    }
+
     private static String key(Component text) {
         return ((TranslatableContents) text.getContents()).getKey();
     }
