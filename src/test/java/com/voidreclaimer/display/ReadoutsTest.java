@@ -287,4 +287,36 @@ class ReadoutsTest {
             fits(Readouts.probeLauncher(new Readouts.ProbeLauncher(word, "x".repeat(80), big, big, big, (long) big, big, true, far)));
         }
     }
+
+    private static Readouts.Monolith raised(boolean lit, int trust, int villagers, String archive) {
+        return new Readouts.Monolith(true, 0, 450, lit, 2_000, 50_000, 40, trust, 2, 5, villagers, archive, 37, 3, 8, 4, 12);
+    }
+
+    @Test
+    void theDataMonolithSaysWhatIsLeftToFillOrItsPowerTrustHousesAndArchiveAsItsScreenDoes() {
+        assertEquals(List.of("DATA MONOLITH", "449 of 450 blocks left to fill", "with the Nanite Swarm"),
+                Readouts.monolith(new Readouts.Monolith(false, 449, 450, false, 0, 50_000, 40, 0, 0, 0, 0, "idle", 0, 0, 8, 0, 12)));
+        assertEquals(List.of("DATA MONOLITH", "Online, using 40 FE/t", "Energy 2000 / 50000 FE", "Trust: 60 of 100, warming", "Houses: 2 of 5",
+                "1 villager", "Archive: 4 of 12 logs"), Readouts.monolith(raised(true, 60, 1, "idle")));
+        List<String> dark = Readouts.monolith(raised(false, 0, 3, "dark"));
+        assertEquals(List.of("Dark: no power, needs 40 FE/t", "Trust: 0 of 100, wary", "3 villagers", "Archive: needs power"),
+                List.of(dark.get(1), dark.get(3), dark.get(5), dark.get(6)));
+        assertEquals("Trust: 100 of 100, grateful", Readouts.monolith(raised(true, 100, 0, "idle")).get(3));
+        assertEquals("Trust: 25 of 100, watchful", Readouts.monolith(raised(true, 25, 0, "idle")).get(3));
+        assertEquals("Archive: decoding 37%", Readouts.monolith(raised(true, 0, 0, "decoding")).get(6));
+        assertEquals("Archive: 3 of 8 shards", Readouts.monolith(raised(true, 0, 0, "needs_shards")).get(6));
+        assertEquals("Archive: nothing new in this", Readouts.monolith(raised(true, 0, 0, "nothing_new")).get(6));
+        assertEquals("Archive: Lost", Readouts.monolith(raised(true, 0, 0, "lost")).get(6));
+    }
+
+    @Test
+    void theDataMonolithFitsWithTheLargestNumbers() {
+        int big = Integer.MAX_VALUE;
+        fits(Readouts.monolith(new Readouts.Monolith(false, big, big, false, big, big, big, big, big, big, big, "idle", big, big, big, big, big)));
+        for (boolean lit : List.of(true, false)) {
+            for (String archive : List.of("idle", "decoding", "dark", "needs_shards", "nothing_new", "x".repeat(80))) {
+                fits(Readouts.monolith(new Readouts.Monolith(true, big, big, lit, big, big, big, com.voidreclaimer.monolith.Trust.MOST, big, big, big, archive, big, big, big, big, big)));
+            }
+        }
+    }
 }

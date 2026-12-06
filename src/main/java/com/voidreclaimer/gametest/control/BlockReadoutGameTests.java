@@ -520,4 +520,33 @@ public final class BlockReadoutGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A Data Monolith reads its own kind: set down, every cell of its shape is left to fill, and a cell filled with its stone takes one off
+     * the count its right-click gives.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDataMonolithsReadoutCountsTheCellsLeftToFill(GameTestHelper helper) {
+        BlockPos at = new BlockPos(538_000, 80, 12_000);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            set(level, at, ModBlocks.DATA_MONOLITH.get());
+            com.voidreclaimer.api.monolith.MonolithShape shape = com.voidreclaimer.monolith.Monoliths.shape(level);
+            BlockPos cell = shape.cells().stream().map(at::offset).filter(level::hasChunkAt).findFirst().orElseThrow();
+            try {
+                helper.assertTrue(BlockReadouts.kind(level, at) == ReadoutKinds.DATA_MONOLITH.get(), "the Data Monolith's kind: " + BlockReadouts.kind(level, at));
+                int cells = shape.cells().size();
+                List<String> first = BlockReadouts.lines(level, at);
+                helper.assertTrue(first.equals(List.of("DATA MONOLITH", cells + " of " + cells + " blocks left to fill", "with the Nanite Swarm")),
+                        "a Data Monolith just set down reads " + first);
+                level.setBlock(cell, com.voidreclaimer.monolith.Monoliths.fill(shape).defaultBlockState(), 3);
+                List<String> filled = BlockReadouts.lines(level, at);
+                helper.assertTrue(filled.get(1).equals((cells - 1) + " of " + cells + " blocks left to fill"), "with a cell filled it reads " + filled);
+            } finally {
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
 }
