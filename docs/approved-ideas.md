@@ -149,6 +149,19 @@ The debug and development-speed tools among these that are not built yet, ranked
 - ~~(n1119v-jade-sable-dev) **Jade Sable Compat in the dev runs only (`localRuntime`), never a dependency** (the owner, 2026-11-20, the stretch briefing): Jade sees a vessel's blocks only with that add-on (MIT, client only), so the wear line and the machine lines can be looked at on a vessel. Players still add it themselves.~~ **Built (2026-11-20, `jade-sable-dev`):** `localRuntime` in `build.gradle`, version 1.3.0; see `docs/progress/jade-sable-dev.md`.
 - ~~(t1120e-pseudo-locale) **A stretched test language for the 40% room rule** (the owner, 2026-11-22, the Running page: Build it): Our UI rule says every line has 40% room to grow, but only two screens test it. A script could build a test language where every English line is 40% longer, and the test client could switch to it, so one round of screenshots shows every cut or overlapping line. It would get its row in the debug commands list.~~ **Built 2026-11-22 (`pseudo-locale`).**
 
+### Moved from "Ideas for the owner" on 2026-12-06
+
+- n1205f-idea-probe-goggles-load: give the Probe Launcher's goggles its payload and casings lines, as its readout now has. (section: control)
+  - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-probe-goggles-load`): **Build it**
+- n1205f-idea-light-lane-same-checkout: `tools/light.sh` waits while a heavy job runs in the same checkout; the two broke each other's compile once this stretch. (section: tooling)
+  - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-light-lane-same-checkout`): **Build it**
+- n1205f-idea-monolith-raise-debug: a debug command that raises an unraised Data Monolith on the spot, so its raised readout lines get a GameTest and a look. (section: tests)
+  - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-monolith-raise-debug`): **Build it**
+- n1205f-idea-extension-list-skip-singletons: `ExtensionPointsListedTest` skips single-instance enums (one constant, `INSTANCE`); a Jade provider enum cost names-jade a whole ship run. (section: tests)
+  - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-extension-list-skip-singletons`): **Build it**
+- n1205f-idea-control-tab-live: the Control tab asks for its rows again every second or so while a row is picked, so the detail pane shows live state. (section: control)
+  - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-control-tab-live`): **Build it**
+
 ## Waiting on the owner
 
 Approved, but not built until the owner says more (audit, 2026-11-13).
@@ -376,6 +389,8 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-light-lane-in-verify`): **Later (recommended)**
 - (n1202i-lane-for-gametest-warm) **Let `--lane` call a `--warm` GameTest fault light when the warm server is up** (it only swaps a class into a running server, as `tools/gametest-warm.sh run` already takes the light lock): faster iteration on a GameTest while a verify runs.
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-lane-for-gametest-warm`): **Later (recommended)**
+- n1205f-idea-ship-name-x-check: a fastTest check that no two ship-naming GameTests share an X (`nameShip` names a ship by X alone). (section: tests)
+  - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-ship-name-x-check`): **Later (recommended)**
 
 ### UI and HUD
 
@@ -920,6 +935,14 @@ From the agent's read; none built (the first two change what the code does, the 
 
 - (n1203b-idea-free-look-create-alt) Controls now shows Free Look (Left Alt) amber out of the box: Create's tool menu, toolbelt and alt modifier are on Left Alt too. Worth a look in flight: if holding Left Alt to look round also opens Create's tool menu with a wrench or toolbelt in hand, another default (or a note on the Free Look hint) would save a new player the surprise.
   - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`n1203b-idea-free-look-create-alt`): Check Free Look (Left Alt) against Create's Left Alt in flight: Codex Controls now marks it amber, as Create's tool menu, toolbelt and alt modifier share the key: **Later (recommended)** Later: it waits in the ideas list.
+
+### Moved from "Ideas for the owner" on 2026-12-06
+
+- n1205f-idea-brief-stop-check: every agent brief's first step checks the clock against its stop time. (section: tooling)
+  - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-brief-stop-check`): **Later (recommended)**
+- n1206b-idea-debug-far-grid: `debug far grid N`, opening grid row N of the Control Panel with the gate-by-gate readout `debug far N` gives for the far list (the far-open-grid reviewer's idea). (section: control)
+  - *Answered 2026-12-06:* the owner's answer on the Running page (`n1206b-idea-debug-far-grid`): **Later (recommended)**
+
 
 
 

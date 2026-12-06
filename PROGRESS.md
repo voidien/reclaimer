@@ -533,13 +533,6 @@ From the agents' reads; none built.
 - tools/ship.sh could run `sections.py --merges 300 --moves-from` against main's map whenever a branch changes `tools/mission/sections.json` and print the count and the first few moves, so a map change shows what it moves at landing without anyone remembering to ask.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
-- n1205f-idea-probe-goggles-load: give the Probe Launcher's goggles its payload and casings lines, as its readout now has. (section: control)
-- n1205f-idea-light-lane-same-checkout: `tools/light.sh` waits while a heavy job runs in the same checkout; the two broke each other's compile once this stretch. (section: tooling)
-- n1205f-idea-brief-stop-check: every agent brief's first step checks the clock against its stop time. (section: tooling)
-- n1205f-idea-ship-name-x-check: a fastTest check that no two ship-naming GameTests share an X (`nameShip` names a ship by X alone). (section: tests)
-- n1205f-idea-monolith-raise-debug: a debug command that raises an unraised Data Monolith on the spot, so its raised readout lines get a GameTest and a look. (section: tests)
-- n1205f-idea-extension-list-skip-singletons: `ExtensionPointsListedTest` skips single-instance enums (one constant, `INSTANCE`); a Jade provider enum cost names-jade a whole ship run. (section: tests)
-- n1205f-idea-control-tab-live: the Control tab asks for its rows again every second or so while a row is picked, so the detail pane shows live state. (section: control)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
