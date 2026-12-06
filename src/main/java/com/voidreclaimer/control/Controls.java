@@ -7,9 +7,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -101,11 +101,11 @@ public final class Controls {
 
     /**
      * Writes {@code value} to the setting {@code id} of {@code blockEntity}, on the server: a {@link Boolean} for a toggle, an option id for a
-     * choice, a number for a number setting. Refused, with nothing written, for a block entity gone, an unknown id, a setting of another
+     * choice, a number for a slider. Refused, with nothing written, for a block entity gone, an unknown id, a setting of another
      * class, one hidden or inactive now, a value of the wrong kind, a number that is NaN or infinite, a range that is not one, or an
-     * option not offered. A number is snapped to the setting's step and kept in its range, read now. Then {@code ControlSettingEvent.Pre}
-     * fires, which may cancel or change the value (a changed one is checked again the same way); the block's own setter writes it, and
-     * {@code ControlSettingEvent.Post} fires with what it set.
+     * option not offered. A number is snapped to the setting's step and kept in its range, read now. Then the kind's
+     * {@code ControlSettingEvent} Pre fires, which may cancel or change the value (a changed one is checked again the same way); the block's
+     * own setter writes it, and the kind's Post fires with what it set (a setter that gives back null is read instead).
      *
      * @param player who writes it, or null for none (an addon)
      */
@@ -136,17 +136,44 @@ public final class Controls {
         if (asked.refusal() != null) {
             return Result.refused(asked.refusal());
         }
-        var pre = NeoForge.EVENT_BUS.post(new ControlSettingEvent.Pre(level, blockEntity.getBlockPos(), blockEntity, id, setting, player, asked.value()));
-        if (pre.isCanceled()) {
-            return Result.refused(Refusal.CANCELLED);
+        BlockPos pos = blockEntity.getBlockPos();
+        switch (setting) {
+            case ControlSetting.Toggle<T> toggle -> {
+                var pre = NeoForge.EVENT_BUS.post(new ControlSettingEvent.TogglePre(level, pos, blockEntity, id, toggle, player, (Boolean) asked.value()));
+                if (pre.isCanceled()) {
+                    return Result.refused(Refusal.CANCELLED);
+                }
+                boolean set = toggle.write(target, pre.getValue());
+                NeoForge.EVENT_BUS.post(new ControlSettingEvent.TogglePost(level, pos, blockEntity, id, toggle, player, set));
+                return new Result(set, null);
+            }
+            case ControlSetting.Choice<T> choice -> {
+                var pre = NeoForge.EVENT_BUS.post(new ControlSettingEvent.ChoicePre(level, pos, blockEntity, id, choice, player, (String) asked.value()));
+                if (pre.isCanceled()) {
+                    return Result.refused(Refusal.CANCELLED);
+                }
+                Checked written = check(setting, target, pre.getValue());
+                if (written.refusal() != null) {
+                    return Result.refused(written.refusal());
+                }
+                String set = choice.write(target, (String) written.value());
+                NeoForge.EVENT_BUS.post(new ControlSettingEvent.ChoicePost(level, pos, blockEntity, id, choice, player, set));
+                return new Result(set, null);
+            }
+            case ControlSetting.Slider<T> slider -> {
+                var pre = NeoForge.EVENT_BUS.post(new ControlSettingEvent.SliderPre(level, pos, blockEntity, id, slider, player, (Double) asked.value()));
+                if (pre.isCanceled()) {
+                    return Result.refused(Refusal.CANCELLED);
+                }
+                Checked written = check(setting, target, pre.getValue());
+                if (written.refusal() != null) {
+                    return Result.refused(written.refusal());
+                }
+                double set = slider.write(target, (Double) written.value());
+                NeoForge.EVENT_BUS.post(new ControlSettingEvent.SliderPost(level, pos, blockEntity, id, slider, player, set));
+                return new Result(set, null);
+            }
         }
-        Checked written = pre.getValue().equals(asked.value()) ? asked : check(setting, target, pre.getValue());
-        if (written.refusal() != null) {
-            return Result.refused(written.refusal());
-        }
-        Object set = write(setting, target, written.value());
-        NeoForge.EVENT_BUS.post(new ControlSettingEvent.Post(level, blockEntity.getBlockPos(), blockEntity, id, setting, player, set));
-        return new Result(set, null);
     }
 
     /**
@@ -158,20 +185,20 @@ public final class Controls {
             case ControlSetting.Toggle<T> toggle -> value instanceof Boolean on ? Checked.ok(on) : Checked.refused(Refusal.WRONG_KIND);
             case ControlSetting.Choice<T> choice -> !(value instanceof String option) ? Checked.refused(Refusal.WRONG_KIND)
                     : choice.options().contains(option) ? Checked.ok(option) : Checked.refused(Refusal.NOT_OFFERED);
-            case ControlSetting.Number<T> number -> {
-                if (!(value instanceof java.lang.Number asked)) {
+            case ControlSetting.Slider<T> slider -> {
+                if (!(value instanceof Number asked)) {
                     yield Checked.refused(Refusal.WRONG_KIND);
                 }
                 double wanted = asked.doubleValue();
                 if (!Double.isFinite(wanted)) {
                     yield Checked.refused(Refusal.NOT_FINITE);
                 }
-                double min = number.min(blockEntity);
-                double max = number.max(blockEntity);
+                double min = slider.min(blockEntity);
+                double max = slider.max(blockEntity);
                 if (!Double.isFinite(min) || !Double.isFinite(max) || min > max) {
                     yield Checked.refused(Refusal.NO_RANGE);
                 }
-                yield Checked.ok(snap(wanted, number.step(), min, max));
+                yield Checked.ok(snap(wanted, slider.step(), min, max));
             }
         };
     }
@@ -185,13 +212,5 @@ public final class Controls {
         long whole = Math.round(inverse);
         double snapped = whole > 0 && Math.abs(inverse - whole) < WHOLE ? Math.round(value * whole) / (double) whole : Math.round(value / step) * step;
         return Math.max(min, Math.min(max, snapped));
-    }
-
-    private static <T extends BlockEntity> Object write(ControlSetting<T> setting, T blockEntity, Object value) {
-        return switch (setting) {
-            case ControlSetting.Toggle<T> toggle -> toggle.write(blockEntity, (Boolean) value);
-            case ControlSetting.Choice<T> choice -> Objects.requireNonNullElseGet(choice.write(blockEntity, (String) value), () -> choice.read(blockEntity));
-            case ControlSetting.Number<T> number -> number.write(blockEntity, (Double) value);
-        };
     }
 }

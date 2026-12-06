@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.voidreclaimer.api.control.ControlSetting;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -27,17 +28,17 @@ class ControlSettingTest {
     /** A subclass: a setting for {@link Lamp} is for it too. */
     private abstract static class BigLamp extends Lamp {}
 
-    private static ControlSetting.Number<BlockEntity> number(double step, double min, double max) {
+    private static ControlSetting.Slider<BlockEntity> number(double step, double min, double max) {
         return number(step, () -> min, () -> max);
     }
 
-    private static ControlSetting.Number<BlockEntity> number(double step, java.util.function.DoubleSupplier min, java.util.function.DoubleSupplier max) {
-        return new ControlSetting.Number<>(BlockEntity.class, 0, be -> min.getAsDouble(), be -> max.getAsDouble(), step, step * 5, be -> 0,
+    private static ControlSetting.Slider<BlockEntity> number(double step, java.util.function.DoubleSupplier min, java.util.function.DoubleSupplier max) {
+        return new ControlSetting.Slider<>(BlockEntity.class, 0, be -> min.getAsDouble(), be -> max.getAsDouble(), step, step * 5, be -> 0,
                 (be, value) -> value, be -> true, be -> true, be -> Component.empty());
     }
 
-    private static ControlSetting.Number<BlockEntity> number(double step, double bigStep) {
-        return new ControlSetting.Number<>(BlockEntity.class, 0, be -> 0, be -> 1, step, bigStep, be -> 0, (be, value) -> value, be -> true,
+    private static ControlSetting.Slider<BlockEntity> number(double step, double bigStep) {
+        return new ControlSetting.Slider<>(BlockEntity.class, 0, be -> 0, be -> 1, step, bigStep, be -> 0, (be, value) -> value, be -> true,
                 be -> true, be -> Component.empty());
     }
 
@@ -83,7 +84,7 @@ class ControlSettingTest {
     }
 
     @Test
-    void aNumberIsKeptInItsRangeAndOnItsStep() {
+    void aSlidersNumberIsKeptInItsRangeAndOnItsStep() {
         assertEquals(1.0, Controls.snap(-5, 1, 1, 64), 0.0);
         assertEquals(64.0, Controls.snap(900, 1, 1, 64), 0.0);
         assertEquals(15.0, Controls.snap(13, 5, 0, 100), 0.0);
@@ -138,7 +139,7 @@ class ControlSettingTest {
     }
 
     @Test
-    void aNumbersStepsMustBeAboveZeroAndFinite() {
+    void aSlidersStepsMustBeAboveZeroAndFinite() {
         for (double bad : new double[] {0, -0.1, Double.NaN, Double.POSITIVE_INFINITY}) {
             assertThrows(IllegalArgumentException.class, () -> number(bad, 1), "a step of " + bad);
             assertThrows(IllegalArgumentException.class, () -> number(0.1, bad), "a big step of " + bad);
@@ -157,5 +158,44 @@ class ControlSettingTest {
         assertEquals(List.of(lampA, lampB, any, lampLate), Controls.settingsFor(Lamp.class, all));
         assertEquals(List.of(bigOnly, lampA, lampB, any, lampLate), Controls.settingsFor(BigLamp.class, all), "a subclass has its parent's settings");
         assertEquals(List.of(any), Controls.settingsFor(BlockEntity.class, all));
+    }
+
+    @Test
+    void aShortConstructorMakesASettingAlwaysShownAndActive() {
+        var toggle = new ControlSetting.Toggle<BlockEntity>(BlockEntity.class, 3, be -> true, (be, on) -> on, be -> Component.empty());
+        var choice = new ControlSetting.Choice<BlockEntity>(BlockEntity.class, 4, List.of("a"), be -> "a", (be, option) -> option, be -> Component.empty());
+        var slider = new ControlSetting.Slider<BlockEntity>(BlockEntity.class, 5, be -> 0, be -> 1, 0.1, 0.5, be -> 0, (be, value) -> value,
+                be -> Component.empty());
+        for (ControlSetting<BlockEntity> setting : List.<ControlSetting<BlockEntity>>of(toggle, choice, slider)) {
+            assertEquals(true, setting.shown(null), setting + " is hidden");
+            assertEquals(true, setting.active(null), setting + " is greyed");
+        }
+        assertEquals(3, toggle.order());
+        assertEquals(0.5, slider.bigStep(), 0.0);
+    }
+
+    @Test
+    void aSetterThatGivesBackNullIsReadInsteadAndNothingThrows() {
+        AtomicBoolean lit = new AtomicBoolean();
+        var toggle = new ControlSetting.Toggle<BlockEntity>(BlockEntity.class, 0, be -> lit.get(), (be, on) -> {
+            lit.set(on);
+            return null;
+        }, be -> Component.empty());
+        assertEquals(true, toggle.write(null, true), "a toggle's null setter");
+        AtomicReference<Double> level = new AtomicReference<>(0.0);
+        var slider = new ControlSetting.Slider<BlockEntity>(BlockEntity.class, 0, be -> 0, be -> 10, 1, 2, be -> level.get(), (be, value) -> {
+            level.set(Math.floor(value / 2) * 2);
+            return null;
+        }, be -> Component.empty());
+        assertEquals(4.0, slider.write(null, 5.0), 0.0, "a slider's null setter is read: what the block took, not what was asked");
+        AtomicReference<String> mode = new AtomicReference<>("a");
+        var choice = new ControlSetting.Choice<BlockEntity>(BlockEntity.class, 0, List.of("a", "b"), be -> mode.get(), (be, option) -> {
+            mode.set(option);
+            return null;
+        }, be -> Component.empty());
+        assertEquals("b", choice.write(null, "b"), "a choice's null setter is read");
+        var blind = new ControlSetting.Choice<BlockEntity>(BlockEntity.class, 0, List.of("a", "b"), be -> null, (be, option) -> null,
+                be -> Component.empty());
+        assertEquals("b", blind.write(null, "b"), "a choice that reads null too takes the option asked as set");
     }
 }

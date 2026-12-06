@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * checks the value's kind, refuses NaN and infinite numbers and a choice not offered, snaps a number to its step and keeps it between its
  * minimum and maximum, then fires {@code ControlSettingEvent}; never call {@code write} yourself for a player.
  *
- * <p>The kinds are fixed by design: a {@link Toggle} (on or off), a {@link Choice} (one of a list of option ids) and a {@link Number}.
+ * <p>The kinds are fixed by design: a {@link Toggle} (on or off), a {@link Choice} (one of a list of option ids) and a {@link Slider} (a number).
  * The lang key {@code control_setting.<namespace>.<path>} names a setting (a {@code /} in the path is a {@code .}), and
  * {@code control_setting.<namespace>.<path>.<option>} each option of a {@link Choice}. A row lists a block's settings by {@link #order()},
  * then by id; one that is not {@link #shown} is left off, and one that is not {@link #active} is shown but greyed and never written.
@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * @param <T> the block entities it is for
  */
 public sealed interface ControlSetting<T extends BlockEntity> {
-    /** The class of the block entities this setting is for, matched by {@code instanceof}: a subclass's block entities have it too. */
+    /** The class of the block entities this setting is for (a class, not an interface), matched by {@code instanceof}: a subclass's block entities have it too. */
     Class<T> target();
 
     /** Where it stands on a block's row: lower first; settings with the same order stand by id. */
@@ -41,6 +41,11 @@ public sealed interface ControlSetting<T extends BlockEntity> {
 
     /** What the row shows as its value now, built on the server (a translatable component, so each client reads its own language). */
     Component display(T blockEntity);
+
+    /** A test that is always true: a setting always shown, or always active. */
+    private static <T> Predicate<T> always() {
+        return any -> true;
+    }
 
     /** Whether this setting is for {@code blockEntity}: an instance of {@link #target()}. */
     default boolean isFor(BlockEntity blockEntity) {
@@ -64,13 +69,22 @@ public sealed interface ControlSetting<T extends BlockEntity> {
             Objects.requireNonNull(display, "display");
         }
 
+        /** A toggle always shown and always active. */
+        public Toggle(Class<T> target, int order, Predicate<T> read, BiFunction<T, Boolean, Boolean> write, Function<T, Component> display) {
+            this(target, order, read, write, always(), always(), display);
+        }
+
         public boolean read(T blockEntity) {
             return read.test(blockEntity);
         }
 
-        /** Sets it through the block's own setter; what it set, which may not be what was asked. */
+        /**
+         * Sets it through the block's own setter; what it set, which may not be what was asked. A setter that gives back null is read
+         * afterwards instead.
+         */
         public boolean write(T blockEntity, boolean value) {
-            return write.apply(blockEntity, value);
+            Boolean set = write.apply(blockEntity, value);
+            return set != null ? set : read(blockEntity);
         }
 
         @Override
@@ -115,13 +129,27 @@ public sealed interface ControlSetting<T extends BlockEntity> {
             Objects.requireNonNull(display, "display");
         }
 
+        /** A choice always shown and always active. */
+        public Choice(Class<T> target, int order, List<String> options, Function<T, String> read, BiFunction<T, String, String> write,
+                Function<T, Component> display) {
+            this(target, order, options, read, write, always(), always(), display);
+        }
+
+        /** The option it is now; may be null for a block that has none, which a row shows as its {@link #display}. */
         public String read(T blockEntity) {
             return read.apply(blockEntity);
         }
 
-        /** Sets it through the block's own setter; the option it set, which may not be the one asked. */
+        /**
+         * Sets it through the block's own setter; the option it set, which may not be the one asked. A setter that gives back null is read
+         * afterwards instead, and when that is null too, the option asked is taken as set: never null.
+         */
         public String write(T blockEntity, String option) {
-            return write.apply(blockEntity, option);
+            String set = write.apply(blockEntity, option);
+            if (set == null) {
+                set = read(blockEntity);
+            }
+            return set != null ? set : option;
         }
 
         @Override
@@ -141,7 +169,7 @@ public sealed interface ControlSetting<T extends BlockEntity> {
     }
 
     /**
-     * A number setting, stepped as the machine screens step it: a click by {@code step}, a Shift-click by {@code bigStep}. The checked
+     * A number setting (a slider), stepped as the machine screens step it: a click by {@code step}, a Shift-click by {@code bigStep}. The checked
      * apply snaps a value to the nearest whole number of steps (tenths for a step of 0.1, twentieths for 0.05) and keeps it between
      * {@code min} and {@code max}, which are read from the block entity at each call, so a range bound to a config value follows it.
      *
@@ -152,10 +180,10 @@ public sealed interface ControlSetting<T extends BlockEntity> {
      * @param read what it is now
      * @param write sets it through the block's own setter and gives back what it set
      */
-    record Number<T extends BlockEntity>(Class<T> target, int order, ToDoubleFunction<T> min, ToDoubleFunction<T> max, double step,
+    record Slider<T extends BlockEntity>(Class<T> target, int order, ToDoubleFunction<T> min, ToDoubleFunction<T> max, double step,
             double bigStep, ToDoubleFunction<T> read, BiFunction<T, Double, Double> write, Predicate<T> shown, Predicate<T> active,
             Function<T, Component> display) implements ControlSetting<T> {
-        public Number {
+        public Slider {
             Objects.requireNonNull(target, "target");
             Objects.requireNonNull(min, "min");
             Objects.requireNonNull(max, "max");
@@ -177,13 +205,23 @@ public sealed interface ControlSetting<T extends BlockEntity> {
             return max.applyAsDouble(blockEntity);
         }
 
+        /** A slider always shown and always active. */
+        public Slider(Class<T> target, int order, ToDoubleFunction<T> min, ToDoubleFunction<T> max, double step, double bigStep,
+                ToDoubleFunction<T> read, BiFunction<T, Double, Double> write, Function<T, Component> display) {
+            this(target, order, min, max, step, bigStep, read, write, always(), always(), display);
+        }
+
         public double read(T blockEntity) {
             return read.applyAsDouble(blockEntity);
         }
 
-        /** Sets it through the block's own setter; what it set, which may not be what was asked. */
+        /**
+         * Sets it through the block's own setter; what it set, which may not be what was asked. A setter that gives back null is read
+         * afterwards instead.
+         */
         public double write(T blockEntity, double value) {
-            return write.apply(blockEntity, value);
+            Double set = write.apply(blockEntity, value);
+            return set != null ? set : read(blockEntity);
         }
 
         @Override
