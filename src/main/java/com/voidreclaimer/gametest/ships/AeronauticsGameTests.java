@@ -1455,7 +1455,7 @@ public final class AeronauticsGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theDampenerStopsABodyAtTheSpeedOfTheShipItLeft(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(96_400, 200, 12_000);
+        BlockPos pos = new BlockPos(96_200, 200, 12_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
@@ -1539,7 +1539,7 @@ public final class AeronauticsGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSpeedCheckGoesByTheShipABodyFliesWith(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(96_000, 200, 18_000);
+        BlockPos pos = new BlockPos(96_300, 200, 18_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
