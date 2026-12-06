@@ -482,4 +482,42 @@ public final class BlockReadoutGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A Probe Launcher reads its own kind: a new one needs a payload and has no casings or energy; a payload loaded shows by name and the
+     * state moves on to the casing it lacks, casings show as counted, and Forge Energy put in shows on its energy line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aProbeLaunchersReadoutFollowsItsLoadAndItsEnergy(GameTestHelper helper) {
+        BlockPos at = new BlockPos(538_000, 80, 10_000);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            set(level, at, ModBlocks.PROBE_LAUNCHER.get());
+            com.voidreclaimer.probe.ProbeLauncherBlockEntity launcher = (com.voidreclaimer.probe.ProbeLauncherBlockEntity) level.getBlockEntity(at);
+            try {
+                helper.assertTrue(BlockReadouts.kind(level, at) == ReadoutKinds.PROBE_LAUNCHER.get(), "the Probe Launcher's kind: " + BlockReadouts.kind(level, at));
+                int capacity = launcher.energyCapacity();
+                String range = "Range: " + (long) launcher.range() + " blocks, with 0 coils";
+                List<String> first = BlockReadouts.lines(level, at);
+                helper.assertTrue(first.equals(List.of("PROBE LAUNCHER", "Needs a payload", "0 casings", "Energy 0 / " + capacity + " FE", range)),
+                        "a new Probe Launcher reads " + first);
+                launcher.payload().setStackInSlot(0, new ItemStack(com.voidreclaimer.registry.ModItems.DRONE_SHELL.get()));
+                launcher.casings().setStackInSlot(0, new ItemStack(com.voidreclaimer.registry.ModItems.PROBE_CASING.get(), 3));
+                String shell = new ItemStack(com.voidreclaimer.registry.ModItems.DRONE_SHELL.get()).getHoverName().getString();
+                List<String> loaded = BlockReadouts.lines(level, at);
+                helper.assertTrue(loaded.subList(1, 4).equals(List.of("Type where to aim", "Payload: " + shell, "3 casings")),
+                        "loaded it reads " + loaded);
+                launcher.energy().receiveEnergy(100, false);
+                launcher.setTarget(at.east(40));
+                List<String> powered = BlockReadouts.lines(level, at);
+                helper.assertTrue(powered.get(4).equals("Energy 100 / " + capacity + " FE")
+                        && powered.get(powered.size() - 1).equals("Aimed at " + (at.getX() + 40) + " " + at.getY() + " " + at.getZ()),
+                        "given 100 FE and a target it reads " + powered);
+            } finally {
+                launcher.clearContent();
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
 }

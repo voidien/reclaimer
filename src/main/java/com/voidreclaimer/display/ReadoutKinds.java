@@ -165,6 +165,9 @@ public final class ReadoutKinds {
     public static final Supplier<HoloReadout<Readouts.Fabricator>> FABRICATOR = KINDS.register("fabricator",
             () -> new HoloReadout<>(ReadoutKinds::fabricator, Readouts::fabricator, true));
 
+    public static final Supplier<HoloReadout<Readouts.ProbeLauncher>> PROBE_LAUNCHER = KINDS.register("probe_launcher",
+            () -> new HoloReadout<>(ReadoutKinds::probeLauncher, Readouts::probeLauncher, true));
+
     public static final Supplier<HoloReadout<Readouts.StationCore>> STATION_CORE = KINDS.register("station_core",
             () -> new HoloReadout<>(ReadoutKinds::stationCore, Readouts::stationCore, true));
 
@@ -249,6 +252,21 @@ public final class ReadoutKinds {
                 fabricator.waitingForRoom(), head != null && !head.isDone() && fabricator.powered(), com.voidreclaimer.Config.FABRICATOR_FE_SPEED.get(),
                 jobs.size(), com.voidreclaimer.Config.FABRICATOR_QUEUE.get(), fabricator.itemsToTake(), fabricator.orders().size(),
                 fabricator.storedEnergy(), fabricator.energyCapacity());
+    }
+
+    /** The nearest Probe Launcher (the pinned one when pinned): ready or what it lacks, its payload and casings, power, reach and aim, as its goggles show them. */
+    @Nullable
+    private static Readouts.ProbeLauncher probeLauncher(Level level, BlockPos pos) {
+        com.voidreclaimer.probe.ProbeLauncherBlockEntity launcher = nearest(level, pos, com.voidreclaimer.probe.ProbeLauncherBlockEntity.class);
+        if (launcher == null) {
+            return null;
+        }
+        String missing = launcher.missing();
+        ItemStack payload = launcher.payload().getStackInSlot(0);
+        BlockPos target = launcher.target();
+        return new Readouts.ProbeLauncher(missing == null ? "" : missing, payload.isEmpty() ? "" : payload.getHoverName().getString(),
+                launcher.casings().getStackInSlot(0).getCount(), launcher.storedEnergy(), launcher.energyCapacity(), (long) launcher.range(),
+                launcher.coilCount(), launcher.blind(), target == null ? "" : target.getX() + " " + target.getY() + " " + target.getZ());
     }
 
     /** The nearest Station Core (the pinned one when pinned): its station's name and size, as its goggles show them, and its chest. */

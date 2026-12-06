@@ -314,9 +314,9 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return missing == null && owner == null && payload.getStackInSlot(0).has(ModDataComponents.SHELL_BODY.get()) ? "no_owner" : missing;
     }
 
-    /** What it lacks to fire at all, whoever asks. */
+    /** What it lacks to fire at all, whoever asks, as a {@link #WHY_NOT} word, or null when it can: what its goggles and readout say. */
     @Nullable
-    private String missing() {
+    public String missing() {
         if (payload.getStackInSlot(0).isEmpty()) {
             return "no_payload";
         }

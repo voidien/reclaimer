@@ -10,6 +10,7 @@
     "void_reclaimer:helm": "void_reclaimer:helm",
     "void_reclaimer:ion_thruster": "void_reclaimer:thruster",
     "void_reclaimer:launch_controller": "void_reclaimer:launch_complex",
+    "void_reclaimer:probe_launcher": "void_reclaimer:probe_launcher",
     "void_reclaimer:spinner": "void_reclaimer:spinner",
     "void_reclaimer:station_anchor": "void_reclaimer:station_anchor",
     "void_reclaimer:station_core": "void_reclaimer:station_core",
