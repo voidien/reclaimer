@@ -2,6 +2,9 @@ package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.api.control.GridInfo;
 import com.voidreclaimer.api.control.GridRow;
+import com.voidreclaimer.api.event.GridGatherEvent;
+import com.voidreclaimer.control.BlockNames;
+import com.voidreclaimer.control.BlockReadouts;
 import com.voidreclaimer.control.ControlRows;
 import com.voidreclaimer.control.GridCensus;
 import com.voidreclaimer.control.Grids;
@@ -14,6 +17,7 @@ import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.link.FarScreenPlaces;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.network.AskControlRowsPayload;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.registry.ModAttachments;
@@ -42,6 +46,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -49,7 +54,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * The Control tab's rows on their own payloads ({@code control-rows-payload}): {@link AskControlRowsPayload} is answered with a {@link
  * ControlRowsPayload} built by {@link ControlRows}, the grid's section first and the far screens list's after, a place on both listed in the
  * grid's only; a row aboard a ship that is not loaded says so and loads nothing; a spectator is sent no section; asks are answered at most
- * once in {@link AskControlRowsPayload#ANSWER_TICKS} ticks. In the Aeronautics suite, as its decks are Sable ships.
+ * once in {@link AskControlRowsPayload#ANSWER_TICKS} ticks. A loaded block row carries its own name and lines of state ({@code
+ * control-rows-state}). In the Aeronautics suite, as its decks are Sable ships.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
@@ -118,7 +124,7 @@ public final class ControlRowsGameTests {
     /**
      * The answer holds the deck's rows, as the grid's census lists them, in their order, under the deck's grid, and then the player's far
      * screens list as the Remote section; the deck's Gravity Generator, on both, is listed in the grid's section only, and a Probe
-     * Launcher in the world only in Remote, with its kind. Every row is read where it stands, and none has a name or state yet.
+     * Launcher in the world only in Remote, with its kind. Every row is read where it stands.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theAnswerHoldsTheDecksRowsAndThePlayersFarRows(GameTestHelper helper) {
@@ -161,11 +167,6 @@ public final class ControlRowsGameTests {
                         && far.kind().equals(GridRow.BLOCK)
                         && Math.abs(far.distance() - Vec3.atCenterOf(launcherPos).distanceTo(player.position())) < 1e-6,
                         "Remote is not the launcher alone, at its distance: " + remote.rows());
-                for (ControlRowsPayload.Section section : answer.sections()) {
-                    for (ControlRowsPayload.Row row : section.rows()) {
-                        helper.assertTrue(row.name().isEmpty() && row.lines().isEmpty(), "a row has a name or state before its PR: " + row);
-                    }
-                }
             } finally {
                 space.removeBlock(launcherPos, false);
             }
@@ -231,6 +232,102 @@ public final class ControlRowsGameTests {
             ControlRowsPayload.Row row = rowAt(remote, place);
             helper.assertTrue(row != null && row.status().equals(FarScreenRow.NOT_LOADED) && row.distance() == FarScreenRow.NOT_HERE
                     && row.strength() == 0f, "the row aboard a ship not loaded says " + row);
+        });
+    }
+
+    /** The place of the first row of {@code player}'s grid census whose block is {@code block}; fails the test when there is none. */
+    private static GlobalPos censusPlace(GameTestHelper helper, ServerPlayer player, net.minecraft.world.level.block.Block block) {
+        List<GridRow> census = GridCensus.gather(player, Grids.of(player)).rows();
+        GlobalPos place = census.stream().filter(row -> row.block().equals(BuiltInRegistries.BLOCK.getKey(block))).map(GridRow::place).findFirst()
+                .orElse(null);
+        helper.assertTrue(place != null, "the deck's census lists no " + block + ": " + census);
+        return place;
+    }
+
+    /**
+     * A mapped machine's row carries the lines its readout reads for that block, its title left out (the Gravity Generator on the deck); an
+     * unmapped block with no energy or fluid (the deck's Jukebox) carries none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMappedMachinesRowCarriesItsLinesAndAnUnmappedOneNone(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(800_000, 230, 3_000), (space, grid, player) -> {
+            GlobalPos generator = censusPlace(helper, player, ModBlocks.GRAVITY_GENERATOR.get());
+            GlobalPos jukebox = censusPlace(helper, player, Blocks.JUKEBOX);
+            List<String> expected = BlockReadouts.rowLines(space, generator.pos());
+            helper.assertFalse(expected.isEmpty(), "the Gravity Generator reads no lines of its own");
+            ControlRowsPayload.Section deck = asked(helper, player).sections().get(0);
+            ControlRowsPayload.Row machine = rowAt(deck, generator);
+            helper.assertTrue(machine != null && machine.lines().equals(expected),
+                    "the generator's row does not carry its lines " + expected + ": " + machine);
+            ControlRowsPayload.Row unmapped = rowAt(deck, jukebox);
+            helper.assertTrue(unmapped != null && unmapped.lines().isEmpty(), "the Jukebox's row carries lines: " + unmapped);
+        });
+    }
+
+    /** A block renamed through {@link BlockNames} (the deck's chest) carries its name; a block with no name of its own carries none. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockRenamedThroughBlockNamesCarriesItsName(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(801_000, 230, 3_000), (space, grid, player) -> {
+            GlobalPos chest = censusPlace(helper, player, Blocks.CHEST);
+            GlobalPos jukebox = censusPlace(helper, player, Blocks.JUKEBOX);
+            helper.assertTrue(BlockNames.rename(space.getBlockEntity(chest.pos()), "Ore bin", player), "the chest was not renamed");
+            ControlRowsPayload.Section deck = asked(helper, player).sections().get(0);
+            ControlRowsPayload.Row named = rowAt(deck, chest);
+            helper.assertTrue(named != null && named.name().equals(Optional.of("Ore bin")), "the chest's row does not carry its name: " + named);
+            ControlRowsPayload.Row plain = rowAt(deck, jukebox);
+            helper.assertTrue(plain != null && plain.name().isEmpty(), "the Jukebox's row carries a name: " + plain);
+        });
+    }
+
+    /**
+     * A {@code not_loaded} row (a place in Sable's plots whose chunk is not loaded) and a far machine's row in a world chunk that is not
+     * loaded carry neither a name nor lines, and reading them loads neither chunk.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aNotLoadedRowReadsNothingAndLoadsNothing(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(802_000, 230, 3_000), (space, grid, player) -> {
+            BlockPos away = unloadedPlot(space, censusPlace(helper, player, Blocks.CHEST).pos());
+            helper.assertTrue(away != null, "no place in the plots has its chunk unloaded");
+            BlockPos far = new BlockPos(802_000, 80, 900_000);
+            GlobalPos plotPlace = GlobalPos.of(space.dimension(), away);
+            GlobalPos farPlace = GlobalPos.of(space.dimension(), far);
+            FarScreenPlaces.note(player, plotPlace);
+            FarScreenPlaces.note(player, farPlace);
+            int before = space.getChunkSource().getLoadedChunksCount();
+            ControlRowsPayload.Section remote = asked(helper, player).sections().get(1);
+            helper.assertTrue(space.getChunkSource().getLoadedChunksCount() == before, "the answer loaded a chunk");
+            helper.assertFalse(space.getChunkSource().hasChunk(far.getX() >> 4, far.getZ() >> 4), "the answer loaded the far machine's chunk");
+            ControlRowsPayload.Row plot = rowAt(remote, plotPlace);
+            helper.assertTrue(plot != null && plot.status().equals(FarScreenRow.NOT_LOADED) && plot.name().isEmpty() && plot.lines().isEmpty(),
+                    "the row not loaded reads something: " + plot);
+            ControlRowsPayload.Row world = rowAt(remote, farPlace);
+            helper.assertTrue(world != null && world.name().isEmpty() && world.lines().isEmpty(), "the unloaded far row reads something: " + world);
+        });
+    }
+
+    /** One ask costs one census of the grid ({@code GridGatherEvent} once) and one read of the body's signal, however many rows it has. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void oneAskCostsOneCensusAndOneSignalRead(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(803_000, 230, 3_000), (space, grid, player) -> {
+            FarScreenPlaces.note(player, GlobalPos.of(space.dimension(), new BlockPos(803_000, 80, 900_000)));
+            FarScreenPlaces.note(player, GlobalPos.of(space.dimension(), new BlockPos(803_000, 80, 901_000)));
+            int[] gathers = {0};
+            java.util.function.Consumer<GridGatherEvent> count = event -> {
+                if (event.getPlayer() == player) {
+                    gathers[0]++;
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(count);
+            try {
+                long reads = Signal.bodyReads;
+                ControlRowsPayload answer = asked(helper, player);
+                helper.assertTrue(answer.sections().get(0).rows().size() > 1 && answer.sections().get(1).rows().size() == 2,
+                        "the answer is not several rows in each section: " + answer.sections());
+                helper.assertTrue(gathers[0] == 1, "one ask took " + gathers[0] + " censuses");
+                helper.assertTrue(Signal.bodyReads - reads == 1, "one ask read the body's signal " + (Signal.bodyReads - reads) + " times");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(count);
+            }
         });
     }
 
