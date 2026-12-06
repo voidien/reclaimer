@@ -23,6 +23,8 @@ import com.voidreclaimer.ship.ThrusterLike;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
+import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Comparator;
@@ -158,6 +160,9 @@ public final class ReadoutKinds {
                         anchor.energyPerTick(), anchor.holdCostShown(), anchor.losingShown());
             }, Readouts::anchor, true));
 
+    public static final Supplier<HoloReadout<Readouts.StationCore>> STATION_CORE = KINDS.register("station_core",
+            () -> new HoloReadout<>(ReadoutKinds::stationCore, Readouts::stationCore, true));
+
     public static final Supplier<HoloReadout<Readouts.Body>> PLAYER = KINDS.register("player",
             () -> new HoloReadout<>((level, pos) -> {
                 Vec3 center = Vec3.atCenterOf(pos);
@@ -224,6 +229,18 @@ public final class ReadoutKinds {
         } finally {
             PINNED.remove();
         }
+    }
+
+    /** The nearest Station Core (the pinned one when pinned): its station's name and size, as its goggles show them, and its chest. */
+    @Nullable
+    private static Readouts.StationCore stationCore(Level level, BlockPos pos) {
+        StationCoreBlockEntity core = nearest(level, pos, StationCoreBlockEntity.class);
+        if (core == null) {
+            return null;
+        }
+        ServerSubLevel ship = core.ship();
+        return new Readouts.StationCore(core.stationName(), ship != null, ship != null && StationAssembly.isStation(ship), core.stationBlocks(),
+                core.maxBlocks(), core.filledSlots(), core.chestSlots(), core.replicatorSpeed(), com.voidreclaimer.Config.STATION_RANGE.get());
     }
 
     /** The nearest Gravity Generator (the pinned one when pinned): its state as its goggles say it, its field and its power. */
