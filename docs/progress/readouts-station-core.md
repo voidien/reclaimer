@@ -11,6 +11,7 @@
   - `gametest/control/BlockReadoutGameTests.aStationCoresReadoutFollowsItsNameAndItsChest`: in the world it reads its kind, "Not assembled: up to n blocks" and an empty chest; "Station: Kestrel" after `setStationName`; "2 filled" after two stacks go into its chest.
   - `BlockReadoutCoverageGameTests`: the Station Core off `STILL_MISSING` (three left: Fabricator, Probe Launcher, Data Monolith).
   - `ourKindsWithATitleSayTheyHaveOne` needed no change: it walks every kind of ours, and `station_core` is created titled.
+- **Seen to fail:** 6 of 6 faults caught (`tools/fault.py`, one grouped run, baseline green), each for its own reason. GameTests, 3 of 3: the chest's filled slots read as 0 ("given two stacks it reads [..., Chest: 16 slots open, 0 filled"); the name read as a fixed "Kestrel" ("a new Core reads [..., Station: Kestrel, ..."); the Station Core put back on `STILL_MISSING` ("has its kind now"). Unit, 3 of 3: a Replicator line with no boost; "Assembled" when not its station; the name not cut.
 - Not seen in a client: time was short at the end of the 12-05e lane (the lane's brief said to skip it); the lines are short, the unit test holds them to 8 of 48 characters, and `/void_reclaimer holo <pos> look` shows them in the next batch look.
 - Left: an assembled station's lines are covered by the unit test, not a GameTest (assembling a station is a slow rig), as for the Anchor.
 - Old wording: none.
