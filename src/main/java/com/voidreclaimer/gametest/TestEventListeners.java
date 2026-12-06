@@ -1400,6 +1400,18 @@ public final class TestEventListeners {
     /** The row {@link #GRID_FAR} adds; set by the test that tags its player, null otherwise. */
     public static volatile com.voidreclaimer.api.control.GridRow gridFarRow;
 
+    static {
+        // A warm run starts with what a cold server starts with: no row, answer, spire or fracture switch left by the run before (each test
+        // also clears its own in a finally, pass or fail).
+        WarmRuns.onBegin(() -> {
+            gridFarRow = null;
+            fieldAnswer = FIELD_NONE;
+            noFractures = false;
+            SPIRE_COST_AT = null;
+            SPIRE_COST_MODE = "";
+        });
+    }
+
     @SubscribeEvent
     static void onGridGather(com.voidreclaimer.api.event.GridGatherEvent event) {
         var rows = event.getRows();
