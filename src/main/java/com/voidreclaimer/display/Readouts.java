@@ -375,13 +375,10 @@ public final class Readouts {
             case "dark" -> "needs power";
             case "needs_shards" -> monolith.shards + " of " + monolith.shardsNeeded + " shards";
             case "nothing_new" -> "nothing new in this";
-            default -> cut(named(monolith.archive), MONOLITH_WORD);
+            default -> named(monolith.archive);
         });
         return lines;
     }
-
-    /** The longest archive word the Data Monolith's lines show, so "Archive: " and it fit in 48 characters. */
-    static final int MONOLITH_WORD = 39;
 
     /** Its screen's words for how far the villagers trust you, by {@code Trust.word}. */
     private static final List<String> TRUST_WORDS = List.of("wary", "watchful", "warming", "grateful");
