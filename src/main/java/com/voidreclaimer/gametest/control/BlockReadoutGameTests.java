@@ -15,6 +15,7 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.machine.SpinnerBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModRegistries;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -201,6 +202,62 @@ public final class BlockReadoutGameTests {
                 }
             }
             helper.succeed();
+        });
+    }
+
+    /**
+     * A Gravity Generator reads its own kind: running, its field and its use; its lines follow its setters (a new radius, a box, a
+     * push), and switched off it says so, with redstone named when a signal holds it too, as its goggles do. A projector beside it,
+     * unpinned, reads the same lines.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aGravityGeneratorsReadoutFollowsItsSettingsAndItsSwitch(GameTestHelper helper) {
+        BlockPos at = new BlockPos(538_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 3);
+            set(level, at, ModBlocks.GRAVITY_GENERATOR.get());
+            GravityGeneratorBlockEntity generator = (GravityGeneratorBlockEntity) level.getBlockEntity(at);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                try {
+                    helper.assertTrue(BlockReadouts.kind(level, at) == ReadoutKinds.GRAVITY_GENERATOR.get(), "the generator's kind: " + BlockReadouts.kind(level, at));
+                    List<String> running = BlockReadouts.lines(level, at);
+                    helper.assertTrue(generator.isLit(), "a powered generator is dark");
+                    helper.assertTrue(running.size() == 6 && running.get(0).equals("GRAVITY GENERATOR") && running.get(1).equals("On")
+                            && running.get(2).equals("Plane field, radius 16") && running.get(5).equals("Uses " + generator.energyPerTick() + " FE/t"),
+                            "a running generator reads " + running);
+                    helper.assertTrue(ReadoutKinds.lines(ReadoutKinds.GRAVITY_GENERATOR.get(), level, at.above(), null).equals(running),
+                            "a projector above it reads " + ReadoutKinds.lines(ReadoutKinds.GRAVITY_GENERATOR.get(), level, at.above(), null));
+
+                    generator.setRadius(9);
+                    generator.setStrength(-0.5);
+                    List<String> set = BlockReadouts.lines(level, at);
+                    helper.assertTrue(set.get(2).equals("Plane field, radius 9") && set.get(3).equals("Strength -50%, pushing"), "after its setters it reads " + set);
+                    generator.setBoxShape(true);
+                    generator.setBox(10, 4, 6);
+                    helper.assertTrue(BlockReadouts.lines(level, at).get(2).equals("Plane field, 10 x 4 x 6 box"), "a box reads " + BlockReadouts.lines(level, at));
+
+                    generator.setOn(false);
+                    List<String> off = BlockReadouts.rowLines(level, at);
+                    helper.assertTrue(off.get(0).equals("Switched off") && off.get(4).startsWith("Needs "), "switched off, its row reads " + off);
+                    level.setBlock(at.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    helper.runAfterDelay(3, () -> {
+                        try {
+                            helper.assertTrue(generator.isPowered(), "the redstone block gives no signal");
+                            List<String> both = BlockReadouts.lines(level, at);
+                            helper.assertTrue(both.get(1).equals("Switched off by redstone"), "off by both, it reads " + both);
+                        } finally {
+                            level.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 3);
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        helper.succeed();
+                    });
+                } catch (RuntimeException failed) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    throw failed;
+                }
+            });
         });
     }
 }
