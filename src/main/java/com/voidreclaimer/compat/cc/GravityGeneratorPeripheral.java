@@ -26,10 +26,14 @@ public final class GravityGeneratorPeripheral implements GenericPeripheral {
         return generator.isOn();
     }
 
-    /** Switches it on or off (saved). Off goes dark at once and takes its field down; on runs from its next tick with power and no signal. */
+    /**
+     * Switches it on or off (saved) and returns the switch's state, as the other setters return what they set. Off goes dark at once and
+     * takes its field down; on runs from its next tick with power and no signal.
+     */
     @LuaFunction(mainThread = true)
-    public final void setOn(GravityGeneratorBlockEntity generator, boolean on) {
+    public final boolean setOn(GravityGeneratorBlockEntity generator, boolean on) {
         generator.setOn(on);
+        return generator.isOn();
     }
 
     /** Whether a redstone signal switches it off, which a script can't override. */

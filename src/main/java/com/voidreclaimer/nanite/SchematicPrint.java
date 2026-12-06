@@ -243,6 +243,7 @@ public final class SchematicPrint {
             if (level.getBlockState(at) == was) {
                 continue;
             }
+            com.voidreclaimer.registry.SavedStacks.namePrinted(level, at, used);
             pay(player, needs, false);
             com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
             Replicator.countBlockPlaced(player);

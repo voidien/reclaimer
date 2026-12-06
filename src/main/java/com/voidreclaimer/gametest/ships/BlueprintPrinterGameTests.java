@@ -99,7 +99,7 @@ public final class BlueprintPrinterGameTests {
                     BlueprintPrinterBlockEntity printer = (BlueprintPrinterBlockEntity) space.getBlockEntity(at);
                     ChestBlockEntity supply = (ChestBlockEntity) space.getBlockEntity(at.below());
                     supply.setItem(0, new ItemStack(Items.IRON_BLOCK, 20));
-                    supply.setItem(1, new ItemStack(Items.CHEST, 1));
+                    supply.setItem(1, com.voidreclaimer.gametest.control.BlockNameGameTests.named(Items.CHEST, "Strongbox")); // a named item names the block it prints (n1205c-names-print-named-item)
                     helper.assertTrue(printer.insert(new ItemStack(Items.PAPER)) == null, "it took what is no deployed schematic");
                     helper.assertTrue(printer.insert(schematic) != null && !printer.schematic().isEmpty(), "it did not take the deployed blueprint");
                     Runnable tidy = () -> {
@@ -162,6 +162,8 @@ public final class BlueprintPrinterGameTests {
                                         helper.assertTrue(printed(space, anchor).size() == 26, "it printed " + printed(space, anchor).size() + " of 26 cells");
                                         helper.assertTrue(space.getBlockEntity(chestAt) instanceof ChestBlockEntity chest && chest.isEmpty(),
                                                 "no empty chest at " + chestAt + ": " + space.getBlockState(chestAt));
+                                        helper.assertTrue(space.getBlockEntity(chestAt) instanceof ChestBlockEntity chest && chest.getCustomName() != null
+                                                && "Strongbox".equals(chest.getCustomName().getString()), "the chest printed from a named one is not named Strongbox");
                                         helper.assertTrue(supply.isEmpty(), "the supply still holds " + count(supply, Items.IRON_BLOCK) + " iron and "
                                                 + count(supply, Items.CHEST) + " chests");
                                         helper.assertTrue(printer.storedEnergy() == full - 26 * cost && printer.printed() == 26,
