@@ -11,7 +11,9 @@
 - **Docs.** `docs/design/extension-points.md`: the `readout` row (no capitals rule) and the `holo_readout` row (`titled`, its default and compatibility).
 - Not seen in a client: no player text added or changed, and no screen shows a row's lines yet (`control-tab-state`).
 - Old wording: "no lower-case letter"
-- Left: the independent review of this API change before it lands.
+- Left: `ourKindsWithATitleSayTheyHaveOne` mirrors a hard-coded list. For clock, dyson, cloud and wear only that mirror checks the flag, so a unit test that feeds each `Readouts` formatter a sample and checks its first line would test the claim itself.
+- Left: the `control/BlockReadouts.java:33` javadoc says `lines` returns "its kind's title first", which is wrong for untitled kinds.
+- Left: `docs/design/plans.md:565` still describes `HoloReadout` as a sampler and a formatter only, with no `titled`.
 
 ## Decisions pending (for the owner)
 - Question: n1205d-readout-title-api-q1: the API's shape, which addons see. Recommended (built): a third record component `boolean titled` on `HoloReadout` (`new HoloReadout<>(sampler, formatter, true)`; accessor `titled()`), the two-argument constructor kept and meaning no title. Other choices: a default method on `Sampler` (odd: the title is the formatter's), or a static factory `HoloReadout.titled(...)` beside the constructor. Answer row n1205c-readout-for-block-q3 asked for "a kind says whether it has a title".
