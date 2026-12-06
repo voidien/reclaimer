@@ -1413,7 +1413,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
         add("message.void_reclaimer.uplink.no_other_shell", "No other shell to hop to");
         add("message.void_reclaimer.uplink.aboard", "Not while riding or on a moving vessel: the body would be left behind");
-        add("message.void_reclaimer.far_screen.not_listed", "That machine is not on my list of far screens");
+        add("message.void_reclaimer.far_screen.not_listed", "That machine is not on my list of far screens or my grid");
         add("message.void_reclaimer.far_screen.not_loaded", "That machine is not there to reach: its vessel or its world is not loaded");
         add("message.void_reclaimer.far_screen.cannot_open", "That machine's screen can't be opened from afar");
         add("message.void_reclaimer.far_screen.out_of_reach", "No signal reaches that machine from here");

@@ -23,6 +23,13 @@ import net.neoforged.bus.api.Event;
  * a Mag Clamp) and of the whole ships its Mag Clamps hold (one step, never a station assembled as a ship, loaded ones only), in groups:
  * the ship's own rows and its rocks' first, then each held ship's rows, the held ships by id. A row does not say which vessel it is on,
  * so a listener that counts a grid's own machines should not take every row as {@link #getGrid()}'s.
+ *
+ * <p>A row is not only shown. A row of the census's own kind ({@link GridRow#BLOCK}) is a key: a Control Panel write from afar (a rename, a
+ * setting, a pin) goes through it when it names the very block standing at its place, and a far screen opens through it when it names a
+ * block in {@code #void_reclaimer:far_screens} that stands at its place, without the place joining the player's far screens list. So a
+ * listener that adds such a row makes that block a target of the player's writes and, for a far-screens machine, of their far opens. An
+ * addon's row of its own kind is shown, never written to or opened through. The event fires for every such check too, not only when the
+ * Control tab asks, so a listener should not count its calls as the tab's.
  */
 public class GridGatherEvent extends Event {
     private final ServerPlayer player;

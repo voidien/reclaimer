@@ -5,6 +5,7 @@ import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.link.FarScreenPlaces;
 import com.voidreclaimer.ship.Ships;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -132,20 +133,36 @@ public final class ControlReach {
         return new Reached(gate, null, at.level, at.found);
     }
 
-    /** The gates' reads for one write, keeping the level and block entity they found. */
     /**
-     * Whether a row of the census's own kind ({@link GridRow#BLOCK}) at {@code place} is among the rows {@code player}'s grid lists, after
-     * {@link com.voidreclaimer.api.event.GridGatherEvent}'s listeners and the cap, naming {@code block} (any block when null). An addon's
-     * row of its own kind lets nothing through: it is shown, never written to or opened through. Loads nothing. Server thread only. Asked
-     * by a write's listed gate (with the block the row named) and by a far open's ({@link FarMenus#attempt}, far-open-grid, with none:
-     * that open reads the block later, through its own gates).
+     * Whether a row of the census's own kind ({@link GridRow#BLOCK}) at {@code place}, naming {@code block}, is among the rows
+     * {@code player}'s grid lists, after {@link com.voidreclaimer.api.event.GridGatherEvent}'s listeners and the cap: a write's listed gate.
+     * An addon's row of its own kind lets nothing through: it is shown, never written to or opened through. Loads nothing. Server thread only.
      */
-    public static boolean onGrid(ServerPlayer player, GlobalPos place, @Nullable ResourceLocation block) {
-        Grids.GridRef grid = Grids.of(player);
-        return grid != null && GridCensus.gather(player, grid).rows().stream()
-                .anyMatch(row -> row.kind().equals(GridRow.BLOCK) && row.place().equals(place) && (block == null || row.block().equals(block)));
+    public static boolean onGrid(ServerPlayer player, GlobalPos place, ResourceLocation block) {
+        return gridBlock(player, place, block::equals) != null;
     }
 
+    /**
+     * The block id of the first row of the census's own kind at {@code place} among the rows {@code player}'s grid lists (as {@link #onGrid}
+     * reads them) whose block {@code names} takes, or null when there is none. Asked by a far open ({@code link/FarMenus.attempt},
+     * far-open-grid) with the blocks in {@code #void_reclaimer:far_screens}, so a grid row of any other block stops before the open loads
+     * anything, and the open then checks that the block standing there is the one the row named. Loads nothing. Server thread only.
+     */
+    @Nullable
+    public static ResourceLocation gridBlock(ServerPlayer player, GlobalPos place, Predicate<ResourceLocation> names) {
+        Grids.GridRef grid = Grids.of(player);
+        if (grid == null) {
+            return null;
+        }
+        for (GridRow row : GridCensus.gather(player, grid).rows()) {
+            if (row.kind().equals(GridRow.BLOCK) && row.place().equals(place) && names.test(row.block())) {
+                return row.block();
+            }
+        }
+        return null;
+    }
+
+    /** The gates' reads for one write, keeping the level and block entity they found. */
     private static final class Place implements Asks {
         private final ServerPlayer player;
         private final GlobalPos place;

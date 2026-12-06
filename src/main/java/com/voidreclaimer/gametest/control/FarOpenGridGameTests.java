@@ -1,8 +1,10 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestGrids;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
@@ -24,6 +26,7 @@ import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -73,8 +76,9 @@ public final class FarOpenGridGameTests {
     /**
      * Held on a {@link TestGrids} deck, with an empty far screens list: the deck's Gravity Generator (in {@code far_screens}) is refused
      * as out of reach with no relay, and opens from afar over one, as controls only, without joining the list; the deck's chest, also a
-     * grid row, gets past the listed gate and stops at the tag. A Gravity Generator in the world beside the deck, on no grid and no list,
-     * is not listed.
+     * grid row but outside the tag, is not listed, so it loads nothing. A Gravity Generator in the world beside the deck, on no grid and no
+     * list, is not listed; once a {@code GridGatherEvent} listener adds a block row for it, it opens through that row when the row names it,
+     * and not when the row names another far-screens block or one outside the tag.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aGridsFarScreensMachineOpensFromAfarOffTheListAndNothingElseDoes(GameTestHelper helper) {
@@ -108,7 +112,7 @@ public final class FarOpenGridGameTests {
                     refused(helper, player, generatorAt, 3, "out_of_reach", "the grid's generator with no relay");
 
                     Relays.note(space, new RelayList.Entry(RELAY, new BlockPos((int) at.x, 80, 900_000), player.position(), true, Optional.empty()));
-                    refused(helper, player, GlobalPos.of(space.dimension(), chest), 4, "cannot_open", "the grid's chest, outside the tag");
+                    refused(helper, player, GlobalPos.of(space.dimension(), chest), 1, "not_listed", "the grid's chest, outside the tag");
                     FarMenus.Opened opened = FarMenus.attempt(player, generatorAt);
                     helper.assertTrue(opened.refusal() == null && opened.stoppedAt() == FarMenus.GATES.size(),
                             "the grid's generator in reach was refused at gate " + opened.stoppedAt() + ": " + key(opened.refusal()));
@@ -118,9 +122,25 @@ public final class FarOpenGridGameTests {
                             "opening a grid row put it on the far list: " + FarScreenPlaces.checked(player).rows());
 
                     space.setBlock(loose, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
-                    refused(helper, player, GlobalPos.of(space.dimension(), loose), 1, "not_listed", "a generator in the world on no grid and no list");
+                    GlobalPos looseAt = GlobalPos.of(space.dimension(), loose);
+                    refused(helper, player, looseAt, 1, "not_listed", "a generator in the world on no grid and no list");
+
+                    // A listener's block row: naming another far-screens block, or a block outside the tag, opens nothing; naming the
+                    // generator that stands there opens it.
+                    player.addTag(TestEventListeners.GRID_FAR);
+                    TestEventListeners.gridFarRow = new GridRow(looseAt, BuiltInRegistries.BLOCK.getKey(ModBlocks.ARTIFICIAL_MASS.get()), GridRow.BLOCK);
+                    refused(helper, player, looseAt, 4, "cannot_open", "a listener's row naming the Artificial Mass where a generator stands");
+                    TestEventListeners.gridFarRow = new GridRow(looseAt, BuiltInRegistries.BLOCK.getKey(Blocks.BELL), GridRow.BLOCK);
+                    refused(helper, player, looseAt, 1, "not_listed", "a listener's row naming a bell where a generator stands");
+                    TestEventListeners.gridFarRow = new GridRow(looseAt, BuiltInRegistries.BLOCK.getKey(ModBlocks.GRAVITY_GENERATOR.get()), GridRow.BLOCK);
+                    FarMenus.Opened added = FarMenus.attempt(player, looseAt);
+                    helper.assertTrue(added.refusal() == null && FarMenus.far(player.containerMenu),
+                            "a listener's row naming the generator there was refused at gate " + added.stoppedAt() + ": " + key(added.refusal()));
+                    player.closeContainer();
                     helper.succeed();
                 } finally {
+                    TestEventListeners.gridFarRow = null;
+                    player.removeTag(TestEventListeners.GRID_FAR);
                     space.setBlock(loose, wasLoose, 3);
                     Aboard.trackedBy = sables;
                     space.setData(ModAttachments.RELAYS, Relays.of(space).without(RELAY));

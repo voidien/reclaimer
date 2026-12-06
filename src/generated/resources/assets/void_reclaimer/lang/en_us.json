@@ -1580,7 +1580,7 @@
   "message.void_reclaimer.fabricator.tree.queued": "Fabricating %s x %s in %s runs",
   "message.void_reclaimer.fabricator.tree.too_big": "That takes more than %s runs.",
   "message.void_reclaimer.far_screen.cannot_open": "That machine's screen can't be opened from afar",
-  "message.void_reclaimer.far_screen.not_listed": "That machine is not on my list of far screens",
+  "message.void_reclaimer.far_screen.not_listed": "That machine is not on my list of far screens or my grid",
   "message.void_reclaimer.far_screen.not_loaded": "That machine is not there to reach: its vessel or its world is not loaded",
   "message.void_reclaimer.far_screen.out_of_reach": "No signal reaches that machine from here",
   "message.void_reclaimer.filter_set": "Filter set: click it with an empty hand to clear",

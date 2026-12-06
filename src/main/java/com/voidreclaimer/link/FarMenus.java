@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -24,10 +25,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Far machine screens, the server half (`docs/design/plans.md`, "Next, far machine screens", PR 2): a machine on the player's list
- * ({@link FarScreens}) opened from wherever the network reaches their body ({@link Signal#fromBody}). A menu opened so is controls only:
+ * ({@link FarScreens}), or a far-screens machine's block row of their grid (far-open-grid), opened from wherever the network reaches their body ({@link Signal#fromBody}). A menu opened so is controls only:
  * it has no player inventory slots, takes no slot clicks and moves nothing by shift-click, so no item goes to or from the body. It stays
  * open while the block is there and the network still reaches it, read once a second, and holds the machine's chunk loaded meanwhile.
  *
@@ -124,10 +126,10 @@ public final class FarMenus {
      */
     public static final List<String> GATES = List.of(
             "the body is alive and not spectating",
-            "the machine is on the player's list or their grid",
+            "the machine is on the player's list, or a block row of their grid naming a block in #void_reclaimer:far_screens",
             "its dimension is loaded, and the ship it stands on",
             "the network reaches it from the body",
-            "its block is in #void_reclaimer:far_screens",
+            "its block is in #void_reclaimer:far_screens, and through a grid row the one the row named",
             "its block entity is a FarScreenHost",
             "the host's farRefusal() lets it open",
             "the menu it opened read FarScreenMenu.opening",
@@ -146,7 +148,8 @@ public final class FarMenus {
 
     /**
      * Opens the screen of the machine at {@code place} for {@code player} from wherever they are. It must be on their list or a block row of
-     * their grid ({@code control/ControlReach.onGrid}; opening it there does not put it on the list), loaded or
+     * their grid naming a block in the tag and standing there ({@code control/ControlReach.gridBlock}; opening it there does not put it on
+     * the list), loaded or
      * loadable (a machine aboard a ship only while that ship is loaded: its chunks are the ship's), in {@code #void_reclaimer:far_screens},
      * a {@link FarScreenHost}, and reached by the network; and its menu must have read {@link #opening} and hold none of the body's slots.
      * Returns why it did not open, or null when it did.
@@ -156,14 +159,25 @@ public final class FarMenus {
         return attempt(player, place).refusal();
     }
 
+    /** Whether the block {@code id} names is in {@code #void_reclaimer:far_screens}; false for an id no block has. */
+    static boolean farScreenBlock(ResourceLocation id) {
+        return BuiltInRegistries.BLOCK.getOptional(id).map(block -> block.defaultBlockState().is(ModBlocks.FAR_SCREENS)).orElse(false);
+    }
+
     /** {@link #open}, saying which of {@link #GATES} it stopped at. */
     public static Opened attempt(ServerPlayer player, GlobalPos place) {
         if (player.isSpectator() || !player.isAlive()) {
             return Opened.at(0, "cannot_open");
         }
-        // A block row of the player's own grid opens too, without joining the list (far-open-grid): asked only when the list has it not.
-        if (!FarScreenPlaces.checked(player).has(place) && !ControlReach.onGrid(player, place, null)) {
-            return Opened.at(1, "not_listed");
+        // A block row of the player's own grid opens too, without joining the list (far-open-grid): asked only when the list has it not, and
+        // only a row naming a block in the tag, so a grid row of any other block (a chest) is refused here, before anything is loaded (the
+        // review of far-open-grid: a refused open after the hold below kept chunks loaded, and a client can send it every tick).
+        ResourceLocation gridBlock = null;
+        if (!FarScreenPlaces.checked(player).has(place)) {
+            gridBlock = ControlReach.gridBlock(player, place, FarMenus::farScreenBlock);
+            if (gridBlock == null) {
+                return Opened.at(1, "not_listed");
+            }
         }
         ServerLevel level = player.server.getLevel(place.dimension());
         BlockPos pos = place.pos();
@@ -184,7 +198,9 @@ public final class FarMenus {
             hold(level, pos);
             level.getChunk(pos);
         }
-        if (!level.getBlockState(pos).is(ModBlocks.FAR_SCREENS)) {
+        BlockState state = level.getBlockState(pos);
+        // Through a grid row, the block standing there must be the one the row named (a listener's row naming another block opens nothing).
+        if (!state.is(ModBlocks.FAR_SCREENS) || gridBlock != null && !gridBlock.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()))) {
             return Opened.at(4, "cannot_open");
         }
         if (!(level.getBlockEntity(pos) instanceof FarScreenHost host)) {

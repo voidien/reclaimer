@@ -30,8 +30,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * ({@link ControlRowsPayload}) as one scrolled list, each a header and its rows: the grid the player is on first, then REMOTE, the far
  * screens list ({@link ControlLayout#lines}), each row named by the name a player gave its block, else the block's own. A click picks a
  * row: a detail pane under the list shows its name, place and state lines (or "no readout"), and its open button opens the machine's
- * screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do; only a row on that list's ready rows has it, as
- * the server opens nothing else from afar yet. The pick stays on its place when the rows come again. The tab asks for
+ * screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do: a ready row of that list, or a ready block row of
+ * a grid whose block is in {@code #void_reclaimer:far_screens} (far-open-grid), has it, as the server opens just those. The pick stays on its place when the rows come again. The tab asks for
  * both as it opens ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
  * ({@link #sections}, {@link #rows}) and are read once, not again while it is open. Each row's words come from {@link FarRowText}, shared
  * with the far screens list. Holds no items, so JEI keeps away from it.
