@@ -235,4 +235,30 @@ class ReadoutsTest {
         fits(Readouts.stationCore(new Readouts.StationCore("x".repeat(80), true, false, big, big, big, big, 10, 64)));
         fits(Readouts.stationCore(new Readouts.StationCore("x".repeat(80), false, false, big, big, big, big, 10, 64)));
     }
+
+    @Test
+    void theFabricatorSaysItsJobItsQueueAndItsOutputAsItsGogglesDo() {
+        assertEquals(List.of("FABRICATOR", "Idle", "Queue: 0 of 8", "Energy 0 / 20000 FE"),
+                Readouts.fabricator(new Readouts.Fabricator("", 0, false, false, 4, 0, 8, 0, 0, 0, 20_000)));
+        assertEquals(List.of("FABRICATOR", "Making Stick, 42%", "On Forge Energy: 4x as fast", "Queue: 3 of 8", "1 item to take",
+                "Standing orders: 2", "Energy 500 / 20000 FE"),
+                Readouts.fabricator(new Readouts.Fabricator("Stick", 0.42, false, true, 4, 3, 8, 1, 2, 500, 20_000)));
+        List<String> waiting = Readouts.fabricator(new Readouts.Fabricator("Stick", 1, true, false, 4, 1, 8, 64, 0, 0, 20_000));
+        assertEquals(List.of("FABRICATOR", "Stick is done: no room to put it", "Queue: 1 of 8", "64 items to take", "Energy 0 / 20000 FE"), waiting);
+        assertEquals(List.of("FABRICATOR", "Making Stick, 42%", "Queue: 1 of 8", "Energy 0 / 1 FE"),
+                Readouts.fabricator(new Readouts.Fabricator("Stick", 0.42, false, false, 4, 1, 8, 0, 0, 0, 1)),
+                "no Forge Energy line while it works on dust alone");
+    }
+
+    @Test
+    void theFabricatorFitsWithALongNameAndTheLargestNumbers() {
+        int big = Integer.MAX_VALUE;
+        String name = "x".repeat(80);
+        List<String> making = Readouts.fabricator(new Readouts.Fabricator(name, 0.999, false, true, 10.55, big, big, big, big, big, big));
+        assertEquals("Making " + "x".repeat(34) + "~, 100%", making.get(1));
+        fits(making);
+        List<String> waiting = Readouts.fabricator(new Readouts.Fabricator(name, 1, true, true, 10.55, big, big, big, big, big, big));
+        assertEquals("x".repeat(20) + "~ is done: no room to put it", waiting.get(1));
+        fits(waiting);
+    }
 }

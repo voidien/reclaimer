@@ -9,6 +9,9 @@ import com.voidreclaimer.api.holo.HoloReadout;
 import com.voidreclaimer.compat.create.HoloDisplaySetup;
 import com.voidreclaimer.control.BlockReadouts;
 import com.voidreclaimer.display.ReadoutKinds;
+import com.voidreclaimer.fabricator.Fabricator;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorRules;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -29,11 +32,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -433,6 +439,45 @@ public final class BlockReadoutGameTests {
             } finally {
                 core.clearContent();
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A Fabricator reads its own kind: idle, its queue empty, no energy; a job paid from a chest beside it shows as the job in front and
+     * in the queue, and Forge Energy put in shows on its energy line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFabricatorsReadoutFollowsItsJobAndItsEnergy(GameTestHelper helper) {
+        BlockPos at = new BlockPos(538_000, 80, 8_000);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            set(level, at, ModBlocks.FABRICATOR.get());
+            set(level, at.east(), Blocks.CHEST);
+            FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(at);
+            ((ChestBlockEntity) level.getBlockEntity(at.east())).setItem(0, new ItemStack(Items.OAK_PLANKS, 2));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 2, at.getZ() + 0.5);
+            player.getInventory().clearContent();
+            try {
+                helper.assertTrue(BlockReadouts.kind(level, at) == ReadoutKinds.FABRICATOR.get(), "the Fabricator's kind: " + BlockReadouts.kind(level, at));
+                int capacity = fabricator.energyCapacity();
+                List<String> first = BlockReadouts.lines(level, at);
+                helper.assertTrue(first.equals(List.of("FABRICATOR", "Idle", "Queue: 0 of " + com.voidreclaimer.Config.FABRICATOR_QUEUE.get(),
+                        "Energy 0 / " + capacity + " FE")), "a new Fabricator reads " + first);
+                FabricatorRules.Result queued = Fabricator.queue(player, fabricator, ResourceLocation.withDefaultNamespace("stick"));
+                helper.assertTrue(queued == FabricatorRules.Result.QUEUED, "the stick was not queued: " + queued);
+                List<String> working = BlockReadouts.lines(level, at);
+                helper.assertTrue(working.get(1).startsWith("Making Stick, ") && working.get(2).equals("Queue: 1 of " + com.voidreclaimer.Config.FABRICATOR_QUEUE.get()),
+                        "with a job it reads " + working);
+                fabricator.energy().receiveEnergy(100, false);
+                List<String> powered = BlockReadouts.lines(level, at);
+                helper.assertTrue(powered.get(powered.size() - 1).equals("Energy 100 / " + capacity + " FE"), "given 100 FE it reads " + powered);
+            } finally {
+                fabricator.clearContent();
+                level.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
             }
             helper.succeed();
         });

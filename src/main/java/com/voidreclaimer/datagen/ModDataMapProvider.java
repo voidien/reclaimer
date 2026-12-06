@@ -79,7 +79,8 @@ public final class ModDataMapProvider extends DataMapProvider {
                 .add(readout(com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR), com.voidreclaimer.VoidReclaimer.id("gravity_generator"), false)
                 .add(readout(com.voidreclaimer.registry.ModBlocks.ARTIFICIAL_MASS), com.voidreclaimer.VoidReclaimer.id("artificial_mass"), false)
                 .add(readout(com.voidreclaimer.registry.ModBlocks.STATION_ANCHOR), com.voidreclaimer.VoidReclaimer.id("station_anchor"), false)
-                .add(readout(com.voidreclaimer.registry.ModBlocks.STATION_CORE), com.voidreclaimer.VoidReclaimer.id("station_core"), false);
+                .add(readout(com.voidreclaimer.registry.ModBlocks.STATION_CORE), com.voidreclaimer.VoidReclaimer.id("station_core"), false)
+                .add(readout(com.voidreclaimer.registry.ModBlocks.FABRICATOR), com.voidreclaimer.VoidReclaimer.id("fabricator"), false);
         builder(ModDataMaps.BIO_ENGINE_FUEL)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.PURIFIED_WATER.source().get()), new ThrusterFuel(0.6f, 3f), false)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.BIO_NUTRIENT_SLURRY.source().get()), new ThrusterFuel(1f, 2f), false);

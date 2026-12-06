@@ -803,6 +803,7 @@
   "holo_readout.void_reclaimer.device": "Device beside it",
   "holo_readout.void_reclaimer.dyson": "Dyson Sphere",
   "holo_readout.void_reclaimer.electrolyzer": "Electrolyzer",
+  "holo_readout.void_reclaimer.fabricator": "Fabricator",
   "holo_readout.void_reclaimer.gravity_generator": "Gravity Generator",
   "holo_readout.void_reclaimer.helm": "Helm",
   "holo_readout.void_reclaimer.launch_complex": "Launch Complex",
