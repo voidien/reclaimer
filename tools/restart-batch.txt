@@ -24,6 +24,7 @@ main aVesselLostWhileItsCrewWasAwayOutlivesARestart
 main aWornHullOutlivesARestart
 main aMatterExtractorsOutputOutlivesARestart
 main aNamedBlockKeepsItsNameOverARestart
+main aRenamedOtherModsBlockKeepsItsNameOverARestart
 main aSwitchedOffGeneratorOutlivesARestart
 aero aHeldShipLoadsItself
 aero aDriftingShipKeepsItsSpeed

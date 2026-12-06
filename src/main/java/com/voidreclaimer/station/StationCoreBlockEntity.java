@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * and disassembled from here (see {@link StationAssembly}), listed and marked on the HUD ({@link Stations}), a faster
  * Replicator nearby, and a respawn point that moves with it when a Backup Core is aboard.
  */
-public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart, PagedChestMenu.Host, com.voidreclaimer.api.link.FarScreenHost,
+public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart, com.voidreclaimer.api.control.NamedBlock, PagedChestMenu.Host, com.voidreclaimer.api.link.FarScreenHost,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout, com.voidreclaimer.registry.KeepsUnread {
     /**
      * The most slots the chest can ever have; how many are open is {@link #chestSlots}. Every slot is always there, so nothing is
@@ -83,6 +83,18 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     public void setStationName(String name) {
         this.stationName = name.strip();
         setChanged();
+    }
+
+    /** The station's name ({@link com.voidreclaimer.api.control.NamedBlock}): its own, or its default. */
+    @Override
+    public String name() {
+        return stationName();
+    }
+
+    /** Renames the station ({@link com.voidreclaimer.api.control.NamedBlock}); {@code BlockNames} has cleaned it, and empty restores the default. */
+    @Override
+    public void setName(String name) {
+        setStationName(name);
     }
 
     @Override

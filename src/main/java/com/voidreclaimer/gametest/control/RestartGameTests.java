@@ -324,6 +324,52 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final BlockPos RENAMED_SPOT = new BlockPos(784_000, 80, 0);
+
+    /**
+     * Other mods' blocks renamed through {@code BlockNames} (block-names-api) through a real stop and start: a vanilla bell, which does not
+     * consume {@code custom_name} and keeps it among its components, and a vanilla chest holding items, which does; each still goes by
+     * its name after the restart, and the chest keeps its items.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRenamedOtherModsBlockKeepsItsNameOverARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, RENAMED_SPOT, 3, () -> {
+            BlockPos bell = RENAMED_SPOT;
+            BlockPos chest = RENAMED_SPOT.east(2);
+            space.setBlock(bell, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(bell, Blocks.BELL.defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            ((net.minecraft.world.level.block.entity.ChestBlockEntity) space.getBlockEntity(chest)).setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 4));
+            helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(space.getBlockEntity(bell), "Chime", null), "the bell's rename was refused");
+            helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(space.getBlockEntity(chest), "Vault", null), "the chest's rename was refused");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRenamedOtherModsBlockKeepsItsNameOverARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new ChunkPos(RENAMED_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        BlockPos bell = RENAMED_SPOT;
+        BlockPos chest = RENAMED_SPOT.east(2);
+        var bellEntity = space.getChunk(bell).getBlockEntity(bell);
+        var chestEntity = space.getChunk(chest).getBlockEntity(chest);
+        String bellName = bellEntity == null ? "no block entity" : com.voidreclaimer.control.BlockNames.name(bellEntity);
+        String chestName = chestEntity instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box ? box.getDisplayName().getString() : "no chest";
+        String chestItems = chestEntity instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box ? box.getItem(3).toString() : "none";
+        if (chestEntity instanceof net.minecraft.world.Clearable clearable) {
+            clearable.clearContent();
+        }
+        space.setBlock(bell, Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+        helper.assertTrue("Chime".equals(bellName) && "Vault".equals(chestName) && chestItems.startsWith("4 "),
+                "came back: the bell named " + bellName + ", the chest " + chestName + " holding " + chestItems);
+        helper.succeed();
+    }
+
     private static net.minecraft.world.level.block.Block[] namedBlocks() {
         return new net.minecraft.world.level.block.Block[] {ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.STATION_CORE.get(),
                 ModBlocks.STATION_ANCHOR.get(), ModBlocks.BACKUP_CORE.get()};

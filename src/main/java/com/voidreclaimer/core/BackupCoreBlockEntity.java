@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A placed Backup Core: its owner, name and stored respawn charges. Sunlight slowly adds charges. */
-public final class BackupCoreBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+public final class BackupCoreBlockEntity extends BlockEntity implements com.voidreclaimer.api.control.NamedBlock, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final int MAX_NAME_LENGTH = 24;
     private static final int SUN_UPDATE_TICKS = 20;
 
@@ -59,6 +59,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         return player.equals(owner);
     }
 
+    @Override
     public String name() {
         return name;
     }
@@ -117,9 +118,12 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         changed();
     }
 
+    /** Renames it, cleaned and cut at {@link #MAX_NAME_LENGTH}; an empty name gives it back its default "Core N", by its slot on its owner's list. */
+    @Override
     public void setName(String name) {
-        this.name = cleanName(name);
-        this.nameGiven = !this.name.isEmpty();
+        String clean = cleanName(name);
+        this.nameGiven = !clean.isEmpty();
+        this.name = clean.isEmpty() && level instanceof net.minecraft.server.level.ServerLevel server ? BackupCores.defaultName(server, this) : clean;
         changed();
     }
 
