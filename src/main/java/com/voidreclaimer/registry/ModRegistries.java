@@ -45,6 +45,10 @@ public final class ModRegistries {
     public static final Registry<com.voidreclaimer.api.hint.HintCondition> HINT_CONDITIONS =
             new RegistryBuilder<>(VoidReclaimerRegistries.HINT_CONDITION).create();
 
+    /** Not synced: the server reads and writes a block's settings, and a client is sent only what they show. */
+    public static final Registry<com.voidreclaimer.api.control.ControlSetting<?>> CONTROL_SETTINGS =
+            new RegistryBuilder<>(VoidReclaimerRegistries.CONTROL_SETTING).create();
+
     private ModRegistries() {}
 
     public static void register(IEventBus modBus) {
@@ -60,6 +64,7 @@ public final class ModRegistries {
         com.voidreclaimer.weather.BuiltinWeather.EXPOSURES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EFFECTS.register(modBus);
         com.voidreclaimer.hint.HintConditions.CONDITIONS.register(modBus);
+        com.voidreclaimer.control.ControlSettings.SETTINGS.register(modBus);
     }
 
     private static void onNewRegistries(NewRegistryEvent event) {
@@ -71,6 +76,7 @@ public final class ModRegistries {
         event.register(WEATHER_EXPOSURE_TYPES);
         event.register(WEATHER_EFFECT_TYPES);
         event.register(HINT_CONDITIONS);
+        event.register(CONTROL_SETTINGS);
     }
 
     private static void onNewDatapackRegistries(DataPackRegistryEvent.NewRegistry event) {

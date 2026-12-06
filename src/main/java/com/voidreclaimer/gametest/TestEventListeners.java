@@ -1447,6 +1447,82 @@ public final class TestEventListeners {
         }
     }
 
+    /** A player with this tag has every setting write cancelled ({@code ControlSettingEvent}'s Pre of each kind), as an addon could refuse one. */
+    public static final String CANCEL_SETTING = "vr_test_cancel_setting";
+    /**
+     * A player with this tag has the value changed before it is written (each kind's Pre): a toggle turned the other way, a choice moved
+     * to its next option, a slider asked for {@link #FLIPPED_SLIDER}, past any stand-in's range.
+     */
+    public static final String FLIP_SETTING = "vr_test_flip_setting";
+    public static final double FLIPPED_SLIDER = 99;
+    /** A player with this tag has the value spoilt (each kind's Pre), as a broken addon would: a choice made an option not offered, a slider NaN. */
+    public static final String SPOIL_SETTING = "vr_test_spoil_setting";
+    /** The values each kind's Post saw written to a test pack setting, by the barrel's position, in order. */
+    public static final java.util.Map<net.minecraft.core.BlockPos, java.util.List<Object>> SETTINGS_POSTED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean tagged(com.voidreclaimer.api.event.ControlSettingEvent event, String tag) {
+        return event.getPlayer() != null && event.getPlayer().getTags().contains(tag);
+    }
+
+    @SubscribeEvent
+    static void onTogglePre(com.voidreclaimer.api.event.ControlSettingEvent.TogglePre event) {
+        if (tagged(event, CANCEL_SETTING)) {
+            event.setCanceled(true);
+        }
+        if (tagged(event, FLIP_SETTING)) {
+            event.setValue(!event.getValue());
+        }
+    }
+
+    @SubscribeEvent
+    static void onChoicePre(com.voidreclaimer.api.event.ControlSettingEvent.ChoicePre event) {
+        if (tagged(event, CANCEL_SETTING)) {
+            event.setCanceled(true);
+        }
+        if (tagged(event, FLIP_SETTING)) {
+            var options = event.getSetting().options();
+            event.setValue(options.get((options.indexOf(event.getValue()) + 1) % options.size()));
+        }
+        if (tagged(event, SPOIL_SETTING)) {
+            event.setValue("spoilt");
+        }
+    }
+
+    @SubscribeEvent
+    static void onSliderPre(com.voidreclaimer.api.event.ControlSettingEvent.SliderPre event) {
+        if (tagged(event, CANCEL_SETTING)) {
+            event.setCanceled(true);
+        }
+        if (tagged(event, FLIP_SETTING)) {
+            event.setValue(FLIPPED_SLIDER);
+        }
+        if (tagged(event, SPOIL_SETTING)) {
+            event.setValue(Double.NaN);
+        }
+    }
+
+    private static void posted(com.voidreclaimer.api.event.ControlSettingEvent event, Object value) {
+        if (event.getId().getNamespace().equals(GameTestPack.NAMESPACE)) {
+            SETTINGS_POSTED.computeIfAbsent(event.getPos().immutable(), pos -> java.util.Collections.synchronizedList(new java.util.ArrayList<>()))
+                    .add(value);
+        }
+    }
+
+    @SubscribeEvent
+    static void onTogglePost(com.voidreclaimer.api.event.ControlSettingEvent.TogglePost event) {
+        posted(event, event.getValue());
+    }
+
+    @SubscribeEvent
+    static void onChoicePost(com.voidreclaimer.api.event.ControlSettingEvent.ChoicePost event) {
+        posted(event, event.getValue());
+    }
+
+    @SubscribeEvent
+    static void onSliderPost(com.voidreclaimer.api.event.ControlSettingEvent.SliderPost event) {
+        posted(event, event.getValue());
+    }
+
     private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
         return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");

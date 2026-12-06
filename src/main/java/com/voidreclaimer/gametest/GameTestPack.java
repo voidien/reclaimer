@@ -83,6 +83,27 @@ public final class GameTestPack {
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tally"));
     public static final Map<net.minecraft.core.BlockPos, Integer> TALLIES = new ConcurrentHashMap<>();
 
+    /**
+     * Block settings an addon might register ({@code void_reclaimer:control_setting}), each on any barrel and kept by the barrel's position:
+     * a toggle in {@link #BARREL_FLAGS} (off when there is none), left off the row at a position in {@link #BARREL_FLAG_HIDDEN} and greyed
+     * at one in {@link #BARREL_FLAG_INACTIVE}; a choice of {@link #BARREL_MODE_OPTIONS} in {@link #BARREL_MODES} (made with the short
+     * constructor: always shown and active); a slider from 0 to 10 in halves in {@link #BARREL_LEVELS}, whose setter keeps only whole
+     * numbers, rounding down, so what it set is not always what was asked.
+     */
+    public static final ResourceKey<com.voidreclaimer.api.control.ControlSetting<?>> BARREL_FLAG = ResourceKey.create(VoidReclaimerRegistries.CONTROL_SETTING,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "barrel_flag"));
+    public static final Map<net.minecraft.core.BlockPos, Boolean> BARREL_FLAGS = new ConcurrentHashMap<>();
+    public static final java.util.Set<net.minecraft.core.BlockPos> BARREL_FLAG_HIDDEN = ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> BARREL_FLAG_INACTIVE = ConcurrentHashMap.newKeySet();
+    public static final ResourceKey<com.voidreclaimer.api.control.ControlSetting<?>> BARREL_MODE = ResourceKey.create(VoidReclaimerRegistries.CONTROL_SETTING,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "barrel_mode"));
+    public static final java.util.List<String> BARREL_MODE_OPTIONS = java.util.List.of("idle", "fill", "drain");
+    public static final Map<net.minecraft.core.BlockPos, String> BARREL_MODES = new ConcurrentHashMap<>();
+    public static final ResourceKey<com.voidreclaimer.api.control.ControlSetting<?>> BARREL_LEVEL = ResourceKey.create(VoidReclaimerRegistries.CONTROL_SETTING,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "barrel_level"));
+    public static final double BARREL_LEVEL_MAX = 10;
+    public static final Map<net.minecraft.core.BlockPos, Double> BARREL_LEVELS = new ConcurrentHashMap<>();
+
     private GameTestPack() {}
 
     @SubscribeEvent
@@ -122,6 +143,34 @@ public final class GameTestPack {
                         lines -> lines));
                 helper.register(TITLED_STATUS, new com.voidreclaimer.api.holo.HoloReadout<java.util.List<String>>((level, pos) -> STATUS_LINES.get(pos),
                         lines -> lines, true));
+            });
+            event.register(VoidReclaimerRegistries.CONTROL_SETTING, helper -> {
+                helper.register(BARREL_FLAG, new com.voidreclaimer.api.control.ControlSetting.Toggle<>(
+                        net.minecraft.world.level.block.entity.BarrelBlockEntity.class, 0,
+                        barrel -> BARREL_FLAGS.getOrDefault(barrel.getBlockPos(), false),
+                        (barrel, on) -> {
+                            BARREL_FLAGS.put(barrel.getBlockPos().immutable(), on);
+                            return on;
+                        },
+                        barrel -> !BARREL_FLAG_HIDDEN.contains(barrel.getBlockPos()), barrel -> !BARREL_FLAG_INACTIVE.contains(barrel.getBlockPos()),
+                        barrel -> Component.literal(BARREL_FLAGS.getOrDefault(barrel.getBlockPos(), false) ? "flag up" : "flag down")));
+                helper.register(BARREL_MODE, new com.voidreclaimer.api.control.ControlSetting.Choice<>(
+                        net.minecraft.world.level.block.entity.BarrelBlockEntity.class, 10, BARREL_MODE_OPTIONS,
+                        barrel -> BARREL_MODES.getOrDefault(barrel.getBlockPos(), "idle"),
+                        (barrel, mode) -> {
+                            BARREL_MODES.put(barrel.getBlockPos().immutable(), mode);
+                            return mode;
+                        },
+                        barrel -> Component.literal(BARREL_MODES.getOrDefault(barrel.getBlockPos(), "idle"))));
+                helper.register(BARREL_LEVEL, new com.voidreclaimer.api.control.ControlSetting.Slider<>(
+                        net.minecraft.world.level.block.entity.BarrelBlockEntity.class, 20, barrel -> 0, barrel -> BARREL_LEVEL_MAX, 0.5, 2,
+                        barrel -> BARREL_LEVELS.getOrDefault(barrel.getBlockPos(), 0.0),
+                        (barrel, level) -> {
+                            double kept = Math.floor(level);
+                            BARREL_LEVELS.put(barrel.getBlockPos().immutable(), kept);
+                            return kept;
+                        },
+                        barrel -> Component.literal("level " + BARREL_LEVELS.getOrDefault(barrel.getBlockPos(), 0.0))));
             });
             event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
                     projector -> projector.showLines(java.util.List.of("tally " + TALLIES.merge(projector.getBlockPos(), 1, Integer::sum))), () -> 5, false)));
