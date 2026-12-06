@@ -773,6 +773,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("holo_readout.void_reclaimer.station_core", "Station Core");
         add("holo_readout.void_reclaimer.fabricator", "Fabricator");
         add("holo_readout.void_reclaimer.probe_launcher", "Probe Launcher");
+        add("holo_readout.void_reclaimer.data_monolith", "Data Monolith");
         add("holo_readout.void_reclaimer.player", "Nearest body");
         add("holo_readout.void_reclaimer.cloud", "Dust cloud");
         add("holo_readout.void_reclaimer.device", "Device beside it");
@@ -1583,6 +1584,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
         add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
         add("config.jade.plugin_void_reclaimer.wear", "Void Reclaimer: a worn block's condition");
+        add("config.jade.plugin_void_reclaimer.block_name", "Void Reclaimer: a block's given name");
         add("jade.void_reclaimer.wear.worn", "Condition: worn");
         add("jade.void_reclaimer.wear.damaged", "Condition: damaged");
         add("jade.void_reclaimer.wear.failing", "Condition: failing");

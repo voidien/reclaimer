@@ -168,6 +168,9 @@ public final class ReadoutKinds {
     public static final Supplier<HoloReadout<Readouts.ProbeLauncher>> PROBE_LAUNCHER = KINDS.register("probe_launcher",
             () -> new HoloReadout<>(ReadoutKinds::probeLauncher, Readouts::probeLauncher, true));
 
+    public static final Supplier<HoloReadout<Readouts.Monolith>> DATA_MONOLITH = KINDS.register("data_monolith",
+            () -> new HoloReadout<>(ReadoutKinds::monolith, Readouts::monolith, true));
+
     public static final Supplier<HoloReadout<Readouts.StationCore>> STATION_CORE = KINDS.register("station_core",
             () -> new HoloReadout<>(ReadoutKinds::stationCore, Readouts::stationCore, true));
 
@@ -267,6 +270,27 @@ public final class ReadoutKinds {
         return new Readouts.ProbeLauncher(missing == null ? "" : missing, payload.isEmpty() ? "" : payload.getHoverName().getString(),
                 launcher.casings().getStackInSlot(0).getCount(), launcher.storedEnergy(), launcher.energyCapacity(), (long) launcher.range(),
                 launcher.coilCount(), launcher.blind(), target == null ? "" : target.getX() + " " + target.getY() + " " + target.getZ());
+    }
+
+    /**
+     * The nearest Data Monolith (the pinned one when pinned): how much of it is left to fill, or its power, trust, houses and archive, as its
+     * right-click and its screen show them.
+     */
+    @Nullable
+    private static Readouts.Monolith monolith(Level level, BlockPos pos) {
+        com.voidreclaimer.monolith.MonolithBlockEntity monolith = nearest(level, pos, com.voidreclaimer.monolith.MonolithBlockEntity.class);
+        if (monolith == null) {
+            return null;
+        }
+        net.minecraft.world.inventory.ContainerData data = monolith.menuData();
+        com.voidreclaimer.relic.Archives.State[] states = com.voidreclaimer.relic.Archives.State.values();
+        String archive = states[Math.min(data.get(com.voidreclaimer.monolith.MonolithMenu.ARCHIVE_STATE), states.length - 1)].name().toLowerCase(java.util.Locale.ROOT);
+        return new Readouts.Monolith(monolith.raised(), com.voidreclaimer.monolith.Monoliths.left(level, monolith.getBlockPos()).size(),
+                com.voidreclaimer.monolith.Monoliths.shape(level).cells().size(), monolith.isLit(), monolith.storedEnergy(), monolith.energyCapacity(),
+                monolith.energyPerTick(), monolith.trust(), data.get(com.voidreclaimer.monolith.MonolithMenu.HOUSES), monolith.housesAllowed(),
+                monolith.villagers(), archive, data.get(com.voidreclaimer.monolith.MonolithMenu.ARCHIVE_PERCENT),
+                data.get(com.voidreclaimer.monolith.MonolithMenu.SHARDS), Config.RELIC_SHARDS_A_LOG.get(),
+                data.get(com.voidreclaimer.monolith.MonolithMenu.LOGS_READ), data.get(com.voidreclaimer.monolith.MonolithMenu.LOGS_ALL));
     }
 
     /** The nearest Station Core (the pinned one when pinned): its station's name and size, as its goggles show them, and its chest. */

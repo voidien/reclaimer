@@ -293,7 +293,8 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         return raised ? null : readout();
     }
 
-    ContainerData menuData() {
+    /** What its screen shows, by {@link MonolithMenu}'s indices; its readout reads it too. */
+    public ContainerData menuData() {
         return menuData;
     }
 
