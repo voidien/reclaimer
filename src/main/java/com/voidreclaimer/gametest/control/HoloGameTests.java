@@ -253,6 +253,25 @@ public final class HoloGameTests {
         });
     }
 
+    /** {@code holo <pos> look}'s set-up (the debug command): a projector showing the readout, pinned to the block two east of it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theHoloLookCommandSetsUpAPinnedReadout(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(132_600, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HoloProjectorBlockEntity projector = com.voidreclaimer.command.HoloCommand.setUp(level, pos, ModBlocks.BACKUP_CORE.get(),
+                    VoidReclaimer.id("backup_core"));
+            helper.assertTrue(projector != null, "the set-up was refused");
+            BlockPos block = pos.offset(com.voidreclaimer.command.HoloCommand.LOOK_BLOCK);
+            helper.assertTrue(level.getBlockState(block).is(ModBlocks.BACKUP_CORE.get()), "the block is not two east: " + level.getBlockState(block));
+            helper.assertTrue(com.voidreclaimer.command.HoloCommand.LOOK_BLOCK.equals(projector.pin()), "pinned to " + projector.pin());
+            helper.assertTrue(VoidReclaimer.id("backup_core").equals(projector.source()), "shows " + projector.source());
+            level.removeBlock(pos, false);
+            level.removeBlock(block, false);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPinnedReadoutReadsOnlyItsBlockAndKeepsThePin(GameTestHelper helper) {
         BlockPos pos = new BlockPos(132_400, 80, 0);
