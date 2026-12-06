@@ -50,7 +50,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * about a machine reads the nearest one within {@code holo.sourceRange} blocks of the projector; with none in reach it shows
  * nothing. A projector on a ship finds what is aboard, because both stand in the ship's plot. A projector pinned to a block
  * ({@link #lines(HoloReadout, Level, BlockPos, BlockPos)}) reads that block only: such a kind shows nothing when the block
- * there is not one it reads, and {@code device} reads the pinned block in place of the projector's neighbours.
+ * there is not one it reads, and {@code device} reads the pinned block in place of the projector's neighbours. Every kind whose
+ * formatter starts with its title in capitals is made {@code titled}, so a Control Panel row leaves that line out; {@code device} and
+ * {@code player} start with a block's or a body's name, which a row keeps.
  */
 public final class ReadoutKinds {
     public static final DeferredRegister<HoloReadout<?>> KINDS = DeferredRegister.create(VoidReclaimerRegistries.HOLO_READOUT, VoidReclaimer.MOD_ID);
@@ -59,7 +61,7 @@ public final class ReadoutKinds {
     private static final double BODY_RANGE = 16;
 
     public static final Supplier<HoloReadout<Readouts.Clock>> CLOCK = KINDS.register("clock",
-            () -> new HoloReadout<>((level, pos) -> new Readouts.Clock(level.getGameTime()), Readouts::clock));
+            () -> new HoloReadout<>((level, pos) -> new Readouts.Clock(level.getGameTime()), Readouts::clock, true));
 
     public static final Supplier<HoloReadout<Readouts.Helm>> HELM = KINDS.register("helm",
             () -> new HoloReadout<>((level, pos) -> {
@@ -70,7 +72,7 @@ public final class ReadoutKinds {
                 HelmBlockEntity.Readout r = helm.readout();
                 return new Readouts.Helm(r.onShip(), r.thrusters(), r.speed(), r.attitude().heading(), r.attitude().pitch(), r.attitude().roll(),
                         r.fuel(), r.fuelCapacity(), r.energy(), r.energyCapacity());
-            }, Readouts::helm));
+            }, Readouts::helm, true));
 
     public static final Supplier<HoloReadout<Readouts.Thruster>> THRUSTER = KINDS.register("thruster",
             () -> new HoloReadout<>((level, pos) -> {
@@ -84,56 +86,56 @@ public final class ReadoutKinds {
                             "Energy " + electric.storedEnergy() + " / " + electric.energy().getMaxEnergyStored() + " FE");
                 }
                 return null;
-            }, Readouts::thruster));
+            }, Readouts::thruster, true));
 
     public static final Supplier<HoloReadout<Readouts.Siphon>> SIPHON = KINDS.register("siphon",
             () -> new HoloReadout<>((level, pos) -> {
                 CloudSiphonBlockEntity siphon = nearest(level, pos, CloudSiphonBlockEntity.class);
                 return siphon == null ? null : new Readouts.Siphon(siphon.density(), siphon.power(), siphon.getSpeed(), count(siphon.inventory()),
                         siphon.state(), siphon.cloudItem() == null ? "" : siphon.cloudItem().getDescription().getString());
-            }, Readouts::siphon));
+            }, Readouts::siphon, true));
 
     public static final Supplier<HoloReadout<Readouts.Electrolyzer>> ELECTROLYZER = KINDS.register("electrolyzer",
             () -> new HoloReadout<>((level, pos) -> {
                 ElectrolyzerBlockEntity machine = nearest(level, pos, ElectrolyzerBlockEntity.class);
                 return machine == null ? null : new Readouts.Electrolyzer(machine.progress(), machine.getSpeed(), machine.waterTank().getFluidAmount(),
                         machine.oxygenTank().getFluidAmount(), machine.hydrogenTank().getFluidAmount(), machine.waterTank().getCapacity());
-            }, Readouts::electrolyzer));
+            }, Readouts::electrolyzer, true));
 
     public static final Supplier<HoloReadout<Readouts.Spinner>> SPINNER = KINDS.register("spinner",
             () -> new HoloReadout<>((level, pos) -> {
                 SpinnerBlockEntity machine = nearest(level, pos, SpinnerBlockEntity.class);
                 return machine == null ? null : new Readouts.Spinner(machine.progress(), machine.getSpeed(),
                         machine.inventory().getStackInSlot(0).getCount(), machine.inventory().getStackInSlot(1).getCount());
-            }, Readouts::spinner));
+            }, Readouts::spinner, true));
 
     public static final Supplier<HoloReadout<Readouts.Launch>> LAUNCH = KINDS.register("launch_complex",
             () -> new HoloReadout<>((level, pos) -> {
                 LaunchControllerBlockEntity controller = nearest(level, pos, LaunchControllerBlockEntity.class);
                 return controller == null ? null : new Readouts.Launch(controller.assembled(), controller.progress(), controller.launches(),
                         controller.getSpeed(), controller.firstPayloadSlot() >= 0);
-            }, Readouts::launch));
+            }, Readouts::launch, true));
 
     public static final Supplier<HoloReadout<Readouts.Dyson>> DYSON = KINDS.register("dyson",
             () -> new HoloReadout<>((level, pos) -> {
                 DysonSphereData sphere = DysonSphereData.of(level);
                 return new Readouts.Dyson(sphere.satellites(), sphere.trusses(), sphere.shellTotal(), sphere.tier(), sphere.shellProgress());
-            }, Readouts::dyson));
+            }, Readouts::dyson, true));
 
     public static final Supplier<HoloReadout<Readouts.Spire>> SPIRE = KINDS.register("spire",
             () -> new HoloReadout<>((level, pos) -> {
                 SpireBlockEntity spire = nearest(level, pos, SpireBlockEntity.class);
                 return spire == null ? null : new Readouts.Spire(spire.running(), spire.progress(), spire.pulses(), spire.radius());
-            }, Readouts::spire));
+            }, Readouts::spire, true));
 
     public static final Supplier<HoloReadout<Readouts.Core>> BACKUP_CORE = KINDS.register("backup_core",
             () -> new HoloReadout<>((level, pos) -> {
                 BackupCoreBlockEntity core = nearest(level, pos, BackupCoreBlockEntity.class);
                 return core == null ? null : new Readouts.Core(core.name(), core.charges(), CoreCharging.MAX_CHARGES, core.sunFraction());
-            }, Readouts::core));
+            }, Readouts::core, true));
 
     public static final Supplier<HoloReadout<Readouts.Gravity>> GRAVITY_GENERATOR = KINDS.register("gravity_generator",
-            () -> new HoloReadout<>(ReadoutKinds::gravity, Readouts::gravity));
+            () -> new HoloReadout<>(ReadoutKinds::gravity, Readouts::gravity, true));
 
     public static final Supplier<HoloReadout<Readouts.Body>> PLAYER = KINDS.register("player",
             () -> new HoloReadout<>((level, pos) -> {
@@ -156,7 +158,7 @@ public final class ReadoutKinds {
                 DustField field = DustField.of(level);
                 DustField.Sample sample = field == null ? DustField.Sample.NONE : field.sample(Vec3.atCenterOf(pos));
                 return sample.inCloud() ? new Readouts.Cloud(sample.cloud().kind().getPath(), sample.density()) : new Readouts.Cloud("", 0);
-            }, Readouts::cloud));
+            }, Readouts::cloud, true));
 
     public static final Supplier<HoloReadout<Readouts.Device>> DEVICE = KINDS.register("device",
             () -> new HoloReadout<>(ReadoutKinds::device, Readouts::device));
@@ -166,7 +168,7 @@ public final class ReadoutKinds {
      * vessel it says so. A pin changes nothing: a pinned block of the projector's plot is on the same vessel.
      */
     public static final Supplier<HoloReadout<Readouts.Wear>> WEAR = KINDS.register("wear",
-            () -> new HoloReadout<>(ReadoutKinds::wear, Readouts::wear));
+            () -> new HoloReadout<>(ReadoutKinds::wear, Readouts::wear, true));
 
     /** The block the readout being composed is pinned to, or null for the nearest; set only around one composing. */
     private static final ThreadLocal<BlockPos> PINNED = new ThreadLocal<>();
