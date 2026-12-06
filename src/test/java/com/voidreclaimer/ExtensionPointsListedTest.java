@@ -127,7 +127,8 @@ class ExtensionPointsListedTest {
 
     /**
      * An enum is named in "Fixed sets" by its name ({@code `HostRole`}), with its file's class ({@code Archives.State}), or, after a
-     * sibling from the same file, as {@code `.Action`}.
+     * sibling from the same file, as {@code `.Action`}. A single-instance enum, whose one constant is {@code INSTANCE}, is the usual Java
+     * singleton, not a set, and needs no line (n1205f-idea-extension-list-skip-singletons: a Jade provider cost a whole ship run).
      */
     @Test
     void everyEnumIsAFixedSet() throws IOException {
@@ -135,13 +136,21 @@ class ExtensionPointsListedTest {
         assertTrue(list.contains(FIXED), LIST + " has no \"" + FIXED + "\" section");
         String fixed = list.substring(list.indexOf(FIXED));
         Pattern declaration = Pattern.compile("(?m)^[^/*\\n]*\\benum\\s+(\\w+)");
+        Pattern singleton = Pattern.compile("(?m)^[^/*\\n]*\\benum\\s+(\\w+)[^{;]*\\{\\s*INSTANCE\\s*;");
         Set<String> enums = new TreeSet<>();
         Set<String> missing = new TreeSet<>();
+        Set<String> skipped = new TreeSet<>();
         try (Stream<Path> files = Files.walk(ROOT.resolve("src/main/java"))) {
             for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 String owner = file.getFileName().toString().replace(".java", "");
-                for (String name : found(declaration, Files.readString(file))) {
+                String text = Files.readString(file);
+                Set<String> singletons = found(singleton, text);
+                for (String name : found(declaration, text)) {
                     enums.add(name);
+                    if (singletons.contains(name)) {
+                        skipped.add(name);
+                        continue;
+                    }
                     boolean listed = fixed.contains("`" + name + "`") || fixed.contains(owner + "." + name)
                             || (fixed.contains("`." + name + "`") && fixed.contains(owner));
                     if (!listed) {
@@ -151,6 +160,7 @@ class ExtensionPointsListedTest {
             }
         }
         assertTrue(enums.size() > 30, "the scan found only " + enums + ", so it has stopped working");
+        assertTrue(skipped.contains("MachineLines") && skipped.contains("WearLine"), "the singleton skip missed the Jade providers: " + skipped);
         assertEquals(Set.of(), missing, "enums that aren't a fixed set in " + LIST + " (make it a registry, or list it with why it is fixed)");
     }
 }

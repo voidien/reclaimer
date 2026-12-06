@@ -248,16 +248,12 @@ public final class ControlScreen extends Screen {
      */
     @Override
     public void tick() {
-        long started = FrameCost.start();
-        tickTimed();
-        FrameCost.end(FrameCost.CONTROL_SCREEN_TICK, started);
-    }
-
-    private void tickTimed() {
+        long started = com.voidreclaimer.debug.FrameCost.start();
         super.tick();
         if (asks && asked && ControlLayout.asksAgain(++ticksOpen)) {
             ask();
         }
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.CONTROL_SCREEN_TICK, started);
     }
 
     /** Another tab of the bar: the Inventory from the server, as the Replicator's tab click asks for it; the others' own screens. */

@@ -75,6 +75,7 @@ public class GogglesGameTests {
                     .thenExecuteAfter(2, () -> {
                         String lines = ClimateShieldGameTests.goggles(launcher::addMachineLines);
                         helper.assertTrue(lines.contains("Needs a payload") && lines.contains("Range: " + (long) launcher.range() + " blocks, with 0 coils"), "a bare launcher's goggles: " + lines);
+                        helper.assertTrue(lines.contains("0 casings") && !lines.contains("Payload"), "a bare launcher's goggles name a payload or no casings: " + lines);
                         var tag = launcher.getUpdateTag(level.registryAccess());
                         helper.assertTrue(tag.getInt("status") == 1, "the client is not told why it can't fire: " + tag);
                         launcher.payload().setStackInSlot(0, new ItemStack(ModItems.RELAY.get()));
@@ -85,6 +86,9 @@ public class GogglesGameTests {
                         String lines = ClimateShieldGameTests.goggles(launcher::addMachineLines);
                         helper.assertTrue(lines.contains("The shaft is too slow") && lines.contains("Aimed at " + aim.getX() + " " + aim.getY() + " " + aim.getZ()),
                                 "an aimed launcher with no shaft: " + lines);
+                        String payload = new ItemStack(ModItems.RELAY.get()).getHoverName().getString();
+                        helper.assertTrue(lines.contains("Payload: " + payload) && lines.contains("1 casing") && !lines.contains("1 casings"),
+                                "a loaded launcher's goggles do not name its payload and its one casing: " + lines);
                         helper.assertTrue(launcher.getUpdateTag(level.registryAccess()).getInt("status") == 5, "the client is told " + launcher.getUpdateTag(level.registryAccess()).getInt("status"));
                         launcher.setBlind(true);
                         helper.assertTrue(ClimateShieldGameTests.goggles(launcher::addMachineLines).contains("Fires blind"), "a blind launcher's goggles: " + ClimateShieldGameTests.goggles(launcher::addMachineLines));
