@@ -533,13 +533,6 @@ From the agents' reads; none built.
 - tools/ship.sh could run `sections.py --merges 300 --moves-from` against main's map whenever a branch changes `tools/mission/sections.json` and print the count and the first few moves, so a map change shows what it moves at landing without anyone remembering to ask.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
-- n1205f-idea-probe-goggles-load: give the Probe Launcher's goggles its payload and casings lines, as its readout now has. (section: control)
-- n1205f-idea-light-lane-same-checkout: `tools/light.sh` waits while a heavy job runs in the same checkout; the two broke each other's compile once this stretch. (section: tooling)
-- n1205f-idea-brief-stop-check: every agent brief's first step checks the clock against its stop time. (section: tooling)
-- n1205f-idea-ship-name-x-check: a fastTest check that no two ship-naming GameTests share an X (`nameShip` names a ship by X alone). (section: tests)
-- n1205f-idea-monolith-raise-debug: a debug command that raises an unraised Data Monolith on the spot, so its raised readout lines get a GameTest and a look. (section: tests)
-- n1205f-idea-extension-list-skip-singletons: `ExtensionPointsListedTest` skips single-instance enums (one constant, `INSTANCE`); a Jade provider enum cost names-jade a whole ship run. (section: tests)
-- n1205f-idea-control-tab-live: the Control tab asks for its rows again every second or so while a row is picked, so the detail pane shows live state. (section: control)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -650,29 +643,6 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - Left: the print that spends a named item and places an unnamed block (above) is a known issue, not fixed in this branch.
 - Left: the review's other should and nit findings are in `~/Projects/reclaimer-audit/review-names-kept-on-break-1205.txt`; none was a must.
 - Docs: the 45 answered Running Decisions lines of 2026-12-05 (pages v514 and v515) moved to the top of `docs/history/running-decisions-answered.md`, word for word.
-
-- n1205f-control-rows-state-q1: whether an addon's row of its own kind (added through `GridGatherEvent`) carries the name and lines of the block at its place. Options: (a, recommended) no, as built: the row is the addon's, and the block at its place may not be what it stands for; (b) yes, read like a block row. Built: (a).
-- n1205f-da-control-rows-state-1: decided alone, yours to undo: `Signal.bodyReads`, a public counter of the body's signal reads. Why: the cost test needs to count reads, and there is no other seam for it.
-- n1205f-da-control-rows-state-2: decided alone, yours to undo: state lines past the payload's caps (8 lines, 48 characters) are cut, not refused. Why: a cut row beats an answer the codec refuses.
-- n1205f-da-control-tab-state-1: decided alone, yours to undo: the detail pane shows only while a row is picked; with none picked the list fills the tab, and a second click on the picked row puts the pane away. Why: the list keeps its 10 lines until a row is wanted.
-- n1205f-da-control-tab-state-2: decided alone, yours to undo: "Open screen" sits on the pane's title line, right of the name, and a click on a row only picks it. Why: one click no longer leaves the tab by surprise, and the pane keeps room for 8 lines.
-- n1205f-da-control-tab-state-3: decided alone, yours to undo: the place line reads the far list's "At x, y, z in Deep Space"; a not-loaded row's pane says "not loaded" in place of "no readout". Why: reuses the far list's words, no new keys; "no readout" would mislead for a block that may have one.
-- n1205f-da-control-tab-state-4: decided alone, yours to undo: the picked row is filled with the selected row colour and a hovered one gets a thin outline. Why: the pick and the mouse are told apart at a glance.
-- Decided alone, yours to undo: n1205f-da-names-jade-1: the toggle reads "Void Reclaimer: a block's given name". Why: the plan's wording, in the shape of the plugin's other toggles.
-- Decided alone, yours to undo: n1205f-da-names-jade-2: the name is a line of its own right under Jade's title, in italics, and only when the title's text is not already the name (a named chest's title is). Why: italics is how vanilla marks a renamed item, and the head keeps the name beside the title it qualifies.
-- Decided alone, yours to undo: n1205f-da-readouts-monolith-1: the raised lines are its right-click's and its screen's in their order (title, online or dark with what it uses, energy, trust with its word, houses, villagers, the archive's line); before it rises, its right-click's "N of M blocks left to fill with the Nanite Swarm" on two lines. Why: the words a player already reads on the block, and both fit 48 characters with the largest numbers.
-- Decided alone, yours to undo: n1205f-da-readouts-monolith-2: the screen's "Houses: H of A, V villagers" is split into "Houses: H of A" and "V villagers", and the right-click's energy line into "Online, using P FE/t" and "Energy X / Y FE". Why: one line each overflows 48 characters with the largest numbers; split they fit, and the readout still has 7 of its 8 lines.
-- Decided alone, yours to undo: n1205f-da-readouts-monolith-3: no sector line and no tributes line. Why: the screen shows neither as text (the tributes are its slots), and the row's place on the grid already says where it stands.
-- Decided alone, yours to undo: n1205f-da-readouts-probe-launcher-1: the lines are the goggles' in their order (title, ready or what it lacks in the screen's words, energy, range with coils, blind or "Aimed at x y z"), with "Payload: NAME" and "N casings" added after the state. Why: the goggles' own words, plus the load the plan asks for, which the goggles do not show.
-- Decided alone, yours to undo: n1205f-da-readouts-probe-launcher-2: a payload name is cut with "~" at 39 characters. Why: the longest that keeps "Payload: " within 48 characters, as the Fabricator's names are cut.
-- n1205f-readouts-probe-launcher-q1: the plan's "the last launch's state" would need the launcher to remember its last shot (new saved data). Built: no new field; the state line is whether it can fire now and what it lacks. Recommended: keep it so; a remembered last shot only if you want one.
-- n1206a-da-thin-buttons-rest: decided alone, yours to undo: the other screens' buttons go thin screen by screen, each with that screen's redo step, not in one sweep now. Why: the plan's order, and each screen's look is checked once, with its own layout.
-- n1206b-da-spots-first-skip: decided alone, yours to undo: the spots check runs only when the GameTest folder differs from where the branch left `origin/main`. Why: main is green, so its spots are apart; a fault run on a branch that adds no GameTest spends no 20 s.
-- n1206b-da-spots-first-no-ship: decided alone, yours to undo: a ship or a verify is not checked. Why: its fastTest already runs GameTestSpotsTest before the GameTests, and the check is about runs that boot a GameTest server straight away.
-- n1206b-da-spots-first-no-run-refuses: decided alone, yours to undo: when the check cannot run (a compile error), the job is not queued either, with `VR_HEAVY_SPOTS=0` to queue it anyway. Why: that GameTest run would fail on the same compile error after its wait.
-- n1206b-da-station-rig-spots: decided alone, yours to undo: `GameTestSpotsTest` reads `StationRigs.anchorStation` as a `clearArea` by its name. Why: the scan leaves out a helper only another class calls, so without it every rigged station's cleared cube would fall out of the clash net.
-- n1206b-da-station-rig-name-check: decided alone, yours to undo: the rig refuses a name a live ship already has. Why: tests remove a station by name, and two of one name would let one test remove the other's (the reason `nameShip` refuses too).
-- n1206b-da-titled-kind-source: decided alone, yours to undo: the test reads each kind's flag from `ReadoutKinds.java`'s text rather than from the registry. Why: the registry is not reachable in a unit test, the GameTest that reads the registry already exists, and calling the formatters is what the idea asked for.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -13745,6 +13715,12 @@ Not seen in a client: no new text; only when the panel is fetched again changes,
 - **Seen to fail:** `tools/fault.py`, 3 of 3 caught (light lane): `wear` made untitled ("wear=is not titled, but its first line is"), `device` made titled ("device=is titled, but its first line is not a title"), and the title rule taking a number line as a title.
 - Check: none (under 100 lines of logic).
 - Not seen in a client: a unit test only.
+
+## Docs: the owner's answers of 2026-12-06 filed (2026-12-06, answers-1206c)
+- All 32 open rows of the Running Decisions page answered: 27 as recommended (every decided-alone row kept), 5 ideas Build it instead of Later. The page is at v525 with no open rows; its answered lines moved to `docs/history/running-decisions-answered.md`.
+- `progress_fold.py --prune-ideas`: Build it to `docs/approved-ideas.md` for `n1205f-idea-probe-goggles-load`, `-light-lane-same-checkout`, `-monolith-raise-debug`, `-extension-list-skip-singletons` and `-control-tab-live`; Later for `-brief-stop-check` and `-ship-name-x-check`; `n1206b-idea-debug-far-grid` (Later) added there by hand, as it was never under "Ideas for the owner".
+- `HANDOFF.md`: `cp-rename-guard` was answered on 2026-12-03 (yes, an empty tag), so rename-guard-tag (21) is not waiting; the Next line says so and names the 5 Build-its.
+- Decisions pending: none.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
