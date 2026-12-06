@@ -51,6 +51,9 @@ public final class RandomTickReadoutGameTests {
             for (BlockPos at : List.of(near, far)) {
                 level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 3);
                 level.setBlock(at, Blocks.FARMLAND.defaultBlockState(), 3);
+                // A crop keeps dry farmland from drying to dirt on a random tick (FarmBlock's maintains_farmland tag): bare, it read as dirt
+                // at this speed now and then, and dirt does not tick (seen in a verify on 2026-12-06).
+                level.setBlock(at.above(), Blocks.WHEAT.defaultBlockState(), 3);
             }
             level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, near.getX() + 3.5, near.getY() + 2, near.getZ() + 0.5);
@@ -68,7 +71,7 @@ public final class RandomTickReadoutGameTests {
                 // Clean up first, so a failed check leaves nothing for the next run.
                 rule.set(speedBefore, level.getServer());
                 TestPlayers.remove(player);
-                for (BlockPos at : List.of(near, far, stone, near.below(), far.below())) {
+                for (BlockPos at : List.of(near.above(), far.above(), near, far, stone, near.below(), far.below())) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
 

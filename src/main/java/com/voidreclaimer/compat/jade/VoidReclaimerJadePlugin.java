@@ -2,20 +2,27 @@ package com.voidreclaimer.compat.jade;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.control.BlockNames;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.relic.RelicLockerBlockEntity;
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import snownee.jade.api.Accessor;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.JadeIds;
+import snownee.jade.api.TooltipPosition;
 import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.view.IServerExtensionProvider;
@@ -24,7 +31,7 @@ import snownee.jade.api.view.ViewGroup;
 /**
  * Jade, when a player has it (an optional dependency, never bundled): our machines' state under the block's name, in the same lines
  * Create's goggles show ({@link MachineGoggles.Readout}), a worn block's condition (any block with {@link BlockWearStage#STAGE}, an
- * addon's too), and nothing of what a wreck's locker holds, so finds stay finds. Jade loads
+ * addon's too), a block's given name when Jade's title lacks it, and nothing of what a wreck's locker holds, so finds stay finds. Jade loads
  * this class itself, by its annotation, and only when Jade is there. Jade doesn't see blocks on a Sable ship without the separate
  * Jade Sable Compat add-on.
  */
@@ -33,10 +40,12 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
     static final ResourceLocation MACHINE = VoidReclaimer.id("machine");
     static final ResourceLocation HIDDEN_FINDS = VoidReclaimer.id("hidden_finds");
     static final ResourceLocation WEAR = VoidReclaimer.id("wear");
+    static final ResourceLocation BLOCK_NAME = VoidReclaimer.id("block_name");
 
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerItemStorage(HiddenFinds.INSTANCE, RelicLockerBlockEntity.class);
+        registration.registerBlockDataProvider(BlockNameData.INSTANCE, BlockEntity.class);
     }
 
     @Override
@@ -44,6 +53,7 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
         com.voidreclaimer.client.hud.JadeClearance.register(registration);
         registration.registerBlockComponent(MachineLines.INSTANCE, Block.class);
         registration.registerBlockComponent(WearLine.INSTANCE, Block.class);
+        registration.registerBlockComponent(BlockNameData.INSTANCE, Block.class);
     }
 
     /** A machine's lines, less those Jade draws itself from the block's energy, fluids and items. The client has them already, for the goggles. */
@@ -79,6 +89,48 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return WEAR;
+        }
+    }
+
+    /**
+     * A block's given name ({@link BlockNames}, any block entity's, other mods' too) on a line under Jade's title, only when the title
+     * does not already say it ({@link BlockNameLine}): a named chest's title does, a named bell's or Gravity Generator's does not. The
+     * server sends the name, since a bell's or one of ours is not on the client. In the head, after Jade's title, so the line can read it.
+     */
+    enum BlockNameData implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        private static final String KEY = "VoidReclaimerBlockName";
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            String name = accessor.getBlockEntity() == null ? null : BlockNames.name(accessor.getBlockEntity());
+            if (name != null && !name.isBlank()) {
+                data.putString(KEY, name);
+            }
+        }
+
+        @Override
+        public boolean shouldRequestData(BlockAccessor accessor) {
+            return accessor.getBlockEntity() != null;
+        }
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            String name = accessor.getServerData().getString(KEY);
+            if (BlockNameLine.shows(name, tooltip.getMessage(JadeIds.CORE_OBJECT_NAME))) {
+                tooltip.add(Component.literal(name).withStyle(ChatFormatting.ITALIC));
+            }
+        }
+
+        @Override
+        public int getDefaultPriority() {
+            return TooltipPosition.HEAD + 1000;
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BLOCK_NAME;
         }
     }
 
