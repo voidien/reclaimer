@@ -11,7 +11,7 @@
   - `ReadoutsTest` (unit): `theDataMonolithSaysWhatIsLeftToFillOrItsPowerTrustHousesAndArchiveAsItsScreenDoes` (unraised, online, dark, every trust word's edge, every archive state and an unknown one), `theDataMonolithFitsWithTheLargestNumbers` (Integer.MAX_VALUE everywhere, lit and dark, every archive state and an 80-character one, within 8 lines of 48 characters).
   - `gametest/control/BlockReadoutGameTests.aDataMonolithsReadoutCountsTheCellsLeftToFill` (538_000, 80, 12_000): a Monolith just set down has every cell of its shape left; a cell filled with its stone takes one off the count.
   - `BlockReadoutCoverageGameTests.everyMachineAndFarScreenBlockHasAReadoutKind` passes with nothing missing.
-- **Seen to fail:** FAULTS
+- **Seen to fail:** unit, 3 of 3 (light lane): "1 villager" for none ("expected ... 1 villager"), two trust words swapped ("warming" read "watchful"), and the "with the Nanite Swarm" line dropped. A fourth, a cut of an unknown archive word, was not caught: `named` already cuts at 36 characters, so the cut was dropped from the code. GameTests, 2 of 2 (baseline green): the cells left read as the whole shape ("with a cell filled it reads [DATA MONOLITH, 9 of 9 blocks left to fill, ...]"; the GameTest pack's shape has 9 cells), and the Monolith's line taken out of the generated `readout.json` ("void_reclaimer:data_monolith has no readout entry", and "the Data Monolith's kind: null").
 - Not seen in a client: one batch look at the stretch's end (the holo look command).
 - Left: the client look (the stretch's batch look). The raised lines are tested by the unit test only: raising a Monolith in a GameTest needs Earth and its whole shape (`MonolithGameTests.villageAt`), too heavy for a readout test.
 - Old wording: none.
