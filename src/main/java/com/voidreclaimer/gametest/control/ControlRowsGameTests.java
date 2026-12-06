@@ -246,21 +246,21 @@ public final class ControlRowsGameTests {
 
     /**
      * A mapped machine's row carries the lines its readout reads for that block, its title left out (the Gravity Generator on the deck); an
-     * unmapped block with no energy or fluid (the deck's Jukebox) carries none.
+     * unmapped block with no energy or fluid (the deck's chest) carries none.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMappedMachinesRowCarriesItsLinesAndAnUnmappedOneNone(GameTestHelper helper) {
         heldOnTheDeck(helper, new BlockPos(800_000, 230, 3_000), (space, grid, player) -> {
             GlobalPos generator = censusPlace(helper, player, ModBlocks.GRAVITY_GENERATOR.get());
-            GlobalPos jukebox = censusPlace(helper, player, Blocks.JUKEBOX);
+            GlobalPos chest = censusPlace(helper, player, Blocks.CHEST);
             List<String> expected = BlockReadouts.rowLines(space, generator.pos());
             helper.assertFalse(expected.isEmpty(), "the Gravity Generator reads no lines of its own");
             ControlRowsPayload.Section deck = asked(helper, player).sections().get(0);
             ControlRowsPayload.Row machine = rowAt(deck, generator);
             helper.assertTrue(machine != null && machine.lines().equals(expected),
                     "the generator's row does not carry its lines " + expected + ": " + machine);
-            ControlRowsPayload.Row unmapped = rowAt(deck, jukebox);
-            helper.assertTrue(unmapped != null && unmapped.lines().isEmpty(), "the Jukebox's row carries lines: " + unmapped);
+            ControlRowsPayload.Row unmapped = rowAt(deck, chest);
+            helper.assertTrue(unmapped != null && unmapped.lines().isEmpty(), "the chest's row carries lines: " + unmapped);
         });
     }
 
@@ -269,13 +269,13 @@ public final class ControlRowsGameTests {
     public static void aBlockRenamedThroughBlockNamesCarriesItsName(GameTestHelper helper) {
         heldOnTheDeck(helper, new BlockPos(801_000, 230, 3_000), (space, grid, player) -> {
             GlobalPos chest = censusPlace(helper, player, Blocks.CHEST);
-            GlobalPos jukebox = censusPlace(helper, player, Blocks.JUKEBOX);
+            GlobalPos relay = censusPlace(helper, player, ModBlocks.RELAY.get());
             helper.assertTrue(BlockNames.rename(space.getBlockEntity(chest.pos()), "Ore bin", player), "the chest was not renamed");
             ControlRowsPayload.Section deck = asked(helper, player).sections().get(0);
             ControlRowsPayload.Row named = rowAt(deck, chest);
             helper.assertTrue(named != null && named.name().equals(Optional.of("Ore bin")), "the chest's row does not carry its name: " + named);
-            ControlRowsPayload.Row plain = rowAt(deck, jukebox);
-            helper.assertTrue(plain != null && plain.name().isEmpty(), "the Jukebox's row carries a name: " + plain);
+            ControlRowsPayload.Row plain = rowAt(deck, relay);
+            helper.assertTrue(plain != null && plain.name().isEmpty(), "the Relay's row carries a name: " + plain);
         });
     }
 
