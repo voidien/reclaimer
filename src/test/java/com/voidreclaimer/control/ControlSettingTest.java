@@ -178,10 +178,10 @@ class ControlSettingTest {
     void aSetterThatGivesBackNullIsReadInsteadAndNothingThrows() {
         AtomicBoolean lit = new AtomicBoolean();
         var toggle = new ControlSetting.Toggle<BlockEntity>(BlockEntity.class, 0, be -> lit.get(), (be, on) -> {
-            lit.set(on);
+            lit.set(false);
             return null;
         }, be -> Component.empty());
-        assertEquals(true, toggle.write(null, true), "a toggle's null setter");
+        assertEquals(false, toggle.write(null, true), "a toggle's null setter is read: the block stayed off");
         AtomicReference<Double> level = new AtomicReference<>(0.0);
         var slider = new ControlSetting.Slider<BlockEntity>(BlockEntity.class, 0, be -> 0, be -> 10, 1, 2, be -> level.get(), (be, value) -> {
             level.set(Math.floor(value / 2) * 2);
@@ -190,10 +190,10 @@ class ControlSettingTest {
         assertEquals(4.0, slider.write(null, 5.0), 0.0, "a slider's null setter is read: what the block took, not what was asked");
         AtomicReference<String> mode = new AtomicReference<>("a");
         var choice = new ControlSetting.Choice<BlockEntity>(BlockEntity.class, 0, List.of("a", "b"), be -> mode.get(), (be, option) -> {
-            mode.set(option);
+            mode.set("a");
             return null;
         }, be -> Component.empty());
-        assertEquals("b", choice.write(null, "b"), "a choice's null setter is read");
+        assertEquals("a", choice.write(null, "b"), "a choice's null setter is read: the block kept its option");
         var blind = new ControlSetting.Choice<BlockEntity>(BlockEntity.class, 0, List.of("a", "b"), be -> null, (be, option) -> null,
                 be -> Component.empty());
         assertEquals("b", blind.write(null, "b"), "a choice that reads null too takes the option asked as set");
