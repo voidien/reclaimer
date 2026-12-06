@@ -216,4 +216,16 @@ class AiTabsTest {
         assertEquals(ReplicatorScreen.Start.CODEX, AiTabs.route(AiTabs.CODEX).start());
         assertThrows(IllegalStateException.class, () -> AiTabs.route(AiTabs.INVENTORY).start(), "the Inventory is no Replicator tab");
     }
+
+    /** Every tab the bar adds is in kit 3's thin look on every screen that has the bar, not kit 2's picture squeezed to 14 px. */
+    @Test
+    void everyTabTheBarAddsIsThin() {
+        List<KitButton> tabs = new ArrayList<>();
+        AiTabs.add(button -> {
+            tabs.add(button);
+            return button;
+        }, label -> label.length() * 6, 0, 0, PANEL, () -> AiTabs.INVENTORY, index -> { });
+        assertEquals(5, tabs.size(), "the five built tabs");
+        assertTrue(tabs.stream().allMatch(KitButton::isThin), "every tab in the thin look");
+    }
 }
