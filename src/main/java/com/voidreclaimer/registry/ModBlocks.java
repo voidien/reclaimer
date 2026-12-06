@@ -31,6 +31,12 @@ public final class ModBlocks {
      * other block entity takes one (the owner's answer {@code cp-row-filter}); a datapack adds any block to hide it.
      */
     public static final TagKey<Block> CONTROL_PANEL_HIDDEN = BlockTags.create(VoidReclaimer.id("control_panel_hidden"));
+    /**
+     * Blocks whose name no rename changes ({@code control/BlockNames.rename}: the Control tab, CC's {@code setLabel}, a station's
+     * {@code setName}, the Backup Core's screen): for a mod's block that a rename's round trip through its components could harm (the
+     * owner's answer {@code cp-rename-guard}). Empty by default; a datapack adds a block.
+     */
+    public static final TagKey<Block> CONTROL_PANEL_NO_RENAME = BlockTags.create(VoidReclaimer.id("control_panel_no_rename"));
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
