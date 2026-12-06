@@ -35,7 +35,9 @@ public final class BlockNameShipGameTests {
     /**
      * A named Gravity Generator and a Backup Core its owner placed from a named item, built into a station: aboard, and set down in the
      * world again, both keep their names, and the core keeps its row's name on its owner's respawn list (Sable's removal of the old
-     * block does not rename it).
+     * block does not rename it). Other mods' blocks renamed through {@code BlockNames} (block-names-api), a vanilla bell and a Create depot,
+     * which keep the name among their components, keep it too: Sable moves block entities with {@code saveWithFullMetadata} and
+     * {@code loadWithComponents}.
      */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aNamedBlockBuiltIntoAStationAndSetDownKeepsItsName(GameTestHelper helper) {
@@ -52,6 +54,10 @@ public final class BlockNameShipGameTests {
             BlockPos backup = pos.offset(0, 1, 3);
             space.setBlock(generator, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
             space.getBlockEntity(generator).applyComponentsFromItemStack(BlockNameGameTests.named(ModBlocks.GRAVITY_GENERATOR.get().asItem(), "Ballast"));
+            space.setBlock(pos.offset(0, 1, 1), net.minecraft.world.level.block.Blocks.BELL.defaultBlockState(), 3);
+            space.setBlock(pos.offset(0, -1, 2), com.simibubi.create.AllBlocks.DEPOT.get().defaultBlockState(), 3);
+            com.voidreclaimer.control.BlockNames.rename(space.getBlockEntity(pos.offset(0, 1, 1)), "Chime", null);
+            com.voidreclaimer.control.BlockNames.rename(space.getBlockEntity(pos.offset(0, -1, 2)), "Tray", null);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 3, z + 0.5);
             BlockNameGameTests.place(player, backup, BlockNameGameTests.named(ModBlocks.BACKUP_CORE.get().asItem(), "Lifeboat"));
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
@@ -92,7 +98,14 @@ public final class BlockNameShipGameTests {
         Component ballast = null;
         String lifeboat = null;
         String listed = null;
+        String chime = null;
+        String tray = null;
         for (BlockPos at : cells) {
+            if (space.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.BellBlockEntity bell) {
+                chime = com.voidreclaimer.control.BlockNames.name(bell);
+            } else if (space.getBlockEntity(at) instanceof com.simibubi.create.content.logistics.depot.DepotBlockEntity depot) {
+                tray = com.voidreclaimer.control.BlockNames.name(depot);
+            }
             if (space.getBlockEntity(at) instanceof GravityGeneratorBlockEntity generator) {
                 ballast = generator.components().get(DataComponents.CUSTOM_NAME);
             } else if (space.getBlockEntity(at) instanceof BackupCoreBlockEntity core) {
@@ -101,6 +114,9 @@ public final class BlockNameShipGameTests {
                 listed = BackupCores.list(player).cores().stream().filter(entry -> entry.pos().pos().equals(here))
                         .map(BackupCoreList.Entry::name).findFirst().orElse("not listed");
             }
+        }
+        if (!"Chime".equals(chime) || !"Tray".equals(tray)) {
+            problems.add(where + ", the bell is named " + chime + " and the depot " + tray);
         }
         if (ballast == null || !"Ballast".equals(ballast.getString())) {
             problems.add(where + ", the generator is named " + ballast);
