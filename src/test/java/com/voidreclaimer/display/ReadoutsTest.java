@@ -261,4 +261,30 @@ class ReadoutsTest {
         assertEquals("x".repeat(20) + "~ is done: no room to put it", waiting.get(1));
         fits(waiting);
     }
+
+    @Test
+    void theProbeLauncherSaysWhatItLacksItsLoadPowerReachAndAimAsItsGogglesDo() {
+        assertEquals(List.of("PROBE LAUNCHER", "Needs a payload", "0 casings", "Energy 0 / 50000 FE", "Range: 500 blocks, with 0 coils"),
+                Readouts.probeLauncher(new Readouts.ProbeLauncher("no_payload", "", 0, 0, 50_000, 500, 0, false, "")));
+        assertEquals(List.of("PROBE LAUNCHER", "Ready to fire", "Payload: Relay", "1 casing", "Energy 900 / 50000 FE",
+                "Range: 1500 blocks, with 1 coil", "Aimed at 10 -64 300"),
+                Readouts.probeLauncher(new Readouts.ProbeLauncher("", "Relay", 1, 900, 50_000, 1500, 1, false, "10 -64 300")));
+        assertEquals("Fires blind, the way it faces",
+                Readouts.probeLauncher(new Readouts.ProbeLauncher("no_energy", "Relay", 5, 0, 1, 9, 12, true, "1 2 3")).get(6),
+                "blind wins over a target, as on its goggles");
+        assertEquals("Not enough power", Readouts.probeLauncher(new Readouts.ProbeLauncher("no_energy", "Relay", 5, 0, 1, 9, 12, true, "")).get(1));
+        assertEquals("Can't fire: Refused", Readouts.probeLauncher(new Readouts.ProbeLauncher("refused", "", 0, 0, 1, 9, 2, false, "")).get(1));
+    }
+
+    @Test
+    void theProbeLauncherFitsWithALongNameAndTheLargestNumbers() {
+        int big = Integer.MAX_VALUE;
+        String far = "-30000000 -2147483648 -30000000";
+        List<String> lines = Readouts.probeLauncher(new Readouts.ProbeLauncher("", "x".repeat(80), big, big, big, (long) big, big, false, far));
+        assertEquals("Payload: " + "x".repeat(38) + "~", lines.get(2));
+        fits(lines);
+        for (String word : List.of("no_payload", "no_casing", "no_target", "out_of_range", "no_rotation", "no_energy", "x".repeat(80))) {
+            fits(Readouts.probeLauncher(new Readouts.ProbeLauncher(word, "x".repeat(80), big, big, big, (long) big, big, true, far)));
+        }
+    }
 }
