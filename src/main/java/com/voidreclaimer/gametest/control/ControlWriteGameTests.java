@@ -5,6 +5,7 @@ import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.link.RelayList;
@@ -94,7 +95,8 @@ public final class ControlWriteGameTests {
     /**
      * Beside a Station Anchor standing in the world (its grid: a chest, a Create depot, a barrel and a Backup Core touching it), over a
      * relay: the chest and the depot rename from afar and read back; the Backup Core renames for its owner and its row on the owner's
-     * respawn list follows, while a second player, also in reach, is refused it; the barrel, which the GameTest pack puts in
+     * respawn list follows, while a second player, also in reach, is refused it; a rename a {@code BlockRenameEvent} listener cancels
+     * is refused and changes nothing; the barrel, which the GameTest pack puts in
      * {@code #void_reclaimer:control_panel_no_rename}, keeps its name; a name past the cap is refused with the cap. With the relay gone the
      * chest is out of reach, and a place in a chunk no one loaded is refused and stays unloaded.
      */
@@ -136,6 +138,10 @@ public final class ControlWriteGameTests {
                     helper.assertTrue("Lifeboat".equals(listedAs(owner, space, backup)), "the owner's respawn list names the core " + listedAs(owner, space, backup));
                     refused(helper, guest, space, backup, ModBlocks.BACKUP_CORE.get(), "Pirate", RenameBlockPayload.NOT_OWNER, "the guest's rename of the owner's core");
                     refused(helper, owner, space, barrel, Blocks.BARREL, "Seed", BlockNames.NO_RENAME, "the tagged barrel's rename");
+                    // A BlockRenameEvent listener that refuses this player's every rename, as an addon could.
+                    owner.addTag(TestEventListeners.REFUSE_RENAME);
+                    refused(helper, owner, space, chest, Blocks.CHEST, "Hoard", RenameBlockPayload.REFUSED, "a rename a listener cancels");
+                    owner.removeTag(TestEventListeners.REFUSE_RENAME);
                     refused(helper, owner, space, chest, Blocks.CHEST, "x".repeat(BlockNames.MAX_LENGTH + 1), RenameBlockPayload.TOO_LONG, "a name past the cap");
                     Component tooLong = RenameBlockPayload.rename(owner, new RenameBlockPayload(GlobalPos.of(space.dimension(), chest), id(Blocks.CHEST), "x".repeat(BlockNames.MAX_LENGTH + 1)));
                     helper.assertTrue(tooLong.getContents() instanceof TranslatableContents words && words.getArgs().length == 1
