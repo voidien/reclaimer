@@ -4,6 +4,7 @@
   - `compat/jade/VoidReclaimerJadePlugin`: `BlockNameData`, a server data provider for any block entity that sends `BlockNames.name` (a bell's name and our blocks' names are not on the client), and a head line, right under Jade's title, with the name in italics, shown only when the title does not already say it. Its own Jade toggle, `void_reclaimer:block_name`, on by default. Jade loads it only through the plugin, as before.
   - `compat/jade/BlockNameLine`: the pure rule (a name, not blank, unlike the title's text).
   - `datagen/ModLangProvider` + `en_us.json`: the toggle, "Void Reclaimer: a block's given name".
+  - Docs: `docs/design/ships-and-stations.md` (the Jade part), `docs/design/extension-points.md` (`BlockNameData` with the plugin's singleton enums).
 - **Tests:** `BlockNameLineTest` (unit): a named bell and a named Gravity Generator show the line, also with Jade's title off or missing; a named chest whose title is its name, an unnamed block and a blank name do not.
 - **Seen to fail:** unit, 4 of 4 (light lane): the title not compared (the chest got a second line), a blank name shown, and no title read as a null (a null pointer); the last was missed until the test gained its no-title case.
 - Not seen in a client: the heavy lock was queued behind other lanes' ships and the lane stops at 01:05; for the stretch's batch look (Jade over a renamed Gravity Generator, bell and chest at GUI scale 2 and 3).
