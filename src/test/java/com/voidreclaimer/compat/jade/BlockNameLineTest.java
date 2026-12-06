@@ -11,6 +11,7 @@ class BlockNameLineTest {
         assertTrue(BlockNameLine.shows("Dinner", "Bell"), "Jade's title of a named bell is still Bell");
         assertTrue(BlockNameLine.shows("North pump", "Gravity Generator"), "nor does our own named block's title say it");
         assertTrue(BlockNameLine.shows("Dinner", ""), "with Jade's title turned off the name still shows");
+        assertTrue(BlockNameLine.shows("Dinner", null), "nor with no title at all");
     }
 
     @Test
