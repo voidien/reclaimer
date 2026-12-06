@@ -15,6 +15,11 @@
 - Both kinds are `titled` (`readout-title-api` landed during this branch), so a Control Panel row leaves their capitals title out.
 - Left: the Anchor's GameTest reads it in the world only; an assembled station's lines ("Holding", "Assembled: n of m") are covered by the unit test, not a GameTest (assembling a station is a slow rig).
 - Left: the readout's words are English made on the server, as every readout's are; the goggles' are translated.
+- Left: in BlockReadoutGameTests (around :341-349), the Artificial Mass test's first asserts sit outside its try, so if they fail the block stays in the GameTest world. The Anchor test uses finally.
+- Left: in the NOT_ITS_STATION state the Anchor's panel says "not its station" twice (Readouts.java:227 and :233).
+- Left: gravityPercent() and pullFace() each run MassPull.felt and Ships.shipAt, so every sample does that work twice (ReadoutKinds.java:148-149).
+- Left: the station name's substring(0, 38) can split a surrogate pair. The older cut at Readouts.java:338 has the same flaw.
+- Left: Readouts.java now imports station.AnchorRules. Until now the pure formatter imported only the API.
 
 ## Decisions pending (for the owner)
 - Decided alone, yours to undo: n1205d-da-readouts-mass-anchor-1: the Artificial Mass's lines: "ARTIFICIAL MASS", its state in the Gravity Generator's readout words, "Mass 50%", "Gravity here 30%, pulling down", "Energy x / y FE", "Uses" or "Needs n FE/t". Why: its goggles' lines in their order, with the generator's state words, which its goggles already share.
