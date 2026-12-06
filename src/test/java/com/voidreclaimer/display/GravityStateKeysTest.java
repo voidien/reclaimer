@@ -6,8 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
@@ -22,8 +23,12 @@ class GravityStateKeysTest {
 
     @Test
     void everyGoggleStateReadsInTheGogglesWordsOnTheReadout() throws IOException {
-        JsonObject lang = JsonParser.parseString(Files.readString(Path.of("src/generated/resources/assets/void_reclaimer/lang/en_us.json")))
-                .getAsJsonObject();
+        JsonObject lang;
+        // From the classpath, as TugDescriptionTest reads it: `test` and `fastTest` run in different folders.
+        try (Reader in = new InputStreamReader(GravityStateKeysTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"),
+                StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
         Map<String, String> states = new TreeMap<>();
         for (String key : lang.keySet()) {
             // A state's words take no argument; the goggles' detail lines under the same prefix ("field", "use") do.
