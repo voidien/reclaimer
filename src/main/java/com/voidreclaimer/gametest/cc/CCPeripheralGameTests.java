@@ -755,13 +755,14 @@ public final class CCPeripheralGameTests {
             generator.energy().receiveEnergy(generator.energyCapacity(), false);
             helper.runAfterDelay(5, () -> {
                 helper.assertTrue(lua.isOnline(generator) && lua.isOn(generator), "a powered generator reads online " + lua.isOnline(generator));
-                lua.setOn(generator, false);
+                boolean saidOff = lua.setOn(generator, false);
+                helper.assertTrue(!saidOff, "setOn(false) returned true");
                 helper.assertTrue(!lua.isOn(generator) && !lua.isOnline(generator), "setOn(false) left it switched on " + lua.isOn(generator) + ", online " + lua.isOnline(generator));
                 int held = lua.getEnergy(generator);
                 helper.runAfterDelay(10, () -> {
                     helper.assertTrue(!lua.isOnline(generator) && lua.getEnergy(generator) == held,
                             "switched off by a script it reads online " + lua.isOnline(generator) + ", energy " + held + " then " + lua.getEnergy(generator));
-                    lua.setOn(generator, true);
+                    helper.assertTrue(lua.setOn(generator, true), "setOn(true) returned false");
                     helper.runAfterDelay(5, () -> {
                         helper.assertTrue(lua.isOn(generator) && lua.isOnline(generator), "setOn(true) left it dark with " + lua.getEnergy(generator) + " FE");
                         level.removeBlock(pos, false);

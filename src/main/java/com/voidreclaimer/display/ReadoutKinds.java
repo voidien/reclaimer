@@ -20,6 +20,7 @@ import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.ThrusterLike;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Comparator;
@@ -133,6 +134,9 @@ public final class ReadoutKinds {
                 return core == null ? null : new Readouts.Core(core.name(), core.charges(), CoreCharging.MAX_CHARGES, core.sunFraction());
             }, Readouts::core, true));
 
+    public static final Supplier<HoloReadout<Readouts.Gravity>> GRAVITY_GENERATOR = KINDS.register("gravity_generator",
+            () -> new HoloReadout<>(ReadoutKinds::gravity, Readouts::gravity, true));
+
     public static final Supplier<HoloReadout<Readouts.Body>> PLAYER = KINDS.register("player",
             () -> new HoloReadout<>((level, pos) -> {
                 Vec3 center = Vec3.atCenterOf(pos);
@@ -199,6 +203,19 @@ public final class ReadoutKinds {
         } finally {
             PINNED.remove();
         }
+    }
+
+    /** The nearest Gravity Generator (the pinned one when pinned): its state as its goggles say it, its field and its power. */
+    @Nullable
+    private static Readouts.Gravity gravity(Level level, BlockPos pos) {
+        GravityGeneratorBlockEntity generator = nearest(level, pos, GravityGeneratorBlockEntity.class);
+        if (generator == null) {
+            return null;
+        }
+        boolean box = generator.isBox();
+        return new Readouts.Gravity(generator.stateName(), generator.mode().id(), generator.radius(),
+                box ? generator.width() : -1, generator.height(), generator.depth(), generator.strength(),
+                generator.storedEnergy(), generator.energyCapacity(), generator.energyPerTick());
     }
 
     /** The wear of the projector's vessel, or null off the server. */

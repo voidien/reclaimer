@@ -148,4 +148,26 @@ class ReadoutsTest {
         }
         assertTrue(Readouts.named("a_very_long_block_name_from_some_addon_that_goes_on").length() <= 36);
     }
+
+    @Test
+    void theGravityGeneratorSaysWhyItIsDarkAsItsGogglesDo() {
+        Readouts.Gravity on = new Readouts.Gravity("on", "plane", 16, -1, 16, 32, 1.0, 1200, 20_000, 31);
+        assertEquals(List.of("GRAVITY GENERATOR", "On", "Plane field, radius 16", "Strength 100%", "Energy 1200 / 20000 FE", "Uses 31 FE/t"),
+                Readouts.gravity(on));
+        assertEquals("Switched off", Readouts.gravity(new Readouts.Gravity("switched_off_by_switch", "plane", 16, -1, 0, 0, 1, 0, 1, 31)).get(1));
+        // Off by both a signal and the switch, the generator says "switched_off" and the readout names redstone.
+        assertEquals("Switched off by redstone", Readouts.gravity(new Readouts.Gravity("switched_off", "plane", 16, -1, 0, 0, 1, 0, 1, 31)).get(1));
+        List<String> dark = Readouts.gravity(new Readouts.Gravity("dark", "point", 8, -1, 0, 0, 1, 0, 1, 11));
+        assertEquals("Dark: needs FE", dark.get(1));
+        assertEquals("Point field, radius 8", dark.get(2));
+        assertEquals("Needs 11 FE/t", dark.get(5), "a dark generator uses nothing, so it says what it needs");
+    }
+
+    @Test
+    void theGravityGeneratorShowsABoxAndAPush() {
+        List<String> lines = Readouts.gravity(new Readouts.Gravity("on", "plane", 64, 64, 64, 64, -1.0, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE));
+        assertEquals("Plane field, 64 x 64 x 64 box", lines.get(2));
+        assertEquals("Strength -100%, pushing", lines.get(3));
+        fits(lines);
+    }
 }
