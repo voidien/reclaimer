@@ -79,8 +79,12 @@ public final class Signal {
         return fromBody(player).at(dimension, at);
     }
 
+    /** How many times {@link #fromBody(ServerPlayer)} has read the body's network: the GameTests count what one ask costs. Server thread only. */
+    public static long bodyReads;
+
     /** The signal from {@code player}'s body, read at many places: the network as it is now, gathered once (a list of far machines). */
     public static FromBody fromBody(ServerPlayer player) {
+        bodyReads++;
         MinecraftServer server = player.server;
         RelayGraph graph = new RelayGraph(bodyNodes(player, null), List.of());
         RelayGraph.Place body = bodyPlace(player);
