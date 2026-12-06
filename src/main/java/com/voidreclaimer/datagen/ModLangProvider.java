@@ -1580,6 +1580,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
         add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
         add("config.jade.plugin_void_reclaimer.wear", "Void Reclaimer: a worn block's condition");
+        add("config.jade.plugin_void_reclaimer.block_name", "Void Reclaimer: a block's given name");
         add("jade.void_reclaimer.wear.worn", "Condition: worn");
         add("jade.void_reclaimer.wear.damaged", "Condition: damaged");
         add("jade.void_reclaimer.wear.failing", "Condition: failing");
