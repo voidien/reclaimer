@@ -145,6 +145,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_heavy|test_warm_weight)'; then
     run warm-weight bash -c 'bash tools/test_warm_weight.sh && bash tools/test_heavy.sh'
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(spots-first|test_spots_first|heavy)'; then
+    run spots-first bash tools/test_spots_first.sh
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(install-mods|test_install_mods|mods_refusals|test_mods_refusals|claude-mods/)'; then
     run install-mods bash tools/test_install_mods.sh
     # No refusal a mod makes is taken out or loosened without the owner's approved row (tools/mods_refusals.py), and the mods' own

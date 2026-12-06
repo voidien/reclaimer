@@ -594,6 +594,12 @@ case "${1:-}" in
 esac
 [ $# -gt 0 ] || usage
 
+# A GameTest run whose tests changed checks their spots apart first, in the light lane, and joins no queue when two clash
+# (n1205d-idea-fault-spots-first): tools/spots-first.sh says when it checks and how to skip it.
+if [ -x tools/spots-first.sh ]; then
+    tools/spots-first.sh "$@" || exit 1
+fi
+
 # The job log's line is made here but for the times the job gets the lock and ends, and its status, which the shell under the lock
 # adds (below).
 printf -v asked '%(%s)T' -1
