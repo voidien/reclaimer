@@ -573,6 +573,7 @@ A shot needs a payload, a casing, a target in range, at least `probe.minRpm` on 
 
 **Firing blind:** the owner asked to point it by turning the block with Create rotation. A launcher fires the way it faces in the world when set to Blind, as far as it can reach, so its four placed directions are the plain choice and a Swivel Bearing (Simulated) turns it to any angle, up and down too, with a shaft or a computer. The screen and `getHeading` give the compass and elevation, but never where it will land.
 
+**Its Holo readout (`probe_launcher`, "Probe Launcher", 2026-12-05, `readouts-probe-launcher`):** a Control Panel row or a projector shows "PROBE LAUNCHER", "Ready to fire" or what it lacks in its screen's words ("Needs a payload", "Not enough power"; `ProbeLauncherBlockEntity.missing()`), "Payload: NAME" when loaded (cut with ~ past 39 characters), "3 casings", "Energy 900 / 40000 FE", "Range: 250 blocks, with 0 coils", then "Fires blind, the way it faces" or "Aimed at x y z", in its goggles' order. It remembers no last shot. Tests: `ReadoutsTest`, `BlockReadoutGameTests.aProbeLaunchersReadoutFollowsItsLoadAndItsEnergy`.
 
 ## Blueprints (`blueprint/`)
 Build-order step 6 (`docs/design/plans.md`). The owner's answers of 2026-11-15 (the evening stretch's briefing, all four as recommended):

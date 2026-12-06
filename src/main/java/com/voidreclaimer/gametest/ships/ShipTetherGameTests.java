@@ -29,7 +29,7 @@ public final class ShipTetherGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aTetherAnchorAboardAShipRecallsToTheShip(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(114_000, 200, 3_000);
+        BlockPos pos = new BlockPos(114_500, 200, 3_000);
         String name = "vr_test_" + pos.getX();
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
