@@ -1,0 +1,5 @@
+# HANDOFF.md, the Next list: the owner's perf asks of 2026-12-01 and 12-02
+
+Moved word for word from `HANDOFF.md` on 2026-12-06, to make room under its 8,000 characters (finished work leaves it, the owner's rule of 2026-11-28). The lines before this one: `handoff-built-2026-11-22-to-23.md`.
+
+- **The owner's perf asks of 2026-12-01 and 12-02 are built and landed.** On 12-02: the ship miniature's normal worked out once, the held client tick (57 to 44 µs a frame at rest, a sweep made anew 2,944 to 1,042 µs), the energy bench and the Hull Battery on the cap cache, a deep-space chunk saved before its biomes (0.77 to 0.015 ms a write), the body's accent pass replayed (the parts layer 12% less in `perf_parked`) and the Dyson sky (81 µs less at the peak); each note has its numbers. The 12-01 client looks are done (`client-looks-1202`). Left: the body host's renderer, now the cost in `perf_parked` (`n1202b-perf-body-host-render`, Later), and the orbit scene's decks losing their orbit in a dust cloud (known issue `client-looks-1202`).
