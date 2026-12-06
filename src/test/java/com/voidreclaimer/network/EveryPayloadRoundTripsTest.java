@@ -149,6 +149,7 @@ class EveryPayloadRoundTripsTest {
         s.put("UnlinkPayload", UnlinkPayload::new);
         s.put("PickShellPayload", () -> new PickShellPayload(Optional.of(THERE), SHELL));
         s.put("OpenFarScreenPayload", () -> new OpenFarScreenPayload(SPACE));
+        s.put("RenameBlockPayload", () -> new RenameBlockPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"), "x".repeat(RenameBlockPayload.WIRE_LENGTH)));
         s.put("AskFarScreensPayload", AskFarScreensPayload::new);
         s.put("AskControlRowsPayload", AskControlRowsPayload::new);
         s.put("AskJumpListPayload", () -> new AskJumpListPayload(Optional.of(AT)));

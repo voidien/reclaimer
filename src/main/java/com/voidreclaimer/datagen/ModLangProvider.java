@@ -1420,7 +1420,9 @@ public final class ModLangProvider extends LanguageProvider {
         // The Control Panel's writes from afar (control/ControlReach): any block of the grid or the far list, in the far screens' voice.
         add("message.void_reclaimer.control.out_of_reach", "No signal reaches that block from here");
         add("message.void_reclaimer.control.not_loaded", "That block is not there to reach: its vessel or its world is not loaded");
+        add("message.void_reclaimer.control.rename_refused", "That block's name was not changed");
         add("message.void_reclaimer.control.gone", "That block is gone");
+        add("message.void_reclaimer.control.name_too_long", "A name holds at most %s characters");
         add("message.void_reclaimer.control.not_listed", "That block is not on my grid or my list of far screens");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
