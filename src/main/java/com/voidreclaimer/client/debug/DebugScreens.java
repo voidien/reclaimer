@@ -115,9 +115,13 @@ public final class DebugScreens {
                     DebugScreens::hopPicker),
             new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
                     DebugScreens::farScreens),
-            new Entry("control", "the terminal's Control tab: a named vessel's five blocks with a cut line (one ready block lit, one ready but not on the far list), then those eleven machines under REMOTE, past what fits",
-                    DebugScreens::control,
-                    List.of(new State("empty", "not aboard a grid and no machine on the list: the not-aboard line, then the line that says how one joins it",
+            new Entry("control", "the terminal's Control tab: a named vessel's five blocks with a cut line (one named by its player, one ready but not on the far list), then those eleven machines under REMOTE; the named Gravity Generator picked, its detail pane with five state lines and the open button",
+                    mc -> control(mc, 0),
+                    List.of(new State("no_readout", "the Artificial Mass picked: a block with no readout, its pane says so and has no open button",
+                                    mc -> control(mc, 1)),
+                            new State("not_loaded", "the Probe Launcher picked: not loaded, its pane says so", mc -> control(mc, 3)),
+                            new State("unpicked", "nothing picked: the list fills the pane, past what fits, with a scroll bar", mc -> control(mc, -1)),
+new State("empty", "not aboard a grid and no machine on the list: the not-aboard line, then the line that says how one joins it",
                                     mc -> new ControlScreen(List.of(remoteSection(List.of())), java.util.Set.of())),
                             new State("spectator", "a spectator's tab: no section, the spectator line",
                                     mc -> new ControlScreen(List.of(), java.util.Set.of())),
@@ -299,13 +303,22 @@ public final class DebugScreens {
         return rows;
     }
 
-    /** The Control tab aboard a named ship: its blocks, three more cut, then the far list as REMOTE; the far list's ready rows open. */
-    private static Screen control(Minecraft mc) {
+    /**
+     * The Control tab aboard a named ship: its blocks, three more cut, then the far list as REMOTE; the far list's ready rows open. The
+     * ship's {@code picked}th row is picked (-1 none): the generator, named and with five state lines; the Artificial Mass with none.
+     */
+    private static Screen control(Minecraft mc, int picked) {
         var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
         java.util.List<com.voidreclaimer.network.ControlRowsPayload.Row> ship = new java.util.ArrayList<>();
-        ship.add(controlRow(farRow(space, 101, "gravity_generator", 4, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
+        var generator = farRow(space, 101, "gravity_generator", 4, com.voidreclaimer.link.FarScreenRow.READY, 1f);
+        ship.add(new com.voidreclaimer.network.ControlRowsPayload.Row(generator.place(), generator.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
+                generator.distance(), generator.status(), generator.strength(), Optional.of("Deck Gravity"),
+                List.of("Field: box, 9 x 9 x 6", "Pull: 0.80 g down", "Energy: 12,400 / 20,000 FE", "Use: 64 FE/t", "Switch: On")));
         ship.add(controlRow(farRow(space, 102, "artificial_mass", 7, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
-        ship.add(controlRow(farRow(space, 103, "station_anchor", 12, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
+        var anchor = farRow(space, 103, "station_anchor", 12, com.voidreclaimer.link.FarScreenRow.READY, 1f);
+        ship.add(new com.voidreclaimer.network.ControlRowsPayload.Row(anchor.place(), anchor.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
+                anchor.distance(), anchor.status(), anchor.strength(), Optional.empty(),
+                List.of("Holding", "Reserve: 2,400 / 3,000", "Cost: 2 a minute")));
         ship.add(controlRow(farRow(space, 104, "probe_launcher", -1, com.voidreclaimer.link.FarScreenRow.NOT_LOADED, 0f)));
         ship.add(controlRow(farRow(space, 105, "fabricator", 9, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f)));
         var sections = List.of(new com.voidreclaimer.network.ControlRowsPayload.Section(com.voidreclaimer.api.control.GridInfo.SHIP,
@@ -315,7 +328,7 @@ public final class DebugScreens {
         // The generator and the anchor are on the far list too; the Artificial Mass, ready, is not, so it never lights.
         openable.add(ship.get(0).place());
         openable.add(ship.get(2).place());
-        return new ControlScreen(sections, openable);
+        return new ControlScreen(sections, openable, picked < 0 ? null : ship.get(picked).place());
     }
 
     private static com.voidreclaimer.network.ControlRowsPayload.Section remoteSection(java.util.List<com.voidreclaimer.link.FarScreenRow> rows) {
