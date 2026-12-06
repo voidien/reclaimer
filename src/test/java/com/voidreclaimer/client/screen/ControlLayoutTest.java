@@ -166,6 +166,31 @@ class ControlLayoutTest {
         assertEquals(VoidReclaimer.id("addon_pipe"), ((ControlLayout.Item) lines.get(1)).kind(), "a row keeps its kind");
     }
 
+    /**
+     * far-open-grid: a grid's ready block row of a far screens machine lights off the far list; a chest beside it, an addon's row, a row
+     * out of reach and a REMOTE row off the list do not, and a far list place still lights as before.
+     */
+    @Test
+    void aGridsFarScreensMachineLightsOffTheListAndNothingElseDoes() {
+        FarScreenRow chest = new FarScreenRow(GlobalPos.of(SPACE, new BlockPos(7, 80, 0)), Optional.of(ResourceLocation.withDefaultNamespace("chest")), 3,
+                FarScreenRow.READY, 0.5f);
+        List<ControlRowsPayload.Section> sections = List.of(
+                section(GridInfo.SHIP, Optional.empty(), List.of(
+                        sent(row(SPACE, 1, 30, FarScreenRow.OUT_OF_REACH), GridRow.BLOCK),
+                        sent(row(SPACE, 2, 9, FarScreenRow.READY), GridRow.BLOCK),
+                        sent(row(SPACE, 4, 2, FarScreenRow.READY), VoidReclaimer.id("addon_pipe")),
+                        sent(chest, GridRow.BLOCK)), 0),
+                section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                        sent(row(SPACE, 5, 900, FarScreenRow.READY), GridRow.BLOCK),
+                        sent(row(SPACE, 6, 1200, FarScreenRow.READY), GridRow.BLOCK)), 0));
+        List<ControlLayout.Line> lines = ControlLayout.lines(sections, Set.of(pos(SPACE, 6)), block -> block.equals(VoidReclaimer.id("station_core")));
+        assertEquals(List.of(
+                "H screen.void_reclaimer.control.ship 4/" + GridRows.CAP,
+                "R4", "R7", "R2 lit", "R1",
+                "H screen.void_reclaimer.control.remote 2/" + FarScreens.MOST,
+                "R5", "R6 lit"), describe(lines));
+    }
+
     @Test
     void headersAndRowsScrollAsOneList() {
         List<ControlRowsPayload.Row> rows = IntStream.range(0, 30).mapToObj(i -> sent(row(SPACE, i, 10 + i, FarScreenRow.READY), GridRow.BLOCK)).toList();

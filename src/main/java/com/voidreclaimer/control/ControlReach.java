@@ -133,6 +133,19 @@ public final class ControlReach {
     }
 
     /** The gates' reads for one write, keeping the level and block entity they found. */
+    /**
+     * Whether a row of the census's own kind ({@link GridRow#BLOCK}) at {@code place} is among the rows {@code player}'s grid lists, after
+     * {@link com.voidreclaimer.api.event.GridGatherEvent}'s listeners and the cap, naming {@code block} (any block when null). An addon's
+     * row of its own kind lets nothing through: it is shown, never written to or opened through. Loads nothing. Server thread only. Asked
+     * by a write's listed gate (with the block the row named) and by a far open's ({@link FarMenus#attempt}, far-open-grid, with none:
+     * that open reads the block later, through its own gates).
+     */
+    public static boolean onGrid(ServerPlayer player, GlobalPos place, @Nullable ResourceLocation block) {
+        Grids.GridRef grid = Grids.of(player);
+        return grid != null && GridCensus.gather(player, grid).rows().stream()
+                .anyMatch(row -> row.kind().equals(GridRow.BLOCK) && row.place().equals(place) && (block == null || row.block().equals(block)));
+    }
+
     private static final class Place implements Asks {
         private final ServerPlayer player;
         private final GlobalPos place;
@@ -211,12 +224,7 @@ public final class ControlReach {
             if (FarScreenPlaces.checked(player).has(place)) {
                 return true;
             }
-            Grids.GridRef grid = Grids.of(player);
-            return grid != null && GridCensus.gather(player, grid).rows().stream().anyMatch(this::names);
-        }
-
-        private boolean names(GridRow row) {
-            return row.kind().equals(GridRow.BLOCK) && row.place().equals(place) && row.block().equals(block);
+            return onGrid(player, place, block);
         }
 
         @Override

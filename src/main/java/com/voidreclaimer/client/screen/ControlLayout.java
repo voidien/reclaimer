@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -235,8 +236,8 @@ public record ControlLayout(int left, int top) {
      * @param row      the block, where it is and whether the network reaches it
      * @param kind     the row's kind ({@code api/control/GridRow}'s)
      * @param openable whether its open button opens its screen from afar: a block row of ours ({@link GridRow#BLOCK}; an addon's row is
-     *                 shown only), ready, and on the far screens list's ready rows (until {@code far-open-grid}, a grid's block not on that
-     *                 list cannot be opened from here)
+     *                 shown only), ready, and on the far screens list's ready rows or, in a grid's section, of a block in
+     *                 {@code #void_reclaimer:far_screens} (far-open-grid: the server opens a block row of the player's grid too)
      * @param name     the name a player gave the block, if any
      * @param state    its state lines as the server read them; empty for a block with no readout or not loaded
      */
@@ -248,9 +249,15 @@ public record ControlLayout(int left, int top) {
     /**
      * The list {@code sections} make: when none is a grid, the "not aboard" note first; then each section's header, its rows in {@link
      * #order}, the far list's empty line under an empty REMOTE, and a cut line when a cap cut rows from it. A block row opens when it is
-     * ready and its place is one of {@code openable}, the far screens list's ready places.
+     * ready and its place is one of {@code openable}, the far screens list's ready places, or it stands in a grid's section and its block
+     * passes {@code farScreen} (the {@code far_screens} tag, on the client).
      */
     public static List<Line> lines(List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable) {
+        return lines(sections, openable, block -> false);
+    }
+
+    /** {@link #lines(List, Set)}, where a grid's block passing {@code farScreen} opens too, listed or not. */
+    public static List<Line> lines(List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, Predicate<ResourceLocation> farScreen) {
         List<Line> lines = new ArrayList<>();
         if (sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE))) {
             lines.add(new Note(Component.translatable("screen.void_reclaimer.control.no_grid")));
@@ -261,8 +268,8 @@ public record ControlLayout(int left, int top) {
             List<ControlRowsPayload.Row> rows = section.rows();
             for (ControlRowsPayload.Row sent : order(rows, ControlLayout::farRow)) {
                 FarScreenRow row = farRow(sent);
-                lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && openable.contains(row.place()), sent.name(),
-                        sent.lines()));
+                boolean opens = openable.contains(row.place()) || !remote && sent.block().filter(farScreen).isPresent();
+                lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && opens, sent.name(), sent.lines()));
             }
             if (remote && rows.isEmpty()) {
                 lines.add(new Note(FarRowText.empty()));

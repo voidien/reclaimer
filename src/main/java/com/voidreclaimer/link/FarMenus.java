@@ -3,6 +3,7 @@ package com.voidreclaimer.link;
 import com.voidreclaimer.api.link.FarScreenCheck;
 import com.voidreclaimer.api.link.FarScreenHost;
 import com.voidreclaimer.api.link.FarScreenMenu;
+import com.voidreclaimer.control.ControlReach;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
@@ -123,7 +124,7 @@ public final class FarMenus {
      */
     public static final List<String> GATES = List.of(
             "the body is alive and not spectating",
-            "the machine is on the player's list",
+            "the machine is on the player's list or their grid",
             "its dimension is loaded, and the ship it stands on",
             "the network reaches it from the body",
             "its block is in #void_reclaimer:far_screens",
@@ -144,7 +145,8 @@ public final class FarMenus {
     }
 
     /**
-     * Opens the screen of the machine at {@code place} for {@code player} from wherever they are. It must be on their list, loaded or
+     * Opens the screen of the machine at {@code place} for {@code player} from wherever they are. It must be on their list or a block row of
+     * their grid ({@code control/ControlReach.onGrid}; opening it there does not put it on the list), loaded or
      * loadable (a machine aboard a ship only while that ship is loaded: its chunks are the ship's), in {@code #void_reclaimer:far_screens},
      * a {@link FarScreenHost}, and reached by the network; and its menu must have read {@link #opening} and hold none of the body's slots.
      * Returns why it did not open, or null when it did.
@@ -159,7 +161,8 @@ public final class FarMenus {
         if (player.isSpectator() || !player.isAlive()) {
             return Opened.at(0, "cannot_open");
         }
-        if (!FarScreenPlaces.checked(player).has(place)) {
+        // A block row of the player's own grid opens too, without joining the list (far-open-grid): asked only when the list has it not.
+        if (!FarScreenPlaces.checked(player).has(place) && !ControlReach.onGrid(player, place, null)) {
             return Opened.at(1, "not_listed");
         }
         ServerLevel level = player.server.getLevel(place.dimension());
