@@ -14,6 +14,7 @@
 - **Seen to fail:** unit, 3 of 3 (light lane): "1 villager" for none ("expected ... 1 villager"), two trust words swapped ("warming" read "watchful"), and the "with the Nanite Swarm" line dropped. A fourth, a cut of an unknown archive word, was not caught: `named` already cuts at 36 characters, so the cut was dropped from the code. GameTests, 2 of 2 (baseline green): the cells left read as the whole shape ("with a cell filled it reads [DATA MONOLITH, 9 of 9 blocks left to fill, ...]"; the GameTest pack's shape has 9 cells), and the Monolith's line taken out of the generated `readout.json` ("void_reclaimer:data_monolith has no readout entry", and "the Data Monolith's kind: null").
 - Not seen in a client: one batch look at the stretch's end (the holo look command).
 - Left: the client look (the stretch's batch look). The raised lines are tested by the unit test only: raising a Monolith in a GameTest needs Earth and its whole shape (`MonolithGameTests.villageAt`), too heavy for a readout test.
+- Left (the one check, main session, 2026-12-06, no must): the sampler calls `Monoliths.left` (a walk of the whole shape, loaded chunks only) on every sample, raised or not, where it is only shown unraised; and the trust and archive words are English copies of the screen's `screen.void_reclaimer.monolith.*` lang lines, as the other kinds' lines are.
 - Old wording: none.
 
 ## Decisions pending (for the owner)
