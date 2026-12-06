@@ -15,7 +15,9 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.machine.SpinnerBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModRegistries;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -258,6 +260,83 @@ public final class BlockReadoutGameTests {
                     throw failed;
                 }
             });
+        });
+    }
+
+    /**
+     * An Artificial Mass reads its own kind: its mass follows {@code setMass}, powered it runs and says so with its use, and a
+     * redstone block beside it switches it off, named as its goggles name it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anArtificialMassReadoutFollowsItsMassAndItsPower(GameTestHelper helper) {
+        BlockPos at = new BlockPos(538_000, 80, 2_000);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 3);
+            set(level, at, ModBlocks.ARTIFICIAL_MASS.get());
+            ArtificialMassBlockEntity mass = (ArtificialMassBlockEntity) level.getBlockEntity(at);
+            helper.assertTrue(BlockReadouts.kind(level, at) == ReadoutKinds.ARTIFICIAL_MASS.get(), "the mass's kind: " + BlockReadouts.kind(level, at));
+            List<String> dark = BlockReadouts.lines(level, at);
+            helper.assertTrue(dark.get(0).equals("ARTIFICIAL MASS") && dark.get(1).equals("Dark: needs FE") && dark.get(5).startsWith("Needs "),
+                    "an unpowered mass reads " + dark);
+            mass.setMass(0.25);
+            helper.assertTrue(BlockReadouts.lines(level, at).get(2).equals("Mass 25%"), "after setMass it reads " + BlockReadouts.lines(level, at));
+            mass.energy().receiveEnergy(mass.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                try {
+                    List<String> running = BlockReadouts.lines(level, at);
+                    helper.assertTrue(mass.isLit(), "a powered mass is dark");
+                    helper.assertTrue(running.get(1).equals("On") && running.get(5).equals("Uses " + mass.energyPerTick() + " FE/t"),
+                            "a running mass reads " + running);
+                    helper.assertTrue(ReadoutKinds.lines(ReadoutKinds.ARTIFICIAL_MASS.get(), level, at.above(), null).equals(running),
+                            "a projector above it reads " + ReadoutKinds.lines(ReadoutKinds.ARTIFICIAL_MASS.get(), level, at.above(), null));
+                    level.setBlock(at.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    helper.runAfterDelay(3, () -> {
+                        try {
+                            List<String> off = BlockReadouts.lines(level, at);
+                            helper.assertTrue(off.get(1).equals("Switched off by redstone") && off.get(5).startsWith("Needs "), "switched off, it reads " + off);
+                        } finally {
+                            level.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 3);
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        helper.succeed();
+                    });
+                } catch (RuntimeException failed) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    throw failed;
+                }
+            });
+        });
+    }
+
+    /**
+     * A Station Anchor in the world reads its own kind: not assembled, with the most blocks it may hold; its hold switch and its
+     * reserve follow {@code setHoldSwitch} and the energy it is given.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStationAnchorsReadoutFollowsItsSwitchAndItsReserve(GameTestHelper helper) {
+        BlockPos at = new BlockPos(538_000, 80, 4_000);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            set(level, at, ModBlocks.STATION_ANCHOR.get());
+            StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) level.getBlockEntity(at);
+            try {
+                helper.assertTrue(BlockReadouts.kind(level, at) == ReadoutKinds.STATION_ANCHOR.get(), "the anchor's kind: " + BlockReadouts.kind(level, at));
+                anchor.setHoldSwitch(true);
+                List<String> first = BlockReadouts.lines(level, at);
+                helper.assertTrue(first.get(0).equals("STATION ANCHOR") && first.get(1).equals("Station: " + anchor.stationName())
+                        && first.get(2).equals("Reserve 0%") && first.get(3).equals("Hold switch on")
+                        && first.get(4).equals("Not assembled: up to " + anchor.maxBlocks() + " blocks"), "a new Anchor reads " + first);
+                anchor.setHoldSwitch(false);
+                helper.assertTrue(BlockReadouts.lines(level, at).get(3).equals("Hold switch off"), "switched off it reads " + BlockReadouts.lines(level, at));
+                anchor.energy().receiveEnergy(anchor.energyCapacity() / 2, false);
+                List<String> fed = BlockReadouts.lines(level, at);
+                helper.assertTrue(fed.get(2).equals("Reserve 50%") && fed.get(5).equals("Energy " + anchor.energyCapacity() / 2 + " / " + anchor.energyCapacity() + " FE"),
+                        "given half its buffer it reads " + fed);
+            } finally {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
         });
     }
 }

@@ -1,6 +1,7 @@
 package com.voidreclaimer.display;
 
 import com.voidreclaimer.api.holo.HoloReadout;
+import com.voidreclaimer.station.AnchorRules;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -188,6 +189,59 @@ public final class Readouts {
             case "switched_off_by_switch" -> "Switched off";
             default -> "Dark: needs FE";
         };
+    }
+
+    /**
+     * What the nearest Artificial Mass reads. {@code state} is its goggles' word ({@code on}, {@code switched_off} by redstone,
+     * {@code dark}); {@code mass} 0 to 1; {@code gravity} the gravity where it stands in percent; {@code toward} the face it pulls toward, or empty.
+     */
+    public record Mass(String state, double mass, int gravity, String toward, int energy, int capacity, int use) {}
+
+    public static List<String> mass(Mass mass) {
+        return List.of("ARTIFICIAL MASS",
+                gravityState(mass.state),
+                "Mass " + Math.round(mass.mass * 100) + "%",
+                "Gravity here " + mass.gravity + "%" + (mass.toward.isEmpty() ? "" : ", pulling " + mass.toward),
+                "Energy " + mass.energy + " / " + mass.capacity + " FE",
+                (mass.state.equals("on") ? "Uses " : "Needs ") + mass.use + " FE/t");
+    }
+
+    /**
+     * What the nearest Station Anchor reads. {@code state} is {@link AnchorRules#state}'s; {@code blocks} its station's count (0 in the
+     * world); {@code holdCost} what holding costs beyond the upkeep, as its screen shows it.
+     */
+    public record Anchor(String name, int state, boolean hold, int reserve, int blocks, int max, int energy, int capacity, int use,
+                         int holdCost, boolean losing) {}
+
+    /** The longest station name a line shows after "Station: ". */
+    static final int STATION_NAME = 39;
+
+    public static List<String> anchor(Anchor anchor) {
+        List<String> lines = new ArrayList<>();
+        lines.add("STATION ANCHOR");
+        lines.add("Station: " + (anchor.name.length() > STATION_NAME ? anchor.name.substring(0, STATION_NAME - 1) + "~" : anchor.name));
+        lines.add(switch (anchor.state) {
+            case AnchorRules.HOLDING -> "Holding, reserve " + anchor.reserve + "%";
+            case AnchorRules.SWITCHED_OFF -> "Hold off, reserve " + anchor.reserve + "%";
+            case AnchorRules.EMPTY -> "Drifting: reserve empty";
+            case AnchorRules.NOT_ITS_STATION -> "Can't hold: not its station, reserve " + anchor.reserve + "%";
+            default -> "Reserve " + anchor.reserve + "%";
+        });
+        lines.add("Hold switch " + (anchor.hold ? "on" : "off"));
+        lines.add(switch (anchor.state) {
+            case AnchorRules.NOT_A_STATION -> "Not assembled: up to " + anchor.max + " blocks";
+            case AnchorRules.NOT_ITS_STATION -> "Not its station: " + anchor.blocks + " blocks";
+            default -> "Assembled: " + anchor.blocks + " of " + anchor.max + " blocks";
+        });
+        lines.add("Energy " + anchor.energy + " / " + anchor.capacity + " FE");
+        lines.add((anchor.state == AnchorRules.HOLDING ? "Uses " : "Needs ") + anchor.use + " FE/t");
+        // One line left: losing to a black hole matters more than what holding costs.
+        if (anchor.losing) {
+            lines.add("Losing to a black hole's pull: drifting in");
+        } else if (anchor.holdCost > 0) {
+            lines.add("Holding against a pull: " + anchor.holdCost + " FE/t more");
+        }
+        return lines;
     }
 
     /** What the nearest Backup Core reads. */

@@ -184,7 +184,8 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         MassPull.remove(this);
     }
 
-    private String stateName() {
+    /** Its goggles' state word: {@code on}, {@code switched_off} by a redstone signal, or {@code dark}; the readout reads it too. */
+    public String stateName() {
         return isLit() ? "on" : isPowered() ? "switched_off" : "dark";
     }
 

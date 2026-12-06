@@ -30,9 +30,7 @@ public final class BlockReadoutCoverageGameTests {
     static final Set<ResourceLocation> STILL_MISSING = Set.of(
             VoidReclaimer.id("fabricator"),
             VoidReclaimer.id("station_core"),
-            VoidReclaimer.id("station_anchor"),
             VoidReclaimer.id("probe_launcher"),
-            VoidReclaimer.id("artificial_mass"),
             VoidReclaimer.id("data_monolith"));
 
     private BlockReadoutCoverageGameTests() {}
