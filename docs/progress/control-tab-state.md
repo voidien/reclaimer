@@ -13,6 +13,7 @@
 - Old wording: none (`no_readout` was not in the lang provider yet: `readout-for-block` never added it).
 - Client look: `tools/client-test/look.sh` (`/vrphoto screen control`, `control:no_readout`, `control:not_loaded`, `control:unpicked` with JEI on; `control` and `control:no_readout` with JEI off), each at GUI scale 2 and 3, panels cropped: the list's pane shows its header and three rows over the detail pane, the picked row lit; the pane holds "Deck Gravity", "At 101000, 80, -50500 in Deep Space" in dim text and five state lines, with "Open screen" inside its right edge on the title line; the Artificial Mass's pane says "no readout" with no button. Nothing cut or overlapping at either scale. Shots: `build/client-shots/cts-jei-sheet.png`, `cts-nojei-sheet.png` (in the w34 worktree).
 - Left: `tools/verify.sh` flags `docs/design/ui.md` line 16 as long (13,719 characters; it was long before this PR): a split into a bold label and sub-bullets is its own docs PR.
+- Check (one, in the main session, no must): the JEI-off sheet reads well at scale 2 and 3; nit: at scale 3 the HUD's faint numbers show through the panel's translucent fill (likely every Kit panel, not this PR's), and the pane's lines are a snapshot (the Left line above).
 
 ## Decisions pending (for the owner)
 - n1205f-da-control-tab-state-1: decided alone, yours to undo: the detail pane shows only while a row is picked; with none picked the list fills the tab, and a second click on the picked row puts the pane away. Why: the list keeps its 10 lines until a row is wanted.
