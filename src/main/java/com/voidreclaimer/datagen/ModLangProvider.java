@@ -1363,6 +1363,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.control.spectator", "Spectators have no network.");
         // A picked row's detail pane (control-tab-state): its open button, and the line for a block with no readout.
         add("screen.void_reclaimer.control.open", "Open screen");
+        add("screen.void_reclaimer.control.rename", "Rename");
         add("screen.void_reclaimer.control.no_readout", "no readout");
         // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
         add("replicator.void_reclaimer.codex.journal", "Journal");
@@ -1726,6 +1727,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.probe.range_one", "Range: %1$s blocks, with 1 coil");
         add("goggles.void_reclaimer.probe.target", "Aimed at %s %s %s");
         add("goggles.void_reclaimer.probe.blind", "Fires blind, the way it faces");
+        add("goggles.void_reclaimer.probe.payload", "Payload: %s");
+        add("goggles.void_reclaimer.probe.casings", "%s casings");
+        add("goggles.void_reclaimer.probe.casings_one", "%s casing");
         add("message.void_reclaimer.heater.cold", "cold");
         add("message.void_reclaimer.heater.heated", "heated");
         add("message.void_reclaimer.heater.superheated", "superheated");
