@@ -248,6 +248,12 @@ public final class ControlScreen extends Screen {
      */
     @Override
     public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.CONTROL_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
         super.tick();
         if (asks && asked && ControlLayout.asksAgain(++ticksOpen)) {
             ask();
