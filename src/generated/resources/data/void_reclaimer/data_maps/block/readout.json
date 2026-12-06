@@ -1,5 +1,6 @@
 {
   "values": {
+    "void_reclaimer:artificial_mass": "void_reclaimer:artificial_mass",
     "void_reclaimer:backup_core": "void_reclaimer:backup_core",
     "void_reclaimer:chemical_thruster": "void_reclaimer:thruster",
     "void_reclaimer:cloud_siphon": "void_reclaimer:siphon",
@@ -9,6 +10,8 @@
     "void_reclaimer:ion_thruster": "void_reclaimer:thruster",
     "void_reclaimer:launch_controller": "void_reclaimer:launch_complex",
     "void_reclaimer:spinner": "void_reclaimer:spinner",
+    "void_reclaimer:station_anchor": "void_reclaimer:station_anchor",
+    "void_reclaimer:station_core": "void_reclaimer:station_core",
     "void_reclaimer:terraforming_spire": "void_reclaimer:spire"
   }
 }

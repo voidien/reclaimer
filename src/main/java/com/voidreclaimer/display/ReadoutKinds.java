@@ -20,7 +20,11 @@ import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.ThrusterLike;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
+import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Comparator;
@@ -137,6 +141,28 @@ public final class ReadoutKinds {
     public static final Supplier<HoloReadout<Readouts.Gravity>> GRAVITY_GENERATOR = KINDS.register("gravity_generator",
             () -> new HoloReadout<>(ReadoutKinds::gravity, Readouts::gravity, true));
 
+    public static final Supplier<HoloReadout<Readouts.Mass>> ARTIFICIAL_MASS = KINDS.register("artificial_mass",
+            () -> new HoloReadout<>((level, pos) -> {
+                ArtificialMassBlockEntity mass = nearest(level, pos, ArtificialMassBlockEntity.class);
+                if (mass == null) {
+                    return null;
+                }
+                var face = mass.pullFace();
+                return new Readouts.Mass(mass.stateName(), mass.mass(), mass.gravityPercent(), face == null ? "" : face.getSerializedName(),
+                        mass.storedEnergy(), mass.energyCapacity(), mass.energyPerTick());
+            }, Readouts::mass, true));
+
+    public static final Supplier<HoloReadout<Readouts.Anchor>> STATION_ANCHOR = KINDS.register("station_anchor",
+            () -> new HoloReadout<>((level, pos) -> {
+                StationAnchorBlockEntity anchor = nearest(level, pos, StationAnchorBlockEntity.class);
+                return anchor == null ? null : new Readouts.Anchor(anchor.stationName(), anchor.state(), anchor.holdSwitch(),
+                        anchor.reservePercent(), anchor.stationBlocks(), anchor.maxBlocks(), anchor.storedEnergy(), anchor.energyCapacity(),
+                        anchor.energyPerTick(), anchor.holdCostShown(), anchor.losingShown());
+            }, Readouts::anchor, true));
+
+    public static final Supplier<HoloReadout<Readouts.StationCore>> STATION_CORE = KINDS.register("station_core",
+            () -> new HoloReadout<>(ReadoutKinds::stationCore, Readouts::stationCore, true));
+
     public static final Supplier<HoloReadout<Readouts.Body>> PLAYER = KINDS.register("player",
             () -> new HoloReadout<>((level, pos) -> {
                 Vec3 center = Vec3.atCenterOf(pos);
@@ -203,6 +229,18 @@ public final class ReadoutKinds {
         } finally {
             PINNED.remove();
         }
+    }
+
+    /** The nearest Station Core (the pinned one when pinned): its station's name and size, as its goggles show them, and its chest. */
+    @Nullable
+    private static Readouts.StationCore stationCore(Level level, BlockPos pos) {
+        StationCoreBlockEntity core = nearest(level, pos, StationCoreBlockEntity.class);
+        if (core == null) {
+            return null;
+        }
+        ServerSubLevel ship = core.ship();
+        return new Readouts.StationCore(core.stationName(), ship != null, ship != null && StationAssembly.isStation(ship), core.stationBlocks(),
+                core.maxBlocks(), core.filledSlots(), core.chestSlots(), core.replicatorSpeed(), com.voidreclaimer.Config.STATION_RANGE.get());
     }
 
     /** The nearest Gravity Generator (the pinned one when pinned): its state as its goggles say it, its field and its power. */

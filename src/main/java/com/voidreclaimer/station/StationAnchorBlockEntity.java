@@ -482,6 +482,11 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
     }
 
+    /** Its station's block count as its goggles show it (kept a while, 0 in the world), for a readout. */
+    public int stationBlocks() {
+        return goggles.blocks(this);
+    }
+
     /** Forge Energy holding its station costs each tick, for the station as it is now: one upkeep, however many Anchors hold it. */
     public int stationUpkeep() {
         return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.blocks(this), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());

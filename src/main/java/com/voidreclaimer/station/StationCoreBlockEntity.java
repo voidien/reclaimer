@@ -143,6 +143,11 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         return slot < chestSlots();
     }
 
+    /** Its station's block count as its goggles show it (kept a while, 0 in the world), for a readout. */
+    public int stationBlocks() {
+        return goggles.blocks(this);
+    }
+
     /** Non-empty slots, for the peripheral. */
     public int filledSlots() {
         int count = 0;
