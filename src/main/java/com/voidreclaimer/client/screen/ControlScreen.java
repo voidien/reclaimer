@@ -11,6 +11,7 @@ import com.voidreclaimer.network.OpenFarScreenPayload;
 import com.voidreclaimer.network.OpenInventoryPayload;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -19,13 +20,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The terminal's Control tab (docs/design/ui.md, "The Control Panel"): under the one tab bar, one pane listing the server's sections
  * ({@link ControlRowsPayload}) as one scrolled list, each a header and its rows: the grid the player is on first, then REMOTE, the far
- * screens list ({@link ControlLayout#lines}). A lit row opens its machine's screen from afar ({@link OpenFarScreenPayload}), as the far
- * screens list's buttons do; only a row on that list's ready rows is lit, as the server opens nothing else from afar yet. The tab asks for
+ * screens list ({@link ControlLayout#lines}), each row named by the name a player gave its block, else the block's own. A click picks a
+ * row: a detail pane under the list shows its name, place and state lines (or "no readout"), and its open button opens the machine's
+ * screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do; only a row on that list's ready rows has it, as
+ * the server opens nothing else from afar yet. The pick stays on its place when the rows come again. The tab asks for
  * both as it opens ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
  * ({@link #sections}, {@link #rows}) and are read once, not again while it is open. Each row's words come from {@link FarRowText}, shared
  * with the far screens list. Holds no items, so JEI keeps away from it.
@@ -44,6 +48,13 @@ public final class ControlScreen extends Screen {
     private Set<GlobalPos> openable;
     /** The list the sections make ({@link ControlLayout#lines}); empty until they come. */
     private List<ControlLayout.Line> lines = List.of();
+    /** The picked row's place, or null: kept across answers, dropped when no row is there any more. */
+    @Nullable
+    private GlobalPos picked;
+    /** The picked row's index in {@link #lines}, or -1. */
+    private int pickedIndex = -1;
+    @Nullable
+    private KitButton openButton;
     private ControlLayout layout = ControlLayout.centred(0, 0);
     private int margin;
     private int scroll;
@@ -60,7 +71,13 @@ public final class ControlScreen extends Screen {
      * control}); null shows it still reading.
      */
     public ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable) {
+        this(sections, openable, null);
+    }
+
+    /** {@link #ControlScreen(List, Set)} with the row at {@code picked} picked, its detail pane open. */
+    public ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, @Nullable GlobalPos picked) {
         this(sections, openable, false);
+        pick(ControlLayout.find(lines, picked));
     }
 
     private ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, boolean asks) {
@@ -100,7 +117,37 @@ public final class ControlScreen extends Screen {
 
     private void relist() {
         lines = sections == null ? List.of() : ControlLayout.lines(sections, openable);
-        scroll = ControlLayout.clampScroll(scroll, lines.size());
+        pickedIndex = ControlLayout.find(lines, picked);
+        if (pickedIndex < 0) {
+            picked = null;
+        }
+        scroll = ControlLayout.clampScroll(scroll, lines.size(), picking());
+        showOpen();
+    }
+
+    private boolean picking() {
+        return pickedIndex >= 0;
+    }
+
+    /** Picks line {@code index} (a row), or nothing for -1, and scrolls it into view above the detail pane. */
+    private void pick(int index) {
+        pickedIndex = index >= 0 && lines.get(index) instanceof ControlLayout.Item ? index : -1;
+        picked = picking() && lines.get(pickedIndex) instanceof ControlLayout.Item item ? item.row().place() : null;
+        scroll = picking() ? ControlLayout.scrollToShow(scroll, pickedIndex, lines.size(), true) : ControlLayout.clampScroll(scroll, lines.size());
+        showOpen();
+    }
+
+    @Nullable
+    private ControlLayout.Item pickedItem() {
+        return picking() && lines.get(pickedIndex) instanceof ControlLayout.Item item ? item : null;
+    }
+
+    /** The open button shows only on a picked row a click can open. */
+    private void showOpen() {
+        if (openButton != null) {
+            ControlLayout.Item item = pickedItem();
+            openButton.visible = item != null && item.openable();
+        }
     }
 
     @Override
@@ -108,6 +155,13 @@ public final class ControlScreen extends Screen {
         layout = ControlLayout.centred(width, height);
         margin = Kit.margin(ControlLayout.WIDTH, ControlLayout.HEIGHT, width, height);
         AiTabs.add(this::addRenderableWidget, font::width, layout.left(), layout.top(), ControlLayout.WIDTH, () -> AiTabs.CONTROL, this::openTab);
+        openButton = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.control.open"), button -> {
+            ControlLayout.Item item = pickedItem();
+            if (item != null && item.openable()) {
+                open(item.row());
+            }
+        }, layout.left() + ControlLayout.OPEN_X, layout.top() + ControlLayout.OPEN_Y, ControlLayout.OPEN_WIDTH, ControlLayout.TITLE_HEIGHT));
+        showOpen();
         // Once per tab, not on every resize.
         if (asks && !asked) {
             asked = true;
@@ -139,17 +193,18 @@ public final class ControlScreen extends Screen {
         if (button != 0) {
             return false;
         }
-        ScrollBar bar = layout.bar(total());
-        if (bar.needed() && layout.onBar(mouseX, mouseY)) {
+        ScrollBar bar = layout.bar(total(), picking());
+        if (bar.needed() && layout.onBar(mouseX, mouseY, picking())) {
             // On the thumb it is held where it was grabbed; on the track the thumb's middle jumps there.
             grab = bar.onThumb(mouseY, scroll) ? mouseY - bar.thumbTop(scroll) : bar.thumbHeight() / 2.0;
             scroll = bar.offsetAt(mouseY, grab);
             draggingBar = true;
             return true;
         }
-        int index = layout.rowAt(mouseX, mouseY, scroll, total());
-        if (index >= 0 && lines.get(index) instanceof ControlLayout.Item item && item.openable()) {
-            open(item.row());
+        int index = layout.rowAt(mouseX, mouseY, scroll, total(), picking());
+        if (index >= 0 && lines.get(index) instanceof ControlLayout.Item) {
+            // A click on the picked row puts the detail pane away again.
+            pick(index == pickedIndex ? -1 : index);
             return true;
         }
         return false;
@@ -158,7 +213,7 @@ public final class ControlScreen extends Screen {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (draggingBar) {
-            scroll = layout.bar(total()).offsetAt(mouseY, grab);
+            scroll = layout.bar(total(), picking()).offsetAt(mouseY, grab);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
@@ -173,7 +228,7 @@ public final class ControlScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY != 0) {
-            scroll = ControlLayout.clampScroll(scroll - (int) Math.signum(scrollY), total());
+            scroll = ControlLayout.clampScroll(scroll - (int) Math.signum(scrollY), total(), picking());
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -214,7 +269,11 @@ public final class ControlScreen extends Screen {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         Kit.panel(graphics, layout.left(), layout.top(), ControlLayout.WIDTH, ControlLayout.HEIGHT, margin);
         Kit.pane(graphics, layout.left() + ControlLayout.PANE_LEFT, layout.top() + ControlLayout.PANE_TOP, layout.left() + ControlLayout.PANE_RIGHT,
-                layout.top() + ControlLayout.PANE_BOTTOM);
+                layout.top() + ControlLayout.listBottom(picking()));
+        if (picking()) {
+            Kit.pane(graphics, layout.left() + ControlLayout.PANE_LEFT, layout.top() + ControlLayout.DETAIL_TOP,
+                    layout.left() + ControlLayout.PANE_RIGHT, layout.top() + ControlLayout.PANE_BOTTOM);
+        }
     }
 
     @Override
@@ -245,9 +304,10 @@ public final class ControlScreen extends Screen {
             return;
         }
         int total = lines.size();
-        scroll = ControlLayout.clampScroll(scroll, total);
-        int hovered = layout.rowAt(mouseX, mouseY, scroll, total);
-        int shown = Math.min(ControlLayout.rowsThatFit(), total - scroll);
+        boolean picking = picking();
+        scroll = ControlLayout.clampScroll(scroll, total, picking);
+        int hovered = layout.rowAt(mouseX, mouseY, scroll, total, picking);
+        int shown = Math.min(ControlLayout.rowsThatFit(picking), total - scroll);
         List<Component> tooltip = new ArrayList<>();
         for (int i = 0; i < shown; i++) {
             int index = scroll + i;
@@ -261,25 +321,50 @@ public final class ControlScreen extends Screen {
                     int top = font.split(note.text(), room).size() > 1 ? y + 1 : y + 6;
                     graphics.drawWordWrap(font, note.text(), x0 + 2, top, room, Kit.DIM);
                 }
-                case ControlLayout.Item item -> drawRow(graphics, item, index == hovered, y, tooltip);
+                case ControlLayout.Item item -> drawRow(graphics, item, index == hovered, index == pickedIndex, y, tooltip);
             }
         }
-        Kit.scrollBar(graphics, layout.left() + ControlLayout.BAR_X, layout.bar(total), scroll, draggingBar);
+        Kit.scrollBar(graphics, layout.left() + ControlLayout.BAR_X, layout.bar(total, picking), scroll, draggingBar);
+        ControlLayout.Item item = pickedItem();
+        if (item != null) {
+            drawDetail(graphics, item);
+        }
         if (!tooltip.isEmpty()) {
             graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
         }
     }
 
-    private void drawRow(GuiGraphics graphics, ControlLayout.Item item, boolean hovered, int y, List<Component> tooltip) {
+    /** The picked row's detail pane: its name on the title line beside the open button, its place, then its state lines or why there are none. */
+    private void drawDetail(GuiGraphics graphics, ControlLayout.Item item) {
         FarScreenRow row = item.row();
-        boolean lit = hovered && item.openable();
-        graphics.fill(layout.left() + ControlLayout.ROW_LEFT, y + 1, layout.left() + ControlLayout.ROW_RIGHT, y + ControlLayout.ROW_HEIGHT - 1,
-                lit ? Kit.ROW_SELECTED : Kit.ROW);
+        int x = layout.left() + ControlLayout.DETAIL_TEXT_X;
+        int room = item.openable() ? ControlLayout.NAME_ROOM : ControlLayout.DETAIL_ROOM;
+        String name = CutLines.fit(font::width, ControlLayout.name(item, FarRowText.block(row).map(Block::getName)).getString(), room);
+        graphics.drawString(font, name, x, layout.top() + ControlLayout.OPEN_Y + 3, Kit.TEXT, false);
+        graphics.drawString(font, CutLines.fit(font::width, FarRowText.where(row).getString(), ControlLayout.DETAIL_ROOM), x,
+                layout.top() + ControlLayout.detailLineY(0), Kit.DIM, false);
+        List<Component> state = ControlLayout.state(item);
+        int color = item.state().isEmpty() ? Kit.DIM : Kit.TEXT;
+        for (int i = 0; i < state.size(); i++) {
+            graphics.drawString(font, CutLines.fit(font::width, state.get(i).getString(), ControlLayout.DETAIL_ROOM), x,
+                    layout.top() + ControlLayout.detailLineY(i + 1), color, false);
+        }
+    }
+
+    private void drawRow(GuiGraphics graphics, ControlLayout.Item item, boolean hovered, boolean chosen, int y, List<Component> tooltip) {
+        FarScreenRow row = item.row();
+        int x0 = layout.left() + ControlLayout.ROW_LEFT;
+        int x1 = layout.left() + ControlLayout.ROW_RIGHT;
+        graphics.fill(x0, y + 1, x1, y + ControlLayout.ROW_HEIGHT - 1, chosen ? Kit.ROW_SELECTED : Kit.ROW);
+        if (hovered && !chosen) {
+            graphics.renderOutline(x0, y + 1, x1 - x0, ControlLayout.ROW_HEIGHT - 2, Kit.CYAN_DIM);
+        }
         ItemStack icon = FarRowText.block(row).map(found -> new ItemStack(found.asItem())).orElse(ItemStack.EMPTY);
         if (!icon.isEmpty()) {
             graphics.renderItem(icon, layout.left() + ControlLayout.ICON_X, y + 2);
         }
-        String whole = FarRowText.label(row).getString();
+        Component dimension = FarRowText.dimensionName(row.place().dimension().location());
+        String whole = FarRowText.label(row, Optional.of(ControlLayout.name(item, FarRowText.block(row).map(Block::getName))), dimension).getString();
         String shownText = CutLines.fit(font::width, whole, ControlLayout.TEXT_ROOM);
         graphics.drawString(font, shownText, layout.left() + ControlLayout.TEXT_X, y + 6, row.ready() ? Kit.TEXT : Kit.DIM, false);
         if (hovered) {
