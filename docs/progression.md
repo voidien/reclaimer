@@ -78,7 +78,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Launch Controller | Move it to Starship | Done |
 | Monolith log gate | Remove it | Done: no such gate exists in the code or the docs (checked 2026-11-04 and again 2026-11-13), so there is nothing to remove |
 | Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Done |
-| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Open: tier 1 has no unlock yet, and tier 4's part |
+| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Tier 1 is answered (the owner, 2026-12-06): the Swarm Dish and a HUD module showing the swarm and the next flare, planned, not built (`docs/design/machines-and-materials.md`, "Dyson Swarm expansion"). Tier 3 is to need tier 2 first (queued). Open: tier 4's part |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Done: `#void_reclaimer:pylon_drivers` |
 | The Gravimeter | A sensor module that finds black holes, at Starship, from 2 Void Alloy and dust in the Replicator (the owner's answers of 2026-11-14, Black Hole Finding page) | Done (2026-11-14, black holes Phase 3 PR 3): `replicator/gravimeter`, 80 Metallic, 100 Silicate, 40 Ice and 80 Carbon with 2 Void Alloy, 150 s, at Starship (placeholder price) |
 | The Survey Probe | A probe payload that finds every black hole within 10,000 blocks of where it lands, and is used up (the owner's answers of 2026-11-14, Black Hole Finding page) | Done (2026-11-14, black holes Phase 3 PR 4a): `replicator/survey_probe`, 40 Metallic, 60 Silicate, 10 Ice and 30 Carbon with a circuit and 2 plates, 45 s, at Starship (placeholder price; a default taken alone: it is used up by each shot, so it costs little more than a casing) |
@@ -115,7 +115,7 @@ Proposed to the owner on 2026-11-02 and approved; steps 1, 2 and 4 are built (th
 
 **The asteroid tug,** the last of the owner's launcher, railgun and tug answers: the Asteroid Tug block is in the Replicator at Starship (tug PR 1, 2026-11-13; it grabs and tows). No mining while towed (`asteroid/TowedRocks`) and anchoring with a clamp (`RockKeptEvent`) are built too.
 
-**Still open from the same round:** the Fabricator's design, an unlock for Dyson tier 1, and whether hiding chain recipes in JEI is still worth doing.
+**Still open from the same round:** the Fabricator's design and whether hiding chain recipes in JEI is still worth doing. (The unlock for Dyson tier 1 was answered on 2026-12-06: the Swarm Dish and a HUD module, `docs/design/machines-and-materials.md`, "Dyson Swarm expansion".)
 
 ## Open questions from the launcher, railgun and tug
 From Omen, 2026-11-02. None blocks anything on `main`.
