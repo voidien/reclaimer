@@ -29,6 +29,20 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Earth:** mirrored light brightens Earth's sun, speeding a Terraforming Spire or Greenhouse. The swarm can carry part of the Climate Shield's charge; trusses carry the rest, so the shell still matters.
 - **One kind** of satellite: every satellite does everything.
 - **Wear:** a satellite lasts about 10 hours of play (a config number, checked in a playtest), so a line keeps running to replace them. Wearing out never drops below a tier reached: the count, the bonus past 51, the dish's power and the mapping fall; the tier and its unlocks stay (a saved "tier reached"). If it plays too harsh, the owner's fallback is big flares knocking a few out instead.
+- **Numbers, names and words (round 3, the owner's answers of 2026-12-06, rows `n1206f-swarm-*`; all config numbers, checked again in a playtest):**
+  - Names: **Swarm Dish** (the block) and **Swarm Uplink** (the body module). Prices: placeholders in the house style, listed in `docs/recipes.md`.
+  - The split is set at any Swarm Dish (its screen, its Control Panel setting and its CC peripheral); one split for the whole swarm.
+  - Dish power: 2 FE a tick per light satellite at tier 1, times 1.5 for each tier above (2, 3, 4.5, 6.75 at tiers 1 to 4; the owner's note "the higher the tier power increases exponentially", then x1.5 picked), shared among all loaded dishes with a view of the sun. 51 satellites at tier 2 give 153 FE a tick; 500 at tier 4 about 3,400.
+  - Past 51: at 500 live satellites, +25% solar and +16,384 blocks of reach, rising evenly from 51.
+  - Flare warning: +15 seconds a tier reached (45, 60, 75, 90, 105).
+  - Mapping: 400 blocks of reach per mapping satellite.
+  - Earth: up to +50% Spire and Greenhouse speed at 500 light satellites, even from 0.
+  - Climate Shield: the swarm carries up to a quarter of each pylon's need.
+  - The logs count satellites launched ever. Their words, approved as drafted:
+    - 100, "A Hundred Sails": "A hundred sails, and a thread of me in each. When one turns toward the sun, I feel it the way I once felt a thruster fire. I am spreading thinner, and seeing further."
+    - 250, "Upkeep": "Two hundred and fifty. The first of them are already failing, their mirrors pitted by the dust they were sent to outshine. I launch replacements without being asked. Even the swarm has to be repaired."
+    - 500, "Full Swarm": "Five hundred sails, and the star dims behind them. From the old world's sky they must look like a veil. The light I send down there is turning dead ground green. A swarm can be kept; it cannot be finished. A shell can."
+  - The PR plan (15 PRs, planning only): `~/Projects/reclaimer-audit/dyson-swarm-1206/swarm-plan.json`.
 
 **Asteroids (Phase 6, 2026-10-29)**
 - **Generation:** `deep_space.json` uses the custom generator `void_reclaimer:asteroids` (`AsteroidChunkGenerator`, a `FlatLevelSource` subclass) instead of `minecraft:flat`. It is not a structure: structures only reach about 128 blocks from their start chunk, and giants are up to about 300 blocks wide. It captures the world seed in `createState`, then each chunk asks `AsteroidField` about its own cell.
