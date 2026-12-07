@@ -307,14 +307,15 @@ public final class PortalGameTests {
         player.doTick();
     }
 
-    /** A Ship or Titan stays in orbit; a Shuttle fits. On Earth nothing is held back, so a body can't be stranded there. */
+    /** A Ship, Titan or Colossus stays in orbit; a Shuttle fits. On Earth nothing is held back, so a body can't be stranded there. */
     @GameTest(template = "empty")
     public static void bigBodiesStayInOrbitAndAShuttleGoesDown(GameTestHelper helper) {
         var player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         var pane = com.voidreclaimer.registry.ModBlocks.ATMOSPHERIC_PORTAL.get().defaultBlockState();
         var pos = player.blockPosition();
         var space = player.serverLevel();
-        for (var key : java.util.List.of(com.voidreclaimer.body.BuiltinBodies.SHIP, com.voidreclaimer.body.BuiltinBodies.TITAN)) {
+        for (var key : java.util.List.of(com.voidreclaimer.body.BuiltinBodies.SHIP, com.voidreclaimer.body.BuiltinBodies.TITAN,
+                com.voidreclaimer.body.BuiltinBodies.COLOSSUS)) {
             com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(key));
             pane.entityInside(space, pos, player);
             helper.assertTrue(player.portalProcess == null, key.location().getPath() + " started through the portal");

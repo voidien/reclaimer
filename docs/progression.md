@@ -46,7 +46,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Core tier | A section or module can't be above the core's tier. Mech parts are 2, Ship and Shuttle 3, Titan 4 |
 | Body size | Mining Laser, Thruster Mk II, Runaway Thruster and Deflector need a Mech or bigger. Ion Drive, Uplink Module and Gyro Stabiliser need a Ship or bigger |
 | Dust capacity | Dust is paid when a job starts, so a body can only buy what it can hold: 200 plus its pods and Compressors |
-| Portal | A frame is 3 to 32 blocks across inside. Ship and Titan stay in orbit |
+| Portal | A frame is 3 to 32 blocks across inside. Ship, Titan and Colossus stay in orbit |
 | Spire | On Earth, in a sector not yet healed |
 | Monolith | On healed ground, one to a sector |
 | Pylons | Corner sectors, once 16 sectors are healed and a Monolith is raised |
