@@ -49,8 +49,9 @@ public final class BuiltinBodies {
             SHUTTLE_SIZE, new SizeClass(2.0, 2, 4.0).parking(),
             // The Titan model is 7.7 blocks long at scale 1: at 8 it is about 61 blocks, and its flames reach 67.
             TITAN_SIZE, new SizeClass(8.0, 3, 2.0, TITAN_STORAGE).inOrbit().parking(),
-            // Rank 2 beside the Ship and Shuttle, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard and it can go down to Earth.
-            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE));
+            // Rank 2 beside the Ship and Shuttle, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard. Too big for
+            // the portal: it stays in orbit like the Ship and Titan (the owner, 2026-12-06).
+            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE).inOrbit());
 
     // ---- socket types (what sections are) -----------------------------------------------------------------
 

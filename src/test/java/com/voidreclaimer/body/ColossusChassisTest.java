@@ -71,13 +71,13 @@ class ColossusChassisTest {
     }
 
     @Test
-    void itsSizeClassIsTheMechsShapeAtScaleFiveAtRankTwoThatNeverParksAndMayGoDown() {
+    void itsSizeClassIsTheMechsShapeAtScaleFiveAtRankTwoThatNeverParksAndStaysInOrbit() {
         SizeClass size = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.COLOSSUS_SIZE);
         assertEquals(5.0, size.scale());
         assertEquals(2, size.rank());
         assertEquals(2.0, size.speedFactor());
         assertEquals(2.0, size.storageFactor());
         assertFalse(size.parksAboard(), "a walking body never parks aboard");
-        assertFalse(size.staysInOrbit(), "it can go to Earth");
+        assertTrue(size.staysInOrbit(), "too big for the portal: it stays in orbit");
     }
 }

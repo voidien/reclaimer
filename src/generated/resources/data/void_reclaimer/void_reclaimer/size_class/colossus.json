@@ -2,6 +2,7 @@
   "rank": 2,
   "scale": 5.0,
   "speed_factor": 2.0,
+  "stays_in_orbit": true,
   "step_height": 1.25,
   "storage_factor": 2.0,
   "walk_pace": 1.5
