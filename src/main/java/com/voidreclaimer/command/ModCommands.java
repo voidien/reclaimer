@@ -893,6 +893,15 @@ public final class ModCommands {
      */
     private static int scene(CommandSourceStack source, String name, boolean box, @javax.annotation.Nullable com.voidreclaimer.debug.OrbitScene.Ride ride)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return scene(source, name, box, ride, null);
+    }
+
+    /**
+     * {@link #scene(CommandSourceStack, String, boolean, com.voidreclaimer.debug.OrbitScene.Ride)} with {@code tilt}, the degrees a ring is
+     * tilted by about the east-west line, which only {@code ring} and {@code bigring} have ({@code scene ring tilted [degrees]|inverted}).
+     */
+    private static int scene(CommandSourceStack source, String name, boolean box, @javax.annotation.Nullable com.voidreclaimer.debug.OrbitScene.Ride ride,
+                             @javax.annotation.Nullable Double tilt) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var scene = java.util.Arrays.stream(com.voidreclaimer.debug.TestScenes.Scene.values()).filter(s -> s.id().equals(name)).findFirst();
         if (scene.isEmpty()) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.scene.unknown", name));
@@ -911,6 +920,11 @@ public final class ModCommands {
             source.sendFailure(Component.literal("The test scene " + name + " has no " + (ride.shell() ? "shell" : "aboard") + " variant: only orbit has"));
             return 0;
         }
+        boolean ringScene = scene.get() == com.voidreclaimer.debug.TestScenes.Scene.RING || scene.get() == com.voidreclaimer.debug.TestScenes.Scene.BIGRING;
+        if (tilt != null && !ringScene) {
+            source.sendFailure(Component.literal("The test scene " + name + " has no tilted variant: only ring and bigring have"));
+            return 0;
+        }
         if (ride != null && !com.voidreclaimer.debug.OrbitScene.hasDeck(ride.radius())) {
             source.sendFailure(Component.literal("The orbit scene has no deck " + ride.radius() + " blocks out: "
                     + java.util.Arrays.toString(com.voidreclaimer.debug.OrbitScene.RADII)));
@@ -926,6 +940,8 @@ public final class ModCommands {
             }
             var view = box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
                     : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
+                    : tilt != null ? com.voidreclaimer.debug.RingScene.build(space, origin, which == com.voidreclaimer.debug.TestScenes.Scene.BIGRING
+                            ? com.voidreclaimer.debug.RingScene.Size.BIG : com.voidreclaimer.debug.RingScene.Size.RING, tilt)
                     : com.voidreclaimer.debug.TestScenes.build(space, which, player.getUUID());
             player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
@@ -1770,7 +1786,16 @@ public final class ModCommands {
                                 .then(Commands.literal("box")
                                         .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), true)))
                                 .then(sceneRide("aboard", false))
-                                .then(sceneRide("shell", true))))
+                                .then(sceneRide("shell", true))
+                                .then(Commands.literal("tilted")
+                                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false, null,
+                                                com.voidreclaimer.debug.RingScene.DEFAULT_TILT))
+                                        .then(Commands.argument("degrees", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(-180.0, 180.0))
+                                                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false, null,
+                                                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "degrees")))))
+                                .then(Commands.literal("inverted")
+                                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false, null,
+                                                com.voidreclaimer.debug.RingScene.INVERTED)))))
                 .then(Commands.literal("energy")
                         .then(Commands.literal("get")
                                 .then(Commands.argument("player", EntityArgument.player())

@@ -9,6 +9,7 @@ import com.voidreclaimer.station.DockingClampBlock;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
@@ -28,6 +29,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * The test scene {@code ring} (n1116z-scene-spin-ring): a spin-gravity ring and four vessels docked to it, turning, to read what the sweep of
@@ -39,6 +42,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * at two steps a tick, so the ring is swept for its turn alone, on every step, and the vessels at its rim go faster. Read it with
  * {@code debug sweep}, {@code debug shipcost} and {@code debug spin}. Building again takes the ring and any vessel left over away, and
  * builds the new ring {@link #SETTLE_TICKS} ticks later, once they are gone.
+ *
+ * <p>Either size may be built tilted ({@code scene ring tilted [degrees]}, {@code scene ring inverted}; plan n1207a-physics-tools, the
+ * owner's "scenario D"): the ring and its vessels are built as ever, then turned together about the east-west line through the ring's middle
+ * by {@code tilt} degrees before they dock, and the ring spins about its own axis, which then points {@link #axis(double)}. {@link #INVERTED}
+ * is the ring upside down: the same floor, its vessels' Helms under their keels, its spin the other way round the world's up.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class RingScene {
@@ -107,7 +115,23 @@ public final class RingScene {
      * A level's ring that is waiting: for the old ring to be gone before the new one is built at {@code rebuildAt} (when that is not null),
      * or to dock. The game time of its next step, and how many docking rounds it has had.
      */
-    private record Waiting(long due, int rounds, BlockPos rebuildAt, long awaySince, Size size) {}
+    private record Waiting(long due, int rounds, BlockPos rebuildAt, long awaySince, Size size, double tilt) {}
+
+    /** The tilt of {@code scene ring tilted} with no degrees given: half way between upright and on its side. */
+    public static final double DEFAULT_TILT = 45.0;
+    /** The tilt of {@code scene ring inverted}: upside down. */
+    public static final double INVERTED = 180.0;
+
+    /** The turn of a ring tilted by {@code degrees}: about the world's east-west (x) line, so its east and west clamps stay where they are. */
+    public static Quaterniond turn(double degrees) {
+        return new Quaterniond().rotateX(Math.toRadians(degrees));
+    }
+
+    /** The axis a ring tilted by {@code degrees} spins about, a unit vector: straight up at 0, straight down at {@link #INVERTED}. */
+    public static Vec3 axis(double degrees) {
+        Vector3d up = turn(degrees).transform(new Vector3d(0, 1, 0));
+        return new Vec3(up.x, up.y, up.z);
+    }
 
     /** {@link Waiting#awaySince}: the ring has not been missing. */
     private static final long HERE = -1L;
@@ -158,19 +182,24 @@ public final class RingScene {
 
     /** {@link #build(ServerLevel, BlockPos)} for a ring of {@code size}; one that is looked at from as far as its radius is more than the ring's. */
     public static TestScenes.View build(ServerLevel level, BlockPos origin, Size size) {
+        return build(level, origin, size, 0.0);
+    }
+
+    /** {@link #build(ServerLevel, BlockPos, Size)} with the ring tilted by {@code tilt} degrees about the east-west line (0 upright). */
+    public static TestScenes.View build(ServerLevel level, BlockPos origin, Size size, double tilt) {
         boolean replacing = !ships(level).isEmpty() || WAITING.containsKey(level.dimension());
         remove(level, origin, size);
         if (replacing) {
-            WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, origin, HERE, size));
+            WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, origin, HERE, size, tilt));
         } else {
-            place(level, origin, size);
+            place(level, origin, size, tilt);
         }
         double far = size.radius() / (double) RADIUS;
         return new TestScenes.View(Vec3.atCenterOf(origin).add(0, 90 * far, 55 * far), 180f, 60f);
     }
 
     /** Puts the ring and its vessels at {@code origin}, and waits for them to settle before the clamps take the vessels in. */
-    private static void place(ServerLevel level, BlockPos origin, Size size) {
+    private static void place(ServerLevel level, BlockPos origin, Size size, double tilt) {
         int radius = size.radius();
         for (BlockPos at : BlockPos.betweenClosed(origin.offset(-radius - THICK, -HALF, -radius - THICK), origin.offset(radius + THICK, HALF, radius + THICK))) {
             if (wall(size, at.getX() - origin.getX(), at.getY() - origin.getY(), at.getZ() - origin.getZ())) {
@@ -184,15 +213,26 @@ public final class RingScene {
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(origin.east(radius), level, size.blocks(), null);
         ServerSubLevel ring = SubLevelAssemblyHelper.assembleBlocks(level, origin.east(radius), gathered.blocks(), gathered.boundingBox());
         ring.setName(NAME);
+        List<ServerSubLevel> built = new ArrayList<>(List.of(ring));
         // The vessels stand in front of their clamps; the clamps take them in, and the ring starts to turn, once the ships have settled.
         for (int i = 0; i < SIDES.length; i++) {
-            vessel(level, origin, SIDES[i], i + 1, size);
+            built.add(vessel(level, origin, SIDES[i], i + 1, size));
         }
-        WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, null, HERE, size));
+        if (tilt != 0.0) {
+            // All of them turned together about the ring's middle, so each vessel still stands in front of its clamp.
+            Vec3 middle = Vec3.atCenterOf(origin);
+            Quaterniond turn = turn(tilt);
+            for (ServerSubLevel ship : built) {
+                var pose = ship.logicalPose();
+                Vector3d at = turn.transform(new Vector3d(pose.position()).sub(middle.x, middle.y, middle.z)).add(middle.x, middle.y, middle.z);
+                RigidBodyHandle.of(ship).teleport(at, new Quaterniond(turn).mul(pose.orientation()));
+            }
+        }
+        WAITING.put(level.dimension(), new Waiting(level.getGameTime() + SETTLE_TICKS, 0, null, HERE, size, tilt));
     }
 
     /** A keel of iron along the ring's edge, five long, with a Helm over its middle, its middle in front of the clamp at {@code side}. */
-    private static void vessel(ServerLevel level, BlockPos origin, Direction side, int number, Size size) {
+    private static ServerSubLevel vessel(ServerLevel level, BlockPos origin, Direction side, int number, Size size) {
         BlockPos middle = origin.relative(side, size.keel());
         Direction along = side.getClockWise();
         for (int step = -KEEL_HALF; step <= KEEL_HALF; step++) {
@@ -202,6 +242,7 @@ public final class RingScene {
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(middle, level, 64, null);
         ServerSubLevel vessel = SubLevelAssemblyHelper.assembleBlocks(level, middle, gathered.blocks(), gathered.boundingBox());
         vessel.setName(VESSEL + number);
+        return vessel;
     }
 
     @SubscribeEvent
@@ -217,7 +258,7 @@ public final class RingScene {
             } else if (level.getGameTime() >= waiting.due()) {
                 if (waiting.rebuildAt() != null) {
                     WAITING.remove(key);
-                    place(level, waiting.rebuildAt(), waiting.size());
+                    place(level, waiting.rebuildAt(), waiting.size(), waiting.tilt());
                 } else {
                     dockOrWait(key, level, waiting);
                 }
@@ -238,14 +279,14 @@ public final class RingScene {
                 WAITING.remove(key);
                 VoidReclaimer.LOGGER.warn("ring scene: the ring was not loaded for {} ticks, so its vessels are not docked and it does not turn; stand near it and build it again", MAX_AWAY);
             } else {
-                WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds(), null, since, waiting.size()));
+                WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds(), null, since, waiting.size(), waiting.tilt()));
             }
         } else if (waiting.awaySince() != HERE) {
-            WAITING.put(key, new Waiting(now + SETTLE_TICKS, waiting.rounds(), null, HERE, waiting.size()));
-        } else if (dockRound(level, ring, waiting.rounds(), waiting.size())) {
+            WAITING.put(key, new Waiting(now + SETTLE_TICKS, waiting.rounds(), null, HERE, waiting.size(), waiting.tilt()));
+        } else if (dockRound(level, ring, waiting.rounds(), waiting.size(), waiting.tilt())) {
             WAITING.remove(key);
         } else {
-            WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds() + 1, null, HERE, waiting.size()));
+            WAITING.put(key, new Waiting(now + DOCK_GAP, waiting.rounds() + 1, null, HERE, waiting.size(), waiting.tilt()));
         }
     }
 
@@ -261,9 +302,9 @@ public final class RingScene {
 
     /**
      * One round of docking: the first clamp of the ring that has no vessel and finds one takes it in, one clamp a round. When every clamp
-     * holds a vessel, or {@link #MAX_ROUNDS} rounds have gone by, the ring is set turning. Returns whether that is done.
+     * holds a vessel, or {@link #MAX_ROUNDS} rounds have gone by, the ring is set turning about its own axis. Returns whether that is done.
      */
-    private static boolean dockRound(ServerLevel level, ServerSubLevel ring, int rounds, Size size) {
+    private static boolean dockRound(ServerLevel level, ServerSubLevel ring, int rounds, Size size, double tilt) {
         List<DockingClampBlockEntity> open = new ArrayList<>();
         for (BlockPos block : Ships.blocksOf(level, ring)) {
             if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && !clamp.isDocked()) {
@@ -286,7 +327,7 @@ public final class RingScene {
         if (left > 0) {
             VoidReclaimer.LOGGER.warn("ring scene: {} clamps did not take a vessel in after {} rounds: {}; {}", left, rounds + 1, missed, where(level, ring, open));
         }
-        ShipSpeed.spin(ring, new Vec3(0.0, Math.toDegrees(size.spin()), 0.0));
+        ShipSpeed.spin(ring, axis(tilt).scale(Math.toDegrees(size.spin())));
         return true;
     }
 
