@@ -1,15 +1,36 @@
 package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.control.ControlSetting;
+import com.voidreclaimer.control.ControlReach;
+import com.voidreclaimer.control.ControlSettings;
 import com.voidreclaimer.control.Controls;
 import com.voidreclaimer.gametest.GameTestPack;
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.link.FarMenus;
+import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.ArtificialMassMenu;
+import com.voidreclaimer.station.MassRules;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAnchorMenu;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * A block setting an addon registers ({@code void_reclaimer:control_setting}; the test pack's toggle on any barrel,
@@ -240,6 +262,185 @@ public final class ControlSettingGameTests {
                 for (ServerPlayer player : List.of(canceller, flipper, spoiler, untagged)) {
                     TestPlayers.remove(player);
                 }
+            }
+        });
+    }
+
+    // The Artificial Mass's mass and the Station Anchor's hold (control-settings-mass-hold).
+
+    private static final BlockPos MASS_SPOT = new BlockPos(861_008, 80, 0);
+    private static final BlockPos HOLD_SPOT = new BlockPos(862_000, 80, 0);
+    private static final BlockPos LINGERING_SPOT = new BlockPos(863_008, 80, 16_000);
+    private static final String MASS_HOLD_SHIPS = "control_settings_mass_hold_ships";
+
+    @AfterBatch(batch = MASS_HOLD_SHIPS)
+    public static void afterMassHoldShips(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            HeldDecks.removeShipsNear(space, LINGERING_SPOT, 40);
+        }
+    }
+
+    /** Our own settings of {@code blockEntity}, by id, as a row lists them. */
+    private static List<ResourceLocation> ours(BlockEntity blockEntity) {
+        return Controls.settingsOf(blockEntity).stream().map(Controls.Entry::id).filter(id -> id.getNamespace().equals(VoidReclaimer.MOD_ID)).toList();
+    }
+
+    private static String key(Component component) {
+        return component.getContents() instanceof TranslatableContents translatable ? translatable.getKey() : component.getString();
+    }
+
+    /**
+     * The Artificial Mass lists its mass alone, a slider from {@link MassRules#MIN} to {@link MassRules#MAX} stepped as the screen's - and +
+     * step it (a click, a Shift-click); a write of what the screen's + would give sets the same mass as the button does on a twin block;
+     * a number off the twentieths snaps to the nearest, and one past either end is kept to it; the row says the percent the screen shows.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theMassSettingSetsWhatTheArtificialMassScreensButtonSets(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, MASS_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos writtenPos = MASS_SPOT.offset(1, 0, 0);
+            BlockPos clickedPos = MASS_SPOT.offset(3, 0, 0);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, MASS_SPOT.getX() + 2.5, MASS_SPOT.getY() + 1, MASS_SPOT.getZ() + 0.5);
+            try {
+                ArtificialMassBlockEntity written = (ArtificialMassBlockEntity) place(level, writtenPos, ModBlocks.ARTIFICIAL_MASS.get());
+                ArtificialMassBlockEntity clicked = (ArtificialMassBlockEntity) place(level, clickedPos, ModBlocks.ARTIFICIAL_MASS.get());
+                ResourceLocation mass = ControlSettings.ARTIFICIAL_MASS_MASS.getId();
+                helper.assertTrue(ours(written).equals(List.of(mass)), "the Artificial Mass lists " + ours(written));
+                @SuppressWarnings("unchecked")
+                ControlSetting.Slider<ArtificialMassBlockEntity> slider = (ControlSetting.Slider<ArtificialMassBlockEntity>) ControlSettings.ARTIFICIAL_MASS_MASS.get();
+                double click = ArtificialMassMenu.step(ArtificialMassMenu.button(true, false)) / (double) ArtificialMassMenu.TWENTIETHS;
+                double shiftClick = ArtificialMassMenu.step(ArtificialMassMenu.button(true, true)) / (double) ArtificialMassMenu.TWENTIETHS;
+                helper.assertTrue(slider.min(written) == MassRules.MIN && slider.max(written) == MassRules.MAX,
+                        "the mass runs from " + slider.min(written) + " to " + slider.max(written));
+                helper.assertTrue(slider.step() == click && slider.bigStep() == shiftClick,
+                        "the mass steps by " + slider.step() + " and " + slider.bigStep() + ", the screen by " + click + " and " + shiftClick);
+
+                ArtificialMassMenu menu = new ArtificialMassMenu(1, player.getInventory(), clicked);
+                written.setMass(0.3);
+                clicked.setMass(0.3);
+                for (boolean big : new boolean[] {false, true}) {
+                    helper.assertTrue(menu.clickMenuButton(player, ArtificialMassMenu.button(true, big)), "the screen's + was refused");
+                    Controls.Result result = Controls.apply(written, mass, clicked.mass(), player);
+                    helper.assertTrue(result.applied() && Double.valueOf(clicked.mass()).equals(result.value()) && written.mass() == clicked.mass(),
+                            "a write of the button's " + clicked.mass() + " gave " + result + ", the block " + written.mass());
+                }
+
+                Controls.Result between = Controls.apply(written, mass, 0.33, player);
+                helper.assertTrue(between.applied() && written.mass() == 0.35, "0.33 gave " + between + ", the block " + written.mass());
+                String shown = key(slider.display(written)) + " " + List.of(((TranslatableContents) slider.display(written).getContents()).getArgs());
+                helper.assertTrue(shown.equals("screen.void_reclaimer.gravity_generator.percent [35]"), "the row shows " + shown);
+                Controls.apply(written, mass, 1.7, player);
+                helper.assertTrue(written.mass() == MassRules.MAX, "1.7 set the mass to " + written.mass());
+                Controls.apply(written, mass, -0.4, player);
+                helper.assertTrue(written.mass() == MassRules.MIN, "-0.4 set the mass to " + written.mass());
+                helper.succeed();
+            } finally {
+                level.setBlock(writtenPos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(clickedPos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * The Station Anchor lists its hold alone; a write sets the switch as the screen's Hold button does, and the button turns back what
+     * the write set; a write sets it rather than turning it (on stays on); the row says On or Off.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theHoldSettingSetsTheAnchorsSwitchAsItsButtonDoes(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, HOLD_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos anchorPos = HOLD_SPOT.offset(1, 0, 0);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, HOLD_SPOT.getX() + 1.5, HOLD_SPOT.getY() + 1, HOLD_SPOT.getZ() + 1.5);
+            try {
+                StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) place(level, anchorPos, ModBlocks.STATION_ANCHOR.get());
+                ResourceLocation hold = ControlSettings.STATION_ANCHOR_HOLD.getId();
+                helper.assertTrue(ours(anchor).equals(List.of(hold)), "the Anchor lists " + ours(anchor));
+                @SuppressWarnings("unchecked")
+                ControlSetting.Toggle<StationAnchorBlockEntity> toggle = (ControlSetting.Toggle<StationAnchorBlockEntity>) ControlSettings.STATION_ANCHOR_HOLD.get();
+                helper.assertTrue(anchor.holdSwitch(), "a new Anchor's switch is not on");
+
+                Controls.Result off = Controls.apply(anchor, hold, false, player);
+                helper.assertTrue(off.applied() && Boolean.FALSE.equals(off.value()) && !anchor.holdSwitch(), "a write of off gave " + off + ", the switch " + anchor.holdSwitch());
+                String shown = key(toggle.display(anchor));
+                helper.assertTrue(shown.equals("screen.void_reclaimer.gravity_generator.switch_off"), "the row shows " + shown + " for off");
+                helper.assertTrue(new StationAnchorMenu(1, player.getInventory(), anchor).clickMenuButton(player, StationAnchorMenu.HOLD) && anchor.holdSwitch(),
+                        "the screen's Hold did not turn back on what the write set off");
+
+                Controls.Result stillOn = Controls.apply(anchor, hold, true, player);
+                helper.assertTrue(stillOn.applied() && Boolean.TRUE.equals(stillOn.value()) && anchor.holdSwitch(),
+                        "a write of on to a switch already on gave " + stillOn + ", the switch " + anchor.holdSwitch());
+                shown = key(toggle.display(anchor));
+                helper.assertTrue(shown.equals("screen.void_reclaimer.gravity_generator.switch_on"), "the row shows " + shown + " for on");
+                helper.succeed();
+            } finally {
+                level.setBlock(anchorPos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * An Artificial Mass and an Anchor aboard a ship take their settings; the moment the ship is removed their plot lingers, and a write
+     * from afar to either is refused at the reach check's lingering gate ({@link ControlReach#LINGERING}, "not loaded"), as the Anchor's own
+     * screen is refused there from afar ({@link FarMenus#attempt}, "not loaded"): the settings ask no gate of their own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = MASS_HOLD_SHIPS)
+    public static void theMassAndHoldSettingsAreRefusedInARemovedShipsLingeringPlot(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, LINGERING_SPOT, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, LINGERING_SPOT, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, ModBlocks.ARTIFICIAL_MASS.get().defaultBlockState(), 3);
+                level.setBlock(top.east(), ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            });
+            boolean removed = false;
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, LINGERING_SPOT.getX() + 0.5, LINGERING_SPOT.getY() + 3, LINGERING_SPOT.getZ() + 20.5);
+            try {
+                ArtificialMassBlockEntity mass = null;
+                StationAnchorBlockEntity anchor = null;
+                for (BlockEntity entity : Ships.entitiesOf(space, deck.ship())) {
+                    if (entity instanceof ArtificialMassBlockEntity found) {
+                        mass = found;
+                    } else if (entity instanceof StationAnchorBlockEntity found) {
+                        anchor = found;
+                    }
+                }
+                helper.assertTrue(mass != null && anchor != null, "the deck carries " + mass + " and " + anchor);
+                ResourceLocation massId = ControlSettings.ARTIFICIAL_MASS_MASS.getId();
+                ResourceLocation holdId = ControlSettings.STATION_ANCHOR_HOLD.getId();
+                Controls.Result massAboard = Controls.apply(mass, massId, 0.5, null);
+                Controls.Result holdAboard = Controls.apply(anchor, holdId, false, null);
+                helper.assertTrue(massAboard.applied() && holdAboard.applied() && mass.mass() == 0.5 && !anchor.holdSwitch(),
+                        "aboard a ship the writes gave " + massAboard + " and " + holdAboard);
+                GlobalPos massPlace = GlobalPos.of(space.dimension(), mass.getBlockPos());
+                GlobalPos anchorPlace = GlobalPos.of(space.dimension(), anchor.getBlockPos());
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE.with(anchorPlace,
+                        Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.STATION_ANCHOR.get())), Optional.of(deck.ship().getUniqueId())));
+                deck.remove(space);
+                removed = true;
+                // In the same tick: another test's new ship could take the freed plot a few ticks later.
+                helper.assertTrue(Ships.lingering(space, massPlace.pos()) && Ships.lingering(space, anchorPlace.pos()),
+                        "the removed deck's plot is not lingering at " + massPlace.pos());
+                ResourceLocation massBlock = BuiltInRegistries.BLOCK.getKey(ModBlocks.ARTIFICIAL_MASS.get());
+                ResourceLocation anchorBlock = BuiltInRegistries.BLOCK.getKey(ModBlocks.STATION_ANCHOR.get());
+                for (var row : List.of(java.util.Map.entry(massPlace, massBlock), java.util.Map.entry(anchorPlace, anchorBlock))) {
+                    ResourceLocation block = row.getValue();
+                    ControlReach.Reached reached = ControlReach.check(player, row.getKey(), block);
+                    helper.assertTrue(reached.stoppedAt() == ControlReach.LINGERING && reached.block() == null
+                                    && "message.void_reclaimer.control.not_loaded".equals(key(reached.refusal())),
+                            "a write from afar to the " + block + " in a lingering plot stopped at \"" + reached.gate() + "\"");
+                }
+                FarMenus.Opened screen = FarMenus.attempt(player, anchorPlace);
+                helper.assertTrue(screen.stoppedAt() == 2 && screen.refusal() != null && "message.void_reclaimer.far_screen.not_loaded".equals(key(screen.refusal())),
+                        "the Anchor's own screen from afar in a lingering plot stopped at " + screen.stoppedAt() + ": " + screen);
+                helper.succeed();
+            } finally {
+                if (!removed) {
+                    deck.remove(space);
+                }
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
             }
         });
     }

@@ -209,6 +209,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.artificial_mass.mass", "Mass");
         add("screen.void_reclaimer.artificial_mass.gravity_toward", "Gravity %s%%, pulling %s");
         add("screen.void_reclaimer.artificial_mass.step", "Shift-click: 25%% at a time. At 0%% no field pulls it");
+        add("control_setting.void_reclaimer.artificial_mass.mass", "Mass");
         add("gravity_mode.void_reclaimer.point", "Point");
         add("gravity_mode.void_reclaimer.plane", "Plane");
         add("gravity_size.void_reclaimer.radius", "radius %s");
@@ -225,6 +226,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.station_anchor.reserve_amount", "%1$s / %2$s FE");
         add("screen.void_reclaimer.station_anchor.hold_on", "Hold: on");
         add("screen.void_reclaimer.station_anchor.hold_off", "Hold: off");
+        add("control_setting.void_reclaimer.station_anchor.hold", "Hold");
         add("screen.void_reclaimer.station_anchor.state.0", "Not a station yet");
         add("screen.void_reclaimer.station_anchor.state.1", "Holding");
         add("screen.void_reclaimer.station_anchor.state.2", "Hold off: drifting");

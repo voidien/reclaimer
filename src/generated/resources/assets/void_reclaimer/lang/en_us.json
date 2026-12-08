@@ -526,6 +526,8 @@
   "container.void_reclaimer.relic_locker": "Old Locker",
   "container.void_reclaimer.station": "Station",
   "container.void_reclaimer.station_anchor": "Outpost",
+  "control_setting.void_reclaimer.artificial_mass.mass": "Mass",
+  "control_setting.void_reclaimer.station_anchor.hold": "Hold",
   "death.attack.void_reclaimer.black_hole": "%1$s crossed a black hole's edge",
   "death.attack.void_reclaimer.black_hole.player": "%1$s crossed a black hole's edge while trying to escape %2$s",
   "dimension.void_reclaimer.deep_space": "Deep Space",

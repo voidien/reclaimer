@@ -31,6 +31,8 @@ public class ArtificialMassMenu extends AbstractContainerMenu implements Artific
     public static final int DATA = 12;
     /** A plain click steps the mass by one twentieth, 5%; a shift-click by five, 25%. */
     public static final int BIG = 5;
+    /** The mass from 0 to 1 is this many plain clicks: a click is a twentieth. */
+    public static final int TWENTIETHS = 20;
     private static final int BUTTONS = 4;
     /** How far past their own reach a player may stand. Sable's check, so it works on a vessel too. */
     private static final double REACH = 4.0;
@@ -162,7 +164,7 @@ public class ArtificialMassMenu extends AbstractContainerMenu implements Artific
 
     /** A mass a step of {@code twentieths} on from {@code mass}, on the twentieths and kept to 0 up to 1, so twenty steps down from 1 is 0 exactly. */
     public static double massAfter(double mass, int twentieths) {
-        return MassRules.mass((Math.round(MassRules.mass(mass) * 20.0) + twentieths) / 20.0);
+        return MassRules.mass((Math.round(MassRules.mass(mass) * TWENTIETHS) + twentieths) / (double) TWENTIETHS);
     }
 
     @Override

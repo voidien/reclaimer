@@ -40,6 +40,7 @@ public final class FrameCost {
     public static final String HELPER_LINKS_STAGE = "render/HelperLinksRenderer stage";
     public static final String RELIC_BEACON_STAGE = "render/RelicBeaconRenderer stage";
     public static final String SPACE_SPECKS_STAGE = "render/SpaceSpecksRenderer stage";
+    public static final String LAUNCH_CLIMB_STAGE = "render/LaunchClimb stage";
     public static final String STATION_PREVIEW_STAGE = "render/StationPreviewRenderer stage";
     public static final String WEAR_GHOST_STAGE = "render/WearGhostRenderer stage";
     public static final String NANITE_STAGE = "input/ClientNaniteController stage";
@@ -175,6 +176,7 @@ public final class FrameCost {
     public static final String PHOTO_DEBUG_TICK = "camera/PhotoDebug tick";
     public static final String PHOTO_MODE_TICK = "camera/PhotoMode tick";
     public static final String COMMAND_FILE_TICK = "debug/CommandFile tick";
+    public static final String CONTROL_HISTORY_TICK = "debug/ControlHistoryClient tick";
     public static final String TWIN_SHEET_TICK = "debug/TwinSheet tick";
     public static final String TWIN_SHEET_SCREEN = "debug/TwinSheet screen";
     public static final String REPLICATOR_LAG_TICK = "debug/ReplicatorLag tick";
@@ -231,7 +233,7 @@ public final class FrameCost {
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
     public static final List<String> COVERED = List.of(
             BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
-            STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
+            LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             DEEP_SPACE_SKY, RUINED_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER,
@@ -244,7 +246,7 @@ public final class FrameCost {
             GOGGLES_CLAIM_BEFORE_LAYER, GOGGLES_CLAIM_AFTER_LAYER, GOGGLES_FIT_BEFORE_LAYER, GOGGLES_FIT_AFTER_LAYER,
             HIDDEN_LAYERS_BEFORE_LAYER, CHAT_CLEARANCE, TOP_CENTRE_BOSS_BAR, GOGGLES_CLAIM_TOOLTIP_COLOUR, TOOLTIP_WIDTH, GUI_DEBUG_SCREEN,
             DEATH_SCREEN_CORES_SCREEN, BODY_CONTAINER_BACKGROUND, BODY_CONTAINER_FOREGROUND, VANILLA_KIT, VANILLA_KIT_LABELS,
-            RIDER_TICKS_TICK, ORBIT_CAMERA_TICK, PHOTO_DEBUG_TICK, PHOTO_MODE_TICK, COMMAND_FILE_TICK, TWIN_SHEET_TICK, TWIN_SHEET_SCREEN, REPLICATOR_LAG_TICK, BOXED_IN_TICK,
+            RIDER_TICKS_TICK, ORBIT_CAMERA_TICK, PHOTO_DEBUG_TICK, PHOTO_MODE_TICK, COMMAND_FILE_TICK, CONTROL_HISTORY_TICK, TWIN_SHEET_TICK, TWIN_SHEET_SCREEN, REPLICATOR_LAG_TICK, BOXED_IN_TICK,
             HELD_CLIENT_TICK, HELD_STUCK_TICK, BLACK_HOLE_MARK_TICK, BOOT_TICK, G_FORCE_HUD_TICK, ORE_PROSPECTOR_TICK, PER_TICK_TICK_START,
             RELIC_SCANNER_TICK, BODY_CONTROLLER_TICK, FLIGHT_CONTROLLER_TICK, FLIGHT_CONTROLLER_INPUT, FLIGHT_ROLL_TICK_START,
             FLIGHT_ROLL_TICK, G_FORCE_TICK, INVENTORY_CONTROLLER_TICK, LINK_CONTROLLER_TICK, PILOT_TICK_START, PILOT_INPUT,

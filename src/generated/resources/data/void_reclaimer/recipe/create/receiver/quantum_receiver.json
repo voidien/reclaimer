@@ -71,9 +71,9 @@
           "item": "void_reclaimer:incomplete_quantum_receiver"
         },
         {
-          "type": "neoforge:single",
+          "type": "neoforge:tag",
           "amount": 250,
-          "fluid": "void_reclaimer:coolant_fluid"
+          "tag": "void_reclaimer:coolant"
         }
       ],
       "results": [

@@ -1,0 +1,28 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:carbon": 2.0,
+    "void_reclaimer:metallic": 6.0
+  },
+  "energy": 10.0,
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "void_reclaimer:hull_plating"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:ingots/steel"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:expansion",
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:armored_plating"
+  },
+  "ticks": 200
+}
