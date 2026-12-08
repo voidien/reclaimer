@@ -27,7 +27,9 @@ import org.joml.Matrix4f;
 /**
  * The sky of ruined Earth in its three eras ({@link SkyEra}, looks in {@link SkyLook}): a vertical gradient dome and a
  * tinted sun disc. Like {@link DeepSpaceEffects} it goes through the {@code renderSky} extension hook, so chunk
- * rendering stays untouched (Sodium-safe). Fog distance and color follow the era in {@link RuinedEarthFog}.
+ * rendering stays untouched (Sodium-safe). Fog distance and color follow the era in {@link RuinedEarthFog}. The Dyson swarm and
+ * shell hang round the sun as in deep space ({@link DysonSky}), faint through the smog and clearer as the sky heals
+ * ({@link SkyLook#spaceAlpha}).
  */
 public final class RuinedEarthEffects extends DimensionSpecialEffects {
     /** Must match the {@code effects} field of {@code dimension_type/ruined_earth.json}. */
@@ -99,6 +101,7 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
             drawShimmer(pose.last().pose(), ticks + partialTick);
         }
 
+        Matrix4f view = new Matrix4f(pose.last().pose());
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-90f));
         pose.mulPose(Axis.XP.rotationDegrees(level.getTimeOfDay(partialTick) * 360f));
@@ -119,6 +122,7 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         builder.addVertex(sun, -half, SKY_RADIUS, half).setUv(0f, 1f);
         BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        drawDyson(sun, view, camera, look, ticks + partialTick);
         pose.popPose();
 
         setupFog.run();
@@ -127,6 +131,16 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         return true;
+    }
+
+    /** The swarm and shell round the sun, drawn after it so a closing shell covers it as it does from deep space; timed on a line of its own. */
+    private static void drawDyson(Matrix4f sun, Matrix4f view, Camera camera, SkyLook look, float time) {
+        long started = FrameCost.start();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        DysonSky.renderThroughAir(sun, view, camera.getPosition(), DysonSky.lastSeen(), time, look.spaceAlpha());
+        // DysonSky turns culling back on; the rest of this sky is seen from inside.
+        RenderSystem.disableCull();
+        FrameCost.end(FrameCost.DYSON_EARTH_SKY, started);
     }
 
     /** The Climate Shield: faint bands of pale green high in the sky, drifting slowly, a lasting mark that it stands. Plain blending: added light is lost on a pale day sky. */

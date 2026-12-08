@@ -22,7 +22,11 @@ import org.joml.Vector3f;
  *   <li>Shell: a geodesic-style lattice with welding sparks (tier 3) that fills in to a dark shell with a corona
  *       and glowing equatorial conduits (tier 4).</li>
  * </ul>
- * The power beams to the Quantum Receiver Dish wait for that block.
+ * Power beams reach down to each running Quantum Receiver in sight.
+ *
+ * <p>Ruined Earth's sky draws the same thing round its own sun ({@link #renderThroughAir}), every alpha scaled by how much the air there
+ * lets through ({@code SkyLook.spaceAlpha}). The client only has the swarm's numbers while in deep space (the attachment lives on that
+ * level), so it keeps the last ones seen there ({@link #seen}) for Earth's sky.
  */
 final class DysonSky {
     private static final float RADIUS = 99f;
@@ -39,6 +43,10 @@ final class DysonSky {
     private static final int STREAK_TICKS = 120;
     private static final int STREAK_TRAIL = 10;
     private static final java.util.List<Streak> STREAKS = new java.util.ArrayList<>();
+    /** What every alpha drawn is scaled by: 1 in deep space, the air's see-through on Earth. Render thread only. */
+    private static float air = 1f;
+    /** The swarm as last seen from deep space, for a sky elsewhere; null before the first deep-space frame of this world. */
+    private static DysonSphereData lastSeen;
 
     private static final class Streak {
         final float azimuth;
@@ -53,6 +61,7 @@ final class DysonSky {
 
     static {
         com.voidreclaimer.client.ClientResets.register("launch streaks", STREAKS::size, STREAKS::clear);
+        com.voidreclaimer.client.ClientResets.register("dyson sky last seen", () -> lastSeen == null ? 0 : 1, () -> lastSeen = null);
     }
 
     private DysonSky() {}
@@ -68,6 +77,30 @@ final class DysonSky {
         float sunlight = data.sunlight();
         float amber = data.tier() >= 2 ? 0.25f : data.swarmDensity() * 0.25f;
         return new float[]{1f, 1f - amber * 0.35f, 1f - amber, sunlight};
+    }
+
+    /** Remembers the swarm drawn in deep space, so a sky elsewhere can show it. */
+    static void seen(DysonSphereData data) {
+        lastSeen = data;
+    }
+
+    /** The swarm as last seen from deep space, or none built when it has not been seen in this world yet. */
+    static DysonSphereData lastSeen() {
+        return lastSeen == null ? DysonSphereData.createDefault() : lastSeen;
+    }
+
+    /** {@link #render} with every alpha scaled by {@code through}, the share of light the air lets through (0 to 1). */
+    static void renderThroughAir(Matrix4f frame, Matrix4f view, net.minecraft.world.phys.Vec3 camera, DysonSphereData data, float time,
+                                 float through) {
+        if (through <= 0f) {
+            return;
+        }
+        air = Math.min(through, 1f);
+        try {
+            render(frame, view, camera, data, time);
+        } finally {
+            air = 1f;
+        }
     }
 
     /** Draws everything with alpha blending already on; {@code frame} puts the star at +Y. */
@@ -154,7 +187,7 @@ final class DysonSky {
     }
 
     private static void beamVertex(BufferBuilder builder, Matrix4f view, float x, float y, float z, float alpha) {
-        builder.addVertex(view, x, y, z).setColor(0.55f, 0.85f, 1f, alpha);
+        builder.addVertex(view, x, y, z).setColor(0.55f, 0.85f, 1f, alpha * air);
     }
 
     private static void drawStreaks(Matrix4f frame, float time) {
@@ -282,7 +315,8 @@ final class DysonSky {
         return new Vector3f(p.x, p.y * c - p.z * s, p.y * s + p.z * c).mul(RADIUS);
     }
 
-    private static void disc(BufferBuilder builder, Matrix4f frame, float angularRadius, float r, float g, float b, float a) {
+    private static void disc(BufferBuilder builder, Matrix4f frame, float angularRadius, float r, float g, float b, float alpha) {
+        float a = alpha * air;
         int steps = 24;
         for (int i = 0; i < steps; i++) {
             float a0 = Mth.TWO_PI * i / steps;
@@ -310,7 +344,7 @@ final class DysonSky {
         int red = (int) (r * 255f);
         int green = (int) (g * 255f);
         int blue = (int) (b * 255f);
-        int alpha = (int) (a * 255f);
+        int alpha = (int) (a * air * 255f);
         float[] c = CORNERS;
         builder.addVertex(c[0], c[1], c[2]).setColor(red, green, blue, alpha);
         builder.addVertex(c[3], c[4], c[5]).setColor(red, green, blue, alpha);
