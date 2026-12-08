@@ -37,6 +37,17 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.parse("tfmg:capacitor_item"));
         tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.SUPERCONDUCTOR))
                 .add(com.voidreclaimer.registry.ModMaterials.SUPERCONDUCTOR.get());
+        // NeoForge's shared tags (the owner's standing rule and names of 2026-12-07, rows n1207a-common-tags and n1207b-*): each
+        // material under its own name, so other mods' recipes take it and nothing becomes interchangeable by accident.
+        for (var entry : SHARED.entrySet()) {
+            tag(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", entry.getKey()))).add(entry.getValue().get());
+        }
+        for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
+            if (fluid.bucket() != null) {
+                tag(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c",
+                        "buckets/" + ModFluidTagsProvider.sharedName(fluid)))).add(fluid.bucket().get());
+            }
+        }
         tag(ModTags.AIR_FILTERS).add(ModItems.FILTER_CARTRIDGE.get());
         tag(ModTags.SHELL_TOOLS).add(ModItems.REPAIR_ARM.get());
         tag(ModTags.SNEAK_USE_ITEMS).add(ModItems.HELPER_DRONE.get());
@@ -97,6 +108,19 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.DYSON_SATELLITE_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get());
         tag(ModTags.DYSON_TRUSS_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SHELL_TRUSS_MODULE.get());
         tag(ModTags.SPIRE_CATALYSTS).add(com.voidreclaimer.registry.ModMaterials.ATMOSPHERIC_CATALYST_CORE.get());
+    }
+
+    /** Our materials in NeoForge's shared tags, by tag path under {@code c:}; MaterialsTaggedTest keeps the list in the generated data. */
+    static final java.util.Map<String, java.util.function.Supplier<? extends net.minecraft.world.item.Item>> SHARED = new java.util.LinkedHashMap<>();
+    static {
+        SHARED.put("ingots/doped_silicon", com.voidreclaimer.registry.ModMaterials.DOPED_SILICON_INGOT);
+        SHARED.put("dusts/silicon", com.voidreclaimer.registry.ModMaterials.PURE_SILICON_DUST);
+        SHARED.put("dusts/carbon", com.voidreclaimer.registry.ModMaterials.FINE_CARBON_POWDER);
+        SHARED.put("plates/micro_alloy", com.voidreclaimer.registry.ModMaterials.MICRO_ALLOY_SHEET);
+        SHARED.put("plates/carbon_composite", com.voidreclaimer.registry.ModMaterials.CARBON_COMPOSITE_PLATE);
+        SHARED.put("ingots/void_alloy", com.voidreclaimer.registry.ModMaterials.VOID_ALLOY);
+        SHARED.put("gems/graphite", com.voidreclaimer.registry.ModMaterials.HIGH_PURITY_GRAPHITE);
+        SHARED.put("strings/carbon", com.voidreclaimer.registry.ModMaterials.CARBON_THREAD);
     }
 
     /** Any section or module but a frame, which a body is built round, and cosmetics, which have nothing to change. */
