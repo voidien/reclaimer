@@ -80,6 +80,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
     run debug-lookup python3 tools/test_debug_lookup.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(integration_report|test_integration_report)|^docs/design/ships-and-stations\.md'; then
+    run integration-report python3 tools/test_integration_report.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(old_wording|test_old_wording)'; then
     run old-wording python3 tools/test_old_wording.py
 fi
