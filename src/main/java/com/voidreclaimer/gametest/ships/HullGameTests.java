@@ -1080,4 +1080,27 @@ public class HullGameTests {
                 && level.getRecipeManager().byKey(VoidReclaimer.id("hull/armored_plating_stairs_cut")).isPresent(), "no slab or stairs recipes");
         helper.succeed();
     }
+
+    /** TFMG's steel is a second route to Armored Plating (the owner, 2026-12-07 and 2026-12-08, IDEA-006): one steel ingot where the
+     * iron recipe takes two, the rest the same; the iron recipe stays. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void armoredPlatingTakesOneSteelOrTwoIron(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        var iron = com.voidreclaimer.fabricator.Fabricator.fabricating(level, VoidReclaimer.id("fabricator/armored_plating"));
+        var steel = com.voidreclaimer.fabricator.Fabricator.fabricating(level, VoidReclaimer.id("fabricator/armored_plating_from_steel"));
+        helper.assertTrue(iron != null && steel != null, "no Fabricator Armored Plating from iron (" + iron + ") or from steel (" + steel + ")");
+        var a = iron.value();
+        var b = steel.value();
+        helper.assertTrue(net.minecraft.world.item.ItemStack.matches(a.results().get(0), b.results().get(0)), "the two routes give " + a.results() + " and " + b.results());
+        helper.assertTrue(a.cost().equals(b.cost()) && a.energy() == b.energy() && a.ticks() == b.ticks() && a.milestone().equals(b.milestone()),
+                "the steel route's dust, energy, time or milestone differs from the iron route's");
+        net.minecraft.world.item.ItemStack steelIngot = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tfmg:steel_ingot")));
+        helper.assertTrue(!steelIngot.isEmpty(), "no tfmg:steel_ingot: TFMG is a required mod");
+        var steelInput = b.inputs().stream().filter(input -> input.ingredient().test(steelIngot)).findFirst().orElse(null);
+        helper.assertTrue(steelInput != null && steelInput.count() == 1, "the steel route does not take one steel ingot: " + steelInput);
+        var ironInput = a.inputs().stream().filter(input -> input.ingredient().test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT))).findFirst().orElse(null);
+        helper.assertTrue(ironInput != null && ironInput.count() == 2, "the iron route no longer takes two iron ingots: " + ironInput);
+        helper.assertTrue(a.inputs().stream().noneMatch(input -> input.ingredient().test(steelIngot)), "the iron route takes steel");
+        helper.succeed();
+    }
 }
