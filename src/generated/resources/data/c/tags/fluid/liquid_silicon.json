@@ -1,0 +1,9 @@
+{
+  "values": [
+    "void_reclaimer:liquid_silicon",
+    {
+      "id": "tfmg:liquid_silicon",
+      "required": false
+    }
+  ]
+}
