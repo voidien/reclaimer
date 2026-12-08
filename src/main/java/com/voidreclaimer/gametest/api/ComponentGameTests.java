@@ -75,6 +75,26 @@ public final class ComponentGameTests {
         helper.succeed();
     }
 
+    /** TFMG's steel, aluminium, cast iron, lead and nickel plates count as a Plate (the owner, 2026-12-07, IDEA-006: a second route),
+     * so the Fabricator takes a steel plate where its Motor asks for a Plate; nothing of TFMG's is needed for a Plate of our own. */
+    @GameTest(template = "empty")
+    public static void tfmgPlatesCountAsAPlateInTheFabricator(GameTestHelper helper) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("tfmg")) {
+            helper.fail("TFMG is a required mod and is not loaded");
+        }
+        for (String plate : List.of("tfmg:heavy_plate", "tfmg:aluminum_sheet", "tfmg:cast_iron_sheet", "tfmg:lead_sheet", "tfmg:nickel_sheet")) {
+            helper.assertTrue(ComponentKinds.counts(stack(plate), ComponentKinds.PLATE), plate + " is not a plate");
+        }
+        var holder = helper.getLevel().getServer().getRecipeManager().byKey(VoidReclaimer.id("fabricator/motor")).orElse(null);
+        helper.assertTrue(holder != null && holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe, "no Fabricator recipe fabricator/motor");
+        var recipe = (com.voidreclaimer.fabricator.FabricatingRecipe) holder.value();
+        helper.assertTrue(recipe.inputs().stream().anyMatch(input -> input.ingredient().test(stack("tfmg:heavy_plate"))),
+                "the Fabricator's Motor does not take a TFMG steel plate for its Plate");
+        helper.assertTrue(recipe.inputs().stream().anyMatch(input -> input.ingredient().test(new ItemStack(ModMaterials.PLATE.get()))),
+                "the Fabricator's Motor no longer takes our own Plate");
+        helper.succeed();
+    }
+
     /** A pack's kind loads beside the shipped ones, sorts by its order, and what its tag holds counts: no code involved. */
     @GameTest(template = "empty")
     public static void aDatapackKindWidensWithItsTag(GameTestHelper helper) {
