@@ -20,10 +20,11 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         // What counts as a component (the owner's answers of 2026-11-05): our own item, and what stands in for it. An iron, copper, brass or gold
-        // plate or sheet is a plate; a motor and a circuit board come from Create Crafts & Additions and TFMG.
+        // plate or sheet is a plate, and so are TFMG's steel, aluminium, cast iron, lead and nickel ones (the owner, 2026-12-07, IDEA-006: a
+        // second route, never required); a motor and a circuit board come from Create Crafts & Additions and TFMG.
         tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.PLATE))
                 .add(com.voidreclaimer.registry.ModMaterials.PLATE.get());
-        for (String metal : new String[] {"iron", "copper", "brass", "gold"}) {
+        for (String metal : new String[] {"iron", "copper", "brass", "gold", "steel", "aluminum", "cast_iron", "lead", "nickel"}) {
             tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.PLATE))
                     .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "plates/" + metal));
         }
