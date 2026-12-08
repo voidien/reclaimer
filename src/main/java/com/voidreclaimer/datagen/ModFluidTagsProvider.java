@@ -35,6 +35,7 @@ public final class ModFluidTagsProvider extends FluidTagsProvider {
             }
         }
         tag(ModTags.SPIRE_OXYGEN).addTag(ModTags.C_OXYGEN);
+        tag(ModTags.COOLANT).add(ModFluids.COOLANT_FLUID.source().get()).addOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "cooling_fluid"));
         tag(ModTags.GREENHOUSE_WATER).add(net.minecraft.world.level.material.Fluids.WATER, ModFluids.PURIFIED_WATER.source().get());
     }
 

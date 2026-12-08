@@ -150,6 +150,9 @@ public final class ModTags {
 
     /** What a Spire tower burns, one or more per pulse. */
     public static final TagKey<Item> SPIRE_CATALYSTS = ItemTags.create(VoidReclaimer.id("spire/catalysts"));
+    /** What a recipe that takes Coolant takes: ours, and TFMG's Cooling Fluid when it is there (the owner, 2026-12-07, IDEA-006: a
+     * second route, never required). */
+    public static final TagKey<Fluid> COOLANT = FluidTags.create(VoidReclaimer.id("coolant"));
     /** Fluids a Spire tower takes as its water. */
     public static final TagKey<Fluid> SPIRE_WATER = FluidTags.create(VoidReclaimer.id("spire/water"));
     /** Entities a Gravity Generator's field on a ship never holds in the ship's frame: they stay with vanilla and Sable. Empty by default. */

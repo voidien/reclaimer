@@ -83,7 +83,9 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.TIER4_CORES).add(ModItems.CORE_MK4.get(), ModItems.SOLAR_CORE_MK4.get());
         tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
-        tag(ModTags.HEATER_FUEL).add(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get());
+        // TFMG's Coal Coke burns too, as long as a piece of Carbon Flakes (the owner, 2026-12-07, IDEA-006: a second route).
+        tag(ModTags.HEATER_FUEL).add(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get())
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tfmg", "coal_coke"));
         // Empty: written so the tag is there for a pack to add to. The progression may fill it later.
         tag(ModTags.NOT_FABRICATED);
         tag(ModTags.SLURRY_FEED).add(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO,
