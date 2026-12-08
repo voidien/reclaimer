@@ -26,6 +26,7 @@ When docs/debug-tools-backlog.md exists (approved tools not built yet), its matc
 knows a planned tool before writing throwaway code. Exit status 0, also for no match (a reading aid); 2 for a bad argument.
 """
 import argparse
+import datetime
 import math
 import os
 import re
@@ -37,6 +38,25 @@ LIST = os.path.join(ROOT, 'docs', 'debug-commands.md')
 BACKLOG = os.path.join(ROOT, 'docs', 'debug-tools-backlog.md')
 WORDS = os.path.join(HERE, 'debug_lookup_words.txt')
 INDEX_HEADING = 'Find a tool by task'
+
+
+def shared_root(root):
+    """The main checkout, so the misses of every worktree land in one file: a worktree's .git is a file naming
+    <main>/.git/worktrees/<name>."""
+    dot_git = os.path.join(root, '.git')
+    if os.path.isfile(dot_git):
+        with open(dot_git, encoding='utf-8') as handle:
+            line = handle.read().strip()
+        if line.startswith('gitdir:'):
+            gitdir = line[len('gitdir:'):].strip()
+            parts = os.path.normpath(gitdir).split(os.sep)
+            if len(parts) >= 3 and parts[-2] == 'worktrees' and parts[-3] == '.git':
+                return os.sep.join(parts[:-3]) or os.sep
+    return root
+
+
+# Questions with no good match, one a line (date, score of the best row, the question), for synonyms and index rows (n1202j-lookup-misses).
+MISSES = os.environ.get('VR_LOOKUP_MISSES') or os.path.join(shared_root(ROOT), 'build', 'lookup-misses.txt')
 
 # Weights of the places a word is found in.
 COMMAND_WEIGHT = 4.0
@@ -492,6 +512,45 @@ def show_line(text, entries, number, list_path):
     return 0
 
 
+def log_miss(path, query, best):
+    """Appends a question with no good match; a log that cannot be written never stops a lookup."""
+    try:
+        os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+        with open(path, 'a', encoding='utf-8') as handle:
+            handle.write('%s\t%.2f\t%s\n' % (datetime.date.today().isoformat(), best, ' '.join(query.split())))
+    except OSError:
+        pass
+
+
+def show_misses(path):
+    """The logged misses grouped by question, most asked first, with the last date and the best score seen."""
+    if not os.path.exists(path):
+        print('No misses logged yet (%s).' % path)
+        return 0
+    groups = {}
+    with open(path, encoding='utf-8') as handle:
+        for line in handle:
+            fields = line.rstrip('\n').split('\t')
+            if len(fields) != 3:
+                continue
+            date, score, query = fields
+            key = query.lower()
+            count, last, best, first = groups.get(key, (0, '', 0.0, query))
+            try:
+                value = float(score)
+            except ValueError:
+                value = 0.0
+            groups[key] = (count + 1, max(last, date), max(best, value), first)
+    if not groups:
+        print('No misses logged yet (%s).' % path)
+        return 0
+    print('Questions with no good match (%s), most asked first: add a synonym to %s or a task row to "%s".'
+          % (path, rel(WORDS), INDEX_HEADING))
+    for count, last, best, query in sorted(groups.values(), key=lambda g: (-g[0], g[3].lower())):
+        print('%4dx  %s  best %.2f  %s' % (count, last, best, query))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Finds the debug tool for a task in docs/debug-commands.md.')
     parser.add_argument('words', nargs='*', help='what you want to do, in plain words')
@@ -502,7 +561,11 @@ def main(argv=None):
     parser.add_argument('--file', default=LIST)
     parser.add_argument('--backlog', default=BACKLOG)
     parser.add_argument('--words', dest='words_file', default=WORDS)
+    parser.add_argument('--misses', action='store_true', help='print the logged questions with no good match, most asked first')
+    parser.add_argument('--misses-file', default=MISSES)
     args = parser.parse_args(argv)
+    if args.misses:
+        return show_misses(args.misses_file)
     with open(args.file, encoding='utf-8') as handle:
         text = handle.read()
     entries, index = parse(text)
@@ -525,6 +588,7 @@ def main(argv=None):
     ranked = Index(entries).rank(concepts)
     good = [pair for pair in ranked if pair[0] >= GOOD_SCORE]
     if not good:
+        log_miss(args.misses_file, query, ranked[0][0] if ranked else 0.0)
         print('No good match for %r in %s.' % (query, list_name))
         if ranked:
             print('The closest, weakly:')
