@@ -57,7 +57,10 @@ class ControlHistoryTest {
         ControlHistory history = new ControlHistory(3);
         history.record(1, 0, (byte) 0, 179f, 0f, 0f);
         history.record(2, 0, (byte) 0, -179f, 0f, 0f);
-        assertTrue(history.lines(5).get(2).contains("(+2.00)"), history.lines(5).get(2));
+        history.record(3, 0, (byte) 0, 179f, 0f, 0f);
+        List<String> lines = history.lines(5);
+        assertTrue(lines.get(2).contains("yaw -179.00 (+2.00)"), lines.get(2));
+        assertTrue(lines.get(3).contains("yaw 179.00 (-2.00)"), lines.get(3));
         history.clear();
         assertEquals(0, history.size());
         assertEquals(1, history.lines(5).size());

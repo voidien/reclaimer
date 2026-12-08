@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -38,6 +39,12 @@ public final class ControlHistoryClient {
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        record();
+        FrameCost.end(FrameCost.CONTROL_HISTORY_TICK, started);
+    }
+
+    private static void record() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || mc.isPaused()) {

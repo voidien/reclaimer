@@ -5,6 +5,8 @@ The owner's go of 2026-12-08 on row `n1207a-physics-tools` (the ideas file's IDE
 - Not kept with `debug crash` or `debug sweep`: both are server-side ship traces with no client hook, and joining them would need a payload, which this task ruled out.
 - Read only: no payload, no save, no gameplay effect.
 - Tests: `ControlHistoryTest` (keeps the last N and dumps them oldest first; a shorter dump takes the newest; repeats fold into one line and a change breaks the run; a turn across ±180° reads as small; clear empties it).
+- `debug/FrameCost`: the recorder's tick is timed as `debug/ControlHistoryClient tick` (`FrameCostCoveredTest` asks every tick handler for a probe).
+- Faults caught (`tools/fault.py`, 4 of 4): keeping one tick fewer than the capacity, never folding repeats, a dump that starts at the oldest kept tick instead of the newest N, and a yaw change past +180° left unwrapped (missed at first, caught after the test gained a turn back across the seam).
 - Docs: `docs/debug-commands.md`, the `/vrclient inputs` row.
 - Not seen in a client: a debug command's chat lines only, no HUD or screen; its text is checked by the unit test.
 
