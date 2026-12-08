@@ -14,11 +14,14 @@ import net.minecraft.world.level.Level;
  * @param sunColor    sun tint, 0xRRGGBB
  * @param sunAlpha    sun opacity, 0 to 1
  * @param clouds      whether vanilla clouds are drawn
+ * @param spaceAlpha  how much of what hangs in space round the sun (the Dyson swarm and shell) shows through the air, 0 to 1:
+ *                    little through the smog, most under a clear sky
  */
-public record SkyLook(int zenith, int horizon, int fog, float fogFar, float sunHalfSize, int sunColor, float sunAlpha, boolean clouds) {
-    private static final SkyLook RUINED = new SkyLook(0x3A2A22, 0x7A5A3C, 0x6B5338, 90f, 17f, 0xFF7340, 0.75f, false);
-    private static final SkyLook HEALING = new SkyLook(0x5A7A94, 0xB9A98A, 0xA8A08A, 220f, 13f, 0xFFE6B3, 0.9f, true);
-    private static final SkyLook RESTORED = new SkyLook(0x4A86E8, 0xBFD8F5, 0xC0D8FF, 512f, 12f, 0xFFFFFF, 1f, true);
+public record SkyLook(int zenith, int horizon, int fog, float fogFar, float sunHalfSize, int sunColor, float sunAlpha, boolean clouds,
+                      float spaceAlpha) {
+    private static final SkyLook RUINED = new SkyLook(0x3A2A22, 0x7A5A3C, 0x6B5338, 90f, 17f, 0xFF7340, 0.75f, false, 0.3f);
+    private static final SkyLook HEALING = new SkyLook(0x5A7A94, 0xB9A98A, 0xA8A08A, 220f, 13f, 0xFFE6B3, 0.9f, true, 0.6f);
+    private static final SkyLook RESTORED = new SkyLook(0x4A86E8, 0xBFD8F5, 0xC0D8FF, 512f, 12f, 0xFFFFFF, 1f, true, 0.85f);
 
     public static SkyLook of(SkyEra era) {
         return switch (era) {
@@ -53,7 +56,8 @@ public record SkyLook(int zenith, int horizon, int fog, float fogFar, float sunH
         }
         return new SkyLook(mix(from.zenith, to.zenith, t), mix(from.horizon, to.horizon, t), mix(from.fog, to.fog, t),
                 Mth.lerp(t, from.fogFar, to.fogFar), Mth.lerp(t, from.sunHalfSize, to.sunHalfSize), mix(from.sunColor, to.sunColor, t),
-                Mth.lerp(t, from.sunAlpha, to.sunAlpha), t < 0.5f ? from.clouds : to.clouds);
+                Mth.lerp(t, from.sunAlpha, to.sunAlpha), t < 0.5f ? from.clouds : to.clouds,
+                Mth.lerp(t, from.spaceAlpha, to.spaceAlpha));
     }
 
     /** Linear blend of two colors, {@code t} 0 for {@code from} and 1 for {@code to}. */
