@@ -9,7 +9,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Server to client: a Mass Driver fired. The deep space sky draws the payload as a blue streak towards the star. */
+/**
+ * Server to client: a Mass Driver fired. Deep space draws the payload climbing from the muzzle towards the sun, then as a blue
+ * streak in the sky reaching the star; {@code truss} draws it a little bigger than a satellite.
+ */
 public record LaunchStreakPayload(BlockPos from, boolean truss) implements CustomPacketPayload {
     public static final Type<LaunchStreakPayload> TYPE = new Type<>(VoidReclaimer.id("launch_streak"));
 

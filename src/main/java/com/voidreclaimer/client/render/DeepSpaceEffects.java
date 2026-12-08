@@ -174,10 +174,14 @@ public final class DeepSpaceEffects extends DimensionSpecialEffects {
         return builder.buildOrThrow();
     }
 
-    /** Installed as {@link com.voidreclaimer.network.LaunchStreakPayload#clientHandler}: draws a streak if the player is in deep space. */
+    /**
+     * Installed as {@link com.voidreclaimer.network.LaunchStreakPayload#clientHandler}: if the player is in deep space, draws the
+     * payload climbing from the pad ({@link LaunchClimb}) and its streak in the sky.
+     */
     public static void onLaunchStreak(com.voidreclaimer.network.LaunchStreakPayload payload) {
         net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
         if (level != null && com.voidreclaimer.space.ModDimensions.isDeepSpace(level)) {
+            LaunchClimb.add(payload.from(), payload.truss(), level.getGameTime());
             DysonSky.addStreak(payload.from(), payload.truss());
         }
     }
