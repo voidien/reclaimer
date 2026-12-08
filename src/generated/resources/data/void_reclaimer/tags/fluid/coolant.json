@@ -1,0 +1,9 @@
+{
+  "values": [
+    "void_reclaimer:coolant_fluid",
+    {
+      "id": "tfmg:cooling_fluid",
+      "required": false
+    }
+  ]
+}
