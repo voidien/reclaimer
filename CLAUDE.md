@@ -108,7 +108,7 @@ Void Reclaimer is built to be extended by datapack makers, addon developers and 
 3. **Behaviour through registered interfaces.** Game logic never checks for specific items (`stack.is(ModItems.X)`); it asks a component, a tag or a registered type.
 4. **Events at key moments.** Fire a NeoForge event (in `com.voidreclaimer.api.event`) wherever an addon could reasonably want to react or change the outcome.
 5. **Public API package.** Registry keys, registry element types, extension interfaces and events live in `com.voidreclaimer.api`. Keep it small and documented.
-6. **Tags for groups, config for numbers.**
+6. **Tags for groups, config for numbers;** our materials take shared `c:` tags (owner, 12-07).
 7. **A GameTest per extension point**, using the GameTest-only datapack (`resources/gametest_pack`, namespace `void_reclaimer_test`, loaded by `GameTestPack` only on the GameTest server) and test listeners (`TestEventListeners`, acting only on tagged test players).
 8. **This list is kept current:** every new extension point is added to `docs/design/extension-points.md` in the same change.
 9. **Saves and data stay loadable:** ids default to our namespace when bare (`ModCodecs.ID`), unknown ids are kept rather than dropped, an item with any component from a gone mod is kept whole as saved and never read without it ("can't be read" is strict), and built-in values keep their meaning (e.g. dust kind order keeps cloud generation identical).
