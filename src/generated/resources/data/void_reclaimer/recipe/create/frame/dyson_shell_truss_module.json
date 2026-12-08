@@ -55,9 +55,9 @@
           "item": "void_reclaimer:incomplete_dyson_shell_truss_module"
         },
         {
-          "type": "neoforge:single",
+          "type": "neoforge:tag",
           "amount": 250,
-          "fluid": "void_reclaimer:coolant_fluid"
+          "tag": "void_reclaimer:coolant"
         }
       ],
       "results": [

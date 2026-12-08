@@ -1,5 +1,9 @@
 {
   "values": [
-    "void_reclaimer:carbon_flakes"
+    "void_reclaimer:carbon_flakes",
+    {
+      "id": "tfmg:coal_coke",
+      "required": false
+    }
   ]
 }

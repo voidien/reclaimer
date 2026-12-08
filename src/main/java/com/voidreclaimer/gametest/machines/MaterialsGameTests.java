@@ -61,6 +61,28 @@ public final class MaterialsGameTests {
         CHAIN_RECIPES.put("create/terraform/bio_nutrient_slurry", mixing);
     }
 
+    /** The shared c: tags load in the game (the owner's standing rule of 2026-12-07): a material, a fluid and its bucket, and TFMG's
+     * Liquid Silicon beside ours when TFMG is there, so either fills a recipe that asks for c:liquid_silicon. */
+    @GameTest(template = "empty")
+    public static void ourMaterialsAndFluidsAreInTheirSharedTags(GameTestHelper helper) {
+        java.util.function.Function<String, net.minecraft.tags.TagKey<net.minecraft.world.item.Item>> item =
+                path -> net.minecraft.tags.ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", path));
+        helper.assertTrue(new net.minecraft.world.item.ItemStack(ModMaterials.DOPED_SILICON_INGOT.get()).is(item.apply("ingots/doped_silicon")),
+                "Doped Silicon Ingot is not in c:ingots/doped_silicon");
+        helper.assertTrue(new net.minecraft.world.item.ItemStack(ModMaterials.CARBON_THREAD.get()).is(item.apply("strings/carbon")),
+                "Carbon Thread is not in c:strings/carbon");
+        helper.assertTrue(new net.minecraft.world.item.ItemStack(ModFluids.COOLANT_FLUID.bucket().get()).is(item.apply("buckets/coolant")),
+                "the Coolant bucket is not in c:buckets/coolant");
+        var silicon = net.minecraft.tags.FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "liquid_silicon"));
+        helper.assertTrue(ModFluids.LIQUID_SILICON.source().get().defaultFluidState().is(silicon), "our Liquid Silicon is not in c:liquid_silicon");
+        var tfmg = BuiltInRegistries.FLUID.getOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "liquid_silicon"));
+        if (net.neoforged.fml.ModList.get().isLoaded("tfmg")) {
+            helper.assertTrue(tfmg.isPresent(), "TFMG is loaded but has no tfmg:liquid_silicon: the optional entry names nothing");
+            helper.assertTrue(tfmg.get().defaultFluidState().is(silicon), "TFMG's Liquid Silicon is not in c:liquid_silicon");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void everyChainRecipeLoadsAsItsCreateType(GameTestHelper helper) {
         var manager = helper.getLevel().getServer().getRecipeManager();

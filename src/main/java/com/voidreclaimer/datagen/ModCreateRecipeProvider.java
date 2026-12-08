@@ -174,7 +174,7 @@ public final class ModCreateRecipeProvider implements DataProvider {
                 spout("void_reclaimer:liquid_silicon"), press());
         assembly("frame/dyson_shell_truss_module", PAYLOADS, item("zero_g_precision_frame"), "dyson_shell_truss_module", 3,
                 deploy(item("thermal_shielding_tile")), deploy(item("micro_alloy_sheet")),
-                spout("void_reclaimer:coolant_fluid"), press());
+                spoutTag("void_reclaimer:coolant"), press());
         // Machinery, from a Frame (Precision Mechanism is Create's). No two assemblies can share an input and a first step: Create takes the first it
         // finds, and the other can never be made. That is why this starts with the mechanism, as the Satellite Payload starts with a Composite Plate.
         assembly("frame/rcs_thruster", RCS, item("zero_g_precision_frame"), "rcs_thruster", 1,
@@ -192,7 +192,7 @@ public final class ModCreateRecipeProvider implements DataProvider {
     private void quantumReceiver() {
         assembly("receiver/quantum_receiver", RECEIVER, item("micro_alloy_sheet"), "quantum_receiver", 1,
                 deploy(item("carbon_composite_plate")), deploy(item("high_efficiency_solar_cell")),
-                deploy(vanillaItem("create:precision_mechanism")), spout("void_reclaimer:coolant_fluid"));
+                deploy(vanillaItem("create:precision_mechanism")), spoutTag("void_reclaimer:coolant"));
     }
 
     /** Iron Sheet + Andesite Alloy -> Basin, then Press (compacting) -> 4 Hull Plates, a Saw cuts a plate into 2 Deck Gratings and a Hull Frame into 2 Hull Trusses. Placeholder amounts. */
@@ -240,6 +240,11 @@ public final class ModCreateRecipeProvider implements DataProvider {
 
     private static Step spout(String fluid) {
         return new Step("create:filling", fluid(fluid, BUCKET_QUARTER));
+    }
+
+    /** A spout step that takes any fluid of a fluid tag (Coolant: ours or TFMG's Cooling Fluid). */
+    private static Step spoutTag(String tag) {
+        return new Step("create:filling", fluidTag(tag, BUCKET_QUARTER));
     }
 
     private static Step press() {
@@ -351,6 +356,14 @@ public final class ModCreateRecipeProvider implements DataProvider {
         ingredient.addProperty("type", "neoforge:single");
         ingredient.addProperty("amount", amount);
         ingredient.addProperty("fluid", id);
+        return ingredient;
+    }
+
+    private static JsonObject fluidTag(String tag, int amount) {
+        JsonObject ingredient = new JsonObject();
+        ingredient.addProperty("type", "neoforge:tag");
+        ingredient.addProperty("amount", amount);
+        ingredient.addProperty("tag", tag);
         return ingredient;
     }
 

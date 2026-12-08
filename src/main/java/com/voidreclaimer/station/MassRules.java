@@ -4,9 +4,13 @@ package com.voidreclaimer.station;
 public final class MassRules {
     private MassRules() {}
 
+    /** The least and the most a mass setting may be. */
+    public static final double MIN = 0.0;
+    public static final double MAX = 1.0;
+
     /** A mass setting kept to 0 up to 1; anything that isn't a number is 0. */
     public static double mass(double asked) {
-        return Double.isNaN(asked) ? 0.0 : Math.max(0.0, Math.min(1.0, asked));
+        return Double.isNaN(asked) ? MIN : Math.max(MIN, Math.min(MAX, asked));
     }
 
     /**
