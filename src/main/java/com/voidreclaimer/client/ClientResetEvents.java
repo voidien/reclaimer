@@ -2,6 +2,7 @@ package com.voidreclaimer.client;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.debug.BackdropCheck;
+import com.voidreclaimer.client.debug.ControlHistoryClient;
 import com.voidreclaimer.client.debug.FrameCostClient;
 import com.voidreclaimer.client.debug.VanillaKitCheck;
 import com.voidreclaimer.client.render.BlackHoleFar;
@@ -42,6 +43,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(BackdropCheck.command()));
         // /vrclient vanillakit: which vanilla container screens kit 3 restyled, and why the others were left alone (VanillaKitCheck).
         event.getDispatcher().register(Commands.literal("vrclient").then(VanillaKitCheck.command()));
+        // /vrclient inputs: the keys and look of the last seconds (ControlHistoryClient).
+        event.getDispatcher().register(Commands.literal("vrclient").then(ControlHistoryClient.command()));
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("statics").executes(c -> {
             List<String> lines = ClientResets.lines();
             c.getSource().sendSuccess(() -> Component.literal(ClientResets.heading(lines.size())), false);
