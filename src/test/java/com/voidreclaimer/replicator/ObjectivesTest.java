@@ -150,12 +150,18 @@ class ObjectivesTest {
         assertEquals("objective.void_reclaimer.dyson_trusses", key(three.get(0).line()));
         assertArrayEquals(new Object[] {2, 3, 12L, 50L}, args(three.get(0).line()), "12 / 50 truss modules (tier 3)");
         assertEquals(12f / 50f, MilestoneProgress.share(three), 1.0e-6f);
+
+        // Trusses count only once tier 2 is reached, so tier 3 asks for its satellites first (the owner, 2026-12-06).
+        var early = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(3), atTier(1), NAMES, new com.voidreclaimer.dyson.DysonSphereData(10, 60, 50, 2000));
+        assertEquals("objective.void_reclaimer.dyson_satellites", key(early.get(0).line()), "tier 3 before tier 2 asks for trusses");
+        assertArrayEquals(new Object[] {1, 3, 10L, 51L}, args(early.get(0).line()));
+        assertEquals(10f / 51f, MilestoneProgress.share(early), 1.0e-6f);
     }
 
     @Test
     void aDysonTierAlreadyReachedIsAllOfItHoweverItWasReached() {
-        // Trusses take over from satellites: tier 3 with no satellite up has reached tier 1 all the same.
-        var one = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(1), atTier(3), NAMES, new com.voidreclaimer.dyson.DysonSphereData(0, 60, 50, 2000));
+        // Trusses take over from satellites: tier 3, held by the tier reached with no satellite up now, has reached tier 1 all the same.
+        var one = MilestoneProgress.parts(new MilestoneCriteria.DysonTier(1), atTier(3), NAMES, new com.voidreclaimer.dyson.DysonSphereData(0, 60, 50, 2000, 3));
         assertEquals(1f, MilestoneProgress.share(one), 0f);
         assertArrayEquals(new Object[] {1, 1, 1L, 1L}, args(one.get(0).line()));
     }

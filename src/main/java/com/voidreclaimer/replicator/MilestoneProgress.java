@@ -93,7 +93,7 @@ public final class MilestoneProgress {
 
     /** A Dyson tier counted in launches: the tier reached is all of it, whatever got it there (trusses take over from satellites). */
     private static Part dysonPart(int asked, int tierNow, DysonSphereData dyson) {
-        DysonTiers.Toward toward = DysonTiers.toward(asked, dyson.satellites(), dyson.trusses(), dyson.latticeStart(), dyson.shellTotal());
+        DysonTiers.Toward toward = DysonTiers.toward(asked, dyson.satellites(), dyson.trusses(), dyson.latticeStart(), dyson.shellTotal(), dyson.tierReached());
         boolean met = tierNow >= asked;
         long have = met ? toward.need() : toward.have();
         boolean one = toward.need() == 1;

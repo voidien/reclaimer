@@ -32,7 +32,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III, Matter Extractor (black holes Phase 6; placeholder price with 4 Void Alloy, row `n1130a-bh6-price`) |
 | 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, Offroad wheels, airship kit, Monolith |
 | 7a | The first truss | Dyson tier 2, and one truss module launched (the owner's answer of 2026-11-24, Running page row `n1123o-receiver-card`: a milestone with a log and an objective, in place of the hint card) | Nothing; its log names the Quantum Receiver, which gives rotation from the first truss |
-| 7b | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV, Jump Drive (Fabricator) |
+| 7b | Dyson tier 3 (locked) | 50 trusses launched, counted only once Dyson tier 2 is reached; trusses launched earlier count from then on, and a tier once reached is kept (the owner, 2026-12-06) | Titan, Core Mk IV, Jump Drive (Fabricator) |
 | 7c | First Green (locked) | The first sector of ruined Earth healed | Bio Engine |
 | 7d | Standing (locked) | A Data Monolith rises on healed ground | A log, nothing else |
 | 8 | Restoration (locked) | 16 sectors healed | Shield Pylon, Pylon Stone, Shield Cell |
@@ -78,7 +78,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Launch Controller | Move it to Starship | Done |
 | Monolith log gate | Remove it | Done: no such gate exists in the code or the docs (checked 2026-11-04 and again 2026-11-13), so there is nothing to remove |
 | Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Done |
-| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Tier 1 is answered (the owner, 2026-12-06): the Swarm Dish and a HUD module showing the swarm and the next flare, planned, not built (`docs/design/machines-and-materials.md`, "Dyson Swarm expansion"). Tier 3 is to need tier 2 first (queued). Open: tier 4's part |
+| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Tier 1 is answered (the owner, 2026-12-06): the Swarm Dish and a HUD module showing the swarm and the next flare, planned, not built (`docs/design/machines-and-materials.md`, "Dyson Swarm expansion"). Tiers 3 and 4 need tier 2 first (done 2026-12-08, `dyson-tier-reached`: trusses count only from 51 satellites on, and the tier reached is saved). Open: tier 4's part |
 | Heavy Salvage Tool | Opens with the Mech at Expansion and needs a Mech; cuts heavy parts free in ship wrecks (IDEA-008, the owner's answers of 2026-12-07, `n1207c-heavy-*`; `docs/design/relics.md`, "Heavy parts and crawlspaces") | Planned, not built; price to ask |
 | Cargo Relay | Opens at Dyson tier 2 once a player has been to Ruined Earth (IDEA-006, `n1207b-relay-unlock`; `docs/design/ships-and-stations.md`, "Deeper Create addon integration") | Planned, not built; price to ask |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Done: `#void_reclaimer:pylon_drivers` |

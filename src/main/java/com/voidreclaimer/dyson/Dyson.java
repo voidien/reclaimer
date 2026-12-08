@@ -14,7 +14,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * Changes Dyson Sphere progress. Launchers (the Kinetic Mass Driver, later) call {@link #launchSatellites} and
- * {@link #launchTrusses}; a tier change re-checks milestones for everyone so the AI log entries appear.
+ * {@link #launchTrusses}; a tier change re-checks milestones for everyone so the AI log entries appear. A launch keeps the tier reached
+ * and raises it with the counts ({@link #set}), so the 51st satellite brings the trusses launched before it into count.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Dyson {
@@ -32,11 +33,14 @@ public final class Dyson {
         return set(server, data.withTrusses(data.trusses() + count));
     }
 
-    /** Replaces both counters (commands, tests) and refreshes the thresholds from the config. */
+    /**
+     * Replaces the sphere's data as given (commands, tests): both counters and the tier reached, refreshes the thresholds from the config
+     * and then raises the tier reached to what the counts give with them, so a lower tier reached is kept only with counts as low.
+     */
     public static DysonSphereData set(MinecraftServer server, DysonSphereData data) {
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         DysonSphereData before = DysonSphereData.of(server);
-        DysonSphereData updated = data.withThresholds(Config.DYSON_LATTICE_START.get(), Config.DYSON_SHELL_TOTAL.get());
+        DysonSphereData updated = data.withThresholds(Config.DYSON_LATTICE_START.get(), Config.DYSON_SHELL_TOTAL.get()).withTierRaised();
         if (space == null) {
             return updated;
         }
@@ -70,7 +74,7 @@ public final class Dyson {
         if (event.getLevel() instanceof ServerLevel level && ModDimensions.isDeepSpace(level)) {
             DysonSphereData data = level.getData(ModAttachments.DYSON_SPHERE);
             level.setData(ModAttachments.DYSON_SPHERE,
-                    data.withThresholds(Config.DYSON_LATTICE_START.get(), Config.DYSON_SHELL_TOTAL.get()));
+                    data.withThresholds(Config.DYSON_LATTICE_START.get(), Config.DYSON_SHELL_TOTAL.get()).withTierRaised());
         }
     }
 }

@@ -189,6 +189,8 @@ jobs:
           - aHopFromADroneOutlivesACrash
           - aStuckDroneBodysThingsOutliveACrash
           - aSwitchedOffGeneratorOutlivesARestart
+          - aDysonTierReachedOutlivesARestart
+          - anOldDysonSaveKeepsItsTierOverACrash
     steps:
       - uses: actions/checkout@v7
 

@@ -476,7 +476,7 @@
   "commands.void_reclaimer.dust.no_field": "There are no dust clouds here",
   "commands.void_reclaimer.dust.set": "Set %s's %s dust to %s",
   "commands.void_reclaimer.dust.unknown_kind": "Unknown dust kind: %s",
-  "commands.void_reclaimer.dyson.get": "Dyson Sphere: %s satellites, %s truss modules (shell complete at %s), skybox tier %s",
+  "commands.void_reclaimer.dyson.get": "Dyson Sphere: %s satellites, %s truss modules (shell complete at %s), skybox tier %s, the highest reached (the counts alone give tier %s)",
   "commands.void_reclaimer.dyson.set": "Dyson Sphere: %s satellites, %s truss modules, skybox tier %s",
   "commands.void_reclaimer.energy.get": "%s: %s / %s energy (%s)",
   "commands.void_reclaimer.energy.low_power": "low power",

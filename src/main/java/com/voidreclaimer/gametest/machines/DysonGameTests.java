@@ -4,15 +4,22 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dyson.Dyson;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import java.io.IOException;
+import java.nio.file.Path;
 
 /** Dyson Sphere counters, skybox tiers and their AI log milestones. The counters are world-wide, so each test restores them. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -116,5 +123,68 @@ public final class DysonGameTests {
             Dyson.set(server, saved);
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * The tier reached is saved (the owner, 2026-12-06): a sphere that reached tier 3 and whose counts were then set to nothing is still
+     * tier 3 after a restart. The first half ends normally, so the server saves as it stops.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDysonTierReachedOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Dyson.set(server, new DysonSphereData(51, Config.DYSON_LATTICE_START.get(), 0, 0));
+        helper.assertTrue(DysonSphereData.of(server).tier() == 3, "51 satellites and the lattice's trusses are not tier 3: " + DysonSphereData.of(server));
+        DysonSphereData held = Dyson.set(server, DysonSphereData.of(server).withSatellites(0).withTrusses(0));
+        helper.assertTrue(held.tier() == 3 && held.countsTier() == 0, "the tier reached did not hold the tier up: " + held);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDysonTierReachedOutlivesARestartAfterRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        DysonSphereData loaded = DysonSphereData.of(server);
+        Dyson.set(server, DysonSphereData.createDefault());
+        helper.assertTrue(loaded.satellites() == 0 && loaded.trusses() == 0, "the counts did not come back as saved: " + loaded);
+        helper.assertTrue(loaded.tierReached() == 3 && loaded.tier() == 3, "the tier reached was lost over the restart: " + loaded);
+        helper.succeed();
+    }
+
+    /**
+     * A save written before the tier reached was kept loads at the tier it had (CLAUDE.md, Extensibility 9: loading never loses a tier): 10
+     * satellites and the lattice's trusses were tier 3 then, when trusses counted whatever the satellites, and are tier 1 by the counts
+     * now. The first half writes the deep space level's attachments to disk, takes {@code tier_reached} out of the file, and ends the JVM
+     * on the spot so nothing writes it again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void anOldDysonSaveKeepsItsTierOverACrashBeforeRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        DysonSphereData set = Dyson.set(server, new DysonSphereData(10, Config.DYSON_LATTICE_START.get(), 0, 0));
+        helper.assertTrue(set.tier() == 1, "10 satellites and the lattice's trusses are not tier 1 by the counts: " + set);
+        space.getDataStorage().save();
+        // NeoForge writes saved data on its IO worker: wait for the file before reading it.
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        Path file = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(space.dimension(),
+                server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data/neoforge_data_attachments.dat");
+        try {
+            CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            CompoundTag sphere = root.getCompound("data").getCompound("void_reclaimer:dyson_sphere");
+            helper.assertTrue(sphere.getInt("tier_reached") == 1, "the save does not hold the tier reached: " + sphere);
+            sphere.remove("tier_reached");
+            NbtIo.writeCompressed(root, file);
+        } catch (IOException e) {
+            throw new IllegalStateException("could not rewrite " + file, e);
+        }
+        RestartTests.crash();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void anOldDysonSaveKeepsItsTierOverACrashAfterRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        DysonSphereData loaded = DysonSphereData.of(server);
+        Dyson.set(server, DysonSphereData.createDefault());
+        helper.assertTrue(loaded.satellites() == 10 && loaded.trusses() == Config.DYSON_LATTICE_START.get(), "the old save's counts did not load: " + loaded);
+        helper.assertTrue(loaded.tier() == 3 && loaded.tierReached() == 3, "the old save lost the tier 3 it had: " + loaded);
+        helper.succeed();
     }
 }
