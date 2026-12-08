@@ -556,6 +556,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 List.of(new ItemStack(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.ARMORED.name()).block().get(), 4)),
                 List.of(plating, net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/iron")), 2)),
                 DustCost.of(6, 0, 0, 2), 10f, 200, java.util.Optional.of(Milestones.EXPANSION)), null);
+        // A second route for a player who runs TFMG's steel line (the owner, 2026-12-07 and 2026-12-08, IDEA-006): one steel ingot
+        // where the first takes two of iron, the rest the same. Never required: the iron route stays.
+        output.accept(VoidReclaimer.id("fabricator/armored_plating_from_steel"), new com.voidreclaimer.fabricator.FabricatingRecipe(
+                List.of(new ItemStack(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.ARMORED.name()).block().get(), 4)),
+                List.of(plating, net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/steel")), 1)),
+                DustCost.of(6, 0, 0, 2), 10f, 200, java.util.Optional.of(Milestones.EXPANSION)), null);
         for (var set : com.voidreclaimer.registry.ModBlocks.HULL.values()) {
             String name = set.grade().name();
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.slab().get(), 6)
