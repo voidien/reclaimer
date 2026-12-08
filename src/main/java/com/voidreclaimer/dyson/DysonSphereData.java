@@ -13,7 +13,14 @@ import net.minecraft.world.level.Level;
 
 /**
  * World-wide Dyson Sphere progress, stored as a saved, synced attachment on the deep space level.
- * Satellites drive skybox tiers 1-2 and shell truss modules drive tiers 3-4; the two counters are kept apart.
+ * Satellites drive skybox tiers 1-2 and shell truss modules drive tiers 3-4, once tier 2 is reached; the two counters are kept apart.
+ *
+ * <p>{@code tierReached} is the highest tier the sphere has ever had, and {@link #tier} never falls below it ({@link DysonTiers#tier}).
+ * {@code Dyson.set}, and so every launch, raises it to the tier the counts give once the config's thresholds are in
+ * ({@link #withTierRaised}); only a lower value set outright with lower counts (a command, a test) brings it down. It is raised there and
+ * not in the constructor, because a value built with placeholder thresholds (a test's {@code new DysonSphereData(123, 4, 0, 0)}) would
+ * otherwise keep the tier those gave. A save written before it was kept has no {@code tier_reached}: it loads at the tier that save had,
+ * trusses counted whatever the satellites ({@link DysonTiers#tierBeforeTierReached}), so no tier a player had is lost.
  *
  * <p>{@code latticeStart} and {@code shellTotal} are the server's thresholds at the time of the last write, carried
  * along so clients can draw the shell without reading a config the server owns.
@@ -22,20 +29,23 @@ import net.minecraft.world.level.Level;
  * @param trusses     Dyson Shell Truss Modules launched
  * @param latticeStart trusses needed for tier 3
  * @param shellTotal   trusses that complete the shell (tier 4)
+ * @param tierReached  the highest tier ever reached, 0 to {@value DysonTiers#MAX_TIER}
  */
-public record DysonSphereData(long satellites, long trusses, long latticeStart, long shellTotal) {
+public record DysonSphereData(long satellites, long trusses, long latticeStart, long shellTotal, int tierReached) {
     public static final Codec<DysonSphereData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("satellites").forGetter(DysonSphereData::satellites),
             Codec.LONG.fieldOf("trusses").forGetter(DysonSphereData::trusses),
             Codec.LONG.fieldOf("lattice_start").forGetter(DysonSphereData::latticeStart),
-            Codec.LONG.fieldOf("shell_total").forGetter(DysonSphereData::shellTotal)
-    ).apply(instance, DysonSphereData::new));
+            Codec.LONG.fieldOf("shell_total").forGetter(DysonSphereData::shellTotal),
+            Codec.INT.optionalFieldOf("tier_reached").forGetter(data -> java.util.Optional.of(data.tierReached()))
+    ).apply(instance, DysonSphereData::fromSave));
 
     public static final StreamCodec<ByteBuf, DysonSphereData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, DysonSphereData::satellites,
             ByteBufCodecs.VAR_LONG, DysonSphereData::trusses,
             ByteBufCodecs.VAR_LONG, DysonSphereData::latticeStart,
             ByteBufCodecs.VAR_LONG, DysonSphereData::shellTotal,
+            ByteBufCodecs.VAR_INT, DysonSphereData::tierReached,
             DysonSphereData::new);
 
     public DysonSphereData {
@@ -43,6 +53,18 @@ public record DysonSphereData(long satellites, long trusses, long latticeStart, 
         trusses = Math.max(0, trusses);
         latticeStart = Math.max(1, latticeStart);
         shellTotal = Math.max(latticeStart, shellTotal);
+        tierReached = DysonTiers.clampTier(tierReached);
+    }
+
+    /** The counts alone, with no tier reached before them. */
+    public DysonSphereData(long satellites, long trusses, long latticeStart, long shellTotal) {
+        this(satellites, trusses, latticeStart, shellTotal, 0);
+    }
+
+    /** As read from a save: one written before {@code tier_reached} was kept loads at the tier it had then. */
+    private static DysonSphereData fromSave(long satellites, long trusses, long latticeStart, long shellTotal, java.util.Optional<Integer> tierReached) {
+        return new DysonSphereData(satellites, trusses, latticeStart, shellTotal,
+                tierReached.orElseGet(() -> DysonTiers.tierBeforeTierReached(satellites, trusses, latticeStart, shellTotal)));
     }
 
     /** Nothing launched yet, with the thresholds from the config. */
@@ -51,7 +73,12 @@ public record DysonSphereData(long satellites, long trusses, long latticeStart, 
     }
 
     public int tier() {
-        return DysonTiers.tier(satellites, trusses, latticeStart, shellTotal);
+        return DysonTiers.tier(satellites, trusses, latticeStart, shellTotal, tierReached);
+    }
+
+    /** The tier the counts alone give, as if no tier had been reached before: below {@link #tier} when the tier reached holds it up. */
+    public int countsTier() {
+        return DysonTiers.tier(satellites, trusses, latticeStart, shellTotal, 0);
     }
 
     /** 0 to 1: how dense the swarm is drawn. */
@@ -70,15 +97,25 @@ public record DysonSphereData(long satellites, long trusses, long latticeStart, 
     }
 
     public DysonSphereData withSatellites(long value) {
-        return new DysonSphereData(value, trusses, latticeStart, shellTotal);
+        return new DysonSphereData(value, trusses, latticeStart, shellTotal, tierReached);
     }
 
     public DysonSphereData withTrusses(long value) {
-        return new DysonSphereData(satellites, value, latticeStart, shellTotal);
+        return new DysonSphereData(satellites, value, latticeStart, shellTotal, tierReached);
     }
 
     public DysonSphereData withThresholds(long newLatticeStart, long newShellTotal) {
-        return new DysonSphereData(satellites, trusses, newLatticeStart, newShellTotal);
+        return new DysonSphereData(satellites, trusses, newLatticeStart, newShellTotal, tierReached);
+    }
+
+    /** The tier reached set outright, lower too (commands, tests); {@link #tier} still never falls below what the counts give. */
+    public DysonSphereData withTierReached(int value) {
+        return new DysonSphereData(satellites, trusses, latticeStart, shellTotal, value);
+    }
+
+    /** The tier reached raised to the tier now, as it is saved: what {@code Dyson.set} writes. */
+    public DysonSphereData withTierRaised() {
+        return withTierReached(tier());
     }
 
     /**

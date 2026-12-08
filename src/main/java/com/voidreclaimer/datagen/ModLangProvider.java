@@ -1300,7 +1300,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.sky.era.unknown", "Unknown sky era '%s' (ruined, healing or restored)");
         add("commands.void_reclaimer.sky.sectors", "Ruined Earth: %s of 16 sectors restored");
         add("commands.void_reclaimer.sky.era.no_dimension", "The ruined_earth dimension is not loaded");
-        add("commands.void_reclaimer.dyson.get", "Dyson Sphere: %s satellites, %s truss modules (shell complete at %s), skybox tier %s");
+        add("commands.void_reclaimer.dyson.get", "Dyson Sphere: %s satellites, %s truss modules (shell complete at %s), skybox tier %s, the highest reached (the counts alone give tier %s)");
         add("commands.void_reclaimer.dyson.set", "Dyson Sphere: %s satellites, %s truss modules, skybox tier %s");
         add("commands.void_reclaimer.asteroid.locate", "Nearest asteroid: %s, %s, at %s %s %s, about %s blocks wide, %s blocks away");
         add("commands.void_reclaimer.asteroid.locate.none", "No asteroid within %s blocks");

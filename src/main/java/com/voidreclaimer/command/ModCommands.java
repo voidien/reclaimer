@@ -56,7 +56,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code /void_reclaimer core charge <player>}: fill every Backup Core the player owns</li>
  *   <li>{@code /void_reclaimer asteroid locate [small|large|giant]}: nearest asteroid from the command position (deep space)</li>
  *   <li>{@code /void_reclaimer sky era get|set <ruined|healing|restored>}: the ruined Earth sky era</li>
- *   <li>{@code /void_reclaimer dyson get}, {@code dyson set satellites|trusses <count>}: Dyson Sphere counters and tier</li>
+ *   <li>{@code /void_reclaimer dyson get}, {@code dyson set satellites|trusses <count>}, {@code dyson set reached <tier>}: Dyson Sphere
+ *   counters, tier and the tier reached (which {@code set reached} can lower, for tests)</li>
  *   <li>{@code /void_reclaimer body get|reset <player>}: body summary, or back to the starter drone</li>
  *   <li>{@code /void_reclaimer body remove <player> <socket> [<kind> <index>]}: takes a section or one module off, into the inventory</li>
  *   <li>{@code /void_reclaimer wear <player> <condition>}: sets every section's condition, 1 new and 0 spent</li>
@@ -1851,7 +1852,10 @@ public final class ModCommands {
                                                 .executes(ctx -> setDyson(ctx.getSource(), true, LongArgumentType.getLong(ctx, "count")))))
                                 .then(Commands.literal("trusses")
                                         .then(Commands.argument("count", LongArgumentType.longArg(0))
-                                                .executes(ctx -> setDyson(ctx.getSource(), false, LongArgumentType.getLong(ctx, "count")))))))
+                                                .executes(ctx -> setDyson(ctx.getSource(), false, LongArgumentType.getLong(ctx, "count")))))
+                                .then(Commands.literal("reached")
+                                        .then(Commands.argument("tier", IntegerArgumentType.integer(0, com.voidreclaimer.dyson.DysonTiers.MAX_TIER))
+                                                .executes(ctx -> setDysonReached(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier")))))))
                 .then(Commands.literal("sky")
                         .then(Commands.literal("era")
                                 .then(Commands.literal("get").executes(ctx -> getSkyEra(ctx.getSource())))
@@ -2072,8 +2076,16 @@ public final class ModCommands {
     private static int getDyson(CommandSourceStack source) {
         DysonSphereData data = DysonSphereData.of(source.getServer());
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.dyson.get", data.satellites(), data.trusses(),
-                data.shellTotal(), data.tier()), false);
+                data.shellTotal(), data.tier(), data.countsTier()), false);
         return data.tier();
+    }
+
+    /** Sets the tier reached, lower too, for tests; it never goes below what the counts give, and the reply says where it ended. */
+    private static int setDysonReached(CommandSourceStack source, int tier) {
+        DysonSphereData updated = Dyson.set(source.getServer(), DysonSphereData.of(source.getServer()).withTierReached(tier));
+        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.dyson.set", updated.satellites(), updated.trusses(),
+                updated.tier()), true);
+        return updated.tier();
     }
 
     private static int setDyson(CommandSourceStack source, boolean satellites, long count) {

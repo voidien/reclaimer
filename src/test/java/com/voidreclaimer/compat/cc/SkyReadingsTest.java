@@ -94,7 +94,7 @@ class SkyReadingsTest {
     @Test
     void aDisplayLinkTellsHowMuchOfTheShellIsBuilt() {
         // The shell counts trusses against its total: a quarter of the way is 25%, whatever the thresholds are, and a full shell is 100%.
-        DysonSphereData quarter = DysonSphereData.createDefault().withThresholds(50, 200).withTrusses(50);
+        DysonSphereData quarter = DysonSphereData.createDefault().withThresholds(50, 200).withSatellites(51).withTrusses(50);
         assertEquals("Dyson shell 25%", SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, quarter).get(3));
         assertEquals("Dyson tier 3", SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, quarter).get(2));
         DysonSphereData full = quarter.withTrusses(200);

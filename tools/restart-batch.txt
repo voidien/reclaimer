@@ -26,6 +26,7 @@ main aMatterExtractorsOutputOutlivesARestart
 main aNamedBlockKeepsItsNameOverARestart
 main aRenamedOtherModsBlockKeepsItsNameOverARestart
 main aSwitchedOffGeneratorOutlivesARestart
+main aDysonTierReachedOutlivesARestart
 aero aHeldShipLoadsItself
 aero aDriftingShipKeepsItsSpeed
 aero aWornVesselOutlivesARestart

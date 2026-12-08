@@ -8,7 +8,8 @@ package com.voidreclaimer.dyson;
  *   <li>Tier 1: 1-{@value #SWARM_TIER_1_MAX} satellites. Tier 2: {@value #SWARM_TIER_1_MAX}+1 and more.</li>
  *   <li>Tier 3: at least {@code latticeStart} truss modules. Tier 4: {@code shellTotal} truss modules, the shell is complete.</li>
  * </ul>
- * Truss tiers take over from the satellite tiers.
+ * Truss tiers take over from the satellite tiers, but only once tier 2 is reached (the owner, 2026-12-06): trusses launched before the
+ * {@value #SWARM_TIER_1_MAX}+1st satellite count from the moment it goes up. A tier once reached is kept ({@code tierReached}).
  */
 public final class DysonTiers {
     public static final int SWARM_TIER_1_MAX = 50;
@@ -25,13 +26,38 @@ public final class DysonTiers {
 
     private DysonTiers() {}
 
-    public static int tier(long satellites, long trusses, long latticeStart, long shellTotal) {
+    /** The highest tier there is. */
+    public static final int MAX_TIER = 4;
+
+    /**
+     * The sky's tier: what the counts give, never below {@code tierReached} (the highest tier the sphere has ever had). Trusses count toward
+     * tiers 3 and 4 only once tier 2 is reached, by satellites now or by any tier reached before.
+     */
+    public static int tier(long satellites, long trusses, long latticeStart, long shellTotal, int tierReached) {
+        int reached = clampTier(tierReached);
+        boolean swarmUp = satellites > SWARM_TIER_1_MAX || reached >= 2;
+        return Math.max(reached, counted(satellites, trusses, latticeStart, shellTotal, swarmUp));
+    }
+
+    /**
+     * The tier a save written before the tier reached was kept (before 2026-12-08) had: trusses counted then whatever the satellites, so a
+     * world loaded from one keeps every tier it had.
+     */
+    public static int tierBeforeTierReached(long satellites, long trusses, long latticeStart, long shellTotal) {
+        return counted(satellites, trusses, latticeStart, shellTotal, true);
+    }
+
+    public static int clampTier(int tier) {
+        return Math.max(0, Math.min(MAX_TIER, tier));
+    }
+
+    private static int counted(long satellites, long trusses, long latticeStart, long shellTotal, boolean trussesCount) {
         long start = Math.max(1, latticeStart);
         long total = Math.max(start, shellTotal);
-        if (trusses >= total) {
+        if (trussesCount && trusses >= total) {
             return 4;
         }
-        if (trusses >= start) {
+        if (trussesCount && trusses >= start) {
             return 3;
         }
         if (satellites > SWARM_TIER_1_MAX) {
@@ -43,7 +69,8 @@ public final class DysonTiers {
     /**
      * What a tier asks for, counted in launches: {@code have} of {@code need}, satellites for tiers 1 and 2 and truss modules for 3 and
      * 4. {@code have} never passes {@code need}. For the objective's line and bar, which stood at half from the first launch while they
-     * counted tiers (the owner's yes of 2026-11-23, row n1123d-objective-bar-launches).
+     * counted tiers (the owner's yes of 2026-11-23, row n1123d-objective-bar-launches). Tiers 3 and 4 ask for tier 2's satellites first
+     * while it is not reached, since trusses count only from then on (the owner, 2026-12-06).
      */
     public record Toward(long have, long need, boolean trusses) {
         public float share() {
@@ -51,15 +78,16 @@ public final class DysonTiers {
         }
     }
 
-    /** The launches toward {@code tier} (1 to 4; anything lower asks for nothing). */
-    public static Toward toward(int tier, long satellites, long trusses, long latticeStart, long shellTotal) {
+    /** The launches toward {@code tier} (1 to 4; anything lower asks for nothing), with the sphere's {@code tierReached}. */
+    public static Toward toward(int tier, long satellites, long trusses, long latticeStart, long shellTotal, int tierReached) {
         long start = Math.max(1, latticeStart);
         long total = Math.max(start, shellTotal);
-        if (tier >= 3) {
+        boolean swarmUp = satellites > SWARM_TIER_1_MAX || clampTier(tierReached) >= 2;
+        if (tier >= 3 && swarmUp) {
             long need = tier >= 4 ? total : start;
             return new Toward(Math.max(0, Math.min(trusses, need)), need, true);
         }
-        long need = tier == 2 ? SWARM_TIER_1_MAX + 1 : tier == 1 ? 1 : 0;
+        long need = tier >= 2 ? SWARM_TIER_1_MAX + 1 : tier == 1 ? 1 : 0;
         return new Toward(Math.max(0, Math.min(satellites, need)), need, false);
     }
 
