@@ -43,6 +43,16 @@ In the code and here a ship built from blocks is a "ship"; every text the player
 - **Distribution:** two required addons are CurseForge-only (one All Rights Reserved), so a Modrinth modpack cannot bundle them; players need the CurseForge app or a manual download.
 - **Risk:** Advanced Electricity and Computer Technic were first released for 1.21.1 on 2026-10-29 with a few hundred downloads; expect updates and breakage, and re-run the GameTests when they change.
 
+## Deeper Create addon integration (IDEA-006, the owner's answers of 2026-12-07 on https://claude.ai/artifact/XReHfnNPGRGPjB9tNjmiS6, rows `n1207a-*`; planned, not built)
+
+The owner's vision: our resources and machines take part in the Create industrial world, and Create and its addons' machines and outputs have real uses in ours, both ways, without copying machines they already have.
+- **TFMG stays required** (as decided 2026-10-30 above); the work goes deeper both ways, never removes it.
+- **Shared tags, a standing rule:** our ingots, dusts, plates and fluids take NeoForge's shared `c:` tags, so Create's, TFMG's and other mods' recipes take them (`docs/design/extension-points.md`, "Shared `c:` tags"). Today none of our items is in a `c:` tag; only the hydrogen and oxygen fluid tags exist.
+- **TFMG outputs feed ours as alternative routes only, never required:** a player who builds TFMG's oil, steel or plastic lines gets a second way to some of our parts; every gate stays reachable without them. Which recipes, and their numbers, are the owner's.
+- **First, a read-only integration report:** every `create:`, `tfmg:` and `createaddition:` id our data uses, and a comparison of our machines with theirs, so nothing is duplicated before any adapter or recipe. Findings so far: `~/Projects/reclaimer-audit/ideas-1207/create.md` and `create-report.md`.
+- **Cargo between deep space and Earth:** cargo relay satellites, launched from the Launch Complex like the Dyson swarm's, relay cargo launched to deep space. Today a Cargo Railgun refuses a Catcher in another dimension (`railgun/CargoRailgunBlockEntity`), and nothing else carries goods across. Its design is the next round of questions.
+- Still open from before: the power units between Create, our energy and the addons.
+
 ## Jade (decided 2026-11-02 by the owner: an optional plugin, with Create's goggles on our machines)
 
 - **Optional like JEI:** `compileOnly` and `localRuntime` (dev runs and GameTests), `optional` in `neoforge.mods.toml`, never bundled (CC BY-NC-SA). `compat/jade/VoidReclaimerJadePlugin` is found by Jade through its `@WailaPlugin` annotation, so nothing of ours loads it, and nothing loads without Jade.
