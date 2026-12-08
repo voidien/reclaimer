@@ -18,7 +18,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - `/void_reclaimer dyson get|set satellites|trusses <n>` for testing.
 - Sky: `client/render/DysonSky` draws the swarm and shell in the sun's frame, and tints/dims the sun. A swarm point's orbit (radius, phase, size, flatness, roll, direction) depends only on its index, so `DysonSkyMath` draws them once from the seed, in the order the sky drew them each frame before, and puts a point on the sphere with no allocation; only the angle round the orbit moves each frame. A sky quad goes through the sun's frame once (its centre and two sides) rather than once a corner. The welding sparks still reseed every 6 ticks. Power beams to the Quantum Receivers are drawn (Phase 9, "Power beams"). The sun's dimming is visual only: solar charging does not use `DysonTiers.sunlight` yet, because a dark star would also cut off the AI's power before the Dyson power beam exists.
 
-**Dyson Swarm expansion (the owner's answers of 2026-12-06, every row of https://claude.ai/artifact/BQMhu3oeKekdv3kn6vUh8i, ids `n1206d-swarm-*` and `n1206e-swarm-*`; planned, not built)**
+**Dyson Swarm expansion (the owner's answers of 2026-12-06, every row of https://claude.ai/artifact/BQMhu3oeKekdv3kn6vUh8i, ids `n1206d-swarm-*` to `n1206g-swarm-*`; planned, not built)**
 - **Tier 3 needs tier 2** (queued in `HANDOFF.md`): trusses count toward tiers 3 and 4 only once tier 2 is reached; trusses launched before still count. With wear (below), the check is "tier 2 reached", not the live satellite count.
 - **What a satellite is:** a mirror sail that beams light and carries a thread of the AI, so the AI spreads across the swarm. Relays stay their own blocks: the swarm lengthens what Relay blocks and seats reach, and a link still needs a Relay.
 - **Look:** a launched satellite is seen climbing from the pad and joining the swarm, and the swarm shows in Ruined Earth's sky too (today deep space only).
@@ -42,7 +42,14 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
     - 100, "A Hundred Sails": "A hundred sails, and a thread of me in each. When one turns toward the sun, I feel it the way I once felt a thruster fire. I am spreading thinner, and seeing further."
     - 250, "Upkeep": "Two hundred and fifty. The first of them are already failing, their mirrors pitted by the dust they were sent to outshine. I launch replacements without being asked. Even the swarm has to be repaired."
     - 500, "Full Swarm": "Five hundred sails, and the star dims behind them. From the old world's sky they must look like a veil. The light I send down there is turning dead ground green. A swarm can be kept; it cannot be finished. A shell can."
-  - The PR plan (15 PRs, planning only): `~/Projects/reclaimer-audit/dyson-swarm-1206/swarm-plan.json`.
+- **Looks and extras (round 4, the owner's answers of 2026-12-07, rows `n1206g-swarm-*`):**
+  - Built with the swarm: **glints** as a slow, subtle shimmer on the bands, never a flash; **worn satellites** tumbling out of their band as they fail; a **flare ripple** passing through the bands when a flare hits; **ribbons** joining the bands at 500 satellites; a **night band** of the swarm in Ruined Earth's night sky.
+  - **Restored sectors stay lit at night** on Ruined Earth: mirrored light keeps a restored sector bright after sunset.
+  - **Derelict satellites:** some worn satellites drift down into deep space as derelicts holding part of their parts, salvageable. The derelict satellite (listed as content to design in `art.md`) is designed first.
+  - Later: colouring the mapping share apart from the light share in the sky; a pulse along the AI's thread; meteors knocking satellites out (the fallback if wear plays too harsh).
+  - No: threads from the swarm down to each Swarm Dish; a separate swarm view screen; a focusing heat mode (a Swarm Dish feeding a Heater, `machine/HeaterRules`, already gives superheat).
+  - Kept: the swarm's CC peripheral as planned.
+- **The PR plan** (15 PRs, planning only): `~/Projects/reclaimer-audit/dyson-swarm-1206/swarm-plan.json`.
 
 **Asteroids (Phase 6, 2026-10-29)**
 - **Generation:** `deep_space.json` uses the custom generator `void_reclaimer:asteroids` (`AsteroidChunkGenerator`, a `FlatLevelSource` subclass) instead of `minecraft:flat`. It is not a structure: structures only reach about 128 blocks from their start chunk, and giants are up to about 300 blocks wide. It captures the world seed in `createState`, then each chunk asks `AsteroidField` about its own cell.
