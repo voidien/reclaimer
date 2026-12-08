@@ -12,6 +12,9 @@ from contextlib import redirect_stdout
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# The tests' misses go to a throwaway file, never the shared build/lookup-misses.txt (the scripts run here inherit it too).
+_MISSES_DIR = tempfile.TemporaryDirectory()
+os.environ['VR_LOOKUP_MISSES'] = os.path.join(_MISSES_DIR.name, 'misses.txt')
 import debug_lookup as lookup  # noqa: E402
 
 LIST = os.path.join(os.path.dirname(HERE), 'docs', 'debug-commands.md')
@@ -325,6 +328,48 @@ class QualityTest(unittest.TestCase):
         with redirect_stdout(out):
             lookup.main(['--top', '1', 'count', 'attachment', 'syncs'])
         self.assertIn('/void_reclaimer debug syncs', out.getvalue())
+
+    def test_a_miss_is_logged_and_a_hit_is_not(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'build', 'misses.txt')
+            with redirect_stdout(io.StringIO()):
+                lookup.main(['--misses-file', path, 'count', 'attachment', 'syncs'])
+            self.assertFalse(os.path.exists(path))
+            with redirect_stdout(io.StringIO()):
+                lookup.main(['--misses-file', path, 'frobnicate', '  wibble'])
+                lookup.main(['--misses-file', path, 'Frobnicate', 'wibble'])
+                lookup.main(['--misses-file', path, 'zorble'])
+            with open(path, encoding='utf-8') as handle:
+                lines = handle.read().splitlines()
+            self.assertEqual(3, len(lines))
+            date, score, query = lines[0].split('\t')
+            self.assertRegex(date, r'^\d{4}-\d\d-\d\d$')
+            float(score)
+            self.assertEqual('frobnicate wibble', query)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                lookup.main(['--misses', '--misses-file', path])
+            shown = out.getvalue().splitlines()
+            self.assertIn('2x', shown[1])
+            self.assertIn('frobnicate wibble', shown[1])
+            self.assertIn('zorble', shown[2])
+
+    def test_misses_with_no_log_says_so(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            lookup.main(['--misses', '--misses-file', os.path.join(_MISSES_DIR.name, 'none', 'x.txt')])
+        self.assertIn('No misses logged yet', out.getvalue())
+
+    def test_a_worktrees_misses_go_to_the_main_checkout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            main_root = os.path.join(folder, 'reclaimer')
+            tree = os.path.join(folder, 'reclaimer-w1')
+            os.makedirs(os.path.join(main_root, '.git', 'worktrees', 'reclaimer-w1'))
+            os.makedirs(tree)
+            with open(os.path.join(tree, '.git'), 'w', encoding='utf-8') as handle:
+                handle.write('gitdir: %s\n' % os.path.join(main_root, '.git', 'worktrees', 'reclaimer-w1'))
+            self.assertEqual(main_root, lookup.shared_root(tree))
+            self.assertEqual(main_root, lookup.shared_root(main_root))
 
 
 if __name__ == '__main__':
