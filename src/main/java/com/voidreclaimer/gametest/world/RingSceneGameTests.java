@@ -64,6 +64,67 @@ public final class RingSceneGameTests {
     }
 
     /**
+     * {@code scene ring tilted} (plan n1207a-physics-tools, the owner's scenario D): the ring tilted 45 degrees about the east-west line is
+     * still one ship with its four vessels docked, its own up along the tilted axis, and it spins about that axis at the scene's spin. Its own
+     * batch, for the ring's size.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "scene_ring_tilted")
+    public static void aTiltedRingDocksItsVesselsAndSpinsAboutItsTiltedAxis(GameTestHelper helper) {
+        tilted(helper, RingScene.DEFAULT_TILT);
+    }
+
+    /** {@code scene ring inverted}: the same, upside down, so its up and its spin point down. Its own batch, for the ring's size. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "scene_ring_inverted")
+    public static void anInvertedRingDocksItsVesselsAndSpinsUpsideDown(GameTestHelper helper) {
+        tilted(helper, RingScene.INVERTED);
+    }
+
+    /** Builds the ring tilted by {@code degrees}, waits for it to dock and turn, and reads it. */
+    private static void tilted(GameTestHelper helper, double degrees) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.RING);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        forceChunks(space, origin, true);
+        TestAreas.inEntityTickingArea(helper, space, origin, 2, () -> {
+            RingScene.build(space, origin, RingScene.Size.RING, degrees);
+            afterDocking(helper, space, 20, () -> {
+                try {
+                    readTilted(helper, space, degrees);
+                } finally {
+                    forceChunks(space, origin, false);
+                }
+            });
+        });
+    }
+
+    /** The ring alone, its four clamps each holding a vessel, its up along {@link RingScene#axis} and its spin along it at the scene's. */
+    private static void readTilted(GameTestHelper helper, ServerLevel space, double degrees) {
+        try {
+            List<ServerSubLevel> ships = RingScene.ships(space);
+            String names = ships.stream().map(ship -> String.valueOf(ship.getName())).toList().toString();
+            helper.assertTrue(ships.size() == 1 && RingScene.NAME.equals(ships.get(0).getName()),
+                    "the tilted scene left " + ships.size() + " ships, not the ring alone: " + names);
+            ServerSubLevel ring = ships.get(0);
+            int docked = dockedClamps(space);
+            helper.assertTrue(docked == 4, "the tilted ring has " + docked + " clamps holding a vessel, not 4");
+            Vec3 axis = RingScene.axis(degrees);
+            Vec3 up = ring.logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
+            helper.assertTrue(up.dot(axis) > 0.99, "the ring tilted " + degrees + " degrees has its up along " + up + ", not " + axis);
+            Vector3d spin = RigidBodyHandle.of(ring).getAngularVelocity(new Vector3d());
+            Vec3 turn = new Vec3(spin.x, spin.y, spin.z);
+            double along = turn.dot(axis);
+            double expected = RingScene.Size.RING.spin();
+            helper.assertTrue(Math.abs(along - expected) < expected * 0.15, "the tilted ring turns at " + along + " rad/s about its axis, not near " + expected + " (" + turn + ")");
+            helper.assertTrue(turn.subtract(axis.scale(along)).length() < expected * 0.15, "the tilted ring turns off its axis " + axis + ": " + turn);
+            helper.succeed();
+        } finally {
+            SubLevelContainer container = SubLevelContainer.getContainer(space);
+            for (ServerSubLevel ship : RingScene.ships(space)) {
+                container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+            }
+        }
+    }
+
+    /**
      * The scene built where no one is, as the {@code scene} command builds it (the player is moved there after): the ring and its vessels
      * are unloaded the tick after, and nothing docks or turns until someone comes and they are loaded again; then it all does, as it does
      * for a ring built in view (n1122c, found in a client by the Omen: the docking round found no ring, gave up, and the ring never turned).
