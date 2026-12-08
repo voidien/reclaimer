@@ -84,6 +84,7 @@ dust.tankCapacity=1000.0
 dust.trickle=0.1
 dyson.latticeStart=50
 dyson.shellTotal=2000
+dyson.satelliteLifeTicks=720000
 dysonMachines.massDriver=true
 dysonMachines.massDriverFastRpm=256
 dysonMachines.massDriverFastTicks=60

@@ -10,6 +10,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * World-wide Dyson Sphere progress, stored as a saved, synced attachment on the deep space level.
@@ -22,38 +26,86 @@ import net.minecraft.world.level.Level;
  * otherwise keep the tier those gave. A save written before it was kept has no {@code tier_reached}: it loads at the tier that save had,
  * trusses counted whatever the satellites ({@link DysonTiers#tierBeforeTierReached}), so no tier a player had is lost.
  *
+ * <p><b>Wear (the owner, 2026-12-06):</b> satellites are kept as {@link Launch}es, each a count and the level's game time it went up at
+ * (a time that survives restarts), one per minute of launching ({@link #MERGE_TICKS}) and never more than {@link #MAX_LAUNCHES}, so the
+ * list stays small however long a launch line runs. {@link #satellites} is the live count, those not yet worn; {@code Dyson} drops the
+ * worn ones once a minute ({@link #wornAt}, {@link #withoutWorn}), which lowers the count and never the tier reached. {@code worn}
+ * counts those that wore out, so {@link #launched} is every satellite ever launched, for logs and stats. A launch with no time yet
+ * ({@link #UNDATED}: one set outright by a command or test, a client's copy, and every satellite of a save written before wear) is dated
+ * by {@code Dyson} with the time it is written or the level loads, so an old save's satellites live as if launched then, and none wears
+ * at once.
+ *
  * <p>{@code latticeStart} and {@code shellTotal} are the server's thresholds at the time of the last write, carried
  * along so clients can draw the shell without reading a config the server owns.
  *
- * @param satellites  Dyson Swarm Satellite Payloads launched
- * @param trusses     Dyson Shell Truss Modules launched
+ * @param launches     the live satellites, oldest first, each launch with the game time it went up at
+ * @param worn         satellites that wore out (or, on a client, were launched and are gone)
+ * @param trusses      Dyson Shell Truss Modules launched
  * @param latticeStart trusses needed for tier 3
  * @param shellTotal   trusses that complete the shell (tier 4)
  * @param tierReached  the highest tier ever reached, 0 to {@value DysonTiers#MAX_TIER}
  */
-public record DysonSphereData(long satellites, long trusses, long latticeStart, long shellTotal, int tierReached) {
+public record DysonSphereData(List<Launch> launches, long worn, long trusses, long latticeStart, long shellTotal, int tierReached) {
+    /** The time of a launch not yet dated: dated as the data is next written on the server. */
+    public static final long UNDATED = Long.MIN_VALUE;
+    /** Launches within this many ticks of the newest are counted with it (a minute), so the list grows by at most one a minute. */
+    public static final long MERGE_TICKS = 1_200;
+    /** The most launches kept: past it the two oldest merge, dated as the newer of them, so none wears sooner than it would have. */
+    public static final int MAX_LAUNCHES = 1_024;
+
+    /** Satellites launched together: {@code count} of them, at the level's game time {@code tick} ({@link #UNDATED} when not yet dated). */
+    public record Launch(long tick, long count) {
+        public static final Codec<Launch> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.LONG.fieldOf("tick").forGetter(Launch::tick),
+                Codec.LONG.fieldOf("count").forGetter(Launch::count)
+        ).apply(instance, Launch::new));
+
+        public boolean dated() {
+            return tick != UNDATED;
+        }
+
+        /** Whether it has worn out at {@code now}, for satellites that last {@code life} ticks (0 or less: they never wear). */
+        public boolean wornAt(long now, long life) {
+            return life > 0 && dated() && now - tick >= life;
+        }
+    }
+
+    /**
+     * {@code satellites} is the live count, written for a save to be read by an older version; this one reads {@code launches} when the
+     * save has them, else counts every satellite as live and not yet dated (a save written before wear).
+     */
     public static final Codec<DysonSphereData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("satellites").forGetter(DysonSphereData::satellites),
+            Launch.CODEC.listOf().optionalFieldOf("launches").forGetter(data -> Optional.of(data.launches())),
+            Codec.LONG.optionalFieldOf("worn", 0L).forGetter(DysonSphereData::worn),
             Codec.LONG.fieldOf("trusses").forGetter(DysonSphereData::trusses),
             Codec.LONG.fieldOf("lattice_start").forGetter(DysonSphereData::latticeStart),
             Codec.LONG.fieldOf("shell_total").forGetter(DysonSphereData::shellTotal),
-            Codec.INT.optionalFieldOf("tier_reached").forGetter(data -> java.util.Optional.of(data.tierReached()))
+            Codec.INT.optionalFieldOf("tier_reached").forGetter(data -> Optional.of(data.tierReached()))
     ).apply(instance, DysonSphereData::fromSave));
 
+    /** A client needs only the counts: its copy holds the live satellites as one launch, not dated. */
     public static final StreamCodec<ByteBuf, DysonSphereData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, DysonSphereData::satellites,
+            ByteBufCodecs.VAR_LONG, DysonSphereData::worn,
             ByteBufCodecs.VAR_LONG, DysonSphereData::trusses,
             ByteBufCodecs.VAR_LONG, DysonSphereData::latticeStart,
             ByteBufCodecs.VAR_LONG, DysonSphereData::shellTotal,
             ByteBufCodecs.VAR_INT, DysonSphereData::tierReached,
-            DysonSphereData::new);
+            DysonSphereData::synced);
 
     public DysonSphereData {
-        satellites = Math.max(0, satellites);
+        launches = tidy(launches);
+        worn = Math.max(0, worn);
         trusses = Math.max(0, trusses);
         latticeStart = Math.max(1, latticeStart);
         shellTotal = Math.max(latticeStart, shellTotal);
         tierReached = DysonTiers.clampTier(tierReached);
+    }
+
+    /** The counts, with the satellites live and not yet dated. */
+    public DysonSphereData(long satellites, long trusses, long latticeStart, long shellTotal, int tierReached) {
+        this(undated(satellites), 0, trusses, latticeStart, shellTotal, tierReached);
     }
 
     /** The counts alone, with no tier reached before them. */
@@ -61,10 +113,45 @@ public record DysonSphereData(long satellites, long trusses, long latticeStart, 
         this(satellites, trusses, latticeStart, shellTotal, 0);
     }
 
-    /** As read from a save: one written before {@code tier_reached} was kept loads at the tier it had then. */
-    private static DysonSphereData fromSave(long satellites, long trusses, long latticeStart, long shellTotal, java.util.Optional<Integer> tierReached) {
-        return new DysonSphereData(satellites, trusses, latticeStart, shellTotal,
+    /** As read from a save: one written before {@code tier_reached} was kept loads at the tier it had then, one before wear with its satellites live. */
+    private static DysonSphereData fromSave(long satellites, Optional<List<Launch>> launches, long worn, long trusses, long latticeStart, long shellTotal,
+            Optional<Integer> tierReached) {
+        return new DysonSphereData(launches.orElseGet(() -> undated(satellites)), worn, trusses, latticeStart, shellTotal,
                 tierReached.orElseGet(() -> DysonTiers.tierBeforeTierReached(satellites, trusses, latticeStart, shellTotal)));
+    }
+
+    private static DysonSphereData synced(long satellites, long worn, long trusses, long latticeStart, long shellTotal, int tierReached) {
+        return new DysonSphereData(undated(satellites), worn, trusses, latticeStart, shellTotal, tierReached);
+    }
+
+    private static List<Launch> undated(long satellites) {
+        return satellites > 0 ? List.of(new Launch(UNDATED, satellites)) : List.of();
+    }
+
+    /** Launches with a count, the dated ones in time order and the undated ones last, as one. */
+    private static List<Launch> tidy(List<Launch> launches) {
+        List<Launch> dated = new ArrayList<>(launches.size());
+        long undated = 0;
+        for (Launch launch : launches) {
+            if (launch.count() <= 0) {
+                continue;
+            }
+            if (launch.dated()) {
+                dated.add(launch);
+            } else {
+                undated = saturatedAdd(undated, launch.count());
+            }
+        }
+        dated.sort(Comparator.comparingLong(Launch::tick));
+        if (undated > 0) {
+            dated.add(new Launch(UNDATED, undated));
+        }
+        return List.copyOf(dated);
+    }
+
+    private static long saturatedAdd(long a, long b) {
+        long sum = a + b;
+        return ((a ^ sum) & (b ^ sum)) < 0 ? Long.MAX_VALUE : sum;
     }
 
     /** Nothing launched yet, with the thresholds from the config. */
@@ -72,18 +159,32 @@ public record DysonSphereData(long satellites, long trusses, long latticeStart, 
         return new DysonSphereData(0, 0, DysonTiers.DEFAULT_LATTICE_START, DysonTiers.DEFAULT_SHELL_TOTAL);
     }
 
+    /** The live satellites: launched and not yet worn out. */
+    public long satellites() {
+        long live = 0;
+        for (Launch launch : launches) {
+            live = saturatedAdd(live, launch.count());
+        }
+        return live;
+    }
+
+    /** Every satellite ever launched, live or worn out. */
+    public long launched() {
+        return saturatedAdd(satellites(), worn);
+    }
+
     public int tier() {
-        return DysonTiers.tier(satellites, trusses, latticeStart, shellTotal, tierReached);
+        return DysonTiers.tier(satellites(), trusses, latticeStart, shellTotal, tierReached);
     }
 
     /** The tier the counts alone give, as if no tier had been reached before: below {@link #tier} when the tier reached holds it up. */
     public int countsTier() {
-        return DysonTiers.tier(satellites, trusses, latticeStart, shellTotal, 0);
+        return DysonTiers.tier(satellites(), trusses, latticeStart, shellTotal, 0);
     }
 
     /** 0 to 1: how dense the swarm is drawn. */
     public float swarmDensity() {
-        return DysonTiers.swarmDensity(satellites);
+        return DysonTiers.swarmDensity(satellites());
     }
 
     /** 0 to 1: how much of the shell is built. */
@@ -96,21 +197,102 @@ public record DysonSphereData(long satellites, long trusses, long latticeStart, 
         return DysonTiers.sunlight(tier(), shellProgress());
     }
 
+    /**
+     * The live count set outright (commands, tests): more adds the difference as a launch not yet dated, fewer takes them from the oldest
+     * launches first. Neither counts as worn.
+     */
     public DysonSphereData withSatellites(long value) {
-        return new DysonSphereData(value, trusses, latticeStart, shellTotal, tierReached);
+        long target = Math.max(0, value);
+        long live = satellites();
+        if (target >= live) {
+            List<Launch> more = new ArrayList<>(launches);
+            more.add(new Launch(UNDATED, target - live));
+            return withLaunches(more, worn);
+        }
+        long take = live - target;
+        List<Launch> left = new ArrayList<>(launches.size());
+        for (Launch launch : launches) {
+            long taken = Math.min(take, launch.count());
+            take -= taken;
+            left.add(new Launch(launch.tick(), launch.count() - taken));
+        }
+        return withLaunches(left, worn);
+    }
+
+    /**
+     * {@code count} satellites launched at the game time {@code tick}: counted with the newest launch when it went up within a minute
+     * ({@link #MERGE_TICKS}), else a launch of their own. Launches not yet dated are dated {@code tick} first ({@link #dated}).
+     */
+    public DysonSphereData withLaunch(long count, long tick) {
+        DysonSphereData data = dated(tick);
+        return count <= 0 ? data : data.withLaunches(add(new ArrayList<>(data.launches), count, tick), data.worn);
+    }
+
+    /** Every launch not yet dated, dated {@code now} (and counted with the newest, as a launch then would be). */
+    public DysonSphereData dated(long now) {
+        if (launches.isEmpty() || launches.getLast().dated()) {
+            return this;
+        }
+        List<Launch> dated = new ArrayList<>(launches.subList(0, launches.size() - 1));
+        return withLaunches(add(dated, launches.getLast().count(), now), worn);
+    }
+
+    private static List<Launch> add(List<Launch> launches, long count, long tick) {
+        Launch newest = launches.isEmpty() ? null : launches.getLast();
+        if (newest != null && tick - newest.tick() < MERGE_TICKS) {
+            launches.set(launches.size() - 1, new Launch(newest.tick(), saturatedAdd(newest.count(), count)));
+        } else {
+            launches.add(new Launch(tick, count));
+        }
+        while (launches.size() > MAX_LAUNCHES) {
+            Launch oldest = launches.removeFirst();
+            Launch next = launches.getFirst();
+            launches.set(0, new Launch(next.tick(), saturatedAdd(oldest.count(), next.count())));
+        }
+        return launches;
+    }
+
+    /** The launches worn out at the game time {@code now} for satellites that last {@code life} ticks (0: none ever wears), oldest first. */
+    public List<Launch> wornAt(long now, long life) {
+        return launches.stream().filter(launch -> launch.wornAt(now, life)).toList();
+    }
+
+    /**
+     * The worn launches ({@link #wornAt}) taken out and counted as worn. Only the live count falls: the tier reached is raised first, so
+     * the tier stays whatever the counts left give (the owner, 2026-12-06: wearing out never drops below a tier reached).
+     */
+    public DysonSphereData withoutWorn(long now, long life) {
+        long gone = 0;
+        List<Launch> left = new ArrayList<>(launches.size());
+        for (Launch launch : launches) {
+            if (launch.wornAt(now, life)) {
+                gone = saturatedAdd(gone, launch.count());
+            } else {
+                left.add(launch);
+            }
+        }
+        if (gone == 0) {
+            return this;
+        }
+        DysonSphereData raised = withTierRaised();
+        return new DysonSphereData(left, saturatedAdd(worn, gone), trusses, latticeStart, shellTotal, raised.tierReached);
+    }
+
+    private DysonSphereData withLaunches(List<Launch> value, long newWorn) {
+        return new DysonSphereData(value, newWorn, trusses, latticeStart, shellTotal, tierReached);
     }
 
     public DysonSphereData withTrusses(long value) {
-        return new DysonSphereData(satellites, value, latticeStart, shellTotal, tierReached);
+        return new DysonSphereData(launches, worn, value, latticeStart, shellTotal, tierReached);
     }
 
     public DysonSphereData withThresholds(long newLatticeStart, long newShellTotal) {
-        return new DysonSphereData(satellites, trusses, newLatticeStart, newShellTotal, tierReached);
+        return new DysonSphereData(launches, worn, trusses, newLatticeStart, newShellTotal, tierReached);
     }
 
     /** The tier reached set outright, lower too (commands, tests); {@link #tier} still never falls below what the counts give. */
     public DysonSphereData withTierReached(int value) {
-        return new DysonSphereData(satellites, trusses, latticeStart, shellTotal, value);
+        return new DysonSphereData(launches, worn, trusses, latticeStart, shellTotal, value);
     }
 
     /** The tier reached raised to the tier now, as it is saved: what {@code Dyson.set} writes. */

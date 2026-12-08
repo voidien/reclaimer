@@ -3665,6 +3665,8 @@
   "void_reclaimer.configuration.salvageRefund.tooltip": "Fraction of a block's Replicator dust cost refunded when the Salvage Tool dismantles it.\nDefault: 0.5",
   "void_reclaimer.configuration.salvageTurtleFuel": "Salvage turtle fuel",
   "void_reclaimer.configuration.salvageTurtleFuel.tooltip": "Turtle fuel a Salvage Turtle's dig costs. 0 makes it free; so does CC's need_fuel set to false.\nDefault: 1",
+  "void_reclaimer.configuration.satelliteLifeTicks": "Satellite life ticks",
+  "void_reclaimer.configuration.satelliteLifeTicks.tooltip": "Game ticks a launched swarm satellite lasts before it wears out (720,000 is 10 hours). The live count falls; the tier reached stays. 0: satellites never wear.\nDefault: 720000",
   "void_reclaimer.configuration.scanCooldown": "Scan cooldown",
   "void_reclaimer.configuration.scanCooldown.tooltip": "Seconds between a Relic Scanner's pings. Its marks last as long.\nDefault: 60",
   "void_reclaimer.configuration.scanEnergy": "Scan energy",
