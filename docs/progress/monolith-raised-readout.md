@@ -1,4 +1,0 @@
-## Tests: a raised Data Monolith's readout lines (2026-12-06, monolith-raised-readout)
-- The owner's Build-it `n1205f-idea-monolith-raise-debug` asked for a debug command that raises an unraised Monolith, so its raised readout lines get a GameTest. The command was there already: `debug village raise` (`debug/VillageReadout.raise`) fills what is left of its shape, so it rises within a second, and `MonolithGameTests.theVillageReadoutRaisesAndHurries` tests it. What was missing was the test, so this adds no command.
-- `theVillageReadoutRaisesAndHurries` now also reads the raised, powered Monolith's readout (`control/BlockReadouts.lines`, what a holo-display and the Control tab show): "Online, using N FE/t" once lit, then energy, trust, houses, villagers and the archive, each against the block's own numbers. Fault: the houses line given the allowed count, caught.
-- Decisions pending: None.
