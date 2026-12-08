@@ -272,6 +272,8 @@ Built on `docs/art/style.json` (its GUI rules: cyan for active, selected and ene
 
 **Sounds:** 12 today, all subtitled. Two speak to the player alone, sent only to them (`ServerPlayer.playNotifySound`): the Climate Shield going up, to everyone on Earth, and the warning as low power starts. The G-force warning is the client's own, played near a limit (`client/hud/GForceHudLine`). The plan needs a small UI set (tab, confirm, refuse, systems online, critical alarm), each with a subtitle: assets the owner supplies or picks; until then, quiet vanilla sounds.
 
+**Ambience (IDEA-007, the owner's answers of 2026-12-07, rows `n1207a-audio-source`, `-ai-sounds`, `-black-hole-sound`, `n1207d-sound-contact` and `-sound-contexts`; planned, not built):** sound comes through contact: the AI hears what it touches or stands on, and open space stays near silent (no suit or body hum; the owner's answer). Four layered loops, vanilla stand-ins behind our own sound events first and real sounds later: a ship's hum and creaks aboard; a wreck's failing electrics while held to its hull; drill and cutter vibration through the rock; a launch's rumble through the pad. Ambience gets a volume of its own. Near a black hole, instrument interference: HUD static and crackle. Wreck lights and stories: `docs/design/relics.md`.
+
 **Done means:** screenshots at GUI scales 1 to 4 and auto, at 1280x720, 1920x1080 and 2560x1080, with JEI on and off; F6 shows no overlap; the keyboard alone works; a HUD step is also shot in motion. The PR's progress note carries the test checklist.
 
 ## Config
