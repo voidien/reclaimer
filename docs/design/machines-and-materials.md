@@ -49,7 +49,8 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Later: colouring the mapping share apart from the light share in the sky; a pulse along the AI's thread; meteors knocking satellites out (the fallback if wear plays too harsh).
   - No: threads from the swarm down to each Swarm Dish; a separate swarm view screen; a focusing heat mode (a Swarm Dish feeding a Heater, `machine/HeaterRules`, already gives superheat).
   - Kept: the swarm's CC peripheral as planned.
-- **The PR plan** (15 PRs, planning only): `~/Projects/reclaimer-audit/dyson-swarm-1206/swarm-plan.json`.
+- **Older ruins (IDEA-007, row `n1207d-dyson-ruins` and one in chat, 2026-12-07; planned, not built):** the earlier minds tried first. They built a solid shell, and it failed and broke apart: its plates drift far out. Then they began a swarm and never finished it: dead satellites and truss pieces in a band near the sun, salvageable for Dyson parts. One lineage, and a warning that a shell fails.
+- **The PR plan** (20 PRs, planning only): `~/Projects/reclaimer-audit/dyson-swarm-1206/swarm-plan.json`.
 
 **Asteroids (Phase 6, 2026-10-29)**
 - **Generation:** `deep_space.json` uses the custom generator `void_reclaimer:asteroids` (`AsteroidChunkGenerator`, a `FlatLevelSource` subclass) instead of `minecraft:flat`. It is not a structure: structures only reach about 128 blocks from their start chunk, and giants are up to about 300 blocks wide. It captures the world seed in `createState`, then each chunk asks `AsteroidField` about its own cell.
@@ -67,6 +68,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Drops stay put (2026-11-25, the owner's "Build it" on `n1125d-drops-fly-ten-blocks`):** whatever a body's digging tool breaks in zero-G drops at rest in the middle of where the block stood (`Drilling.onDrops`, on `BlockDropsEvent`). The game's own toss (0.2 blocks a tick upward) carried a Mechanical Press about 10 blocks with no gravity to bring it back. Under gravity, with an item in the hand, and for a block no body broke (Create's drill, a turtle), the toss stays. `whatABodysToolBreaksDropsAtRestWhereItWas`.
 - **Existing worlds:** the generator is saved with the world, so a world made before this phase keeps its flat deep space (and chunks already generated stay empty). New worlds get asteroids.
 - **Measured:** about 65 ms per chunk column through the middle of a 195-wide giant (synchronous, in a GameTest). Giants are rare, so this is accepted; the interior could be filled faster if it becomes a problem.
+- **Hollow asteroids and crystals (IDEA-007, rows `n1207d-hollow` and `-crystals`, the owner's note "Make 3-4 different types" and one in chat, 2026-12-07; planned, not built):** a rare giant can be hollow, a cavern entered through a crack, of four kinds: a **crystal geode** (walls lined with crystal clusters); a **hidden wreck** (a ship sheltered inside, one of the stories in `docs/design/relics.md`); **the earlier minds' dig** (old tunnels, a dead drill rig and a log, tying to "Drawn from the Dark"); an **ice cave** (in an ice giant: a pale glow, ice walls to cut, a frozen-in cache). **Crystals:** glowing clusters giving light and a little dust, no new material, marking caverns and rare rock.
 - Not in this phase: the Ship frame stays locked (the Starship upgrade order is open in the design doc); no ores or veins inside asteroids (veins came later: "Veins" above); no rotation of bodies.
 
 **Machines, part 1: nebula materials and Create chains (Phase 7, 2026-10-29)**
