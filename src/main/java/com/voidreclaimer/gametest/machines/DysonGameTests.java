@@ -214,13 +214,13 @@ public final class DysonGameTests {
     }
 
     /**
-     * A save written before the tier reached and wear were kept loads at the tier it had (CLAUDE.md, Extensibility 9: loading never loses a tier), with its satellites live and dated at the load: 10
-     * satellites and the lattice's trusses were tier 3 then, when trusses counted whatever the satellites, and are tier 1 by the counts
-     * now. The first half writes the deep space level's attachments to disk, takes {@code tier_reached}, {@code launches} and {@code worn} out of the file, and ends the JVM
+     * A save written before the tier reached and wear were kept loads at the tier its counts give now, with its satellites live and dated
+     * at the load: 10 satellites and the lattice's trusses were tier 3 then, when trusses counted whatever the satellites, and load at
+     * tier 1, as the counts give now (the owner, 2026-12-08, row n1208e-dyson-old-save-tier: old saves need not keep their tier). The first half writes the deep space level's attachments to disk, takes {@code tier_reached}, {@code launches} and {@code worn} out of the file, and ends the JVM
      * on the spot so nothing writes it again.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void anOldDysonSaveKeepsItsTierOverACrashBeforeRestart(GameTestHelper helper) {
+    public static void anOldDysonSaveLoadsAtItsCountsTierOverACrashBeforeRestart(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = TestPlayers.deepSpace(helper);
         DysonSphereData set = Dyson.set(server, new DysonSphereData(10, Config.DYSON_LATTICE_START.get(), 0, 0));
@@ -247,17 +247,54 @@ public final class DysonGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void anOldDysonSaveKeepsItsTierOverACrashAfterRestart(GameTestHelper helper) {
+    public static void anOldDysonSaveLoadsAtItsCountsTierOverACrashAfterRestart(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         DysonSphereData loaded = DysonSphereData.of(server);
         Dyson.set(server, DysonSphereData.createDefault());
         helper.assertTrue(loaded.satellites() == 10 && loaded.trusses() == Config.DYSON_LATTICE_START.get(), "the old save's counts did not load: " + loaded);
-        helper.assertTrue(loaded.tier() == 3 && loaded.tierReached() == 3, "the old save lost the tier 3 it had: " + loaded);
+        helper.assertTrue(loaded.tier() == 1 && loaded.tierReached() == 1, "the old save did not load at tier 1, the tier its counts give now: " + loaded);
         // Its satellites live as if launched as the world loaded: dated then, and none has worn.
         long now = TestPlayers.deepSpace(helper).getGameTime();
         long life = Config.DYSON_SATELLITE_LIFE_TICKS.get();
         helper.assertTrue(loaded.launches().size() == 1 && loaded.launches().getFirst().dated() && loaded.launches().getFirst().tick() <= now
                 && loaded.wornAt(now, life).isEmpty() && loaded.worn() == 0, "the old save's satellites were not dated at the load: " + loaded + " at " + now);
         helper.succeed();
+    }
+
+    /**
+     * The swarm's logs count satellites launched ever, worn-out ones too (the owner's answer of 2026-12-06, n1206f-swarm-log-count): 99
+     * worn and none alive is no log; one launch makes 100 and gives "A Hundred Sails" with a single satellite alive, and not "Upkeep";
+     * the log stays when that one wears too; 150 more give "Upkeep", and "Full Swarm" waits for 500. A batch of its own: the sphere is
+     * world-wide.
+     */
+    @GameTest(template = "empty", batch = "swarm_logs")
+    public static void theSwarmsLogsCountSatellitesLaunchedEver(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        DysonSphereData saved = DysonSphereData.of(server);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_000.5, 80, 640.5);
+        try {
+            Dyson.set(server, new DysonSphereData(java.util.List.of(), 99, 0, 0, 0, 2));
+            Replicator.checkMilestones(player);
+            helper.assertTrue(DysonSphereData.of(server).launched() == 99 && DysonSphereData.of(server).satellites() == 0,
+                    "not 99 launched and none alive: " + DysonSphereData.of(server));
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.SWARM_100), "the 100 log came at 99");
+
+            Dyson.launchSatellites(server, 1);
+            helper.assertTrue(DysonSphereData.of(server).satellites() == 1, "one launch is not one satellite alive: " + DysonSphereData.of(server));
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.SWARM_100), "100 launched ever, 1 alive, gave no 100 log");
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.SWARM_250), "the 250 log came at 100");
+
+            Dyson.set(server, new DysonSphereData(java.util.List.of(), 100, 0, 0, 0, 2));
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.SWARM_100), "the 100 log went when the satellites wore out");
+
+            Dyson.launchSatellites(server, 150);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.SWARM_250), "250 launched ever gave no 250 log");
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.SWARM_500), "the 500 log came at 250");
+            helper.succeed();
+        } finally {
+            Dyson.set(server, saved);
+            TestPlayers.remove(player);
+        }
     }
 }

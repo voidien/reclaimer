@@ -22,6 +22,18 @@
     },
     "void_reclaimer:relic_seat": {
       "void_reclaimer:carbon": 2.0
+    },
+    "void_reclaimer:wreck_emergency_light": {
+      "void_reclaimer:metallic": 1.0,
+      "void_reclaimer:silicate": 1.0
+    },
+    "void_reclaimer:wreck_nav_light": {
+      "void_reclaimer:metallic": 1.0,
+      "void_reclaimer:silicate": 1.0
+    },
+    "void_reclaimer:wreck_sparks": {
+      "void_reclaimer:metallic": 1.0,
+      "void_reclaimer:silicate": 1.0
     }
   }
 }

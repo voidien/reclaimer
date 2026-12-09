@@ -316,14 +316,13 @@ public final class ControlSettingGameTests {
                 helper.assertTrue(slider.step() == click && slider.bigStep() == shiftClick,
                         "the mass steps by " + slider.step() + " and " + slider.bigStep() + ", the screen by " + click + " and " + shiftClick);
 
-                ArtificialMassMenu menu = new ArtificialMassMenu(1, player.getInventory(), clicked);
                 written.setMass(0.3);
                 clicked.setMass(0.3);
-                for (boolean big : new boolean[] {false, true}) {
-                    helper.assertTrue(menu.clickMenuButton(player, ArtificialMassMenu.button(true, big)), "the screen's + was refused");
-                    Controls.Result result = Controls.apply(written, mass, clicked.mass(), player);
-                    helper.assertTrue(result.applied() && Double.valueOf(clicked.mass()).equals(result.value()) && written.mass() == clicked.mass(),
-                            "a write of the button's " + clicked.mass() + " gave " + result + ", the block " + written.mass());
+                for (boolean up : new boolean[] {true, false}) {
+                    for (boolean big : new boolean[] {false, true}) {
+                        ControlSettingChecks.matchesButton(helper, (big ? "Shift-" : "") + (up ? "+" : "-"), player, mass, written, clicked,
+                                block -> new ArtificialMassMenu(1, player.getInventory(), block), ArtificialMassMenu.button(up, big), ArtificialMassBlockEntity::mass);
+                    }
                 }
 
                 Controls.Result between = Controls.apply(written, mass, 0.33, player);
@@ -352,6 +351,7 @@ public final class ControlSettingGameTests {
         TestAreas.inLoadedArea(helper, HOLD_SPOT, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos anchorPos = HOLD_SPOT.offset(1, 0, 0);
+            BlockPos twinPos = HOLD_SPOT.offset(3, 0, 0);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, HOLD_SPOT.getX() + 1.5, HOLD_SPOT.getY() + 1, HOLD_SPOT.getZ() + 1.5);
             try {
                 StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) place(level, anchorPos, ModBlocks.STATION_ANCHOR.get());
@@ -373,9 +373,17 @@ public final class ControlSettingGameTests {
                         "a write of on to a switch already on gave " + stillOn + ", the switch " + anchor.holdSwitch());
                 shown = key(toggle.display(anchor));
                 helper.assertTrue(shown.equals("screen.void_reclaimer.gravity_generator.switch_on"), "the row shows " + shown + " for on");
+
+                // A write of what the screen's Hold leaves on a twin Anchor sets this one the same, off and then on again.
+                StationAnchorBlockEntity twin = (StationAnchorBlockEntity) place(level, twinPos, ModBlocks.STATION_ANCHOR.get());
+                for (int click = 0; click < 2; click++) {
+                    ControlSettingChecks.matchesButton(helper, "Hold, click " + (click + 1), player, hold, anchor, twin,
+                            block -> new StationAnchorMenu(1, player.getInventory(), block), StationAnchorMenu.HOLD, StationAnchorBlockEntity::holdSwitch);
+                }
                 helper.succeed();
             } finally {
                 level.setBlock(anchorPos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(twinPos, Blocks.AIR.defaultBlockState(), 3);
                 TestPlayers.remove(player);
             }
         });
