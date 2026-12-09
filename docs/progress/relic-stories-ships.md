@@ -7,7 +7,7 @@
   - **The lots ship** (large: from 6,000 blocks, weight 2, 25 long, the large loot and prize): forty seats in five rows of eight and the pilot's, and a pod bay of eight Empty Pod Cradles, every pod gone (The Lots).
 - Their signal: the ships send distress by default; once relic-signal-kinds has landed too, the ore freighter's should be industrial (`BuiltinRelics.signalOf`), a one-line follow-up.
 - Tests: `RelicGameTests.eachShipStoryCarriesItsProps` (each design is registered and drawn from its template; whole, the survey ship has 3 instruments and 3 charts, the freighter 36 racks and 5 metallic rock, the lots ship 8 cradles and 41 seats; each has two lockers or more, one core, and a block of `#void_reclaimer:relic_props`).
-- Seen to fail: FAULTS_RESULT
+- Seen to fail: 2/2 GameTest faults on the generated designs (the lots ship drawn from the escape pod, the ore freighter from the survey ship), each caught as "not drawn from its template".
 - Docs: `docs/design/relics.md` ("Stories, signals and rare finds").
 - Not seen in a client: the three wrecks, for the stretch's batch client check after the merge (`/void_reclaimer relic build survey_ship`, `ore_freighter`, `lots_ship`).
 - Known issues: none. The showcase's relic room (`debug/showcase/space/RelicExhibit`) shows only the designs it lists, so the three are not in it; adding them means new slots, a later debug-tool PR.
