@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,9 +27,9 @@ public final class SentUpdatesGameTests {
 
     /**
      * A sign placed, then whose text changes, sends its update to a test player near it each time: one update, holding the new text, and
-     * nothing more while it is left alone; a sign only marked changed (for the save) sends nothing; and a player too far off is refused, not silently sent nothing.
+     * nothing more while it is left alone, and so does one placed in a chunk loaded after the player came; a sign only marked changed (for the save) sends nothing; and a player too far off is refused, not silently sent nothing.
      */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void aTestPlayerIsSentABlocksUpdateWhenItChanges(GameTestHelper helper) {
         BlockPos at = new BlockPos(681_000, 80, 0);
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -45,6 +46,9 @@ public final class SentUpdatesGameTests {
             }
             List<CompoundTag> sent = TestPlayers.blockEntityUpdates(near, at);
             SignBlockEntity sign = (SignBlockEntity) space.getBlockEntity(at);
+            // Two chunks east: in the player's view, but loaded only once the player has been sent its first chunks.
+            BlockPos later = at.offset(32, 0, 0);
+            AtomicReference<List<CompoundTag>> laterSent = new AtomicReference<>();
             helper.startSequence()
                     .thenIdle(3)
                     .thenExecute(() -> {
@@ -65,6 +69,20 @@ public final class SentUpdatesGameTests {
                             "the second change sent " + sent))
                     .thenIdle(5)
                     .thenExecute(() -> helper.assertTrue(sent.size() == 1, "a sign left alone sent more: " + sent))
+                    // A chunk loaded after the player's first batch of chunks went: a test player never acknowledges one, so without the
+                    // helper taking it off the waiting list, the chunk would never count as sent and its changes would go to no one.
+                    .thenExecute(() -> space.setChunkForced(later.getX() >> 4, later.getZ() >> 4, true))
+                    .thenWaitUntil(() -> helper.assertTrue(space.getChunkSource().getChunkNow(later.getX() >> 4, later.getZ() >> 4) != null,
+                            "the later chunk has not loaded"))
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        laterSent.set(TestPlayers.blockEntityUpdates(near, later));
+                        space.setBlock(later, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                        space.setBlock(later, Blocks.OAK_SIGN.defaultBlockState(), Block.UPDATE_ALL);
+                    })
+                    .thenIdle(3)
+                    .thenExecute(() -> helper.assertTrue(laterSent.get().size() == 1,
+                            "a sign placed in a chunk loaded after the player came was sent " + laterSent.get()))
                     .thenExecute(() -> {
                         TestPlayers.remove(near);
                         TestPlayers.remove(far);
