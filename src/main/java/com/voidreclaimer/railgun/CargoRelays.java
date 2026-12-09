@@ -3,6 +3,7 @@ package com.voidreclaimer.railgun;
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.CargoRelayFailingEvent;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModCodecs;
@@ -12,11 +13,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
@@ -90,6 +95,23 @@ public final class CargoRelays {
         if (!worn.equals(saved.read())) {
             level.setData(ModAttachments.CARGO_RELAYS, new ModCodecs.Kept<>(worn, saved.unread()));
         }
+        long warn = Config.RAILGUN_RELAY_WARN_TICKS.get();
+        for (int i = 0; i < worn.size(); i++) {
+            if (CargoRelay.warnsAt(saved.read().get(i).lifeLeft(), worn.get(i).lifeLeft(), warn)) {
+                warn(server, worn.get(i));
+            }
+        }
+    }
+
+    /** Tells every player that {@code relay} will fail soon, then addons and the computers at its two ends ({@link CargoRelayFailingEvent}). */
+    private static void warn(MinecraftServer server, CargoRelay relay) {
+        long minutes = Math.max(1L, (relay.lifeLeft() + WEAR_CHECK_TICKS - 1L) / WEAR_CHECK_TICKS);
+        BlockPos gun = relay.railgun().pos();
+        BlockPos catcher = relay.catcher().pos();
+        Component line = Component.translatable("message.void_reclaimer.railgun.relay_failing", gun.getX(), gun.getY(), gun.getZ(),
+                catcher.getX(), catcher.getY(), catcher.getZ(), minutes).withStyle(ChatFormatting.YELLOW);
+        server.getPlayerList().getPlayers().forEach(player -> player.displayClientMessage(line, false));
+        NeoForge.EVENT_BUS.post(new CargoRelayFailingEvent(server, relay.id(), relay.railgun(), relay.catcher(), relay.lifeLeft()));
     }
 
     @SubscribeEvent
