@@ -61,6 +61,9 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
         add(ModSounds.AMBIENCE_CUTTING, definition()
                 .subtitle("subtitles.void_reclaimer.ambience_cutting")
                 .with(vanilla("block.grindstone.use").pitch(0.6).volume(0.5)));
+        add(ModSounds.AMBIENCE_LAUNCH_RUMBLE, definition()
+                .subtitle("subtitles.void_reclaimer.ambience_launch_rumble")
+                .with(vanilla("ambient.basalt_deltas.loop").pitch(0.6).volume(0.8)));
     }
 
     private static SoundDefinition.Sound vanilla(String event) {

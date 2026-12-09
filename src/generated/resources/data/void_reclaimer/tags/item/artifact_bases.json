@@ -13,6 +13,7 @@
     "void_reclaimer:mining_laser",
     "void_reclaimer:tractor_beam",
     "void_reclaimer:salvage_tool",
+    "void_reclaimer:heavy_salvage_tool",
     "void_reclaimer:cutting_torch",
     "void_reclaimer:mechanical_drill",
     "void_reclaimer:matter_harvester",
