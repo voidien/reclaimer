@@ -13,3 +13,4 @@
 
 - (n1208k-hidden-wreck-reach) Gameplay and numbers: a wreck hides when a hollow giant's cavern lies in its spot's asteroid cell or the 26 round it (about one region in ten at the default hollow share) and inside the region's margin; the nearest such cavern. Default: this.
 - (n1208k-hidden-wreck-any-design) Gameplay: any design may hide, a long one running on into the rock round the cavern, rather than only those that fit. Default: any design.
+- (n1208k-dig-waits) Story and art: the fourth hollow type, the earlier minds' dig (tunnels, a dead drill rig, a log), waits for the story logs' words and its rig's look. Default: build it after the logs are approved, a third of non-ice hollow giants, a rig of relic casing and props.
