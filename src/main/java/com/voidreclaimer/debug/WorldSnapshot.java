@@ -73,6 +73,8 @@ public final class WorldSnapshot {
     public static final int MOST_RADIUS = 24;
     /** The format of the file, written in it. */
     static final int VERSION = 2;
+    /** Ticks after a kept vessel is moved back that its speeds are set: a speed given in the tick of a teleport is lost. */
+    static final int SPEED_TICKS = 2;
     private static final Pattern NAME = Pattern.compile("[a-z0-9_-]{1,40}");
 
     /**
@@ -218,14 +220,28 @@ public final class WorldSnapshot {
             }
         }
         int took = removed;
-        Runnable put = () -> done.accept(put(level, snapshot, took, kept));
+        String key = level.dimension().location() + " " + snapshot.centre().toShortString();
+        Runnable put = () -> {
+            List<Runnable> speeds = new ArrayList<>();
+            Restored restored = put(level, snapshot, took, kept, speeds);
+            if (speeds.isEmpty()) {
+                done.accept(restored);
+                return;
+            }
+            // A speed given in the tick of a teleport is lost, so a kept vessel moved back is given its speeds a little later.
+            long movedAt = level.getGameTime();
+            SceneArrival.whenLoaded("snapshot speeds " + key, () -> level.getGameTime() - movedAt >= SPEED_TICKS, () -> {
+                speeds.forEach(Runnable::run);
+                done.accept(restored);
+            }, () -> {});
+        };
         if (removed == 0) {
             put.run();
             return;
         }
         long at = level.getGameTime();
         // Keyed by the cube too: two restores of different spots at once must not take each other's place (SceneArrival keeps one per key).
-        SceneArrival.whenLoaded("snapshot " + level.dimension().location() + " " + snapshot.centre().toShortString(), () -> level.getGameTime() - at >= TestScenes.SETTLE_TICKS, put, () -> {});
+        SceneArrival.whenLoaded("snapshot " + key, () -> level.getGameTime() - at >= TestScenes.SETTLE_TICKS, put, () -> {});
     }
 
     /**
@@ -237,7 +253,7 @@ public final class WorldSnapshot {
         return now != null && now.blocks().equals(vessel.blocks());
     }
 
-    private static Restored put(ServerLevel level, Snapshot snapshot, int removed, Map<UUID, ServerSubLevel> kept) {
+    private static Restored put(ServerLevel level, Snapshot snapshot, int removed, Map<UUID, ServerSubLevel> kept, List<Runnable> speeds) {
         BoundingBox box = snapshot.box();
         List<String> skipped = new ArrayList<>();
         int vessels = 0;
@@ -246,6 +262,11 @@ public final class WorldSnapshot {
             ServerSubLevel same = vessel.id() == null ? null : kept.get(vessel.id());
             if (same != null && !same.isRemoved()) {
                 moveBack(level, same, vessel);
+                speeds.add(() -> {
+                    if (!same.isRemoved()) {
+                        setSpeeds(same, vessel, true);
+                    }
+                });
                 vessels++;
                 moved++;
                 continue;
@@ -310,18 +331,22 @@ public final class WorldSnapshot {
     }
 
     /**
-     * Moves a kept vessel back where it was saved, turned and moving as it was. Sable's teleport stops it, so one saved at rest is left at
-     * rest (seen in {@code aVesselUnchangedSinceTheSnapshotKeepsItsId}).
+     * Moves a kept vessel back where it was saved and turns it as it was. Its speeds come {@link #SPEED_TICKS} later ({@link #setSpeeds}):
+     * Sable's teleport leaves it moving as it was, and a speed given in the same tick is lost (seen in
+     * {@code aVesselUnchangedSinceTheSnapshotKeepsItsId}).
      */
     private static void moveBack(ServerLevel level, ServerSubLevel ship, Vessel vessel) {
-        place(level, ship, vessel, null);
+        teleport(level, ship, vessel, null);
     }
 
-    /**
-     * Turns {@code ship} as {@code vessel} was and puts the corner of its lowest block where it stood, then sets it moving as it was (a
-     * speed or spin of nothing is left as the teleport leaves it, still).
-     */
+    /** Turns {@code ship} as {@code vessel} was and puts the corner of its lowest block where it stood, then sets it moving as it was. */
     private static void place(ServerLevel level, ServerSubLevel ship, Vessel vessel, @Nullable BoundingBox fallback) {
+        teleport(level, ship, vessel, fallback);
+        setSpeeds(ship, vessel, false);
+    }
+
+    /** Turns {@code ship} as {@code vessel} was and puts the corner of its lowest block where it stood. */
+    private static void teleport(ServerLevel level, ServerSubLevel ship, Vessel vessel, @Nullable BoundingBox fallback) {
         BoundingBox local = BoundingBox.encapsulatingPositions(StationAssembly.blocksOf(level, ship)).orElse(fallback);
         if (local == null) {
             return;
@@ -332,10 +357,17 @@ public final class WorldSnapshot {
         Vector3d position = new Vector3d(vessel.corner()).sub(vessel.orientation().transform(offset));
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
         handle.teleport(position, new Quaterniond(vessel.orientation()));
-        if (ship.getMassTracker() != null && vessel.linear().lengthSquared() > 1e-8) {
+    }
+
+    /**
+     * Sets {@code ship} moving and turning as {@code vessel} was. A new vessel is still, so a speed or spin of nothing is left alone; a kept
+     * one ({@code always}) is given its saved speeds whatever they are, stopping a drift.
+     */
+    private static void setSpeeds(ServerSubLevel ship, Vessel vessel, boolean always) {
+        if (ship.getMassTracker() != null && (always || vessel.linear().lengthSquared() > 1e-8)) {
             ShipSpeed.set(ship, new Vec3(vessel.linear().x, vessel.linear().y, vessel.linear().z));
         }
-        if (vessel.angular().lengthSquared() > 1e-8) {
+        if (always || vessel.angular().lengthSquared() > 1e-8) {
             ShipSpeed.spin(ship, new Vec3(Math.toDegrees(vessel.angular().x), Math.toDegrees(vessel.angular().y), Math.toDegrees(vessel.angular().z)));
         }
     }
