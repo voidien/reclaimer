@@ -135,6 +135,80 @@ class DysonSkyMathTest {
     }
 
     @Test
+    void theRippleMovesOutEvenlyFromTheSunPastEveryBand() {
+        assertEquals(DysonSkyMath.RIPPLE_START, DysonSkyMath.rippleRadius(0f), 1.0E-6f);
+        assertEquals(DysonSkyMath.RIPPLE_END, DysonSkyMath.rippleRadius(DysonSkyMath.RIPPLE_TICKS), 1.0E-6f);
+        float step = DysonSkyMath.rippleRadius(1f) - DysonSkyMath.rippleRadius(0f);
+        for (int tick = 1; tick < DysonSkyMath.RIPPLE_TICKS; tick++) {
+            assertEquals(step, DysonSkyMath.rippleRadius(tick + 1f) - DysonSkyMath.rippleRadius(tick), 1.0E-5f, "tick " + tick);
+        }
+        // It starts inside the first band and ends beyond the last, so it passes through every point.
+        float innermost = 1f;
+        float outermost = 0f;
+        for (float radius : DysonSkyMath.RADIUS) {
+            innermost = Math.min(innermost, radius);
+            outermost = Math.max(outermost, radius);
+        }
+        assertTrue(DysonSkyMath.RIPPLE_START + 2f * DysonSkyMath.RIPPLE_WIDTH < innermost, "starts inside the first band");
+        assertTrue(DysonSkyMath.RIPPLE_END - 2f * DysonSkyMath.RIPPLE_WIDTH > outermost, "ends past the last band");
+    }
+
+    @Test
+    void theRippleMovesAPointOnlyAsItsFrontPasses() {
+        float radius = DysonSkyMath.bandRadius(2);
+        float peakAge = -1f;
+        float peak = 0f;
+        for (float age = 0f; age < DysonSkyMath.RIPPLE_TICKS; age += 0.5f) {
+            float shock = DysonSkyMath.ripple(radius, age);
+            assertTrue(shock >= 0f && shock <= 1f, "a push of " + shock + " at " + age);
+            if (shock > peak) {
+                peak = shock;
+                peakAge = age;
+            }
+        }
+        // Strongest when the front is on the orbit, nothing well before or after.
+        assertEquals(radius, DysonSkyMath.rippleRadius(peakAge), 0.01f, "the strongest push is when the front is at the band");
+        assertTrue(peak > 0.3f, "the push at its peak is only " + peak);
+        assertEquals(0f, DysonSkyMath.ripple(radius, 0f), 1.0E-3f, "not yet reached at the start");
+        assertEquals(0f, DysonSkyMath.ripple(radius, DysonSkyMath.RIPPLE_TICKS - 1f), 1.0E-3f, "long passed at the end");
+    }
+
+    @Test
+    void noFlareNoRipple() {
+        for (float radius : new float[]{0.16f, 0.3f, 0.43f}) {
+            assertEquals(0f, DysonSkyMath.ripple(radius, Float.NaN), 0f, "no flare");
+            assertEquals(0f, DysonSkyMath.ripple(radius, -1f), 0f, "before the flare");
+            assertEquals(0f, DysonSkyMath.ripple(radius, DysonSkyMath.RIPPLE_TICKS), 0f, "once it has passed");
+            assertEquals(0f, DysonSkyMath.ripple(radius, 10_000f), 0f, "long after");
+        }
+    }
+
+    @Test
+    void theRippleWeakensAsItSpreads() {
+        // The crest itself, on whatever orbit the front is at, at three times.
+        float early = DysonSkyMath.ripple(DysonSkyMath.rippleRadius(10f), 10f);
+        float middle = DysonSkyMath.ripple(DysonSkyMath.rippleRadius(50f), 50f);
+        float late = DysonSkyMath.ripple(DysonSkyMath.rippleRadius(90f), 90f);
+        assertTrue(early > middle && middle > late && late > 0f, "crests " + early + ", " + middle + ", " + late);
+    }
+
+    @Test
+    void aPushedPointLiesFurtherFromTheSun() {
+        float[] still = new float[3];
+        float[] pushed = new float[3];
+        for (int i = 0; i < DysonSkyMath.MAX_SWARM_POINTS; i += 37) {
+            DysonSkyMath.swarmPoint(i, 500f, SKY_RADIUS, still);
+            DysonSkyMath.swarmPoint(i, 500f, DysonSkyMath.RIPPLE_PUSH, SKY_RADIUS, pushed);
+            // The star is at +Y: further from it is lower.
+            assertTrue(pushed[1] < still[1], "point " + i + " pushed out should sit lower, " + pushed[1] + " against " + still[1]);
+            DysonSkyMath.swarmPoint(i, 500f, 0f, SKY_RADIUS, pushed);
+            for (int k = 0; k < 3; k++) {
+                assertEquals(still[k], pushed[k], 0f, "point " + i + " with no push, axis " + k);
+            }
+        }
+    }
+
+    @Test
     void aQuadsCornersAreEachCornerPutThroughTheFrame() {
         Random random = new Random(20261202L);
         Matrix4f frame = new Matrix4f()
