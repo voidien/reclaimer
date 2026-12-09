@@ -6,6 +6,20 @@
 #   tools/heavy.sh tools/verify.sh
 #   tools/heavy.sh ./gradlew compileJava
 #
+# Two slots (the owner, 2026-12-09, heavy-two-slots: "open the heavy queue up potentially to two at a time, as long as it's within
+# the memory budget"). The machine's file ~/.config/void-reclaimer/heavy-slots holds the number of slots, 1 or 2 (absent: 1, and
+# anything over 2 is 2); VR_HEAVY_SLOTS overrides it, for a test. ~/.config/void-reclaimer/heavy-mem-gb holds the memory budget in
+# GB (absent: 12; VR_HEAVY_MEM_GB overrides it; VR_HEAVY_CONF_DIR moves the folder and VR_HEAVY_MEMINFO the meminfo read, for a test).
+# Slot 2 is a second lock file, the lock's name with ".2". With one slot nothing below changes: slot 2 is never taken. With two, the
+# job at the head of the queue takes slot 1 when it is free, else slot 2, but a job that would run beside another (either way round)
+# goes only when MemAvailable in /proc/meminfo is at least the budget, read again every 2 seconds while it waits; it keeps its ticket
+# meanwhile, so no job behind it passes it, and each hold is a "memory-hold" line in the job log (below) and one on stderr. A
+# whole-machine job takes both slots, waiting until both are free, and keeps its place in the queue as any job does: the full CI
+# (tools/ci-local.sh), a restart test or batch (tools/restart-test.sh, tools/restart-batch.sh) and the test client
+# (tools/client-test/quick.sh, look.sh, a Gradle runClient), found by those names in the command; VR_HEAVY_WHOLE=1 makes any job one.
+# tools/showcase.sh, which takes the lock itself, takes both too, and `quick.sh idle` counts a job in either slot. The guesses of
+# --queue still add up the jobs ahead one after another, so with two slots they are late, never early.
+#
 # The command sees VR_HEAVY_HELD=1, so a tool that takes this lock itself (tools/gametest-warm.sh) does not wait for its own caller.
 #
 # The lock is /tmp/void-reclaimer-heavy.lock (VR_HEAVY_LOCK moves it, for a test). flock -o keeps it out of the command, so a Gradle
@@ -26,7 +40,7 @@
 #   tools/heavy.sh --queue
 #
 # shows the queue without joining it (the owner, 2026-12-01): whether the lock is held and by which job (its process id, folder,
-# command and how long it has held it), then each ticket oldest first with its age, process id, folder and command, a dead one marked
+# command and how long it has held it), slot 2 likewise on a "slot 2:" line (with two slots, or while slot 2 is held), then each ticket oldest first with its age, process id, folder and command, a dead one marked
 # and left where it is, then a count. It reads the lock's holder from the kernel's table of locks (/proc/locks), so it never takes the
 # lock, not even for a moment, and it makes no ticket and drops none; it is handled before anything else, and exits 0.
 #
@@ -39,7 +53,7 @@
 # waits for a heavy job for at most SECONDS (default 240, at most 270) and prints one line, so an agent that queued a job in the
 # background can look at it every few minutes instead of sitting idle until it is told: the agent's prompt cache lives 5 minutes, and
 # an idle wait of 15 to 60 minutes makes the next turn rewrite its whole context (the owner, 2026-12-03, heavy-wait-warm). TARGET is
-# the job's log file (what a background run writes to; found by the process that has it open as its output, or, once the job is gone,
+# the job's log file, for a job in either slot (what a background run writes to; found by the process that has it open as its output, or, once the job is gone,
 # by the record it left) or a process id (that of tools/heavy.sh, or of a shell that started it). It returns when the job is done or
 # the time is up, with "queued, position N of M (ahead: ...)", "running for 3m05s, in FOLDER: COMMAND", "running, not at the heavy
 # lock: pid P, ..." (a script around heavy.sh, between or after its heavy steps: never done while it still writes), or "done: exit S" (S is
@@ -62,7 +76,8 @@
 #
 #   tools/heavy.sh --log [--since YYYY-MM-DD]
 #
-# reads the log: how many jobs, the minutes they ran and waited, the longest waits and the kinds of job that ran longest. --queue
+# reads the log: how many jobs, the minutes they ran and waited, the longest waits, the kinds of job that ran longest and, when there
+# were any, the memory holds (how many, and the least MemAvailable one saw), to tune the budget by. A "memory-hold" line is no job's. --queue
 # also reads it, to guess when the holder ends and when each waiting job starts: from the median run time of the last 15 jobs of the
 # same kind (the command with its paths and filters taken off: "gradlew build", "gametest.sh main", "fault.py", "ship.sh").
 set -u
@@ -98,7 +113,8 @@ whole_machine() { [ -n "${VR_HEAVY_WHOLE:-}" ] || [[ " $* " =~ $whole_re ]]; }
 usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or --help) to stdout
     local status=${1:-2}
     {
-        echo "usage: tools/heavy.sh COMMAND [ARGS...]   runs COMMAND as the one heavy job on this machine"
+        echo "usage: tools/heavy.sh COMMAND [ARGS...]   runs COMMAND as a heavy job on this machine (one at a time, or two within a memory"
+        echo "                                          budget: ~/.config/void-reclaimer/heavy-slots and heavy-mem-gb)"
         echo "       tools/heavy.sh --queue             shows the lock's holder and the queue, without joining it"
         echo "       tools/heavy.sh --log [--since YYYY-MM-DD]   totals from the job log: jobs, minutes run and waited, longest waits"
         echo "       tools/heavy.sh --wait TARGET [SECONDS]   waits at most SECONDS (default 240, at most 270) for the job whose log file or"
