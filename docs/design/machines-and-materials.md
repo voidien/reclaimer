@@ -33,7 +33,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Names: **Swarm Dish** (the block) and **Swarm Uplink** (the body module). Prices: placeholders in the house style, listed in `docs/recipes.md`.
   - The split is set at any Swarm Dish (its screen, its Control Panel setting and its CC peripheral); one split for the whole swarm.
   - Dish power: 2 FE a tick per light satellite at tier 1, times 1.5 for each tier above (2, 3, 4.5, 6.75 at tiers 1 to 4; the owner's note "the higher the tier power increases exponentially", then x1.5 picked), shared among all loaded dishes with a view of the sun. 51 satellites at tier 2 give 153 FE a tick; 500 at tier 4 about 3,400.
-  - Past 51: at 500 live satellites, +25% solar and +16,384 blocks of reach, rising evenly from 51.
+  - Past 51: at 500 live satellites, +25% solar and +16,384 blocks of reach, rising evenly from 51. **Built (`swarm-bonus-past-51`, 2026-12-08):** `DysonTiers.swarmBonus(live)`, 0 at 51 and 1 at 500; a Solar Core's charge is multiplied by 1 + `dyson.swarmSolarBonus` x that on top of its tiers (a body with no Solar Core gains nothing, as from the tiers), and every seat and relay reaches `dyson.swarmRangeBonus` x that further (a station's perk multiplies it too).
   - Flare warning: +15 seconds a tier reached (45, 60, 75, 90, 105). **Built (`swarm-flare-warning`, 2026-12-08):** weather tagged `#void_reclaimer:swarm_watched` (the solar flare) warns `weather.flareWarningPerTier` seconds longer for each tier (`DysonSphereData.tier()`, never below the tier reached), set as the warning starts.
   - Mapping: 400 blocks of reach per mapping satellite.
   - Earth: up to +50% Spire and Greenhouse speed at 500 light satellites, even from 0.

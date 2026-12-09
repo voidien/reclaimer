@@ -87,6 +87,16 @@ public final class DysonTiers {
         return clamp01(satellites / (float) SWARM_FULL);
     }
 
+    /**
+     * 0 to 1: how much of the bonus past tier 2 the swarm gives with {@code live} satellites (the owner's answers of 2026-12-06, rows
+     * n1206d-swarm-past-51 and n1206f-swarm-bonus-numbers): nothing at {@value #SWARM_TIER_1_MAX}+1 and below, rising evenly with each
+     * satellite to all of it at {@value #SWARM_FULL}. Live satellites only, so it falls as they wear out.
+     */
+    public static float swarmBonus(long live) {
+        long first = SWARM_TIER_1_MAX + 1L;
+        return live <= first ? 0f : clamp01((live - first) / (float) (SWARM_FULL - first));
+    }
+
     public static float shellProgress(long trusses, long shellTotal) {
         return shellTotal <= 0 ? 0f : clamp01(trusses / (float) shellTotal);
     }

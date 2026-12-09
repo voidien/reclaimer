@@ -488,6 +488,8 @@ public final class Config {
     public static final ModConfigSpec.LongValue DYSON_LATTICE_START;
     public static final ModConfigSpec.LongValue DYSON_SHELL_TOTAL;
     public static final ModConfigSpec.LongValue DYSON_SATELLITE_LIFE_TICKS;
+    public static final ModConfigSpec.DoubleValue DYSON_SWARM_SOLAR_BONUS;
+    public static final ModConfigSpec.DoubleValue DYSON_SWARM_RANGE_BONUS;
     // The Blueprint Printer (the owner's answers of 2026-11-15: a printer block that fills a schematic from linked storage for FE a block).
     // Placeholder numbers, a default taken alone (Running page row n1115b-printer-numbers).
     public static final ModConfigSpec.IntValue PRINTER_FE_PER_BLOCK;
@@ -1319,6 +1321,11 @@ public final class Config {
         // The owner's number (2026-12-06): about 10 hours of play, to be checked in a playtest.
         DYSON_SATELLITE_LIFE_TICKS = BUILDER.comment("Game ticks a launched swarm satellite lasts before it wears out (720,000 is 10 hours). The live count falls; the tier reached stays. 0: satellites never wear.")
                 .defineInRange("satelliteLifeTicks", 720_000L, 0L, 1_000_000_000_000L);
+        // The owner's numbers (2026-12-06, n1206f-swarm-bonus-numbers): at 500 live satellites, +25% solar and +16,384 blocks, even from 51.
+        DYSON_SWARM_SOLAR_BONUS = BUILDER.comment("At 500 live swarm satellites, the share a Solar Core's charge gains on top of its Dyson tiers (0.25 is +25%), rising evenly from none at 51.")
+                .defineInRange("swarmSolarBonus", 0.25, 0.0, 100.0);
+        DYSON_SWARM_RANGE_BONUS = BUILDER.comment("At 500 live swarm satellites, the blocks every seat and relay reaches on top of its Dyson tiers, rising evenly from none at 51. A link still needs a Relay block.")
+                .defineInRange("swarmRangeBonus", 16_384.0, 0.0, 100_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Blueprint Printer.").push("blueprint");
