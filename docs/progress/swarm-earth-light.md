@@ -7,6 +7,7 @@
 - Seen to fail (`tools/fault.py`): unit, 3 of 3 (the cap at 500 dropped; a negative bonus let through; a negative count let through); GameTest, 5 of 5 (the Spire's charge without the factor; the Greenhouse's oxygen, then its water, without it; the light read as every live satellite; both peripherals saying 1).
 - Not seen in a client: no new text a player reads but a config tooltip and the CC docs.
 - Old wording: none.
+- A fix for the parent branch's test (swarm-mapping-split): `SwarmDishGameTests.halfTheSwarmMappingHalvesADish` shared the batch `swarm_dish` with the two-dish test, and the two set the world-wide swarm over each other (this branch's verify: "took 153, not 26 satellites' 78" and "take 0/0"); it has a batch of its own now, `swarm_dish_split`.
 - Known issues: the goggles do not show the factor yet.
 
 ## Decisions pending (for the owner)

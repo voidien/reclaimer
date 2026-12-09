@@ -77,8 +77,11 @@ public final class SwarmDishGameTests {
 
     private static final BlockPos HALF = new BlockPos(192_508, 80, 8);
 
-    /** With half the swarm mapping, 51 satellites at tier 2 keep 26 beaming light: one dish takes 78 FE a tick, not 153. */
-    @GameTest(template = "empty", timeoutTicks = 300, batch = "swarm_dish")
+    /**
+     * With half the swarm mapping, 51 satellites at tier 2 keep 26 beaming light: one dish takes 78 FE a tick, not 153. A batch of its
+     * own: beside the two-dish test the two set the world-wide swarm over each other, and its dish took a share of theirs.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "swarm_dish_split")
     public static void halfTheSwarmMappingHalvesADish(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         DysonSphereData saved = DysonSphereData.of(server);
