@@ -610,6 +610,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         int state = state();
         lines.add(String.format(java.util.Locale.ROOT, "Station Anchor at %s: %s; switch %s; told it holds: %s", worldPosition.toShortString(),
                 state >= 0 && state < states.length ? states[state] : "state " + state, hold ? "hold" : "drift", held != null ? "yes" : "no"));
+        if (level instanceof net.minecraft.server.level.ServerLevel server && waitsForShip(server)) {
+            lines.add(graceLine(server.getGameTime() - loadedAt));
+        }
         var ship = station();
         int holders = 0;
         if (ship != null && level instanceof net.minecraft.server.level.ServerLevel server) {
@@ -782,6 +785,14 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     public String setDownFacts(net.minecraft.server.level.ServerLevel server) {
         return String.format(java.util.Locale.ROOT, "loaded at game tick %d, last ticked at %d, now %d; let-go on record %s; waits for its station %s",
                 loadedAt, tickedAt, server.getGameTime(), held != null && AnchorHold.letGoSaid(server, id, held), waitsForShip(server));
+    }
+
+    /**
+     * {@code debug anchor}'s line while it waits for its station (n1201d-anchor-grace-debug): how many of the {@link #LOAD_GRACE_TICKS}
+     * are left, given how long ago it loaded. Read-only.
+     */
+    public static String graceLine(long sinceLoad) {
+        return String.format(java.util.Locale.ROOT, "Waiting for its station: %d ticks left", Math.max(0, LOAD_GRACE_TICKS - sinceLoad));
     }
 
     /**
