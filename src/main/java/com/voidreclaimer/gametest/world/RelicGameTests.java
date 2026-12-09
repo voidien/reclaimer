@@ -227,6 +227,33 @@ public final class RelicGameTests {
         helper.succeed();
     }
 
+    /**
+     * The extension point {@code void_reclaimer:relic_signal} (relic-signal-kinds): the test pack's signal kind loads beside the three that
+     * ship, the pack's design sends it, and each built-in wreck sends the signal of n1207d-signal-kinds.
+     */
+    @GameTest(template = "empty")
+    public static void aPacksSignalKindLoadsAndItsDesignSendsIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var signals = space.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC_SIGNAL);
+        ResourceLocation hum = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "hum");
+        com.voidreclaimer.api.relic.RelicSignal humming = signals.get(hum);
+        helper.assertTrue(humming != null && humming.color() == 0x33CC99 && humming.nameOf(hum).getString().equals("Test Hum"), "the pack's signal kind: " + humming);
+        for (ResourceLocation builtin : com.voidreclaimer.api.relic.RelicSignal.BUILTIN.keySet()) {
+            helper.assertTrue(signals.containsKey(builtin), "no " + builtin + " signal");
+        }
+        java.util.Map<ResourceLocation, ResourceLocation> sent = new java.util.HashMap<>();
+        // Every design, Ruined Earth's crashed ships too (the deep space list holds only its own).
+        Relics.designs(space.registryAccess()).forEach(entry -> sent.put(entry.id(), entry.design().signal()));
+        helper.assertTrue(hum.equals(sent.get(STONE_WRECK)), "the pack's design sends " + sent.get(STONE_WRECK));
+        java.util.Map<String, ResourceLocation> wanted = java.util.Map.of("escape_pod", com.voidreclaimer.api.relic.RelicSignal.DISTRESS,
+                "cargo_section", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL, "probe", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
+                "hulk", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "lattice", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
+                "crashed_skiff", com.voidreclaimer.api.relic.RelicSignal.DISTRESS);
+        wanted.forEach((name, signal) -> helper.assertTrue(signal.equals(sent.get(com.voidreclaimer.VoidReclaimer.id(name))),
+                "the " + name + " sends " + sent.get(com.voidreclaimer.VoidReclaimer.id(name)) + ", not " + signal));
+        helper.succeed();
+    }
+
     /** A design from a datapack is built from its own palette, with what the palette doesn't have left out. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPacksDesignIsBuilt(GameTestHelper helper) {

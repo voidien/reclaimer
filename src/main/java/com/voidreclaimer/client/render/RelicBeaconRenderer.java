@@ -53,7 +53,7 @@ public final class RelicBeaconRenderer {
 
     /** Installed as {@link RelicBeaconsPayload#clientHandler}. */
     public static void onBeacons(RelicBeaconsPayload payload) {
-        beacons = payload.beacons();
+        beacons = payload.beacons().stream().map(com.voidreclaimer.relic.RelicBeacons.Beacon::at).toList();
     }
 
     /** Last of all, so everything else in the stage is drawn for the depth test to see. */
