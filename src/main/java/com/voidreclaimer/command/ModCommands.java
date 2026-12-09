@@ -2662,6 +2662,10 @@ public final class ModCommands {
     private static void really(CommandSourceStack source, ServerPlayer player, com.voidreclaimer.core.BackupCoreList.Entry entry) {
         String line = "     " + com.voidreclaimer.debug.CoreRows.really(source.getServer(), player.getUUID(), entry);
         source.sendSuccess(() -> Component.literal(line), false);
+        String spot = com.voidreclaimer.debug.CoreRows.spot(source.getServer(), entry);
+        if (spot != null) {
+            source.sendSuccess(() -> Component.literal("     " + spot), false);
+        }
     }
 
     private static Component coreLine(com.voidreclaimer.core.BackupCoreList.Entry entry) {
