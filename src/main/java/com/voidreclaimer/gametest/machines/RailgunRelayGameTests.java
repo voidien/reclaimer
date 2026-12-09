@@ -14,7 +14,9 @@ import com.voidreclaimer.railgun.RailgunFlights;
 import com.voidreclaimer.railgun.RailgunMath;
 import com.voidreclaimer.railgun.SensorCardItem;
 import com.voidreclaimer.railgun.SensorLink;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModCodecs;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import java.util.Optional;
@@ -94,6 +96,16 @@ public final class RailgunRelayGameTests {
             UUID other = CargoRelays.launch(gunLevel.getServer(), gunPos, GlobalPos.of(catcherLevel.dimension(), catcherAt.east())).orElseThrow().id();
             helper.assertTrue(key(SensorCardItem.use(gunLevel, card, gun, null)).equals("message.void_reclaimer.sensor_card.other_world"), "a relay for another Catcher linked it");
             CargoRelays.forget(gunLevel.getServer(), other);
+
+            // Nor is a worn-out one for this very pair.
+            ServerLevel holder = CargoRelays.holder(gunLevel.getServer());
+            var saved = holder.getData(ModAttachments.CARGO_RELAYS);
+            UUID dead = new UUID(9L, 9L);
+            var rows = new java.util.ArrayList<>(saved.read());
+            rows.add(new CargoRelay(dead, gunPos, catcherPos, 0L, 0L));
+            holder.setData(ModAttachments.CARGO_RELAYS, new ModCodecs.Kept<>(rows, saved.unread()));
+            helper.assertTrue(key(SensorCardItem.use(gunLevel, card, gun, null)).equals("message.void_reclaimer.sensor_card.other_world"), "a worn-out relay linked it");
+            CargoRelays.forget(gunLevel.getServer(), dead);
 
             CargoRelay launched = CargoRelays.launch(gunLevel.getServer(), gunPos, catcherPos).orElseThrow();
             relay[0] = launched.id();
