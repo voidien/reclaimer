@@ -78,6 +78,8 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     public static final int LOAD_GRACE_TICKS = 100;
     /** The game time it loaded at ({@link #onLoad}); -1 before it has loaded. Not saved: each load starts the grace again. */
     private long loadedAt = -1L;
+    /** The game time of its last server tick, -1 before the first. Not saved; for {@link #setDownFacts} (known issue anchor-set-down-holds). */
+    private long tickedAt = -1L;
     /** On a client, what the server last said: {@link AnchorRules#state} and the reserve's percent. */
     private int seenState;
     private int seenPercent;
@@ -540,6 +542,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return;
         }
+        anchor.tickedAt = server.getGameTime();
         if (server.getGameTime() % 20 == 0) {
             // The station's lines are checked by its goggles; its own (the state, the reserve, the cost of holding) are checked here.
             int own = com.voidreclaimer.machine.MachineGoggles.shown(anchor::ownLines);
@@ -769,6 +772,16 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             Stations.track(this);
             AnchorHold.add(this);
         }
+    }
+
+    /**
+     * For a test of an Anchor set down in the world (known issue anchor-set-down-holds): when it loaded and last ticked, against the game
+     * time, whether the let-go its old block told is still on record ({@link AnchorHold#letGoSaid}: a copy that has asked takes it away)
+     * and whether it waits for its station. Read-only.
+     */
+    public String setDownFacts(net.minecraft.server.level.ServerLevel server) {
+        return String.format(java.util.Locale.ROOT, "loaded at game tick %d, last ticked at %d, now %d; let-go on record %s; waits for its station %s",
+                loadedAt, tickedAt, server.getGameTime(), held != null && AnchorHold.letGoSaid(server, id, held), waitsForShip(server));
     }
 
     /**

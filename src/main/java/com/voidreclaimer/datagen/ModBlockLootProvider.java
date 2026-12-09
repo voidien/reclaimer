@@ -115,6 +115,9 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropOther(ModBlocks.RELIC_POD_CRADLE.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
         dropOther(ModBlocks.RELIC_CARGO_RACK.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
         dropOther(ModBlocks.RELIC_CROSSED_CHART.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
+        dropSelf(ModBlocks.WRECK_NAV_LIGHT.get());
+        dropSelf(ModBlocks.WRECK_EMERGENCY_LIGHT.get());
+        dropSelf(ModBlocks.WRECK_SPARKS.get());
         dropSelfCarryingUnread(ModBlocks.RELIC_LOCKER.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
         dropSelfCarryingUnread(ModBlocks.TERRAFORMING_SPIRE.get());
