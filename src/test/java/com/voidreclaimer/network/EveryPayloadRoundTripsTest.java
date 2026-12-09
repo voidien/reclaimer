@@ -193,9 +193,9 @@ class EveryPayloadRoundTripsTest {
         s.put("SignalMapperPayload", () -> new SignalMapperPayload(new byte[] {1, -2, 3, 127, -128, 0, 42}, 96));
         s.put("WreckFinderPayload", () -> new WreckFinderPayload(List.of(new WreckFinder.Mark(new Vec3(10.5, 20.5, -30.5), true, false),
                 new WreckFinder.Mark(new Vec3(-1.25, 0.0, 2.5), false, true))));
-        s.put("RelicBeaconsPayload", () -> new RelicBeaconsPayload(List.of(AT, THERE)));
+        s.put("RelicBeaconsPayload", () -> new RelicBeaconsPayload(List.of(new com.voidreclaimer.relic.RelicBeacons.Beacon(AT, com.voidreclaimer.api.relic.RelicSignal.DISTRESS), new com.voidreclaimer.relic.RelicBeacons.Beacon(THERE, ResourceLocation.fromNamespaceAndPath("somepack", "hum")))));
         s.put("RelicScanPayload", RelicScanPayload::new);
-        s.put("RelicScanPayload.Result", () -> new RelicScanPayload.Result(List.of(new RelicScanner.Mark(AT, 3), new RelicScanner.Mark(THERE, 1))));
+        s.put("RelicScanPayload.Result", () -> new RelicScanPayload.Result(List.of(new RelicScanner.Mark(AT, 3, com.voidreclaimer.api.relic.RelicSignal.ANOMALY), new RelicScanner.Mark(THERE, 1, ResourceLocation.fromNamespaceAndPath("somepack", "hum")))));
         s.put("ShellListPayload", () -> new ShellListPayload(Optional.of(AT), List.of(
                 new ShellRow(SHELL, 2, "void_reclaimer:deep_space", 140.5, ShellRow.READY, 0.75f, true, 0.5f)), true));
         s.put("FarScreenListPayload", () -> new FarScreenListPayload(List.of(

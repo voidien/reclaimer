@@ -223,6 +223,36 @@ public final class RelicSalvageGameTests {
         });
     }
 
+    /** Each story prop of a wreck salvages for its value, a scrap's worth, and leaves nothing behind; broken otherwise it drops a scrap. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void eachStoryPropSalvagesForAScrapsWorth(GameTestHelper helper) {
+        BlockPos at = new BlockPos(199_640, 300, 8);
+        TestAreas.inEntityTickingArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+            try {
+                salvageTool(player);
+                var props = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getTag(ModBlocks.RELIC_PROPS).orElseThrow();
+                helper.assertTrue(props.size() == 4, "the props tag holds " + props.size());
+                DustData scrap = Salvage.valueOf(ModItems.RELIC_SCRAP.get()).giveTo(new DustData(java.util.Map.of()), 1_000f);
+                for (var prop : props) {
+                    player.setData(ModAttachments.DUST, new DustData(java.util.Map.of()));
+                    space.setBlock(at, prop.value().defaultBlockState(), 3);
+                    player.gameMode.destroyBlock(at);
+                    DustData got = player.getData(ModAttachments.DUST);
+                    helper.assertTrue(got.get(DustKinds.METALLIC) > 0f && got.get(DustKinds.METALLIC) == scrap.get(DustKinds.METALLIC)
+                            && got.get(DustKinds.CARBON) == scrap.get(DustKinds.CARBON), prop.getRegisteredName() + " gave " + got + ", a scrap is " + scrap);
+                    helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2.0)).isEmpty(), prop.getRegisteredName() + " left an item");
+                }
+                var drops = net.minecraft.world.level.block.Block.getDrops(ModBlocks.RELIC_CARGO_RACK.get().defaultBlockState(), space, at, null);
+                helper.assertTrue(drops.size() == 1 && drops.get(0).is(ModItems.RELIC_SCRAP.get()), "a rack broken otherwise drops " + drops);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     /** A pack can price what it likes, and what isn't listed has no value. */
     @GameTest(template = "empty")
     public static void aPackSetsWhatSomethingIsWorth(GameTestHelper helper) {

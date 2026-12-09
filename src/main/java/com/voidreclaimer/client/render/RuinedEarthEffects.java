@@ -137,7 +137,11 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
     private static void drawDyson(Matrix4f sun, Matrix4f view, Camera camera, SkyLook look, float time) {
         long started = FrameCost.start();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        DysonSky.renderThroughAir(sun, view, camera.getPosition(), DysonSky.lastSeen(), time, look.spaceAlpha());
+        // Ruined Earth's synced copy of deep space's numbers (dyson/EarthDysonSky): this client has no deep-space level here.
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        var dyson = level == null ? com.voidreclaimer.dyson.DysonSphereData.createDefault()
+                : level.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY);
+        DysonSky.renderThroughAir(sun, view, camera.getPosition(), dyson, time, look.spaceAlpha());
         // DysonSky turns culling back on; the rest of this sky is seen from inside.
         RenderSystem.disableCull();
         FrameCost.end(FrameCost.DYSON_EARTH_SKY, started);

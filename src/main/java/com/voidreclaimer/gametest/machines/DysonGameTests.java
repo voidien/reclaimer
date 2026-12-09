@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.SatellitesWornEvent;
 import com.voidreclaimer.dyson.Dyson;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.dyson.EarthDysonSky;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.replicator.Milestones;
@@ -28,6 +29,35 @@ import java.nio.file.Path;
 @PrefixGameTestTemplate(false)
 public final class DysonGameTests {
     private DysonGameTests() {}
+
+    /**
+     * Ruined Earth keeps a copy of deep space's Dyson numbers for its sky (the owner's answer n1208g-earth-sky-sync): the copy is made the same
+     * as deep space's, follows a change there, and is never saved with the Earth level.
+     */
+    @GameTest(template = "empty")
+    public static void ruinedEarthKeepsAnUnsavedCopyOfTheDysonNumbersForItsSky(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = server.getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        helper.assertTrue(earth != null, "no Ruined Earth level");
+        DysonSphereData saved = DysonSphereData.of(server);
+        try {
+            Dyson.set(server, new DysonSphereData(37, 0, 0, 0));
+            EarthDysonSky.mirror(server);
+            DysonSphereData copy = earth.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY);
+            helper.assertTrue(copy.equals(DysonSphereData.of(server)) && copy.satellites() == 37, "Earth's copy is " + copy + ", deep space's " + DysonSphereData.of(server));
+            Dyson.set(server, new DysonSphereData(120, 4, 0, 0));
+            helper.assertTrue(EarthDysonSky.mirror(server), "a change in deep space was not copied");
+            copy = earth.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY);
+            helper.assertTrue(copy.satellites() == 120 && copy.trusses() == 4 && copy.tier() == DysonSphereData.of(server).tier(), "Earth's copy did not follow: " + copy);
+            helper.assertFalse(EarthDysonSky.mirror(server), "a copy already the same was set again (and sent again)");
+            CompoundTag written = earth.serializeAttachments(earth.registryAccess());
+            helper.assertTrue(written == null || !written.contains(VoidReclaimer.id("earth_dyson_sky").toString()), "Earth's copy is saved: " + written);
+            helper.succeed();
+        } finally {
+            Dyson.set(server, saved);
+            EarthDysonSky.mirror(server);
+        }
+    }
 
     @GameTest(template = "empty")
     public static void launchesRaiseTiersAndUnlockLogEntries(GameTestHelper helper) {
@@ -296,5 +326,58 @@ public final class DysonGameTests {
             Dyson.set(server, saved);
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * Past 51 the swarm adds solar and reach, all of it at 500 live (the owner's answers of 2026-12-06, n1206f-swarm-bonus-numbers): a
+     * body with a Solar Core charges a quarter more in a tick with 500 satellites up than with 51, both tier 2, and a relay reaches
+     * {@code dyson.swarmRangeBonus} (16,384) blocks further. A batch of its own: the sphere is world-wide.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "swarm_bonus")
+    public static void pastFiftyOneTheSwarmAddsSolarAndReach(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(187_488, 300, 64);
+        com.voidreclaimer.gametest.TestAreas.inLoadedArea(helper, origin, 2, () -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            DysonSphereData saved = DysonSphereData.of(server);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.starter());
+                var drone = com.voidreclaimer.body.Bodies.view(player);
+                var mount = drone.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.CORE).findFirst().orElseThrow();
+                com.voidreclaimer.body.Bodies.store(player, drone.data().withModule(mount,
+                        new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SOLAR_CORE_MK1.get())));
+
+                Dyson.set(server, new DysonSphereData(51, 0, 0, 0));
+                double relayAt51 = com.voidreclaimer.link.Signal.relayRange(server);
+                float gainAt51 = chargedInATick(player);
+                Dyson.set(server, new DysonSphereData(500, 0, 0, 0));
+                helper.assertTrue(DysonSphereData.of(server).tier() == 2, "500 satellites are not tier 2: " + DysonSphereData.of(server));
+                double relayAt500 = com.voidreclaimer.link.Signal.relayRange(server);
+                float gainAt500 = chargedInATick(player);
+
+                // A store of 5 is under the reserve, so each tick also gives the emergency charge, which the swarm does not touch.
+                float emergency = com.voidreclaimer.energy.EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), 2).emergencyChargePerTick();
+                float sunAt51 = gainAt51 - emergency;
+                float sunAt500 = gainAt500 - emergency;
+                helper.assertTrue(sunAt51 > 0f, "the Solar Core charged nothing in the sun");
+                helper.assertTrue(Math.abs(sunAt500 - sunAt51 * 1.25f) < sunAt51 * 1e-3f,
+                        "500 satellites charged " + sunAt500 + " from the sun in a tick against " + sunAt51 + " with 51, not a quarter more");
+                helper.assertTrue(Math.abs(relayAt500 - relayAt51 - 16_384.0) < 1e-6,
+                        "500 satellites took a relay from " + relayAt51 + " to " + relayAt500 + " blocks, not 16,384 further");
+                helper.succeed();
+            } finally {
+                Dyson.set(server, saved);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.starter());
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** What a body's energy gains in one tick from a store of 5, as {@code UtilityModuleGameTests} reads it. */
+    private static float chargedInATick(ServerPlayer player) {
+        var energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+        com.voidreclaimer.energy.Energy.update(player, new com.voidreclaimer.energy.EnergyData(5f, energy.capacity(), false), true);
+        player.doTick();
+        return player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() - 5f;
     }
 }

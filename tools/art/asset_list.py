@@ -69,6 +69,8 @@ item(G, 'portal_igniter', 'small brass igniter with a pale-blue crystal ring at 
 item(G, 'nanite_swarm', 'swirling cloud of tiny silver-cyan nanite specks around a small emitter',
      'Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom.')
 item(G, 'salvage_tool', 'compact cutting tool with a copper handle and glowing orange cutting edge')
+item(G, 'heavy_salvage_tool', 'heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head',
+     'Placeholder: the Salvage Tool recoloured, until RD art.')
 item(G, 'mechanical_drill', 'industrial drill module: andesite casing, brass collar, spiral steel drill bit')
 item(G, 'matter_harvester', 'mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill')
 item(G, 'body_blueprint', 'rolled blue engineering blueprint of a small robot drone, white line drawing')
@@ -373,6 +375,10 @@ block('relic_hull', 'block/relic_hull.png', 'pitted grey ship hull plate, old ri
 block('relic_seat', 'block/relic_seat.png', 'worn brown seat cushion, cracked, with a grey metal frame')
 block('relic_casing', 'block/relic_casing.png', 'smooth black machine casing with thin dim blue lines')
 block('relic_array', 'block/relic_array.png', 'dark grid of small dead sensor lenses, faint teal')
+block('relic_smashed_instruments', 'block/relic_smashed_instruments.png', 'a console of cracked dials and dead screens, glass scattered')
+block('relic_pod_cradle', 'block/relic_pod_cradle.png', 'an empty escape-pod cradle: clamps open, a dark round socket')
+block('relic_cargo_rack', 'block/relic_cargo_rack.png', 'a metal cargo rack, a few crates strapped, most shelves bare')
+block('relic_crossed_chart', 'block/relic_crossed_chart.png', 'a pale star chart on a panel, worlds circled and crossed out in red')
 block('wreck_nav_light', 'block/wreck_nav_light.png', 'a green nav lens in a scorched housing, blinking: two frames, dim and lit')
 block('wreck_emergency_light', 'block/wreck_emergency_light.png', 'a red emergency lens behind a cracked grille, glowing steady')
 block('wreck_sparks', 'block/wreck_sparks.png', 'a torn panel with burnt cables, a few bright yellow sparks')
