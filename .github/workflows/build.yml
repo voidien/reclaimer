@@ -132,6 +132,7 @@ jobs:
           - aPulseHoldsItsSectorOverARestart
           - aProbeOutlivesARestart
           - aShotOutlivesACrash
+          - aCargoRelayOutlivesACrash
           - aCrateInFlightOutlivesACrash
           - aCaughtCrateOutlivesACrash
           - aCaughtCrateIsNotDoubledByACrash
