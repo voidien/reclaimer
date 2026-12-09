@@ -86,8 +86,10 @@ The Launch Controller's events, after `listen()`:
 |---|---|---|
 | `vr_launch` | the payload as `{name, count}`; how many satellites and how many trusses it counted for (both 0 when something stopped the launch from counting: the payload is still used) | the mass driver fires a payload |
 
-`getSphere()` returns `{ satellites, trusses, shellTotal, tier, shellProgress, sunlight }`: launches so far, the sky tier
-(0 to 4), how much of the shell is built (0 to 1) and how much of the star's light still reaches deep space (1 to 0).
+`getSphere()` returns `{ satellites, trusses, shellTotal, tier, shellProgress, sunlight, satellitesLaunched, satellitesWorn }`: the
+live satellites (launched and not yet worn out; until 2026-12-08 every one launched, as none wore), the trusses launched, the sky tier
+(0 to 4; it never falls as satellites wear), how much of the shell is built (0 to 1), how much of the star's light still reaches deep
+space (1 to 0), every satellite ever launched, and those that wore out (the config `dyson.satelliteLifeTicks` after their launch).
 
 ```lua
 local driver = peripheral.find("void_reclaimer:kinetic_drive_base")
@@ -998,7 +1000,7 @@ the vessel's place in the world.
 |---|---|
 | `getCloud()` | `{ inside, kind, density }`: `inside` is true in a dust cloud, then `kind` is the dust's id (`"void_reclaimer:silicate"`) and `density` 0 to 1; outside every cloud, and anywhere but deep space, only `inside = false` and `density = 0` |
 | `getWeather()` | `{ state, id, strength, secondsLeft }`: `state` is `"calm"`, `"warning"` or `"active"`; with any weather `id` is its id, `strength` 0 to 1 and `secondsLeft` the seconds until it starts (warning) or ends (active). A calm sky has only `strength = 0` and `secondsLeft = 0`. When the next weather will be picked is not told |
-| `getDyson()` | `{ satellites, trusses, shellTotal, tier, shellProgress, sunlight }`, the same table the Launch Controller's `getSphere()` gives |
+| `getDyson()` | `{ satellites, trusses, shellTotal, tier, shellProgress, sunlight, satellitesLaunched, satellitesWorn }`, the same table the Launch Controller's `getSphere()` gives: `satellites` is the live count, `satellitesLaunched` every one ever launched and `satellitesWorn` those that wore out |
 | `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
 
 Events, after `listen()`, for the weather of the sensor's dimension (the id is the weather's, such as `"void_reclaimer:ion_storm"`):
