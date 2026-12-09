@@ -191,7 +191,8 @@ public final class DysonGameTests {
 
     /**
      * The tier reached is saved (the owner, 2026-12-06): a sphere that reached tier 3 and whose counts were then set to nothing is still
-     * tier 3 after a restart. The first half ends normally, so the server saves as it stops.
+     * tier 3 after a restart. So is the swarm's mapping share (swarm-mapping-split), set to a quarter here: one pair, as the restart
+     * batch runs every main pair's halves on one server and two pairs setting the world-wide sphere would undo each other. The first half ends normally, so the server saves as it stops.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDysonTierReachedOutlivesARestartBeforeRestart(GameTestHelper helper) {
@@ -200,6 +201,8 @@ public final class DysonGameTests {
         helper.assertTrue(DysonSphereData.of(server).tier() == 3, "51 satellites and the lattice's trusses are not tier 3: " + DysonSphereData.of(server));
         DysonSphereData held = Dyson.set(server, DysonSphereData.of(server).withSatellites(0).withTrusses(0));
         helper.assertTrue(held.tier() == 3 && held.countsTier() == 0, "the tier reached did not hold the tier up: " + held);
+        DysonSphereData split = Dyson.setMappingShare(server, 0.25);
+        helper.assertTrue(split.mappingShare() == 0.25 && split.tier() == 3, "the mapping share was not set: " + split);
         helper.succeed();
     }
 
@@ -210,6 +213,7 @@ public final class DysonGameTests {
         Dyson.set(server, DysonSphereData.createDefault());
         helper.assertTrue(loaded.satellites() == 0 && loaded.trusses() == 0, "the counts did not come back as saved: " + loaded);
         helper.assertTrue(loaded.tierReached() == 3 && loaded.tier() == 3, "the tier reached was lost over the restart: " + loaded);
+        helper.assertTrue(loaded.mappingShare() == 0.25, "the swarm's mapping share was lost over the restart: " + loaded);
         helper.succeed();
     }
 

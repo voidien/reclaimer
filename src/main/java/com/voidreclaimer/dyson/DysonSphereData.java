@@ -45,8 +45,12 @@ import java.util.Optional;
  * @param latticeStart trusses needed for tier 3
  * @param shellTotal   trusses that complete the shell (tier 4)
  * @param tierReached  the highest tier ever reached, 0 to {@value DysonTiers#MAX_TIER}
+ * @param mappingShare 0 to 1: the share of the live satellites that map signals instead of beaming light, one split for the whole
+ *                     swarm, set at any Swarm Dish (the owner's answers of 2026-12-06, rows n1206d-swarm-watch and n1206f-swarm-split-where);
+ *                     0, all light, for a save written before it was kept
  */
-public record DysonSphereData(List<Launch> launches, long worn, long trusses, long latticeStart, long shellTotal, int tierReached) {
+public record DysonSphereData(List<Launch> launches, long worn, long trusses, long latticeStart, long shellTotal, int tierReached,
+        double mappingShare) {
     /** The time of a launch not yet dated: dated as the data is next written on the server. */
     public static final long UNDATED = Long.MIN_VALUE;
     /** Launches within this many ticks of the newest are counted with it (a minute), so the list grows by at most one a minute. */
@@ -82,18 +86,23 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
             Codec.LONG.fieldOf("trusses").forGetter(DysonSphereData::trusses),
             Codec.LONG.fieldOf("lattice_start").forGetter(DysonSphereData::latticeStart),
             Codec.LONG.fieldOf("shell_total").forGetter(DysonSphereData::shellTotal),
-            Codec.INT.optionalFieldOf("tier_reached").forGetter(data -> Optional.of(data.tierReached()))
+            Codec.INT.optionalFieldOf("tier_reached").forGetter(data -> Optional.of(data.tierReached())),
+            Codec.DOUBLE.optionalFieldOf("mapping_share", 0.0).forGetter(DysonSphereData::mappingShare)
     ).apply(instance, DysonSphereData::fromSave));
 
-    /** A client needs only the counts: its copy holds the live satellites as one launch, not dated. */
-    public static final StreamCodec<ByteBuf, DysonSphereData> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, DysonSphereData::satellites,
-            ByteBufCodecs.VAR_LONG, DysonSphereData::worn,
-            ByteBufCodecs.VAR_LONG, DysonSphereData::trusses,
-            ByteBufCodecs.VAR_LONG, DysonSphereData::latticeStart,
-            ByteBufCodecs.VAR_LONG, DysonSphereData::shellTotal,
-            ByteBufCodecs.VAR_INT, DysonSphereData::tierReached,
-            DysonSphereData::synced);
+    /** A client needs only the counts and the split: its copy holds the live satellites as one launch, not dated. */
+    public static final StreamCodec<ByteBuf, DysonSphereData> STREAM_CODEC = StreamCodec.of(
+            (buf, data) -> {
+                ByteBufCodecs.VAR_LONG.encode(buf, data.satellites());
+                ByteBufCodecs.VAR_LONG.encode(buf, data.worn());
+                ByteBufCodecs.VAR_LONG.encode(buf, data.trusses());
+                ByteBufCodecs.VAR_LONG.encode(buf, data.latticeStart());
+                ByteBufCodecs.VAR_LONG.encode(buf, data.shellTotal());
+                ByteBufCodecs.VAR_INT.encode(buf, data.tierReached());
+                ByteBufCodecs.DOUBLE.encode(buf, data.mappingShare());
+            },
+            buf -> new DysonSphereData(undated(ByteBufCodecs.VAR_LONG.decode(buf)), ByteBufCodecs.VAR_LONG.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
+                    ByteBufCodecs.VAR_LONG.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.DOUBLE.decode(buf)));
 
     public DysonSphereData {
         launches = tidy(launches);
@@ -102,6 +111,17 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
         latticeStart = Math.max(1, latticeStart);
         shellTotal = Math.max(latticeStart, shellTotal);
         tierReached = DysonTiers.clampTier(tierReached);
+        mappingShare = clampShare(mappingShare);
+    }
+
+    /** With all the satellites beaming light, as before the split was kept. */
+    public DysonSphereData(List<Launch> launches, long worn, long trusses, long latticeStart, long shellTotal, int tierReached) {
+        this(launches, worn, trusses, latticeStart, shellTotal, tierReached, 0.0);
+    }
+
+    /** A share kept between 0 and 1; anything not a number is 0. */
+    public static double clampShare(double share) {
+        return share > 0.0 ? Math.min(1.0, share) : 0.0;
     }
 
     /** The counts, with the satellites live and not yet dated. */
@@ -116,13 +136,9 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
 
     /** As read from a save: one written before {@code tier_reached} was kept loads with 0 (the load raises it), one before wear with its satellites live. */
     private static DysonSphereData fromSave(long satellites, Optional<List<Launch>> launches, long worn, long trusses, long latticeStart, long shellTotal,
-            Optional<Integer> tierReached) {
+            Optional<Integer> tierReached, double mappingShare) {
         return new DysonSphereData(launches.orElseGet(() -> undated(satellites)), worn, trusses, latticeStart, shellTotal,
-                tierReached.orElse(0));
-    }
-
-    private static DysonSphereData synced(long satellites, long worn, long trusses, long latticeStart, long shellTotal, int tierReached) {
-        return new DysonSphereData(undated(satellites), worn, trusses, latticeStart, shellTotal, tierReached);
+                tierReached.orElse(0), mappingShare);
     }
 
     private static List<Launch> undated(long satellites) {
@@ -169,6 +185,21 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
         return live;
     }
 
+    /** The live satellites that map signals: the mapping share of them, rounded down. */
+    public long mappingSatellites() {
+        return DysonTiers.mappingSatellites(satellites(), mappingShare);
+    }
+
+    /** The live satellites that beam light: every live one the mapping share leaves. With {@link #mappingSatellites}, every live one. */
+    public long lightSatellites() {
+        return satellites() - mappingSatellites();
+    }
+
+    /** The mapping share set (commands, a Swarm Dish's computer), 0 to 1. */
+    public DysonSphereData withMappingShare(double value) {
+        return new DysonSphereData(launches, worn, trusses, latticeStart, shellTotal, tierReached, value);
+    }
+
     /** Every satellite ever launched, live or worn out. */
     public long launched() {
         return saturatedAdd(satellites(), worn);
@@ -183,7 +214,12 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
         return DysonTiers.tier(satellites(), trusses, latticeStart, shellTotal, 0);
     }
 
-    /** 0 to 1: the bonus past tier 2 the live satellites give ({@link DysonTiers#swarmBonus}). */
+    /** The bonus past 51 by the light satellites alone: what a Solar Core's charge gains (the mapping ones beam none). */
+    public float lightBonus() {
+        return DysonTiers.swarmBonus(lightSatellites());
+    }
+
+    /** 0 to 1: the bonus past tier 2 the live satellites give ({@link DysonTiers#swarmBonus}): what the reach gains. */
     public float swarmBonus() {
         return DysonTiers.swarmBonus(satellites());
     }
@@ -281,24 +317,24 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
             return this;
         }
         DysonSphereData raised = withTierRaised();
-        return new DysonSphereData(left, saturatedAdd(worn, gone), trusses, latticeStart, shellTotal, raised.tierReached);
+        return new DysonSphereData(left, saturatedAdd(worn, gone), trusses, latticeStart, shellTotal, raised.tierReached, mappingShare);
     }
 
     private DysonSphereData withLaunches(List<Launch> value, long newWorn) {
-        return new DysonSphereData(value, newWorn, trusses, latticeStart, shellTotal, tierReached);
+        return new DysonSphereData(value, newWorn, trusses, latticeStart, shellTotal, tierReached, mappingShare);
     }
 
     public DysonSphereData withTrusses(long value) {
-        return new DysonSphereData(launches, worn, value, latticeStart, shellTotal, tierReached);
+        return new DysonSphereData(launches, worn, value, latticeStart, shellTotal, tierReached, mappingShare);
     }
 
     public DysonSphereData withThresholds(long newLatticeStart, long newShellTotal) {
-        return new DysonSphereData(launches, worn, trusses, newLatticeStart, newShellTotal, tierReached);
+        return new DysonSphereData(launches, worn, trusses, newLatticeStart, newShellTotal, tierReached, mappingShare);
     }
 
     /** The tier reached set outright, lower too (commands, tests); {@link #tier} still never falls below what the counts give. */
     public DysonSphereData withTierReached(int value) {
-        return new DysonSphereData(launches, worn, trusses, latticeStart, shellTotal, value);
+        return new DysonSphereData(launches, worn, trusses, latticeStart, shellTotal, value, mappingShare);
     }
 
     /** The tier reached raised to the tier now, as it is saved: what {@code Dyson.set} writes. */

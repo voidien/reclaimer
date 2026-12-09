@@ -48,9 +48,9 @@ public final class SwarmDishes {
         return power;
     }
 
-    /** The light satellites: the live ones (a mapping share comes with the split). */
+    /** The light satellites: the live ones the mapping share leaves. */
     public static long lightSatellites(DysonSphereData sphere) {
-        return sphere.satellites();
+        return sphere.lightSatellites();
     }
 
     /** The swarm's power from {@code sphere} with the config's rate. */
