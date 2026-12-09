@@ -1,0 +1,32 @@
+{
+  "parent": "void_reclaimer:milestones/dyson_swarm_250",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:dyson_swarm_500"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.dyson_swarm_500.hint"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:dyson_swarm_satellite_payload"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.dyson_swarm_500"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
