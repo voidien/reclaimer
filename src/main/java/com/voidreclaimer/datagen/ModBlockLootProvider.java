@@ -110,6 +110,11 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELIC_SEAT.get());
         dropSelf(ModBlocks.RELIC_CASING.get());
         dropSelf(ModBlocks.RELIC_ARRAY.get());
+        // Story props are worth one scrap and nothing else (docs/design/relics.md, "Clues, not labels").
+        dropOther(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
+        dropOther(ModBlocks.RELIC_POD_CRADLE.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
+        dropOther(ModBlocks.RELIC_CARGO_RACK.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
+        dropOther(ModBlocks.RELIC_CROSSED_CHART.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
         dropSelfCarryingUnread(ModBlocks.RELIC_LOCKER.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
         dropSelfCarryingUnread(ModBlocks.TERRAFORMING_SPIRE.get());

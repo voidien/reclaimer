@@ -4,9 +4,17 @@
       "void_reclaimer:metallic": 1.0,
       "void_reclaimer:silicate": 2.0
     },
+    "void_reclaimer:relic_cargo_rack": {
+      "void_reclaimer:carbon": 1.0,
+      "void_reclaimer:metallic": 3.0
+    },
     "void_reclaimer:relic_casing": {
       "void_reclaimer:carbon": 2.0,
       "void_reclaimer:silicate": 1.0
+    },
+    "void_reclaimer:relic_crossed_chart": {
+      "void_reclaimer:carbon": 1.0,
+      "void_reclaimer:metallic": 3.0
     },
     "void_reclaimer:relic_hull": {
       "void_reclaimer:metallic": 2.0,
@@ -16,12 +24,20 @@
       "void_reclaimer:carbon": 1.0,
       "void_reclaimer:metallic": 4.0
     },
+    "void_reclaimer:relic_pod_cradle": {
+      "void_reclaimer:carbon": 1.0,
+      "void_reclaimer:metallic": 3.0
+    },
     "void_reclaimer:relic_scrap": {
       "void_reclaimer:carbon": 1.0,
       "void_reclaimer:metallic": 3.0
     },
     "void_reclaimer:relic_seat": {
       "void_reclaimer:carbon": 2.0
+    },
+    "void_reclaimer:relic_smashed_instruments": {
+      "void_reclaimer:carbon": 1.0,
+      "void_reclaimer:metallic": 3.0
     }
   }
 }

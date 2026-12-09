@@ -9,6 +9,7 @@
     "void_reclaimer:relic_array",
     "void_reclaimer:relic_locker",
     "void_reclaimer:relic_core",
+    "#void_reclaimer:relic_props",
     "void_reclaimer:asteroid_tug",
     "void_reclaimer:holo_projector",
     "void_reclaimer:relay",

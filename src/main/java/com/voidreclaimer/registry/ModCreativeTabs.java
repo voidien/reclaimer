@@ -134,6 +134,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.RELIC_SEAT.get());
                 output.accept(ModItems.RELIC_CASING.get());
                 output.accept(ModItems.RELIC_ARRAY.get());
+                output.accept(ModItems.RELIC_SMASHED_INSTRUMENTS.get());
+                output.accept(ModItems.RELIC_POD_CRADLE.get());
+                output.accept(ModItems.RELIC_CARGO_RACK.get());
+                output.accept(ModItems.RELIC_CROSSED_CHART.get());
                 output.accept(ModItems.RELIC_LOCKER.get());
                 output.accept(ModItems.DATA_CORE.get());
                 output.accept(ModItems.DATA_SHARD.get());
