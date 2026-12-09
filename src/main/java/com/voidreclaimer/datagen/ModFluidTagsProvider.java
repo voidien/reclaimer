@@ -34,6 +34,9 @@ public final class ModFluidTagsProvider extends FluidTagsProvider {
                 shared.addOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "liquid_silicon"));
             }
         }
+        // Nebulite Propellant burns where a mod burns any fuel (propellant-c-fuel; the owner's answer n1207b-propellant-fuel): TFMG reads
+        // c:fuel only in its Gas Lamp and Flarestack; its engines take their fuels from their own data, not from this tag.
+        tag(net.minecraft.tags.FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "fuel"))).add(ModFluids.NEBULITE_PROPELLANT.source().get());
         tag(ModTags.SPIRE_OXYGEN).addTag(ModTags.C_OXYGEN);
         tag(ModTags.COOLANT).add(ModFluids.COOLANT_FLUID.source().get()).addOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "cooling_fluid"));
         tag(ModTags.GREENHOUSE_WATER).add(net.minecraft.world.level.material.Fluids.WATER, ModFluids.PURIFIED_WATER.source().get());

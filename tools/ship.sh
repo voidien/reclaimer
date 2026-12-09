@@ -84,6 +84,21 @@ ship() {
             echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (CLAUDE.md, the owner's standing rules, \"Tests\")." >&2
         fi
     fi
+    # A note is a handoff (owner, 2026-12-07, n1207a-workflow-tools: "a handoff check beside its note checks"): each note the branch adds or
+    # changes says what changed (a bullet), what was tested, what is not known yet, and gives a ref (a row id, a commit, a `slug`). Warned, not stopped.
+    local hn hmiss
+    for hn in $(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md'); do
+        case "$hn" in */README.md) continue ;; esac
+        [ -f "$hn" ] || continue
+        hmiss=""
+        grep -qE '^[-*] ' "$hn" || hmiss="$hmiss, what changed (a '- ' bullet)"
+        grep -qE 'Tests?:|Seen to fail|fault\.py|GameTest|[Uu]nit test' "$hn" || hmiss="$hmiss, what was tested ('Tests:' or 'Seen to fail')"
+        grep -qE 'Known issues?|Not seen|Client look:|[Uu]nverified|Left:|Not reproduced|Not checked' "$hn" || hmiss="$hmiss, what is not known yet ('Known issues:', 'Not seen in a client:', 'Left:')"
+        grep -qE '\b[nt][0-9]{4}[a-z]+-[a-z0-9-]+|\bi[0-9]{3,}\b|\b[0-9a-f]{9,40}\b|`[a-z0-9]+(-[a-z0-9]+)+`' "$hn" || hmiss="$hmiss, a ref (a row id, a commit or a \`slug\`)"
+        if [ -n "$hmiss" ]; then
+            echo "warning: the handoff in $hn lacks ${hmiss#, } (docs/progress/README.md, \"A note is a handoff\")." >&2
+        fi
+    done
     # The merge title opens with a word Mission Control's section map knows, so the page puts the merge in its section (owner, 2026-12-04,
     # n1204q-da-ship-area-word-1; Mission Control round 3, idea 1). The text before the first comma or colon, after any "SLUG: ", goes to
     # tools/mission/sections.py --area-word, read from this branch (sections.py ignores 'PR 6', 'Phase 5', 'part 2' and 'step 3'). A kind
