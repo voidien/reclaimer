@@ -1108,7 +1108,7 @@ export function ciNotice(line: string): { kind: 'due' | 'overdue'; text: string 
   if (line.startsWith('Full CI: due now')) {
     return {
       kind: 'due',
-      text: `reclaimer-guard, the full CI's timer: ${line} If this machine is shipping, ask the T14 to run it, or note that it is offline; if this machine is idle, run it here (tools/heavy.sh tools/ci-local.sh). This is said once.`,
+      text: `reclaimer-guard, the full CI's timer: ${line} The full CI runs on the GitHub mirror: read main's last run (python3 tools/ci_gh.py); green on a commit holding the due merges, record it (python3 tools/ci_gh.py --record) and ship that as its own PR; red, a follow-up PR first; none yet, wait for it or start one (python3 tools/ci_gh.py --start). This is said once.`,
     }
   }
 

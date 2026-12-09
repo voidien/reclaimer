@@ -126,7 +126,7 @@ class Due(unittest.TestCase):
         self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
         self.commit("code")
         line, _ = self.run_tool("--bump")
-        self.assertIn("due now: 10 of 10 game-code merges. Run it on the T14 unless this machine is idle; after an hour or five more game-code merges it is overdue", line)
+        self.assertIn("due now: 10 of 10 game-code merges. Record the green GitHub run that holds them (python3 tools/ci_gh.py --record); after an hour or five more game-code merges it is overdue", line)
 
     def test_the_status_of_main_as_it_stands(self):
         self.assertEqual("Full CI: not due: 3 of 10 game-code merges, no saved-data, chunk or restart-test change.", self.status())
@@ -170,7 +170,7 @@ class Due(unittest.TestCase):
         self.assertIn("in 1 more game-code merge or", self.status())
         self.land_game(1)
         line, _ = self.run_tool()
-        self.assertRegex(line, rf"due now: {short} \(merged \d\d:\d\d\) may touch saved data \(Save\.java: CompoundTag\), and 5 game-code merges have landed since \(9 of 10 game-code merges\)\. Run it on the T14")
+        self.assertRegex(line, rf"due now: {short} \(merged \d\d:\d\d\) may touch saved data \(Save\.java: CompoundTag\), and 5 game-code merges have landed since \(9 of 10 game-code merges\)\. Record the green GitHub run")
 
     def test_an_hour_after_a_saved_data_merge_a_run_is_due_now(self):
         self.saved()
