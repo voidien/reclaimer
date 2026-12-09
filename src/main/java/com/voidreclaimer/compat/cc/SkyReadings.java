@@ -103,7 +103,11 @@ public final class SkyReadings {
         return out;
     }
 
-    /** The Dyson Sphere: the launch counters, the sky tier, the shell's progress and the sunlight that is left. */
+    /**
+     * The Dyson Sphere: the launch counters, the sky tier, the shell's progress and the sunlight that is left. {@code satellites} is the
+     * live count (it was every launch until satellites wore out), {@code satellitesLaunched} every satellite ever launched and
+     * {@code satellitesWorn} those that wore out; added after the others, so a script reading them by name keeps working.
+     */
     static Map<String, Object> dyson(DysonSphereData data) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("satellites", data.satellites());
@@ -112,6 +116,8 @@ public final class SkyReadings {
         out.put("tier", data.tier());
         out.put("shellProgress", (double) data.shellProgress());
         out.put("sunlight", (double) data.sunlight());
+        out.put("satellitesLaunched", data.launched());
+        out.put("satellitesWorn", data.worn());
         return out;
     }
 }
