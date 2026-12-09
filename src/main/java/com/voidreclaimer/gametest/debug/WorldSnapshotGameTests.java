@@ -77,8 +77,8 @@ public final class WorldSnapshotGameTests {
 
             AtomicReference<WorldSnapshot.Restored> done = new AtomicReference<>();
             WorldSnapshot.restore(space, read, done::set);
-            helper.succeedWhen(() -> {
-                helper.assertTrue(done.get() != null, "the restore has not finished");
+            // Checked once, when it has finished: a vessel taken away makes it wait half a second.
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(done.get() != null, "the restore has not finished")).thenExecute(() -> {
                 WorldSnapshot.Restored restored = done.get();
                 BoundingBox box = WorldSnapshot.box(at, 6);
                 List<ServerSubLevel> ships = WorldSnapshot.shipsIn(space, box);
@@ -103,7 +103,7 @@ public final class WorldSnapshotGameTests {
                 } finally {
                     ships.forEach(one -> SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED));
                 }
-            });
+            }).thenSucceed();
         });
     }
 
