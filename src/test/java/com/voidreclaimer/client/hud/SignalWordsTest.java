@@ -61,7 +61,7 @@ class SignalWordsTest {
     /** Each built-in signal kind has its words in the lang file, marked in pairs with some heard from far and some not. */
     @Test
     void everyBuiltInSignalHasItsWords() throws Exception {
-        JsonObject lang = JsonParser.parseString(Files.readString(Path.of("src/generated/resources/assets/void_reclaimer/lang/en_us.json"))).getAsJsonObject();
+        JsonObject lang = JsonParser.parseString(Files.readString(root().resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json"))).getAsJsonObject();
         for (String kind : new String[] {"distress", "industrial", "anomaly"}) {
             String key = "hud.void_reclaimer.signal_words.void_reclaimer." + kind;
             assertTrue(lang.has(key), key);
@@ -70,5 +70,14 @@ class SignalWordsTest {
             String far = SignalWords.heard(marked, 0.0);
             assertTrue(far.indexOf(SignalWords.HIDDEN) >= 0 && !far.replace(String.valueOf(SignalWords.HIDDEN), "").isBlank(), key + " is all heard or all hidden from far");
         }
+    }
+
+    /** The checkout's top folder: the full build runs the tests from another working folder than fastTest does. */
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
     }
 }
