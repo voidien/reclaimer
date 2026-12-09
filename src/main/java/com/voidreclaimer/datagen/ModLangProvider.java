@@ -1016,6 +1016,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModBlocks.ATMOSPHERIC_PORTAL.get(), "Atmospheric Portal");
         add(ModItems.ASTEROID_CARBON.get(), "Carbon Asteroid Rock");
         add(ModItems.ASTEROID_METALLIC.get(), "Metallic Asteroid Rock");
+        add(ModItems.CRYSTAL_SILICATE.get(), "Silicate Crystal Cluster");
+        add(ModItems.CRYSTAL_ICE.get(), "Ice Crystal Cluster");
+        add(ModItems.CRYSTAL_CARBON.get(), "Carbon Crystal Cluster");
+        add(ModItems.CRYSTAL_METALLIC.get(), "Metallic Crystal Cluster");
         add(ModItems.ASTEROID_IRON_ORE.get(), "Iron Asteroid Ore");
         add(ModItems.ASTEROID_COPPER_ORE.get(), "Copper Asteroid Ore");
         add(ModItems.ASTEROID_ZINC_ORE.get(), "Zinc Asteroid Ore");
@@ -1224,6 +1228,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.nanite_build", "Nanites assemble");
         add("subtitles.void_reclaimer.mass_driver_launch", "Mass Driver fires");
         add("subtitles.void_reclaimer.acid_drizzle", "Acid Drizzle falls");
+        add("subtitles.void_reclaimer.ambience_ship_hum", "Vessel hums");
+        add("subtitles.void_reclaimer.ambience_wreck_electrics", "Wreck's electrics crackle");
+        add("subtitles.void_reclaimer.ambience_cutting", "Rock shudders");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
@@ -2536,6 +2543,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
+        // The kinds of signal a wreck's beacon sends (relic-signal-kinds), named as the owner did (n1207d-signal-kinds).
+        add("relic_signal.void_reclaimer.distress", "Distress");
+        add("relic_signal.void_reclaimer.industrial", "Industrial");
+        add("relic_signal.void_reclaimer.anomaly", "Anomaly");
         add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
         add("hud.void_reclaimer.relic_scanner.large", "Large wreck");
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");

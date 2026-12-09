@@ -1182,6 +1182,9 @@ public final class TestEventListeners {
             // A computer's job costs Forge Energy (the owner's answer of 2026-11-14), and the suite's Fabricators have none: the suite runs with
             // such jobs free, and the tests of the charge (FabricatorComputerEnergyGameTests, each in a batch of its own) set the rate themselves.
             com.voidreclaimer.Config.FABRICATOR_FE_PER_ENERGY.set(0);
+            // A black hole's broken ring (blackhole-ring) lies 4 edges out at the hole's height, where the black hole tests fly bodies and vessels: the
+            // suite's new chunks have none, and the ring's own test (BlackHoleRingGameTests) builds its ring from the seed with a share of 1.
+            com.voidreclaimer.Config.BLACK_HOLE_RING_SHARE.set(0.0);
             // Natural gravity runs only in its own tests here (NaturalGravityGameTests): the rocks of a fresh test world are anywhere.
             com.voidreclaimer.space.NaturalFields.pause(true);
             // And rocks drift by themselves only in their own tests (DriftingRockGameTests), for the same reason and because test players fly

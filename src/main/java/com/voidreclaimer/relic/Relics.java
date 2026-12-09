@@ -82,8 +82,28 @@ public final class Relics {
     /** The design that lies at {@code spot}, {@code distance} blocks from spawn, or null if none can. */
     @Nullable
     public static Entry designOf(RelicField.Spot spot, double distance, List<Entry> designs) {
-        return RelicPick.pick(spot.seed(), designs.stream().filter(entry -> entry.design().liesAt(distance)).toList(),
-                entry -> entry.id().hashCode(), entry -> entry.design().weight());
+        return designOf(spot.seed(), distance, designs, Config.RELIC_GRAVEYARD_SHARE.get(), Config.RELIC_GRAVEYARD_MIN_DISTANCE.get());
+    }
+
+    /**
+     * The same, pure: a region that {@link Graveyards#holds holds a graveyard} gets one of the graveyard designs that lie there, and any other
+     * region one of the rest. With no graveyard design at that distance the region gets one of the rest after all.
+     */
+    @Nullable
+    public static Entry designOf(long seed, double distance, List<Entry> designs, double graveyardShare, double graveyardFrom) {
+        List<Entry> here = designs.stream().filter(entry -> entry.design().liesAt(distance)).toList();
+        if (Graveyards.holds(seed, distance, graveyardShare, graveyardFrom)) {
+            List<Entry> fleets = here.stream().filter(Relics::isGraveyard).toList();
+            if (!fleets.isEmpty()) {
+                return RelicPick.pick(seed, fleets, entry -> entry.id().hashCode(), entry -> entry.design().weight());
+            }
+        }
+        return RelicPick.pick(seed, here.stream().filter(entry -> !isGraveyard(entry)).toList(), entry -> entry.id().hashCode(), entry -> entry.design().weight());
+    }
+
+    /** Whether {@code entry} is built from the graveyard shape, and so lies only where a graveyard falls. */
+    public static boolean isGraveyard(Entry entry) {
+        return entry.design().shape().built().filter(Graveyards.SHAPE::equals).isPresent();
     }
 
     /** Every block of a wreck, the same every time for the same spot. */

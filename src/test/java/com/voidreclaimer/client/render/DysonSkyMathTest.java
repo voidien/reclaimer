@@ -209,6 +209,56 @@ class DysonSkyMathTest {
     }
 
     @Test
+    void aWornSatelliteFallsOutOfItsBandFasterAndFaster() {
+        assertEquals(0f, DysonSkyMath.tumbleOut(0f), 0f, "starts on its orbit");
+        assertEquals(0f, DysonSkyMath.tumbleOut(-5f), 0f, "before it starts");
+        float before = 0f;
+        float step = 0f;
+        for (int tick = 1; tick <= DysonSkyMath.TUMBLE_TICKS; tick++) {
+            float out = DysonSkyMath.tumbleOut(tick);
+            assertTrue(out - before > step, "falls faster every tick, tick " + tick);
+            step = out - before;
+            before = out;
+        }
+        // Out of its band by the end: further than the bands are apart.
+        assertTrue(DysonSkyMath.tumbleOut(DysonSkyMath.TUMBLE_TICKS) > 0.05f, "ends only " + before + " out");
+    }
+
+    @Test
+    void aWornSatelliteFadesOutWithoutAFlash() {
+        assertEquals(1f, DysonSkyMath.tumbleFade(0f), 1.0E-6f, "as bright as the swarm when it starts");
+        float envelope = 1f;
+        float last = 1f;
+        for (float age = 0f; age < DysonSkyMath.TUMBLE_TICKS; age += 1f) {
+            float fade = DysonSkyMath.tumbleFade(age);
+            float bound = 1f - age / DysonSkyMath.TUMBLE_TICKS;
+            assertTrue(fade >= 0f && fade <= bound + 1.0E-6f, "at " + age + " drawn at " + fade + ", above its fading " + bound);
+            assertTrue(Math.abs(fade - last) < 0.05f, "a jump of " + (fade - last) + " at " + age);
+            last = fade;
+        }
+        assertEquals(0f, DysonSkyMath.tumbleFade(DysonSkyMath.TUMBLE_TICKS), 0f, "gone at the end");
+        assertEquals(0f, DysonSkyMath.tumbleFade(-1f), 0f, "nothing before");
+        assertEquals(0f, DysonSkyMath.tumbleFade(Float.NaN), 0f, "nothing without a start");
+    }
+
+    @Test
+    void theSatellitesThatTumbleAreThePointsThatLeftTheSky() {
+        // 300 live satellites to 290: the sky drew 420 points and now draws 406; points 419 down to 406 are the ones that went.
+        for (int k = 0; k < 14; k++) {
+            assertEquals(419 - k, DysonSkyMath.tumblePoint(k, 10, 420, 406), "tumble " + k);
+        }
+        // More worn than points left the sky (a full swarm stays at 700 points): the rest come from the points still drawn, all in range.
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int k = 0; k < 24; k++) {
+            int point = DysonSkyMath.tumblePoint(k, 37, 700, 700);
+            assertTrue(point >= 0 && point < 700, "tumble " + k + " from point " + point);
+            seen.add(point);
+        }
+        assertTrue(seen.size() > 20, "24 tumbles from only " + seen.size() + " points");
+        assertEquals(0, DysonSkyMath.tumblePoint(3, 5, 0, 0), "nothing drawn before or after");
+    }
+
+    @Test
     void aQuadsCornersAreEachCornerPutThroughTheFrame() {
         Random random = new Random(20261202L);
         Matrix4f frame = new Matrix4f()
