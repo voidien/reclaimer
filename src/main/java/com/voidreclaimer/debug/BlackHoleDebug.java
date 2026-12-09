@@ -73,6 +73,16 @@ public final class BlackHoleDebug {
             return 0;
         }
         source.sendSuccess(() -> Component.literal(describe(source.getLevel(), hole, source.getPosition())), false);
+        // The inner band as it reads the body that ran it (n1201d-debug-blackhole-band): measured from the body's middle, as the wear is.
+        String band;
+        if (source.getEntity() instanceof ServerPlayer player) {
+            band = com.voidreclaimer.blackhole.BlackHoleBodyTides.bandLine(player.getBoundingBox().getCenter().distanceTo(hole.centre()), hole.edge(), hole.innerBand(),
+                    com.voidreclaimer.Config.BLACK_HOLE_BODY_WEAR.get(), com.voidreclaimer.blackhole.BlackHoleBodyTides.sparedBy(player));
+        } else {
+            band = com.voidreclaimer.blackhole.BlackHoleBodyTides.bandLine(source.getPosition().distanceTo(hole.centre()), hole.edge(), hole.innerBand(),
+                    com.voidreclaimer.Config.BLACK_HOLE_BODY_WEAR.get(), "no body (not run by a player)");
+        }
+        source.sendSuccess(() -> Component.literal(band), false);
         return 1;
     }
 

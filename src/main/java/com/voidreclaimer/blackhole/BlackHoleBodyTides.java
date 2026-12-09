@@ -52,8 +52,7 @@ public final class BlackHoleBodyTides {
      */
     public static void wear(ServerPlayer player, double seconds) {
         double perSecond = Config.BLACK_HOLE_BODY_WEAR.get();
-        if (!(perSecond > 0) || !ModDimensions.isDeepSpace(player.level()) || player.isCreative() || player.isSpectator()
-                || player.isDeadOrDying() || CarriedEntities.isCarried(player)) {
+        if (!(perSecond > 0) || !ModDimensions.isDeepSpace(player.level()) || sparedBy(player) != null) {
             return;
         }
         Vec3 at = player.getBoundingBox().getCenter();
@@ -79,6 +78,38 @@ public final class BlackHoleBodyTides {
      */
     public static double band(double innerBand, double perSecond) {
         return perSecond > 0 ? innerBand : 0.0;
+    }
+
+    /**
+     * Why the band leaves {@code player}'s body alone, as {@link #wear} reads it ("creative", "spectating", "dying" or "carried"), or null
+     * when it wears it. Read by {@code debug blackhole} too (n1201d-debug-blackhole-band).
+     */
+    @javax.annotation.Nullable
+    public static String sparedBy(ServerPlayer player) {
+        return sparedBy(player.isCreative(), player.isSpectator(), player.isDeadOrDying(), CarriedEntities.isCarried(player));
+    }
+
+    /** {@link #sparedBy(ServerPlayer)} from what it reads. Pure, for unit tests. */
+    @javax.annotation.Nullable
+    static String sparedBy(boolean creative, boolean spectating, boolean dying, boolean carried) {
+        return creative ? "creative" : spectating ? "spectating" : dying ? "dying" : carried ? "carried" : null;
+    }
+
+    /**
+     * {@code debug blackhole}'s inner band line (n1201d-debug-blackhole-band): the band's outer side, how deep {@code distance} blocks
+     * from the centre lies in it, the wear a second there ({@link #amount}), and whether the body is spared ({@code spared}, null when
+     * not). Pure, for unit tests.
+     */
+    public static String bandLine(double distance, double edge, double innerBand, double perSecond, @javax.annotation.Nullable String spared) {
+        String side = String.format(java.util.Locale.ROOT, "Inner band: out to %.1f blocks from the centre (%.1f past the edge)", innerBand, innerBand - edge);
+        if (!(perSecond > 0)) {
+            return side + "; wears no body (blackHoles.bodyWearPerSecond is 0)";
+        }
+        double depth = OrbitMath.depth(distance, edge, innerBand);
+        String at = depth > 0
+                ? String.format(java.util.Locale.ROOT, "you are %.1f blocks out, %.2f deep in it: wear %.4f a second", distance, depth, amount(perSecond, depth, 1.0))
+                : String.format(java.util.Locale.ROOT, "you are %.1f blocks out, outside it: no wear", distance);
+        return side + "; " + at + (spared == null ? "; not spared" : "; spared: " + spared);
     }
 
     /** The wear over {@code seconds} at {@code depth} in the band, {@code perSecond} a second at the edge. Pure, for unit tests. */
