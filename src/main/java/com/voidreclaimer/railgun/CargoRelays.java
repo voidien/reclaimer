@@ -43,6 +43,11 @@ public final class CargoRelays {
         return of(server).stream().filter(relay -> relay.id().equals(id)).findFirst();
     }
 
+    /** The first live relay linking the railgun at {@code railgun} to the Catcher at {@code catcher}, if one is in orbit. */
+    public static Optional<CargoRelay> linking(MinecraftServer server, GlobalPos railgun, GlobalPos catcher) {
+        return of(server).stream().filter(relay -> relay.live() && relay.links(railgun, catcher)).findFirst();
+    }
+
     /**
      * Puts a relay for {@code railgun} and {@code catcher} into orbit, with {@code railgun.relayLifeTicks} of life, and returns it; none in
      * a world without deep space. The row reaches the disk at once, as a railgun's flight does: the payload has already left the

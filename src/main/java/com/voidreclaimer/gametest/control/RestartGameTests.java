@@ -58,6 +58,8 @@ public final class RestartGameTests {
     private static final BlockPos FULL_SPOT = new BlockPos(213_900, 300, 8);
     private static final BlockPos RAILGUN_SPOT = new BlockPos(212_600, 300, 8);
     private static final BlockPos RAILGUN_TARGET = RAILGUN_SPOT.south(100);
+    private static final BlockPos RELAYED_GUN_SPOT = new BlockPos(226_800, 300, 8);
+    private static final BlockPos RELAYED_CATCHER_SPOT = new BlockPos(226_800, 120, 8);
     private static final BlockPos SHOT_SPOT = new BlockPos(211_400, 300, 8);
     private static final BlockPos SHOT_TARGET = SHOT_SPOT.south(100);
     private static final BlockPos DOUBLED_TARGET = new BlockPos(211_800, 300, 8);
@@ -1688,6 +1690,49 @@ public final class RestartGameTests {
                 && rows.get(0).launchedAt() > 0L, "it came back as " + rows.get(0));
         com.voidreclaimer.railgun.CargoRelays.forget(space.getServer(), rows.get(0).id());
         com.voidreclaimer.launch.LaunchComplex.disassemble(controller);
+        helper.succeed();
+    }
+
+    /**
+     * A crate fired through a Cargo Relay leaves the railgun's chunk for the list of the Catcher's world, the other world, and the gun's chunk
+     * can reach the disk first: the flight has to be in that list, on the disk, before it (railgun-cross-dimension).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateThroughARelayOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, RELAYED_GUN_SPOT, 1, () -> {
+            var server = space.getServer();
+            var gunPos = net.minecraft.core.GlobalPos.of(space.dimension(), RELAYED_GUN_SPOT);
+            var catcherPos = net.minecraft.core.GlobalPos.of(com.voidreclaimer.earth.RuinedEarth.DIMENSION, RELAYED_CATCHER_SPOT);
+            com.voidreclaimer.railgun.CargoRelays.of(server).stream().filter(row -> row.links(gunPos, catcherPos))
+                    .forEach(row -> com.voidreclaimer.railgun.CargoRelays.forget(server, row.id()));
+            com.voidreclaimer.railgun.CargoRelays.launch(server, gunPos, catcherPos).orElseThrow();
+            space.setBlock(RELAYED_GUN_SPOT, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+            var gun = (com.voidreclaimer.railgun.CargoRailgunBlockEntity) space.getBlockEntity(RELAYED_GUN_SPOT);
+            gun.crate().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 7));
+            gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            gun.setTarget(new com.voidreclaimer.railgun.SensorLink(catcherPos, Vec3.atCenterOf(RELAYED_CATCHER_SPOT)), PROBE_OWNER);
+            server.getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION).getDataStorage().save();
+            String answer = gun.fire();
+            helper.assertTrue(answer == null, "it answered " + answer);
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCrateThroughARelayOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerLevel earth = space.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        var gun = (com.voidreclaimer.railgun.CargoRailgunBlockEntity) space.getChunk(RELAYED_GUN_SPOT).getBlockEntity(RELAYED_GUN_SPOT);
+        helper.assertTrue(gun != null && gun.load() == 0, "the railgun's chunk wasn't the one that saved: " + gun);
+        var relay = gun.relay().orElse(null);
+        var flights = com.voidreclaimer.railgun.RailgunFlights.of(earth).stream().filter(each -> each.link().catcher().pos().equals(RELAYED_CATCHER_SPOT)).toList();
+        helper.assertTrue(relay != null && flights.size() == 1 && flights.get(0).stacks().size() == 1 && flights.get(0).relay().equals(java.util.Optional.of(relay.id())),
+                "the crate came back as " + flights + " through " + relay);
+        com.voidreclaimer.railgun.RailgunFlights.forget(earth, flights.get(0).id());
+        com.voidreclaimer.railgun.CargoRelays.forget(space.getServer(), relay.id());
+        space.setBlock(RELAYED_GUN_SPOT, Blocks.AIR.defaultBlockState(), 3);
         helper.succeed();
     }
 
