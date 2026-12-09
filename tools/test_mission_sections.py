@@ -39,6 +39,14 @@ def head_history_at_least(count):
     return run.returncode == 0 and run.stdout.strip().isdigit() and int(run.stdout.strip()) >= count
 
 
+def main_history(most):
+    """The first-parent commits git has of origin/main, at most `most`, as sections.git_merges reads them: 0 with no origin/main, and as
+    few as 1 in a shallow checkout (actions/checkout's depth 1 on the GitHub mirror)."""
+    run = subprocess.run(["git", "-C", ROOT, "rev-list", "--count", "--first-parent", "-n", str(most), "origin/main"],
+                         capture_output=True, text=True)
+    return int(run.stdout.strip()) if run.returncode == 0 and run.stdout.strip().isdigit() else 0
+
+
 def tracked_files():
     run = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True)
     return run.stdout.split("\n") if run.returncode == 0 else []
@@ -567,7 +575,7 @@ class CommandLine(unittest.TestCase):
     def test_moves_from_prints_what_another_map_places_elsewhere(self):
         code, out, _err = self.run_main("--merges", "50", "--moves-from", os.path.join(HERE, "mission", "sections.json"))
         self.assertEqual(code, 0)
-        self.assertRegex(out.splitlines()[0], r"^0 of (50|0) merges move$")  # 0 of 0 with no origin/main (a shallow clone)
+        self.assertEqual(out.splitlines()[0], "0 of %d merges move" % main_history(50))
         tmp = tempfile.mkdtemp()
         try:
             path = os.path.join(tmp, "map.json")
