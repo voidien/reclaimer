@@ -3350,6 +3350,8 @@
   "void_reclaimer.configuration.humRange.tooltip": "Range of the directional hum, in blocks from a cloud's edge.\nDefault: 512.0",
   "void_reclaimer.configuration.ice": "Ice",
   "void_reclaimer.configuration.ice.tooltip": "Default: 0.0",
+  "void_reclaimer.configuration.iceCacheShare": "Ice cache share",
+  "void_reclaimer.configuration.iceCacheShare.tooltip": "The share of new ice caves in hollow giants that hold a frozen-in cache: an Old Locker set into the far wall, its loot from the loot table void_reclaimer:asteroid/ice_cave_cache. Caves already made keep what they have; 0 makes none.\nDefault: 1.0",
   "void_reclaimer.configuration.iceChain": "Ice chain",
   "void_reclaimer.configuration.iceChain.tooltip": "Create recipes of the Ice nebula chain (cryo-ice, purified water, propellant, coolant).\nRecipes read this when they load: restart or /reload after changing it.",
   "void_reclaimer.configuration.idleDrain": "Idle drain",
