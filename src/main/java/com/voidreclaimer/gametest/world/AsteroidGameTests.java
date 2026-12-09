@@ -434,6 +434,84 @@ public final class AsteroidGameTests {
     }
 
     /**
+     * A glowing crystal cluster (asteroid-crystals) is rock of its kind: it glows, and a drill grinds it to its kind's dust, twice a rock
+     * block's (its {@code rock_dust} entry's yield).
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDrilledCrystalGivesItsKindsDust(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MECHANICAL_DRILL.get()), rock -> {
+            ServerPlayer player = rock.player();
+            BlockState crystal = ModBlocks.CRYSTAL_ICE.get().defaultBlockState();
+            helper.assertTrue(crystal.getLightEmission() == ModBlocks.CRYSTAL_LIGHT, "a crystal gives light " + crystal.getLightEmission());
+            player.serverLevel().setBlock(rock.pos(), crystal, 3);
+            float iceBefore = player.getData(ModAttachments.DUST).get(DustKinds.ICE);
+            helper.assertTrue(rock.breakIt().isCanceled(), "the drill leaves the vanilla break to run");
+            helper.assertTrue(rock.state().isAir(), "the crystal is still there");
+            float gained = player.getData(ModAttachments.DUST).get(DustKinds.ICE) - iceBefore;
+            float wanted = (float) (Config.DRILL_DUST_YIELD.get() * com.voidreclaimer.asteroid.AsteroidCrystalBlock.DUST_YIELD);
+            helper.assertTrue(Math.abs(gained - wanted) < 1e-3, "an ice crystal gave " + gained + " ice dust, not " + wanted);
+            helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 0f, "another kind gained dust");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The generator grows crystals only in empty cells against a body's rock, each of that rock's kind; at a share of 0 it grows none.
+     * The share is raised for the test so a single chunk holds plenty.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "crystal_share_config")
+    public static void crystalsGrowOnlyAgainstTheirRock(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = fieldOf(space);
+        AsteroidBody body = firstBody(field, AsteroidBody.Size.LARGE);
+        BlockPos middle = BlockPos.containing(body.center());
+        double share = Config.CRYSTAL_SHARE.get();
+        try {
+            Config.CRYSTAL_SHARE.set(0.05);
+            var chunk = generated(space, field, middle, java.util.List.of());
+            int crystals = 0;
+            int reach = (int) Math.ceil(body.maxExtent()) + 2;
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+            for (int x = chunk.getPos().getMinBlockX(); x <= chunk.getPos().getMaxBlockX(); x++) {
+                for (int z = chunk.getPos().getMinBlockZ(); z <= chunk.getPos().getMaxBlockZ(); z++) {
+                    for (int y = Math.max(space.getMinBuildHeight(), middle.getY() - reach); y <= Math.min(space.getMaxBuildHeight() - 1, middle.getY() + reach); y++) {
+                        BlockState state = chunk.getBlockState(at.set(x, y, z));
+                        if (!(state.getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock grown)) {
+                            continue;
+                        }
+                        crystals++;
+                        // A face against a body's rock of the crystal's own kind, as the field places it (in this chunk or the next).
+                        boolean beside = false;
+                        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                            BlockPos next = at.relative(side);
+                            beside |= field.bodiesIn(Math.floorDiv(next.getX(), AsteroidField.CELL), Math.floorDiv(next.getY(), AsteroidField.CELL),
+                                    Math.floorDiv(next.getZ(), AsteroidField.CELL)).stream()
+                                    .anyMatch(b -> b.contains(next.getX() + 0.5, next.getY() + 0.5, next.getZ() + 0.5) && ModBlocks.crystalBlock(b.kind()) == grown);
+                        }
+                        helper.assertTrue(beside, "a " + state + " at " + at + " touches no rock of its kind");
+                    }
+                }
+            }
+            helper.assertTrue(crystals >= 3, "a large rock's chunk grew " + crystals + " crystals at a share of 0.05");
+            Config.CRYSTAL_SHARE.set(0.0);
+            var bare = generated(space, field, middle, java.util.List.of());
+            for (BlockPos pos : BlockPos.betweenClosed(chunk.getPos().getMinBlockX(), middle.getY() - reach, chunk.getPos().getMinBlockZ(),
+                    chunk.getPos().getMaxBlockX(), middle.getY() + reach, chunk.getPos().getMaxBlockZ())) {
+                helper.assertFalse(bare.getBlockState(pos).getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "a crystal at " + pos + " at a share of 0");
+            }
+            helper.succeed();
+        } finally {
+            Config.CRYSTAL_SHARE.set(share);
+        }
+    }
+
+    /** Puts the crystal share back even after a failure. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "crystal_share_config")
+    public static void putTheCrystalShareBack(ServerLevel level) {
+        Config.CRYSTAL_SHARE.set(Config.CRYSTAL_SHARE.getDefault());
+    }
+
+    /**
      * The Harvester grinds rich rock to dust, as it does ore (the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole): the block is
      * taken, nothing drops, and the dust is the rich multiple of its own kind. Plain rock it still lets drop whole (the test before).
      */

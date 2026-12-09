@@ -150,6 +150,10 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ASTEROID_ICE.get());
         dropSelf(ModBlocks.ASTEROID_CARBON.get());
         dropSelf(ModBlocks.ASTEROID_METALLIC.get());
+        dropSelf(ModBlocks.CRYSTAL_SILICATE.get());
+        dropSelf(ModBlocks.CRYSTAL_ICE.get());
+        dropSelf(ModBlocks.CRYSTAL_CARBON.get());
+        dropSelf(ModBlocks.CRYSTAL_METALLIC.get());
         // Only the Mining Laser gets these: other tools grind ore to dust (see Drilling).
         dropOther(ModBlocks.ASTEROID_IRON_ORE.get(), net.minecraft.world.item.Items.RAW_IRON);
         dropOther(ModBlocks.ASTEROID_COPPER_ORE.get(), net.minecraft.world.item.Items.RAW_COPPER);

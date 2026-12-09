@@ -315,6 +315,11 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> ASTEROID_ICE = asteroid("asteroid_ice", DustKinds.ICE, MapColor.ICE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_CARBON = asteroid("asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_METALLIC = asteroid("asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
+    /** Glowing crystal clusters, one for each built-in kind, grown rarely against an asteroid's rock (asteroid-crystals). */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_SILICATE = crystal("crystal_silicate", DustKinds.SILICATE, MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_ICE = crystal("crystal_ice", DustKinds.ICE, MapColor.ICE);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_CARBON = crystal("crystal_carbon", DustKinds.CARBON, MapColor.COLOR_PURPLE);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_METALLIC = crystal("crystal_metallic", DustKinds.METALLIC, MapColor.COLOR_ORANGE);
     /** Rock with ore in it. */
     public static final TagKey<Block> ASTEROID_ORES = BlockTags.create(VoidReclaimer.id("asteroid_ores"));
     /** Rock that gives more dust when ground up. */
@@ -569,6 +574,27 @@ public final class ModBlocks {
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));
+    }
+
+    private static DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> crystal(String name, ResourceLocation kind, MapColor color) {
+        return BLOCKS.registerBlock(name, properties -> new com.voidreclaimer.asteroid.AsteroidCrystalBlock(kind, properties),
+                BlockBehaviour.Properties.of().mapColor(color).strength(1.5f, 6.0f).sound(SoundType.AMETHYST_CLUSTER)
+                        .lightLevel(state -> CRYSTAL_LIGHT).noOcclusion());
+    }
+
+    /** A crystal cluster's light (placeholder, row n1208k-crystal-numbers). */
+    public static final int CRYSTAL_LIGHT = 5;
+
+    /** The crystal cluster of a dust kind; silicate for any other kind, as {@link #asteroidBlock} does. */
+    public static com.voidreclaimer.asteroid.AsteroidCrystalBlock crystalBlock(ResourceLocation kind) {
+        if (kind.equals(DustKinds.ICE)) {
+            return CRYSTAL_ICE.get();
+        } else if (kind.equals(DustKinds.CARBON)) {
+            return CRYSTAL_CARBON.get();
+        } else if (kind.equals(DustKinds.METALLIC)) {
+            return CRYSTAL_METALLIC.get();
+        }
+        return CRYSTAL_SILICATE.get();
     }
 
     /** The asteroid block made of a dust kind; silicate for any other kind. */

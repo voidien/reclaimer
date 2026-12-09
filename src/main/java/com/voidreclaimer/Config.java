@@ -346,6 +346,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DRIFT_MOST_TUMBLE;
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
+    public static final ModConfigSpec.DoubleValue CRYSTAL_SHARE;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.IntValue VEIN_RICHER_FROM;
     public static final ModConfigSpec.IntValue VEIN_RICHER_DOUBLE_AT;
@@ -1166,6 +1167,8 @@ public final class Config {
         DRILL_ENERGY = BUILDER.comment("Energy per asteroid block broken by either tool.").defineInRange("drillEnergy", 0.5, 0.0, 100.0);
         DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block ground (asteroid rock by a drill or laser, ore and rich rock by any tool that grinds them), times the yield of the block's rock_dust entry, of the kind it names. A block with no entry gives none.")
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
+        CRYSTAL_SHARE = BUILDER.comment("The share of empty cells against a new asteroid's rock that grow a glowing crystal cluster of its kind. Rocks already made keep what they have; 0 grows none.")
+                .defineInRange("crystalShare", 0.004, 0.0, 1.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
         // An approved fill-in (the Space Engineers answers, 2026-11-08): veins grow richer the further out. Three times at most is the owner's answer
