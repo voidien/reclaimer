@@ -1,0 +1,141 @@
+# The lots ship: an evacuation transport. Forty seats in five rows of eight and the pilot's, a pod bay of eight cradles with every pod gone (The Lots), lockers and its data core by the bay.
+h = void_reclaimer:relic_hull
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+s = void_reclaimer:relic_seat
+l = void_reclaimer:relic_locker
+o = void_reclaimer:relic_core
+g = minecraft:tinted_glass
+i = void_reclaimer:relic_smashed_instruments
+p = void_reclaimer:relic_pod_cradle
+
+layer
+|     ccc     |
+|    hhhhh    |
+|   hhhhhhh   |
+|  hhhhhhhhh  |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+|  hhhhhhhhh  |
+|    ccccc    |
+layer
+|     ccc     |
+|    h.s.h    |
+|   hi...ih   |
+|  h.......h  |
+| hssss.ssssh |
+| h.........h |
+| hssss.ssssh |
+| h.........h |
+| hssss.ssssh |
+| h.........h |
+| hssss.ssssh |
+| h.........h |
+| hssss.ssssh |
+| h.........h |
+| hhhhh.hhhhh |
+| hp.......ph |
+| h.........h |
+| hp.......ph |
+| h.........h |
+| hp.......ph |
+| h.........h |
+| hp.......ph |
+| hl...o...lh |
+|  hhhhhhhhh  |
+|    ccccc    |
+layer
+|     ccc     |
+|    hgggh    |
+|   h.....h   |
+|  h.......h  |
+| h.........h |
+| g.........g |
+| h.........h |
+| g.........g |
+| h.........h |
+| g.........g |
+| h.........h |
+| g.........g |
+| h.........h |
+| g.........g |
+| hhhhh.hhhhh |
+| c.........c |
+| h.........h |
+| c.........c |
+| h.........h |
+| c.........c |
+| h.........h |
+| c.........c |
+| h.........h |
+|  hhhhhhhhh  |
+|    c c c    |
+layer
+|             |
+|    hhhhh    |
+|   hhhhhhh   |
+|  hhhhhhhhh  |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+| hhhhhhhhhhh |
+|  hhhhhhhhh  |
+|             |
+layer
+|             |
+|             |
+|             |
+|             |
+|             |
+|      a      |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |
+|             |

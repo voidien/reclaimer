@@ -35,7 +35,8 @@ public final class Signal {
 
     /** How far a seat at {@code seat} reaches now, in blocks. */
     public static double range(MinecraftServer server, LinkState.Place seat) {
-        return SignalMath.fromConfig().seatRange(DysonSphereData.of(server).tier(), Links.stationShare(server, seat));
+        DysonSphereData sphere = DysonSphereData.of(server);
+        return SignalMath.fromConfig().seatRange(sphere.tier(), swarmBlocks(sphere), Links.stationShare(server, seat));
     }
 
     /**
@@ -173,7 +174,13 @@ public final class Signal {
 
     /** How far a relay reaches now, in blocks. */
     public static double relayRange(MinecraftServer server) {
-        return SignalMath.fromConfig().relayRange(DysonSphereData.of(server).tier());
+        DysonSphereData sphere = DysonSphereData.of(server);
+        return SignalMath.fromConfig().relayRange(sphere.tier(), swarmBlocks(sphere));
+    }
+
+    /** The blocks the swarm past tier 2 adds to every seat and relay: {@code dyson.swarmRangeBonus} at 500 live satellites. */
+    public static double swarmBlocks(DysonSphereData sphere) {
+        return sphere.swarmBonus() * com.voidreclaimer.Config.DYSON_SWARM_RANGE_BONUS.get();
     }
 
     /**
