@@ -469,6 +469,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");
         add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.WRECK_NAV_LIGHT.get(), "Nav Light");
+        add(ModItems.WRECK_EMERGENCY_LIGHT.get(), "Emergency Light");
+        add(ModItems.WRECK_SPARKS.get(), "Sparking Panel");
         add(ModItems.RELIC_LOCKER.get(), "Old Locker");
         add(ModBlocks.RELIC_CORE.get(), "Sealed Core");
         add(ModItems.DATA_CORE.get(), "Data Core");

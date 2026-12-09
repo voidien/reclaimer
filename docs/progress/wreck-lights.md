@@ -1,0 +1,15 @@
+## Relics: about one wreck in four keeps a few working lights (2026-12-08, wreck-lights)
+
+- The ambience plan's `wreck-lights` (IDEA-007, the owner's answer n1207a-wreck-lights: "about one wreck in four keeps a few working lights (nav blinks, emergency red, sparks), a config number"). `relic/WreckLights` (config-free) says whether a wreck is lit from its seed against `relics.litShare` (0.25) and places two to five lights in empty cells beside its solid blocks; `Relics.build` adds them to both built shapes and templates, so every chunk of the wreck, the beacons and the tests see the same list. A template's written air counts as taken, so no light lands inside a room a pack left open.
+- Three new blocks, placeholder art: `wreck_nav_light` (Nav Light; light 7; a two-frame texture blinks, so the light level never changes and nothing relights), `wreck_emergency_light` (Emergency Light; light 10) and `wreck_sparks` (Sparking Panel; light 4; `WreckSparksBlock` throws electric sparks client side). Pickaxe, drop themselves, `#void_reclaimer:salvageable` with a salvage value of 1 metal and 1 silicate dust each (placeholder), in the relics creative tab. No block entity, so no CC peripheral and no screen.
+- Tests: `WreckLightsTest` (unit): a quarter of 40,000 seeds are lit (within 1%), a share of 0 lights none and 1 all, lights only in empty cells touching hull, two to five of them, all three kinds, the same for the same seed. `RelicGameTests.aLitWreckKeepsItsLights`: the test box at seed 2 has 2 to 5 lights, each alone in its cell and beside hull, the same every build, written into the world with light; seed 7 has none. The existing template tests use seed 7 and 3, both unlit, so their counts stand.
+- Seen to fail (`tools/fault.py`, 4 of 4 caught): the lit share doubled ("19927 of 40000" seeds lit); a light let onto a written cell (`if (true)`: "a light on a written cell"); the count range shrunk (counts `[2,3,4]`, no 5); and in the GameTest, `Relics.build` not adding the lights to a template ("a lit wreck has 0 lights").
+- Docs: `docs/design/relics.md` ("Lights"), `docs/art/ASSETS.md` (three placeholders), the config comment.
+- Not seen in a client yet: the three lights' look (the blink, the red, the sparks) and names, for the stretch's batch client check after the merge (`relic build <design>` builds a new wreck each time, about one in four lit).
+- Known issues: none.
+
+## Decisions pending (for the owner)
+
+- (n1208k-wreck-light-names) New names: "Nav Light", "Emergency Light" and "Sparking Panel" for the three wreck light blocks. Default: these names, until changed.
+- (n1208k-wreck-light-salvage) Numbers: each wreck light salvages for 1 metal and 1 silicate dust (the Dead Array gives 1 and 2). Default: this, until changed.
+- (n1208i-da-wreck-lights-in-empty-cells) Implementation detail, decided alone: lights are added in empty cells against the hull rather than replacing hull blocks, so no new tag is needed to say which blocks may become lights and a template's exact blocks stay as made.
