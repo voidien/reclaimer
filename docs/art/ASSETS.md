@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 72 | 58 | 0 | 12 | 2 | 0 |
+| Tools & modules | 73 | 59 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
@@ -97,11 +97,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 36 | 0 | 36 | 0 | 0 | 0 |
+| Missing module models | 37 | 0 | 37 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (72)
+### Tools & modules (73)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -110,6 +110,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | portal_igniter | `item/portal_igniter.png` | 16x16 | no | placeholder | small brass igniter with a pale-blue crystal ring at the tip | Lights an Atmospheric Portal frame; used up. Act III slice placeholder. |
 | nanite_swarm | `item/nanite_swarm.png` | 16x16 | no | art drop 1 (redo optional) | swirling cloud of tiny silver-cyan nanite specks around a small emitter | Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom. |
 | salvage_tool | `item/salvage_tool.png` | 16x16 | no | art drop 1 (redo optional) | compact cutting tool with a copper handle and glowing orange cutting edge |  |
+| heavy_salvage_tool | `item/heavy_salvage_tool.png` | 16x16 | no | placeholder | heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head | Placeholder: the Salvage Tool recoloured, until RD art. |
 | mechanical_drill | `item/mechanical_drill.png` | 16x16 | no | RD art (promoted) | industrial drill module: andesite casing, brass collar, spiral steel drill bit |  |
 | matter_harvester | `item/matter_harvester.png` | 16x16 | no | RD art (promoted) | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill |  |
 | body_blueprint | `item/body_blueprint.png` | 16x16 | no | art drop 1 (redo optional) | rolled blue engineering blueprint of a small robot drone, white line drawing |  |
@@ -485,8 +486,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | dust_icon_carbon | `gui/sprites/hud/dust_carbon.png` | 9x9 | no | placeholder | tiny pixel art icon, 9x9, a small pile of dark grey-violet soot flakes (#6E6A80), dark 1px outline, transparent background | Beside the dust amounts in the HUD meter, the Replicator prices and the Dust Sensor panel. Must stay 9x9; it reads at a glance, so keep the shape simple and distinct from the other three kinds (placeholders: diamond, block, cross, disc). |
 | kit_panel | `gui/sprites/kit/panel.png` | 72x72 | no | owner art | pixel art sci-fi GUI frame, steel rim with corner badges, blue circuit band, plain dark plum middle, 9-slice friendly | The owner's GUI kit 2 (2026-11-03), nine-slice with a 24 px border. A brass version is coming from RD: same size and border. |
 | kit_button | `gui/sprites/kit/button.png` | 70x20 | no | owner art | pixel art GUI button bar, rounded steel ends, cyan studs top and bottom, dark circuit middle | Kit 2, nine-slice (6 px ends, 4 px top and bottom); hover and disabled are tints of it. |
-| kit_slot | `gui/sprites/kit/slot.png` | 18x18 | no | owner art | pixel art item slot, a dark rimless well 16x16 inset 1 px in the 18x18, no glow | Kit 3 (the owner's pick 2026-12-03); placeholder. |
-| kit_slot_lit | `gui/sprites/kit/slot_lit.png` | 18x18 | no | owner art | pixel art item slot, a teal well with a 1 px cyan rim, inset 1 px in the 18x18 | Kit 3: a selected slot; placeholder. |
+| kit_slot | `gui/sprites/kit/slot.png` | 18x18 | no | owner art | pixel art item slot, steel rim, plain dark plum inside | Kit 2. |
+| kit_slot_lit | `gui/sprites/kit/slot_lit.png` | 18x18 | no | owner art | pixel art item slot, steel rim, lit blue inside | Kit 2: a selected slot. |
 | kit3_thin_panel | `gui/sprites/kit/thin_panel.png` | 12x12 | no | placeholder | pixel art thin GUI frame, 1px dark outline, 1px andesite grey rim, small brass rivet in each corner, fully transparent middle, 9-slice friendly | Kit 3 of the UI redo (2026-12-02, row n1202k-ui-art-kit), nine-slice with a 4 px border; the middle stays transparent (the code fills it, see-through). Placeholder drawn to the style guide. |
 | module_wheel | `gui/sprites/hud/module_wheel.png` | 128x128 | no | missing (future) | pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight | Same: code change needed. |
 | milestone_toast_icon | `gui/sprites/toast/milestone.png` | 16x16 | no | missing (future) | pixel art icon of a glowing AI core with a data spark | Toast shows no icon now; code change needed. |
@@ -590,7 +591,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (36)
+### Missing module models (37)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -605,6 +606,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | repair_arm | `geo/module/repair_arm.geo.json` | 64x64 tex | missing | jointed brass arm ending in a small welding tip with a cyan spark; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | mining_laser | `geo/module/mining_laser.geo.json` | 64x64 tex | missing | long andesite barrel on a brass mount with a red glow at the muzzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | tractor_beam | `geo/module/tractor_beam.geo.json` | 64x64 tex | missing | short brass emitter with a ring of coils and a faint cyan glow at its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| heavy_salvage_tool | `geo/module/heavy_salvage_tool.geo.json` | 64x64 tex | missing | heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | cutting_torch | `geo/module/cutting_torch.geo.json` | 64x64 tex | missing | a long industrial cutting torch with a blue flame tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | cloud_collector | `geo/module/cloud_collector.geo.json` | 64x64 tex | missing | wide grey steel intake funnel narrowing to a short brass spout; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | core_mk3 | `geo/module/core_mk3.geo.json` | 64x64 tex | missing | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
