@@ -5,7 +5,7 @@
     python3 tools/ci_due.py --status [MAIN]    the line for main as it stands: run it at a stretch's end, or when asked what is owed
     python3 tools/ci_due.py --land TREE HEAD [MAIN]    for tools/land.sh: the merge tree, and the line again if main moved
 
-The full set (tools/ci-local.sh) runs on main after every tenth merge that changes game code. Game code is src/main and
+The full set's green run (on the GitHub mirror since 2026-12-09, tools/ci_gh.py) is recorded after every tenth merge that changes game code. Game code is src/main and
 src/generated, less the GameTests and their pack; tests, tools and docs alone do not count. The count is read from git: the
 merges on main's first-parent line after the last full run, which HANDOFF.md names ("**Full CI** last ran green on HASH", written
 by tools/ci_reset.py alone). Nothing writes a number into HANDOFF.md any more: it was "Code merges since: N.", moved by every
@@ -234,7 +234,7 @@ def clock(seconds):
     return time.strftime("%H:%M", time.localtime(seconds))
 
 
-WHERE = " Run it on the T14 unless this machine is idle; after an hour or five more game-code merges it is overdue (CLAUDE.md, rule 8)."
+WHERE = " Record the green GitHub run that holds them (python3 tools/ci_gh.py --record); after an hour or five more game-code merges it is overdue (CLAUDE.md, rule 8)."
 
 
 def decide(entries, mine=None):
