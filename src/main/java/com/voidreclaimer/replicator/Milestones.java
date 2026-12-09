@@ -85,6 +85,10 @@ public final class Milestones {
     public static final ResourceKey<Milestone> FIRST_TRUSS = key("first_truss");
     public static final ResourceKey<Milestone> DYSON_TIER_3 = key("dyson_tier_3");
     public static final ResourceKey<Milestone> DYSON_TIER_4 = key("dyson_tier_4");
+    /** The swarm's logs at 100, 250 and 500 satellites launched ever (the owner's answers of 2026-12-06, rows n1206f-swarm-log-*). */
+    public static final ResourceKey<Milestone> SWARM_100 = key("dyson_swarm_100");
+    public static final ResourceKey<Milestone> SWARM_250 = key("dyson_swarm_250");
+    public static final ResourceKey<Milestone> SWARM_500 = key("dyson_swarm_500");
 
     public static final int STRUCTURE_BLOCKS = 10;
     /** Relic logs come after everything else, in the order they are reached. */
@@ -244,6 +248,11 @@ public final class Milestones {
         // Black holes Phase 6: after the first truss (58), before Earth (60); an extractor needs Dyson tier 2 and a black hole found. It
         // opens nothing. Last, as the lines above say.
         map.put(FIRST_DRAW, new Milestone(MilestoneCriteria.Never.INSTANCE, 59));
+        // The swarm's logs, by satellites launched ever (worn ones count): 100 after tier 2 (52) and before the first truss (58), 250
+        // just after tier 3 (61), 500 just after tier 4 (103). They open nothing. Last, as the lines above say.
+        map.put(SWARM_100, new Milestone(new MilestoneCriteria.DysonLaunched(100), 56));
+        map.put(SWARM_250, new Milestone(new MilestoneCriteria.DysonLaunched(250), 62));
+        map.put(SWARM_500, new Milestone(new MilestoneCriteria.DysonLaunched(500), 104));
         return Map.copyOf(map);
     }
 }

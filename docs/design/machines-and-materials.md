@@ -38,7 +38,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Mapping: 400 blocks of reach per mapping satellite.
   - Earth: up to +50% Spire and Greenhouse speed at 500 light satellites, even from 0.
   - Climate Shield: the swarm carries up to a quarter of each pylon's need.
-  - The logs count satellites launched ever. Their words, approved as drafted:
+  - The logs count satellites launched ever. Their words, approved as drafted. **Built (`swarm-logs`, 2026-12-08):** milestones `dyson_swarm_100`, `dyson_swarm_250` and `dyson_swarm_500` (criterion `dyson_launched`, orders 56, 62 and 104), each an objective in its turn:
     - 100, "A Hundred Sails": "A hundred sails, and a thread of me in each. When one turns toward the sun, I feel it the way I once felt a thruster fire. I am spreading thinner, and seeing further."
     - 250, "Upkeep": "Two hundred and fifty. The first of them are already failing, their mirrors pitted by the dust they were sent to outshine. I launch replacements without being asked. Even the swarm has to be repaired."
     - 500, "Full Swarm": "Five hundred sails, and the star dims behind them. From the old world's sky they must look like a veil. The light I send down there is turning dead ground green. A swarm can be kept; it cannot be finished. A shell can."
