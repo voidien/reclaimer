@@ -50,7 +50,7 @@ class StoryLogsTest {
     @Test
     void theWordsAreTheDraftsTheOwnerKept() throws Exception {
         JsonObject lang = lang();
-        String drafts = Files.readString(Path.of("docs/design/lore-drafts.md"));
+        String drafts = Files.readString(root().resolve("docs/design/lore-drafts.md"));
         for (Story story : STORIES) {
             Matcher draft = Pattern.compile("^\\*\\*" + Pattern.quote(story.title()) + "\\*\\* \\*\\([^)]*\\)\\.\\* (.+)$", Pattern.MULTILINE).matcher(drafts);
             assertTrue(draft.find(), "no draft of " + story.title());
@@ -68,6 +68,16 @@ class StoryLogsTest {
             assertEquals(lang.get("tooltip.void_reclaimer.relic_kind.void_reclaimer." + story.parent()).getAsString(),
                     lang.get("tooltip.void_reclaimer.relic_kind.void_reclaimer." + story.kind()).getAsString(), story.kind());
         }
+    }
+
+    /** The checkout's top, found by its CLAUDE.md: the unit tests run from another folder than fastTest does. */
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+            assertNotNull(path, "no CLAUDE.md above the working folder");
+        }
+        return path;
     }
 
     private static JsonObject milestone(String name) throws Exception {
