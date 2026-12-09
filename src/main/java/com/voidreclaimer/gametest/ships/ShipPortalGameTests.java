@@ -381,6 +381,9 @@ public final class ShipPortalGameTests {
         boolean lit = paneState.is(ModBlocks.ATMOSPHERIC_PORTAL.get());
         java.util.function.Function<java.util.List<ServerPlayer>, String> named = list -> list.stream()
                 .map(p -> names[java.util.Arrays.asList(all).indexOf(p)]).toList().toString();
+        // The held ones are crew only by our own count: Sable must not already track them, or the count is not what is tested.
+        AeronauticsGameTests.assertUntracked(helper, aboard, "the body held on the deck");
+        AeronauticsGameTests.assertUntracked(helper, frigate, "the Frigate-sized body held on the deck");
         var crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body);
         var across = new java.util.ArrayList<>(crew);
         com.voidreclaimer.earth.ShipPortalTravel.leaveTheTooBig(space, across);

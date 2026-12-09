@@ -6540,6 +6540,17 @@ public final class AeronauticsGameTests {
         return "@e[name=vr_test_" + pos.getX() + ",limit=1]";
     }
 
+    /**
+     * Fails at once unless Sable tracks {@code entity} on no ship. Our crew counts ({@code ShipPortalTravel.crewOf}, {@code BlackHoleShips.crewOf})
+     * take whoever Sable tracks as aboard and add by hand the bodies it does not track, held ones; a test of that second half proves nothing
+     * when Sable tracks its body anyway, and only a fault run would show it (idea n1130t-sable-tracks-helper, 2026-12-09).
+     */
+    public static void assertUntracked(GameTestHelper helper, net.minecraft.world.entity.Entity entity, String what) {
+        Object tracked = dev.ryanhcode.sable.Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
+        helper.assertTrue(tracked == null, what + " is tracked by Sable on " + tracked
+                + ", so this test of a body Sable does not track proves nothing");
+    }
+
     /** How far from its test position a freshly assembled ship may sit and still be that test's ship. */
     private static final double OWN_SHIP_RANGE = 32.0;
 
