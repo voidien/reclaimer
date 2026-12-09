@@ -87,13 +87,14 @@ public final class BuiltinRelics {
         template(designs, "escape_pod", Relics.SHIP, 5, SMALL, SMALL_LOOT, SHIP_SHARDS, 9);
         template(designs, "comms_buoy", Relics.MIND, 5, SMALL, SMALL_LOOT, MIND_SHARDS, 16);
         // The earlier minds' two stories (relic-stories-minds): a station still watching one dark place, and a platform stopped mid-job.
-        template(designs, "watch_post", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 12);
-        template(designs, "unfinished_order", Relics.MIND, 3, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 17);
+        // Each story's core holds its own log (relic-story-logs), so its kind is the story's.
+        template(designs, "watch_post", Relics.WATCH_POST, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 12);
+        template(designs, "unfinished_order", Relics.UNFINISHED_ORDER, 3, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 17);
         template(designs, "cargo_section", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
         // Three stories of the villagers who fled, told by their props (relic-stories-ships): the survey ship, the ore freighter, the lots ship.
-        template(designs, "survey_ship", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 15);
-        template(designs, "ore_freighter", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
-        template(designs, "lots_ship", Relics.SHIP, 2, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, 25);
+        template(designs, "survey_ship", Relics.SURVEY_SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 15);
+        template(designs, "ore_freighter", Relics.ORE_FREIGHTER, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
+        template(designs, "lots_ship", Relics.LOTS_SHIP, 2, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, 25);
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
         crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
@@ -123,6 +124,8 @@ public final class BuiltinRelics {
             case "cargo_section", "ore_freighter" -> com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL;
             case "hulk" -> com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
             case "lattice" -> com.voidreclaimer.api.relic.RelicSignal.ANOMALY;
+            // The earlier minds' two stories hold logs of their own kind (relic-story-logs), but are minds' wrecks all the same.
+            case "watch_post", "unfinished_order" -> com.voidreclaimer.api.relic.RelicSignal.ANOMALY;
             default -> kind.equals(Relics.MIND) ? com.voidreclaimer.api.relic.RelicSignal.ANOMALY : com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
         };
     }

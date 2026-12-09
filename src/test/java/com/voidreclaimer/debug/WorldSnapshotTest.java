@@ -34,6 +34,25 @@ class WorldSnapshotTest {
         assertNotNull(WorldSnapshot.refusal(false, "spot", 0));
     }
 
+    /** A vessel's id goes through the file (snapshot-keep-ids), and a file of version 1, with none, reads as a vessel with no id. */
+    @Test
+    void aVesselsIdIsSavedAndAnOldFileHasNone() {
+        java.util.UUID id = new java.util.UUID(7, 9);
+        WorldSnapshot.Vessel vessel = new WorldSnapshot.Vessel(id, "deck", new net.minecraft.nbt.CompoundTag(), new org.joml.Vector3d(1, 2, 3),
+                new org.joml.Quaterniond(), new org.joml.Vector3d(0.5, 0, 0), new org.joml.Vector3d());
+        WorldSnapshot.Snapshot snapshot = new WorldSnapshot.Snapshot(net.minecraft.world.level.Level.OVERWORLD, new BlockPos(1, 2, 3), 4,
+                new net.minecraft.nbt.CompoundTag(), java.util.List.of(vessel), java.util.List.of());
+        net.minecraft.nbt.CompoundTag tag = WorldSnapshot.save(snapshot);
+        assertEquals(2, tag.getInt("version"));
+        WorldSnapshot.Vessel back = WorldSnapshot.load(tag).vessels().getFirst();
+        assertEquals(id, back.id());
+        assertEquals("deck", back.name());
+        assertEquals(0.5, back.linear().x, 1e-12);
+        ((net.minecraft.nbt.CompoundTag) tag.getList("vessels", net.minecraft.nbt.Tag.TAG_COMPOUND).get(0)).remove("id");
+        tag.putInt("version", 1);
+        assertNull(WorldSnapshot.load(tag).vessels().getFirst().id(), "a version 1 vessel has no id");
+    }
+
     @Test
     void theCubeHoldsItsBlocksWhole() {
         BoundingBox box = WorldSnapshot.box(new BlockPos(10, 20, 30), 2);

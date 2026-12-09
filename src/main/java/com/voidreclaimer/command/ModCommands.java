@@ -36,6 +36,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import java.util.Arrays;
@@ -55,6 +56,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *       still holds is granted again at the next check)</li>
  *   <li>{@code /void_reclaimer core charge <player>}: fill every Backup Core the player owns</li>
  *   <li>{@code /void_reclaimer asteroid locate [small|large|giant]}: nearest asteroid from the command position (deep space)</li>
+ *   <li>{@code /void_reclaimer asteroid locate hollow|ice_cave|geode}: nearest hollow giant, its cavern, crack mouth and cache</li>
  *   <li>{@code /void_reclaimer sky era get|set <ruined|healing|restored>}: the ruined Earth sky era</li>
  *   <li>{@code /void_reclaimer dyson get}, {@code dyson set satellites|trusses <count>}, {@code dyson set reached <tier>}: Dyson Sphere
  *   counters, tier and the tier reached (which {@code set reached} can lower, for tests)</li>
@@ -698,6 +700,13 @@ public final class ModCommands {
             source.sendSuccess(() -> Component.literal(flight.link().catcher().pos().toShortString() + ": " + flight.stacks().size() + " stacks, "
                     + com.voidreclaimer.railgun.RailgunFlights.stage(flight, level.getGameTime())), false);
         }
+        // The Cargo Relays in orbit, whichever level this runs in: they are kept with deep space (relays-readout).
+        var holder = com.voidreclaimer.railgun.CargoRelays.holder(source.getServer());
+        if (holder != null) {
+            var relays = holder.getData(com.voidreclaimer.registry.ModAttachments.CARGO_RELAYS);
+            com.voidreclaimer.debug.RelayReadout.lines(relays.read(), relays.unread().size(), holder.getGameTime())
+                    .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        }
         return flights.size();
     }
 
@@ -1165,7 +1174,7 @@ public final class ModCommands {
         com.voidreclaimer.debug.WorldSnapshot.restore(level, snapshot, done -> {
             source.sendSuccess(() -> Component.literal("Restored snapshot " + name + " round " + snapshot.centre().toShortString() + ": " + done.blocks()
                     + " blocks set, " + done.removed() + " vessels taken away, " + done.vessels() + " of " + snapshot.vessels().size()
-                    + " vessels put back (new ids), " + done.bodies() + " of " + snapshot.bodies().size() + " players moved back"), true);
+                    + " vessels put back (" + done.kept() + " kept their ids, the rest new), " + done.bodies() + " of " + snapshot.bodies().size() + " players moved back"), true);
             done.skipped().forEach(line -> source.sendFailure(Component.literal(line)));
         });
         return 1;
@@ -1904,6 +1913,9 @@ public final class ModCommands {
                 .then(Commands.literal("asteroid")
                         .then(Commands.literal("locate")
                                 .executes(ctx -> locateAsteroid(ctx.getSource(), null))
+                                .then(Commands.literal("hollow").executes(ctx -> locateHollow(ctx.getSource(), null)))
+                                .then(Commands.literal("ice_cave").executes(ctx -> locateHollow(ctx.getSource(), true)))
+                                .then(Commands.literal("geode").executes(ctx -> locateHollow(ctx.getSource(), false)))
                                 .then(Commands.argument("size", StringArgumentType.word())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 Arrays.stream(AsteroidBody.Size.values()).map(s -> s.name().toLowerCase(Locale.ROOT)), builder))
@@ -1924,6 +1936,15 @@ public final class ModCommands {
                                 .then(Commands.literal("trusses")
                                         .then(Commands.argument("count", LongArgumentType.longArg(0))
                                                 .executes(ctx -> setDyson(ctx.getSource(), false, LongArgumentType.getLong(ctx, "count")))))
+                                .then(Commands.literal("mapping")
+                                        .then(Commands.argument("share", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
+                                                .executes(ctx -> {
+                                                    var sphere = com.voidreclaimer.dyson.Dyson.setMappingShare(ctx.getSource().getServer(),
+                                                            com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "share"));
+                                                    ctx.getSource().sendSuccess(() -> Component.literal("Mapping share " + sphere.mappingShare() + ": "
+                                                            + sphere.mappingSatellites() + " satellites map, reach " + com.voidreclaimer.dyson.SwarmMapping.reach(ctx.getSource().getServer()) + " blocks"), true);
+                                                    return 1;
+                                                })))
                                 .then(Commands.literal("reached")
                                         .then(Commands.argument("tier", IntegerArgumentType.integer(0, com.voidreclaimer.dyson.DysonTiers.MAX_TIER))
                                                 .executes(ctx -> setDysonReached(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier")))))))
@@ -2142,6 +2163,48 @@ public final class ModCommands {
                 Mth.floor(found.center().x), Mth.floor(found.center().y), Mth.floor(found.center().z),
                 Mth.floor(2 * Math.max(found.rx(), Math.max(found.ry(), found.rz()))), distance), false);
         return distance;
+    }
+
+    /**
+     * {@code asteroid locate hollow|ice_cave|geode} (locate-hollow): the nearest hollow giant of that kind, by its cavern's middle, with the
+     * crack's mouth and its cache's cell, read from the field at the config's shares. Read-only. Returns the distance to the cavern.
+     */
+    private static int locateHollow(CommandSourceStack source, @javax.annotation.Nullable Boolean iceCave) {
+        if (!com.voidreclaimer.space.ModDimensions.isDeepSpace(source.getLevel())) {
+            source.sendFailure(Component.translatable("commands.void_reclaimer.asteroid.no_field"));
+            return 0;
+        }
+        Vec3 spawn = new Vec3(com.voidreclaimer.Config.SPAWN_X.get() + 0.5, com.voidreclaimer.Config.SPAWN_Y.get(),
+                com.voidreclaimer.Config.SPAWN_Z.get() + 0.5);
+        AsteroidField field = new AsteroidField(source.getLevel().getSeed(), spawn, AsteroidChunkGenerator.SPAWN_CLEARANCE);
+        Vec3 pos = source.getPosition();
+        com.voidreclaimer.asteroid.HollowLocator.Found found = com.voidreclaimer.asteroid.HollowLocator.nearest(field, pos,
+                com.voidreclaimer.asteroid.HollowLocator.RINGS, com.voidreclaimer.Config.HOLLOW_SHARE.get(), com.voidreclaimer.Config.ICE_CACHE_SHARE.get(),
+                iceCave, source.getLevel().getMinBuildHeight(), source.getLevel().getMaxBuildHeight() - 1);
+        String what = iceCave == null ? "hollow" : iceCave ? "ice_cave" : "geode";
+        if (found == null) {
+            source.sendFailure(Component.translatable("commands.void_reclaimer.asteroid.locate." + what + ".none",
+                    com.voidreclaimer.asteroid.HollowLocator.RINGS * AsteroidField.CELL));
+            return 0;
+        }
+        BlockPos cavern = BlockPos.containing(found.cavern());
+        BlockPos mouth = BlockPos.containing(found.mouth());
+        Component cache = found.cache() == null
+                ? Component.translatable("commands.void_reclaimer.asteroid.locate.hollow.no_cache")
+                : Component.translatable("commands.void_reclaimer.asteroid.locate.hollow.cache", found.cache().at().getX(), found.cache().at().getY(),
+                        found.cache().at().getZ(), found.cache().open().getName());
+        Component teleport = net.minecraft.network.chat.ComponentUtils.wrapInSquareBrackets(
+                Component.translatable("chat.coordinates", cavern.getX(), cavern.getY(), cavern.getZ())).withStyle(style -> style
+                .withColor(net.minecraft.ChatFormatting.GREEN)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND,
+                        "/tp @s " + cavern.getX() + " " + cavern.getY() + " " + cavern.getZ())));
+        int distance = Mth.floor(found.cavern().distanceTo(pos));
+        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.asteroid.locate.hollow.found",
+                Component.translatable("commands.void_reclaimer.asteroid.locate.hollow." + (found.hollow().iceCave() ? "ice_cave" : "geode")),
+                DustKinds.name(source.registryAccess(), found.body().kind()),
+                Mth.floor(found.body().center().x), Mth.floor(found.body().center().y), Mth.floor(found.body().center().z),
+                teleport, mouth.getX(), mouth.getY(), mouth.getZ(), cache, distance), false);
+        return Math.max(1, distance);
     }
 
     private static int getDyson(CommandSourceStack source) {

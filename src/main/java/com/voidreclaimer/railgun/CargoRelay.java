@@ -33,6 +33,11 @@ public record CargoRelay(UUID id, GlobalPos railgun, GlobalPos catcher, long lau
         return lifeTicks <= 0L ? NEVER_WEARS : lifeTicks;
     }
 
+    /** Whether it still works: one that never wears, or one with life left. Nothing counts its life down yet (relay-wear-warning). */
+    public boolean live() {
+        return lifeLeft > 0L || lifeLeft == NEVER_WEARS;
+    }
+
     /** Whether it links {@code railgun} to {@code catcher}. */
     public boolean links(GlobalPos railgun, GlobalPos catcher) {
         return this.railgun.equals(railgun) && this.catcher.equals(catcher);

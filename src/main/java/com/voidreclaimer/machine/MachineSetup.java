@@ -136,6 +136,8 @@ public final class MachineSetup {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HEATER.get(), (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SOLAR_PANEL.get(), (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SWARM_DISH.get(), (entity, side) -> entity.energy());
+        // Forge Energy into a Shield Pylon carries part of its stress (swarm-shield-power).
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(), (entity, side) -> entity.swarmInput());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HEATER.get(), (entity, side) -> entity.fuel());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.FABRICATOR.get(), (entity, side) -> entity.takeOnly());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.FABRICATOR.get(), (entity, side) -> entity.energy());

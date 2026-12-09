@@ -44,6 +44,14 @@ class CargoRelayTest {
     }
 
     @Test
+    void aRelayWorksWhileItHasLifeOrNeverWears() {
+        java.util.UUID id = new java.util.UUID(1L, 2L);
+        assertTrue(new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, 5L).live(), "one with life left");
+        assertTrue(new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, CargoRelay.NEVER_WEARS).live(), "one that never wears");
+        assertFalse(new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, 0L).live(), "one worn out");
+    }
+
+    @Test
     void aLifeOfNoneNeverWears() {
         assertEquals(CargoRelay.NEVER_WEARS, CargoRelay.lifeAtLaunch(0L));
         assertEquals(1_440_000L, CargoRelay.lifeAtLaunch(1_440_000L));

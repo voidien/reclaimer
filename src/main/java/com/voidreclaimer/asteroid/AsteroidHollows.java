@@ -17,6 +17,10 @@ public final class AsteroidHollows {
     private static final long SALT = 0x4A11_0C0F_FEE5_EEDL;
     /** A draw of its own for an ice cave's cache, apart from the hollow's. */
     private static final long CACHE_SALT = 0x1CE0_CAC4_E5EE_D5L;
+    /** A draw of its own for where on the wall the cache lies. */
+    private static final long SPOT_SALT = 0x5B07_0FCA_C4E1_CE5L;
+    /** How many seeded directions are tried for the cache's spot before the far wall is taken. */
+    public static final int CACHE_DRAWS = 16;
     /** The cavern's radius, as a share of the body's own half-widths along each axis. */
     public static final double CAVERN = 0.3;
     /** How far the cavern's middle lies from the body's, as a share of its half-widths: clear of the middle, where a Dense Core sits. */
@@ -73,15 +77,79 @@ public final class AsteroidHollows {
         }
 
         /**
-         * Where this cave's frozen-in cache lies in {@code body} (ice-cave-cache): the first cell left uncarved, going from the cavern's
-         * middle block straight along the axis most against the crack, so it sits in the far wall, facing whoever comes in. Going along one
-         * axis, the cell before it is carved, so the cache's face toward the cavern ({@link Cache#open}) is open. Null if the walk leaves the
-         * body before it meets a wall, or the cavern's middle block is not carved.
+         * Where this cave's frozen-in cache lies in {@code body} (cave-cache-place, row n1209c-cache-place): a spot on the cave wall drawn
+         * from the body's seed, so it is the same at every load. From the cavern's middle a seeded direction is walked to the first cell left
+         * uncarved; the cache's face ({@link Cache#open}) is the one of its sides whose neighbour is carved that looks most back along the
+         * walk, so it opens onto the cavern. A draw whose walk leaves the body (out through the crack) or finds no open side is drawn again,
+         * up to {@link #CACHE_DRAWS} times, and then the far wall from the crack is taken ({@link #farWall}). Null if the cavern's middle
+         * block is not carved, or no wall is found at all.
          */
         @Nullable
         public Cache cacheAt(AsteroidBody body) {
-            BlockPos middle = BlockPos.containing(body.center().x + OFFSET * dx * body.rx(), body.center().y + OFFSET * dy * body.ry(),
+            BlockPos middle = middle(body);
+            if (!carves(body, middle.getX() + 0.5, middle.getY() + 0.5, middle.getZ() + 0.5)) {
+                return null;
+            }
+            double reach = 2 * body.maxExtent();
+            long hash = mix(body.noiseSeed() ^ SPOT_SALT);
+            for (int draw = 0; draw < CACHE_DRAWS; draw++) {
+                double up = unit(mix(hash + 2L * draw)) * 2.0 - 1.0;
+                double turn = unit(mix(hash + 2L * draw + 1)) * 2.0 * Math.PI;
+                double flat = Math.sqrt(1.0 - up * up);
+                Cache cache = wallAlong(body, middle, flat * Math.cos(turn), up, flat * Math.sin(turn), reach);
+                if (cache != null) {
+                    return cache;
+                }
+            }
+            return farWall(body);
+        }
+
+        /** The first uncarved cell walking from {@code middle}'s centre along the unit (vx, vy, vz), with its open face, or null. */
+        @Nullable
+        private Cache wallAlong(AsteroidBody body, BlockPos middle, double vx, double vy, double vz, double reach) {
+            double ox = middle.getX() + 0.5;
+            double oy = middle.getY() + 0.5;
+            double oz = middle.getZ() + 0.5;
+            for (double t = 0.25; t < reach; t += 0.25) {
+                BlockPos at = BlockPos.containing(ox + vx * t, oy + vy * t, oz + vz * t);
+                double x = at.getX() + 0.5;
+                double y = at.getY() + 0.5;
+                double z = at.getZ() + 0.5;
+                if (!body.contains(x, y, z)) {
+                    return null;
+                }
+                if (!carves(body, x, y, z)) {
+                    Direction open = null;
+                    double best = -Double.MAX_VALUE;
+                    for (Direction side : Direction.values()) {
+                        BlockPos next = at.relative(side);
+                        if (carves(body, next.getX() + 0.5, next.getY() + 0.5, next.getZ() + 0.5)) {
+                            double back = -(side.getStepX() * vx + side.getStepY() * vy + side.getStepZ() * vz);
+                            if (back > best) {
+                                best = back;
+                                open = side;
+                            }
+                        }
+                    }
+                    return open == null ? null : new Cache(at, open);
+                }
+            }
+            return null;
+        }
+
+        private BlockPos middle(AsteroidBody body) {
+            return BlockPos.containing(body.center().x + OFFSET * dx * body.rx(), body.center().y + OFFSET * dy * body.ry(),
                     body.center().z + OFFSET * dz * body.rz());
+        }
+
+        /**
+         * The far wall from the crack (where ice-cave-cache first put every cache): the first cell left uncarved going from the cavern's
+         * middle block straight along the axis most against the crack, its face toward the cavern open. Null if the walk leaves the body
+         * before it meets a wall, or the cavern's middle block is not carved.
+         */
+        @Nullable
+        public Cache farWall(AsteroidBody body) {
+            BlockPos middle = middle(body);
             if (!carves(body, middle.getX() + 0.5, middle.getY() + 0.5, middle.getZ() + 0.5)) {
                 return null;
             }

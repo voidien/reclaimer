@@ -133,6 +133,11 @@ public final class RelicField {
         return new Spot(regionX, regionZ, at, random.nextLong(), random.nextInt(TURNS));
     }
 
+    /** How wide a region is, in blocks: each holds one wreck at most. */
+    public int region() {
+        return region;
+    }
+
     /** How far {@code at} is from spawn, across the plane: a wreck's height doesn't make it richer. */
     public double distance(BlockPos at) {
         return Math.hypot(at.getX() + 0.5 - spawn.x, at.getZ() + 0.5 - spawn.z);

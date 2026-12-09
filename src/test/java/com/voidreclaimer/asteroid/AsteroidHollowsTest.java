@@ -64,26 +64,54 @@ class AsteroidHollowsTest {
     }
 
     /**
-     * An ice cave's cache (ice-cave-cache): one cell, the same for the same seed, in the giant's rock and not carved, with the cell in front of
-     * its open face carved, and on the far side of the cavern from the crack.
+     * An ice cave's cache (cave-cache-place, row n1209c-cache-place): one cell, the same for the same seed, in the giant's rock and not
+     * carved, with the cell in front of its open face carved; and the far wall the first cache stood in is still found the same way.
      */
     @Test
-    void anIceCavesCacheLiesInItsFarWallFacingTheCavern() {
+    void anIceCavesCacheLiesInItsWallFacingTheCavern() {
         for (long seed = 1; seed < 50; seed++) {
             AsteroidBody body = giant(seed * 31L, DustKinds.ICE);
             AsteroidHollows.Hollow hollow = AsteroidHollows.of(body, 1.0);
+            for (AsteroidHollows.Cache cache : new AsteroidHollows.Cache[] {hollow.cacheAt(body), hollow.farWall(body)}) {
+                assertNotNull(cache, "seed " + seed);
+                net.minecraft.core.BlockPos at = cache.at();
+                assertTrue(body.contains(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), "in the giant");
+                assertFalse(hollow.carves(body, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), "set into rock, not open space");
+                net.minecraft.core.BlockPos front = at.relative(cache.open());
+                assertTrue(hollow.carves(body, front.getX() + 0.5, front.getY() + 0.5, front.getZ() + 0.5), "its face is open to the cavern");
+            }
+            assertEquals(hollow.cacheAt(body), hollow.cacheAt(body), "the same cell every time");
+            assertTrue(towardCrack(body, hollow, hollow.farWall(body).at()) < AsteroidHollows.OFFSET, "the far wall is on the far side of the cavern's middle from the crack");
+        }
+    }
+
+    /**
+     * The cache's spot is drawn round the whole cave wall (row n1209c-cache-place, "At a random spot on the cave wall"), not always the far
+     * wall: of 200 ice caves, between a quarter and three quarters have it on the crack's side of the cavern's middle, its face looks back
+     * into the cavern (toward the cavern's middle more than away), and few are the far wall's cell.
+     */
+    @Test
+    void anIceCavesCacheIsAtARandomSpotOnItsWall() {
+        int nearSide = 0;
+        int farWall = 0;
+        for (long seed = 1; seed <= 200; seed++) {
+            AsteroidBody body = giant(seed * 7919L, DustKinds.ICE);
+            AsteroidHollows.Hollow hollow = AsteroidHollows.of(body, 1.0);
             AsteroidHollows.Cache cache = hollow.cacheAt(body);
             assertNotNull(cache, "seed " + seed);
-            assertEquals(cache, hollow.cacheAt(body), "the same cell every time");
-            net.minecraft.core.BlockPos at = cache.at();
-            assertTrue(body.contains(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), "in the giant");
-            assertFalse(hollow.carves(body, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), "set into rock, not open space");
-            net.minecraft.core.BlockPos front = at.relative(cache.open());
-            assertTrue(hollow.carves(body, front.getX() + 0.5, front.getY() + 0.5, front.getZ() + 0.5), "its face is open to the cavern");
-            double towardCrack = (at.getX() + 0.5 - body.center().x) / body.rx() * hollow.dx() + (at.getY() + 0.5 - body.center().y) / body.ry() * hollow.dy()
-                    + (at.getZ() + 0.5 - body.center().z) / body.rz() * hollow.dz();
-            assertTrue(towardCrack < AsteroidHollows.OFFSET, "on the far side of the cavern's middle from the crack");
+            nearSide += towardCrack(body, hollow, cache.at()) >= AsteroidHollows.OFFSET ? 1 : 0;
+            farWall += cache.equals(hollow.farWall(body)) ? 1 : 0;
+            net.minecraft.world.phys.Vec3 back = hollow.cavern(body).subtract(cache.at().getCenter());
+            assertTrue(back.x * cache.open().getStepX() + back.y * cache.open().getStepY() + back.z * cache.open().getStepZ() > 0,
+                    "seed " + seed + ": the cache's face looks away from the cavern");
         }
+        assertTrue(nearSide >= 50 && nearSide <= 150, nearSide + " of 200 caches on the crack's side of the cavern, not about half");
+        assertTrue(farWall < 20, farWall + " of 200 caches in the far wall's cell");
+    }
+
+    private static double towardCrack(AsteroidBody body, AsteroidHollows.Hollow hollow, net.minecraft.core.BlockPos at) {
+        return (at.getX() + 0.5 - body.center().x) / body.rx() * hollow.dx() + (at.getY() + 0.5 - body.center().y) / body.ry() * hollow.dy()
+                + (at.getZ() + 0.5 - body.center().z) / body.rz() * hollow.dz();
     }
 
     @Test

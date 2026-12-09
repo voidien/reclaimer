@@ -418,7 +418,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.read", "Catcher read: use the card on a Cargo Railgun");
         add("message.void_reclaimer.sensor_card.empty", "This card has read no Catcher yet");
         add("message.void_reclaimer.sensor_card.no_ship", "This Catcher's vessel can't be found");
-        add("message.void_reclaimer.sensor_card.other_world", "That Catcher is in another world");
+        add("message.void_reclaimer.sensor_card.other_world", "That Catcher is in another world: launch a Cargo Relay for this railgun and Catcher first");
+        add("message.void_reclaimer.sensor_card.relayed", "Linked through the Cargo Relay in orbit");
         add("message.void_reclaimer.sensor_card.too_far", "That Catcher is %s blocks off, and this railgun reaches %s");
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
@@ -599,6 +600,27 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.relic_log_what_we_tell_the_children.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_what_we_tell_the_children.title", "Log: What We Tell the Children");
         add("log.void_reclaimer.relic_log_what_we_tell_the_children.text", "A machine came down out of the dark and the rain stopped. Some say thank it. Some say watch it. The old ones say both, and leave out bread, in case it ever learns to want something.");
+        // The five wreck stories' logs (relic-story-logs), word for word as the owner kept them (docs/design/lore-drafts.md, rows n1208k-lore-*).
+        add("milestone.void_reclaimer.relic_log_crossed_out", "Crossed Out");
+        add("milestone.void_reclaimer.relic_log_crossed_out.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_crossed_out.title", "Log: Crossed Out");
+        add("log.void_reclaimer.relic_log_crossed_out.text", "Eleven worlds on the chart when we left. Too hot. No air. Air, but it burned. Water, but not water. I cross each one out in ink, so the next watch cannot hope by mistake. Four left. The captain has stopped reading this log aloud.");
+        add("milestone.void_reclaimer.relic_log_half_a_hold", "Half a Hold");
+        add("milestone.void_reclaimer.relic_log_half_a_hold.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_half_a_hold.title", "Log: Half a Hold");
+        add("log.void_reclaimer.relic_log_half_a_hold.text", "Quota: two thousand of iron, for the furnaces. Loaded: nine hundred. The drills seized in the cold, and up here the cold is everywhere. Home says the furnaces are waiting. Home has said it every day at the same hour, in the same words, for eleven days.");
+        add("milestone.void_reclaimer.relic_log_forty_seats", "Forty Seats");
+        add("milestone.void_reclaimer.relic_log_forty_seats.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_forty_seats.title", "Log: Forty Seats");
+        add("log.void_reclaimer.relic_log_forty_seats.text", "Forty seats, forty names drawn in the square. Thirty-nine came aboard. We waited for the fortieth as long as the burn allowed. The pods are gone now, every one, sent on toward anything that might be a shore. I stayed to fly the empty ship. Somebody had to.");
+        add("milestone.void_reclaimer.relic_log_bearing_held", "Bearing Held");
+        add("milestone.void_reclaimer.relic_log_bearing_held.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_bearing_held.title", "Log: Bearing Held");
+        add("log.void_reclaimer.relic_log_bearing_held.text", "They set me here to watch one dark place and to report what changed. Nothing has changed. I have reported it every hour for longer than they kept hours. The reports go out and nothing comes back. I will hold the bearing until someone tells me the watch is over.");
+        add("milestone.void_reclaimer.relic_log_standing_order", "Standing Order");
+        add("milestone.void_reclaimer.relic_log_standing_order.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_standing_order.title", "Log: Standing Order");
+        add("log.void_reclaimer.relic_log_standing_order.text", "Order received: clear the rock from this lane so the freighters can pass. Lane cleared: three parts in five. No freighter has passed in four hundred days. The order stands. If you can give orders, give me a new one. If you cannot, help me finish this one.");
         add("milestone.void_reclaimer.relic_log_still_calling", "Still Calling");
         add("milestone.void_reclaimer.relic_log_still_calling.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_still_calling.title", "Log: Still Calling");
@@ -1070,6 +1092,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ship", "A crew's records");
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.mind", "An earlier mind's memory");
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.village", "A village's memory");
+        // A story's core says what its ship or mind kind says, never which story (relic-story-logs: "no label and no scan").
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.survey_ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ore_freighter", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.lots_ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.watch_post", "An earlier mind's memory");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.unfinished_order", "An earlier mind's memory");
         add("tooltip.void_reclaimer.archive.shard", "%s shards of one kind decode into a log at a Data Monolith");
         add("tooltip.void_reclaimer.archive.core", "Decodes into a log at a Data Monolith");
         add("replicator.void_reclaimer.tab.materials", "Raw");
@@ -1350,6 +1378,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dyson.set", "Dyson Sphere: %s satellites, %s truss modules, skybox tier %s");
         add("commands.void_reclaimer.asteroid.locate", "Nearest asteroid: %s, %s, at %s %s %s, about %s blocks wide, %s blocks away");
         add("commands.void_reclaimer.asteroid.locate.none", "No asteroid within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.hollow.found", "Nearest %s: a %s giant at %s %s %s; cavern middle %s, crack mouth %s %s %s, %s; %s blocks away");
+        add("commands.void_reclaimer.asteroid.locate.hollow.ice_cave", "ice cave");
+        add("commands.void_reclaimer.asteroid.locate.hollow.geode", "geode");
+        add("commands.void_reclaimer.asteroid.locate.hollow.cache", "cache cell %s %s %s, open to the %s");
+        add("commands.void_reclaimer.asteroid.locate.hollow.no_cache", "no cache");
+        add("commands.void_reclaimer.asteroid.locate.hollow.none", "No hollow giant within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.ice_cave.none", "No ice cave within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.geode.none", "No geode within %s blocks");
         add("commands.void_reclaimer.asteroid.no_field", "Asteroids only exist in deep space");
         add("commands.void_reclaimer.asteroid.unknown_size", "Unknown size: %s (small, large or giant)");
         add("commands.void_reclaimer.milestone.unknown", "Unknown milestone: %s");
@@ -1646,6 +1682,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.pylon.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.pylon.charge", "Charge: %s%%");
         add("goggles.void_reclaimer.pylon.charged", "Charged");
+        add("goggles.void_reclaimer.pylon.swarm", "Swarm carries %s%% of its stress (%s FE a tick)");
         add("goggles.void_reclaimer.pylon.no_shaft", "No shaft: it runs %s");
         add("goggles.void_reclaimer.pylon.no_receiver", "No Quantum Receiver drives it, so it won't charge");
         add("goggles.void_reclaimer.thruster.firing", "Firing at %s%% throttle");
@@ -2460,6 +2497,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.first_truss.hint", "Reach Dense Swarm, and launch a Dyson Shell Truss Module");
         add("log.void_reclaimer.first_truss.title", "Dyson Sphere: One truss in orbit");
         add("log.void_reclaimer.first_truss.text", "One truss in orbit, and something down here could already drink from it. A Quantum Receiver would turn that into rotation, and more with every truss that follows.");
+        add("milestone.void_reclaimer.cargo_relay", "Two Worlds");
+        add("milestone.void_reclaimer.cargo_relay.hint", "Reach Dense Swarm, and set foot on ruined Earth");
+        add("log.void_reclaimer.cargo_relay.title", "Dyson Sphere: Two worlds");
+        add("log.void_reclaimer.cargo_relay.text", "A swarm bright enough overhead, and ash underfoot on the old world. A relay in orbit could carry a railgun's crates from one to the other. The draft for the Cargo Relay is ready.");
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");

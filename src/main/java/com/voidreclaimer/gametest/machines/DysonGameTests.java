@@ -121,6 +121,36 @@ public final class DysonGameTests {
         }
     }
 
+    /**
+     * The Cargo Relay opens at Dyson tier 2 once the player has set foot on Ruined Earth (relay-unlock, the owner's row
+     * n1207b-relay-unlock): its recipe waits on the {@code cargo_relay} milestone, which tier 2 alone does not reach and Earth then does.
+     */
+    @GameTest(template = "empty")
+    public static void theCargoRelayOpensAtTierTwoOnceEarthIsVisited(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var recipe = (com.voidreclaimer.replicator.ReplicatorRecipe) server.getRecipeManager()
+                .byKey(VoidReclaimer.id("replicator/cargo_relay")).orElseThrow().value();
+        helper.assertTrue(recipe.milestone().equals(Milestones.CARGO_RELAY), "the Cargo Relay's recipe waits on " + recipe.milestone().location());
+        DysonSphereData saved = DysonSphereData.of(server);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_100.5, 80, 320.5);
+        try {
+            Dyson.set(server, new DysonSphereData(0, 0, 0, 0));
+            Replicator.checkMilestones(player);
+            Dyson.launchSatellites(server, 51);
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.DYSON_TIER_2), "tier 2 not reached");
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.CARGO_RELAY), "the Cargo Relay opened at tier 2 before Earth");
+            Replicator.store(player, Replicator.data(player).withDimensionVisited(com.voidreclaimer.earth.RuinedEarth.DIMENSION.location()));
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EARTHFALL), "Earth was set foot on, but no Earthfall");
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.CARGO_RELAY), "tier 2 and Earth did not open the Cargo Relay");
+            helper.succeed();
+        } finally {
+            Dyson.set(server, saved);
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty")
     public static void everyDimensionSeesTheSameSphere(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();

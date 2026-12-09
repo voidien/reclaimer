@@ -27,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /**
@@ -42,6 +43,8 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
     private static final String LEFT = "left";
     private static final String BLOCKS = "blocks";
     private static final String DRIVEN = "driven";
+    private static final String SWARM = "swarm_carried";
+    private static final String SWARM_FE = "swarm_fe";
     private static final int LOOK_TICKS = 20;
 
     private final IItemHandler input = new CellInput();
@@ -61,6 +64,13 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
     private boolean drivenSeen;
     /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
+    /** Forge Energy taken since the last look, from a Swarm Dish or any cable (swarm-shield-power). */
+    private int fed;
+    /** Forge Energy it took a tick over the last look, on average. */
+    private int fedPerTick;
+    /** The share of its stress the swarm carries, from the last look ({@link PylonSwarm#carried}); saved, so a load asks the same stress. */
+    private float swarmCarried;
+    private final IEnergyStorage swarmInput = new SwarmInput();
 
     public PylonBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SHIELD_PYLON.get(), pos, state);
@@ -86,6 +96,47 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         // The size is a config value, which isn't loaded when the block entity is built.
         slurry.setCapacity(Config.PYLON_SLURRY.get());
         return slurry;
+    }
+
+    /** Forge Energy in: it carries part of the pylon's stress (swarm-shield-power); nothing comes out, and none is kept past a second. */
+    public IEnergyStorage swarmInput() {
+        return swarmInput;
+    }
+
+    /** The share of its stress the swarm carries now, from 0 to {@code earth.pylonSwarmShare}. */
+    public float swarmCarried() {
+        return swarmCarried;
+    }
+
+    /** Forge Energy it took a tick over the last second, on average. */
+    public int swarmEnergy() {
+        return fedPerTick;
+    }
+
+    /** Its stress, in SU per RPM: {@code earth.pylonStress}, less the share the swarm carries. */
+    @Override
+    public float calculateStressApplied() {
+        float impact = (float) PylonSwarm.stress(super.calculateStressApplied(), swarmCarried);
+        this.lastStressApplied = impact;
+        return impact;
+    }
+
+    /**
+     * Once a second: the Forge Energy taken over it sets the share the swarm carries, and a changed share changes what the pylon asks of
+     * its rotation network at once.
+     */
+    private void lookAtSwarm() {
+        fedPerTick = fed / LOOK_TICKS;
+        fed = 0;
+        float now = (float) PylonSwarm.carried(fedPerTick, Config.PYLON_SWARM_FE.get(), Config.PYLON_SWARM_SHARE.get());
+        if (Math.abs(now - swarmCarried) > 1e-4f) {
+            swarmCarried = now;
+            setChanged();
+            if (hasNetwork()) {
+                getOrCreateNetwork().updateStressFor(this, calculateStressApplied());
+            }
+            sendData();
+        }
     }
 
     /** Whether it has all it needs to charge. */
@@ -190,6 +241,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
             chargeAt(server, drivenByReceiver() ? getSpeed() : 0f);
         }
         if (level instanceof ServerLevel server && server.getGameTime() % LOOK_TICKS == 0) {
+            lookAtSwarm();
             if (!raised) {
                 left = Monoliths.left(server, worldPosition, Pylons.SHAPE).size();
                 blocks = Monoliths.shape(server, Pylons.SHAPE).cells().size();
@@ -233,6 +285,9 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         }
         MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.cells", cells, cellsNeeded());
         MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.slurry", slurry().getFluidAmount(), slurry().getCapacity());
+        if (swarmCarried > 0f) {
+            MachineGoggles.say(tooltip, ChatFormatting.AQUA, "pylon.swarm", Math.round(swarmCarried * 100f), fedPerTick);
+        }
         if (charged()) {
             MachineGoggles.say(tooltip, ChatFormatting.AQUA, "pylon.charged");
             return;
@@ -252,7 +307,9 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         tag.putInt(CELLS, cells);
         tag.putFloat(CHARGE, charge);
         tag.put(SLURRY, slurry.writeToNBT(registries, new CompoundTag()));
+        tag.putFloat(SWARM, swarmCarried);
         if (clientPacket) {
+            tag.putInt(SWARM_FE, fedPerTick);
             tag.putInt(LEFT, left);
             tag.putInt(BLOCKS, blocks);
             tag.putBoolean(DRIVEN, drivenByReceiver());
@@ -266,10 +323,57 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         cells = tag.getInt(CELLS);
         charge = tag.getFloat(CHARGE);
         slurry.readFromNBT(registries, tag.getCompound(SLURRY));
+        swarmCarried = tag.getFloat(SWARM);
         if (clientPacket) {
+            fedPerTick = tag.getInt(SWARM_FE);
             left = tag.getInt(LEFT);
             blocks = tag.getInt(BLOCKS);
             drivenSeen = tag.getBoolean(DRIVEN);
+        }
+    }
+
+    /**
+     * Forge Energy in, up to a second's worth of the full share ({@code earth.pylonSwarmFe} a tick) between looks; spent as it comes, so
+     * none is stored or comes back out. Takes none while the swarm may carry nothing.
+     */
+    private final class SwarmInput implements IEnergyStorage {
+        private int room() {
+            int fullFe = Config.PYLON_SWARM_FE.get();
+            return Config.PYLON_SWARM_SHARE.get() > 0 && fullFe > 0 ? Math.max(0, fullFe * LOOK_TICKS - fed) : 0;
+        }
+
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int taken = Math.max(0, Math.min(maxReceive, room()));
+            if (taken > 0 && !simulate) {
+                fed += taken;
+            }
+            return taken;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return 0;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return Math.max(0, Config.PYLON_SWARM_FE.get()) * LOOK_TICKS;
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return room() > 0;
         }
     }
 

@@ -76,6 +76,7 @@ public final class ModPayloads {
         registrar.playToClient(StationPreviewPayload.TYPE, StationPreviewPayload.STREAM_CODEC, StationPreviewPayload::handle);
         registrar.playToClient(HelmReadoutPayload.TYPE, HelmReadoutPayload.STREAM_CODEC, HelmReadoutPayload::handle);
         registrar.playToClient(SignalMapperPayload.TYPE, SignalMapperPayload.STREAM_CODEC, SignalMapperPayload::handle);
+        registrar.playToClient(SwarmMarksPayload.TYPE, SwarmMarksPayload.STREAM_CODEC, SwarmMarksPayload::handle);
         registrar.playToClient(WreckFinderPayload.TYPE, WreckFinderPayload.STREAM_CODEC, WreckFinderPayload::handle);
         registrar.playToClient(OreProspectorPayload.TYPE, OreProspectorPayload.STREAM_CODEC, OreProspectorPayload::handle);
         registrar.playToClient(RelicBeaconsPayload.TYPE, RelicBeaconsPayload.STREAM_CODEC, RelicBeaconsPayload::handle);

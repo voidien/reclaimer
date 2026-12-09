@@ -274,7 +274,6 @@ Raise the Dyson Sphere to sky tier 2
 |---|---|---|---|---|---|---|---|---|
 | `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |  |
 | `cargo_railgun` | Cargo Railgun | blocks | 118 / 68 / 40 / 70 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 160 / 80 / 40 / 80 |  |  |
-| `cargo_relay` | Cargo Relay | blocks | 46 / 36 / 20 / 50 | 120 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 80 / 60 / 20 / 60 |  |  |
 | `matter_extractor` | Matter Extractor | blocks | 400 / 300 / 200 / 300 | 180 s | 4 Void Alloy |  |  |  |
 | `railgun_catcher` | Railgun Catcher | blocks | 90 / 50 / 30 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/plate | 120 / 60 / 30 / 60 |  |  |
 | `solar_core_mk3` | Solar Core Mk III | parts | 136 / 98 / 80 / 80 | 240 s | 2 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 180 / 130 / 80 / 100 | 3 |  |
@@ -311,6 +310,14 @@ Step through the Atmospheric Portal onto ruined Earth
 | `airship_propeller` | Airship Propeller | parts | 10 / 40 / 10 / 30 | 40 s |  |  |  |  |
 | `gondola_hull` | Gondola Hull x4 | parts | 0 / 20 / 0 / 10 | 20 s |  |  |  |  |
 | `planetary_grid` | Planetary Grid | tools | 10 / 15 / 5 / 10 | 10 s |  |  |  |  |
+
+### Dyson Tier 2 and Earth (locked in survival)
+
+Reach Dense Swarm, and set foot on ruined Earth
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `cargo_relay` | Cargo Relay | blocks | 46 / 36 / 20 / 50 | 120 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 80 / 60 / 20 / 60 |  |  |
 
 ### Dyson Tier 3 (locked in survival)
 

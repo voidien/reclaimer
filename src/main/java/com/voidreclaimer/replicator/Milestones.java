@@ -78,7 +78,7 @@ public final class Milestones {
     public static final ResourceKey<Milestone> PART_SEED_VAULT = key("schematic_seed_vault");
     /** The last log, once all the others are decoded. It points to the next act. */
     public static final ResourceKey<Milestone> ARCHIVE_COMPLETE = key("relic_log_still_calling");
-    /** The Dyson Sphere reached skybox tier 1 to 4. Log entries only; no recipe waits on them yet. */
+    /** The Dyson Sphere reached skybox tier 1 to 4. Log entries; tier 2 is half of {@link #CARGO_RELAY}. */
     public static final ResourceKey<Milestone> DYSON_TIER_1 = key("dyson_tier_1");
     public static final ResourceKey<Milestone> DYSON_TIER_2 = key("dyson_tier_2");
     /** The first Dyson Shell Truss Module in orbit, after tier 2: its log names the Quantum Receiver (n1123o-receiver-card, 2026-11-24). */
@@ -89,6 +89,11 @@ public final class Milestones {
     public static final ResourceKey<Milestone> SWARM_100 = key("dyson_swarm_100");
     public static final ResourceKey<Milestone> SWARM_250 = key("dyson_swarm_250");
     public static final ResourceKey<Milestone> SWARM_500 = key("dyson_swarm_500");
+    /**
+     * The Cargo Relay's gate: Dyson tier 2 and a player who has set foot on Ruined Earth (IDEA-006, the owner's row n1207b-relay-unlock).
+     * A relay links a railgun in one world to a Catcher in the other, so it opens only once both worlds are known.
+     */
+    public static final ResourceKey<Milestone> CARGO_RELAY = key("cargo_relay");
 
     public static final int STRUCTURE_BLOCKS = 10;
     /** Relic logs come after everything else, in the order they are reached. */
@@ -111,6 +116,11 @@ public final class Milestones {
 
     private static void relicLog(Map<ResourceKey<Milestone>, Milestone> map, String name, net.minecraft.resources.ResourceLocation kind, int order) {
         map.put(key("relic_log_" + name), new Milestone(new MilestoneCriteria.LogDecoded(kind, order), ARCHIVE_ORDER + map.size()));
+    }
+
+    /** A story's one log, the first and only of its kind, at a set place in the log order. */
+    private static void storyLog(Map<ResourceKey<Milestone>, Milestone> map, String name, net.minecraft.resources.ResourceLocation kind, int order) {
+        map.put(key("relic_log_" + name), new Milestone(new MilestoneCriteria.LogDecoded(kind, 1), order));
     }
 
     public record Entry(ResourceKey<Milestone> key, Milestone milestone) {}
@@ -258,6 +268,17 @@ public final class Milestones {
                 new MilestoneCriteria.MilestoneReached(SWARM_100.location()), new MilestoneCriteria.DysonLaunched(250))), 62));
         map.put(SWARM_500, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(SWARM_250.location()), new MilestoneCriteria.DysonLaunched(500))), 104));
+        // The Cargo Relay (relay-unlock): tier 2 (52) and Earth (60), whichever comes last; 63 is the first free order after both and
+        // after tier 3 (61) and the 250 log (62), so it is checked after its two parts in the same pass. Last, as the lines above say.
+        map.put(CARGO_RELAY, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.MilestoneReached(EARTHFALL.location()))), 63));
+        // The five wreck stories' logs (relic-story-logs; the owner kept the words, rows n1208k-lore-*), each its story's own kind, so the
+        // story's core decodes it: after the Watch (137), before the last log (190). Last here, as the lines above say.
+        storyLog(map, "crossed_out", Relics.SURVEY_SHIP, 138);
+        storyLog(map, "half_a_hold", Relics.ORE_FREIGHTER, 139);
+        storyLog(map, "forty_seats", Relics.LOTS_SHIP, 140);
+        storyLog(map, "bearing_held", Relics.WATCH_POST, 141);
+        storyLog(map, "standing_order", Relics.UNFINISHED_ORDER, 142);
         return Map.copyOf(map);
     }
 }
