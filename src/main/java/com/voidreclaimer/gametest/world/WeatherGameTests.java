@@ -1,6 +1,9 @@
 package com.voidreclaimer.gametest.world;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.dyson.Dyson;
+import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.TestAreas;
@@ -13,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -372,5 +376,34 @@ public final class WeatherGameTests {
         }
         level.setData(ModAttachments.WEATHER, WeatherState.NONE);
         return before - player.getHealth();
+    }
+
+    /**
+     * The swarm watches the sun (row n1206f-swarm-flare-seconds): at Dyson tier 2 the solar flare, tagged {@code swarm_watched}, warns
+     * 45 + 2 x 15 = 75 seconds ahead, while the test storm, not tagged, keeps its own 2. Weather and the sphere are both world-wide, so a
+     * batch of its own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "swarm_flare_warning")
+    public static void atDysonTierTwoAFlareWarnsThirtySecondsSooner(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        DysonSphereData saved = DysonSphereData.of(server);
+        try {
+            Dyson.set(server, new DysonSphereData(51, 0, 0, 0));
+            helper.assertTrue(DysonSphereData.of(server).tier() == 2, "51 satellites are not tier 2: " + DysonSphereData.of(server));
+            int perTier = Config.WEATHER_FLARE_WARNING_PER_TIER.get();
+            helper.assertTrue(perTier == 15, "the warning a tier is not the owner's 15 seconds: " + perTier);
+            helper.assertTrue(SpaceWeatherTicker.start(space, VoidReclaimer.id("solar_flare")), "no solar flare");
+            WeatherState flare = SpaceWeatherTicker.of(space);
+            helper.assertTrue(flare.warningLeft() == 75, "a flare at tier 2 warns " + flare.warningLeft() + " seconds ahead, not 75");
+            helper.assertTrue(SpaceWeatherTicker.start(space, STORM), "no test storm");
+            WeatherState storm = SpaceWeatherTicker.of(space);
+            helper.assertTrue(storm.warningLeft() == 2, "the swarm lengthened a storm it does not watch: " + storm.warningLeft());
+            helper.succeed();
+        } finally {
+            SpaceWeatherTicker.stop(space);
+            space.setData(ModAttachments.WEATHER, WeatherState.NONE);
+            Dyson.set(server, saved);
+        }
     }
 }
