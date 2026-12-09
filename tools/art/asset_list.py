@@ -69,6 +69,8 @@ item(G, 'portal_igniter', 'small brass igniter with a pale-blue crystal ring at 
 item(G, 'nanite_swarm', 'swirling cloud of tiny silver-cyan nanite specks around a small emitter',
      'Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom.')
 item(G, 'salvage_tool', 'compact cutting tool with a copper handle and glowing orange cutting edge')
+item(G, 'heavy_salvage_tool', 'heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head',
+     'Placeholder: the Salvage Tool recoloured, until RD art.')
 item(G, 'mechanical_drill', 'industrial drill module: andesite casing, brass collar, spiral steel drill bit')
 item(G, 'matter_harvester', 'mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill')
 item(G, 'body_blueprint', 'rolled blue engineering blueprint of a small robot drone, white line drawing')

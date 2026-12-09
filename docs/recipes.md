@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-213 rows, with the 16 envelope colours as one and shells at the default price. 100 open in survival today.
+214 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
 
 ## Replicator
 
@@ -133,6 +133,7 @@ Gather 200 dust of one kind
 | `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 20 / 20 / 10 / 0 | 2 |  |
 | `thruster_mk2` | Thruster Mk II | parts | 22 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 30 / 10 / 0 / 10 | 2 | Mech up |
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit | 15 / 10 / 5 / 15 |  |  |
+| `heavy_salvage_tool` | Heavy Salvage Tool | tools | 34 / 22 / 0 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 60 / 30 / 0 / 30 | 2 | Mech up |
 | `helper_drone` | Helper Drone | tools | 48 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 60 / 40 / 10 / 40 |  |  |
 | `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |  |
 | `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |  |
