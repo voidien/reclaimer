@@ -67,7 +67,7 @@ public final class ModDataMapProvider extends DataMapProvider {
         var rocks = builder(ModDataMaps.ROCK_DUST);
         for (net.minecraft.world.level.block.Block block : BuiltInRegistries.BLOCK) {
             if (block instanceof com.voidreclaimer.asteroid.AsteroidBlock rock) {
-                rocks.add(block.builtInRegistryHolder(), com.voidreclaimer.api.dust.RockDust.of(rock.dustKind()), false);
+                rocks.add(block.builtInRegistryHolder(), new com.voidreclaimer.api.dust.RockDust(rock.dustKind(), rock.dustYield()), false);
             }
         }
         // The readout kind of each machine a Display Link reads (#void_reclaimer:display_machines), the kinds its source tried in turn.

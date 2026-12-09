@@ -28,6 +28,12 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> LOW_POWER = register("low_power");
     /** The AI alone hears it near a G-force limit, played by its client; higher at the limit. */
     public static final Supplier<SoundEvent> G_FORCE_WARNING = register("g_force_warning");
+    /** Ambience heard through contact (ambience-sounds): a ship's hum and creaks through its deck. */
+    public static final Supplier<SoundEvent> AMBIENCE_SHIP_HUM = register("ambience_ship_hum");
+    /** A wreck's failing electrics, through its hull. */
+    public static final Supplier<SoundEvent> AMBIENCE_WRECK_ELECTRICS = register("ambience_wreck_electrics");
+    /** The drill's or the cutter's vibration, through the rock. */
+    public static final Supplier<SoundEvent> AMBIENCE_CUTTING = register("ambience_cutting");
 
     private ModSounds() {}
 

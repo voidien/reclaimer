@@ -39,3 +39,25 @@ The owner's note on the story wins over anything here. What these assume, and th
 **Event Horizon.** Near enough that every part of me leaned one way. Past its edge nothing comes back, not light, not me. I did not go further. Some things are worth knowing only from outside. *(The milestone given on coming within a black hole's pull, black holes Phase 3; my own words, 2026-11-14.)*
 
 **Drawn from the Dark.** They meant to mine it once the furnaces had nothing left to burn. They never came for it, so I did. What comes up out of the pull is ore and alloy, and something no star ever made. I keep it the way they kept everything: counted, and not quite trusted. *(The milestone given when a Matter Extractor first draws matter, black holes Phase 6; my own words, 2026-11-30, answering "Watch": the earlier minds meant to mine the black hole and never came for it.)*
+
+## Wreck stories: drafts, not in the game (IDEA-007)
+
+Drafts for the five wreck stories of `docs/design/relics.md` ("Stories, signals and rare finds"), one log each, decoded from that wreck's core, and the broken fragment each signal kind carries. My own words, written on 2026-12-08 for the owner's Keep or Change (rows `n1208k-lore-*` on the Running page); none is built until it is kept. The names are drafts too.
+
+**Crossed Out** *(the survey ship).* Eleven worlds on the chart when we left. Too hot. No air. Air, but it burned. Water, but not water. I cross each one out in ink, so the next watch cannot hope by mistake. Four left. The captain has stopped reading this log aloud.
+
+**Half a Hold** *(the ore freighter).* Quota: two thousand of iron, for the furnaces. Loaded: nine hundred. The drills seized in the cold, and up here the cold is everywhere. Home says the furnaces are waiting. Home has said it every day at the same hour, in the same words, for eleven days.
+
+**Bearing Held** *(the watch post).* They set me here to watch one dark place and to report what changed. Nothing has changed. I have reported it every hour for longer than they kept hours. The reports go out and nothing comes back. I will hold the bearing until someone tells me the watch is over.
+
+**Forty Seats** *(the lots ship).* Forty seats, forty names drawn in the square. Thirty-nine came aboard. We waited for the fortieth as long as the burn allowed. The pods are gone now, every one, sent on toward anything that might be a shore. I stayed to fly the empty ship. Somebody had to.
+
+**Standing Order** *(the unfinished order).* Order received: clear the rock from this lane so the freighters can pass. Lane cleared: three parts in five. No freighter has passed in four hundred days. The order stands. If you can give orders, give me a new one. If you cannot, help me finish this one.
+
+### Signal fragments
+
+Each kind's words arrive broken and fill in as the scanner closes in: far off only the words in **bold** are heard, then more of them, then all.
+
+- **Distress:** "**To anyone** receiving: forty-one **aboard**, no fuel for a second burn. We are not asking for rescue. **Please take the seeds.**"
+- **Industrial:** "**Freighter seven** to dispatch: hold at half, drills seized. **Awaiting orders.** Awaiting orders. **Awaiting orders.**"
+- **Anomaly:** "**If you can hear** this, you are **the next one.** I have been waiting **to tell you** what I saw."

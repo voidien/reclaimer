@@ -42,6 +42,14 @@ public final class BuiltinRelics {
     public static final ResourceKey<LootTable> HUGE_LOOT = loot("huge");
     public static final ResourceKey<LootTable> SHIP_SHARDS = loot("prize/ship_shards");
     public static final ResourceKey<LootTable> MIND_SHARDS = loot("prize/mind_shards");
+    /** The Dyson ruins' lockers (dyson-ruins): a dead satellite's solar parts, a truss piece's frame parts, a shell plate's shielding. */
+    public static final ResourceKey<LootTable> DYSON_SATELLITE_PRIZE = loot("prize/dyson_satellite");
+    public static final ResourceKey<LootTable> DYSON_TRUSS_PRIZE = loot("prize/dyson_truss");
+    public static final ResourceKey<LootTable> DYSON_SHELL_PRIZE = loot("prize/dyson_shell");
+    /** Where the earlier minds' unfinished swarm lies, in blocks from spawn: a band nearer home. Their failed shell's plates drift from {@link #SHELL_FROM} out. */
+    public static final double SWARM_FROM = 6_000;
+    public static final double SWARM_TO = 14_000;
+    public static final double SHELL_FROM = 25_000;
     public static final ResourceKey<LootTable> SHIP_MEDIUM_PRIZE = loot("prize/ship_medium");
     public static final ResourceKey<LootTable> MIND_MEDIUM_PRIZE = loot("prize/mind_medium");
     public static final ResourceKey<LootTable> SHIP_LARGE_PRIZE = loot("prize/ship_large");
@@ -80,6 +88,11 @@ public final class BuiltinRelics {
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
         crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
+        // The earlier minds' Dyson ruins (dyson-ruins): their unfinished swarm's dead satellites and truss pieces in a band nearer home, and
+        // their failed shell's plates far out. Each holds one locker of the parts it was built from.
+        templateIn(designs, "dead_satellite", 4, SWARM_FROM, SWARM_TO, SMALL_LOOT, DYSON_SATELLITE_PRIZE, 11);
+        templateIn(designs, "truss_piece", 3, SWARM_FROM, SWARM_TO, SMALL_LOOT, DYSON_TRUSS_PRIZE, 15);
+        templateIn(designs, "shell_plate", 3, SHELL_FROM, RelicDesign.ANY_DISTANCE, MEDIUM_LOOT, DYSON_SHELL_PRIZE, 15);
         designs.replaceAll((key, design) -> design.withSignal(signalOf(key.location().getPath(), design.kind())));
         return designs;
     }
@@ -102,6 +115,13 @@ public final class BuiltinRelics {
     private static void template(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,
                                  ResourceKey<LootTable> loot, ResourceKey<LootTable> prize, int length) {
         designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)), new RelicDesign(RelicDesign.DEEP_SPACE, kind, weight, from, RelicDesign.ANY_DISTANCE,
+                SCARRED, loot, Optional.of(prize), Map.of(), RelicDesign.Shape.ofTemplate(VoidReclaimer.id("relic/" + name), length)));
+    }
+
+    /** An earlier mind's template design that lies only from {@code from} to {@code to} blocks from spawn. */
+    private static void templateIn(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, int weight, double from, double to,
+                                   ResourceKey<LootTable> loot, ResourceKey<LootTable> prize, int length) {
+        designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)), new RelicDesign(RelicDesign.DEEP_SPACE, Relics.MIND, weight, from, to,
                 SCARRED, loot, Optional.of(prize), Map.of(), RelicDesign.Shape.ofTemplate(VoidReclaimer.id("relic/" + name), length)));
     }
 
