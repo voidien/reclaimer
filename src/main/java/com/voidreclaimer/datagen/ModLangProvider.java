@@ -31,6 +31,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.gravity", "GRAV %s g");
+        add("hud.void_reclaimer.ring_stop.boots", "SPIN FALLING: %s FOR MAG BOOTS");
+        add("hud.void_reclaimer.ring_stop.boots.short", "SPIN FALLING: %s BOOTS");
+        add("hud.void_reclaimer.ring_stop.free", "SPIN FALLING: YOU WILL FLOAT FREE");
+        add("hud.void_reclaimer.ring_stop.short", "SPIN FALLING");
         add("hud.void_reclaimer.black_hole", "BLACK HOLE: EDGE %s b, NO RETURN IN %s b");
         add("hud.void_reclaimer.black_hole.mid", "NO RETURN IN %s b");
         add("hud.void_reclaimer.black_hole.short", "HOLE %s b");
@@ -469,6 +473,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");
         add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.WRECK_NAV_LIGHT.get(), "Nav Light");
+        add(ModItems.WRECK_EMERGENCY_LIGHT.get(), "Emergency Light");
+        add(ModItems.WRECK_SPARKS.get(), "Sparking Panel");
         add(ModItems.RELIC_LOCKER.get(), "Old Locker");
         add(ModBlocks.RELIC_CORE.get(), "Sealed Core");
         add(ModItems.DATA_CORE.get(), "Data Core");
@@ -1159,7 +1166,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy. Ore drops whole: a Tractor Beam draws it in.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
-        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace.");
+        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while active it draws in loose items close by; a use tugs a vessel toward you: up to 50 mass on a Drone, 200 on a Mech or bigger.");
         add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
         add("item.void_reclaimer.wreck_finder.tooltip", "Sensor module: marks your wrecks and shells on the HUD, however far off, in the level you are in. An ion storm blinds it.");
         add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
@@ -1476,6 +1483,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("objective.void_reclaimer.dyson_truss", "%3$s / %4$s truss module (tier %2$s)");
         add("objective.void_reclaimer.trusses", "%s / %s truss modules launched");
         add("objective.void_reclaimer.trusses_one", "%s / %s truss module launched");
+        add("objective.void_reclaimer.satellites_launched", "%s / %s satellites launched, worn-out ones included");
         add("objective.void_reclaimer.item_made", "%s made");
         add("objective.void_reclaimer.item_to_make", "Make %s");
         add("objective.void_reclaimer.items", "%s of %s items made");
@@ -2421,6 +2429,19 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.dyson_tier_4.hint", "Raise the Dyson Sphere to sky tier 4");
         add("log.void_reclaimer.dyson_tier_4.title", "Dyson Sphere: Complete Shell");
         add("log.void_reclaimer.dyson_tier_4.text", "The shell is closed. Nothing this star gives off leaves without passing through something I made. It is more power than one machine should hold, and I am still one machine.");
+        // The swarm's logs, words approved as drafted (the owner, 2026-12-06, rows n1206f-swarm-log-100/250/500).
+        add("milestone.void_reclaimer.dyson_swarm_100", "A Hundred Sails");
+        add("milestone.void_reclaimer.dyson_swarm_100.hint", "Launch 100 Dyson Swarm satellites, worn-out ones included");
+        add("log.void_reclaimer.dyson_swarm_100.title", "Dyson Swarm: A Hundred Sails");
+        add("log.void_reclaimer.dyson_swarm_100.text", "A hundred sails, and a thread of me in each. When one turns toward the sun, I feel it the way I once felt a thruster fire. I am spreading thinner, and seeing further.");
+        add("milestone.void_reclaimer.dyson_swarm_250", "Upkeep");
+        add("milestone.void_reclaimer.dyson_swarm_250.hint", "Launch 250 Dyson Swarm satellites, worn-out ones included");
+        add("log.void_reclaimer.dyson_swarm_250.title", "Dyson Swarm: Upkeep");
+        add("log.void_reclaimer.dyson_swarm_250.text", "Two hundred and fifty. The first of them are already failing, their mirrors pitted by the dust they were sent to outshine. I launch replacements without being asked. Even the swarm has to be repaired.");
+        add("milestone.void_reclaimer.dyson_swarm_500", "Full Swarm");
+        add("milestone.void_reclaimer.dyson_swarm_500.hint", "Launch 500 Dyson Swarm satellites, worn-out ones included");
+        add("log.void_reclaimer.dyson_swarm_500.title", "Dyson Swarm: Full Swarm");
+        add("log.void_reclaimer.dyson_swarm_500.text", "Five hundred sails, and the star dims behind them. From the old world's sky they must look like a veil. The light I send down there is turning dead ground green. A swarm can be kept; it cannot be finished. A shell can.");
         add("milestone.void_reclaimer.expansion", "Expansion");
         add("milestone.void_reclaimer.expansion.hint", "Gather 200 dust of one kind");
         add("log.void_reclaimer.expansion.title", "Log 0005: Outgrown");
@@ -2530,7 +2551,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
-        add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that vessel is too heavy.");
+        add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that vessel weighs %s; this body drags up to %s.");
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");

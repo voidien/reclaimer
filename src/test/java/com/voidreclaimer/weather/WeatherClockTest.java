@@ -85,4 +85,19 @@ class WeatherClockTest {
         assertEquals(0.5f, weakest.strength(), 1e-6f);
         assertEquals(1.0f, strongest.strength(), 1e-6f);
     }
+
+    /** The owner's numbers (row n1206f-swarm-flare-seconds): a flare's 45 seconds, 15 more a tier reached, so 45, 60, 75, 90, 105. */
+    @Test
+    void aWatchedWarningGrowsFifteenSecondsATierReached() {
+        int[] expected = {45, 60, 75, 90, 105};
+        for (int tier = 0; tier <= 4; tier++) {
+            assertEquals(expected[tier], WeatherClock.warningSeconds(45, true, tier, 15), "tier " + tier);
+        }
+    }
+
+    @Test
+    void weatherTheSwarmDoesNotWatchKeepsItsOwnWarning() {
+        assertEquals(30, WeatherClock.warningSeconds(30, false, 4, 15));
+        assertEquals(45, WeatherClock.warningSeconds(45, true, 3, 0));
+    }
 }
