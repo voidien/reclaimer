@@ -24,7 +24,7 @@ public final class AmbienceLoop extends AbstractTickableSoundInstance {
     public AmbienceLoop(LocalPlayer player, SoundEvent sound, DoubleSupplier heard, float loudest) {
         super(sound, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
         this.player = player;
-        this.level = level;
+        this.heard = heard;
         this.loudest = loudest;
         this.looping = true;
         this.delay = 0;
