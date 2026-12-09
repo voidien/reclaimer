@@ -2183,11 +2183,11 @@ public final class AeronauticsGameTests {
 
     /**
      * The limit goes by the body's size class (the owner's answer, row n1207c-more-min-size): a Drone's Tractor Beam won't drag a vessel of
-     * 100 stone, about 100 mass, and a Mech's does.
+     * 75 stone, 150 mass (Sable weighs stone at 2), and a Mech's does.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "tractorBySize")
     public static void aDroneCantDragWhatAMechCan(GameTestHelper helper) {
-        beamAtAShip(helper, new BlockPos(193_200, 200, 0), new org.joml.Quaterniond(), 2, 4, (player, ship) -> {
+        beamAtAShip(helper, new BlockPos(193_200, 200, 0), new org.joml.Quaterniond(), 2, 3, (player, ship) -> {
             double mass = ship.getMassTracker().getMass();
             helper.assertTrue(mass > 50.0 && mass <= 200.0, "the test needs a vessel between a Drone's and a Mech's limit, and it weighs " + mass);
             helper.assertTrue(com.voidreclaimer.body.Bodies.stats(player).size().equals(com.voidreclaimer.body.BuiltinBodies.DRONE_SIZE), "the body isn't a Drone");

@@ -1275,7 +1275,7 @@
   "item.void_reclaimer.toxic_air_filter": "Toxic Air Filter",
   "item.void_reclaimer.tractor_beam": "Tractor Beam",
   "item.void_reclaimer.tractor_beam.short": "TRACTOR",
-  "item.void_reclaimer.tractor_beam.tooltip": "Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace: up to 50 mass on a Drone, 200 on a Mech or bigger.",
+  "item.void_reclaimer.tractor_beam.tooltip": "Tool module: while active it draws in loose items close by; a use tugs a vessel toward you: up to 50 mass on a Drone, 200 on a Mech or bigger.",
   "item.void_reclaimer.uplink_module": "Uplink Module",
   "item.void_reclaimer.uplink_module.tooltip": "Utility module: a seat the body carries with it. Press the Uplink key to pick a shell and run it from where the body stands.",
   "item.void_reclaimer.void_alloy": "Void Alloy",
