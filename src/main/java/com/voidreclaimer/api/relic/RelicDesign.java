@@ -26,9 +26,12 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * @param prize       what one of its lockers holds instead, for what comes by the wreck and not by the locker
  * @param palette     what each part of a built shape is made of; a part it doesn't have is left out. A template has its own blocks
  * @param shape       how it is built
+ * @param signal      the kind of signal its beacon sends, by id in {@code void_reclaimer:relic_signal} ({@link RelicSignal}); without one,
+ *                    {@link RelicSignal#DISTRESS}. An id no pack registers is kept as loaded
  */
 public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage, ResourceKey<LootTable> loot,
-                          Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape) {
+                          Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape,
+                          ResourceLocation signal) {
     public static final double ANY_DISTANCE = Double.MAX_VALUE;
     public static final ResourceKey<Level> DEEP_SPACE = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "deep_space"));
 
@@ -73,11 +76,23 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
             ResourceKey.codec(Registries.LOOT_TABLE).fieldOf("loot").forGetter(RelicDesign::loot),
             ResourceKey.codec(Registries.LOOT_TABLE).optionalFieldOf("prize").forGetter(RelicDesign::prize),
             Codec.unboundedMap(Codec.STRING, BlockState.CODEC).optionalFieldOf("palette", Map.of()).forGetter(RelicDesign::palette),
-            Shape.CODEC.fieldOf("shape").forGetter(RelicDesign::shape)
+            Shape.CODEC.fieldOf("shape").forGetter(RelicDesign::shape),
+            ModCodecs.ID.optionalFieldOf("signal", RelicSignal.DISTRESS).forGetter(RelicDesign::signal)
     ).apply(instance, RelicDesign::new));
 
     public RelicDesign {
         palette = Map.copyOf(palette);
+    }
+
+    /** A design whose beacon sends the usual {@link RelicSignal#DISTRESS}. */
+    public RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage,
+                       ResourceKey<LootTable> loot, Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape) {
+        this(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, RelicSignal.DISTRESS);
+    }
+
+    /** The same design, sending {@code signal}. */
+    public RelicDesign withSignal(ResourceLocation signal) {
+        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal);
     }
 
     /** Whether it can lie {@code distance} blocks from spawn. */

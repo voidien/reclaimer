@@ -9,6 +9,7 @@ import com.voidreclaimer.space.SpinGravity;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -147,5 +148,30 @@ class RingSceneTest {
         assertFalse(RingScene.givenUp(500, 500 + RingScene.MAX_AWAY - 1), "one tick short of the minute");
         assertTrue(RingScene.givenUp(500, 500 + RingScene.MAX_AWAY), "the minute");
         assertTrue(RingScene.givenUp(500, 500 + RingScene.MAX_AWAY + 40), "later than that");
+    }
+
+    /** The view of a tilted ring turns with it (idea n1208b-ring-tilt-view): it looks at the middle, from as far off its axis as the upright view. */
+    @Test
+    void aTiltedRingIsSeenAlongItsOwnAxisAsAnUprightOneIs() {
+        BlockPos origin = new BlockPos(1000, 200, -3000);
+        Vec3 middle = Vec3.atCenterOf(origin);
+        TestScenes.View upright = RingScene.view(origin, RingScene.Size.RING, 0.0);
+        assertEquals(middle.add(0, 90, 55), upright.at(), "the upright view is where it was");
+        assertEquals(180f, upright.yaw());
+        assertEquals(60f, upright.pitch());
+        double uprightOff = upright.at().subtract(middle).normalize().dot(RingScene.axis(0.0));
+        for (RingScene.Size size : new RingScene.Size[] {RingScene.Size.RING, RingScene.Size.BIG}) {
+            for (double tilt : new double[] {RingScene.DEFAULT_TILT, 90.0, 135.0, RingScene.INVERTED, -45.0, -120.0}) {
+                TestScenes.View view = RingScene.view(origin, size, tilt);
+                Vec3 out = view.at().subtract(middle);
+                assertEquals(RingScene.view(origin, size, 0.0).at().subtract(middle).length(), out.length(), 1e-6, "as far off at " + tilt);
+                assertEquals(uprightOff, out.normalize().dot(RingScene.axis(tilt)), 1e-6, "as far off the axis at " + tilt);
+                double yaw = Math.toRadians(view.yaw());
+                double pitch = Math.toRadians(view.pitch());
+                Vec3 look = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+                assertTrue(look.dot(out.normalize().reverse()) > 0.9999, "the view at " + tilt + " looks at the middle: " + look);
+            }
+        }
+        assertTrue(RingScene.view(origin, RingScene.Size.RING, RingScene.INVERTED).at().y < middle.y, "an inverted ring is seen from below, along its own up");
     }
 }

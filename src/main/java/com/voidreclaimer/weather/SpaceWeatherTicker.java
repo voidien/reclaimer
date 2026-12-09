@@ -7,12 +7,15 @@ import com.voidreclaimer.api.event.SpaceWeatherEvent;
 import com.voidreclaimer.api.weather.SpaceWeather;
 import com.voidreclaimer.api.weather.WeatherEffectType;
 import com.voidreclaimer.api.weather.WeatherExposureType;
+import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModRegistries;
+import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.replicator.Replicator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -159,14 +162,18 @@ public final class SpaceWeatherTicker {
         for (var entry : registry.entrySet()) {
             SpaceWeather weather = entry.getValue();
             if (!weather.always() && !com.voidreclaimer.earth.ClimateShield.isUp(level) && weather.dimensions().contains(level.dimension()) && weather.milestone().map(milestone -> reached(level, milestone)).orElse(true)) {
-                candidates.add(candidate(entry.getKey().location(), weather));
+                candidates.add(candidate(level, registry.getHolderOrThrow(entry.getKey()), weather));
             }
         }
         return candidates;
     }
 
-    static WeatherClock.Candidate candidate(ResourceLocation id, SpaceWeather weather) {
-        return new WeatherClock.Candidate(id, weather.weight(), weather.warningSeconds(), weather.minSeconds(), weather.maxSeconds());
+    /** {@code weather} as it could come to {@code level}: one the swarm watches for warns longer with each Dyson tier reached. */
+    static WeatherClock.Candidate candidate(ServerLevel level, Holder<SpaceWeather> holder, SpaceWeather weather) {
+        ResourceLocation id = holder.unwrapKey().orElseThrow().location();
+        int warning = WeatherClock.warningSeconds(weather.warningSeconds(), holder.is(ModTags.SWARM_WATCHED),
+                DysonSphereData.of(level.getServer()).tier(), Config.WEATHER_FLARE_WARNING_PER_TIER.get());
+        return new WeatherClock.Candidate(id, weather.weight(), warning, weather.minSeconds(), weather.maxSeconds());
     }
 
     private static boolean reached(ServerLevel level, ResourceLocation milestone) {
@@ -190,7 +197,7 @@ public final class SpaceWeatherTicker {
         if (NeoForge.EVENT_BUS.post(new SpaceWeatherEvent.Warning(level, id, weather.get())).isCanceled()) {
             return false;
         }
-        WeatherState state = WeatherClock.start(candidate(id, weather.get()), level.getRandom()::nextInt);
+        WeatherState state = WeatherClock.start(candidate(level, registry(level).getHolderOrThrow(ResourceKey.create(VoidReclaimerRegistries.SPACE_WEATHER, id)), weather.get()), level.getRandom()::nextInt);
         level.setData(ModAttachments.WEATHER, state);
         if (state.active()) {
             NeoForge.EVENT_BUS.post(new SpaceWeatherEvent.Started(level, id, weather.get()));

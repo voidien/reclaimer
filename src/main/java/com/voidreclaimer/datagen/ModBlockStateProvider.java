@@ -347,6 +347,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.RELIC_HULL.get(), cubeAll(ModBlocks.RELIC_HULL.get()));
         simpleBlockWithItem(ModBlocks.RELIC_CASING.get(), cubeAll(ModBlocks.RELIC_CASING.get()));
         simpleBlockWithItem(ModBlocks.RELIC_ARRAY.get(), cubeAll(ModBlocks.RELIC_ARRAY.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), cubeAll(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_POD_CRADLE.get(), cubeAll(ModBlocks.RELIC_POD_CRADLE.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_CARGO_RACK.get(), cubeAll(ModBlocks.RELIC_CARGO_RACK.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_CROSSED_CHART.get(), cubeAll(ModBlocks.RELIC_CROSSED_CHART.get()));
+        simpleBlockWithItem(ModBlocks.WRECK_NAV_LIGHT.get(), cubeAll(ModBlocks.WRECK_NAV_LIGHT.get()));
+        simpleBlockWithItem(ModBlocks.WRECK_EMERGENCY_LIGHT.get(), cubeAll(ModBlocks.WRECK_EMERGENCY_LIGHT.get()));
+        simpleBlockWithItem(ModBlocks.WRECK_SPARKS.get(), cubeAll(ModBlocks.WRECK_SPARKS.get()));
         simpleBlockWithItem(ModBlocks.RELIC_LOCKER.get(), cubeAll(ModBlocks.RELIC_LOCKER.get()));
         simpleBlock(ModBlocks.RELIC_CORE.get(), cubeAll(ModBlocks.RELIC_CORE.get()));
         stairsBlock(ModBlocks.RELIC_SEAT.get(), modLoc("block/relic_seat"));
@@ -367,6 +374,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.ASTEROID_ICE.get(), cubeAll(ModBlocks.ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_CARBON.get(), cubeAll(ModBlocks.ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_METALLIC.get(), cubeAll(ModBlocks.ASTEROID_METALLIC.get()));
+        // Crystal clusters: a cross of crystals in the middle of the cell, the item drawn flat from the same texture (asteroid-crystals).
+        for (var crystal : java.util.List.of(ModBlocks.CRYSTAL_SILICATE, ModBlocks.CRYSTAL_ICE, ModBlocks.CRYSTAL_CARBON, ModBlocks.CRYSTAL_METALLIC)) {
+            String name = crystal.getId().getPath();
+            simpleBlock(crystal.get(), models().cross(name, modLoc("block/" + name)).renderType("cutout"));
+            itemModels().withExistingParent(name, mcLoc("item/generated")).texture("layer0", modLoc("block/" + name));
+        }
         simpleBlockWithItem(ModBlocks.ASTEROID_IRON_ORE.get(), cubeAll(ModBlocks.ASTEROID_IRON_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_COPPER_ORE.get(), cubeAll(ModBlocks.ASTEROID_COPPER_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_ZINC_ORE.get(), cubeAll(ModBlocks.ASTEROID_ZINC_ORE.get()));

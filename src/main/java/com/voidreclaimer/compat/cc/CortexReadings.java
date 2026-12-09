@@ -5,6 +5,8 @@ import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.space.GravityAt;
+import com.voidreclaimer.space.GravityField;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -18,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * What the cortex (a pocket computer upgrade, CC track item 9) tells its computer about the body that holds it, as the plain tables Lua gets.
  * No CC class here, so the numbers and the names can be unit tested. Only readings: nothing here, and nothing the cortex has, reaches
  * flight input or changes the body (the item's own rule). The cloud around the body is {@link SkyReadings#cloud}, the same table the Sky
- * Sensor gives, and the weather is {@link SkyReadings#weather}, the Sky Sensor's table.
+ * Sensor gives, and the weather is {@link SkyReadings#weather}, the Sky Sensor's table. The gravity table ({@link #gravity}) is the Helm's too.
  */
 public final class CortexReadings {
     private CortexReadings() {}
@@ -120,6 +122,36 @@ public final class CortexReadings {
         out.put("sections", sorted);
         out.put("modules", fitted);
         out.put("activeTool", activeTool);
+        return out;
+    }
+
+    /**
+     * {@code x}, {@code y}, {@code z} along the world's axes and {@code value} its length, all as shares of normal gravity; and
+     * {@code sources}, a list of {@code {kind, from, x, y, z, value}}, one for each source that pulls there, in the order they were added:
+     * {@code kind} is {@code "field"} (a Gravity Generator's or an addon's), {@code "asteroid"} (a big asteroid's own), {@code "spin"} (a
+     * spinning vessel's), {@code "black_hole"} or {@code "boots"} (the body's Mag Boots while they hold it), and {@code from} the id of the
+     * vessel it comes from, {@code ""} for the world's own or a black hole. All 0 and an empty list where nothing pulls.
+     */
+    public static Map<String, Object> gravity(GravityAt.Reading reading) {
+        Map<String, Object> out = shares(reading.total());
+        List<Map<String, Object>> sources = new ArrayList<>();
+        for (GravityAt.Source source : reading.sources()) {
+            Map<String, Object> one = new LinkedHashMap<>();
+            one.put("kind", source.kind());
+            one.put("from", source.from());
+            one.putAll(shares(source.pull()));
+            sources.add(one);
+        }
+        out.put("sources", sources);
+        return out;
+    }
+
+    private static Map<String, Object> shares(Vec3 pull) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("x", pull.x / GravityField.NORMAL);
+        out.put("y", pull.y / GravityField.NORMAL);
+        out.put("z", pull.z / GravityField.NORMAL);
+        out.put("value", pull.length() / GravityField.NORMAL);
         return out;
     }
 }
