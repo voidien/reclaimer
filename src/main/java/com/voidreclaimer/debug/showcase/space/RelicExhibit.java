@@ -62,7 +62,7 @@ public final class RelicExhibit implements Exhibit {
             new Design("crashed_skiff", 6, 1, 0, 15, 11, 22, 2, false, List.of("Crashed skiff: a small ship that never got", "off Earth; there it lies half buried")),
             new Design("crashed_transport", 7, 1, 0, 22, 15, 30, 3, true, List.of("Crashed transport: a ship that never got", "off Earth; there it lies half buried")),
             new Design("escape_pod", 8, 1, 0, 9, 8, 11, 2, false, List.of("Escape pod: a small ship's last way out", "Lies anywhere out from spawn")),
-            new Design("great_ark", 9, 3, 1, 106, 37, 57, 12, true, List.of("Great ark: the biggest ship that fled Earth", "Lies from 12,000 blocks out from spawn")),
+            new Design("great_ark", 9, 3, 1, 106, 37, 57, 13, true, List.of("Great ark: the biggest ship that fled Earth", "Lies from 12,000 blocks out from spawn")),
             new Design("great_mind", 12, 3, 0, 119, 124, 121, 11, true, List.of("Great mind: the biggest of the earlier AIs", "Lies from 12,000 blocks out from spawn")),
             new Design("hulk", 15, 1, 0, 25, 16, 44, 4, true, List.of("Hulk: an AI's shell on a ship's frame;", "only its logs say which it was")),
             new Design("lattice", 16, 1, 0, 31, 24, 33, 2, true, List.of("Lattice: a ship's plates on an AI's frame;", "only its logs say which it was")),
