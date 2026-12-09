@@ -2,6 +2,7 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.ArtificialMassMenu;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 
@@ -30,10 +31,14 @@ public final class ArtificialMassPeripheral implements GenericPeripheral {
         return mass.mass();
     }
 
-    /** Sets the mass, kept to 0 up to 1; returns what it was set to. Less mass is pulled less and uses less power. */
+    /**
+     * Sets the mass, kept to 0 up to 1 and to the nearest twentieth, as the screen's buttons and the Control Panel's row set it (the owner's
+     * Build it on n1208d-cc-setmass-twentieths, 2026-12-08: one rule for all three); returns what it was set to. Less mass is pulled less and
+     * uses less power.
+     */
     @LuaFunction(mainThread = true)
     public final double setMass(ArtificialMassBlockEntity mass, double asked) {
-        return mass.setMass(asked);
+        return mass.setMass(ArtificialMassMenu.massAfter(asked, 0));
     }
 
     /** The mass fields pull on now: what it is set to while it runs, 0 while it is dark or switched off. */

@@ -57,6 +57,9 @@ public final class MilestoneWhy {
         if (criterion instanceof MilestoneCriteria.DysonTrusses trusses) {
             return "Dyson truss modules launched: " + Math.min(context.dysonTrusses(), trusses.count()) + "/" + trusses.count();
         }
+        if (criterion instanceof MilestoneCriteria.DysonLaunched launched) {
+            return "Dyson satellites launched ever: " + Math.min(context.dysonLaunched(), launched.count()) + "/" + launched.count();
+        }
         if (criterion instanceof MilestoneCriteria.ItemsMade made) {
             List<ResourceLocation> missing = made.items().stream().filter(id -> !context.itemsMade().contains(id)).toList();
             return "items made: " + (made.items().size() - missing.size()) + "/" + made.items().size() + (missing.isEmpty() ? "" : ", missing " + missing);

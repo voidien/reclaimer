@@ -1,18 +1,22 @@
 package com.voidreclaimer.relic;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.relic.RelicDesign;
 import com.voidreclaimer.api.relic.RelicShape;
 import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.earth.RuinedEarthChunkGenerator;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModRegistries;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -88,7 +92,7 @@ public final class Relics {
         RandomSource random = RandomSource.create(spot.seed() ^ entry.id().hashCode());
         Rotation rotation = Rotation.values()[Math.floorMod(turns(server, spot, entry), Rotation.values().length)];
         if (design.shape().template().isPresent()) {
-            return RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, random);
+            return lit(spot, RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, random));
         }
         RelicShape shape = design.shape().built().map(ModRegistries.RELIC_SHAPES::get).orElse(null);
         if (shape == null) {
@@ -105,7 +109,36 @@ public final class Relics {
                 placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation), null));
             }
         }
-        return placed;
+        return lit(spot, placed);
+    }
+
+    /** {@code blocks} with the wreck's working lights, if it keeps any ({@link WreckLights}, {@code relics.litShare}). */
+    static List<Placed> lit(RelicField.Spot spot, List<Placed> blocks) {
+        if (!WreckLights.lit(spot.seed(), Config.RELIC_LIT_SHARE.get())) {
+            return blocks;
+        }
+        Set<BlockPos> taken = new HashSet<>();
+        List<BlockPos> solid = new ArrayList<>();
+        for (Placed block : blocks) {
+            taken.add(block.at());
+            if (!block.state().isAir()) {
+                solid.add(block.at());
+            }
+        }
+        List<Placed> withLights = new ArrayList<>(blocks);
+        for (WreckLights.Light light : WreckLights.place(spot.seed(), solid, taken)) {
+            withLights.add(new Placed(light.at(), lightBlock(light.kind()).defaultBlockState(), null));
+        }
+        return withLights;
+    }
+
+    /** The block of a {@link WreckLights} kind. */
+    public static Block lightBlock(int kind) {
+        return switch (kind) {
+            case 0 -> ModBlocks.WRECK_NAV_LIGHT.get();
+            case 1 -> ModBlocks.WRECK_EMERGENCY_LIGHT.get();
+            default -> ModBlocks.WRECK_SPARKS.get();
+        };
     }
 
     /**
