@@ -167,6 +167,56 @@ public final class WorldSnapshotGameTests {
         });
     }
 
+
+    /**
+     * {@code debug experiment} (plan n1207a-physics-tools): a known experiment gives its known numbers. From a snapshot of one still vessel,
+     * a push of 2 blocks a second up for 40 ticks moves it about 4 blocks at a top of 2, so "moved 3 to 5" holds and "top 50 to 60" fails;
+     * the report also goes to the result file.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aKnownExperimentGivesItsKnownNumbers(GameTestHelper helper) {
+        BlockPos at = new BlockPos(677_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, at, 8, () -> {
+            String name = "vr_test_" + at.getX();
+            ServerSubLevel ship = assemble(space, at, name);
+            helper.assertTrue(ship != null, "the vessel was not made");
+            String experimentName = "gametest_climb";
+            com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString("{\"snapshot\": \"" + SNAPSHOT + "_climb\", \"ticks\": 40,"
+                    + " \"push\": [{\"vessel\": \"" + name + "\", \"speed\": [0, 2, 0]}],"
+                    + " \"expect\": [{\"vessel\": \"" + name + "\", \"moved\": [3, 5]}, {\"vessel\": \"" + name + "\", \"top\": [50, 60]}]}").getAsJsonObject();
+            AtomicReference<List<String>> report = new AtomicReference<>();
+            try {
+                WorldSnapshot.write(space.getServer(), SNAPSHOT + "_climb", WorldSnapshot.capture(space, at, 6));
+                com.voidreclaimer.debug.ExperimentRun.write(space.getServer(), experimentName, json);
+                var experiment = com.voidreclaimer.debug.ExperimentRun.read(space.getServer(), experimentName);
+                helper.assertTrue(experiment != null, "the experiment file was not read back");
+                String refused = com.voidreclaimer.debug.ExperimentRun.run(space.getServer(), experimentName, experiment, report::set);
+                helper.assertTrue(refused == null, "it would not start: " + refused);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(report.get() != null, "the experiment has not finished")).thenExecute(() -> {
+                List<String> lines = report.get();
+                try {
+                    String moved = lines.stream().filter(line -> line.startsWith("Expect vessel " + name + " moved")).findFirst().orElse("none");
+                    helper.assertTrue(moved.endsWith(": holds"), "a climb at 2 b/s for 40 ticks: " + moved + " (" + lines + ")");
+                    String top = lines.stream().filter(line -> line.startsWith("Expect vessel " + name + " top")).findFirst().orElse("none");
+                    helper.assertTrue(top.endsWith(": fails"), "the wrong guess was not caught: " + top);
+                    helper.assertTrue(lines.getLast().equals("1 of 2 expectations hold"), "the count: " + lines.getLast());
+                    helper.assertTrue(java.nio.file.Files.readAllLines(com.voidreclaimer.debug.ExperimentRun.file(space.getServer(), experimentName, ".result.txt")).equals(lines),
+                            "the result file does not hold the report");
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException(e);
+                } finally {
+                    for (ServerSubLevel one : WorldSnapshot.shipsIn(space, WorldSnapshot.box(at, 10))) {
+                        SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED);
+                    }
+                }
+                helper.succeed();
+            });
+        });
+    }
     /** Two iron blocks side by side at {@code seed}, assembled into a vessel named {@code name}. */
     private static ServerSubLevel assemble(ServerLevel space, BlockPos seed, String name) {
         space.setBlock(seed, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
