@@ -3653,6 +3653,8 @@
   "void_reclaimer.configuration.resumeSpeeds.tooltip": "Whether a vessel that comes back moves as it did when it went. Sable wakes a vessel whose chunks load again, or one in a world just opened, with about 90%% of its speed, so an orbit sinks a little each time; with this on, it gets back the speeds it had.",
   "void_reclaimer.configuration.richRockDust": "Rich rock dust",
   "void_reclaimer.configuration.richRockDust.tooltip": "How many times the dust of plain rock a block of rich rock gives when ground.\nDefault: 5.0",
+  "void_reclaimer.configuration.ringShare": "Ring share",
+  "void_reclaimer.configuration.ringShare.tooltip": "The share of black holes with a broken ring of the earlier minds round them, picked from the world seed. Only chunks made after a change see it.\nDefault: 0.5",
   "void_reclaimer.configuration.riseSeconds": "Rise seconds",
   "void_reclaimer.configuration.riseSeconds.tooltip": "Seconds the load takes to climb about two thirds of the way to a higher steady reading.\nDefault: 2.0",
   "void_reclaimer.configuration.rockDamage": "Rock damage",
