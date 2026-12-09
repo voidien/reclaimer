@@ -297,4 +297,57 @@ public final class DysonGameTests {
             TestPlayers.remove(player);
         }
     }
+
+    /**
+     * Past 51 the swarm adds solar and reach, all of it at 500 live (the owner's answers of 2026-12-06, n1206f-swarm-bonus-numbers): a
+     * body with a Solar Core charges a quarter more in a tick with 500 satellites up than with 51, both tier 2, and a relay reaches
+     * {@code dyson.swarmRangeBonus} (16,384) blocks further. A batch of its own: the sphere is world-wide.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "swarm_bonus")
+    public static void pastFiftyOneTheSwarmAddsSolarAndReach(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(187_488, 300, 64);
+        com.voidreclaimer.gametest.TestAreas.inLoadedArea(helper, origin, 2, () -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            DysonSphereData saved = DysonSphereData.of(server);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.starter());
+                var drone = com.voidreclaimer.body.Bodies.view(player);
+                var mount = drone.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.CORE).findFirst().orElseThrow();
+                com.voidreclaimer.body.Bodies.store(player, drone.data().withModule(mount,
+                        new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SOLAR_CORE_MK1.get())));
+
+                Dyson.set(server, new DysonSphereData(51, 0, 0, 0));
+                double relayAt51 = com.voidreclaimer.link.Signal.relayRange(server);
+                float gainAt51 = chargedInATick(player);
+                Dyson.set(server, new DysonSphereData(500, 0, 0, 0));
+                helper.assertTrue(DysonSphereData.of(server).tier() == 2, "500 satellites are not tier 2: " + DysonSphereData.of(server));
+                double relayAt500 = com.voidreclaimer.link.Signal.relayRange(server);
+                float gainAt500 = chargedInATick(player);
+
+                // A store of 5 is under the reserve, so each tick also gives the emergency charge, which the swarm does not touch.
+                float emergency = com.voidreclaimer.energy.EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), 2).emergencyChargePerTick();
+                float sunAt51 = gainAt51 - emergency;
+                float sunAt500 = gainAt500 - emergency;
+                helper.assertTrue(sunAt51 > 0f, "the Solar Core charged nothing in the sun");
+                helper.assertTrue(Math.abs(sunAt500 - sunAt51 * 1.25f) < sunAt51 * 1e-3f,
+                        "500 satellites charged " + sunAt500 + " from the sun in a tick against " + sunAt51 + " with 51, not a quarter more");
+                helper.assertTrue(Math.abs(relayAt500 - relayAt51 - 16_384.0) < 1e-6,
+                        "500 satellites took a relay from " + relayAt51 + " to " + relayAt500 + " blocks, not 16,384 further");
+                helper.succeed();
+            } finally {
+                Dyson.set(server, saved);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.starter());
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** What a body's energy gains in one tick from a store of 5, as {@code UtilityModuleGameTests} reads it. */
+    private static float chargedInATick(ServerPlayer player) {
+        var energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+        com.voidreclaimer.energy.Energy.update(player, new com.voidreclaimer.energy.EnergyData(5f, energy.capacity(), false), true);
+        player.doTick();
+        return player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() - 5f;
+    }
 }
