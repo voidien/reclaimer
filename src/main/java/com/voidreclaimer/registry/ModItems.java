@@ -301,6 +301,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RAILGUN_CATCHER = ITEMS.registerSimpleBlockItem(ModBlocks.RAILGUN_CATCHER);
     public static final DeferredItem<com.voidreclaimer.railgun.SensorCardItem> SENSOR_CARD = ITEMS.registerItem("sensor_card",
             com.voidreclaimer.railgun.SensorCardItem::new, new Item.Properties().stacksTo(1));
+    /** A Launch Complex payload that carries one Railgun-Catcher link between two worlds; one a stack, since each notes its own link. */
+    public static final DeferredItem<com.voidreclaimer.railgun.CargoRelayItem> CARGO_RELAY = ITEMS.registerItem("cargo_relay",
+            com.voidreclaimer.railgun.CargoRelayItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> PROBE_LAUNCHER = ITEMS.registerSimpleBlockItem(ModBlocks.PROBE_LAUNCHER);
     /** What a Probe Launcher's payload rides in: one a shot. */
     public static final DeferredItem<net.minecraft.world.item.Item> PROBE_CASING = ITEMS.<net.minecraft.world.item.Item>registerItem("probe_casing", DescribedItem::new);

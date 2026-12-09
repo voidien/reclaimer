@@ -386,6 +386,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue RAILGUN_RELOAD_SECONDS;
     public static final ModConfigSpec.DoubleValue RAILGUN_SPEED;
     public static final ModConfigSpec.DoubleValue RAILGUN_HAZARD_CHANCE;
+    public static final ModConfigSpec.LongValue RAILGUN_RELAY_LIFE_TICKS;
     public static final ModConfigSpec.DoubleValue PROBE_BASE_RANGE;
     public static final ModConfigSpec.DoubleValue PROBE_RANGE_PER_COIL;
     public static final ModConfigSpec.DoubleValue PROBE_SLOWEST;
@@ -1205,6 +1206,9 @@ public final class Config {
         RAILGUN_RELOAD_SECONDS = BUILDER.comment("How long a railgun waits between shots.").defineInRange("reloadSeconds", 60, 0, 3_600);
         RAILGUN_SPEED = BUILDER.comment("How fast a crate flies, in blocks a second.").defineInRange("speed", 100.0, 1.0, 100_000.0);
         RAILGUN_HAZARD_CHANCE = BUILDER.comment("The chance each second that a storm at full strength knocks a crate in flight off course.").defineInRange("hazardChance", 0.01, 0.0, 1.0);
+        // The owner's answer of 2026-12-07 (n1207b-relay-wear): about 20 hours of play, twice a swarm satellite's life.
+        RAILGUN_RELAY_LIFE_TICKS = BUILDER.comment("Game ticks a Cargo Relay lasts once launched (1,440,000 is 20 hours). 0: relays never wear.")
+                .defineInRange("relayLifeTicks", 1_440_000L, 0L, 1_000_000_000_000L);
         BUILDER.pop();
 
         BUILDER.comment("The Probe Launcher: short and slow as built, and only good after many coils.").push("probe");
