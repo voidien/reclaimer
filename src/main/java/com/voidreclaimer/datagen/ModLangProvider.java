@@ -2515,6 +2515,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
+        // The kinds of signal a wreck's beacon sends (relic-signal-kinds), named as the owner did (n1207d-signal-kinds).
+        add("relic_signal.void_reclaimer.distress", "Distress");
+        add("relic_signal.void_reclaimer.industrial", "Industrial");
+        add("relic_signal.void_reclaimer.anomaly", "Anomaly");
         add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
         add("hud.void_reclaimer.relic_scanner.large", "Large wreck");
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");

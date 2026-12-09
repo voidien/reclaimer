@@ -57,6 +57,26 @@ public final class RelicScannerGameTests {
         helper.succeed();
     }
 
+    /** Each mark of a ping and each beacon carries the signal its wreck's design sends (relic-signal-kinds). */
+    @GameTest(template = "empty")
+    public static void marksAndBeaconsCarryTheirWrecksSignal(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        space.setData(ModAttachments.RELICS_CLEARED, RelicsCleared.NONE);
+        RelicField field = Relics.fieldOf(space);
+        List<Relics.Entry> designs = Relics.designs(space);
+        List<RelicScanner.Mark> marks = RelicScanner.scan(space, FAR_OUT, Config.RELIC_SCAN_RANGE.get());
+        helper.assertFalse(marks.isEmpty(), "a ping marked nothing");
+        for (RelicScanner.Mark mark : marks) {
+            RelicField.Spot spot = field.in(field.regionOf(mark.at().getX()), field.regionOf(mark.at().getZ()));
+            Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
+            helper.assertTrue(entry.design().signal().equals(mark.signal()), "the mark at " + mark.at() + " says " + mark.signal() + ", its "
+                    + entry.id() + " sends " + entry.design().signal());
+            helper.assertTrue(com.voidreclaimer.relic.RelicBeacons.beacons(space, mark.at()).contains(new com.voidreclaimer.relic.RelicBeacons.Beacon(mark.at(), mark.signal())),
+                    "the beacon at " + mark.at() + " does not carry " + mark.signal());
+        }
+        helper.succeed();
+    }
+
     /** A ping takes a big bite of energy and a long wait, and takes nothing it can't have. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPingIsDear(GameTestHelper helper) {
