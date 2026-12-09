@@ -625,6 +625,7 @@ Events, after `listen()`:
 |---|---|---|
 | `vr_railgun_fired` | its Catcher's `x`, `y` and `z`; how many stacks went | a railgun fires. A shot that was stopped or `refused` sends nothing |
 | `vr_railgun_arrived` | `true` if the Catcher caught the crate, `false` if it came down beside it or was knocked off course on the way; then the id of the Cargo Relay it came down through from the other world, or `nil` for a crate fired in this world | a Catcher only: a crate sent to it ends its flight |
+| `vr_relay_failing` | the Cargo Relay's id (a string), then the game ticks it has left | a Cargo Relay linking this railgun to its Catcher will fail soon: told at both ends, each in its own world, once, as its life falls to `railgun.relayWarnTicks` (72,000, an hour) |
 
 A dispatcher that fires again only when the last crate is in:
 

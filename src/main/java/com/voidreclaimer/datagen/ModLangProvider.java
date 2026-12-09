@@ -447,6 +447,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_lost", "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.");
+        add("message.void_reclaimer.railgun.relay_failing", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minutes.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
         add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
