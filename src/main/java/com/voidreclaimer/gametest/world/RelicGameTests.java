@@ -319,7 +319,8 @@ public final class RelicGameTests {
                 "cargo_section", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL, "probe", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
                 "hulk", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "lattice", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
                 "crashed_skiff", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "ore_freighter", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL,
-                "survey_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS);
+                "survey_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "lots_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS,
+                "watch_post", com.voidreclaimer.api.relic.RelicSignal.ANOMALY, "unfinished_order", com.voidreclaimer.api.relic.RelicSignal.ANOMALY);
         wanted.forEach((name, signal) -> helper.assertTrue(signal.equals(sent.get(com.voidreclaimer.VoidReclaimer.id(name))),
                 "the " + name + " sends " + sent.get(com.voidreclaimer.VoidReclaimer.id(name)) + ", not " + signal));
         helper.succeed();
@@ -485,7 +486,9 @@ public final class RelicGameTests {
         for (Story story : stories) {
             Relics.Entry registered = designs.stream().filter(entry -> entry.id().equals(VoidReclaimer.id(story.name()))).findFirst().orElse(null);
             helper.assertTrue(registered != null, "no design " + story.name());
-            helper.assertTrue(registered.design().kind().equals(Relics.MIND), story.name() + " is not an earlier mind's");
+            // Its core holds its own story's log (relic-story-logs); its signal still says an earlier mind's.
+            helper.assertTrue(registered.design().kind().equals(VoidReclaimer.id(story.name())), story.name() + " holds logs of " + registered.design().kind());
+            helper.assertTrue(registered.design().signal().equals(com.voidreclaimer.api.relic.RelicSignal.ANOMALY), story.name() + " is not an earlier mind's");
             helper.assertTrue(registered.design().shape().template().equals(java.util.Optional.of(VoidReclaimer.id("relic/" + story.name()))),
                     story.name() + " is not drawn from its template");
             List<Relics.Placed> blocks = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(202_600, 300, 8), 5L, 2),
