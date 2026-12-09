@@ -39,10 +39,8 @@ final class DysonSky {
     /** Scratch for a swarm point and a quad's corners: the sky is drawn on the render thread only, so one of each does. */
     private static final float[] POINT = new float[3];
     private static final float[] CORNERS = new float[12];
-    /** The ribbon strip's last inner and outer edge points, scratch like the two above. */
-    private static final float[] RIBBON_INNER = new float[3];
-    private static final float[] RIBBON_OUTER = new float[3];
     private static final int RIBBON_SEGMENTS = 96;
+    private static final float[] RIBBON_EDGES = ribbonEdges();
 
     /** Payloads on their way to the star: seen from deep space as blue streaks after a Mass Driver fires. */
     private static final int STREAK_TICKS = 120;
@@ -259,22 +257,37 @@ final class DysonSky {
         int green = (int) (g * 255f);
         int blue = (int) (b * 255f);
         int a = (int) (alpha * air * 255f);
-        float w = DysonSkyMath.RIBBON_HALF_WIDTH;
+        float[] edges = RIBBON_EDGES;
         for (int band = 0; band < DysonSkyMath.BANDS; band++) {
-            DysonSkyMath.bandPoint(band, 0f, -w, RADIUS, RIBBON_INNER);
-            DysonSkyMath.bandPoint(band, 0f, w, RADIUS, RIBBON_OUTER);
-            for (int s = 1; s <= RIBBON_SEGMENTS; s++) {
-                float angle = Mth.TWO_PI * s / RIBBON_SEGMENTS;
-                DysonSkyMath.bandPoint(band, angle, -w, RADIUS, POINT);
-                DysonSkyMath.bandPoint(band, angle, w, RADIUS, CORNERS);
-                builder.addVertex(frame, RIBBON_INNER[0], RIBBON_INNER[1], RIBBON_INNER[2]).setColor(red, green, blue, a);
-                builder.addVertex(frame, RIBBON_OUTER[0], RIBBON_OUTER[1], RIBBON_OUTER[2]).setColor(red, green, blue, a);
-                builder.addVertex(frame, CORNERS[0], CORNERS[1], CORNERS[2]).setColor(red, green, blue, a);
-                builder.addVertex(frame, POINT[0], POINT[1], POINT[2]).setColor(red, green, blue, a);
-                System.arraycopy(POINT, 0, RIBBON_INNER, 0, 3);
-                System.arraycopy(CORNERS, 0, RIBBON_OUTER, 0, 3);
+            int start = band * (RIBBON_SEGMENTS + 1) * 6;
+            for (int s = 0; s < RIBBON_SEGMENTS; s++) {
+                int k = start + s * 6;
+                builder.addVertex(frame, edges[k], edges[k + 1], edges[k + 2]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 3], edges[k + 4], edges[k + 5]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 9], edges[k + 10], edges[k + 11]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 6], edges[k + 7], edges[k + 8]).setColor(red, green, blue, a);
             }
         }
+    }
+
+    /** The ribbons do not move, so their edges are worked out once: per band, per step round, the inner then the outer point. */
+    private static float[] ribbonEdges() {
+        float[] edges = new float[DysonSkyMath.BANDS * (RIBBON_SEGMENTS + 1) * 6];
+        float[] point = new float[3];
+        float w = DysonSkyMath.RIBBON_HALF_WIDTH;
+        int k = 0;
+        for (int band = 0; band < DysonSkyMath.BANDS; band++) {
+            for (int s = 0; s <= RIBBON_SEGMENTS; s++) {
+                float angle = Mth.TWO_PI * s / RIBBON_SEGMENTS;
+                for (float offset : new float[]{-w, w}) {
+                    DysonSkyMath.bandPoint(band, angle, offset, RADIUS, point);
+                    edges[k++] = point[0];
+                    edges[k++] = point[1];
+                    edges[k++] = point[2];
+                }
+            }
+        }
+        return edges;
     }
 
     private static void drawShell(Matrix4f frame, DysonSphereData data, float time) {
