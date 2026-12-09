@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.voidreclaimer.api.milestone.MilestoneContext;
 import com.voidreclaimer.dust.DustData;
 import java.util.Set;
-import net.minecraft.network.chat.TranslatableContents;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 /** The swarm's logs: satellites launched ever, worn-out ones too (the owner's answers of 2026-12-06, rows n1206f-swarm-log-*). */
