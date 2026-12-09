@@ -2985,6 +2985,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.electrolyzer", "A Create machine that splits Purified Water into Oxygen and Hydrogen gas when a shaft turns it.");
         add("replicator.void_reclaimer.description.kinetic_drive_base", "The base of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame with this block in the middle of one side, facing the pad, and sneak-use it to assemble. A turning shaft on its back winds it up to launch Dyson payloads.");
+        add("replicator.void_reclaimer.description.swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly and lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
         add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
