@@ -17,6 +17,11 @@ public final class WeatherClock {
 
     private WeatherClock() {}
 
+    /** A warning of {@code baseSeconds}, made {@code perTier} seconds longer for each of {@code tier} Dyson tiers when the swarm watches for it. */
+    public static int warningSeconds(int baseSeconds, boolean swarmWatched, int tier, int perTier) {
+        return swarmWatched ? baseSeconds + Math.max(tier, 0) * Math.max(perTier, 0) : baseSeconds;
+    }
+
     /** The state a second after {@code state}. {@code gap} says how long until the next one, and only what could come now is in {@code candidates}. */
     public static WeatherState second(WeatherState state, List<Candidate> candidates, IntSupplier gap, Dice dice) {
         if (state.warning()) {

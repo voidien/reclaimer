@@ -18,7 +18,9 @@ import org.joml.Vector3f;
  * Programmer art: coloured quads, no textures.
  *
  * <ul>
- *   <li>Swarm: points orbiting the star on tilted bands, more and brighter with every satellite (tiers 1-2).</li>
+ *   <li>Swarm: points orbiting the star on tilted bands, more and brighter with every satellite (tiers 1-2), each shimmering
+ *       slowly as it goes round; at a full swarm the bands join into faint continuous ribbons. A flare's shock ripples out
+ *       through them ({@link FlareRipple}).</li>
  *   <li>Shell: a geodesic-style lattice with welding sparks (tier 3) that fills in to a dark shell with a corona
  *       and glowing equatorial conduits (tier 4).</li>
  * </ul>
@@ -38,6 +40,10 @@ final class DysonSky {
     /** Scratch for a swarm point and a quad's corners: the sky is drawn on the render thread only, so one of each does. */
     private static final float[] POINT = new float[3];
     private static final float[] CORNERS = new float[12];
+    private static final int RIBBON_SEGMENTS = 96;
+    private static final float[] RIBBON_EDGES = ribbonEdges();
+    /** The ribbons' edges while a flare's ripple moves them. */
+    private static final float[] RIPPLE_EDGES = new float[RIBBON_EDGES.length];
 
     /** Payloads on their way to the star: seen from deep space as blue streaks after a Mass Driver fires. */
     private static final int STREAK_TICKS = 120;
@@ -235,12 +241,75 @@ final class DysonSky {
         BufferBuilder builder = begin();
         // Pale blue-white, slightly cyan once dense.
         float green = 0.9f + 0.1f * density;
-        // Every point's orbit is worked out once (DysonSkyMath); only its place on it moves.
+        // A flare's shock, rippling out through the bands: how old it is, or NaN for none.
+        float rippleAge = FlareRipple.age(time);
+        float ribbon = DysonSkyMath.ribbonAlpha(data.satellites()) * (1f - data.shellProgress());
+        if (ribbon > 0f) {
+            drawRibbons(builder, frame, 0.7f, green, 1f, ribbon, rippleAge);
+        }
+        // Every point's orbit is worked out once (DysonSkyMath); only its place on it moves. Each shimmers slowly as it goes round.
         for (int i = 0; i < points; i++) {
-            DysonSkyMath.swarmPoint(i, time, RADIUS, POINT);
-            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f, alpha);
+            float shock = DysonSkyMath.ripple(DysonSkyMath.RADIUS[i], rippleAge);
+            float a = alpha * DysonSkyMath.shimmer(i, time);
+            if (shock > 0f) {
+                DysonSkyMath.swarmPoint(i, time, shock * DysonSkyMath.RIPPLE_PUSH, RADIUS, POINT);
+                // The front lights what it passes.
+                a = Math.min(1f, a * (1f + 0.8f * shock));
+            } else {
+                DysonSkyMath.swarmPoint(i, time, RADIUS, POINT);
+            }
+            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f, a);
         }
         draw(builder);
+    }
+
+    /** At a full swarm: each band's middle orbit as a thin continuous strip, drawn under the points in their colour. */
+    private static void drawRibbons(BufferBuilder builder, Matrix4f frame, float r, float g, float b, float alpha, float rippleAge) {
+        int red = (int) (r * 255f);
+        int green = (int) (g * 255f);
+        int blue = (int) (b * 255f);
+        int a = (int) (alpha * air * 255f);
+        float[] edges = RIBBON_EDGES;
+        if (rippleAge >= 0f && rippleAge < DysonSkyMath.RIPPLE_TICKS) {
+            // While a ripple passes the edges move with it, so they are worked out again this frame.
+            ribbonEdges(RIPPLE_EDGES, rippleAge);
+            edges = RIPPLE_EDGES;
+        }
+        for (int band = 0; band < DysonSkyMath.BANDS; band++) {
+            int start = band * (RIBBON_SEGMENTS + 1) * 6;
+            for (int s = 0; s < RIBBON_SEGMENTS; s++) {
+                int k = start + s * 6;
+                builder.addVertex(frame, edges[k], edges[k + 1], edges[k + 2]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 3], edges[k + 4], edges[k + 5]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 9], edges[k + 10], edges[k + 11]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 6], edges[k + 7], edges[k + 8]).setColor(red, green, blue, a);
+            }
+        }
+    }
+
+    /** The ribbons do not move, so their edges are worked out once: per band, per step round, the inner then the outer point. */
+    private static float[] ribbonEdges() {
+        return ribbonEdges(new float[DysonSkyMath.BANDS * (RIBBON_SEGMENTS + 1) * 6], Float.NaN);
+    }
+
+    /** Fills {@code edges} with the ribbons' edges, each pushed out by a ripple {@code rippleAge} ticks old (NaN: none). */
+    private static float[] ribbonEdges(float[] edges, float rippleAge) {
+        float[] point = new float[3];
+        float w = DysonSkyMath.RIBBON_HALF_WIDTH;
+        int k = 0;
+        for (int band = 0; band < DysonSkyMath.BANDS; band++) {
+            float push = DysonSkyMath.RIPPLE_PUSH * DysonSkyMath.ripple(DysonSkyMath.bandRadius(band), rippleAge);
+            for (int s = 0; s <= RIBBON_SEGMENTS; s++) {
+                float angle = Mth.TWO_PI * s / RIBBON_SEGMENTS;
+                for (float offset : new float[]{push - w, push + w}) {
+                    DysonSkyMath.bandPoint(band, angle, offset, RADIUS, point);
+                    edges[k++] = point[0];
+                    edges[k++] = point[1];
+                    edges[k++] = point[2];
+                }
+            }
+        }
+        return edges;
     }
 
     private static void drawShell(Matrix4f frame, DysonSphereData data, float time) {

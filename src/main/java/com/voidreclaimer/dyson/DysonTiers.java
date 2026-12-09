@@ -39,14 +39,6 @@ public final class DysonTiers {
         return Math.max(reached, counted(satellites, trusses, latticeStart, shellTotal, swarmUp));
     }
 
-    /**
-     * The tier a save written before the tier reached was kept (before 2026-12-08) had: trusses counted then whatever the satellites, so a
-     * world loaded from one keeps every tier it had.
-     */
-    public static int tierBeforeTierReached(long satellites, long trusses, long latticeStart, long shellTotal) {
-        return counted(satellites, trusses, latticeStart, shellTotal, true);
-    }
-
     public static int clampTier(int tier) {
         return Math.max(0, Math.min(MAX_TIER, tier));
     }
