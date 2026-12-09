@@ -790,6 +790,17 @@ Read-only: sunlight sets what it makes.
 | `getFacing()` | how much its top faces the sky, 0 to 1: 1 off a ship, less as its ship turns away |
 | `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
 
+## Swarm Dish (`SwarmDishPeripheral`)
+Read-only: the swarm and the sky set what it takes.
+
+| Function | Returns |
+|---|---|
+| `getGeneration()` | Forge Energy it took in its last tick: its share of the swarm's power while it sees the sun |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `seesSun()` | whether it sees the sun, as it last looked (once a second) |
+| `getDishesSharing()` | how many loaded dishes that see the sun share the swarm's power now |
+| `getSwarmPower()` | the swarm's whole power now, in Forge Energy a tick, before it is shared |
+
 ## Greenhouse (`GreenhousePeripheral`)
 Read-only: the sun and its water set what it makes (oxygen, PR 2, 2026-11-19). Once a second it turns water into oxygen for the Spires: config `greenhouse.greenhouseOxygen` (25) mB in full sun, using as much water, less of both in dimmer light, by its vessel's turn, and on Ruined Earth by the sky era (a quarter while ruined, half while healing, all of it restored).
 

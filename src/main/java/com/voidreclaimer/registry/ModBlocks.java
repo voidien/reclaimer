@@ -603,6 +603,11 @@ public final class ModBlocks {
             BLOCKS.registerBlock("solar_panel", com.voidreclaimer.machine.SolarPanelBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
 
+    /** The Swarm Dish: Forge Energy from the Dyson swarm's beamed light, shared among the dishes that see the sun (2026-12-08). */
+    public static final DeferredBlock<com.voidreclaimer.dyson.SwarmDishBlock> SWARM_DISH =
+            BLOCKS.registerBlock("swarm_dish", com.voidreclaimer.dyson.SwarmDishBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
+
     /** The Greenhouse: oxygen from water and sunlight, for the Spires (oxygen, PR 2, 2026-11-19). */
     public static final DeferredBlock<com.voidreclaimer.machine.GreenhouseBlock> GREENHOUSE =
             BLOCKS.registerBlock("greenhouse", com.voidreclaimer.machine.GreenhouseBlock::new,

@@ -1166,6 +1166,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STEAM_TURBINE.get(), "Steam Turbine");
         add(ModItems.SOLAR_PANEL.get(), "Solar Panel");
         add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
+        add(ModItems.SWARM_DISH.get(), "Swarm Dish");
+        add("message.void_reclaimer.swarm_dish.state", "Swarm Dish: taking %s FE a tick, shared among %s dishes, holding %s of %s FE");
+        add("message.void_reclaimer.swarm_dish.dark", "Swarm Dish: it cannot see the sun, so it takes nothing; holding %s of %s FE");
         add(ModItems.GREENHOUSE.get(), "Greenhouse");
         add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
@@ -3002,6 +3005,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.electrolyzer", "A Create machine that splits Purified Water into Oxygen and Hydrogen gas when a shaft turns it.");
         add("replicator.void_reclaimer.description.kinetic_drive_base", "The base of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame with this block in the middle of one side, facing the pad, and sneak-use it to assemble. A turning shaft on its back winds it up to launch Dyson payloads.");
+        add("replicator.void_reclaimer.description.swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly and lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
         add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
@@ -3211,6 +3215,7 @@ public final class ModLangProvider extends LanguageProvider {
         // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
+        blockLine("swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches. Right-click reads it.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
         blockLine("solar_tracker", "Sunlight turns it at 16 RPM. A block within 8 blocks above it takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
