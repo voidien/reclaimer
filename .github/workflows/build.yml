@@ -43,12 +43,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # A dependency the cache lacks is downloaded, and a runner's network blip failed two restart jobs on 2026-12-09 ("Could not
-      # download gson-2.10.1.jar", runs 48381613750 and 48387039644) 18 s in. By default Gradle retries a timeout, a dropped connection,
-      # a 5xx or a 429 a few times within about a second; this gives it up to six, the wait starting at 1 s and doubling. Only the
-      # runner's own Gradle home is changed.
-      - name: Retry dependency downloads
-        run: printf 'systemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=1000\n' >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+      # Maven Central answers the runners' burst of downloads with 429 Too Many Requests: gson-2.10.1.jar, on the build script's
+      # classpath, failed five restart jobs on 2026-12-09 before any test ran (run 48397700515's log), and Gradle does not retry a 429.
+      # So each job fetches the build's own dependencies first, waiting 20, 40, 60 and 80 s between tries; the test's run then finds
+      # them cached. Only a fetch is tried again, never a test.
+      - name: Fetch the build's dependencies
+        run: |
+          for wait in 20 40 60 80 0; do
+            ./gradlew help -q && exit 0
+            [ "$wait" = 0 ] && exit 1
+            echo "fetching the build's dependencies again in $wait s"
+            sleep "$wait"
+          done
 
       - name: Build and unit tests
         run: ./gradlew build --stacktrace
@@ -231,9 +237,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # As in the build job: retries for a dependency download.
-      - name: Retry dependency downloads
-        run: printf 'systemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=1000\n' >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+      # As in the build job: a 429 from Maven Central is waited out here, before any test.
+      - name: Fetch the build's dependencies
+        run: |
+          for wait in 20 40 60 80 0; do
+            ./gradlew help -q && exit 0
+            [ "$wait" = 0 ] && exit 1
+            echo "fetching the build's dependencies again in $wait s"
+            sleep "$wait"
+          done
 
       - name: ${{ matrix.test }}
         run: tools/restart-test.sh main ${{ matrix.test }}
@@ -262,9 +274,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # As in the build job: retries for a dependency download.
-      - name: Retry dependency downloads
-        run: printf 'systemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=1000\n' >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+      # As in the build job: a 429 from Maven Central is waited out here, before any test.
+      - name: Fetch the build's dependencies
+        run: |
+          for wait in 20 40 60 80 0; do
+            ./gradlew help -q && exit 0
+            [ "$wait" = 0 ] && exit 1
+            echo "fetching the build's dependencies again in $wait s"
+            sleep "$wait"
+          done
 
       - name: Aeronautics GameTests
         run: tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestAeronautics -PgametestHeap=10G -PgametestChunkSaves --stacktrace
