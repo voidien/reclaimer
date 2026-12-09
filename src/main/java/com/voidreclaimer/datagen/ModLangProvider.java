@@ -168,6 +168,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.AIRSHIP_PROPELLER.get(), "Airship Propeller");
         add(ModItems.BIO_ENGINE.get(), "Bio Engine");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get(), "Heavy Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get().getDescriptionId() + ".short", "HEAVY");
+        add("item.void_reclaimer.heavy_salvage_tool.tooltip", "Tool module, Mech and up: with an empty hand, cuts heavy parts free in wrecks, which nothing else breaks.");
+        add("replicator.void_reclaimer.description.heavy_salvage_tool", "Cuts a wreck's heavy parts free: engine assemblies, reactor housings, cargo cranes. Nothing else breaks them. For a Mech or bigger.");
+        add("message.void_reclaimer.heavy_salvage.needs_cutter", "Too heavy to break: it takes a Heavy Salvage Tool.");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
         add(ModItems.MECHANICAL_DRILL.get(), "Mechanical Drill");

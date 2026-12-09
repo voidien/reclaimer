@@ -44,6 +44,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");
     public static final DeferredItem<ModuleItem> SALVAGE_TOOL = tool("salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 1, 0.1f), "salvage");
+    /** Cuts heavy parts free in wrecks; a Mech and up (its power draw and recoil are more than a Drone frame takes; rows n1207c-heavy-*). */
+    public static final DeferredItem<ModuleItem> HEAVY_SALVAGE_TOOL = tool("heavy_salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 2, 0.5f).withMinSize(BuiltinBodies.MECH_SIZE), "heavy_salvage");
     /** Old part: breaks rock faster than any other tool and wears three times as fast. */
     public static final DeferredItem<ModuleItem> CUTTING_TORCH = tool("cutting_torch", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f), "cutting_torch");
     public static final DeferredItem<ModuleItem> MECHANICAL_DRILL = tool("mechanical_drill", ModuleStats.simple(ModuleKind.TOOL, 1, 0.2f), "drill");
