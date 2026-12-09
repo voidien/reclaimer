@@ -1,0 +1,3 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+
+A Cargo Railgun crate that was emptied is not remembered: `RailgunFlights.onLevelSave` drops a settled flight (a crate caught, crashed or adrift for `SETTLE_TICKS`) from the level's list after that save has already written the list, so the list on the disk still holds the flight. A crash after the player empties the crate (or after its chunk unloads empty) brings the flight back: it finds no crate of its id and makes a full one again, or a Catcher takes the cargo again. Found by the review of relay-wear (4a78951bd); left for its own PR. (`relay-fail-saved-now`, 2026-12-09)

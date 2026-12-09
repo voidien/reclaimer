@@ -52,6 +52,17 @@ class CargoRelayTest {
     }
 
     @Test
+    void onlyARelayGoingFromLiveToFailedCountsAsAFailure() {
+        CargoRelay full = new CargoRelay(new UUID(1L, 2L), SPACE_GUN, EARTH_CATCHER, 0L, 1_300L);
+        CargoRelay dead = new CargoRelay(new UUID(3L, 4L), SPACE_GUN, EARTH_CATCHER, 0L, 0L);
+        CargoRelay forever = new CargoRelay(new UUID(5L, 6L), SPACE_GUN, EARTH_CATCHER, 0L, CargoRelay.NEVER_WEARS);
+        List<CargoRelay> before = List.of(full, dead, forever);
+        assertFalse(CargoRelays.failed(before, before.stream().map(relay -> relay.worn(1_200L)).toList()), "worn, none failed");
+        assertFalse(CargoRelays.failed(List.of(dead), List.of(dead.worn(1_200L))), "one already failed");
+        assertTrue(CargoRelays.failed(before, before.stream().map(relay -> relay.worn(1_300L)).toList()), "one worn to nothing");
+    }
+
+    @Test
     void wearTakesLifeDownToNothingAndLeavesANeverWearingOneAlone() {
         java.util.UUID id = new java.util.UUID(1L, 2L);
         CargoRelay relay = new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, 1_300L);
