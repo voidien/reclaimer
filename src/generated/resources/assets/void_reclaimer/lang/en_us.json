@@ -1860,6 +1860,7 @@
   "message.void_reclaimer.pylon.unraised": "Shield Pylon: %s of %s blocks left to fill with the Nanite Swarm",
   "message.void_reclaimer.railgun.crashed": "Nothing caught your crate. It came down at %s %s %s.",
   "message.void_reclaimer.railgun.knocked": "A storm knocked your crate off course. It is adrift near %s %s %s.",
+  "message.void_reclaimer.railgun.relay_lost": "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.",
   "message.void_reclaimer.rcs_lock_off": "RCS lock: OFF. The vessel keeps spinning until you stop it.",
   "message.void_reclaimer.rcs_lock_on": "RCS lock: ON. The vessel holds its heading.",
   "message.void_reclaimer.recover.not_found": "No old copy stands there any more",

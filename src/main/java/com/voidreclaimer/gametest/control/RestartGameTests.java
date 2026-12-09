@@ -60,6 +60,8 @@ public final class RestartGameTests {
     private static final BlockPos RAILGUN_TARGET = RAILGUN_SPOT.south(100);
     private static final BlockPos RELAYED_GUN_SPOT = new BlockPos(226_800, 300, 8);
     private static final BlockPos RELAYED_CATCHER_SPOT = new BlockPos(226_800, 120, 8);
+    private static final BlockPos LOST_GUN_SPOT = new BlockPos(227_600, 300, 8);
+    private static final BlockPos LOST_CATCHER_SPOT = new BlockPos(227_600, 120, 8);
     private static final BlockPos SHOT_SPOT = new BlockPos(211_400, 300, 8);
     private static final BlockPos SHOT_TARGET = SHOT_SPOT.south(100);
     private static final BlockPos DOUBLED_TARGET = new BlockPos(211_800, 300, 8);
@@ -1734,6 +1736,58 @@ public final class RestartGameTests {
         com.voidreclaimer.railgun.CargoRelays.forget(space.getServer(), relay.id());
         space.setBlock(RELAYED_GUN_SPOT, Blocks.AIR.defaultBlockState(), 3);
         helper.succeed();
+    }
+
+    /**
+     * A crate whose relay failed comes out in deep space while its flight is in Earth's list: a crash after deep space's chunk saved the crate
+     * and before Earth's list saved the flight's end brings the flight back on its way, and it must find that crate, not make a second.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateLostWithItsRelayIsNotDoubledByACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerLevel earth = space.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        TestAreas.inEntityTickingArea(helper, LOST_GUN_SPOT, 1, () -> {
+            var server = space.getServer();
+            var gunPos = net.minecraft.core.GlobalPos.of(space.dimension(), LOST_GUN_SPOT);
+            var catcherPos = net.minecraft.core.GlobalPos.of(earth.dimension(), LOST_CATCHER_SPOT);
+            UUID relay = com.voidreclaimer.railgun.CargoRelays.launch(server, gunPos, catcherPos).orElseThrow().id();
+            var stack = (net.minecraft.nbt.CompoundTag) new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 11).save(space.registryAccess());
+            com.voidreclaimer.railgun.RailgunFlights.launch(earth, java.util.List.of(stack), new com.voidreclaimer.railgun.SensorLink(catcherPos, Vec3.atCenterOf(LOST_CATCHER_SPOT)),
+                    null, Vec3.atCenterOf(LOST_GUN_SPOT), 600, relay);
+            com.voidreclaimer.railgun.CargoRelays.forget(server, relay);
+            com.voidreclaimer.link.Links.saveLevelDataNow(space);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(lostTo(earth) != null && lostTo(earth).done(), "it hasn't come out"))
+                    .thenExecute(() -> {
+                        // Deep space on the disk, the crate with it; Earth's list, which ended the flight, not.
+                        space.save(null, true, false);
+                        RestartTests.crash();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateLostWithItsRelayIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerLevel earth = space.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        // It may already have ended again by now: the server ticks before the test starts.
+        helper.assertTrue(lostTo(earth) != null, "the flight didn't come back");
+        UUID id = lostTo(earth).id();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(lostTo(earth) != null && lostTo(earth).done(), "it hasn't come out again"))
+                .thenExecute(() -> {
+                    var crates = space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(LOST_GUN_SPOT).inflate(40.0));
+                    helper.assertTrue(crates.size() == 1 && crates.get(0).getUUID().equals(id), "deep space holds " + crates);
+                    crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
+                    com.voidreclaimer.railgun.RailgunFlights.forget(earth, id);
+                })
+                .thenSucceed();
+    }
+
+    @javax.annotation.Nullable
+    private static com.voidreclaimer.railgun.RailgunFlight lostTo(ServerLevel earth) {
+        return com.voidreclaimer.railgun.RailgunFlights.of(earth).stream().filter(each -> each.link().catcher().pos().equals(LOST_CATCHER_SPOT)).findFirst().orElse(null);
     }
 
     private static void landAShell(GameTestHelper helper, BlockPos target, java.util.function.Consumer<net.minecraft.gametest.framework.GameTestSequence> then) {
