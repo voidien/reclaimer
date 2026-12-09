@@ -150,14 +150,14 @@ public final class RailgunRelayGameTests {
     public static void aRelayWearsOutAndThenRefusesAShot(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ServerLevel earth = space.getServer().getLevel(RuinedEarth.DIMENSION);
-        BlockPos gunAt = new BlockPos(227_000, 80, 0);
+        BlockPos gunAt = new BlockPos(227_100, 80, 0);
         GlobalPos gunPos = GlobalPos.of(space.dimension(), gunAt);
-        GlobalPos catcherPos = GlobalPos.of(earth.dimension(), new BlockPos(227_000, 120, 0));
+        GlobalPos catcherPos = GlobalPos.of(earth.dimension(), new BlockPos(227_100, 120, 0));
         com.voidreclaimer.gametest.TestAreas.inLoadedArea(helper, gunAt, 1, () -> {
             var server = space.getServer();
             CargoRelays.of(server).stream().filter(row -> row.links(gunPos, catcherPos)).forEach(row -> CargoRelays.forget(server, row.id()));
             UUID relay = CargoRelays.launch(server, gunPos, catcherPos).orElseThrow().id();
-            UUID never = CargoRelays.launch(server, gunPos, GlobalPos.of(earth.dimension(), new BlockPos(227_000, 121, 0))).orElseThrow().id();
+            UUID never = CargoRelays.launch(server, gunPos, GlobalPos.of(earth.dimension(), new BlockPos(227_100, 121, 0))).orElseThrow().id();
             setLife(server, relay, CargoRelays.WEAR_CHECK_TICKS + 100L);
             setLife(server, never, CargoRelay.NEVER_WEARS);
             space.setBlock(gunAt, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
