@@ -145,7 +145,6 @@ public final class RelicGameTests {
         }));
     }
 
-    /** A design a pack could write: {@code template}, undamaged or not, with a loot table and a prize. */
     /**
      * The three ship stories (relic-stories-ships) are built-in designs drawn from their templates, and each comes out whole with its
      * story's props, its lockers (one holds the prize) and its data core: the survey ship's smashed instruments and crossed-out charts, the
@@ -180,6 +179,7 @@ public final class RelicGameTests {
         helper.succeed();
     }
 
+    /** A design a pack could write: {@code template}, undamaged or not, with a loot table and a prize. */
     private static Relics.Entry fromTemplate(String template, float damage) {
         return new Relics.Entry(VoidReclaimer.id("test_template"), new RelicDesign(RelicDesign.DEEP_SPACE, Relics.SHIP, 1, 0.0,
                 RelicDesign.ANY_DISTANCE, damage, BuiltinRelics.SMALL_LOOT, java.util.Optional.of(BuiltinRelics.SHIP_SHARDS), java.util.Map.of(),
