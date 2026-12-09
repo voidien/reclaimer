@@ -83,6 +83,32 @@ public final class MaterialsGameTests {
         helper.succeed();
     }
 
+    /**
+     * Nebulite Propellant is a fuel to other mods (propellant-c-fuel; the owner's answer n1207b-propellant-fuel): in {@code c:fuel}, so a
+     * TFMG Gas Lamp, whose tank takes only {@code c:fuel}, fills with it and still refuses water.
+     */
+    @GameTest(template = "empty")
+    public static void aGasLampBurnsNebulitePropellant(GameTestHelper helper) {
+        var fuel = net.minecraft.tags.FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "fuel"));
+        helper.assertTrue(ModFluids.NEBULITE_PROPELLANT.source().get().defaultFluidState().is(fuel), "Nebulite Propellant is not in c:fuel");
+        if (!net.neoforged.fml.ModList.get().isLoaded("tfmg")) {
+            helper.succeed();
+            return;
+        }
+        var lamp = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "gas_lamp"));
+        helper.assertTrue(lamp.isPresent(), "TFMG is loaded but has no tfmg:gas_lamp");
+        net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(1, 2, 1);
+        helper.setBlock(at, lamp.get().defaultBlockState());
+        net.minecraft.core.BlockPos world = helper.absolutePos(at);
+        var tank = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, world, net.minecraft.core.Direction.DOWN);
+        helper.assertTrue(tank != null, "the Gas Lamp has no fluid handler");
+        int water = tank.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 100), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
+        helper.assertTrue(water == 0, "the Gas Lamp took " + water + " mB of water: its tank is not the c:fuel one");
+        int taken = tank.fill(new net.neoforged.neoforge.fluids.FluidStack(ModFluids.NEBULITE_PROPELLANT.source().get(), 100), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        helper.assertTrue(taken > 0, "the Gas Lamp refused Nebulite Propellant");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void everyChainRecipeLoadsAsItsCreateType(GameTestHelper helper) {
         var manager = helper.getLevel().getServer().getRecipeManager();
