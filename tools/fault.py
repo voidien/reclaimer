@@ -14,7 +14,8 @@ below) names it once, and each fault after it names only its edits (n1209m-idea-
 
     tools/fault.py --same-test "main aTest" A.java 'old' 'new' -- B.java 'old' 'new' C.java 'old' 'new'
 
-A fault that still names its own test (one more argument than its edits) runs that test instead. Every fault is checked against its file before the first one runs, each prints
+A fault that still names its own test (one more argument than its edits) runs that test instead. Every fault is checked against
+its file before the first one runs, each prints
 under its own heading, and a last line counts them. The exit status is then the worst of them: 1 over 3 over 0. A fault of a chain
 that is not caught, or proves nothing, is run again at once (known issue L211: a fault missed in a chain was caught when run alone,
 cause not found), and the second run is its verdict; the first run's whole output is kept in build/fault-chain-N.log (N its number in
