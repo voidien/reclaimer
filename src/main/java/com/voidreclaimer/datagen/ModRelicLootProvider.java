@@ -27,7 +27,7 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCon
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
-/** What a wreck's lockers hold, by its size. */
+/** What a wreck's lockers hold, by its size, and an ice cave's frozen-in cache. */
 public record ModRelicLootProvider(HolderLookup.Provider registries) implements LootTableSubProvider {
     private static final float SHARD_ALLOY_CHANCE = 0.25f;
     /** One small wreck in four holds an artifact, one medium in two, and every large or huge one, as the owner chose. */
@@ -46,6 +46,8 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
         output.accept(BuiltinRelics.MEDIUM_LOOT, stores(ComponentLoot.MEDIUM, 3f, 5f, 3f, 8f));
         output.accept(BuiltinRelics.LARGE_LOOT, stores(ComponentLoot.LARGE, 4f, 6f, 4f, 12f));
         output.accept(BuiltinRelics.HUGE_LOOT, stores(ComponentLoot.HUGE, 6f, 9f, 6f, 16f));
+        // An ice cave's frozen-in cache (ice-cave-cache): one locker's stores, as a medium wreck's.
+        output.accept(com.voidreclaimer.asteroid.IceCaches.LOOT, stores(ComponentLoot.MEDIUM, 3f, 5f, 3f, 8f));
         output.accept(BuiltinRelics.SHIP_SHARDS, shards(Relics.SHIP));
         output.accept(BuiltinRelics.MIND_SHARDS, shards(Relics.MIND));
         output.accept(BuiltinRelics.SHIP_MEDIUM_PRIZE, prize(1f, 3f, Relics.SHIP, MEDIUM, SCHEMATIC_IN_MEDIUM, ArtifactRolls.MEDIUM, ARTIFACT_IN_MEDIUM));

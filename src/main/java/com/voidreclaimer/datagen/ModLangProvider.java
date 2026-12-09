@@ -1242,6 +1242,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.ambience_ship_hum", "Vessel hums");
         add("subtitles.void_reclaimer.ambience_wreck_electrics", "Wreck's electrics crackle");
         add("subtitles.void_reclaimer.ambience_cutting", "Rock shudders");
+        add("subtitles.void_reclaimer.ambience_black_hole_crackle", "Instruments crackle");
         add("subtitles.void_reclaimer.ambience_launch_rumble", "Launch pad rumbles");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
