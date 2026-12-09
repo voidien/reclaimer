@@ -620,7 +620,7 @@ public final class AsteroidGameTests {
 
     /**
      * Nothing changed in play when the dust kind moved into data (n1201a-x-pack-ore-dust): every asteroid block of ours has a
-     * {@code rock_dust} entry of its own kind, at the usual yield.
+     * {@code rock_dust} entry of its own kind, at its own yield (1, a crystal cluster's 2: asteroid-crystals).
      */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void everyAsteroidBlockGrindsToItsOwnKind(GameTestHelper helper) {
@@ -629,8 +629,8 @@ public final class AsteroidGameTests {
             if (block instanceof com.voidreclaimer.asteroid.AsteroidBlock asteroid) {
                 rocks++;
                 var entry = block.builtInRegistryHolder().getData(com.voidreclaimer.registry.ModDataMaps.ROCK_DUST);
-                helper.assertTrue(entry != null && entry.kind().equals(asteroid.dustKind()) && entry.yield() == 1f,
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " grinds to " + entry + ", not " + asteroid.dustKind() + " at 1");
+                helper.assertTrue(entry != null && entry.kind().equals(asteroid.dustKind()) && entry.yield() == asteroid.dustYield(),
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " grinds to " + entry + ", not " + asteroid.dustKind() + " at " + asteroid.dustYield());
                 // The tag decides that it is ground at all, as the AsteroidBlock class did before the map.
                 helper.assertTrue(block.defaultBlockState().is(ModBlocks.ASTEROID_BLOCKS),
                         net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " is not in #void_reclaimer:asteroid_blocks, so no drill grinds it");
