@@ -72,6 +72,10 @@ public final class BuiltinRelics {
         template(designs, "escape_pod", Relics.SHIP, 5, SMALL, SMALL_LOOT, SHIP_SHARDS, 9);
         template(designs, "comms_buoy", Relics.MIND, 5, SMALL, SMALL_LOOT, MIND_SHARDS, 16);
         template(designs, "cargo_section", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
+        // Three stories of the villagers who fled, told by their props (relic-stories-ships): the survey ship, the ore freighter, the lots ship.
+        template(designs, "survey_ship", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 15);
+        template(designs, "ore_freighter", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
+        template(designs, "lots_ship", Relics.SHIP, 2, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, 25);
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
         crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
