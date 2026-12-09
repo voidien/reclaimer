@@ -473,6 +473,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");
         add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.RELIC_SMASHED_INSTRUMENTS.get(), "Smashed Instruments");
+        add(ModItems.RELIC_POD_CRADLE.get(), "Empty Pod Cradle");
+        add(ModItems.RELIC_CARGO_RACK.get(), "Cargo Rack");
+        add(ModItems.RELIC_CROSSED_CHART.get(), "Crossed-Out Chart");
         add(ModItems.WRECK_NAV_LIGHT.get(), "Nav Light");
         add(ModItems.WRECK_EMERGENCY_LIGHT.get(), "Emergency Light");
         add(ModItems.WRECK_SPARKS.get(), "Sparking Panel");
@@ -2535,6 +2539,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
+        // The kinds of signal a wreck's beacon sends (relic-signal-kinds), named as the owner did (n1207d-signal-kinds).
+        add("relic_signal.void_reclaimer.distress", "Distress");
+        add("relic_signal.void_reclaimer.industrial", "Industrial");
+        add("relic_signal.void_reclaimer.anomaly", "Anomaly");
         add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
         add("hud.void_reclaimer.relic_scanner.large", "Large wreck");
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");
