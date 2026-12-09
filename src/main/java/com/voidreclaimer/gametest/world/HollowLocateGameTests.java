@@ -37,7 +37,7 @@ public final class HollowLocateGameTests {
     private HollowLocateGameTests() {}
 
     /**
-     * The command names the ice cave and the geode {@link HollowLocator} finds nearest at the config's shares, with the cavern's middle and
+     * The command names the hollow giant of any kind, the ice cave and the geode {@link HollowLocator} finds nearest at the config's shares, with the cavern's middle and
      * the crack's mouth, and the generator carves both: the cavern's middle block and the crack a block in from its mouth are open (air, or
      * a cluster on the wall). A geode's line says it holds no cache.
      */
@@ -46,23 +46,23 @@ public final class HollowLocateGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
         AsteroidField field = new AsteroidField(space.getSeed(), spawn, AsteroidChunkGenerator.SPAWN_CLEARANCE);
-        for (boolean ice : new boolean[] {true, false}) {
+        for (Boolean ice : new Boolean[] {null, true, false}) {
             HollowLocator.Found found = HollowLocator.nearest(field, FROM, HollowLocator.RINGS, Config.HOLLOW_SHARE.get(), Config.ICE_CACHE_SHARE.get(),
                     ice, space.getMinBuildHeight(), space.getMaxBuildHeight() - 1);
-            helper.assertTrue(found != null && found.hollow().iceCave() == ice, "no " + (ice ? "ice cave" : "geode") + " within the search");
-            List<Component> lines = run(space, "void_reclaimer asteroid locate " + (ice ? "ice_cave" : "geode"));
+            helper.assertTrue(found != null && (ice == null || found.hollow().iceCave() == ice), "no " + word(ice) + " within the search");
+            List<Component> lines = run(space, "void_reclaimer asteroid locate " + word(ice));
             helper.assertTrue(lines.size() == 1 && lines.get(0).getContents() instanceof TranslatableContents line
                     && line.getKey().equals("commands.void_reclaimer.asteroid.locate.hollow.found"), "the command said " + lines);
             Object[] args = ((TranslatableContents) lines.get(0).getContents()).getArgs();
             BlockPos mouth = BlockPos.containing(found.mouth());
             BlockPos cavern = BlockPos.containing(found.cavern());
             helper.assertTrue(args[0] instanceof Component kind && kind.getContents() instanceof TranslatableContents k
-                    && k.getKey().endsWith(ice ? ".ice_cave" : ".geode"), "the line names " + args[0]);
+                    && k.getKey().endsWith(found.hollow().iceCave() ? ".ice_cave" : ".geode"), "the line names " + args[0]);
             helper.assertTrue(args[5] instanceof Component at && at.getString().contains(cavern.getX() + ", " + cavern.getY() + ", " + cavern.getZ()),
                     "the line's cavern is " + args[5] + ", not " + cavern);
             helper.assertTrue(args[6].equals(mouth.getX()) && args[7].equals(mouth.getY()) && args[8].equals(mouth.getZ()),
                     "the line's mouth is " + args[6] + " " + args[7] + " " + args[8] + ", not " + mouth);
-            if (!ice) {
+            if (!found.hollow().iceCave()) {
                 helper.assertTrue(args[9] instanceof Component none && none.getContents() instanceof TranslatableContents n
                         && n.getKey().endsWith(".no_cache"), "a geode's line names a cache: " + args[9]);
             }
@@ -72,6 +72,11 @@ public final class HollowLocateGameTests {
             helper.assertTrue(open(space, field, crack), "the crack a block in from its mouth, " + crack + ", is not open");
         }
         helper.succeed();
+    }
+
+    /** The command's word for the kind wanted: null any, true an ice cave, false a geode. */
+    private static String word(Boolean ice) {
+        return ice == null ? "hollow" : ice ? "ice_cave" : "geode";
     }
 
     /** Whether the generator leaves {@code at} open: air, or a cluster grown on a cavern wall. */
