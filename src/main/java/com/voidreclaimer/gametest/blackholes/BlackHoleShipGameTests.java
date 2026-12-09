@@ -268,6 +268,9 @@ public final class BlackHoleShipGameTests {
             Entity cushion = seated.getVehicle();
             String seatOf = "seat " + cushion + " tracked " + dev.ryanhcode.sable.Sable.HELPER.getTrackingOrVehicleSubLevel(seated);
             helper.assertTrue(cushion instanceof SeatEntity, "the cow did not sit on the seat: " + cushion);
+            // The held ones go only by our own crew count: Sable must not already track them, or the count is not what is tested.
+            com.voidreclaimer.gametest.ships.AeronauticsGameTests.assertUntracked(helper, held, "the body held in the vessel's frame");
+            com.voidreclaimer.gametest.ships.AeronauticsGameTests.assertUntracked(helper, cow, "the cow held in the vessel's frame");
             helper.assertTrue(pilot.position().distanceTo(hole.centre()) > hole.edge() && held.position().distanceTo(hole.centre()) > hole.edge()
                     && cow.getBoundingBox().getCenter().distanceTo(hole.centre()) > hole.edge() && seatAt.distanceTo(hole.centre()) > hole.edge() + 1,
                     "the crew and the cows did not start outside the edge");
