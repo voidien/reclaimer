@@ -181,7 +181,7 @@ test('GitHub is refused; the forge and a noreply address are not', async ($, on)
   ).toBeUndefined()
 })
 
-test('gh may read GitHub: runs, workflows, the API with GET and the login; every other gh call is refused', async ($, on) => {
+test('gh may read GitHub: runs, workflows, the API with GET and the login, and start the Build workflow on main; every other gh call is refused', async ($, on) => {
   engine(on)
 
   for (const read of [
@@ -193,13 +193,26 @@ test('gh may read GitHub: runs, workflows, the API with GET and the login; every
     'gh api repos/voidien/reclaimer/actions/runs',
     'gh api -X GET repos/voidien/reclaimer/actions/runs -f per_page=5',
     `cd ${P}-main && gh run list`,
+    'gh workflow run build.yml',
+    'gh workflow run Build --ref main',
+    'gh workflow run build.yml -R voidien/reclaimer --ref main -f seed=750354543',
+    "gh workflow run 'build.yml' --repo=voidien/reclaimer -r main --field seed=7",
   ]) {
     expect(await bash($, read)).toBeUndefined()
   }
   for (const write of [
     'gh run rerun 123',
     'gh run cancel 123',
-    'gh workflow run build.yml',
+    'gh workflow run build.yml --ref some-branch',
+    'gh workflow run build.yml -r some-branch',
+    'gh workflow run other.yml',
+    'gh workflow run build.yml -f seed=7 -f other=1',
+    'gh workflow run build.yml -f seed=$(id)',
+    'gh workflow run build.yml --json',
+    'gh workflow run build.yml build.yml',
+    'gh workflow run build.yml -R someone/else',
+    'gh workflow run',
+    'gh workflow enable build.yml',
     'gh api --method=DELETE repos/voidien/reclaimer/actions/runs/123',
     'gh api graphql -f query=x',
     'gh api repos/voidien/reclaimer/issues --input body.json',
