@@ -34,3 +34,15 @@
 /void_reclaimer link spawn mech
 /void_reclaimer debug still on
 /tp @s 21536 206 19986 135 0
+
+# The Swarm Uplink's lines in the top right under the signal bars and the map (swarm-hud-module): a full Mech with the Uplink and the
+# Signal Mapper fitted, a swarm past tier 2 and a solar flare's warning running, so the top centre has the weather line beside it too.
+[swarm]
+/void_reclaimer body preset @s mech full
+/void_reclaimer body fit @s void_reclaimer:swarm_uplink
+/void_reclaimer body fit @s void_reclaimer:signal_mapper
+/void_reclaimer dust set @s void_reclaimer:silicate 40
+/void_reclaimer dust set @s void_reclaimer:metallic 25
+/void_reclaimer dyson set satellites 64
+/void_reclaimer dyson set reached 2
+/void_reclaimer weather start void_reclaimer:solar_flare
