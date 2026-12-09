@@ -1,10 +1,11 @@
-package com.voidreclaimer.client.hud;
+package com.voidreclaimer.relic;
 
 /**
  * A wreck signal's broken words (relic-signal-words; the owner's Keep on row n1208k-lore-signal-fragments): each signal kind carries a short
  * fragment, its lang line marking with {@code *} the words heard from any distance. The rest of its letters come through one by one as the
  * body closes in, each at its own closeness, the same every time, so the words fill in steadily; a letter not yet heard is {@link #HIDDEN}.
- * Spaces and punctuation always come through, so the shape of the words is there from the start. Pure, so it is unit-tested.
+ * Spaces and punctuation always come through, so the shape of the words is there from the start. Pure, so it is unit-tested; shared by the
+ * Signal Map's HUD and {@code /void_reclaimer debug signalwords}.
  */
 public final class SignalWords {
     /** What a letter not yet heard shows as. */
@@ -13,6 +14,11 @@ public final class SignalWords {
     public static final char HEARD_FAR = '*';
 
     private SignalWords() {}
+
+    /** The lang key of a signal kind's marked fragment. */
+    public static String key(net.minecraft.resources.ResourceLocation signal) {
+        return "hud.void_reclaimer.signal_words." + signal.getNamespace() + "." + signal.getPath();
+    }
 
     /** How close the body is, 0 at {@code range} blocks or past it to 1 on top of the wreck. */
     public static double closeness(double distance, double range) {

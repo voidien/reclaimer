@@ -1,4 +1,4 @@
-package com.voidreclaimer.client.hud;
+package com.voidreclaimer.relic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
