@@ -5,7 +5,7 @@
 - Tests: `SignalWordsReadoutGameTests.debugSignalWordsSaysTheWordsAsHeard` (the far words at 0, the whole line at 1, the map's own words at 0.5, five steps with none, and a kind with no words).
 - Seen to fail (`tools/fault.py`, 4 of 4 caught): the closeness turned round; a kind with no lang line not refused; three steps instead of five; a bare kind not taken as ours.
 - Docs: `docs/debug-commands.md` (Readouts), `docs/design/ui.md` (the class's new path).
-- Not seen in a client: a debug command's chat output; no player text changed.
+- Not seen in a client: a debug command's chat output, and `SignalMapperLayer` only takes the moved class and its key function (no change on the HUD); no player text changed.
 - Known issues: none.
 
 ## Decisions pending (for the owner)
