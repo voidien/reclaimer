@@ -234,6 +234,17 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.relic.WreckSparksBlock> WRECK_SPARKS = BLOCKS.registerBlock("wreck_sparks",
             com.voidreclaimer.relic.WreckSparksBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER_GRATE).lightLevel(state -> 4));
+    /**
+     * Heavy parts in ship wrecks (IDEA-008, rows n1207c-heavy-what and n1207c-heavy-gives): only the Heavy Salvage Tool cuts one free
+     * ({@code #void_reclaimer:heavy_salvage}); it gives rare components and now and then an artifact part, dropped where it stood. As hard
+     * as obsidian and as hard to blow up, so nothing but the cutter takes one apart.
+     */
+    public static final DeferredBlock<Block> ENGINE_ASSEMBLY = BLOCKS.registerSimpleBlock("engine_assembly",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK));
+    public static final DeferredBlock<Block> REACTOR_HOUSING = BLOCKS.registerSimpleBlock("reactor_housing",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK));
+    public static final DeferredBlock<Block> CARGO_CRANE = BLOCKS.registerSimpleBlock("cargo_crane",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK));
     /** What's left of a wreck's stores. */
     public static final DeferredBlock<com.voidreclaimer.relic.RelicLockerBlock> RELIC_LOCKER = BLOCKS.registerBlock("relic_locker",
             com.voidreclaimer.relic.RelicLockerBlock::new,

@@ -60,6 +60,10 @@ class EveryItemHasARecipeOrAReasonTest {
         for (String id : new String[] {"relic_array", "relic_cargo_rack", "relic_casing", "relic_crossed_chart", "relic_hull", "relic_locker", "relic_pod_cradle", "relic_seat", "relic_smashed_instruments", "wreck_emergency_light", "wreck_nav_light", "wreck_sparks"}) {
             all.put(id, wreck);
         }
+        String heavy = "a wreck's heavy part: found in ship wrecks and cut free with the Heavy Salvage Tool, never crafted (heavy-part-blocks)";
+        for (String id : new String[] {"engine_assembly", "reactor_housing", "cargo_crane"}) {
+            all.put(id, heavy);
+        }
         String oldMassDriver = "one of the old three Mass Driver blocks, which have no recipe since the Launch Complex replaced them (ModRecipeProvider, "
                 + "the launch_controller note); kept so a saved world still loads";
         for (String id : new String[] {"kinetic_drive_base", "magnetic_barrel_nozzle", "payload_chamber"}) {

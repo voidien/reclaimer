@@ -375,6 +375,12 @@ block('relic_hull', 'block/relic_hull.png', 'pitted grey ship hull plate, old ri
 block('relic_seat', 'block/relic_seat.png', 'worn brown seat cushion, cracked, with a grey metal frame')
 block('relic_casing', 'block/relic_casing.png', 'smooth black machine casing with thin dim blue lines')
 block('relic_array', 'block/relic_array.png', 'dark grid of small dead sensor lenses, faint teal')
+block('engine_assembly', 'block/engine_assembly.png', 'heavy grey engine housing with a scorched copper turbine ring in the middle',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
+block('reactor_housing', 'block/reactor_housing.png', 'thick dark green reactor casing with a dim glowing core slot, warning stripes',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
+block('cargo_crane', 'block/cargo_crane.png', 'yellow steel crane lattice with diagonal struts, heavy and dented',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
 block('relic_smashed_instruments', 'block/relic_smashed_instruments.png', 'a console of cracked dials and dead screens, glass scattered')
 block('relic_pod_cradle', 'block/relic_pod_cradle.png', 'an empty escape-pod cradle: clamps open, a dark round socket')
 block('relic_cargo_rack', 'block/relic_cargo_rack.png', 'a metal cargo rack, a few crates strapped, most shelves bare')

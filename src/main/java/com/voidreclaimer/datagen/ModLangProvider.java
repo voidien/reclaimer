@@ -478,6 +478,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");
         add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.ENGINE_ASSEMBLY.get(), "Engine Assembly");
+        add(ModItems.REACTOR_HOUSING.get(), "Reactor Housing");
+        add(ModItems.CARGO_CRANE.get(), "Cargo Crane");
         add(ModItems.RELIC_SMASHED_INSTRUMENTS.get(), "Smashed Instruments");
         add(ModItems.RELIC_POD_CRADLE.get(), "Empty Pod Cradle");
         add(ModItems.RELIC_CARGO_RACK.get(), "Cargo Rack");
