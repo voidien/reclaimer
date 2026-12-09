@@ -11,7 +11,7 @@ All twelve picked tools were built and landed on 2026-12-02 (each row is in `doc
 
 ## Built on 2026-12-09
 
-From "Next", under the owner's standing yes for read-only debug tools: `debug far held` (t1128a-far-held-debug) and `debug spires claims` (t1128a-spire-claims-debug), both in debug-claims-held; n1201g-randomtick-in-wear was found built already on 2026-12-03 (`debug blockwear`'s random tick line, row n1203e-da-blockwear-random-tick). Also `debug signalwords` (debug-signal-words, lane G's idea n1209m-idea-signal-words-preview, not from this list).
+From "Next", under the owner's standing yes for read-only debug tools: `debug far held` (t1128a-far-held-debug) and `debug spires claims` (t1128a-spire-claims-debug), both in debug-claims-held; n1201g-randomtick-in-wear was found built already on 2026-12-03 (`debug blockwear`'s random tick line, row n1203e-da-blockwear-random-tick). Also `debug signalwords` (debug-signal-words, lane G's idea n1209m-idea-signal-words-preview, not from this list). From "The rest", under the same standing yes (read-only debug commands and test helpers): `debug unreadable hand` on a Body Blueprint (n1201c-unreadable-blueprint), `debug rockdust` (n1201d-debug-rockdust), the quick-check line of `debug sunlight` (n1201d-debug-sunlight-says-quick), `AeronauticsGameTests.assertUntracked` (n1130t-sable-tracks-helper), the load grace in `debug anchor` (n1201d-anchor-grace-debug), the inner band in `debug blackhole` (n1201d-debug-blackhole-band), the respawn spot in `core list` (n1130y-core-list-spot) and the relay line in `link shells` (n1116z-range-mark-shells), each in its own PR of that name.
 
 ## Next (the selector's order)
 
