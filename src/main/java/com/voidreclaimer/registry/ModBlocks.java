@@ -40,6 +40,8 @@ public final class ModBlocks {
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
+    /** Heavy parts in wrecks: only a tool that cuts heavy parts (the Heavy Salvage Tool) breaks one ({@code salvage/HeavySalvage}). */
+    public static final TagKey<Block> HEAVY_SALVAGE = BlockTags.create(VoidReclaimer.id("heavy_salvage"));
     /** What a wreck tells its story with (smashed instruments, empty pod cradles, cargo racks, a crossed-out chart): designs and palettes ask this tag. */
     public static final TagKey<Block> RELIC_PROPS = BlockTags.create(VoidReclaimer.id("relic_props"));
     /**
