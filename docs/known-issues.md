@@ -2,7 +2,7 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
-**167 open now** (written by the build): 161 issues, and 6 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
+**166 open now** (written by the build): 160 issues, and 6 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
 
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
@@ -176,7 +176,6 @@ The few issues that can leave a player stuck with no way out, or lose items, kep
 - A docked vessel's kept `docked` end goes to the first computer listening at the Helm's new place (one on a wired modem could take it); a vessel let go again within 10 s leaves it to lapse unheard. Checked 2026-11-23, still so: the `docked` end is held per place for `DOCKED_END_HELD_TICKS` (200) and goes to whichever computer calls `listen()` there first, wired-modem ones included (`ListeningComputers.hold`, `listen`); nothing re-keys a held event when the vessel is let go, so it lapses at the old place, and no test has a wired-modem listener or a let-go within 10 s. Checked again 2026-12-02 (a triage and a skeptic; the owner: keep as it is): a second computer at the Helm still learns its vessel is docked, as `HelmPeripheral.listen` gives one that starts listening to a held Helm `vr_docked_here` (docked-here, 2026-11-17); what only the first listener hears is a kept `vr_autopilot_done` or `vr_undocked`, and the "handed over once" rule is tested (`StationGameTests.heardAtTheHelm`). One more case: `hold` throws out a place's list only once every entry in it has lapsed and nothing removes the old place's entries on a let-go, so a vessel docking again at the same clamp within 10 s, with its Helm on the same spot, has its restarted computer hear the first dock's `vr_docked` and `vr_autopilot_done` (an old autopilot serial) as well as the new ones. Held events live only in memory (`onServerStopped` clears them). (CC: a docked vessel hears `vr_autopilot_done`, 2026-11-12) ([L178](known-issues/L178.md))
 
 ## Earth (`earth/`, `terraform/`)
-- Ruined Earth's sky shows the Dyson swarm as the client last saw it in deep space (`DysonSky.lastSeen`): a player who joins the world on Earth sees no swarm there until a visit to deep space, and satellites launched while the player is on Earth show only after the next visit. The fix is a server change (mirror the deep-space attachment, synced, onto the Earth level), row n1208g-earth-sky-sync. (swarm-earth-sky, 2026-12-08) (`swarm-earth-sky`, 2026-12-08) ([swarm-earth-sky](known-issues/swarm-earth-sky.md))
 
 ## UI and HUD
 
