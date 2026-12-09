@@ -239,6 +239,14 @@ public final class ModAttachments {
             () -> AttachmentType.<java.util.List<com.voidreclaimer.railgun.RailgunFlight>>builder(() -> java.util.List.of())
                     .serialize(com.voidreclaimer.railgun.RailgunFlight.CODEC.listOf())
                     .build());
+    /**
+     * Deep space only: the Cargo Relays in orbit ({@code railgun/CargoRelays}), one row each, whichever world they serve. Saved, never synced;
+     * a row that can't be read is kept as saved (extensibility rule 9).
+     */
+    public static final Supplier<AttachmentType<ModCodecs.Kept<com.voidreclaimer.railgun.CargoRelay>>> CARGO_RELAYS = ATTACHMENT_TYPES.register("cargo_relays",
+            () -> AttachmentType.<ModCodecs.Kept<com.voidreclaimer.railgun.CargoRelay>>builder(ModCodecs.Kept::none)
+                    .serialize(ModCodecs.keepingUnread(com.voidreclaimer.railgun.CargoRelay.CODEC, "a Cargo Relay"))
+                    .build());
     /** A level's probes in flight, and those still holding the chunk they landed in. */
     public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.probe.ProbeFlight>>> PROBE_FLIGHTS = ATTACHMENT_TYPES.register("probe_flights",
             () -> AttachmentType.<java.util.List<com.voidreclaimer.probe.ProbeFlight>>builder(() -> java.util.List.of())

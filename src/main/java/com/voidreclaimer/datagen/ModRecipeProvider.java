@@ -281,6 +281,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Dyson tier 2 opens the Cargo Railgun (the owner's answer of 2026-11-02), and its range grows with the tiers after.
         replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), Take.none().motors(2).cells(1).plates(4), 150, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), Take.none().motors(1).cells(1).plates(2), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
+        // A placeholder price, and Dyson tier 2 alone for now: having been to Ruined Earth joins the gate later (n1207b-relay-unlock).
+        replicator(output, "cargo_relay", ModItems.CARGO_RELAY.get(), 1, DustCost.of(80, 60, 20, 60), Take.none().circuits(2).cells(1).plates(4), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         // Dyson tier 1 opens the Swarm Uplink (the owner's answers of 2026-12-06, n1206f-swarm-names): a placeholder price in the house style
         // (n1206f-swarm-prices), listed in docs/recipes.md.
         replicator(output, "swarm_uplink", ModItems.SWARM_UPLINK.get(), 1, DustCost.of(60, 80, 30, 50), Take.none().circuits(2).cells(1), 120, ReplicatorCategories.MODULES, Milestones.DYSON_TIER_1);

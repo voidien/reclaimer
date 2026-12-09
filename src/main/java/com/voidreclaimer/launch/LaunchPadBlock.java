@@ -1,6 +1,5 @@
 package com.voidreclaimer.launch;
 
-import com.voidreclaimer.machine.MassDriver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -34,7 +33,7 @@ public class LaunchPadBlock extends Block {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        if (!MassDriver.isPayload(stack)) {
+        if (!LaunchComplex.isPayload(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {

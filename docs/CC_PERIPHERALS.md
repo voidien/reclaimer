@@ -84,7 +84,7 @@ The Launch Controller's events, after `listen()`:
 
 | Event | Values after the block's name | When |
 |---|---|---|
-| `vr_launch` | the payload as `{name, count}`; how many satellites and how many trusses it counted for (both 0 when something stopped the launch from counting: the payload is still used) | the mass driver fires a payload |
+| `vr_launch` | the payload as `{name, count}`; how many satellites and how many trusses it counted for (both 0 when something stopped the launch from counting, the payload still used up, and both 0 too for a Cargo Relay, which never counts in the swarm: a script tells the two apart only by the payload's name for now) | the mass driver fires a payload |
 
 `getSphere()` returns `{ satellites, trusses, shellTotal, tier, shellProgress, sunlight, satellitesLaunched, satellitesWorn }`: the
 live satellites (launched and not yet worn out; until 2026-12-08 every one launched, as none wore), the trusses launched, the sky tier
