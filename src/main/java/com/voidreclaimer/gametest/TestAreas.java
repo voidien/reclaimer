@@ -46,6 +46,15 @@ public final class TestAreas {
                 space.setChunkForced((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz, true);
             }
         }
+        // The outer ring is loaded here and now too, on this thread, which waits for its generation. Left to the forced tickets it loads
+        // off-thread in wall time, while the GameTest server runs its ticks back to back: on the GitHub runner a test spent its whole
+        // 400 ticks (363 ms) waiting for it and timed out (aHeldPigStandsStillOnTheWorldsFloorBesideItsShip, run 48352892620). Loaded,
+        // the ring is kept by the forced neighbours' tickets, and the chunk ticks entities a tick or two later.
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                space.getChunk((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz);
+            }
+        }
         helper.runAfterDelay(5, () -> whenEntitiesTick(helper, space, pos, () -> {
             BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
                     .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));

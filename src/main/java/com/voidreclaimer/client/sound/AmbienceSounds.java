@@ -95,6 +95,7 @@ public final class AmbienceSounds {
         boolean aboard = com.voidreclaimer.ship.Aboard.shipOf(player) != null;
         List<BlockState> touched = new ArrayList<>();
         BlockPos padCell = null;
+        BlockPos frameCell = null;
         AABB box = player.getBoundingBox().inflate(REACH);
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             BlockState state = player.level().getBlockState(pos);
@@ -102,20 +103,25 @@ public final class AmbienceSounds {
                 touched.add(state);
                 if (padCell == null && isPad(state)) {
                     padCell = pos.immutable();
+                } else if (frameCell == null && LaunchComplex.carriesRumble(state)) {
+                    frameCell = pos.immutable();
                 }
             }
         }
-        // One pad is under the body at a time: its controller is looked up once a tick, and only while a pad block is touched.
-        float padRumble = padCell == null ? 0f : rumbleOf(LaunchComplex.controllerOf(player.level(), padCell), player.level().getGameTime());
+        // One pad is under the body at a time: its controller is looked up once a tick, and only while a pad block, or else a frame block
+        // that may be its ring (rumble-ring), is touched.
+        BlockPos cell = padCell != null ? padCell : frameCell;
+        float padRumble = cell == null ? 0f
+                : rumbleOf(LaunchComplex.rumbleController(player.level(), cell, player.level().getBlockState(cell)), player.level().getGameTime());
         BlockState cut = null;
         if (mc.gameMode != null && mc.gameMode.isDestroying() && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             cut = player.level().getBlockState(hit.getBlockPos());
         }
         return AmbienceContact.of(aboard, touched, state -> state.is(ModTags.WRECK_ELECTRICS), cut, state -> state.is(ModBlocks.ASTEROID_BLOCKS),
-                state -> isPad(state) ? padRumble : 0f);
+                state -> LaunchComplex.carriesRumble(state) ? padRumble : 0f);
     }
 
-    /** The pad's own blocks and its controller carry the rumble; the ring is any frame block, so it does not. */
+    /** The pad's own blocks and its controller, looked for first; the ring's frame blocks carry the rumble too ({@link LaunchComplex#carriesRumble}). */
     private static boolean isPad(BlockState state) {
         return state.is(ModBlocks.LAUNCH_PAD.get()) || state.is(ModBlocks.LAUNCH_CONTROLLER.get());
     }
