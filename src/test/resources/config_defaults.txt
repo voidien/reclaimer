@@ -2,6 +2,8 @@
 # line: ConfigStaleTest holds it against the code. When a default changes the test fails: add the old value to
 # ConfigStale.changed (a number), ConfigStale.changedFlags (true or false) or ConfigStale.changedEnums (a name), so a config
 # file that kept it is warned about at load, then set the line here to the new one. A new option needs its line too.
+asteroids.crystalShare=0.004
+asteroids.hollowShare=0.25
 asteroids.drift=true
 asteroids.driftApproach=96
 asteroids.driftClearOfSpawn=1000
@@ -324,6 +326,8 @@ relics.clearance=400.0
 relics.decodeSeconds=300
 relics.earthRegion=512
 relics.eyeEnergy=0.5
+relics.graveyardMinDistance=20000.0
+relics.graveyardShare=0.025
 relics.heightRange=4064
 relics.litShare=0.25
 relics.region=2000

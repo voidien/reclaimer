@@ -146,8 +146,25 @@ export function touchesWorkTree(text: string): string | null {
   }
 }
 
+// The gh calls that only read (the owner, 2026-12-09, row n1209a-github-guard): GitHub is a mirror the forge pushes to, and its
+// Actions run the CI, so a session may read runs, workflows and the API; anything that writes there stays refused.
+const GH_READS: Record<string, string[]> = { run: ['list', 'view', 'watch', 'download'], workflow: ['list', 'view'], auth: ['status'] }
+
+function isGhRead(text: string): boolean {
+  const m = /^gh\s+(\S+)(?:\s+(\S+))?/.exec(text)
+  if (m === null) return false
+  const [, sub, verb] = m
+  if (sub === 'api') {
+    // gh api sends a POST once it is given a field or a body, unless the method is named GET.
+    const method = /(^|\s)(-X|--method)(\s+|=)['"]?(\w+)/.exec(text)
+    if (method !== null) return method[4].toUpperCase() === 'GET'
+    return !/(^|\s)(-f|-F|--field|--raw-field|--input)(\s|=|$)/.test(text)
+  }
+  return verb !== undefined && (GH_READS[sub] ?? []).includes(verb)
+}
+
 function callsGitHub(text: string): boolean {
-  if (/^gh(\s|$)/.test(text)) return true
+  if (/^gh(\s|$)/.test(text)) return !isGhRead(text)
   const git = gitParts(text)
   if (git === null) return false
   if (['push', 'fetch', 'pull', 'clone', 'ls-remote'].includes(git.sub)) return /(^|\s)['"]?(github(\s|$)|\S*github\.com[:/])/.test(git.rest)
@@ -886,7 +903,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     if (callsGitHub(text)) {
       return {
         rule: 'github',
-        reason: 'GitHub suspended the account on 2026-11-03, so nothing may call GitHub (docs/machine.md). The code lives on the forge: the `origin` remote.',
+        reason: 'GitHub is only a mirror the forge pushes to (since 2026-12-09), so nothing may call GitHub but the reads `gh run list|view|watch|download`, `gh workflow list|view`, `gh api` with GET and `gh auth status` (docs/machine.md). The code lives on the forge: the `origin` remote.',
       }
     }
 
@@ -931,7 +948,8 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     }
 
     if (heavy.isHeavy && !heavy.isSelfLocking) {
-      const isHeld = await isLockHeld($, settings.lock)
+      // tools/heavy.sh may run a second job in its slot 2, "<lock>.2" (heavy-two-slots): either lock held means heavy.sh's jobs run.
+      const isHeld = (await isLockHeld($, settings.lock)) || (await isLockHeld($, `${settings.lock}.2`))
       const all = await running()
       // Unwrapped: anything heavy on the machine is a clash. Wrapped: heavy.sh
       // waits for the lock and for the Android build, but not for one of this
@@ -1048,7 +1066,7 @@ async function status($: Engine): Promise<string> {
     '- an HTTP call that writes to the forge (curl, wget, HTTPie or Python with POST, PUT, PATCH or DELETE, or a body): branch protection, repository settings, collaborators, SSH keys, tokens and hooks are the owner\'s to change; reading them is allowed',
     '- the same for the branch guard-trial, which exists to try these rules on: the forge protects it as it does main (no forced push, no delete)',
     '- `pkill -f` or `kill $(pgrep -f …)`, whose pattern also matches the shell running it',
-    '- anything that calls GitHub',
+    '- anything that calls GitHub but a read through gh (`gh run list|view|watch|download`, `gh workflow list|view`, `gh api` with GET, `gh auth status`): GitHub is a mirror the forge pushes to, its Actions the CI',
     `- reading ${DEBUG_LIST} whole (a Read with no limit or one over ${MOST_DEBUG_LINES} lines; cat, less, more, nl, tac, a git show of it, or a head, tail or sed -n range over ${MOST_DEBUG_LINES} lines, with no filter after it in a pipe): find the tool with tools/debug_lookup.py and read the rows it names`,
     'It also warns, without refusing, when PROGRESS.md is written outside tools/progress_fold.py (an Edit, a Write, or a shell sed -i, redirect, tee or Python write): the warning reaches Claude after the write.',
     'It warns too, after the read, when a file tools/fault.py has broken on purpose for a check is read (a Read, or a shell command naming it): what was read is the fault, not the code.',

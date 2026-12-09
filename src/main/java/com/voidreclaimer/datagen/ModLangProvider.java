@@ -168,6 +168,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.AIRSHIP_PROPELLER.get(), "Airship Propeller");
         add(ModItems.BIO_ENGINE.get(), "Bio Engine");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get(), "Heavy Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get().getDescriptionId() + ".short", "HEAVY");
+        add("item.void_reclaimer.heavy_salvage_tool.tooltip", "Tool module, Mech and up: with an empty hand, cuts heavy parts free in wrecks, which nothing else breaks.");
+        add("replicator.void_reclaimer.description.heavy_salvage_tool", "Cuts a wreck's heavy parts free: engine assemblies, reactor housings, cargo cranes. Nothing else breaks them. For a Mech or bigger.");
+        add("message.void_reclaimer.heavy_salvage.needs_cutter", "Too heavy to break: it takes a Heavy Salvage Tool.");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
         add(ModItems.MECHANICAL_DRILL.get(), "Mechanical Drill");
@@ -1016,6 +1021,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModBlocks.ATMOSPHERIC_PORTAL.get(), "Atmospheric Portal");
         add(ModItems.ASTEROID_CARBON.get(), "Carbon Asteroid Rock");
         add(ModItems.ASTEROID_METALLIC.get(), "Metallic Asteroid Rock");
+        add(ModItems.CRYSTAL_SILICATE.get(), "Silicate Crystal Cluster");
+        add(ModItems.CRYSTAL_ICE.get(), "Ice Crystal Cluster");
+        add(ModItems.CRYSTAL_CARBON.get(), "Carbon Crystal Cluster");
+        add(ModItems.CRYSTAL_METALLIC.get(), "Metallic Crystal Cluster");
         add(ModItems.ASTEROID_IRON_ORE.get(), "Iron Asteroid Ore");
         add(ModItems.ASTEROID_COPPER_ORE.get(), "Copper Asteroid Ore");
         add(ModItems.ASTEROID_ZINC_ORE.get(), "Zinc Asteroid Ore");
@@ -1230,6 +1239,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.ambience_ship_hum", "Vessel hums");
         add("subtitles.void_reclaimer.ambience_wreck_electrics", "Wreck's electrics crackle");
         add("subtitles.void_reclaimer.ambience_cutting", "Rock shudders");
+        add("subtitles.void_reclaimer.ambience_launch_rumble", "Launch pad rumbles");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");

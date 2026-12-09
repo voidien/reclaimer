@@ -39,7 +39,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * the Dyson Sphere. Below the minimum speed, unassembled, or with the {@code massDriver} toggle off it does nothing.
  * Belts, funnels, arms and hoppers insert payloads from any side; nothing takes them out. The whole complex is drawn
  * from this block entity (GeckoLib, {@code geo/entity/mass_driver.geo.json}); the wind-up and the last launch are synced
- * every {@value #SYNC_TICKS} ticks for its code animation.
+ * every {@value #SYNC_TICKS} ticks for its code animation, and whether it is winding up is synced as it changes, for the rumble a
+ * body on the pad hears ({@code client/sound/AmbienceSounds}).
  */
 public class LaunchControllerBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable,
         com.voidreclaimer.registry.KeepsUnread {
@@ -119,6 +120,24 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
     /** Payloads this complex has fired. */
     public int launches() {
         return launches;
+    }
+
+    /**
+     * Whether it wound up on its last tick: assembled, switched on, loaded and spun fast enough. Never saved: a server works it out again
+     * on its first tick. A client hears it with each change ({@link #setWinding}), for the launch rumble.
+     */
+    private boolean winding;
+
+    public boolean winding() {
+        return winding;
+    }
+
+    /** Sends the client the change when winding starts or stops: a stop sends nothing else, as the wind-up stays where it was. */
+    private void setWinding(boolean value) {
+        if (winding != value) {
+            winding = value;
+            sendData();
+        }
     }
 
     /** Game time of the last launch, or -1 before any. */
@@ -225,14 +244,17 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
             LaunchComplex.check(this);
         }
         if (!assembled || !Config.isEnabled("massDriver")) {
+            setWinding(false);
             return;
         }
         int slot = firstPayloadSlot();
         float perTick = MassDriverMath.progressPerTick(getSpeed(), Config.MASS_DRIVER_MIN_RPM.get(), Config.MASS_DRIVER_FAST_RPM.get(),
                 Config.MASS_DRIVER_SLOW_TICKS.get(), Config.MASS_DRIVER_FAST_TICKS.get());
         if (slot < 0 || perTick <= 0f) {
+            setWinding(false);
             return;
         }
+        setWinding(true);
         progress += perTick;
         if (++syncIn >= SYNC_TICKS) {
             syncIn = 0;
@@ -329,6 +351,7 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         super.write(tag, registries, clientPacket);
         if (clientPacket) {
             tag.putInt("waiting", waiting());
+            tag.putBoolean("winding", winding);
         }
         tag.putBoolean("assembled", assembled);
         tag.putFloat("progress", progress);
@@ -351,6 +374,7 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
             keptInventory = com.voidreclaimer.registry.SavedStacks.loadHandler(tag.getCompound(INVENTORY), inventory, registries, "A Launch Controller's payloads");
         } else {
             waitingSeen = tag.getInt("waiting");
+            winding = tag.getBoolean("winding");
         }
     }
 

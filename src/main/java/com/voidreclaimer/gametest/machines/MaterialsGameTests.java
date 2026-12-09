@@ -46,6 +46,7 @@ public final class MaterialsGameTests {
         CHAIN_RECIPES.put("create/carbon/milling_carbon_flakes", "create:milling");
         CHAIN_RECIPES.put("create/carbon/carbon_paste", mixing);
         CHAIN_RECIPES.put("create/carbon/carbon_composite_plate", pressing);
+        CHAIN_RECIPES.put("create/carbon/carbon_composite_plate_from_plastic", "create:compacting");
         CHAIN_RECIPES.put("create/carbon/silicon_carbide_slurry", mixing);
         CHAIN_RECIPES.put("create/carbon/thermal_shielding_tile", pressing);
         CHAIN_RECIPES.put("create/carbon/silicon_carbide_coating", "create:compacting");
@@ -132,6 +133,7 @@ public final class MaterialsGameTests {
         results.put("create/ice/coolant_frame_plate", ModMaterials.COOLANT_FRAME_PLATE.get());
         results.put("create/carbon/milling_carbon_flakes", ModMaterials.FINE_CARBON_POWDER.get());
         results.put("create/carbon/carbon_composite_plate", ModMaterials.CARBON_COMPOSITE_PLATE.get());
+        results.put("create/carbon/carbon_composite_plate_from_plastic", ModMaterials.CARBON_COMPOSITE_PLATE.get());
         results.put("create/carbon/thermal_shielding_tile", ModMaterials.THERMAL_SHIELDING_TILE.get());
         results.put("create/carbon/silicon_carbide_coating", ModMaterials.SILICON_CARBIDE_COATING.get());
         results.put("create/silicon/pure_silicon_dust", ModMaterials.PURE_SILICON_DUST.get());
@@ -205,6 +207,31 @@ public final class MaterialsGameTests {
     }
 
     /** The basin takes Purified Water, Fine Carbon Powder and Ashen Slag, unheated, and gives the slurry. */
+    /**
+     * The plastic route (plastic-composite-plate; the owner's answer n1207b-big-swaps): a TFMG plastic sheet and a Carbon Thread, compacted
+     * unheated, make one Carbon Composite Plate, and the paste route still presses one from Carbon Paste. The basin rig runs it
+     * ({@code BasinRigGameTests}, every compacting recipe).
+     */
+    @GameTest(template = "empty")
+    public static void plasticAndCarbonThreadCompactIntoACompositePlate(GameTestHelper helper) {
+        var manager = helper.getLevel().getServer().getRecipeManager();
+        var recipe = (com.simibubi.create.content.processing.basin.BasinRecipe) manager.byKey(VoidReclaimer.id("create/carbon/carbon_composite_plate_from_plastic")).orElseThrow().value();
+        helper.assertTrue(recipe.getType() == com.simibubi.create.AllRecipeTypes.COMPACTING.getType(), "made by " + recipe.getType() + ", not compacted");
+        helper.assertTrue(recipe.getRequiredHeat() == com.simibubi.create.content.processing.recipe.HeatCondition.NONE, "heat " + recipe.getRequiredHeat());
+        helper.assertTrue(recipe.getFluidIngredients().isEmpty(), "fluid inputs " + recipe.getFluidIngredients());
+        var items = recipe.getIngredients();
+        var plastic = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("tfmg:plastic_sheet")));
+        helper.assertTrue(!plastic.isEmpty() && plastic.getItem() != net.minecraft.world.item.Items.AIR, "TFMG has no plastic sheet");
+        helper.assertTrue(items.size() == 2 && items.get(0).test(plastic), "the first input takes no TFMG plastic sheet: " + items.size() + " inputs");
+        helper.assertTrue(items.get(1).test(new net.minecraft.world.item.ItemStack(ModMaterials.CARBON_THREAD.get())), "the second input takes no Carbon Thread");
+        var out = recipe.getRollableResultsAsItemStacks();
+        helper.assertTrue(out.size() == 1 && out.get(0).is(ModMaterials.CARBON_COMPOSITE_PLATE.get()) && out.get(0).getCount() == 1, "result " + out);
+        var paste = manager.byKey(VoidReclaimer.id("create/carbon/carbon_composite_plate")).orElseThrow().value();
+        helper.assertTrue(paste.getIngredients().size() == 1 && paste.getIngredients().get(0).test(new net.minecraft.world.item.ItemStack(ModMaterials.CARBON_PASTE.get())),
+                "the paste route no longer presses Carbon Paste");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void theBasinMixesBioNutrientSlurry(GameTestHelper helper) {
         RecipeHolder<?> holder = helper.getLevel().getServer().getRecipeManager()

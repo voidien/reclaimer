@@ -378,6 +378,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.ASTEROID_ICE.get(), cubeAll(ModBlocks.ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_CARBON.get(), cubeAll(ModBlocks.ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_METALLIC.get(), cubeAll(ModBlocks.ASTEROID_METALLIC.get()));
+        // Crystal clusters: a cross of crystals in the middle of the cell, the item drawn flat from the same texture (asteroid-crystals).
+        for (var crystal : java.util.List.of(ModBlocks.CRYSTAL_SILICATE, ModBlocks.CRYSTAL_ICE, ModBlocks.CRYSTAL_CARBON, ModBlocks.CRYSTAL_METALLIC)) {
+            String name = crystal.getId().getPath();
+            simpleBlock(crystal.get(), models().cross(name, modLoc("block/" + name)).renderType("cutout"));
+            itemModels().withExistingParent(name, mcLoc("item/generated")).texture("layer0", modLoc("block/" + name));
+        }
         simpleBlockWithItem(ModBlocks.ASTEROID_IRON_ORE.get(), cubeAll(ModBlocks.ASTEROID_IRON_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_COPPER_ORE.get(), cubeAll(ModBlocks.ASTEROID_COPPER_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_ZINC_ORE.get(), cubeAll(ModBlocks.ASTEROID_ZINC_ORE.get()));
