@@ -5,7 +5,7 @@
 - A launch re-checks milestones only when it passes a count some milestone asks for (`Dyson.crossesLaunchedCount`, as `crossesTrussCount`), so the 100th satellite gives its log at once, without a tier change.
 - API: `MilestoneContext` gains `dysonLaunched` (a record component, the old 13-value constructor kept as an overload) and `withDysonLaunched`; the criterion type is listed in `docs/design/extension-points.md`.
 - Tests: `DysonLaunchedCriterionTest` (unit: the count; an older context has none and the count is kept by `withReached` and `withDysonTrusses`; the objective line; the three generated files' counts and orders); `DysonGameTests.theSwarmsLogsCountSatellitesLaunchedEver` (99 worn and none alive is no log, one launch gives the 100 log with one satellite alive, it stays when that one wears, 150 more give the 250 log and not the 500).
-- Seen to fail: see below.
+- Seen to fail (`tools/fault.py`, 6 of 6 caught): in the unit test, the count asked for as "more than" ("expected true" at 100), `withDysonTrusses` dropping the launched count ("expected 7 but was 0") and the objective line on the truss key; in the GameTest, the context fed the live satellites in place of launched ever (no 100 log with 99 worn and one alive), the launch's re-check left out (no log at the 100th launch), and the 250 file asking for 400.
 - Not seen in a client: the logs and the objective line use the screens every milestone uses.
 - Known issues: none.
 
