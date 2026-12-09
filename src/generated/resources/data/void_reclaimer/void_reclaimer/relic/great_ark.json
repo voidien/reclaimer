@@ -1,4 +1,5 @@
 {
+  "crawlspace": "void_reclaimer:relic/cache",
   "damage": 0.35,
   "heavy_parts": [
     {
