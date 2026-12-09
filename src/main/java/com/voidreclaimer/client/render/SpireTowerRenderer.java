@@ -23,7 +23,7 @@ import software.bernie.geckolib.renderer.GeoBlockRenderer;
  */
 public class SpireTowerRenderer extends GeoBlockRenderer<SpireBlockEntity> {
     /** How tall the model stands above the base, in whole blocks: the placeholder's spike ends 24 blocks up. */
-    private static final int MODEL_HEIGHT = 24;
+    static final int MODEL_HEIGHT = 24;
 
     public SpireTowerRenderer(BlockEntityRendererProvider.Context context) {
         super(new DefaultedEntityGeoModel<>(VoidReclaimer.id("spire_tower")));
