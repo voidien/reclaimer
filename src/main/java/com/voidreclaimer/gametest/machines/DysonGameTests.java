@@ -325,9 +325,13 @@ public final class DysonGameTests {
                 double relayAt500 = com.voidreclaimer.link.Signal.relayRange(server);
                 float gainAt500 = chargedInATick(player);
 
-                helper.assertTrue(gainAt51 > 0f, "the Solar Core charged nothing in the sun");
-                helper.assertTrue(Math.abs(gainAt500 - gainAt51 * 1.25f) < gainAt51 * 1e-3f,
-                        "500 satellites charged " + gainAt500 + " in a tick against " + gainAt51 + " with 51, not a quarter more");
+                // A store of 5 is under the reserve, so each tick also gives the emergency charge, which the swarm does not touch.
+                float emergency = com.voidreclaimer.energy.EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), 2).emergencyChargePerTick();
+                float sunAt51 = gainAt51 - emergency;
+                float sunAt500 = gainAt500 - emergency;
+                helper.assertTrue(sunAt51 > 0f, "the Solar Core charged nothing in the sun");
+                helper.assertTrue(Math.abs(sunAt500 - sunAt51 * 1.25f) < sunAt51 * 1e-3f,
+                        "500 satellites charged " + sunAt500 + " from the sun in a tick against " + sunAt51 + " with 51, not a quarter more");
                 helper.assertTrue(Math.abs(relayAt500 - relayAt51 - 16_384.0) < 1e-6,
                         "500 satellites took a relay from " + relayAt51 + " to " + relayAt500 + " blocks, not 16,384 further");
                 helper.succeed();
