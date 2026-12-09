@@ -1,0 +1,17 @@
+## Black holes: a broken ring of the earlier minds round some holes (2026-12-08, blackhole-ring)
+
+- The ambience plan's `blackhole-ring` (the owner's answer n1207d-rings: "a broken ring round a black hole"). `blackhole/BlackHoleRing` (config-free): whether a hole has a ring (a share from the world's seed and the hole's region), its 8 to 14 pieces (slots round the ring, each piece 0.33 to 0.55 of its slot, so the gaps are at least 0.45 of a slot), which piece holds the core, and the blocks of a piece: flat at the hole's height, 4 edge radii out (past the inner band of 2), 3 blocks across and 2 high, relic casing with a row of arrays along the top, the core with a locker on it at the middle of its piece. From the seed alone (the kind's radius, never a saved mass), so every chunk agrees.
+- `blackhole/BlackHoleRings` writes each new chunk's share from `AsteroidChunkGenerator.applyBiomeDecoration`, after the region's wreck, through `Relics.write` as a mind wreck: the core of the mind kind (it decodes the earlier minds' logs in their order), the locker with a medium mind wreck's prize (`prize/mind_medium`), salvaged as any wreck's blocks are.
+- New config `blackHoles.ringShare` (0.5; `config_defaults.txt`). The GameTest server runs at 0 (`TestEventListeners.onServerStarted`), as the black hole tests fly bodies and vessels through 2.5 to 10 edges at the hole's height.
+- Tests: `BlackHoleRingTest` (unit: about half of 2,000 holes ringed at 0.5, none at 0, all at 1; the same hole the same ring; the pieces' counts, gaps and one core; every block on the ring's line and two layers, one core, one locker, a row of arrays, no block twice; the chunks' shares together are the whole ring and no chunk with a share is skipped); GameTest `BlackHoleRingGameTests.aRingCirclesTheHoleWithAMindsCoreInIt` (the ring round the hole nearest spawn: 4 edges out, past the inner band, one core and one locker; its core's piece written as a chunk writes it holds a mind core and a locker with the mind's medium prize; the suite's share is 0).
+- Seen to fail: FAULTS_RESULT
+- Docs: `docs/design/plans.md` (the ruined ring line).
+- Not seen in a client: the ring's look round a hole (`/vrphoto blackhole` at 4 edges, with the share at 1 in a new world), for the stretch's batch client check.
+- Known issues: the generator's hook line is covered by no test that generates a chunk (a test chunk at the ring would put it in the black hole tests' paths). A ring core within a wreck's reach of its region's wreck would darken that wreck's beacon when taken (`RelicBeacons.coreTaken`); the ring lies by its hole and a wreck rarely lies that near one. Worlds made before keep their old chunks without a ring.
+
+## Decisions pending (for the owner)
+
+- (n1208k-ring-share) Numbers and config: half of black holes have a ring, `blackHoles.ringShare` (0.5). Default: these.
+- (n1208k-ring-shape) Numbers and art: the ring 4 edge radii out at the hole's height, 8 to 14 pieces with gaps of at least 0.45 of a slot, each piece 3 across and 2 high, casing with arrays on top. Default: these.
+- (n1208k-ring-still) Gameplay: the pieces stand still rather than orbit (moving pieces would each be a Sable vessel). Default: still.
+- (n1208k-ring-core-kind) Story: the ring's core is the mind kind, decoding the earlier minds' logs in their order, until a Watch kind of its own has its words (relic-story-logs). Default: mind kind.
