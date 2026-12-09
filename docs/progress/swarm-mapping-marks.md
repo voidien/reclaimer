@@ -1,0 +1,14 @@
+## Machines: the swarm's mapping satellites mark wrecks and black holes on the Signal Map (2026-12-09, swarm-mapping-marks)
+
+- The Dyson swarm plan's `swarm-mapping-marks`, with the owner's row n1206f-swarm-mapping-reach (400 blocks per mapping satellite). New config `dyson.mappingBlocksPerSatellite` (400.0). `dyson/SwarmMapping`: the reach (mapping satellites x 400, never past the map's widest, 16,000,000), and the marks within it round a point: the 16 nearest wrecks with something left to give (not cleared, a design that lies there; with their beacon's signal kind) and the 8 nearest black holes. Each field is walked in rings of regions outward from the body's and stops once a ring lies past the reach or past the last of the nearest found, so a wide swarm costs no more than the nearest few need (`RelicField.region()` and `BlackHoleField.region()` added for it).
+- Sent every five seconds to a body with a Signal Mapper (`network/SwarmMarksPayload`, a new server-to-client payload; empty while no satellite maps), from `link/SignalMapper`'s tick. The map's radius widens to the reach when that is wider than the relays need, so the marks lie on it. `client/hud/SignalMapperLayer` draws each wreck as a relic's diamond in its signal's colour (`SignalArc.colour`) and each black hole as a found one is, where it lies or on the rim toward it (`MapMarks`), under the found black holes and the scanner's arcs. Dust clouds stay the Dust Sensor's. Nothing saved.
+- Tests: `SwarmMappingTest` (unit, 2): the reach (none at 0, 400 a satellite, 0 at 0 blocks, capped); the ring walk matches a look at every region for 200 random points, reaches and counts. `SwarmMappingGameTests` (GameTest, 2): far out in the real deep space field, a wreck (with its signal) and a black hole found with a wide reach are marked with a reach one block past them and not one block short, nothing at no reach; in a batch of its own (`swarm_mapping_marks`, the swarm is world-wide), 20 live satellites at a quarter mapping reach 5 x 400 blocks, and none at no mapping share. `EveryPayloadRoundTripsTest` has a sample.
+- Seen to fail: FAULTS
+- Docs: `docs/design/ui.md` (the Signal Mapper's marks), `docs/design/plans.md` (Signal Mapper), `docs/design/machines-and-materials.md` ("Dyson Swarm expansion", mapping), the config comment.
+- Client look: CLIENT
+- Known issues: none.
+
+## Decisions pending (for the owner)
+
+- (n1209m-da-swarm-marks-caps) Screen: at most the 16 nearest wrecks and 8 nearest black holes are marked, so a wide swarm does not bury the map in diamonds; sent every five seconds.
+- (n1209m-da-swarm-map-widens) Screen: the Signal Map's radius widens to the swarm's mapping reach when that is wider than the relays need ("wider with the satellites mapping"), so what it marks lies on the map, not all on its rim; relays then show smaller.
