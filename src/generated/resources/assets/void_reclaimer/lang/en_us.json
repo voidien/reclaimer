@@ -3170,6 +3170,8 @@
   "void_reclaimer.configuration.dysonTier4Range.tooltip": "Blocks Dyson tier 4 adds on top of tier 3: near the whole galaxy.\nDefault: 2.0E7",
   "void_reclaimer.configuration.earth": "Earth",
   "void_reclaimer.configuration.earth.tooltip": "Ruined Earth.",
+  "void_reclaimer.configuration.earthLightBonus": "Earth light bonus",
+  "void_reclaimer.configuration.earthLightBonus.tooltip": "How much faster a Terraforming Spire charges and a Greenhouse works on Ruined Earth at 500 light swarm satellites (0.5 is +50%%), rising evenly from none.\nDefault: 0.5",
   "void_reclaimer.configuration.earthRegion": "Earth region",
   "void_reclaimer.configuration.earthRegion.tooltip": "The square that holds one crashed wreck on ruined Earth, in blocks. The planet is 1,024 across.\nDefault: 512",
   "void_reclaimer.configuration.electrolyzer": "Electrolyzer",

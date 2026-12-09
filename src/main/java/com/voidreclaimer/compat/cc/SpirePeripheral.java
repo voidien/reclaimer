@@ -107,6 +107,12 @@ public final class SpirePeripheral implements GenericPeripheral {
         return spire.chargeProgress();
     }
 
+    /** How many times as fast it charges in the Dyson swarm's mirrored light: 1 with no light satellites, up to 1.5 at 500; 1 off Ruined Earth. */
+    @LuaFunction(mainThread = true)
+    public final double getMirroredLight(SpireBlockEntity spire) {
+        return spire.mirroredLight();
+    }
+
     /** What one pulse burns: {@code catalysts}, and {@code water}, {@code slurry} and {@code oxygen} in millibuckets. */
     @LuaFunction(mainThread = true)
     public final Map<String, Integer> getCost(SpireBlockEntity spire) {

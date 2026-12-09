@@ -108,6 +108,7 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `isCharging()` | whether the tower is charging for a pulse |
 | `isWaiting()` | whether the charge is full and held while another tower in the same sector pulses; it pays when that pulse ends, or never if that pulse restored the sector |
 | `getCharge()` | how far the charge has come, 0 to 1 (0 when none is under way) |
+| `getMirroredLight()` | how many times as fast it charges in the Dyson swarm's mirrored light: 1 with no light satellites, rising evenly to 1.5 at 500 (config `dyson.earthLightBonus`); 1 off Ruined Earth |
 | `getCost()` | what one pulse burns: `catalysts`, and `water`, `slurry` and `oxygen` in mB |
 | `getStock()` | what is loaded: `catalysts`, and `water`, `slurry` and `oxygen` in mB |
 | `isRunning()` | whether a Genesis Pulse is sweeping out from this Spire's tower |
@@ -811,6 +812,7 @@ Read-only: the sun and its water set what it makes (oxygen, PR 2, 2026-11-19). O
 | `getOxygenMade()` | millibuckets of oxygen it made in its last second: 0 in the dark, short of water, or with its oxygen tank full |
 | `getRate()` | millibuckets of oxygen it makes each second in full sun |
 | `getSunShare()` | the share of its full output the sun gives it, 0 to 1 |
+| `getMirroredLight()` | how many times as fast it works in the Dyson swarm's mirrored light, water and oxygen both: 1 with no light satellites, rising evenly to 1.5 at 500 (config `dyson.earthLightBonus`); 1 off Ruined Earth |
 | `getWater()`, `getOxygen()` | millibuckets in its water tank and its oxygen tank |
 | `getCapacity()` | the size of each tank, in millibuckets |
 

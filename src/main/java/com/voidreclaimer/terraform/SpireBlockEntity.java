@@ -2,6 +2,7 @@ package com.voidreclaimer.terraform;
 
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.voidreclaimer.dyson.MirroredLight;
 import com.voidreclaimer.api.event.SpirePulseCostEvent;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
@@ -227,6 +228,11 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             Spires.heldByOther(server, held, worldPosition);
             Spires.claim(server, held, worldPosition);
         }
+    }
+
+    /** How much faster the swarm's mirrored light charges it on Ruined Earth ({@link MirroredLight}); 1 anywhere else. */
+    public double mirroredLight() {
+        return level instanceof ServerLevel server ? MirroredLight.at(server) : 1.0;
     }
 
     /** How far the charge has come, 0 to 1; 0 when none is under way. */
@@ -490,7 +496,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             setChanged();
             return;
         }
-        charge += MachineMath.progressPerTick(getSpeed(), Config.SPIRE_MIN_RPM.get());
+        charge += (float) (MachineMath.progressPerTick(getSpeed(), Config.SPIRE_MIN_RPM.get()) * MirroredLight.at(server));
         if (charge > 0f && server.getGameTime() % 10 == 0) {
             BlockPos top = SpireTower.centre(worldPosition, facing()).above(SpireTower.HEIGHT);
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, top.getX() + 0.5, top.getY() + 0.5, top.getZ() + 0.5, 8, 1.0, 0.5, 1.0, 0.05);
