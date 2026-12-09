@@ -3179,7 +3179,7 @@ public final class ModLangProvider extends LanguageProvider {
         // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
-        blockLine("swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun: more for each satellite and each tier, shared among every dish. It feeds the blocks it touches. Right-click reads it.");
+        blockLine("swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches. Right-click reads it.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
         blockLine("solar_tracker", "Sunlight turns it at 16 RPM. A block within 8 blocks above it takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");
