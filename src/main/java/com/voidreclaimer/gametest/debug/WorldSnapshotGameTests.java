@@ -137,8 +137,12 @@ public final class WorldSnapshotGameTests {
             BlockPos changed = StationAssembly.blocksOf(space, other).getFirst();
             space.setBlock(changed, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
             AtomicReference<WorldSnapshot.Restored> done = new AtomicReference<>();
-            WorldSnapshot.restore(space, read, done::set);
-            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(done.get() != null, "the restore has not finished")).thenExecute(() -> {
+            helper.startSequence().thenIdle(3).thenExecute(() -> {
+                // It really drifts before the restore, or its stop below would prove nothing.
+                double drifting = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()).length();
+                helper.assertTrue(drifting > 1.0, "the drifting vessel moves at " + drifting + " b/s, not 3");
+                WorldSnapshot.restore(space, read, done::set);
+            }).thenWaitUntil(() -> helper.assertTrue(done.get() != null, "the restore has not finished")).thenExecute(() -> {
                 WorldSnapshot.Restored restored = done.get();
                 List<ServerSubLevel> ships = WorldSnapshot.shipsIn(space, WorldSnapshot.box(at, 6));
                 try {

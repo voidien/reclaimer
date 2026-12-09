@@ -305,20 +305,23 @@ public final class WorldSnapshot {
         if (!vessel.name().isBlank()) {
             ship.setName(vessel.name());
         }
-        place(level, ship, vessel, around, false);
+        place(level, ship, vessel, around);
         return null;
     }
 
-    /** Moves a kept vessel back where it was saved, turned and moving as it was: its speed and spin are set even when they were nothing. */
+    /**
+     * Moves a kept vessel back where it was saved, turned and moving as it was. Sable's teleport stops it, so one saved at rest is left at
+     * rest (seen in {@code aVesselUnchangedSinceTheSnapshotKeepsItsId}).
+     */
     private static void moveBack(ServerLevel level, ServerSubLevel ship, Vessel vessel) {
-        place(level, ship, vessel, null, true);
+        place(level, ship, vessel, null);
     }
 
     /**
-     * Turns {@code ship} as {@code vessel} was and puts the corner of its lowest block where it stood, then sets it moving as it was. A new
-     * vessel is still, so a speed or spin of nothing is left alone; a kept one ({@code always}) is given its saved speeds whatever they are.
+     * Turns {@code ship} as {@code vessel} was and puts the corner of its lowest block where it stood, then sets it moving as it was (a
+     * speed or spin of nothing is left as the teleport leaves it, still).
      */
-    private static void place(ServerLevel level, ServerSubLevel ship, Vessel vessel, @Nullable BoundingBox fallback, boolean always) {
+    private static void place(ServerLevel level, ServerSubLevel ship, Vessel vessel, @Nullable BoundingBox fallback) {
         BoundingBox local = BoundingBox.encapsulatingPositions(StationAssembly.blocksOf(level, ship)).orElse(fallback);
         if (local == null) {
             return;
@@ -329,10 +332,10 @@ public final class WorldSnapshot {
         Vector3d position = new Vector3d(vessel.corner()).sub(vessel.orientation().transform(offset));
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
         handle.teleport(position, new Quaterniond(vessel.orientation()));
-        if (ship.getMassTracker() != null && (always || vessel.linear().lengthSquared() > 1e-8)) {
+        if (ship.getMassTracker() != null && vessel.linear().lengthSquared() > 1e-8) {
             ShipSpeed.set(ship, new Vec3(vessel.linear().x, vessel.linear().y, vessel.linear().z));
         }
-        if (always || vessel.angular().lengthSquared() > 1e-8) {
+        if (vessel.angular().lengthSquared() > 1e-8) {
             ShipSpeed.spin(ship, new Vec3(Math.toDegrees(vessel.angular().x), Math.toDegrees(vessel.angular().y), Math.toDegrees(vessel.angular().z)));
         }
     }
