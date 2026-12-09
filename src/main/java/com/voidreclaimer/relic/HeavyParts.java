@@ -24,6 +24,11 @@ public final class HeavyParts {
      * {@value #ROOF_REACH} blocks (so inside the hull, not on its back), and no two the same. Fewer when the wreck has fewer such spots.
      */
     public static List<BlockPos> spots(List<RelicShape.Cell> cells, int count, RandomSource random) {
+        return spots(cells, count, random, Set.of());
+    }
+
+    /** As above, never at a spot of {@code clear} (a crawlspace a part would block). */
+    public static List<BlockPos> spots(List<RelicShape.Cell> cells, int count, RandomSource random, Set<BlockPos> clear) {
         if (count <= 0) {
             return List.of();
         }
@@ -35,7 +40,7 @@ public final class HeavyParts {
                 continue;
             }
             BlockPos spot = cell.at().above();
-            if (!taken.contains(spot) && roofed(taken, spot)) {
+            if (!taken.contains(spot) && !clear.contains(spot) && roofed(taken, spot)) {
                 floor.add(spot);
             }
         }
