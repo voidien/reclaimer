@@ -85,6 +85,10 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         task(tree, Milestones.DYSON_TIER_2, Milestones.DYSON_TIER_1, ModItems.PORTAL_FRAME);
         // The first truss in orbit, which a Quantum Receiver can already drink from.
         task(tree, Milestones.FIRST_TRUSS, Milestones.DYSON_TIER_2, ModItems.QUANTUM_RECEIVER);
+        // The swarm's logs at 100, 250 and 500 satellites launched ever, a branch of their own after tier 2.
+        task(tree, Milestones.SWARM_100, Milestones.DYSON_TIER_2, com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD);
+        task(tree, Milestones.SWARM_250, Milestones.SWARM_100, com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD);
+        tree.put(Milestones.SWARM_500, new Node(Milestones.SWARM_250, com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD, AdvancementType.GOAL, false));
         // The sky: the last two Dyson tiers.
         task(tree, Milestones.DYSON_TIER_3, Milestones.DYSON_TIER_2, ModItems.TITAN_SAUCER);
         tree.put(Milestones.DYSON_TIER_4, new Node(Milestones.DYSON_TIER_3, ModItems.QUANTUM_RECEIVER, AdvancementType.CHALLENGE, false));

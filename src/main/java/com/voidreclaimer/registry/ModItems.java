@@ -312,6 +312,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
     public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);
     public static final DeferredItem<BlockItem> RELIC_ARRAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_ARRAY);
+    public static final DeferredItem<BlockItem> WRECK_NAV_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_NAV_LIGHT);
+    public static final DeferredItem<BlockItem> WRECK_EMERGENCY_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_EMERGENCY_LIGHT);
+    public static final DeferredItem<BlockItem> WRECK_SPARKS = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_SPARKS);
     public static final DeferredItem<BlockItem> RELIC_LOCKER = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_LOCKER);
     /** A wreck's memory, cut out whole. It carries its kind in {@code ModDataComponents.RELIC_KIND}, and a Monolith decodes it into one log. */
     public static final DeferredItem<net.minecraft.world.item.Item> DATA_CORE = ITEMS.registerSimpleItem("data_core", new net.minecraft.world.item.Item.Properties().stacksTo(16));

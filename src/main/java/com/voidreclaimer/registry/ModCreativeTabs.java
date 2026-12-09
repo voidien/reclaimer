@@ -138,6 +138,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.RELIC_SEAT.get());
                 output.accept(ModItems.RELIC_CASING.get());
                 output.accept(ModItems.RELIC_ARRAY.get());
+                output.accept(ModItems.WRECK_NAV_LIGHT.get());
+                output.accept(ModItems.WRECK_EMERGENCY_LIGHT.get());
+                output.accept(ModItems.WRECK_SPARKS.get());
                 output.accept(ModItems.RELIC_LOCKER.get());
                 output.accept(ModItems.DATA_CORE.get());
                 output.accept(ModItems.DATA_SHARD.get());

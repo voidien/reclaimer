@@ -38,12 +38,12 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Mapping: 400 blocks of reach per mapping satellite.
   - Earth: up to +50% Spire and Greenhouse speed at 500 light satellites, even from 0.
   - Climate Shield: the swarm carries up to a quarter of each pylon's need.
-  - The logs count satellites launched ever. Their words, approved as drafted:
+  - The logs count satellites launched ever. Their words, approved as drafted. **Built (`swarm-logs`, 2026-12-08):** milestones `dyson_swarm_100`, `dyson_swarm_250` and `dyson_swarm_500` (criterion `dyson_launched`, orders 56, 62 and 104), each an objective in its turn:
     - 100, "A Hundred Sails": "A hundred sails, and a thread of me in each. When one turns toward the sun, I feel it the way I once felt a thruster fire. I am spreading thinner, and seeing further."
     - 250, "Upkeep": "Two hundred and fifty. The first of them are already failing, their mirrors pitted by the dust they were sent to outshine. I launch replacements without being asked. Even the swarm has to be repaired."
     - 500, "Full Swarm": "Five hundred sails, and the star dims behind them. From the old world's sky they must look like a veil. The light I send down there is turning dead ground green. A swarm can be kept; it cannot be finished. A shell can."
 - **Looks and extras (round 4, the owner's answers of 2026-12-07, rows `n1206g-swarm-*`):**
-  - Built with the swarm: **glints** as a slow, subtle shimmer on the bands, never a flash; **worn satellites** tumbling out of their band as they fail; a **flare ripple** passing through the bands when a flare hits; **ribbons** joining the bands at 500 satellites; a **night band** of the swarm in Ruined Earth's night sky. **The shimmer and the ribbons are built (`swarm-sky-shimmer`, 2026-12-08; `client/render/DysonSkyMath`, `docs/design/art.md`).**
+  - Built with the swarm: **glints** as a slow, subtle shimmer on the bands, never a flash; **worn satellites** tumbling out of their band as they fail; a **flare ripple** passing through the bands when a flare hits; **ribbons** joining the bands at 500 satellites; a **night band** of the swarm in Ruined Earth's night sky. **The shimmer and the ribbons are built (`swarm-sky-shimmer`, 2026-12-08; `client/render/DysonSkyMath`, `docs/design/art.md`).** **So is the flare ripple (`swarm-flare-ripple`, 2026-12-08).**
   - **Restored sectors stay lit at night** on Ruined Earth: mirrored light keeps a restored sector bright after sunset.
   - **Derelict satellites:** some worn satellites drift down into deep space as derelicts holding part of their parts, salvageable. The derelict satellite (listed as content to design in `art.md`) is designed first.
   - Later: colouring the mapping share apart from the light share in the sky; a pulse along the AI's thread; meteors knocking satellites out (the fallback if wear plays too harsh).
