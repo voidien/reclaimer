@@ -7,7 +7,7 @@
 - Tests: `BlackHoleInterferenceTest` (unit): nothing at or just past the reach or with no hole near, full at and inside the edge, 0.2 at twice the edge of a hole reaching four, stronger at every block closer in. No GameTest: client only (the static and a sound), with no server or data part.
 - Seen to fail (`tools/fault.py`, 3 of 3 caught on the final code): the reach gate moved 50 blocks out ("just beyond it" expected 0), the pull taken as 1/d not 1/d² (0.47 for 0.2), the edge gate moved to half the edge (2.9 for 1.0). Two earlier faults on a clamp were equivalent (the gates already did its work), so the clamp went. A first draft drew its own static layer; it went for the existing one.
 - Docs: `docs/design/ui.md` ("Ambience", the comfort options), `docs/design/plans.md` (the ruined ring and interference line).
-- Not seen in a client yet: the static and the crackle at a few distances (`/vrphoto blackhole OUT EDGE`), for the stretch's batch client check after the merge.
+- Not seen in a client: the static and the crackle at a few distances (`/vrphoto blackhole OUT EDGE`), for the stretch's batch client check after the merge.
 - Known issues: none.
 
 ## Decisions pending (for the owner)

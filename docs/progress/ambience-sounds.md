@@ -8,7 +8,7 @@
 - Tests: `AmbienceContactTest` (unit): open space is silent, each contact plays its own loop alone, what the body touches says what it hears, and the loops layer. `AmbienceGameTests.aPackCanAddABlockThatCrackles` (the relic hull is in the tag, the test pack's sponge too, plain stone not).
 - Seen to fail: FAULTS_RESULT
 - Docs: `docs/design/ui.md` ("Ambience"), `docs/design/extension-points.md` (the tag's row).
-- Not seen in a client yet: the three loops and their subtitles, for the stretch's batch client check after the merge (board a ship, hold to a wreck's hull, drill a rock).
+- Not seen in a client: the three loops and their subtitles, for the stretch's batch client check after the merge (board a ship, hold to a wreck's hull, drill a rock).
 - Known issues: none.
 
 ## Decisions pending (for the owner)
