@@ -40,9 +40,9 @@ The owner's note on the story wins over anything here. What these assume, and th
 
 **Drawn from the Dark.** They meant to mine it once the furnaces had nothing left to burn. They never came for it, so I did. What comes up out of the pull is ore and alloy, and something no star ever made. I keep it the way they kept everything: counted, and not quite trusted. *(The milestone given when a Matter Extractor first draws matter, black holes Phase 6; my own words, 2026-11-30, answering "Watch": the earlier minds meant to mine the black hole and never came for it.)*
 
-## Wreck stories: drafts, not in the game (IDEA-007)
+## Wreck stories (IDEA-007)
 
-Drafts for the five wreck stories of `docs/design/relics.md` ("Stories, signals and rare finds"), one log each, decoded from that wreck's core, and the broken fragment each signal kind carries. My own words, written on 2026-12-08 for the owner's Keep or Change (rows `n1208k-lore-*` on the Running page); none is built until it is kept. The names are drafts too.
+Drafts for the five wreck stories of `docs/design/relics.md` ("Stories, signals and rare finds"), one log each, decoded from that wreck's core, and the broken fragment each signal kind carries. My own words, written on 2026-12-08 for the owner's Keep or Change (rows `n1208k-lore-*` on the Running page). The owner kept all of them on 2026-12-09, and the five logs are in the game word for word (`relic-story-logs`, 2026-12-09; their text in `ModLangProvider`, held to this file by `StoryLogsTest`).
 
 **Crossed Out** *(the survey ship).* Eleven worlds on the chart when we left. Too hot. No air. Air, but it burned. Water, but not water. I cross each one out in ink, so the next watch cannot hope by mistake. Four left. The captain has stopped reading this log aloud.
 

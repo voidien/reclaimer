@@ -118,6 +118,11 @@ public final class Milestones {
         map.put(key("relic_log_" + name), new Milestone(new MilestoneCriteria.LogDecoded(kind, order), ARCHIVE_ORDER + map.size()));
     }
 
+    /** A story's one log, the first and only of its kind, at a set place in the log order. */
+    private static void storyLog(Map<ResourceKey<Milestone>, Milestone> map, String name, net.minecraft.resources.ResourceLocation kind, int order) {
+        map.put(key("relic_log_" + name), new Milestone(new MilestoneCriteria.LogDecoded(kind, 1), order));
+    }
+
     public record Entry(ResourceKey<Milestone> key, Milestone milestone) {}
 
     /** Registered milestones in checking and log order. */
@@ -267,6 +272,13 @@ public final class Milestones {
         // after tier 3 (61) and the 250 log (62), so it is checked after its two parts in the same pass. Last, as the lines above say.
         map.put(CARGO_RELAY, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.MilestoneReached(EARTHFALL.location()))), 63));
+        // The five wreck stories' logs (relic-story-logs; the owner kept the words, rows n1208k-lore-*), each its story's own kind, so the
+        // story's core decodes it: after the Watch (137), before the last log (190). Last here, as the lines above say.
+        storyLog(map, "crossed_out", Relics.SURVEY_SHIP, 138);
+        storyLog(map, "half_a_hold", Relics.ORE_FREIGHTER, 139);
+        storyLog(map, "forty_seats", Relics.LOTS_SHIP, 140);
+        storyLog(map, "bearing_held", Relics.WATCH_POST, 141);
+        storyLog(map, "standing_order", Relics.UNFINISHED_ORDER, 142);
         return Map.copyOf(map);
     }
 }
