@@ -266,6 +266,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), Take.none().motors(1).superconductors(1), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
+        // The Heavy Salvage Tool opens with the Mech (rows n1207c-heavy-*); the price is a placeholder, the owner's to set.
+        replicator(output, "heavy_salvage_tool", ModItems.HEAVY_SALVAGE_TOOL.get(), 1, DustCost.of(60, 30, 0, 30), Take.none().cells(1).plates(4), 120,
+                ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(output, "mining_laser", ModItems.MINING_LASER.get(), 1, DustCost.of(50, 40, 30, 40), Take.none().cells(1).circuits(1), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "repair_arm", ModItems.REPAIR_ARM.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().motors(1).circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "storm_scanner", ModItems.STORM_SCANNER.get(), 1, DustCost.of(30, 30, 20, 40), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);

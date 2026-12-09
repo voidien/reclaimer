@@ -85,23 +85,23 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 72 | 58 | 0 | 12 | 2 | 0 |
+| Tools & modules | 73 | 59 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 176 | 165 | 0 | 3 | 8 | 0 |
+| Blocks | 183 | 172 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 17 | 6 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 36 | 0 | 36 | 0 | 0 | 0 |
+| Missing module models | 37 | 0 | 37 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (72)
+### Tools & modules (73)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -110,6 +110,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | portal_igniter | `item/portal_igniter.png` | 16x16 | no | placeholder | small brass igniter with a pale-blue crystal ring at the tip | Lights an Atmospheric Portal frame; used up. Act III slice placeholder. |
 | nanite_swarm | `item/nanite_swarm.png` | 16x16 | no | art drop 1 (redo optional) | swirling cloud of tiny silver-cyan nanite specks around a small emitter | Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom. |
 | salvage_tool | `item/salvage_tool.png` | 16x16 | no | art drop 1 (redo optional) | compact cutting tool with a copper handle and glowing orange cutting edge |  |
+| heavy_salvage_tool | `item/heavy_salvage_tool.png` | 16x16 | no | placeholder | heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head | Placeholder: the Salvage Tool recoloured, until RD art. |
 | mechanical_drill | `item/mechanical_drill.png` | 16x16 | no | RD art (promoted) | industrial drill module: andesite casing, brass collar, spiral steel drill bit |  |
 | matter_harvester | `item/matter_harvester.png` | 16x16 | no | RD art (promoted) | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill |  |
 | body_blueprint | `item/body_blueprint.png` | 16x16 | no | art drop 1 (redo optional) | rolled blue engineering blueprint of a small robot drone, white line drawing |  |
@@ -300,7 +301,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (176)
+### Blocks (183)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -389,6 +390,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | relic_seat | `block/relic_seat.png` | 16x16 | yes | placeholder | worn brown seat cushion, cracked, with a grey metal frame |  |
 | relic_casing | `block/relic_casing.png` | 16x16 | yes | placeholder | smooth black machine casing with thin dim blue lines |  |
 | relic_array | `block/relic_array.png` | 16x16 | yes | placeholder | dark grid of small dead sensor lenses, faint teal |  |
+| engine_assembly | `block/engine_assembly.png` | 16x16 | yes | placeholder | heavy grey engine housing with a scorched copper turbine ring in the middle | Placeholder drawn by script until RD art (heavy-part-blocks). |
+| reactor_housing | `block/reactor_housing.png` | 16x16 | yes | placeholder | thick dark green reactor casing with a dim glowing core slot, warning stripes | Placeholder drawn by script until RD art (heavy-part-blocks). |
+| cargo_crane | `block/cargo_crane.png` | 16x16 | yes | placeholder | yellow steel crane lattice with diagonal struts, heavy and dented | Placeholder drawn by script until RD art (heavy-part-blocks). |
 | relic_smashed_instruments | `block/relic_smashed_instruments.png` | 16x16 | yes | placeholder | a console of cracked dials and dead screens, glass scattered |  |
 | relic_pod_cradle | `block/relic_pod_cradle.png` | 16x16 | yes | placeholder | an empty escape-pod cradle: clamps open, a dark round socket |  |
 | relic_cargo_rack | `block/relic_cargo_rack.png` | 16x16 | yes | placeholder | a metal cargo rack, a few crates strapped, most shelves bare |  |
@@ -421,6 +425,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rich_asteroid_ice | `block/rich_asteroid_ice.png` | 16x16 | yes | placeholder | pale cyan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_ice. |
 | rich_asteroid_carbon | `block/rich_asteroid_carbon.png` | 16x16 | yes | placeholder | dark grey-violet space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_carbon. |
 | rich_asteroid_metallic | `block/rich_asteroid_metallic.png` | 16x16 | yes | placeholder | silver-grey space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_metallic. |
+| crystal_silicate | `block/crystal_silicate.png` | 16x16 | no | placeholder | a small cluster of glowing pale grey-white crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_ice | `block/crystal_ice.png` | 16x16 | no | placeholder | a small cluster of glowing icy blue crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_carbon | `block/crystal_carbon.png` | 16x16 | no | placeholder | a small cluster of glowing violet crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_metallic | `block/crystal_metallic.png` | 16x16 | no | placeholder | a small cluster of glowing amber orange crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | dense_core | `block/dense_core.png` | 16x16 | yes | placeholder | very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth | The heavy heart of a big asteroid; it glows a little. |
 | chemical_thruster_side | `block/chemical_thruster_side.png` | 16x16 | no | placeholder | steel thruster casing with copper fuel lines |  |
 | chemical_thruster_back | `block/chemical_thruster_back.png` | 16x16 | no | placeholder | steel back plate with a fuel pipe inlet and four bolts |  |
@@ -600,7 +608,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (36)
+### Missing module models (37)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -615,6 +623,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | repair_arm | `geo/module/repair_arm.geo.json` | 64x64 tex | missing | jointed brass arm ending in a small welding tip with a cyan spark; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | mining_laser | `geo/module/mining_laser.geo.json` | 64x64 tex | missing | long andesite barrel on a brass mount with a red glow at the muzzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | tractor_beam | `geo/module/tractor_beam.geo.json` | 64x64 tex | missing | short brass emitter with a ring of coils and a faint cyan glow at its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| heavy_salvage_tool | `geo/module/heavy_salvage_tool.geo.json` | 64x64 tex | missing | heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | cutting_torch | `geo/module/cutting_torch.geo.json` | 64x64 tex | missing | a long industrial cutting torch with a blue flame tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | cloud_collector | `geo/module/cloud_collector.geo.json` | 64x64 tex | missing | wide grey steel intake funnel narrowing to a short brass spout; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | core_mk3 | `geo/module/core_mk3.geo.json` | 64x64 tex | missing | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |

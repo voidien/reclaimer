@@ -223,7 +223,7 @@ class Snapshot(unittest.TestCase):
     def test_the_real_collector_answers_with_its_keys(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, True)
-        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, audit=tmp, inbox=os.devnull, joblog=os.devnull))
+        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, repo=tmp, audit=tmp, inbox=os.devnull, joblog=os.devnull))
         status, _, body = live.ask("GET", "/api/snapshot")
         self.assertEqual(status, 200)
         data = json.loads(body)
@@ -2002,7 +2002,7 @@ class ReadOnly(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, True)
         open(os.path.join(tmp, "x.jsonl"), "w").close()
         before = sorted((n, os.stat(os.path.join(tmp, n)).st_mtime_ns) for n in os.listdir(tmp))
-        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, audit=tmp, inbox=os.devnull, joblog=os.devnull))
+        live = Live(self, collect_fn=lambda: collect.snapshot(hours=1, projects=tmp, repo=tmp, audit=tmp, inbox=os.devnull, joblog=os.devnull))
         live.ask("GET", "/api/snapshot")
         live.ask("POST", "/api/snapshot")
         self.assertEqual(before, sorted((n, os.stat(os.path.join(tmp, n)).st_mtime_ns) for n in os.listdir(tmp)))

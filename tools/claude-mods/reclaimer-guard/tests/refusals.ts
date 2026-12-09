@@ -144,6 +144,51 @@ export const refusals: Refusal[] = [
   "deny": "nothing may call GitHub"
  },
  {
+  "id": "github-gh-api-post",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "gh api -X POST repos/voidien/reclaimer/actions/workflows/build.yml/dispatches"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
+  "id": "github-gh-api-field",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "gh api repos/voidien/reclaimer/issues -f title=x"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
+  "id": "github-gh-run-rerun",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "gh run rerun 123"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
+  "id": "github-gh-pr-create",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "gh pr create --fill"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
+  "id": "github-fetch",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "git fetch https://github.com/voidien/reclaimer.git main"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
   "id": "github-push",
   "world": {},
   "call": {

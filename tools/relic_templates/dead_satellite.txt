@@ -1,0 +1,30 @@
+# A dead satellite of the earlier minds' unfinished swarm: two wings of dark panels on struts, a casing bus with a locker of parts in it.
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+b = minecraft:iron_bars
+l = void_reclaimer:relic_locker
+
+layer
+|           |
+|           |
+|    ccc    |
+|    ccc    |
+|    ccc    |
+|           |
+|           |
+layer
+|     c     |
+|aaa  c  aaa|
+|aaabcccbaaa|
+|aaabclcbaaa|
+|aaabcccbaaa|
+|aaa  c  aaa|
+|     a     |
+layer
+|           |
+|           |
+|    ccc    |
+|    cac    |
+|    ccc    |
+|           |
+|           |

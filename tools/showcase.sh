@@ -25,6 +25,9 @@ log=build/client-test.log
 
 exec 9>/tmp/void-reclaimer-heavy.lock
 flock 9
+# The client takes the whole machine: tools/heavy.sh's second slot too (heavy-two-slots), taken after the first, in heavy.sh's order.
+exec 7>/tmp/void-reclaimer-heavy.lock.2
+flock 7
 while pgrep -f "[a]nvil/gradle/wrapper" >/dev/null; do echo "showcase.sh: waiting for the Android build" >&2; sleep 15; done
 
 if [ "$fresh" = 1 ] || [ ! -d "run/saves/$world" ]; then

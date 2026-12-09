@@ -8,7 +8,8 @@
 - Tests: `SwarmDishRulesTest` (unit: the rate by tier, the design's sums, the even share, the buffer); `SwarmDishGameTests.twoDishesShareTheSwarmsPowerAndADarkOneTakesNone` (batch `swarm_dish`: 51 satellites, two dishes take 76 each, a block on one gives the other all 153, no satellites give none); `CCPeripheralGameTests.theSwarmDishIsAPeripheral`.
 - Seen to fail (`tools/fault.py`): unit, 5 of 5 (a tier too many in the rate; power at tier 0; a dish not counted taking all; the buffer overfilling; the power past an int); GameTest, 3 of 3 (every dish taking the whole power, not a share; a dark dish taking its share; the computer's `getDishesSharing` reading none).
 - Placeholders: the Solar Panel's half-height model, with faces copied from its own (`block/swarm_dish_top`, `_side`, `_bottom`), listed in `docs/art/ASSETS.md`. No Ponder scene yet (swarm-dish-ponder).
-- Not seen in a client: the name, the two right-click lines and its Replicator line are new text a player reads; the rule they state (shared among dishes, nothing in the dark) is tested by the GameTest above.
+- Client look: in the test client at 51 satellites (look script `swarm-mapping-split/look.sh`, 2026-12-09), a right-click on a dish in the sun reads "Swarm Dish: taking 153 FE a tick, shared among 1 dishes, holding 14382 of 20000 FE" on the action bar, and covered by a block "Swarm Dish: it cannot see the sun, so it takes nothing; holding 20000 of 20000 FE"; both fit the bar. Its name, block and Replicator line were not looked at: owed to the batch look.
+- Left: with one dish the line says "1 dishes"; a wording fix for a later PR (it needs a runData).
 - Old wording: none.
 - Known issues: none.
 

@@ -27,8 +27,8 @@ import org.joml.Vector3f;
  * Power beams reach down to each running Quantum Receiver in sight.
  *
  * <p>Ruined Earth's sky draws the same thing round its own sun ({@link #renderThroughAir}), every alpha scaled by how much the air there
- * lets through ({@code SkyLook.spaceAlpha}). The client only has the swarm's numbers while in deep space (the attachment lives on that
- * level), so it keeps the last ones seen there ({@link #seen}) for Earth's sky.
+ * lets through ({@code SkyLook.spaceAlpha}), from Ruined Earth's synced copy of the numbers ({@code dyson/EarthDysonSky}): a client there
+ * has no deep-space level.
  */
 final class DysonSky {
     private static final float RADIUS = 99f;
@@ -61,8 +61,6 @@ final class DysonSky {
     private static Object wearLevel;
     /** What every alpha drawn is scaled by: 1 in deep space, the air's see-through on Earth. Render thread only. */
     private static float air = 1f;
-    /** The swarm as last seen from deep space, for a sky elsewhere; null before the first deep-space frame of this world. */
-    private static DysonSphereData lastSeen;
 
     private static final class Streak {
         final float azimuth;
@@ -82,7 +80,6 @@ final class DysonSky {
             nextTumble = 0;
             wearLevel = null;
         });
-        com.voidreclaimer.client.ClientResets.register("dyson sky last seen", () -> lastSeen == null ? 0 : 1, () -> lastSeen = null);
     }
 
     private DysonSky() {}
@@ -98,16 +95,6 @@ final class DysonSky {
         float sunlight = data.sunlight();
         float amber = data.tier() >= 2 ? 0.25f : data.swarmDensity() * 0.25f;
         return new float[]{1f, 1f - amber * 0.35f, 1f - amber, sunlight};
-    }
-
-    /** Remembers the swarm drawn in deep space, so a sky elsewhere can show it. */
-    static void seen(DysonSphereData data) {
-        lastSeen = data;
-    }
-
-    /** The swarm as last seen from deep space, or none built when it has not been seen in this world yet. */
-    static DysonSphereData lastSeen() {
-        return lastSeen == null ? DysonSphereData.createDefault() : lastSeen;
     }
 
     /** {@link #render} with every alpha scaled by {@code through}, the share of light the air lets through (0 to 1). */

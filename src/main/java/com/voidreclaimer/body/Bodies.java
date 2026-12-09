@@ -443,10 +443,20 @@ public final class Bodies {
             return reply(player, check);
         }
         BodyRules.Change change = BodyRules.installSection(view, socket, source.copyWithCount(1));
+        // The Mech step: the old Drone stays beside the player as a shell of its own parts, issued ones and all, not loose parts.
+        BodyData oldDrone = null;
+        if (leavesTheDrone(player, view, socket, change.body())) {
+            BodyRules.Change left = BodyRules.leftBehind(view.data(), view.chassis(), change.body());
+            oldDrone = left.body();
+            change = new BodyRules.Change(change.body(), left.returned());
+        }
         // The names first: giving a stack back moves it into the inventory and leaves this one empty, and an empty stack reads as Air.
         List<ItemStack> modules = BodyRules.modulesAmong(change.returned());
         List<Component> names = modules.stream().limit(BodyRules.MODULES_NAMED).map(ItemStack::getHoverName).toList();
         BodyRules.Check done = commit(player, change, source, inventorySlot);
+        if (done == BodyRules.Check.OK && oldDrone != null) {
+            com.voidreclaimer.link.BodyHost.shellAhead(player, oldDrone);
+        }
         String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(modules.size()) : null;
         if (line != null) {
             // A chat line, not the action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
@@ -457,6 +467,20 @@ public final class Bodies {
             player.displayClientMessage(Component.translatable(line, words.toArray()).withStyle(ChatFormatting.GRAY), false);
         }
         return done;
+    }
+
+    /**
+     * Whether a core section into {@code socket} takes the player's main body from a Drone to a bigger size class, which leaves the old
+     * Drone as a shell ({@link BodyRules#leftBehind}). Not in a shell, which keeps the parts that come off as before.
+     */
+    private static boolean leavesTheDrone(ServerPlayer player, BodyView view, String socket, BodyData next) {
+        if (!socket.equals(view.chassis().coreSocket()) || !BuiltinBodies.DRONE_SIZE.equals(view.chassis().sizeClass())
+                || IssuedParts.inShell(player) || view.data().docked() != null) {
+            return false;
+        }
+        SizeClass from = view.sizes().apply(view.chassis().sizeClass());
+        SizeClass to = view.sizes().apply(chassis(player.registryAccess(), next).sizeClass());
+        return from != null && to != null && to.rank() > from.rank();
     }
 
     /** Takes a section (and the modules on it) off the body into the inventory. */

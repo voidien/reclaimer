@@ -207,36 +207,27 @@ public final class BodyGameTests {
             helper.assertTrue(player.getInventory().items.get(1).is(ModItems.CORE_MK1.get()), "old core not returned to the slot");
             helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 250f, "Mk II capacity not applied");
 
-            // What the swap will name as come off: the modules among what it returns, which is what the inventory gains (n1124c-swap-returns-modules).
-            java.util.List<ItemStack> preview = BodyRules.modulesAmong(BodyRules.installSection(Bodies.view(player), "hull", new ItemStack(ModItems.MECH_TORSO.get())).returned());
-            int said = preview.size();
-            // Their names as they read before they are given back: a stack the inventory has taken in is empty, and an empty stack reads as Air.
-            java.util.List<String> sayNames = preview.stream().limit(BodyRules.MODULES_NAMED).map(stack -> stack.getHoverName().getString()).toList();
-            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            // The old Drone's parts stay together as a shell (OldDroneShellGameTests), so the inventory gains none of them.
             long held = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count();
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "torso swap failed");
             long gained = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count() - held;
-            helper.assertTrue(said >= 2 && said == gained, "the swap names " + said + " modules returned, the inventory gained " + gained);
-            String told = chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
-                    .collect(java.util.stream.Collectors.joining(" | "));
-            helper.assertTrue(sayNames.stream().allMatch(told::contains) && !told.contains("Air"),
-                    "the swap's chat line should name " + sayNames + " and not Air; the chat said: " + told);
+            helper.assertTrue(gained == 0, "the swap handed out " + gained + " of the old Drone's modules");
+            // The shell list knows it wherever it is; an entity lookup would miss it in a chunk that does not tick entities.
+            java.util.List<com.voidreclaimer.link.LinkState.KnownShell> shells = com.voidreclaimer.link.Links.state(player).shells();
+            helper.assertTrue(shells.size() == 1, "the swap left " + shells.size() + " shells");
+            shells.forEach(known -> java.util.Optional.ofNullable(player.serverLevel().getEntity(known.shell())).ifPresent(net.minecraft.world.entity.Entity::discard));
+            player.setData(ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
             BodyData body = Bodies.data(player);
             helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
             helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
             helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core module lost");
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.2) < 1e-6, "scale not applied");
             helper.assertTrue(body.sections().size() == 1, "drone sections stayed on a mech: " + body.sections().keySet());
-            Inventory inventory = player.getInventory();
-            helper.assertTrue(inventory.countItem(ModItems.ROTOR_ARM.get()) == 4, "rotor arms not returned");
-            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.DRONE_HULL.get())), "hull not returned");
-            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.DUST_SENSOR.get())), "sensor not returned with its dome");
-            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.THRUSTER_MK1.get())), "thruster not returned with its arm");
             helper.assertTrue(Bodies.view(player).missing().size() == 15, "mech missing count");
 
             // The back socket takes a Drone rotor arm as a jetpack.
-            int arm = TestPlayers.slotOf(inventory, ModItems.ROTOR_ARM.get());
-            helper.assertTrue(Bodies.installSection(player, "back", arm) == BodyRules.Check.OK, "jetpack refused");
+            put(player, 2, new ItemStack(ModItems.ROTOR_ARM.get()));
+            helper.assertTrue(Bodies.installSection(player, "back", 2) == BodyRules.Check.OK, "jetpack refused");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

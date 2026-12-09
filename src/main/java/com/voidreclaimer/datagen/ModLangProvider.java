@@ -168,6 +168,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.AIRSHIP_PROPELLER.get(), "Airship Propeller");
         add(ModItems.BIO_ENGINE.get(), "Bio Engine");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get(), "Heavy Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get().getDescriptionId() + ".short", "HEAVY");
+        add("item.void_reclaimer.heavy_salvage_tool.tooltip", "Tool module, Mech and up: with an empty hand, cuts heavy parts free in wrecks, which nothing else breaks.");
+        add("replicator.void_reclaimer.description.heavy_salvage_tool", "Cuts a wreck's heavy parts free: engine assemblies, reactor housings, cargo cranes. Nothing else breaks them. For a Mech or bigger.");
+        add("message.void_reclaimer.heavy_salvage.needs_cutter", "Too heavy to break: it takes a Heavy Salvage Tool.");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
         add(ModItems.MECHANICAL_DRILL.get(), "Mechanical Drill");
@@ -473,6 +478,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");
         add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.ENGINE_ASSEMBLY.get(), "Engine Assembly");
+        add(ModItems.REACTOR_HOUSING.get(), "Reactor Housing");
+        add(ModItems.CARGO_CRANE.get(), "Cargo Crane");
         add(ModItems.RELIC_SMASHED_INSTRUMENTS.get(), "Smashed Instruments");
         add(ModItems.RELIC_POD_CRADLE.get(), "Empty Pod Cradle");
         add(ModItems.RELIC_CARGO_RACK.get(), "Cargo Rack");
@@ -1016,6 +1024,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModBlocks.ATMOSPHERIC_PORTAL.get(), "Atmospheric Portal");
         add(ModItems.ASTEROID_CARBON.get(), "Carbon Asteroid Rock");
         add(ModItems.ASTEROID_METALLIC.get(), "Metallic Asteroid Rock");
+        add(ModItems.CRYSTAL_SILICATE.get(), "Silicate Crystal Cluster");
+        add(ModItems.CRYSTAL_ICE.get(), "Ice Crystal Cluster");
+        add(ModItems.CRYSTAL_CARBON.get(), "Carbon Crystal Cluster");
+        add(ModItems.CRYSTAL_METALLIC.get(), "Metallic Crystal Cluster");
         add(ModItems.ASTEROID_IRON_ORE.get(), "Iron Asteroid Ore");
         add(ModItems.ASTEROID_COPPER_ORE.get(), "Copper Asteroid Ore");
         add(ModItems.ASTEROID_ZINC_ORE.get(), "Zinc Asteroid Ore");
@@ -1230,6 +1242,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.ambience_ship_hum", "Vessel hums");
         add("subtitles.void_reclaimer.ambience_wreck_electrics", "Wreck's electrics crackle");
         add("subtitles.void_reclaimer.ambience_cutting", "Rock shudders");
+        add("subtitles.void_reclaimer.ambience_black_hole_crackle", "Instruments crackle");
+        add("subtitles.void_reclaimer.ambience_launch_rumble", "Launch pad rumbles");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
@@ -2971,6 +2985,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.electrolyzer", "A Create machine that splits Purified Water into Oxygen and Hydrogen gas when a shaft turns it.");
         add("replicator.void_reclaimer.description.kinetic_drive_base", "The base of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame with this block in the middle of one side, facing the pad, and sneak-use it to assemble. A turning shaft on its back winds it up to launch Dyson payloads.");
+        add("replicator.void_reclaimer.description.swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly and lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
         add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");

@@ -69,6 +69,8 @@ item(G, 'portal_igniter', 'small brass igniter with a pale-blue crystal ring at 
 item(G, 'nanite_swarm', 'swirling cloud of tiny silver-cyan nanite specks around a small emitter',
      'Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom.')
 item(G, 'salvage_tool', 'compact cutting tool with a copper handle and glowing orange cutting edge')
+item(G, 'heavy_salvage_tool', 'heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head',
+     'Placeholder: the Salvage Tool recoloured, until RD art.')
 item(G, 'mechanical_drill', 'industrial drill module: andesite casing, brass collar, spiral steel drill bit')
 item(G, 'matter_harvester', 'mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill')
 item(G, 'body_blueprint', 'rolled blue engineering blueprint of a small robot drone, white line drawing')
@@ -373,6 +375,12 @@ block('relic_hull', 'block/relic_hull.png', 'pitted grey ship hull plate, old ri
 block('relic_seat', 'block/relic_seat.png', 'worn brown seat cushion, cracked, with a grey metal frame')
 block('relic_casing', 'block/relic_casing.png', 'smooth black machine casing with thin dim blue lines')
 block('relic_array', 'block/relic_array.png', 'dark grid of small dead sensor lenses, faint teal')
+block('engine_assembly', 'block/engine_assembly.png', 'heavy grey engine housing with a scorched copper turbine ring in the middle',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
+block('reactor_housing', 'block/reactor_housing.png', 'thick dark green reactor casing with a dim glowing core slot, warning stripes',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
+block('cargo_crane', 'block/cargo_crane.png', 'yellow steel crane lattice with diagonal struts, heavy and dented',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
 block('relic_smashed_instruments', 'block/relic_smashed_instruments.png', 'a console of cracked dials and dead screens, glass scattered')
 block('relic_pod_cradle', 'block/relic_pod_cradle.png', 'an empty escape-pod cradle: clamps open, a dark round socket')
 block('relic_cargo_rack', 'block/relic_cargo_rack.png', 'a metal cargo rack, a few crates strapped, most shelves bare')
@@ -403,6 +411,9 @@ for k, d in {'silicate': 'sandy tan', 'ice': 'pale cyan', 'carbon': 'dark grey-v
     block('rich_asteroid_' + k, 'block/rich_asteroid_%s.png' % k,
           d + ' space rock packed with bright crystal clusters of the same colour',
           notes='A rich vein: a denser, brighter cousin of asteroid_%s.' % k)
+for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'violet'), ('metallic', 'amber orange')):
+    block('crystal_' + k, 'block/crystal_%s.png' % k, 'a small cluster of glowing ' + d + ' crystal spikes on a clear background', tile='no',
+          notes='Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat.')
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [
