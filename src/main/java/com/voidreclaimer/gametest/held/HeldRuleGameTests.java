@@ -207,8 +207,12 @@ public final class HeldRuleGameTests {
                     hold.exactUp = new Vec3(0, 1, 0);
                     Holds.refreshUp(pig, hold);
                     helper.assertTrue(hold.exactUp.distanceTo(ruled) < 1.0E-9, "the client's way " + hold.exactUp + " is not the rule's " + ruled);
-                    pig.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-                    var saved = pig.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+                    // The saved tag carries the hold; the pig, still held, keeps none of its own (Holds.afterSave).
+                    var tag = pig.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    var savedTag = tag.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY)
+                            .get(com.voidreclaimer.VoidReclaimer.id("saved_hold").toString());
+                    var saved = savedTag == null ? null
+                            : com.voidreclaimer.space.hold.SavedHold.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, savedTag).result().orElse(null);
                     helper.assertTrue(saved != null && saved.exactUp().equals(hold.exactUp), "the saved hold's up is " + (saved == null ? null : saved.exactUp()) + ": " + facts);
                     Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                     Holds.release(pig);
