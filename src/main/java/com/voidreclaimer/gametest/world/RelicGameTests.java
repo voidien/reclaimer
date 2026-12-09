@@ -166,7 +166,7 @@ public final class RelicGameTests {
             helper.assertTrue(registered.design().shape().template().equals(java.util.Optional.of(VoidReclaimer.id("relic/" + story.name()))),
                     story.name() + " is not drawn from its template");
             List<Relics.Placed> blocks = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(202_600, 300, 8), 5L, 2),
-                    fromTemplate(VoidReclaimer.MOD_ID + ":relic/" + story.name(), 0f));
+                    fromTemplate(registered.design().shape().template().orElseThrow().toString(), 0f));
             long props = blocks.stream().filter(block -> block.state().is(story.prop())).count();
             long others = blocks.stream().filter(block -> block.state().is(story.other())).count();
             long lockers = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).count();
