@@ -77,8 +77,21 @@ public final class CacheLootGameTests {
         helper.succeed();
     }
 
-    static List<ItemStack> roll(ServerLevel level, ResourceKey<LootTable> table, long seed) {
+    /**
+     * One roll of {@code table} for the {@code index}-th seed. The seeds are spread by a mixing hash: vanilla's legacy random gives nearly
+     * the same first draws for seeds 0, 1, 2 and on, so a pool's roll count (its first draw) came out the same for all 400 of them and the
+     * crawlspace test saw only 4 stacks (cache-loot-seeds). Never 0, which would roll from the world's own random sequence.
+     */
+    static List<ItemStack> roll(ServerLevel level, ResourceKey<LootTable> table, long index) {
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
-        return level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(params, seed);
+        return level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(params, spread(index));
+    }
+
+    static long spread(long index) {
+        long h = (index + 1) * 0x9E3779B97F4A7C15L;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 29;
+        return h == 0 ? 1 : h;
     }
 }
