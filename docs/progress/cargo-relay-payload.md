@@ -14,6 +14,13 @@
 - Not seen in a client: the tooltip, the three use messages and the placeholder icon; a batch client look should open a relay's tooltip before and after its two uses.
 - Known issues: a crash in the seconds after a launch, before the controller's chunk is next written, brings the relay back in the controller while its row stays in orbit (a spare, never a loss; `docs/known-issues/cargo-relay-payload.md`).
 
+- Review (one reviewer, saved data; no must-fix). Left, each a line here:
+  - `vr_launch` sends 0, 0 both for a relay launch and for a cancelled one; the CC doc now says so. How a script tells them apart (a 4th value?) is a CC-surface question, added to row n1209f-relay-event.
+  - Two extension promises lack a GameTest of their own (rule 7): any item with a ready link is a payload, and a cancelled relay launch adds no row. Worth one GameTest each in relay-cc or railgun-cross-dimension.
+  - An item with a ready link that a pack also tags as a satellite or truss payload counts in the swarm too (`LaunchControllerBlockEntity` :274-277); fix: work out the relay first and count a swarm payload only when it is none.
+  - The pad and controller click paths are not tested with a relay (`LaunchPadBlock` :36, `LaunchControllerBlock` :64).
+  - The plan named `cargoRelay.lifeHours`; this PR set `railgun.relayLifeTicks` (row n1209f-relay-ids now offers the plan's id); relay-wear-warning should use the same section and unit.
+
 ## Decisions pending (for the owner)
 
 - (n1209f-relay-link-by-use, OPEN) How a relay gets its link: the relay itself is used on the Cargo Railgun and on the Railgun Catcher, as a Sensor Card is, before it is loaded; the launch reads the link from the item. Other options: load a Sensor Card with it, or the Launch Controller takes the link from a railgun linked to a Catcher in another world.
