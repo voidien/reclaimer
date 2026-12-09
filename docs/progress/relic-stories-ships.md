@@ -9,7 +9,7 @@
 - Tests: `RelicGameTests.eachShipStoryCarriesItsProps` (each design is registered and drawn from its template; whole, the survey ship has 3 instruments and 3 charts, the freighter 36 racks and 5 metallic rock, the lots ship 8 cradles and 41 seats; each has two lockers or more, one core, and a block of `#void_reclaimer:relic_props`).
 - Seen to fail: FAULTS_RESULT
 - Docs: `docs/design/relics.md` ("Stories, signals and rare finds").
-- Not seen in a client yet: the three wrecks, for the stretch's batch client check after the merge (`/vrdebug relic` or the showcase; they are not in the showcase's relic room yet).
+- Not seen in a client yet: the three wrecks, for the stretch's batch client check after the merge (`/void_reclaimer relic build survey_ship`, `ore_freighter`, `lots_ship`).
 - Known issues: none. The showcase's relic room (`debug/showcase/space/RelicExhibit`) shows only the designs it lists, so the three are not in it; adding them means new slots, a later debug-tool PR.
 
 ## Decisions pending (for the owner)
