@@ -363,7 +363,8 @@ public final class CCPeripheralGameTests {
             com.voidreclaimer.compat.cc.GreenhousePeripheral lua = new com.voidreclaimer.compat.cc.GreenhousePeripheral();
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             var greenhouse = place(level, pos, ModBlocks.GREENHOUSE.get(), com.voidreclaimer.machine.GreenhouseBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Greenhouse", "getOxygenMade", "getRate", "getSunShare", "getWater", "getOxygen", "getCapacity");
+            requireMethods(helper, Lookup.of(level, pos), "Greenhouse", "getOxygenMade", "getRate", "getSunShare", "getWater", "getOxygen", "getCapacity",
+                    "getMirroredLight");
             greenhouse.fluids().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000),
                     net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
             helper.runAfterDelay(25, () -> {
@@ -377,6 +378,7 @@ public final class CCPeripheralGameTests {
                 // One second's work or two, by when the test started: each turns as much water into oxygen.
                 helper.assertTrue(oxygen > 0 && oxygen % made == 0 && water == 1000 - oxygen, "getOxygen " + oxygen + ", getWater " + water);
                 helper.assertTrue(lua.getCapacity(greenhouse) == com.voidreclaimer.Config.GREENHOUSE_TANK.get(), "getCapacity " + lua.getCapacity(greenhouse));
+                helper.assertTrue(lua.getMirroredLight(greenhouse) == 1.0, "getMirroredLight off Earth " + lua.getMirroredLight(greenhouse));
                 helper.succeed();
             });
         });
@@ -457,11 +459,12 @@ public final class CCPeripheralGameTests {
             SpireBlockEntity idle = place(space, spacePos, ModBlocks.TERRAFORMING_SPIRE.get(), SpireBlockEntity.class);
             requireMethods(helper, Lookup.of(space, spacePos), "Terraforming Spire",
                     "isRunning", "getProgress", "getPulses", "getRadius", "pulse", "isAssembled", "assemble", "disassemble", "getSpeed",
-                    "getSector", "getSectors", "getRestoredCount", "isCharging", "getCharge", "getCost", "getStock");
+                    "getSector", "getSectors", "getRestoredCount", "isCharging", "getCharge", "getCost", "getStock", "getMirroredLight");
             helper.assertFalse(lua.isAssembled(idle), "a lone Spire reads as assembled");
             helper.assertTrue("frame_incomplete".equals(lua.assemble(idle)), "assemble() without a frame: " + lua.assemble(idle));
             helper.assertTrue("not_assembled".equals(lua.disassemble(idle)), "disassemble() without a tower: " + lua.disassemble(idle));
             helper.assertTrue(lua.getSpeed(idle) == 0.0, "getSpeed " + lua.getSpeed(idle));
+            helper.assertTrue(lua.getMirroredLight(idle) == 1.0, "getMirroredLight off Earth " + lua.getMirroredLight(idle));
             Object[] refused = lua.pulse(idle).getResult();
             helper.assertTrue(Boolean.FALSE.equals(refused[0]) && "wrong_world".equals(refused[1]),
                     "pulse() in deep space: " + Arrays.toString(refused));

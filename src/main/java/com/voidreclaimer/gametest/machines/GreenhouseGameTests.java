@@ -2,10 +2,15 @@ package com.voidreclaimer.gametest.machines;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.dyson.Dyson;
+import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.dyson.DysonTiers;
+import com.voidreclaimer.dyson.MirroredLight;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SkyEra;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.earth.SpireCostGameTests;
 import com.voidreclaimer.gametest.earth.SpireGameTests;
 import com.voidreclaimer.machine.GreenhouseBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
@@ -34,6 +39,7 @@ public final class GreenhouseGameTests {
 
     private static final BlockPos AREA = new BlockPos(333_008, 80, 8);
     private static final BlockPos ON_EARTH = new BlockPos(32, 220, 9_800);
+    private static final BlockPos LIT_ON_EARTH = new BlockPos(64, 220, 9_800);
     private static final String BATCH = "greenhouse";
     private static final String EARTH_BATCH = "greenhouse_earth";
 
@@ -199,6 +205,53 @@ public final class GreenhouseGameTests {
                         "under the ruined sky it worked at " + ruinedSun + " and made " + ruinedMade + " mB, wanted " + ruined);
                 helper.assertTrue(restoredSun == 1f && restoredMade == rate,
                         "under the restored sky it worked at " + restoredSun + " and made " + restoredMade + " mB, wanted " + rate);
+                helper.succeed();
+            }, () -> {
+                done.run();
+                helper.fail("on Earth under an open sky it made nothing: share " + greenhouse.sun());
+            });
+        });
+    }
+
+    /**
+     * Mirrored light (row n1206f-swarm-earth-speed): under Earth's restored sky, with 500 light satellites in the swarm, a Greenhouse
+     * makes half as much oxygen again from half as much water again in a second.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = SpireCostGameTests.LIGHT_BATCH)
+    public static void aFullSwarmsMirroredLightSpeedsAGreenhouseOnEarth(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        helper.assertTrue(earth != null, "ruined_earth is not loaded");
+        SkyEra before = SkyEra.of(earth);
+        DysonSphereData saved = DysonSphereData.of(earth.getServer());
+        SpireGameTests.forceChunks(earth, LIT_ON_EARTH, 3, true);
+        Runnable done = () -> {
+            Dyson.set(earth.getServer(), saved);
+            earth.setBlock(LIT_ON_EARTH, Blocks.AIR.defaultBlockState(), 3);
+            earth.setData(ModAttachments.EARTH_SKY_ERA, before);
+            SpireGameTests.forceChunks(earth, LIT_ON_EARTH, 3, false);
+        };
+        helper.runAfterDelay(5, () -> {
+            earth.setData(ModAttachments.EARTH_SKY_ERA, SkyEra.RESTORED);
+            Dyson.set(earth.getServer(), saved.withMappingShare(0).withSatellites(0));
+            GreenhouseBlockEntity greenhouse = place(earth, LIT_ON_EARTH);
+            greenhouse.fluids().fill(water(4000), IFluidHandler.FluidAction.EXECUTE);
+            SpireGameTests.until(helper, 200, () -> greenhouse.made() > 0, () -> {
+                int dark = greenhouse.made();
+                Dyson.set(earth.getServer(), saved.withMappingShare(0).withSatellites(DysonTiers.SWARM_FULL));
+                int waterBefore = greenhouse.waterTank().getFluidAmount();
+                greenhouse.work(earth);
+                int lit = greenhouse.made();
+                int drunk = waterBefore - greenhouse.waterTank().getFluidAmount();
+                float sun = greenhouse.sun();
+                double told = new com.voidreclaimer.compat.cc.GreenhousePeripheral().getMirroredLight(greenhouse);
+                done.run();
+                double factor = MirroredLight.factor(DysonTiers.SWARM_FULL, Config.DYSON_EARTH_LIGHT_BONUS.get());
+                int wantOxygen = (int) Math.round(Config.GREENHOUSE_OXYGEN.get() * factor);
+                int wantWater = (int) Math.round(Config.GREENHOUSE_WATER.get() * factor);
+                helper.assertTrue(sun == 1f && dark == Config.GREENHOUSE_OXYGEN.get(), "with no swarm it worked at " + sun + " and made " + dark + " mB");
+                helper.assertTrue(Math.abs(told - factor) < 1e-9, "getMirroredLight said " + told + ", wanted " + factor);
+                helper.assertTrue(factor > 1.4 && lit == wantOxygen && drunk == wantWater,
+                        "a full swarm made " + lit + " mB from " + drunk + " mB of water, wanted " + wantOxygen + " from " + wantWater);
                 helper.succeed();
             }, () -> {
                 done.run();

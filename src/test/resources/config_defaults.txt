@@ -88,6 +88,7 @@ dust.tankCapacity=1000.0
 dust.trickle=0.1
 dyson.dishBuffer=20000
 dyson.dishFePerSatellite=2.0
+dyson.earthLightBonus=0.5
 dyson.latticeStart=50
 dyson.satelliteLifeTicks=720000
 dyson.shellTotal=2000
