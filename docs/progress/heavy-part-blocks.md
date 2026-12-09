@@ -4,7 +4,7 @@
 - Cut free, each drops what it held where it stood and nothing of itself (rows n1207c-heavy-gives and n1207c-heavy-carry), by its block loot table: the engine 2 to 3 power cells and a 25% chance of a superconductor; the reactor 1 to 2 superconductors and a 50% power cell; the crane 2 to 4 motors and a 50% power cell; each a 10% chance of an artifact part, rolled as a medium wreck's (`roll_artifact`). Placeholder amounts.
 - No recipe: they are found, not made (heavy-parts-in-wrecks puts them in ship wrecks). Block items in the creative tab beside the relic blocks.
 - Tests: `HeavyPartGameTests.onlyTheHeavyCutterFreesAHeavyPartAndItsGoodsDropWhereItStood` (each of the three: the Salvage Tool can't break it; the Heavy Salvage Tool cuts it free; its main component lies within a block of where it stood; it never drops itself).
-- Seen to fail (tools/fault.py, on the generated data; this branch ships only once both are caught): the engine assembly taken out of `#void_reclaimer:heavy_salvage`, and the cargo crane's motors swapped for stone in its loot table.
+- Seen to fail: NOT YET RUN (the heavy queue ran out at the stretch's end; runData has not run on this branch either). The planned faults, on the generated data: the engine assembly taken out of `#void_reclaimer:heavy_salvage`, and the cargo crane's motors swapped for stone in its loot table.
 - Docs: `docs/design/relics.md` ("Heavy parts").
 - Placeholder art: `textures/block/engine_assembly.png`, `reactor_housing.png`, `cargo_crane.png` (16 x 16, drawn by script), rows in `tools/art/asset_list.py`.
 - Not seen in a client: three block names and their placeholder textures; owed to the stretch's batch client look.
