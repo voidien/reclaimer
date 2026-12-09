@@ -106,10 +106,12 @@ public final class DatapackChecks {
                             extractor.lootTable(entry.getKey().location()).location(), "loot table", lootTables);
                     extractor.dustPerMinute().keySet().forEach(dust -> found.need(owner, "extractor.dust_per_minute", dust, "dust kind", dustKinds));
                 })));
+        Set<ResourceLocation> relicSignals = ids(access, VoidReclaimerRegistries.RELIC_SIGNAL);
         access.registry(VoidReclaimerRegistries.RELIC).ifPresent(registry -> registry.entrySet().forEach(entry -> {
             String owner = "Relic " + entry.getKey().location();
             found.need(owner, "loot", entry.getValue().loot().location(), "loot table", lootTables);
             found.need(owner, "prize", entry.getValue().prize().map(ResourceKey::location), "loot table", lootTables);
+            found.need(owner, "signal", entry.getValue().signal(), "relic signal", relicSignals);
         }));
         return found.lines();
     }

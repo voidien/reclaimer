@@ -347,6 +347,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.RELIC_HULL.get(), cubeAll(ModBlocks.RELIC_HULL.get()));
         simpleBlockWithItem(ModBlocks.RELIC_CASING.get(), cubeAll(ModBlocks.RELIC_CASING.get()));
         simpleBlockWithItem(ModBlocks.RELIC_ARRAY.get(), cubeAll(ModBlocks.RELIC_ARRAY.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), cubeAll(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_POD_CRADLE.get(), cubeAll(ModBlocks.RELIC_POD_CRADLE.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_CARGO_RACK.get(), cubeAll(ModBlocks.RELIC_CARGO_RACK.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_CROSSED_CHART.get(), cubeAll(ModBlocks.RELIC_CROSSED_CHART.get()));
         simpleBlockWithItem(ModBlocks.WRECK_NAV_LIGHT.get(), cubeAll(ModBlocks.WRECK_NAV_LIGHT.get()));
         simpleBlockWithItem(ModBlocks.WRECK_EMERGENCY_LIGHT.get(), cubeAll(ModBlocks.WRECK_EMERGENCY_LIGHT.get()));
         simpleBlockWithItem(ModBlocks.WRECK_SPARKS.get(), cubeAll(ModBlocks.WRECK_SPARKS.get()));

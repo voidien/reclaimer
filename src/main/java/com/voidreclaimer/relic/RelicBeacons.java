@@ -28,17 +28,33 @@ public final class RelicBeacons {
 
     private RelicBeacons() {}
 
+    /** A wreck that still blinks, and the kind of signal it sends ({@link com.voidreclaimer.api.relic.RelicSignal}). */
+    public record Beacon(BlockPos at, net.minecraft.resources.ResourceLocation signal) {}
+
     /** The wrecks of {@code level} that still blink within the beacon range of {@code from}, nearest first. */
     public static List<BlockPos> lit(ServerLevel level, BlockPos from) {
+        return beacons(level, from).stream().map(Beacon::at).toList();
+    }
+
+    /** The beacons of {@code level} that still blink within the beacon range of {@code from}, nearest first, with their signals. */
+    public static List<Beacon> beacons(ServerLevel level, BlockPos from) {
         RelicField field = Relics.fieldOf(level);
         if (field == null) {
             return List.of();
         }
         RelicsCleared cleared = level.getData(ModAttachments.RELICS_CLEARED);
         List<Relics.Entry> designs = Relics.designs(level);
-        return field.near(from.getX(), from.getZ(), Config.RELIC_BEACON_RANGE.get()).stream()
-                .filter(spot -> !cleared.has(spot.regionX(), spot.regionZ()) && Relics.designOf(spot, field.distance(spot.at()), designs) != null)
-                .limit(MOST_SHOWN).map(RelicField.Spot::at).toList();
+        List<Beacon> found = new java.util.ArrayList<>();
+        for (RelicField.Spot spot : field.near(from.getX(), from.getZ(), Config.RELIC_BEACON_RANGE.get())) {
+            Relics.Entry entry = cleared.has(spot.regionX(), spot.regionZ()) ? null : Relics.designOf(spot, field.distance(spot.at()), designs);
+            if (entry != null) {
+                found.add(new Beacon(spot.at(), entry.design().signal()));
+                if (found.size() == MOST_SHOWN) {
+                    break;
+                }
+            }
+        }
+        return found;
     }
 
     /** The wreck {@code pos} is part of, or null. */
@@ -71,7 +87,7 @@ public final class RelicBeacons {
     static void onServerTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % EVERY_TICKS == 0) {
             for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-                PacketDistributor.sendToPlayer(player, new RelicBeaconsPayload(lit(player.serverLevel(), player.blockPosition())));
+                PacketDistributor.sendToPlayer(player, new RelicBeaconsPayload(beacons(player.serverLevel(), player.blockPosition())));
             }
         }
     }
