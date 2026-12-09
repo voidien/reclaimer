@@ -1,5 +1,13 @@
 {
   "damage": 0.35,
+  "heavy_parts": [
+    {
+      "Name": "void_reclaimer:engine_assembly"
+    },
+    {
+      "Name": "void_reclaimer:reactor_housing"
+    }
+  ],
   "kind": "void_reclaimer:ship",
   "loot": "void_reclaimer:relic/large",
   "min_distance": 6000.0,
