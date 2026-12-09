@@ -6,7 +6,7 @@ From the Dyson plan (`swarm-plan.json`, `swarm-dish-ponder`).
 - `docs/ponder-catalog.md`: its row; it leaves "A scene to come".
 - The words state only what the code does (`SwarmDishBlockEntity`, `SwarmDishes`, `SwarmDishPeripheral.setMappingShare`); amounts are config, so none is named. Wording decided alone, as the house rule allows (no row: a scene's words follow the block's own tooltip).
 - Tests: `PonderCatalogTest` (the scene and structure are listed).
-- Not seen in a client: the stretch's batch client look covers it, or the next one.
+- Client look: 2026-12-09 in the test client (`quick.sh ponder swarm_dish 4 12`): all six lines show in full beside the dish, the block above it comes for the dark line and goes, the Charging Pad touches it to the east; nothing clipped or overlapping (row `n1209m-swarm-dish-ponder-ship`, the owner's "Ship it after a client look").
 
 ## Decisions pending (for the owner)
 - None.
