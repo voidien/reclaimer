@@ -1,0 +1,3 @@
+area: Machines and materials
+
+A crash in the seconds after a Launch Complex launches a Cargo Relay, before the controller's chunk is next written, brings the relay back in the controller while its row stays in orbit (`railgun/CargoRelays` writes the row to the disk at once, as a probe's or a railgun's shot is): the error gives a spare relay, never a lost one, and a second launch of it adds a second row for the same link. A fix, if a spare matters: the controller remembers the ids it launched in its own NBT, as a Catcher does its flights. (`cargo-relay-payload`, 2026-12-09) (`cargo-relay-payload`, 2026-12-09)
