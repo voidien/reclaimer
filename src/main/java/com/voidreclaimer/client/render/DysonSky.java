@@ -18,7 +18,8 @@ import org.joml.Vector3f;
  * Programmer art: coloured quads, no textures.
  *
  * <ul>
- *   <li>Swarm: points orbiting the star on tilted bands, more and brighter with every satellite (tiers 1-2).</li>
+ *   <li>Swarm: points orbiting the star on tilted bands, more and brighter with every satellite (tiers 1-2), each shimmering
+ *       slowly as it goes round; at a full swarm the bands join into faint continuous ribbons.</li>
  *   <li>Shell: a geodesic-style lattice with welding sparks (tier 3) that fills in to a dark shell with a corona
  *       and glowing equatorial conduits (tier 4).</li>
  * </ul>
@@ -38,6 +39,10 @@ final class DysonSky {
     /** Scratch for a swarm point and a quad's corners: the sky is drawn on the render thread only, so one of each does. */
     private static final float[] POINT = new float[3];
     private static final float[] CORNERS = new float[12];
+    /** The ribbon strip's last inner and outer edge points, scratch like the two above. */
+    private static final float[] RIBBON_INNER = new float[3];
+    private static final float[] RIBBON_OUTER = new float[3];
+    private static final int RIBBON_SEGMENTS = 96;
 
     /** Payloads on their way to the star: seen from deep space as blue streaks after a Mass Driver fires. */
     private static final int STREAK_TICKS = 120;
@@ -235,12 +240,41 @@ final class DysonSky {
         BufferBuilder builder = begin();
         // Pale blue-white, slightly cyan once dense.
         float green = 0.9f + 0.1f * density;
-        // Every point's orbit is worked out once (DysonSkyMath); only its place on it moves.
+        float ribbon = DysonSkyMath.ribbonAlpha(data.satellites()) * (1f - data.shellProgress());
+        if (ribbon > 0f) {
+            drawRibbons(builder, frame, 0.7f, green, 1f, ribbon);
+        }
+        // Every point's orbit is worked out once (DysonSkyMath); only its place on it moves. Each shimmers slowly as it goes round.
         for (int i = 0; i < points; i++) {
             DysonSkyMath.swarmPoint(i, time, RADIUS, POINT);
-            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f, alpha);
+            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f,
+                    alpha * DysonSkyMath.shimmer(i, time));
         }
         draw(builder);
+    }
+
+    /** At a full swarm: each band's middle orbit as a thin continuous strip, drawn under the points in their colour. */
+    private static void drawRibbons(BufferBuilder builder, Matrix4f frame, float r, float g, float b, float alpha) {
+        int red = (int) (r * 255f);
+        int green = (int) (g * 255f);
+        int blue = (int) (b * 255f);
+        int a = (int) (alpha * air * 255f);
+        float w = DysonSkyMath.RIBBON_HALF_WIDTH;
+        for (int band = 0; band < DysonSkyMath.BANDS; band++) {
+            DysonSkyMath.bandPoint(band, 0f, -w, RADIUS, RIBBON_INNER);
+            DysonSkyMath.bandPoint(band, 0f, w, RADIUS, RIBBON_OUTER);
+            for (int s = 1; s <= RIBBON_SEGMENTS; s++) {
+                float angle = Mth.TWO_PI * s / RIBBON_SEGMENTS;
+                DysonSkyMath.bandPoint(band, angle, -w, RADIUS, POINT);
+                DysonSkyMath.bandPoint(band, angle, w, RADIUS, CORNERS);
+                builder.addVertex(frame, RIBBON_INNER[0], RIBBON_INNER[1], RIBBON_INNER[2]).setColor(red, green, blue, a);
+                builder.addVertex(frame, RIBBON_OUTER[0], RIBBON_OUTER[1], RIBBON_OUTER[2]).setColor(red, green, blue, a);
+                builder.addVertex(frame, CORNERS[0], CORNERS[1], CORNERS[2]).setColor(red, green, blue, a);
+                builder.addVertex(frame, POINT[0], POINT[1], POINT[2]).setColor(red, green, blue, a);
+                System.arraycopy(POINT, 0, RIBBON_INNER, 0, 3);
+                System.arraycopy(CORNERS, 0, RIBBON_OUTER, 0, 3);
+            }
+        }
     }
 
     private static void drawShell(Matrix4f frame, DysonSphereData data, float time) {
