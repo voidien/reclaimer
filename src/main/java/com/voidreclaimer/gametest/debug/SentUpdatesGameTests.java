@@ -25,8 +25,8 @@ public final class SentUpdatesGameTests {
     private SentUpdatesGameTests() {}
 
     /**
-     * A sign whose text changes sends its update to a test player near it: one update, holding the new text, and nothing more while it is
-     * left alone; a sign only marked changed (for the save) sends nothing; and a player too far off is refused, not silently sent nothing.
+     * A sign placed, then whose text changes, sends its update to a test player near it each time: one update, holding the new text, and
+     * nothing more while it is left alone; a sign only marked changed (for the save) sends nothing; and a player too far off is refused, not silently sent nothing.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTestPlayerIsSentABlocksUpdateWhenItChanges(GameTestHelper helper) {
@@ -46,9 +46,11 @@ public final class SentUpdatesGameTests {
             List<CompoundTag> sent = TestPlayers.blockEntityUpdates(near, at);
             SignBlockEntity sign = (SignBlockEntity) space.getBlockEntity(at);
             helper.startSequence()
-                    .thenIdle(2)
+                    .thenIdle(3)
                     .thenExecute(() -> {
-                        helper.assertTrue(sent.isEmpty(), "updates went out before the sign changed: " + sent);
+                        // The sign just placed has been sent by now, as a placed block is: from here on only changes count.
+                        helper.assertTrue(sent.size() == 1, "the sign's placing sent " + sent);
+                        sent.clear();
                         // Marked changed for the save alone, the level not told: no update goes out.
                         sign.setChanged();
                     })
