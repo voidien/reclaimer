@@ -2,6 +2,70 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-08: 61 answers
+
+- `n1206c-da-debug-settings` A read-only debug settings <pos>: a block's control settings in order, with kind, what each shows, and hidden or greyed: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-typed-events-shape` The typed events are six nested classes under abstract Pre and Post: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-null-setter` A setter that gives back null is read instead; a choice that reads null too takes the option asked: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-refusal-enum` Refusals are an enum (Controls.Refusal, a fixed set), not strings: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-lang-scan` The lang check reads the register calls from source, so fastTest needs no game boot: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-snap-zero` A slider value snaps to whole steps from 0, then is kept in range, as the screens do: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-any-number` A slider takes any Java number (int, float) through apply, as a double: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-recheck` A value a Pre listener changes is checked again like the asked one, and refused when bad: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-refuse-hidden` Controls.apply itself refuses a hidden or greyed setting and a removed block: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-class-cache` A block's settings are cached per block entity class, not per block entity type: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-unchanged` Enter on an unchanged name sends nothing: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-keys` Esc in the box leaves it and puts the name back, without closing the tab; a click off it does the same: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-rows` The box shows for loaded block rows, out-of-reach ones included, not for an addon's own rows: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-tooltip` "Rename" is the box's tooltip and narration; there is no Rename button: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-hint` While a block has no name of its own, its block name shows dimmed in the box: **Keep** Kept (2026-12-08).
+- `n1206c-da-probe-goggles-words` The goggles say "Payload: NAME" and "N casings" ("1 casing"), under the ready-or-lacking line: **Keep** Kept (2026-12-08).
+- `n1206c-idea-debug-settings-write` Idea: a write variant of debug settings <pos>, through Controls.apply, printing the refusal: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-idea-screen-keys-debug` Idea: A debug command that types into and presses keys on the open screen's focused widget, from the test client: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-idea-tab-refusal-line` Idea: A refused write's reason as a line in the Control tab's detail pane, not only on the action bar: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-idea-debug-reach` Idea: debug reach <pos> [player], printing the gate a write from afar stops at: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-da-rename-words` A cancelled rename says "That block's name was not changed"; a long one "A name holds at most 32 characters": **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-wire-length` The rename payload reads names up to 128 characters; 33 to 128 get "A name holds at most 32 characters": **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-payload-block` The rename payload carries the row's block id as well as its place and the name: **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-guard-before-event` A tagged block is refused before BlockRenameEvent fires: **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-guard-words` A block in the no-rename tag says "That block keeps its own name": **Keep** Kept (2026-12-08).
+- `n1208h-da-wear-first-satellite-hint` The first-satellite hint counts every satellite ever launched: **Keep** Kept (2026-12-08).
+- `n1208h-da-wear-set-outright` dyson set satellites raises with a launch dated now and lowers from the oldest; neither counts as worn: **Keep** Kept (2026-12-08).
+- `n1208f-da-climb-look` A launched satellite climbs as a pale-blue glint with a blue trail, 160 blocks in 4 s straight to the sun; trusses a little bigger: **Keep** Kept (2026-12-08).
+- `n1208e-da-dyson-set-reached` Only the new dyson set reached <0-4> lowers the tier reached; dyson set satellites|trusses keep it, as launches do: **Keep** Kept (2026-12-08).
+- `n1208d-da-cp40-row-words` The Mass and Hold rows reuse the screens' words: a percent, and On/Off: **Keep** Kept (2026-12-08).
+- `n1208d-da-cp40-no-own-lingering-gate` The Control Panel's Mass and Hold rows add no lingering-plot check of their own: **Keep** Kept (2026-12-08).
+- `n1208d-da-input-history-no-crash-join` The input history is not joined to debug crash or debug sweep: **Keep** Kept (2026-12-08).
+- `n1208d-da-input-history-command` The input history is read with /vrclient inputs [seconds]: **Keep** Kept (2026-12-08).
+- `n1208d-da-input-history-length` The input history keeps the last 10 seconds: **Keep** Kept (2026-12-08).
+- `n1208b-da-ring-tilt-args` scene ring|bigring tilted [deg] (45° default, -180 to 180) and inverted (180°): **Keep** Kept (2026-12-08).
+- `n1208c-da-orient-quat-sign` The orientation probe prints every rotation with its w never negative: **Keep** Kept (2026-12-08).
+- `n1208c-da-orient-client-command` The orientation probe is a client command, /vrclient orientation: **Keep** Kept (2026-12-08).
+- `n1208a-da-integration-report-shape` The Create integration report counts ids written whole, groups them by file kind, and covers Create Propulsion too: **Keep** Kept (2026-12-08).
+- `n1208a-da-lookup-misses-shared` The debug-lookup misses log is one file for every worktree: **Keep** Kept (2026-12-08).
+- `n1208h-wear-tick-tests` Idea: Two wear tests: one through the real tick hook, one telling satellites dated at load from ones dated at 0: **Later** Later (2026-12-08): stays an idea.
+- `n1208h-dyson-launches-list` Idea: dyson launches (read-only list of launches and minutes until each wears) and dyson wear <minutes>: **Later** Later (2026-12-08): stays an idea.
+- `n1208h-dyson-age` Idea: dyson age <minutes>: move every launch's date back: **Later** Later (2026-12-08): stays an idea.
+- `n1208g-earth-dyson-mirror` Idea: The Dyson numbers mirrored, unsaved, onto Earth (the build of n1208g-earth-sky-sync): **Later** Later (2026-12-08): stays an idea.
+- `n1208f-scene-launch-fast` Idea: scene launch with the motor at the fast speed: **Later** Later (2026-12-08): stays an idea.
+- `n1208e-dyson-gate-gametest` Idea: A GameTest launching trusses before the 51st satellite, checking the tier 2 and 3 milestones stay locked, then unlock together: **Later** Later (2026-12-08): stays an idea.
+- `n1208e-dyson-bar-no-fallback` Idea: A tier-3 objective bar that never falls back at the 51st satellite: **Later** Later (2026-12-08): stays an idea.
+- `n1208e-debug-save-now` Idea: debug save-now: write saved data and wait for the write: **Later** Later (2026-12-08): stays an idea.
+- `n1208d-cc-setmass-twentieths` Idea: CC setMass rounded to twentieths, like the screen and the Control Panel row: **Build it** To build (2026-12-08): its own PR, which names this row.
+- `n1208d-cp-setting-matches-button` Idea: One shared test helper checking that a Control Panel setting matches its screen button: **Build it** To build (2026-12-08): its own PR, which names this row.
+- `n1208d-input-history-crash-snapshot` Idea: /vrclient inputs crash: the seconds of input before the last crash: **Later** Later (2026-12-08): stays an idea.
+- `n1208b-ring-tilt-view` Idea: A tilted test ring's view looks along its tilted axis: **Build it** To build (2026-12-08): its own PR, which names this row.
+- `n1208c-quick-orient` Idea: quick.sh orient: the orientation readout saved beside a screenshot in one step: **Later** Later (2026-12-08): stays an idea.
+- `n1208a-fluid-c-names` Our fluids' shared c: names: the id without _gas or _fluid: **Keep: these names** Kept (2026-12-08).
+- `n1208a-coke-burn-time` TFMG Coal Coke burns as long as Carbon Flakes; TFMG Cooling Fluid stands in for Coolant one for one: **Keep: the same as ours** Kept (2026-12-08).
+- `n1208g-earth-shell-covers-sun` At tier 4 the finished shell darkens Earth's sun: **Keep: the shell hides the sun on Earth** Kept (2026-12-08).
+- `n1208g-earth-sky-dimming` How much of the swarm shows through Earth's air: 0.3 ruined, 0.6 healing, 0.85 restored: **Keep: 0.3, 0.6, 0.85** Kept (2026-12-08).
+- `n1208g-earth-sky-sync` Earth's sky shows the swarm as last seen in deep space: **Sync an unsaved copy of the Dyson numbers to Earth** To build (2026-12-08): its own PR, which names this row.
+- `n1208h-wear-event-told-only` `SatellitesWornEvent` tells addons, but can't cancel or change the wear: **Keep: told only** Kept (2026-12-08).
+- `n1208h-wear-cc-keys` CC: `satellites` becomes the live count; `satellitesLaunched` and `satellitesWorn` added: **Keep: satellites is live, two keys added** Kept (2026-12-08).
+- `n1208h-wear-minute-launches` How satellite launches are kept for wear: launches within a minute share one date, at most 1,024 kept: **Keep: one date a minute, at most 1,024** Kept (2026-12-08).
+- `n1208e-dyson-old-save-tier` An old save's Dyson tier: keep the tier it had, or the tier the new rule gives its counts: **Use the tier the new rule gives its counts (only for saves not yet opened)** To build (2026-12-08): old saves load at the tier the new rule gives their counts, in its own PR after satellite-wear, which names this row. The owner's note: I don't care about old saves at this point
+
 ## Moved 2026-12-06: 32 answers
 
 - `n1206b-da-fog-named-block` A far open through a grid row needs the row to name a far-screens block, and that very block standing there: **Keep (recommended)** Kept.
