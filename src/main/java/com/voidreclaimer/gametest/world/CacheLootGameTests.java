@@ -27,7 +27,7 @@ public final class CacheLootGameTests {
     private static final int ROLLS = 400;
 
     /**
-     * An ice cave's cache (cave-cache-loot, row n1209c-cache-loot): every opening gives a medium wreck's stores, and about one in four
+     * An ice cave's cache (cave-cache-loot, row n1209c-cache-loot): every opening gives a medium wreck's stores, and about one in two
      * also gives Void Alloy or a schematic, each of the two seen.
      */
     @GameTest(template = "empty")
@@ -48,7 +48,7 @@ public final class CacheLootGameTests {
         }
         helper.assertTrue(alloy, "no ice cache in " + ROLLS + " gave Void Alloy");
         helper.assertTrue(schematic, "no ice cache in " + ROLLS + " gave a schematic");
-        helper.assertTrue(rare >= ROLLS * 0.17 && rare <= ROLLS * 0.33, rare + " of " + ROLLS + " ice caches gave Void Alloy or a schematic, not about a quarter");
+        helper.assertTrue(rare >= ROLLS * 0.42 && rare <= ROLLS * 0.58, rare + " of " + ROLLS + " ice caches gave Void Alloy or a schematic, not about a half");
         helper.succeed();
     }
 
