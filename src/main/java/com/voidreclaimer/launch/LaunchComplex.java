@@ -134,7 +134,14 @@ public final class LaunchComplex {
     /** The assembled controller whose rumble {@code cell} carries, or null: a pad block, the controller or a ring block of its complex. */
     @Nullable
     public static LaunchControllerBlockEntity rumbleController(Level level, BlockPos cell, BlockState state) {
-        return carriesRumble(state) ? controllerOf(level, cell) : null;
+        if (!carriesRumble(state)) {
+            return null;
+        }
+        // The controller's own cell is not on its pad (LaunchPad.onPad), so it is its own carrier.
+        if (state.is(ModBlocks.LAUNCH_CONTROLLER.get())) {
+            return level.getBlockEntity(cell) instanceof LaunchControllerBlockEntity controller && controller.assembled() ? controller : null;
+        }
+        return controllerOf(level, cell);
     }
 
     /**

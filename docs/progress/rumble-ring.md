@@ -5,6 +5,7 @@
 - Seen to fail: FAULTS
 - Docs: `docs/design/ui.md` ("Ambience").
 - Not seen in a client: a sound cannot be heard headless.
+- A fix on the way: the controller never carried its rumble, though the launch-rumble note says it did: `controllerOf` does not count the controller's own cell as on its pad, so touching only the controller found nothing. `rumbleController` takes the controller block's own block entity (when assembled); the new GameTest caught it.
 - Known issues: the launch-rumble note's "The ring (any frame block) does not carry the rumble" is fixed by this. A body touching only frame blocks looks up the first one touched; one that touches a stray frame block beside a ring (and no pad block) may miss the ring's rumble for as long as it does.
 - Not a player-read text change.
 
