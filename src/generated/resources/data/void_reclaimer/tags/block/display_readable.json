@@ -29,6 +29,7 @@
     "void_reclaimer:electrolyzer",
     "void_reclaimer:cloud_siphon",
     "void_reclaimer:solar_panel",
+    "void_reclaimer:swarm_dish",
     "void_reclaimer:greenhouse",
     "void_reclaimer:monolith_stone"
   ]
