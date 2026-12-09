@@ -2,6 +2,135 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-09: 62 answers
+
+- `n1208k-da-arc-layout` Layout: the signal arc on the map: **Keep (recommended)** Kept as built.
+- `n1208k-da-interference-subtitle` Wording: the subtitle “Instruments crackle”: **Keep (recommended)** Kept as built.
+- `n1208k-da-interference-look` Black hole interference shows as the existing static: **Keep (recommended)** Kept as built.
+- `n1208k-ambience-subtitles` Wording: the ambience subtitles: **Keep (recommended)** Kept as built.
+- `n1208i-da-wreck-lights-in-empty-cells` Wreck lights hang in empty cells against the hull, not in place of hull blocks: **Keep (recommended)** Kept as built.
+- `n1208i-da-anchor-set-down-facts` The set-down Anchor test's failure line names when the copy last ticked: **Keep (recommended)** Kept as built.
+- `n1208i-da-earth-sky-once-a-second` Earth's copy of the Dyson numbers is compared and sent once a second: **Keep (recommended)** Kept as built.
+- `n1208i-ring-arrival-clock` The ring arrival test reads the chunks and the ring on every server tick, not on its own polls: **Keep (recommended)** Kept as built.
+- `n1209a-github-repo-visibility` Tooling: the GitHub repo, private or public: **Public, every merge** Public, every merge: the repo was already public (owner, 01:05); runs are not cancelled when main moves.
+- `n1209a-github-guard` Mods: narrow the guard's GitHub rule: **Narrow it so (recommended)** Narrowed: gh reads only (guard 0.8.0, guard-gh-reads); the owner also said "yes narrow it" in the session at 01:40.
+- `n1209a-github-ci-mirror` Tooling: GitHub Actions runs CI on a mirror of main: **Yes, set it up so (recommended)** The owner set up the Forgejo push mirror to github.com/voidien/reclaimer (2026-12-09); GitHub Actions now runs build.yml on main.
+- `n1208k-dyson-ruin-shapes` Art: the three Dyson ruins' shapes: **Keep for now (recommended)** Kept as built.
+- `n1208k-dyson-ruin-loot` Balance: what a Dyson ruin's locker gives: **Keep (recommended)** Kept as built.
+- `n1208k-dyson-ruin-places` Numbers: where the Dyson ruins lie: **Keep (recommended)** Kept as built.
+- `n1208k-ring-core-kind` Story: the ring's core: **Mind kind for now (recommended)** Kept as built.
+- `n1208k-ring-still` Gameplay: the ring's pieces stand still: **Still (recommended)** Kept as built.
+- `n1208k-ring-shape` Numbers and art: the ring's shape: **Keep for now (recommended)** Kept as built.
+- `n1208k-ring-share` Numbers and config: how many black holes have a ring: **Keep (recommended)** Kept as built.
+- `n1208k-ice-cave-cache` Gameplay: the ice cave's frozen-in cache: **A later PR (recommended)** Queued as a later PR.
+- `n1208k-hollow-crystals` Numbers: crystals inside hollow giants: **Keep (recommended)** Kept as built.
+- `n1208k-hollow-shape` Numbers: a hollow giant's cavern and crack: **Keep (recommended)** Kept as built.
+- `n1208k-hollow-share` Numbers and config: how many giants are hollow: **Keep (recommended)** Kept as built.
+- `n1208k-arc-icon` Art: one icon for every signal kind: **Colour only for now (recommended)** Kept as built.
+- `n1208k-arc-numbers` Numbers: the signal arc's width: **Keep (recommended)** Kept as built.
+- `n1208k-arc-and-marks` Gameplay: keep the Relic Scanner's screen marks beside the arcs?: **Keep the marks too (recommended)** Kept as built.
+- `n1208k-interference-standin` Sound: the interference crackle's stand-in: **Keep until the audio pass (recommended)** Kept as built.
+- `n1208k-interference-static` Numbers: how much static at a black hole's edge: **Keep 0.5 (recommended)** Kept as built.
+- `n1208k-interference-curve` Numbers: how black hole interference grows: **Keep: follow the pull (recommended)** Kept as built.
+- `n1208k-ambience-launch-later` Gameplay: the launch rumble waits: **A later PR (recommended)** Queued as a later PR.
+- `n1208k-ambience-standins` Sounds: the ambience stand-ins: **Keep until the audio pass (recommended)** Kept as built.
+- `n1208k-ambience-config` Config id and range: sound.ambienceVolume: **Keep (recommended)** Kept as built.
+- `n1208k-ambience-tag` Tag: #void_reclaimer:wreck_electrics: **Keep: the new tag (recommended)** Kept as built.
+- `n1208k-signal-cc` CC: no scripting read of a wreck's signal yet: **None for now (recommended)** Kept as built.
+- `n1208k-signal-colours` Art: the signal kinds' HUD colours: **Keep for now (recommended)** Kept as built.
+- `n1208k-signal-by-wreck` Story: which wreck sends which signal: **Keep (recommended)** Kept as built.
+- `n1208k-signal-registry` API and data: the relic_signal registry: **Keep this shape (recommended)** Kept as built.
+- `n1208k-crystal-look` Art: a crystal cluster is a cross of spikes with no facing: **Keep until the art pass (recommended)** Kept as built.
+- `n1208k-crystals-are-rock` Gameplay rule: crystals count as asteroid rock: **Keep: crystals are rock (recommended)** Kept as built.
+- `n1208k-crystal-config` Config id: asteroids.crystalShare: **Keep: this id (recommended)** Kept as built.
+- `n1208k-crystal-numbers` Numbers: crystal light, dust and how many grow: **Keep: these numbers (recommended)** Kept as built.
+- `n1208k-crystal-names` New names: the four crystal clusters: **Keep: these names (recommended)** Kept as built.
+- `n1208k-graveyard-pick` Gameplay and saves: where graveyards replace wrecks: **Keep (recommended)** Kept as built.
+- `n1208k-graveyard-loot` Balance: lockers in the graveyard: **Every hull keeps them (recommended)** Kept as built.
+- `n1208k-graveyard-shape` Numbers and art: the graveyard's fleet: **Keep (recommended)** Kept as built.
+- `n1208k-faces-black-hole-tag` API: a tag for wrecks that face a black hole: **Keep (recommended)** Kept as built.
+- `n1208k-watch-post-range` Gameplay: which way the watch post faces: **Keep (recommended)** Kept as built.
+- `n1208k-mind-story-shapes` Art: the watch post's and the unfinished order's shapes: **Keep for now (recommended)** Kept as built.
+- `n1208k-mind-story-numbers` Numbers: the earlier minds' two story wrecks: **Keep (recommended)** Kept as built.
+- `n1208k-freighter-signal` Story: the ore freighter's signal kind: **Industrial (recommended)** Kept as built.
+- `n1208k-story-ship-shapes` Art: the three story ships' shapes: **Keep for now (recommended)** Kept as built.
+- `n1208k-story-ship-numbers` Numbers: where the three story ships lie and how often: **Keep (recommended)** Kept as built.
+- `n1208k-relic-props-tag` A tag: #void_reclaimer:relic_props: **Keep: this id (recommended)** Kept as built.
+- `n1208k-prop-salvage` Numbers: a story prop is worth one scrap: **Keep: one scrap (recommended)** Kept as built.
+- `n1208k-prop-names` New names: the four story props in wrecks: **Keep: these names (recommended)** Kept as built.
+- `n1208k-wreck-light-salvage` Numbers: what a wreck light salvages for: **Keep: 1 metal, 1 silicate (recommended)** Kept as built.
+- `n1208k-wreck-light-names` New names: the three wreck lights: **Keep: these names (recommended)** Kept as built.
+- `n1208k-lore-signal-fragments` Story text (IDEA-007): the broken words each signal kind carries: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-unfinished-order` Story text (IDEA-007): "Standing Order", the log of the unfinished order: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-lots-ship` Story text (IDEA-007): "Forty Seats", the log of the lots ship: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-watch-post` Story text (IDEA-007): "Bearing Held", the log of the watch post: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-ore-freighter` Story text (IDEA-007): "Half a Hold", the log of the ore freighter: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-survey-ship` Story text (IDEA-007): "Crossed Out", the log of the survey ship: **Keep: these words (recommended)** Kept as built.
+
+## Moved 2026-12-08: 61 answers
+
+- `n1206c-da-debug-settings` A read-only debug settings <pos>: a block's control settings in order, with kind, what each shows, and hidden or greyed: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-typed-events-shape` The typed events are six nested classes under abstract Pre and Post: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-null-setter` A setter that gives back null is read instead; a choice that reads null too takes the option asked: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-refusal-enum` Refusals are an enum (Controls.Refusal, a fixed set), not strings: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-lang-scan` The lang check reads the register calls from source, so fastTest needs no game boot: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-snap-zero` A slider value snaps to whole steps from 0, then is kept in range, as the screens do: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-any-number` A slider takes any Java number (int, float) through apply, as a double: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-recheck` A value a Pre listener changes is checked again like the asked one, and refused when bad: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-refuse-hidden` Controls.apply itself refuses a hidden or greyed setting and a removed block: **Keep** Kept (2026-12-08).
+- `n1206c-da-csa-class-cache` A block's settings are cached per block entity class, not per block entity type: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-unchanged` Enter on an unchanged name sends nothing: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-keys` Esc in the box leaves it and puts the name back, without closing the tab; a click off it does the same: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-rows` The box shows for loaded block rows, out-of-reach ones included, not for an addon's own rows: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-tooltip` "Rename" is the box's tooltip and narration; there is no Rename button: **Keep** Kept (2026-12-08).
+- `n1206c-da-ctr-hint` While a block has no name of its own, its block name shows dimmed in the box: **Keep** Kept (2026-12-08).
+- `n1206c-da-probe-goggles-words` The goggles say "Payload: NAME" and "N casings" ("1 casing"), under the ready-or-lacking line: **Keep** Kept (2026-12-08).
+- `n1206c-idea-debug-settings-write` Idea: a write variant of debug settings <pos>, through Controls.apply, printing the refusal: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-idea-screen-keys-debug` Idea: A debug command that types into and presses keys on the open screen's focused widget, from the test client: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-idea-tab-refusal-line` Idea: A refused write's reason as a line in the Control tab's detail pane, not only on the action bar: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-idea-debug-reach` Idea: debug reach <pos> [player], printing the gate a write from afar stops at: **Later** Later (2026-12-08): stays an idea.
+- `n1206c-da-rename-words` A cancelled rename says "That block's name was not changed"; a long one "A name holds at most 32 characters": **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-wire-length` The rename payload reads names up to 128 characters; 33 to 128 get "A name holds at most 32 characters": **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-payload-block` The rename payload carries the row's block id as well as its place and the name: **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-guard-before-event` A tagged block is refused before BlockRenameEvent fires: **Keep** Kept (2026-12-08).
+- `n1206c-da-rename-guard-words` A block in the no-rename tag says "That block keeps its own name": **Keep** Kept (2026-12-08).
+- `n1208h-da-wear-first-satellite-hint` The first-satellite hint counts every satellite ever launched: **Keep** Kept (2026-12-08).
+- `n1208h-da-wear-set-outright` dyson set satellites raises with a launch dated now and lowers from the oldest; neither counts as worn: **Keep** Kept (2026-12-08).
+- `n1208f-da-climb-look` A launched satellite climbs as a pale-blue glint with a blue trail, 160 blocks in 4 s straight to the sun; trusses a little bigger: **Keep** Kept (2026-12-08).
+- `n1208e-da-dyson-set-reached` Only the new dyson set reached <0-4> lowers the tier reached; dyson set satellites|trusses keep it, as launches do: **Keep** Kept (2026-12-08).
+- `n1208d-da-cp40-row-words` The Mass and Hold rows reuse the screens' words: a percent, and On/Off: **Keep** Kept (2026-12-08).
+- `n1208d-da-cp40-no-own-lingering-gate` The Control Panel's Mass and Hold rows add no lingering-plot check of their own: **Keep** Kept (2026-12-08).
+- `n1208d-da-input-history-no-crash-join` The input history is not joined to debug crash or debug sweep: **Keep** Kept (2026-12-08).
+- `n1208d-da-input-history-command` The input history is read with /vrclient inputs [seconds]: **Keep** Kept (2026-12-08).
+- `n1208d-da-input-history-length` The input history keeps the last 10 seconds: **Keep** Kept (2026-12-08).
+- `n1208b-da-ring-tilt-args` scene ring|bigring tilted [deg] (45° default, -180 to 180) and inverted (180°): **Keep** Kept (2026-12-08).
+- `n1208c-da-orient-quat-sign` The orientation probe prints every rotation with its w never negative: **Keep** Kept (2026-12-08).
+- `n1208c-da-orient-client-command` The orientation probe is a client command, /vrclient orientation: **Keep** Kept (2026-12-08).
+- `n1208a-da-integration-report-shape` The Create integration report counts ids written whole, groups them by file kind, and covers Create Propulsion too: **Keep** Kept (2026-12-08).
+- `n1208a-da-lookup-misses-shared` The debug-lookup misses log is one file for every worktree: **Keep** Kept (2026-12-08).
+- `n1208h-wear-tick-tests` Idea: Two wear tests: one through the real tick hook, one telling satellites dated at load from ones dated at 0: **Later** Later (2026-12-08): stays an idea.
+- `n1208h-dyson-launches-list` Idea: dyson launches (read-only list of launches and minutes until each wears) and dyson wear <minutes>: **Later** Later (2026-12-08): stays an idea.
+- `n1208h-dyson-age` Idea: dyson age <minutes>: move every launch's date back: **Later** Later (2026-12-08): stays an idea.
+- `n1208g-earth-dyson-mirror` Idea: The Dyson numbers mirrored, unsaved, onto Earth (the build of n1208g-earth-sky-sync): **Later** Later (2026-12-08): stays an idea.
+- `n1208f-scene-launch-fast` Idea: scene launch with the motor at the fast speed: **Later** Later (2026-12-08): stays an idea.
+- `n1208e-dyson-gate-gametest` Idea: A GameTest launching trusses before the 51st satellite, checking the tier 2 and 3 milestones stay locked, then unlock together: **Later** Later (2026-12-08): stays an idea.
+- `n1208e-dyson-bar-no-fallback` Idea: A tier-3 objective bar that never falls back at the 51st satellite: **Later** Later (2026-12-08): stays an idea.
+- `n1208e-debug-save-now` Idea: debug save-now: write saved data and wait for the write: **Later** Later (2026-12-08): stays an idea.
+- `n1208d-cc-setmass-twentieths` Idea: CC setMass rounded to twentieths, like the screen and the Control Panel row: **Build it** To build (2026-12-08): its own PR, which names this row.
+- `n1208d-cp-setting-matches-button` Idea: One shared test helper checking that a Control Panel setting matches its screen button: **Build it** To build (2026-12-08): its own PR, which names this row.
+- `n1208d-input-history-crash-snapshot` Idea: /vrclient inputs crash: the seconds of input before the last crash: **Later** Later (2026-12-08): stays an idea.
+- `n1208b-ring-tilt-view` Idea: A tilted test ring's view looks along its tilted axis: **Build it** To build (2026-12-08): its own PR, which names this row.
+- `n1208c-quick-orient` Idea: quick.sh orient: the orientation readout saved beside a screenshot in one step: **Later** Later (2026-12-08): stays an idea.
+- `n1208a-fluid-c-names` Our fluids' shared c: names: the id without _gas or _fluid: **Keep: these names** Kept (2026-12-08).
+- `n1208a-coke-burn-time` TFMG Coal Coke burns as long as Carbon Flakes; TFMG Cooling Fluid stands in for Coolant one for one: **Keep: the same as ours** Kept (2026-12-08).
+- `n1208g-earth-shell-covers-sun` At tier 4 the finished shell darkens Earth's sun: **Keep: the shell hides the sun on Earth** Kept (2026-12-08).
+- `n1208g-earth-sky-dimming` How much of the swarm shows through Earth's air: 0.3 ruined, 0.6 healing, 0.85 restored: **Keep: 0.3, 0.6, 0.85** Kept (2026-12-08).
+- `n1208g-earth-sky-sync` Earth's sky shows the swarm as last seen in deep space: **Sync an unsaved copy of the Dyson numbers to Earth** To build (2026-12-08): its own PR, which names this row.
+- `n1208h-wear-event-told-only` `SatellitesWornEvent` tells addons, but can't cancel or change the wear: **Keep: told only** Kept (2026-12-08).
+- `n1208h-wear-cc-keys` CC: `satellites` becomes the live count; `satellitesLaunched` and `satellitesWorn` added: **Keep: satellites is live, two keys added** Kept (2026-12-08).
+- `n1208h-wear-minute-launches` How satellite launches are kept for wear: launches within a minute share one date, at most 1,024 kept: **Keep: one date a minute, at most 1,024** Kept (2026-12-08).
+- `n1208e-dyson-old-save-tier` An old save's Dyson tier: keep the tier it had, or the tier the new rule gives its counts: **Use the tier the new rule gives its counts (only for saves not yet opened)** To build (2026-12-08): old saves load at the tier the new rule gives their counts, in its own PR after satellite-wear, which names this row. The owner's note: I don't care about old saves at this point
+
 ## Moved 2026-12-06: 32 answers
 
 - `n1206b-da-fog-named-block` A far open through a grid row needs the row to name a far-screens block, and that very block standing there: **Keep (recommended)** Kept.
