@@ -573,5 +573,35 @@ VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --batch "$tmp/batch-whole" 2>/d
 VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --batch "$tmp/batch-part" 2>/dev/null
 check "a batch with a whole-machine step takes both slots, one without does not" "1 none" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
 
+# A "go GOFILE [MINUTES]" step holds the batch, lock and all, until GOFILE exists, then removes it and goes on; "stop" in it ends the
+# batch; with no go in time the batch stops with status 4 (n1209i-hud-ship-gate).
+export VR_BATCH_GO_POLL=0.2
+: > "$tmp/order"; rm -f "$tmp/go"
+printf '%s\n' "echo one >> '$tmp/order'" "go $tmp/go 1" "echo two >> '$tmp/order'" > "$tmp/batch-go"
+bash "$heavy" --batch "$tmp/batch-go" > "$tmp/batch-go.out" 2>&1 &
+batch=$!
+for _ in $(seq 1 50); do grep -q one "$tmp/order" && break; sleep 0.1; done
+sleep 1
+check "a go step holds the batch until its file is there" "one" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "and says what it waits for" 1 "$(grep -c "^heavy-batch: waiting up to 1m for $tmp/go: touch it" "$tmp/batch-go.out")"
+touch "$tmp/go"
+wait "$batch"; status=$?
+check "once it is, the batch goes on and passes" "0 one two" "$status $(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "and the go file is used up" no "$([ -e "$tmp/go" ] && echo yes || echo no)"
+: > "$tmp/order"; echo stop > "$tmp/go"
+bash "$heavy" --batch "$tmp/batch-go" > "$tmp/batch-go.out" 2>&1; status=$?
+check "'stop' in the go file ends the batch there" "1 one" "$status $(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "and says so" 1 "$(grep -c '^heavy-batch: told to stop at step 2 of 3 .*; steps 3 to 3 not run$' "$tmp/batch-go.out")"
+: > "$tmp/order"; rm -f "$tmp/go"
+VR_BATCH_GO_SECONDS=1 bash "$heavy" --batch "$tmp/batch-go" > "$tmp/batch-go.out" 2>&1; status=$?
+check "with no go in time the batch stops with status 4" "4 one" "$status $(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "and says the rest is to queue again" 1 "$(grep -c '^heavy-batch: no go in 1m .*queue steps 3 to 3 again$' "$tmp/batch-go.out")"
+for bad in "go" "go $tmp/go 11" "go $tmp/go 0" "go $tmp/go soon" "go $tmp/go 5 more"; do
+    printf '%s\n' "echo one >> '$tmp/order'" "$bad" > "$tmp/batch-badgo"
+    # (A one-second wait, so a fault that lets one through fails this check at once and never holds the run for minutes.)
+    check "a go step '$bad' is refused before anything runs" 2 "$(VR_BATCH_GO_SECONDS=1 bash "$heavy" --batch "$tmp/batch-badgo" >/dev/null 2>&1; echo $?)"
+done
+unset VR_BATCH_GO_POLL
+
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
