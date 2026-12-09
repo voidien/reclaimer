@@ -1936,6 +1936,15 @@ public final class ModCommands {
                                 .then(Commands.literal("trusses")
                                         .then(Commands.argument("count", LongArgumentType.longArg(0))
                                                 .executes(ctx -> setDyson(ctx.getSource(), false, LongArgumentType.getLong(ctx, "count")))))
+                                .then(Commands.literal("mapping")
+                                        .then(Commands.argument("share", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
+                                                .executes(ctx -> {
+                                                    var sphere = com.voidreclaimer.dyson.Dyson.setMappingShare(ctx.getSource().getServer(),
+                                                            com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "share"));
+                                                    ctx.getSource().sendSuccess(() -> Component.literal("Mapping share " + sphere.mappingShare() + ": "
+                                                            + sphere.mappingSatellites() + " satellites map, reach " + com.voidreclaimer.dyson.SwarmMapping.reach(ctx.getSource().getServer()) + " blocks"), true);
+                                                    return 1;
+                                                })))
                                 .then(Commands.literal("reached")
                                         .then(Commands.argument("tier", IntegerArgumentType.integer(0, com.voidreclaimer.dyson.DysonTiers.MAX_TIER))
                                                 .executes(ctx -> setDysonReached(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier")))))))
