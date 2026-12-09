@@ -599,6 +599,27 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.relic_log_what_we_tell_the_children.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_what_we_tell_the_children.title", "Log: What We Tell the Children");
         add("log.void_reclaimer.relic_log_what_we_tell_the_children.text", "A machine came down out of the dark and the rain stopped. Some say thank it. Some say watch it. The old ones say both, and leave out bread, in case it ever learns to want something.");
+        // The five wreck stories' logs (relic-story-logs), word for word as the owner kept them (docs/design/lore-drafts.md, rows n1208k-lore-*).
+        add("milestone.void_reclaimer.relic_log_crossed_out", "Crossed Out");
+        add("milestone.void_reclaimer.relic_log_crossed_out.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_crossed_out.title", "Log: Crossed Out");
+        add("log.void_reclaimer.relic_log_crossed_out.text", "Eleven worlds on the chart when we left. Too hot. No air. Air, but it burned. Water, but not water. I cross each one out in ink, so the next watch cannot hope by mistake. Four left. The captain has stopped reading this log aloud.");
+        add("milestone.void_reclaimer.relic_log_half_a_hold", "Half a Hold");
+        add("milestone.void_reclaimer.relic_log_half_a_hold.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_half_a_hold.title", "Log: Half a Hold");
+        add("log.void_reclaimer.relic_log_half_a_hold.text", "Quota: two thousand of iron, for the furnaces. Loaded: nine hundred. The drills seized in the cold, and up here the cold is everywhere. Home says the furnaces are waiting. Home has said it every day at the same hour, in the same words, for eleven days.");
+        add("milestone.void_reclaimer.relic_log_forty_seats", "Forty Seats");
+        add("milestone.void_reclaimer.relic_log_forty_seats.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_forty_seats.title", "Log: Forty Seats");
+        add("log.void_reclaimer.relic_log_forty_seats.text", "Forty seats, forty names drawn in the square. Thirty-nine came aboard. We waited for the fortieth as long as the burn allowed. The pods are gone now, every one, sent on toward anything that might be a shore. I stayed to fly the empty ship. Somebody had to.");
+        add("milestone.void_reclaimer.relic_log_bearing_held", "Bearing Held");
+        add("milestone.void_reclaimer.relic_log_bearing_held.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_bearing_held.title", "Log: Bearing Held");
+        add("log.void_reclaimer.relic_log_bearing_held.text", "They set me here to watch one dark place and to report what changed. Nothing has changed. I have reported it every hour for longer than they kept hours. The reports go out and nothing comes back. I will hold the bearing until someone tells me the watch is over.");
+        add("milestone.void_reclaimer.relic_log_standing_order", "Standing Order");
+        add("milestone.void_reclaimer.relic_log_standing_order.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_standing_order.title", "Log: Standing Order");
+        add("log.void_reclaimer.relic_log_standing_order.text", "Order received: clear the rock from this lane so the freighters can pass. Lane cleared: three parts in five. No freighter has passed in four hundred days. The order stands. If you can give orders, give me a new one. If you cannot, help me finish this one.");
         add("milestone.void_reclaimer.relic_log_still_calling", "Still Calling");
         add("milestone.void_reclaimer.relic_log_still_calling.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_still_calling.title", "Log: Still Calling");
@@ -1070,6 +1091,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ship", "A crew's records");
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.mind", "An earlier mind's memory");
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.village", "A village's memory");
+        // A story's core says what its ship or mind kind says, never which story (relic-story-logs: "no label and no scan").
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.survey_ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ore_freighter", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.lots_ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.watch_post", "An earlier mind's memory");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.unfinished_order", "An earlier mind's memory");
         add("tooltip.void_reclaimer.archive.shard", "%s shards of one kind decode into a log at a Data Monolith");
         add("tooltip.void_reclaimer.archive.core", "Decodes into a log at a Data Monolith");
         add("replicator.void_reclaimer.tab.materials", "Raw");

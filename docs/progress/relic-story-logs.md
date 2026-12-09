@@ -1,0 +1,18 @@
+## Relics: the five wreck stories' logs, each decoded from its own story's core (2026-12-09, relic-story-logs)
+
+The owner kept all five drafts word for word (rows n1208k-lore-survey-ship, -ore-freighter, -lots-ship, -watch-post, -unfinished-order, 2026-12-09). From the ambience plan (IDEA-007), after `relic-stories-ships` and `relic-stories-minds`.
+
+- Five new logs: **Crossed Out** (the survey ship), **Half a Hold** (the ore freighter), **Forty Seats** (the lots ship), **Bearing Held** (the watch post) and **Standing Order** (the unfinished order), their words as kept in `docs/design/lore-drafts.md` (`relic_log_crossed_out` and the rest, milestone orders 138 to 142, after the Watch and before "Still Calling").
+- A story's core decodes its story's log, whatever else is decoded: each story design's core now holds a kind of its own (`void_reclaimer:survey_ship`, `ore_freighter`, `lots_ship`, `watch_post`, `unfinished_order`; constants in `Relics`) with one log, so the archive's count per kind needs no change and the ship's and the mind's counts are left alone. No new extension point: a relic kind was already an open id.
+- No label: a story core's tooltip says what its ship or mind kind says ("A crew's records", "An earlier mind's memory"). The watch post and the unfinished order still send an anomaly (their signal named in `BuiltinRelics.signalOf`, as the kind no longer says mind).
+- "Still Calling" needs the five too, as it needs every log (the rule as it stands; open question below).
+- Tests: `StoryLogsTest` (unit: each is the one log of its kind, ordered between the Watch and the last log; its words are the kept drafts; its tooltip words are its parent kind's). GameTest `ArchiveGameTests.eachStoryCoreDecodesItsOwnLog` (each story's design gives its core the story's kind, that kind has exactly its log, the core decodes it with ship and mind counts untouched, and a second core has nothing new); `RelicGameTests.eachMindStoryCarriesItsProps` now checks the story kind and the anomaly signal, and the signal test covers all five stories.
+- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): the survey ship's core kind set back to ship and the lots ship's log kind set to ship (eachStoryCoreDecodesItsOwnLog), the watch post's signal set to distress (eachMindStoryCarriesItsProps, the signal test), a word of Crossed Out changed and the watch post's tooltip set to a crew's (StoryLogsTest).
+- Docs: `docs/design/relics.md` ("Logs"), `docs/design/lore-drafts.md` (now in the game), `docs/progression.md` (a row).
+- Not seen in a client: five log titles and texts, a milestone toast each, and five tooltip lines that repeat existing words; owed to the stretch's batch client look (read one in the Codex's Journal).
+- Known issues: a world that saved a story wreck's core before this has it as a ship or mind core (its kind was saved in the block), so it decodes the next ship or mind log as before; only wrecks built from now on hold story cores. Not checked: the showcase's relic room (the story wrecks are not in it yet).
+
+## Decisions pending (for the owner)
+
+- n1209m-story-logs-last (open): do the five story logs count toward "Still Calling"? Default taken: yes, as the rule "every other log decoded" says, so the next act now also needs the five story wrecks found (the lots ship lies only past 6,000 blocks). Options: keep (recommended); leave them out of the count (needs a tag or flag); count only the ship and mind logs.
+- n1209m-da-story-kinds (decided alone): each story is a relic kind of its own with one log, not a field on the design; why: the archive's count per kind and every reader of a core's kind work unchanged, and a datapack's story does the same with a data file.

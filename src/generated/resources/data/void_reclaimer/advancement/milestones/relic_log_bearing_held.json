@@ -1,0 +1,32 @@
+{
+  "parent": "void_reclaimer:milestones/earthfall",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:relic_log_bearing_held"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.relic_log_bearing_held.hint"
+    },
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:data_monolith"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.relic_log_bearing_held"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
