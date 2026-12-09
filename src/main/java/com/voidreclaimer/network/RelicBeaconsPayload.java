@@ -10,11 +10,15 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Server to client, every few seconds: the wrecks in range that still blink. */
-public record RelicBeaconsPayload(List<BlockPos> beacons) implements CustomPacketPayload {
+/** Server to client, every few seconds: the wrecks in range that still blink, each with the kind of signal it sends. */
+public record RelicBeaconsPayload(List<com.voidreclaimer.relic.RelicBeacons.Beacon> beacons) implements CustomPacketPayload {
+    private static final StreamCodec<RegistryFriendlyByteBuf, com.voidreclaimer.relic.RelicBeacons.Beacon> BEACON = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, com.voidreclaimer.relic.RelicBeacons.Beacon::at,
+            net.minecraft.resources.ResourceLocation.STREAM_CODEC, com.voidreclaimer.relic.RelicBeacons.Beacon::signal,
+            com.voidreclaimer.relic.RelicBeacons.Beacon::new);
     public static final Type<RelicBeaconsPayload> TYPE = new Type<>(VoidReclaimer.id("relic_beacons"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RelicBeaconsPayload> STREAM_CODEC =
-            BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()).map(RelicBeaconsPayload::new, RelicBeaconsPayload::beacons).cast();
+            BEACON.apply(ByteBufCodecs.list()).map(RelicBeaconsPayload::new, RelicBeaconsPayload::beacons);
 
     /** Client-side receiver, installed by the client entrypoint. Keeps this common class free of client-only references. */
     public static volatile Consumer<RelicBeaconsPayload> clientHandler = payload -> {};
