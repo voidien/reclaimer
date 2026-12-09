@@ -133,16 +133,16 @@ public final class WorldSnapshotGameTests {
             // The first drifts off, out of the cube and moving; the second gets a block changed in its own frame.
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(
                     new Vector3d(ship.logicalPose().position()).add(0, 10, 0), new org.joml.Quaterniond(ship.logicalPose().orientation()));
-            com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(0, 3, 0));
             BlockPos changed = StationAssembly.blocksOf(space, other).getFirst();
             space.setBlock(changed, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
             AtomicReference<WorldSnapshot.Restored> done = new AtomicReference<>();
-            helper.startSequence().thenIdle(3).thenExecute(() -> {
+            // A speed given in the tick of a teleport is lost (as in the tick of a joint): it is given a few ticks later.
+            helper.startSequence().thenIdle(3).thenExecute(() -> com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(0, 3, 0))).thenIdle(3).thenExecute(() -> {
                 // It really drifts before the restore, or its stop below would prove nothing.
                 double drifting = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()).length();
                 helper.assertTrue(drifting > 1.0, "the drifting vessel moves at " + drifting + " b/s, not 3");
                 WorldSnapshot.restore(space, read, done::set);
-            }).thenWaitUntil(() -> helper.assertTrue(done.get() != null, "the restore has not finished")).thenExecute(() -> {
+            }).thenWaitUntil(() -> helper.assertTrue(done.get() != null, "the restore has not finished")).thenIdle(5).thenExecute(() -> {
                 WorldSnapshot.Restored restored = done.get();
                 List<ServerSubLevel> ships = WorldSnapshot.shipsIn(space, WorldSnapshot.box(at, 6));
                 try {
