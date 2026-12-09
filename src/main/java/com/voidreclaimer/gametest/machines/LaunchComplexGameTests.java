@@ -646,6 +646,43 @@ public final class LaunchComplexGameTests {
         });
     }
 
+    /** What a client of this controller knows after its next update, read the way a client reads it (onDataPacket). */
+    private static LaunchControllerBlockEntity clientCopy(ServerLevel level, BlockPos pos, LaunchControllerBlockEntity controller) {
+        LaunchControllerBlockEntity client = new LaunchControllerBlockEntity(pos, level.getBlockState(pos));
+        client.onDataPacket(null, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(controller), level.registryAccess());
+        return client;
+    }
+
+    /** The launch rumble's state (launch-rumble): a client hears whether the pad winds up, and the wind-up and the last launch with it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aClientIsToldWhetherThePadWindsUp(GameTestHelper helper) {
+        inArea(helper, 88_900, (level, pos) -> {
+            resetDyson(level);
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            float fastRpm = Config.MASS_DRIVER_FAST_RPM.get();
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(!controller.winding() && !clientCopy(level, pos, controller).winding(), "an empty complex winds up");
+
+            items(level, pos).insertItem(0, new ItemStack(ModMaterials.DYSON_SHELL_TRUSS_MODULE.get(), 2), false);
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(controller.winding(), "a loaded complex spun fast should wind up");
+            LaunchControllerBlockEntity client = clientCopy(level, pos, controller);
+            helper.assertTrue(client.winding(), "a client is not told the pad winds up");
+            helper.assertTrue(client.progress() > 0f && client.progress() == controller.progress(),
+                    "a client hears the wind-up " + client.progress() + ", the server has " + controller.progress());
+
+            spin(controller, 0f, SLACK);
+            helper.assertTrue(!controller.winding(), "a stopped shaft should stop the wind-up");
+            helper.assertTrue(!clientCopy(level, pos, controller).winding(), "a client is not told the wind-up stopped");
+
+            LaunchComplex.disassemble(controller);
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(!controller.winding(), "a complex set down still winds up");
+            resetDyson(level);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void payloadTagsDecideWhatLaunches(GameTestHelper helper) {
         // The GameTest datapack adds an amethyst shard to #void_reclaimer:dyson/satellite_payloads: no code names it.
