@@ -49,11 +49,14 @@ public final class SignalMapperLayer {
     /** A game time no map was heard at: far enough before 0 that a new world's first ticks are not within {@link #STALE_TICKS} of it. */
     private static final long NEVER = -1_000_000L;
     private static long heardAt = NEVER;
+    /** What the swarm's mapping satellites see round the body (swarm-mapping-marks), as last sent. */
+    private static List<com.voidreclaimer.dyson.SwarmMapping.Mark> swarmMarks = List.of();
 
     static {
         // i102, 2026-11-12: a world joined within STALE_TICKS of the last map's game time showed the old world's map until its own came.
-        com.voidreclaimer.client.ClientResets.register("signal map", () -> (texture == null ? 0 : 1) + (waiting == null ? 0 : 1), () -> {
+        com.voidreclaimer.client.ClientResets.register("signal map", () -> (texture == null ? 0 : 1) + (waiting == null ? 0 : 1) + swarmMarks.size(), () -> {
             waiting = null;
+            swarmMarks = List.of();
             heardAt = NEVER;
             radius = 0;
             if (texture != null) {
@@ -74,6 +77,11 @@ public final class SignalMapperLayer {
             waitingZ = mc.player.getZ();
         }
         heardAt = mc.level == null ? NEVER : mc.level.getGameTime();
+    }
+
+    /** Installed as {@link com.voidreclaimer.network.SwarmMarksPayload#clientHandler}. */
+    public static void onSwarmMarks(com.voidreclaimer.network.SwarmMarksPayload payload) {
+        swarmMarks = List.copyOf(payload.marks());
     }
 
     /** How far the map reaches in from the screen's right edge, in the corner's frame ({@link HudScale#topRight}); 0 while it doesn't show. */
@@ -110,6 +118,7 @@ public final class SignalMapperLayer {
         RenderSystem.enableBlend();
         graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);
         RenderSystem.disableBlend();
+        drawSwarmMarks(graphics, x, mc);
         drawBlackHoles(graphics, x);
         drawSignals(graphics, x, mc);
         Component label = Component.translatable("hud.void_reclaimer.signal_mapper", radius);
@@ -125,6 +134,22 @@ public final class SignalMapperLayer {
         for (KnownBlackHolesPayload.Known hole : BlackHoleMarkLayer.known().holes()) {
             MapMarks.Spot spot = MapMarks.place(hole.centre().x - centreX, hole.centre().z - centreZ, radius);
             MarkerShape.BLACK_HOLE.draw(graphics, left + spot.x(), TOP + spot.y(), BlackHoleMarkLayer.COLOUR);
+        }
+    }
+
+    /**
+     * What the swarm's mapping satellites see (swarm-mapping-marks): each wreck as a relic's diamond in its signal kind's colour, each black
+     * hole as a found one is, where it lies or on the rim toward it. Drawn first, so a found black hole and the scanner's arcs lie on top.
+     */
+    private static void drawSwarmMarks(GuiGraphics graphics, int left, Minecraft mc) {
+        for (com.voidreclaimer.dyson.SwarmMapping.Mark mark : swarmMarks) {
+            MapMarks.Spot spot = MapMarks.place(mark.x() - centreX, mark.z() - centreZ, radius);
+            if (mark.blackHole()) {
+                MarkerShape.BLACK_HOLE.draw(graphics, left + spot.x(), TOP + spot.y(), BlackHoleMarkLayer.COLOUR);
+            } else {
+                int colour = SignalArc.colour(mc.level == null ? null : mc.level.registryAccess(), mark.signal().orElse(com.voidreclaimer.api.relic.RelicSignal.DISTRESS));
+                MarkerShape.RELIC.draw(graphics, left + spot.x(), TOP + spot.y(), colour);
+            }
         }
     }
 
