@@ -43,16 +43,21 @@ class DysonLaunchedCriterionTest {
         assertEquals(120f / 250f, parts.get(0).share(), 1e-6f);
     }
 
-    /** The three logs, at their counts and orders, as the generated files the game loads say. */
+    /**
+     * The three logs, at their counts and orders, each waiting for the one before and the first for tier 2, so none is an objective
+     * before tier 2 is reached: as the generated files the game loads say.
+     */
     @Test
     void theThreeLogsAskForTheirCounts() throws Exception {
         int[] counts = {100, 250, 500};
         int[] orders = {56, 62, 104};
+        String[] after = {"dyson_tier_2", "dyson_swarm_100", "dyson_swarm_250"};
         for (int i = 0; i < 3; i++) {
             com.google.gson.JsonObject log = milestone("dyson_swarm_" + counts[i]);
             assertEquals(orders[i], log.get("order").getAsInt(), "the order of the " + counts[i] + " log");
             String criterion = log.get("criterion").toString();
-            assertEquals("{\"type\":\"void_reclaimer:dyson_launched\",\"count\":" + counts[i] + "}", criterion);
+            assertTrue(criterion.contains("{\"type\":\"void_reclaimer:dyson_launched\",\"count\":" + counts[i] + "}"), criterion);
+            assertTrue(criterion.contains("{\"type\":\"void_reclaimer:milestone_reached\",\"milestone\":\"void_reclaimer:" + after[i] + "\"}"), criterion);
         }
     }
 

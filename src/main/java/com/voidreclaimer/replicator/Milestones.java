@@ -249,10 +249,15 @@ public final class Milestones {
         // opens nothing. Last, as the lines above say.
         map.put(FIRST_DRAW, new Milestone(MilestoneCriteria.Never.INSTANCE, 59));
         // The swarm's logs, by satellites launched ever (worn ones count): 100 after tier 2 (52) and before the first truss (58), 250
-        // just after tier 3 (61), 500 just after tier 4 (103). They open nothing. Last, as the lines above say.
-        map.put(SWARM_100, new Milestone(new MilestoneCriteria.DysonLaunched(100), 56));
-        map.put(SWARM_250, new Milestone(new MilestoneCriteria.DysonLaunched(250), 62));
-        map.put(SWARM_500, new Milestone(new MilestoneCriteria.DysonLaunched(500), 104));
+        // just after tier 3 (61), 500 just after tier 4 (103). Each waits for the one before, the first for tier 2, so none is an
+        // objective before tier 2 is reached (the order of play after Starship stays the two tiers, then Earth). They open nothing.
+        // Last, as the lines above say.
+        map.put(SWARM_100, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.DysonLaunched(100))), 56));
+        map.put(SWARM_250, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.MilestoneReached(SWARM_100.location()), new MilestoneCriteria.DysonLaunched(250))), 62));
+        map.put(SWARM_500, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.MilestoneReached(SWARM_250.location()), new MilestoneCriteria.DysonLaunched(500))), 104));
         return Map.copyOf(map);
     }
 }
