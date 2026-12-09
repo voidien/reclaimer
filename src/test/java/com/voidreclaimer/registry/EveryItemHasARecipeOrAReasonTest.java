@@ -57,7 +57,7 @@ class EveryItemHasARecipeOrAReasonTest {
             all.put(id, bucket);
         }
         String wreck = "a wreck's structure block: found in the relic wrecks (data/void_reclaimer/structure/relic) and salvaged there, never crafted";
-        for (String id : new String[] {"relic_array", "relic_casing", "relic_hull", "relic_locker", "relic_seat"}) {
+        for (String id : new String[] {"relic_array", "relic_casing", "relic_hull", "relic_locker", "relic_seat", "wreck_emergency_light", "wreck_nav_light", "wreck_sparks"}) {
             all.put(id, wreck);
         }
         String oldMassDriver = "one of the old three Mass Driver blocks, which have no recipe since the Launch Complex replaced them (ModRecipeProvider, "
