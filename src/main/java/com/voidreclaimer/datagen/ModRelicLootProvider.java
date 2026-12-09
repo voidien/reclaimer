@@ -37,8 +37,8 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
     private static final float SCHEMATIC_IN_MEDIUM = 1f / 3f;
     /** The length a schematic reads a wreck's size as. */
     private static final int MEDIUM = 40;
-    /** The chance a crawlspace's cache holds a schematic, a placeholder. */
-    private static final float SCHEMATIC_IN_CACHE = 0.25f;
+    /** The chance a crawlspace's cache holds a schematic (the owner's "Richer", row n1208j-cache-loot, 2026-12-09). */
+    private static final float SCHEMATIC_IN_CACHE = 0.4f;
     /** The chance an ice cave's cache also holds Void Alloy or a schematic (row n1209c-cache-loot; the chance is open, n1209m-cave-cache-rare-chance). */
     private static final float RARE_IN_ICE_CACHE = 0.25f;
     private static final int LARGE = 70;
@@ -108,10 +108,10 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
                 .withPool(artifact(wreck, artifactChance));
     }
 
-    /** A crawlspace's cache (row n1207c-crawlspaces): 2 to 3 stacks of components, and a schematic one time in four. Placeholder amounts. */
+    /** A crawlspace's cache (row n1207c-crawlspaces; "Richer", row n1208j-cache-loot): 3 to 4 stacks of components, and a schematic 40% of the time. */
     private static LootTable.Builder cache() {
         return LootTable.lootTable()
-                .withPool(LootPool.lootPool().setRolls(UniformGenerator.between(2f, 3f))
+                .withPool(LootPool.lootPool().setRolls(UniformGenerator.between(3f, 4f))
                         .add(goods(com.voidreclaimer.registry.ModMaterials.PLATE.get(), 4, 1f, 3f))
                         .add(goods(com.voidreclaimer.registry.ModMaterials.CIRCUIT.get(), 3, 1f, 2f))
                         .add(goods(com.voidreclaimer.registry.ModMaterials.MOTOR.get(), 2, 1f, 1f))
