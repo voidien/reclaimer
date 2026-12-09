@@ -140,6 +140,35 @@ public final class HeldWorldGameTests {
     }
 
     /**
+     * Saving a held body (an autosave, a chunk's save) writes its hold into the saved tag and leaves none on the body, still held here: a
+     * live hold never sits beside a saved one. An autosave that fell inside the test above once left the loaded pig a saved hold.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_world_save_live")
+    public static void aHeldBodyThatSavesKeepsNoSavedHold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(332_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            wall(space, pos);
+            helper.runAfterDelay(5, () -> {
+                Entity pig = pigOffTheWall(space, pos, 0.5);
+                helper.runAfterDelay(40, () -> {
+                    helper.assertTrue(Holds.of(pig) != null, "the pig was not held on the wall");
+                    CompoundTag tag = new CompoundTag();
+                    helper.assertTrue(pig.save(tag), "the pig would not save");
+                    boolean live = pig.hasData(ModAttachments.SAVED_HOLD);
+                    boolean saved = tag.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY).contains(VoidReclaimer.id("saved_hold").toString());
+                    Holds.release(pig);
+                    pig.discard();
+                    unbuild(space, pos);
+                    helper.assertTrue(saved, "the saved tag has no hold: " + tag.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY).getAllKeys());
+                    helper.assertFalse(live, "the pig, still held, kept a saved hold after it saved");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A pig walking along a world wall in the world's frame steps up onto an open trapdoor lying on the wall, three sixteenths of a block
      * proud of it, as it would on a ship: the world's blocks are its frame's own, swept square (and so with a step up), not met a second
      * time as blocks of the world beside a ship.
