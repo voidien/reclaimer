@@ -113,7 +113,6 @@ public final class DeepSpaceEffects extends DimensionSpecialEffects {
         VertexBuffer.unbind();
 
         DysonSphereData dyson = DysonSphereData.of(level);
-        DysonSky.seen(dyson);
         float[] tint = DysonSky.sunTint(dyson);
         RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3]);
         Matrix4f view = new Matrix4f(pose.last().pose());
