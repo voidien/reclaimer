@@ -218,6 +218,20 @@ public final class HelmPeripheral implements GenericPeripheral {
     }
 
     /**
+     * The gravity at the Helm, where its vessel has carried it, in shares of normal gravity: {@code x}, {@code y}, {@code z} along the world's
+     * axes, {@code value} its length, and {@code sources}, each {@code {kind, from, x, y, z, value}} (as the Cortex's {@code getGravity()}).
+     * Nil when the Helm has no place in the world.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getGravity(HelmBlockEntity helm) {
+        net.minecraft.world.phys.Vec3 here = helm.worldSpot();
+        if (here == null || helm.getLevel() == null) {
+            return null;
+        }
+        return CortexReadings.gravity(com.voidreclaimer.space.GravityAt.at(helm.getLevel(), here, null));
+    }
+
+    /**
      * The black holes found so far in the Helm's level, nearest first (black holes Phase 3): for each, {@code x}, {@code y}, {@code z}
      * (its middle), {@code kind} (its kind's id), {@code edge} (its edge's radius), {@code reach} (how far out it pulls) and
      * {@code distance} from the Helm, all in blocks. In a ship's plot with the ship gone there is no distance, and the list is in no set
