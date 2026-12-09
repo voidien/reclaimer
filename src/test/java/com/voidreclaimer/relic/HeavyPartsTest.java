@@ -22,6 +22,17 @@ class HeavyPartsTest {
         assertEquals(HeavyParts.spots(hull(7), 3, RandomSource.create(1)), HeavyParts.spots(hull(7), 3, RandomSource.create(1)));
     }
 
+    /** The wreck's random picks the spots: one hull, built once, gets its parts in other places for other wrecks' randoms. */
+    @Test
+    void anotherRandomPicksOtherSpots() {
+        List<RelicShape.Cell> cells = hull(13);
+        Set<List<BlockPos>> seen = new HashSet<>();
+        for (long seed = 0; seed < 8; seed++) {
+            seen.add(HeavyParts.spots(cells, 2, RandomSource.create(seed)));
+        }
+        assertTrue(seen.size() > 1, "every random put the parts in the same spots: " + seen);
+    }
+
     @Test
     void aSpotIsEmptyOnTheFloorAndUnderTheRoof() {
         List<RelicShape.Cell> cells = hull(11);
