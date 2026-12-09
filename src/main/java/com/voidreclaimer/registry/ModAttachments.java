@@ -189,6 +189,16 @@ public final class ModAttachments {
                     .sync(DysonSphereData.STREAM_CODEC)
                     .build());
 
+    /**
+     * Ruined Earth only: a copy of deep space's {@link #DYSON_SPHERE}, kept by {@code dyson/EarthDysonSky} and synced to every client there,
+     * so Earth's sky draws the swarm as it is now (the owner's answer n1208g-earth-sky-sync, 2026-12-08). Never saved: deep space keeps the
+     * real numbers, and the copy is made again within a second of the level loading.
+     */
+    public static final Supplier<AttachmentType<DysonSphereData>> EARTH_DYSON_SKY = ATTACHMENT_TYPES.register("earth_dyson_sky",
+            () -> AttachmentType.builder(DysonSphereData::createDefault)
+                    .sync(DysonSphereData.STREAM_CODEC)
+                    .build());
+
     /** Any level: its stations (names and world positions), refreshed by {@code Stations}; synced to every client in it. Saved with the level, so a
      * station whose chunk is unloaded stays on the list where it was last seen. */
     public static final Supplier<AttachmentType<com.voidreclaimer.station.StationList>> STATIONS = ATTACHMENT_TYPES.register("stations",

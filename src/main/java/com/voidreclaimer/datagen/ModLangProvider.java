@@ -1021,6 +1021,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModBlocks.ATMOSPHERIC_PORTAL.get(), "Atmospheric Portal");
         add(ModItems.ASTEROID_CARBON.get(), "Carbon Asteroid Rock");
         add(ModItems.ASTEROID_METALLIC.get(), "Metallic Asteroid Rock");
+        add(ModItems.CRYSTAL_SILICATE.get(), "Silicate Crystal Cluster");
+        add(ModItems.CRYSTAL_ICE.get(), "Ice Crystal Cluster");
+        add(ModItems.CRYSTAL_CARBON.get(), "Carbon Crystal Cluster");
+        add(ModItems.CRYSTAL_METALLIC.get(), "Metallic Crystal Cluster");
         add(ModItems.ASTEROID_IRON_ORE.get(), "Iron Asteroid Ore");
         add(ModItems.ASTEROID_COPPER_ORE.get(), "Copper Asteroid Ore");
         add(ModItems.ASTEROID_ZINC_ORE.get(), "Zinc Asteroid Ore");

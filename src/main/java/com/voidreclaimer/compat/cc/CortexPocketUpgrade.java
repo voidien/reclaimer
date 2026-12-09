@@ -176,6 +176,17 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
             return CortexReadings.parts(data.coreSocket(), sections, modules, data.activeTool());
         }
 
+        /**
+         * The gravity on the body (IDEA-004, row {@code n1207a-gravity-readout}): {@code x}, {@code y}, {@code z} along the world's axes and
+         * {@code value} its length, in shares of normal gravity, and {@code sources}, each {@code {kind, from, x, y, z, value}} with
+         * {@code kind} one of {@code "field"}, {@code "asteroid"}, {@code "spin"}, {@code "black_hole"} and {@code "boots"}, {@code from}
+         * the id of the vessel it comes from ({@code ""} for none). All 0 and no sources where nothing pulls.
+         */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getGravity() throws LuaException {
+            return CortexReadings.gravity(com.voidreclaimer.space.GravityAt.on(body()));
+        }
+
         @Nullable
         private static Vec3 worldPosition(ServerPlayer player) {
             ServerLevel level = player.serverLevel();
