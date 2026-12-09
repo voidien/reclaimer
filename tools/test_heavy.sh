@@ -504,6 +504,34 @@ done
 wait
 check "two slots: jobs still start in the order they asked" "1 2 3 4" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
 check "and no ticket is left behind" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+# --queue's guesses model both slots (heavy-queue-two-slots): slot 1's holder ("touch", 100 s) and slot 2's ("sleep", 30 s) end apart;
+# the first waiting job takes slot 2 at about 30 s, the second slot 2 again at about 90 s (slot 1 still busy), and a whole-machine job
+# waits for both, about 150 s. Adding them up one after another, as one slot does, would say 100, 160 and 220 s.
+rm -f "$tmp"/s-* && : > "$tmp/order"
+now=$(date +%s)
+printf '%s\n' "$((now - 900))	$((now - 900))	$((now - 800))	0	/x	bash -c touch /a" \
+    "$((now - 700))	$((now - 700))	$((now - 670))	0	/x	bash -c sleep 30" \
+    "$((now - 600))	$((now - 600))	$((now - 540))	0	/x	bash -c echo x" \
+    "$((now - 500))	$((now - 500))	$((now - 450))	0	/x	$tmp/bin/restart-test.sh" > "$tmp/two-slot-past.log"
+bash "$heavy" bash -c "touch '$tmp/s-a'; sleep 6" 2>/dev/null &
+appears "$tmp/s-a"
+bash "$heavy" bash -c "sleep 6; :" 2>/dev/null &
+sleep 0.5
+bash "$heavy" bash -c "echo 1 >> '$tmp/order'" 2>/dev/null &
+sleep 0.3
+bash "$heavy" bash -c "echo 2 >> '$tmp/order'" 2>/dev/null &
+sleep 0.3
+bash "$heavy" "$tmp/bin/restart-test.sh" > /dev/null 2>&1 &
+sleep 0.5
+out=$(VR_HEAVY_JOBLOG=$tmp/two-slot-past.log bash "$heavy" --queue 2>&1)
+starts=$(sed -nE 's/^      guess: starts about .*\(in ([0-9]+)m([0-9]+)s\).*/\1 \2/p; s/^      guess: starts about .*\(in ([0-9]+)s\).*/0 \1/p' <<< "$out" \
+    | while read -r m sec; do echo $((10#$m * 60 + 10#$sec)); done | paste -sd' ')
+read -r g1 g2 g3 <<< "$starts"
+check "two slots: the first waiting job starts when slot 2's shorter job ends" yes "$([ "${g1:-0}" -ge 25 ] && [ "${g1:-0}" -le 30 ] && echo yes || echo "no, $starts")"
+check "the second takes that slot again, slot 1 still busy" yes "$([ "${g2:-0}" -ge 85 ] && [ "${g2:-0}" -le 90 ] && echo yes || echo "no, $starts")"
+check "a whole-machine job waits for both slots" yes "$([ "${g3:-0}" -ge 145 ] && [ "${g3:-0}" -le 150 ] && echo yes || echo "no, $starts")"
+check "and its guess says both slots" 1 "$(grep -c '^      guess: starts about .*, in both slots, runs about 50s' <<< "$out")"
+wait
 unset VR_HEAVY_SLOTS VR_HEAVY_MEM_GB
 
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
