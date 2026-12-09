@@ -40,6 +40,8 @@ public final class ModBlocks {
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
+    /** Heavy parts in wrecks: only a tool that cuts heavy parts (the Heavy Salvage Tool) breaks one ({@code salvage/HeavySalvage}). */
+    public static final TagKey<Block> HEAVY_SALVAGE = BlockTags.create(VoidReclaimer.id("heavy_salvage"));
     /**
      * Blocks an empty-handed right-click near a Nanite Swarm ghost always uses, never printing on them ({@code nanite/GhostPrint}): for a
      * block the rule gets wrong, one whose use the rule can't see. Wins over {@link #PRINTED_NEAR_GHOSTS}. Empty by default.
