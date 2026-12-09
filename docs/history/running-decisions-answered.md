@@ -2,6 +2,71 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-09: 62 answers
+
+- `n1208k-da-arc-layout` Layout: the signal arc on the map: **Keep (recommended)** Kept as built.
+- `n1208k-da-interference-subtitle` Wording: the subtitle “Instruments crackle”: **Keep (recommended)** Kept as built.
+- `n1208k-da-interference-look` Black hole interference shows as the existing static: **Keep (recommended)** Kept as built.
+- `n1208k-ambience-subtitles` Wording: the ambience subtitles: **Keep (recommended)** Kept as built.
+- `n1208i-da-wreck-lights-in-empty-cells` Wreck lights hang in empty cells against the hull, not in place of hull blocks: **Keep (recommended)** Kept as built.
+- `n1208i-da-anchor-set-down-facts` The set-down Anchor test's failure line names when the copy last ticked: **Keep (recommended)** Kept as built.
+- `n1208i-da-earth-sky-once-a-second` Earth's copy of the Dyson numbers is compared and sent once a second: **Keep (recommended)** Kept as built.
+- `n1208i-ring-arrival-clock` The ring arrival test reads the chunks and the ring on every server tick, not on its own polls: **Keep (recommended)** Kept as built.
+- `n1209a-github-repo-visibility` Tooling: the GitHub repo, private or public: **Public, every merge** Public, every merge: the repo was already public (owner, 01:05); runs are not cancelled when main moves.
+- `n1209a-github-guard` Mods: narrow the guard's GitHub rule: **Narrow it so (recommended)** Narrowed: gh reads only (guard 0.8.0, guard-gh-reads); the owner also said "yes narrow it" in the session at 01:40.
+- `n1209a-github-ci-mirror` Tooling: GitHub Actions runs CI on a mirror of main: **Yes, set it up so (recommended)** The owner set up the Forgejo push mirror to github.com/voidien/reclaimer (2026-12-09); GitHub Actions now runs build.yml on main.
+- `n1208k-dyson-ruin-shapes` Art: the three Dyson ruins' shapes: **Keep for now (recommended)** Kept as built.
+- `n1208k-dyson-ruin-loot` Balance: what a Dyson ruin's locker gives: **Keep (recommended)** Kept as built.
+- `n1208k-dyson-ruin-places` Numbers: where the Dyson ruins lie: **Keep (recommended)** Kept as built.
+- `n1208k-ring-core-kind` Story: the ring's core: **Mind kind for now (recommended)** Kept as built.
+- `n1208k-ring-still` Gameplay: the ring's pieces stand still: **Still (recommended)** Kept as built.
+- `n1208k-ring-shape` Numbers and art: the ring's shape: **Keep for now (recommended)** Kept as built.
+- `n1208k-ring-share` Numbers and config: how many black holes have a ring: **Keep (recommended)** Kept as built.
+- `n1208k-ice-cave-cache` Gameplay: the ice cave's frozen-in cache: **A later PR (recommended)** Queued as a later PR.
+- `n1208k-hollow-crystals` Numbers: crystals inside hollow giants: **Keep (recommended)** Kept as built.
+- `n1208k-hollow-shape` Numbers: a hollow giant's cavern and crack: **Keep (recommended)** Kept as built.
+- `n1208k-hollow-share` Numbers and config: how many giants are hollow: **Keep (recommended)** Kept as built.
+- `n1208k-arc-icon` Art: one icon for every signal kind: **Colour only for now (recommended)** Kept as built.
+- `n1208k-arc-numbers` Numbers: the signal arc's width: **Keep (recommended)** Kept as built.
+- `n1208k-arc-and-marks` Gameplay: keep the Relic Scanner's screen marks beside the arcs?: **Keep the marks too (recommended)** Kept as built.
+- `n1208k-interference-standin` Sound: the interference crackle's stand-in: **Keep until the audio pass (recommended)** Kept as built.
+- `n1208k-interference-static` Numbers: how much static at a black hole's edge: **Keep 0.5 (recommended)** Kept as built.
+- `n1208k-interference-curve` Numbers: how black hole interference grows: **Keep: follow the pull (recommended)** Kept as built.
+- `n1208k-ambience-launch-later` Gameplay: the launch rumble waits: **A later PR (recommended)** Queued as a later PR.
+- `n1208k-ambience-standins` Sounds: the ambience stand-ins: **Keep until the audio pass (recommended)** Kept as built.
+- `n1208k-ambience-config` Config id and range: sound.ambienceVolume: **Keep (recommended)** Kept as built.
+- `n1208k-ambience-tag` Tag: #void_reclaimer:wreck_electrics: **Keep: the new tag (recommended)** Kept as built.
+- `n1208k-signal-cc` CC: no scripting read of a wreck's signal yet: **None for now (recommended)** Kept as built.
+- `n1208k-signal-colours` Art: the signal kinds' HUD colours: **Keep for now (recommended)** Kept as built.
+- `n1208k-signal-by-wreck` Story: which wreck sends which signal: **Keep (recommended)** Kept as built.
+- `n1208k-signal-registry` API and data: the relic_signal registry: **Keep this shape (recommended)** Kept as built.
+- `n1208k-crystal-look` Art: a crystal cluster is a cross of spikes with no facing: **Keep until the art pass (recommended)** Kept as built.
+- `n1208k-crystals-are-rock` Gameplay rule: crystals count as asteroid rock: **Keep: crystals are rock (recommended)** Kept as built.
+- `n1208k-crystal-config` Config id: asteroids.crystalShare: **Keep: this id (recommended)** Kept as built.
+- `n1208k-crystal-numbers` Numbers: crystal light, dust and how many grow: **Keep: these numbers (recommended)** Kept as built.
+- `n1208k-crystal-names` New names: the four crystal clusters: **Keep: these names (recommended)** Kept as built.
+- `n1208k-graveyard-pick` Gameplay and saves: where graveyards replace wrecks: **Keep (recommended)** Kept as built.
+- `n1208k-graveyard-loot` Balance: lockers in the graveyard: **Every hull keeps them (recommended)** Kept as built.
+- `n1208k-graveyard-shape` Numbers and art: the graveyard's fleet: **Keep (recommended)** Kept as built.
+- `n1208k-faces-black-hole-tag` API: a tag for wrecks that face a black hole: **Keep (recommended)** Kept as built.
+- `n1208k-watch-post-range` Gameplay: which way the watch post faces: **Keep (recommended)** Kept as built.
+- `n1208k-mind-story-shapes` Art: the watch post's and the unfinished order's shapes: **Keep for now (recommended)** Kept as built.
+- `n1208k-mind-story-numbers` Numbers: the earlier minds' two story wrecks: **Keep (recommended)** Kept as built.
+- `n1208k-freighter-signal` Story: the ore freighter's signal kind: **Industrial (recommended)** Kept as built.
+- `n1208k-story-ship-shapes` Art: the three story ships' shapes: **Keep for now (recommended)** Kept as built.
+- `n1208k-story-ship-numbers` Numbers: where the three story ships lie and how often: **Keep (recommended)** Kept as built.
+- `n1208k-relic-props-tag` A tag: #void_reclaimer:relic_props: **Keep: this id (recommended)** Kept as built.
+- `n1208k-prop-salvage` Numbers: a story prop is worth one scrap: **Keep: one scrap (recommended)** Kept as built.
+- `n1208k-prop-names` New names: the four story props in wrecks: **Keep: these names (recommended)** Kept as built.
+- `n1208k-wreck-light-salvage` Numbers: what a wreck light salvages for: **Keep: 1 metal, 1 silicate (recommended)** Kept as built.
+- `n1208k-wreck-light-names` New names: the three wreck lights: **Keep: these names (recommended)** Kept as built.
+- `n1208k-lore-signal-fragments` Story text (IDEA-007): the broken words each signal kind carries: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-unfinished-order` Story text (IDEA-007): "Standing Order", the log of the unfinished order: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-lots-ship` Story text (IDEA-007): "Forty Seats", the log of the lots ship: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-watch-post` Story text (IDEA-007): "Bearing Held", the log of the watch post: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-ore-freighter` Story text (IDEA-007): "Half a Hold", the log of the ore freighter: **Keep: these words (recommended)** Kept as built.
+- `n1208k-lore-survey-ship` Story text (IDEA-007): "Crossed Out", the log of the survey ship: **Keep: these words (recommended)** Kept as built.
+
 ## Moved 2026-12-08: 61 answers
 
 - `n1206c-da-debug-settings` A read-only debug settings <pos>: a block's control settings in order, with kind, what each shows, and hidden or greyed: **Keep** Kept (2026-12-08).
