@@ -51,6 +51,16 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
         add(ModSounds.G_FORCE_WARNING, definition()
                 .subtitle("subtitles.void_reclaimer.g_force_warning")
                 .with(vanilla("block.note_block.bass").pitch(0.8).volume(0.8)));
+        // Ambience through contact (ambience-sounds): quiet vanilla stand-ins until real audio exists.
+        add(ModSounds.AMBIENCE_SHIP_HUM, definition()
+                .subtitle("subtitles.void_reclaimer.ambience_ship_hum")
+                .with(vanilla("block.beacon.ambient").pitch(0.5).volume(0.6)));
+        add(ModSounds.AMBIENCE_WRECK_ELECTRICS, definition()
+                .subtitle("subtitles.void_reclaimer.ambience_wreck_electrics")
+                .with(vanilla("block.respawn_anchor.ambient").pitch(1.4).volume(0.7)));
+        add(ModSounds.AMBIENCE_CUTTING, definition()
+                .subtitle("subtitles.void_reclaimer.ambience_cutting")
+                .with(vanilla("block.grindstone.use").pitch(0.6).volume(0.5)));
     }
 
     private static SoundDefinition.Sound vanilla(String event) {

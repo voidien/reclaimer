@@ -1,0 +1,100 @@
+# The unfinished order: an earlier mind's platform set to clear a lane through the rock. The lane three parts cut, the drill stopped in it, racks of cut rock, its data core in the cab.
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+b = minecraft:iron_bars
+l = void_reclaimer:relic_locker
+o = void_reclaimer:relic_core
+i = void_reclaimer:relic_smashed_instruments
+r = void_reclaimer:relic_cargo_rack
+k = void_reclaimer:asteroid_silicate
+
+layer
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|    ccc    |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+layer
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|kkkkaaakkkk|
+|kkkk.b.kkkk|
+|    cbc    |
+| c.......c |
+| crk...krc |
+| crk...krc |
+| cr.....rc |
+| crk...krc |
+| cr.....rc |
+| c.......c |
+| ccccccccc |
+| c.i.o.l.c |
+| c.......c |
+| c.l...i.c |
+| ccccccccc |
+layer
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|kkkkaaakkkk|
+|kkkk.b.kkkk|
+|    cbc    |
+| b.......b |
+| b.......b |
+| b.......b |
+| b.......b |
+| b.......b |
+| b.......b |
+| b.......b |
+| ccccccccc |
+| c.......c |
+| c.......c |
+| c.......c |
+| ccccccccc |
+layer
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|kkkkkkkkkkk|
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+| ccccccccc |
+layer
+| kkkkkkkkk |
+| kkkkkkkkk |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|           |
+|     a     |
+|           |
+|           |

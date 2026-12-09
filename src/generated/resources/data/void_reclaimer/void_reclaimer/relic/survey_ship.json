@@ -1,0 +1,13 @@
+{
+  "damage": 0.15,
+  "kind": "void_reclaimer:ship",
+  "loot": "void_reclaimer:relic/medium",
+  "min_distance": 2500.0,
+  "prize": "void_reclaimer:relic/prize/ship_medium",
+  "shape": {
+    "max_length": 15,
+    "min_length": 15,
+    "template": "void_reclaimer:relic/survey_ship"
+  },
+  "weight": 3
+}
