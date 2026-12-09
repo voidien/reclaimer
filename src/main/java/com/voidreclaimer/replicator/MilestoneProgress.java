@@ -132,6 +132,10 @@ public final class MilestoneProgress {
             long launched = Math.min(context.dysonTrusses(), trusses.count());
             return new Part(share(launched, trusses.count()), key(trusses.count() == 1 ? "trusses_one" : "trusses", launched, trusses.count()));
         }
+        if (criterion instanceof MilestoneCriteria.DysonLaunched launched) {
+            long have = Math.min(context.dysonLaunched(), launched.count());
+            return new Part(share(have, launched.count()), key("satellites_launched", have, launched.count()));
+        }
         if (criterion instanceof MilestoneCriteria.ItemsMade made) {
             List<ResourceLocation> missing = made.items().stream().filter(id -> !context.itemsMade().contains(id)).toList();
             int have = made.items().size() - missing.size();
