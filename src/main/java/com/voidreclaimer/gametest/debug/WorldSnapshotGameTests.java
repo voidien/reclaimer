@@ -102,6 +102,7 @@ public final class WorldSnapshotGameTests {
                     helper.assertTrue(player.getDeltaMovement().distanceTo(new Vec3(0.25, 0, 0)) < 1e-6, "the player moves at " + player.getDeltaMovement());
                 } finally {
                     ships.forEach(one -> SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED));
+                    TestPlayers.remove(player);
                 }
             }).thenSucceed();
         });

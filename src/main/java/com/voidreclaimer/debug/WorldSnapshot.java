@@ -246,7 +246,9 @@ public final class WorldSnapshot {
         BlockPos stage = BlockPos.containing(vessel.corner().x, vessel.corner().y, vessel.corner().z);
         List<BlockPos> blocks = new ArrayList<>();
         for (Tag entry : vessel.blocks().getList("blocks", Tag.TAG_COMPOUND)) {
-            BlockPos at = stage.offset(NbtUtils.readBlockPos((CompoundTag) entry, "pos").orElse(BlockPos.ZERO));
+            // A template keeps each block's place as a list of three ints, not the int array NbtUtils reads.
+            ListTag pos = ((CompoundTag) entry).getList("pos", Tag.TAG_INT);
+            BlockPos at = stage.offset(pos.getInt(0), pos.getInt(1), pos.getInt(2));
             if (!box.isInside(at) && !level.getBlockState(at).isAir()) {
                 return called + " was left out: its blocks would be set down at " + at.toShortString() + ", outside the box, where a block stands";
             }
