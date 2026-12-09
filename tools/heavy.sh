@@ -17,8 +17,10 @@
 # whole-machine job takes both slots, waiting until both are free, and keeps its place in the queue as any job does: the full CI
 # (tools/ci-local.sh), a restart test or batch (tools/restart-test.sh, tools/restart-batch.sh) and the test client
 # (tools/client-test/quick.sh, look.sh, a Gradle runClient), found by those names in the command; VR_HEAVY_WHOLE=1 makes any job one.
-# tools/showcase.sh, which takes the lock itself, takes both too, and `quick.sh idle` counts a job in either slot. The guesses of
-# --queue still add up the jobs ahead one after another, so with two slots they are late, never early.
+# tools/showcase.sh, which takes the lock itself, takes both too, and `quick.sh idle` counts a job in either slot. With two slots the
+# guesses of --queue model both (heavy-queue-two-slots, n1209e-idea-queue-two-slot-guess): each slot is free when its holder's guessed
+# end comes, a waiting job starts when the first slot is free (a whole-machine job when both are) and keeps that slot (both) for its
+# kind's median. They assume the memory gate lets a job go beside another, so they can be early when memory is short.
 #
 # The command sees VR_HEAVY_HELD=1, so a tool that takes this lock itself (tools/gametest-warm.sh) does not wait for its own caller.
 #
@@ -316,7 +318,7 @@ slot_two_line() {
 # tools/heavy.sh --queue. Read only: no ticket is made, none is dropped (oldest() drops, so it is not called), the lock is not taken.
 show_queue() {
     local table holder child took now_ns t pid ns mtime why line tickets="" pids=" " n=0 live=0 dropped=0 loose=0 loose_lines=""
-    local held_s=0 key k_kind k_med k_runs ahead=0 unsure=0 stats_in="" can_tell=1 table2 holder2
+    local held_s=0 key k_kind k_med k_runs ahead=0 ahead2=0 start unsure=0 stats_in="" can_tell=1 table2 holder2 whole
     local -A kind_of=() med_of=() runs_of=()
     now_ns=$(date +%s%N)
     if ! table=$(lock_table); then
@@ -331,6 +333,7 @@ show_queue() {
     tickets=$(ls "$queue" 2>/dev/null | sort)
     # The guesses: each job's kind and the median run of its kind in the job log, read in one pass for the holder and every ticket.
     [ -z "$holder" ] || [ ! -r "/proc/$holder/cmdline" ] || stats_in+="$holder"$'\t'"$(command_of "$holder")"$'\n'
+    [ -z "$holder2" ] || [ ! -r "/proc/$holder2/cmdline" ] || stats_in+="$holder2"$'\t'"$(command_of "$holder2")"$'\n'
     for t in $tickets; do
         [ -r "/proc/${t##*-}/cmdline" ] && stats_in+="${t##*-}"$'\t'"$(command_of "${t##*-}")"$'\n'
     done
@@ -367,6 +370,18 @@ show_queue() {
             fi
         fi
         slot_two_line
+        # With two slots, slot 2 is free at its own holder's guessed end (heavy-queue-two-slots); a whole-machine job's is slot 1's.
+        if [ "$slots" -ge 2 ] && [ -n "$holder2" ]; then
+            if [ -n "$holder" ] && [ "$(ps -o ppid= -p "$holder2" 2>/dev/null | tr -d ' ')" = "$holder" ]; then
+                ahead2=$ahead
+            elif [ -n "${med_of[$holder2]:-}" ]; then
+                child=$(pgrep -o -P "$holder2" 2>/dev/null)
+                took=$(ran "${child:-$holder2}")
+                ahead2=$((med_of[$holder2] - ${took:-0})); [ "$ahead2" -ge 0 ] || ahead2=0
+            else
+                unsure=1
+            fi
+        fi
     else
         # With no table the holder is unknown, so a waiting job's start is too.
         unsure=1
@@ -404,10 +419,24 @@ show_queue() {
             grep -qx "waits $pid" <<< "$table" && why=", at the lock: next"
             echo "  $n. pid $pid waiting, $line$why, $(job "$pid")"
             # It starts when every job ahead has run its kind's median; a job ahead with no past runs makes that the earliest it can.
+            # With two slots (heavy-queue-two-slots) it starts when the first slot is free, a whole-machine job when both are.
+            whole=0
+            if [ "$slots" -ge 2 ]; then
+                [[ " $(command_of "$pid") " =~ $whole_re ]] && whole=1
+                if [ "$whole" = 1 ]; then
+                    [ "$ahead2" -le "$ahead" ] || ahead=$ahead2
+                    ahead2=$ahead
+                elif [ "$ahead2" -lt "$ahead" ]; then
+                    # Slot 2 is free first: swap, so $ahead is always the slot this job takes.
+                    start=$ahead; ahead=$ahead2; ahead2=$start
+                fi
+            fi
             if [ "$unsure" = 0 ]; then line="starts about $(at_time "$ahead")"; else line="starts no sooner than $(at_time "$ahead"), a job ahead having no past runs"; fi
+            [ "$whole" = 0 ] || line+=", in both slots"
             if [ -n "${med_of[$pid]:-}" ]; then
                 line+=", runs about $(span "${med_of[$pid]}") $(guess_from "$pid")"
                 ahead=$((ahead + med_of[$pid]))
+                [ "$whole" = 0 ] || ahead2=$ahead
             else
                 line+=", no past runs of '${kind_of[$pid]:-?}'"
                 unsure=1
