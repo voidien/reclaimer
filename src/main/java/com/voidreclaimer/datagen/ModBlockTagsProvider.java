@@ -35,6 +35,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(),
                 ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get(), ModBlocks.WRECK_NAV_LIGHT.get(),
                 ModBlocks.WRECK_EMERGENCY_LIGHT.get(), ModBlocks.WRECK_SPARKS.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).addTag(ModBlocks.RELIC_PROPS);
+        tag(ModBlocks.RELIC_PROPS).add(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), ModBlocks.RELIC_POD_CRADLE.get(), ModBlocks.RELIC_CARGO_RACK.get(), ModBlocks.RELIC_CROSSED_CHART.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.ASTEROID_TUG.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.MAG_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                 ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),
                 ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.LAUNCH_PAD.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.GYROSCOPE.get());
@@ -171,6 +173,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.DRIFTING_ROCK).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(ModBlocks.DRIFTS_ALONG).add(net.minecraft.world.level.block.Blocks.SNOW);
         tag(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST).addTag(ModBlocks.ASTEROID_BLOCKS);
+        // A wreck's own blocks hum with its failing electrics when touched (ambience-sounds).
+        tag(com.voidreclaimer.registry.ModTags.WRECK_ELECTRICS).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(),
+                ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());
         // The rock a black hole's inner band breaks (blackhole/BlackHoleRock): asteroid rock, not what a player builds in the world.
         tag(com.voidreclaimer.registry.ModTags.TORN_BY_BLACK_HOLES).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.RELIC_ARRAY.get(),
@@ -179,6 +184,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.SCAFFOLD.get(), ModBlocks.TETHER_ANCHOR.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.BACKUP_CORE.get(),
                 ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get());
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.VESSEL_SENSOR.get());
+        tag(ModBlocks.SALVAGEABLE).addTag(ModBlocks.RELIC_PROPS);
         // What a Display Link can read as a device: each block of ours whose block entity registers a Forge Energy or a fluid capability
         // (MachineSetup.registerCapabilities), and the Monolith's stone, which carries the Monolith's own.
         List<Supplier<? extends BlockEntityType<?>>> stores = List.of(ModBlockEntities.STATION_ANCHOR, ModBlockEntities.PROBE_LAUNCHER,
