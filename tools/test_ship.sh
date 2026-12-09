@@ -681,7 +681,7 @@ git checkout -q -b pre-ok HEAD~1
 cp ../light-stand-in.sh tools/light.sh && cp ../progression-stand-in.py tools/progression.py && chmod +x tools/light.sh
 echo p > p.txt
 rm -f build/ship-verify.log "$LIGHT_RECORD"
-out=$(bash tools/ship.sh --precheck "p" "P" ../body.md 2>&1) || fail "a precheck that passes: $out"
+out=$(env -u VR_HEAVY_HELD bash tools/ship.sh --precheck "p" "P" ../body.md 2>&1) || fail "a precheck that passes: $out"
 grep -q "^precheck passed" <<< "$out" || fail "a precheck that passes says so: $out"
 grep -q "landed" <<< "$out" && fail "a precheck landed: $out"
 [ -e build/ship-verify.log ] && fail "a precheck ran the verify"
