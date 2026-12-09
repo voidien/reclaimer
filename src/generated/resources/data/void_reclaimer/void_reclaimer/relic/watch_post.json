@@ -9,5 +9,6 @@
     "min_length": 12,
     "template": "void_reclaimer:relic/watch_post"
   },
+  "signal": "void_reclaimer:anomaly",
   "weight": 2
 }

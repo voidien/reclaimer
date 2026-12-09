@@ -9,5 +9,6 @@
     "min_length": 17,
     "template": "void_reclaimer:relic/unfinished_order"
   },
+  "signal": "void_reclaimer:anomaly",
   "weight": 3
 }
