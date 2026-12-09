@@ -1677,6 +1677,16 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.SettingsReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("rockdust")
+                                .then(Commands.literal("id")
+                                        .then(Commands.argument("block", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                                .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet(), b))
+                                                .executes(ctx -> com.voidreclaimer.debug.RockDustReadout.command(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "block")))))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.RockDustReadout.command(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("sunlight")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.SunlightReadout.command(ctx.getSource(),
