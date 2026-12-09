@@ -65,6 +65,21 @@ printf '## Words\n- Client look: read on the clamp.\n' > docs/progress/looked.md
 out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "player text with a client look: $out"
 grep -q "warning: this branch adds player text" <<< "$out" && fail "player text with a client look was warned about: $out"
 
+# A note is a handoff: one that does not say what was tested is warned about, and still lands; a whole one is not (owner, 2026-12-07,
+# n1207a-workflow-tools).
+git checkout -q -b halfnote origin/main
+mkdir -p docs/progress
+printf '## Half (2026-12-08, halfnote)\n- Made `half-thing` work.\n- Known issues: none.\n' > docs/progress/halfnote.md
+out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) || fail "a note with no test line: $out"
+grep -q "warning: the handoff in docs/progress/halfnote.md lacks what was tested" <<< "$out" || fail "a note with no test line is warned about: $out"
+grep -q "lacks.*a ref" <<< "$out" && fail "a backticked slug is a ref: $out"
+grep -q "landed halfnote" <<< "$out" || fail "a note with no test line still lands: $out"
+git checkout -q -b wholenote origin/main
+mkdir -p docs/progress
+printf '## Whole (2026-12-08, wholenote)\n- Made it work, row n1208x-whole.\n- Tests: `WholeTest`.\n- Known issues: none.\n' > docs/progress/wholenote.md
+out=$(bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "a whole note: $out"
+grep -q "warning: the handoff in" <<< "$out" && fail "a whole note was warned about: $out"
+
 # Wording a note says its branch retired, still in a design doc, is named with its file and line, and the branch still lands (owner,
 # 2026-12-03, n1203s-i-ship-old-wording).
 git checkout -q -b oldwords origin/main
