@@ -163,7 +163,7 @@ function isGhRead(text: string): boolean {
   return verb !== undefined && (GH_READS[sub] ?? []).includes(verb)
 }
 
-// The one GitHub write a session may make (the owner, 2026-12-09, row n1209l-guard-gh-workflow-run: the full CI runs on the mirror's
+// The one GitHub write a session may make (the owner, 2026-12-09, row n1209l-da-guard-gh-workflow-run: the full CI runs on the mirror's
 // Actions): start the Build workflow on main, with a batch-order seed at most. Any other workflow, ref, field, flag or word stays refused.
 const DISPATCH_FIELDS = ['-f', '-F', '--field', '--raw-field']
 

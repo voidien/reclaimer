@@ -4,5 +4,5 @@ A mod change that removes or weakens a refusal waits for the owner's Keep on the
 
     - ROW-ID: MOD/REFUSAL-ID
 
-- n1209l-guard-gh-workflow-run: reclaimer-guard/github-gh-workflow-run
+- n1209l-da-guard-gh-workflow-run: reclaimer-guard/github-gh-workflow-run
   (The owner asked for it in the session of 2026-12-09, moving the full CI to the GitHub mirror: `gh workflow run build.yml` on main, at most `-f seed=N`; no listed refusal was removed, and three new entries hold what stays refused.)
