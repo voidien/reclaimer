@@ -94,6 +94,8 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.BLACK_HOLE_KIND, com.voidreclaimer.api.blackhole.BlackHoleKind.CODEC,
                 com.voidreclaimer.api.blackhole.BlackHoleKind.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.HINT, com.voidreclaimer.api.hint.Hint.CODEC, com.voidreclaimer.api.hint.Hint.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.RELIC_SIGNAL, com.voidreclaimer.api.relic.RelicSignal.CODEC,
+                com.voidreclaimer.api.relic.RelicSignal.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CODEX, com.voidreclaimer.api.codex.CodexEntry.CODEC,
                 com.voidreclaimer.api.codex.CodexEntry.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CODEX_CATEGORY, com.voidreclaimer.api.codex.CodexCategory.CODEC,
