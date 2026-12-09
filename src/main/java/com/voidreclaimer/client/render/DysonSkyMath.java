@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.render;
 
+import com.voidreclaimer.dyson.DysonTiers;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import org.joml.Matrix4f;
@@ -17,6 +18,20 @@ final class DysonSkyMath {
     static final int BANDS = 6;
     static final float SWARM_ANGULAR_SPEED = 0.012f;
     static final long SWARM_SEED = 0xD750_5A3AL;
+
+    /**
+     * The glint, a slow shimmer and never a flash (the owner's answer n1206g-swarm-glints): a point's brightness goes from 1 down to
+     * {@code 1 - SHIMMER_DEPTH} and back as it goes round its orbit, so a soft bright patch drifts round each band.
+     */
+    static final float SHIMMER_DEPTH = 0.35f;
+    /** How fast the bright patch itself creeps round the orbit (radians a tick), on top of the points' own motion. */
+    static final float SHIMMER_DRIFT = 0.004f;
+    /** Live satellites at which the bands join into faint continuous ribbons round the sun (n1206g-swarm-ribbons). */
+    static final long RIBBON_SATELLITES = DysonTiers.SWARM_FULL;
+    /** How opaque a ribbon is drawn: faint, under the points. */
+    static final float RIBBON_ALPHA = 0.15f;
+    /** Half a ribbon's width, in radians from its band's middle: the band's points spread 0.02 round 0.01. */
+    static final float RIBBON_HALF_WIDTH = 0.01f;
 
     /** Angular distance (radians) of each point's orbit from the star. */
     static final float[] RADIUS = new float[MAX_SWARM_POINTS];
@@ -57,14 +72,46 @@ final class DysonSkyMath {
      * {@code (sin d * x / d, cos d, sin d * z / d)}, where {@code d} is the angular distance from the star.
      */
     static void swarmPoint(int i, float time, float skyRadius, float[] out) {
-        float radius = RADIUS[i];
-        float angle = PHASE[i] + time * SWARM_ANGULAR_SPEED * DIRECTION[i] * (1.2f - radius);
+        onOrbit(RADIUS[i], orbitAngle(i, time), SQUASH[i], ROLL_COS[i], ROLL_SIN[i], skyRadius, out);
+    }
+
+    /** Where round its orbit (radians) point {@code i} is at {@code time}. */
+    static float orbitAngle(int i, float time) {
+        return PHASE[i] + time * SWARM_ANGULAR_SPEED * DIRECTION[i] * (1.2f - RADIUS[i]);
+    }
+
+    /**
+     * How bright point {@code i} is drawn at {@code time}, from {@code 1 - SHIMMER_DEPTH} to 1: a cosine of its place round the orbit,
+     * twice round, so each band has two soft bright patches that creep round it. The fastest point changes by under a hundredth a tick.
+     */
+    static float shimmer(int i, float time) {
+        float wave = 0.5f + 0.5f * Mth.cos(2f * orbitAngle(i, time) + ROLL[i] + time * SHIMMER_DRIFT);
+        return 1f - SHIMMER_DEPTH * wave;
+    }
+
+    /** How opaque the ribbons are with {@code satellites} live: none below {@link #RIBBON_SATELLITES}, faint from there. */
+    static float ribbonAlpha(long satellites) {
+        return satellites >= RIBBON_SATELLITES ? RIBBON_ALPHA : 0f;
+    }
+
+    /**
+     * Writes the point at {@code angle} round band {@code band}'s middle orbit, {@code offset} radians out from it, into
+     * {@code out[0..2]}: the orbit every point of the band keeps near (its radius 0.16 + 0.05 band plus 0 to 0.02).
+     */
+    static void bandPoint(int band, float angle, float offset, float skyRadius, float[] out) {
+        float roll = band * 0.55f;
+        onOrbit(0.17f + 0.05f * band + offset, angle, 0.3f + 0.7f * (band % 3) / 2f, Mth.cos(roll), Mth.sin(roll), skyRadius, out);
+    }
+
+    /**
+     * The point at {@code angle} round an orbit of angular radius {@code radius} round the star: the circle squashed along one axis,
+     * then rolled about the star; on the sphere it is {@code (sin d * x / d, cos d, sin d * z / d)}, {@code d} its distance from the star.
+     */
+    private static void onOrbit(float radius, float angle, float squash, float rollCos, float rollSin, float skyRadius, float[] out) {
         float x = radius * Mth.cos(angle);
-        float z = radius * Mth.sin(angle) * SQUASH[i];
-        float cos = ROLL_COS[i];
-        float sin = ROLL_SIN[i];
-        float xr = x * cos - z * sin;
-        float zr = x * sin + z * cos;
+        float z = radius * Mth.sin(angle) * squash;
+        float xr = x * rollCos - z * rollSin;
+        float zr = x * rollSin + z * rollCos;
         // Never 0: the smallest orbit is 0.16 rad out and the flattest keeps 0.3 of it.
         float distance = (float) Math.sqrt(xr * xr + zr * zr);
         float scale = Mth.sin(distance) / distance * skyRadius;

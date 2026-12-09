@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
 import net.minecraft.util.Mth;
@@ -70,6 +71,67 @@ class DysonSkyMathTest {
         float moved = (float) Math.sqrt(sq(after[0] - before[0]) + sq(after[1] - before[1]) + sq(after[2] - before[2]));
         // 600 ticks at 0.012 rad a tick, slowed by (1.2 - radius), round an orbit about 16 blocks across: several blocks.
         assertEquals(true, moved > 2f, "the first point moved only " + moved + " blocks in 600 ticks");
+    }
+
+    @Test
+    void theShimmerStaysInItsRangeAndSweepsIt() {
+        float lowest = 1f;
+        float highest = 0f;
+        for (int i = 0; i < DysonSkyMath.MAX_SWARM_POINTS; i++) {
+            for (float time = 0f; time < 3_000f; time += 7.3f) {
+                float shimmer = DysonSkyMath.shimmer(i, time);
+                assertTrue(shimmer >= 1f - DysonSkyMath.SHIMMER_DEPTH - 1.0E-5f && shimmer <= 1f + 1.0E-5f,
+                        "point " + i + " at " + time + " shimmers at " + shimmer);
+                lowest = Math.min(lowest, shimmer);
+                highest = Math.max(highest, shimmer);
+            }
+        }
+        // It is a shimmer, not a constant: the points go from near full to near the bottom of the range.
+        assertTrue(highest > 0.99f && lowest < 1f - DysonSkyMath.SHIMMER_DEPTH + 0.01f, "the shimmer spans " + lowest + " to " + highest);
+        assertTrue(DysonSkyMath.SHIMMER_DEPTH <= 0.5f, "a shimmer never dims a point by more than half");
+    }
+
+    @Test
+    void theShimmerNeverFlashes() {
+        // No point changes by more than a hundredth in a tick, at any time, so no point ever blinks (n1206g-swarm-glints).
+        for (int i = 0; i < DysonSkyMath.MAX_SWARM_POINTS; i++) {
+            for (float time : new float[]{0f, 113.5f, 24_000f, 3_456_789f}) {
+                float before = DysonSkyMath.shimmer(i, time);
+                for (int tick = 1; tick <= 400; tick++) {
+                    float now = DysonSkyMath.shimmer(i, time + tick);
+                    assertTrue(Math.abs(now - before) < 0.01f, "point " + i + " jumps " + (now - before) + " in a tick at " + (time + tick));
+                    before = now;
+                }
+            }
+        }
+    }
+
+    @Test
+    void ribbonsShowOnlyAtAFullSwarm() {
+        for (long satellites : new long[]{0, 1, 50, 51, 250, 499}) {
+            assertEquals(0f, DysonSkyMath.ribbonAlpha(satellites), 0f, satellites + " satellites");
+        }
+        for (long satellites : new long[]{500, 501, 2_000}) {
+            float alpha = DysonSkyMath.ribbonAlpha(satellites);
+            assertTrue(alpha > 0f && alpha <= 0.2f, "a faint ribbon at " + satellites + ", drawn at " + alpha);
+        }
+    }
+
+    @Test
+    void eachRibbonRunsThroughItsBandsPoints() {
+        float[] point = new float[3];
+        float[] onBand = new float[3];
+        for (int i = 0; i < DysonSkyMath.MAX_SWARM_POINTS; i++) {
+            int band = i % DysonSkyMath.BANDS;
+            float offset = DysonSkyMath.RADIUS[i] - (0.17f + 0.05f * band);
+            assertTrue(Math.abs(offset) <= DysonSkyMath.RIBBON_HALF_WIDTH, "point " + i + " lies " + offset + " off its ribbon");
+            float time = 1_234.5f;
+            DysonSkyMath.swarmPoint(i, time, SKY_RADIUS, point);
+            DysonSkyMath.bandPoint(band, DysonSkyMath.orbitAngle(i, time), offset, SKY_RADIUS, onBand);
+            for (int k = 0; k < 3; k++) {
+                assertEquals(point[k], onBand[k], PLACE_TOLERANCE, "point " + i + " against its band's orbit, axis " + k);
+            }
+        }
     }
 
     @Test
