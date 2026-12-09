@@ -22,9 +22,11 @@ import net.minecraft.resources.ResourceLocation;
  *                    the body's own (0.6, as a player's), since {@code generic.scale} does not scale a step
  * @param walkPace    times the body's walking speed (the vanilla {@code generic.movement_speed}), on the ground and on a deck: a body
  *                    many blocks tall would otherwise walk at a player's pace, which {@code generic.scale} does not change either
+ * @param tractorMostMass the heaviest vessel a Tractor Beam on a body of this class drags; empty takes the nearest smaller class's that
+ *                    sets one, then the config {@code tractorMostMass} ({@code ship/TractorBeam.mostMass})
  */
 public record SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
-        boolean parksAboard, Optional<Double> stepHeight, double walkPace) {
+        boolean parksAboard, Optional<Double> stepHeight, double walkPace, Optional<Double> tractorMostMass) {
     public static final double DEFAULT_MAX_SPEED = 40.0;
 
 
@@ -38,12 +40,13 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
             Codec.BOOL.optionalFieldOf("stays_in_orbit", false).forGetter(SizeClass::staysInOrbit),
             Codec.BOOL.optionalFieldOf("parks_aboard", false).forGetter(SizeClass::parksAboard),
             Codec.doubleRange(0.0, 10.0).optionalFieldOf("step_height").forGetter(SizeClass::stepHeight),
-            Codec.doubleRange(0.1, 10.0).optionalFieldOf("walk_pace", 1.0).forGetter(SizeClass::walkPace)
+            Codec.doubleRange(0.1, 10.0).optionalFieldOf("walk_pace", 1.0).forGetter(SizeClass::walkPace),
+            Codec.doubleRange(0.0, 100_000_000.0).optionalFieldOf("tractor_most_mass").forGetter(SizeClass::tractorMostMass)
     ).apply(instance, SizeClass::new));
 
     public SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
             boolean parksAboard) {
-        this(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.empty(), 1.0);
+        this(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.empty(), 1.0, Optional.empty());
     }
 
     public SizeClass(double scale, int rank) {
@@ -64,17 +67,22 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
 
     /** The same size, too big for a portal: bodies of this size stay in orbit and send a Shuttle down. */
     public SizeClass inOrbit() {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard, stepHeight, walkPace);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard, stepHeight, walkPace, tractorMostMass);
     }
 
     /** The same size, parked aboard a ship when its thrusters are switched off in a field it fits in ({@code parksAboard}). */
     public SizeClass parking() {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, true, stepHeight, walkPace);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, true, stepHeight, walkPace, tractorMostMass);
     }
 
     /** The same size, walking with a step of {@code step} blocks at {@code pace} times the walking speed. */
     public SizeClass walking(double step, double pace) {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.of(step), pace);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.of(step), pace, tractorMostMass);
+    }
+
+    /** The same size, whose Tractor Beam drags vessels up to {@code mass}. */
+    public SizeClass tractorPulling(double mass) {
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, stepHeight, walkPace, Optional.of(mass));
     }
 
     public Component displayName(ResourceLocation id) {
