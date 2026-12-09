@@ -34,7 +34,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - The split is set at any Swarm Dish (its screen, its Control Panel setting and its CC peripheral); one split for the whole swarm.
   - Dish power: 2 FE a tick per light satellite at tier 1, times 1.5 for each tier above (2, 3, 4.5, 6.75 at tiers 1 to 4; the owner's note "the higher the tier power increases exponentially", then x1.5 picked), shared among all loaded dishes with a view of the sun. 51 satellites at tier 2 give 153 FE a tick; 500 at tier 4 about 3,400.
   - Past 51: at 500 live satellites, +25% solar and +16,384 blocks of reach, rising evenly from 51.
-  - Flare warning: +15 seconds a tier reached (45, 60, 75, 90, 105).
+  - Flare warning: +15 seconds a tier reached (45, 60, 75, 90, 105). **Built (`swarm-flare-warning`, 2026-12-08):** weather tagged `#void_reclaimer:swarm_watched` (the solar flare) warns `weather.flareWarningPerTier` seconds longer for each tier (`DysonSphereData.tier()`, never below the tier reached), set as the warning starts.
   - Mapping: 400 blocks of reach per mapping satellite.
   - Earth: up to +50% Spire and Greenhouse speed at 500 light satellites, even from 0.
   - Climate Shield: the swarm carries up to a quarter of each pylon's need.
