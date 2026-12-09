@@ -112,7 +112,7 @@ public final class BuiltinRelics {
      */
     static ResourceLocation signalOf(String name, ResourceLocation kind) {
         return switch (name) {
-            case "cargo_section" -> com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL;
+            case "cargo_section", "ore_freighter" -> com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL;
             case "hulk" -> com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
             case "lattice" -> com.voidreclaimer.api.relic.RelicSignal.ANOMALY;
             default -> kind.equals(Relics.MIND) ? com.voidreclaimer.api.relic.RelicSignal.ANOMALY : com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
