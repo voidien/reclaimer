@@ -25,7 +25,7 @@ public final class HoloGlobes {
     /**
      * What a globe shows.
      *
-     * @param satellites swarm satellites launched
+     * @param satellites swarm satellites live (launched and not yet worn out), so the globe thins as they wear
      * @param trusses    shell truss modules launched
      * @param tier       the sphere's tier
      * @param shell      how much of the shell stands, 0 to 1

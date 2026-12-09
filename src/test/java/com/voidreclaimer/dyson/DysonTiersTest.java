@@ -68,15 +68,15 @@ class DysonTiersTest {
     }
 
     @Test
-    void anOldSaveLoadsAtTheTierItHad() {
+    void anOldSaveLoadsAtTheTierItsCountsGiveNow() {
         com.google.gson.JsonObject old = new com.google.gson.JsonObject();
         old.addProperty("satellites", 0);
         old.addProperty("trusses", 60);
         old.addProperty("lattice_start", 50);
         old.addProperty("shell_total", 2000);
         DysonSphereData loaded = DysonSphereData.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow();
-        assertEquals(3, loaded.tier(), "a save from before the tier reached was kept had tier 3 with these counts, and keeps it");
-        assertEquals(3, loaded.tierReached());
+        assertEquals(0, loaded.tier(), "trusses with no satellites are tier 0 now, whatever an old save had (the owner, 2026-12-08)");
+        assertEquals(0, loaded.tierReached());
         old.addProperty("satellites", 60);
         old.addProperty("trusses", 10);
         assertEquals(2, DysonSphereData.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow().tier());
