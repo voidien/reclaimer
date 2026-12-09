@@ -54,6 +54,25 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
         output.accept(BuiltinRelics.MIND_LARGE_PRIZE, prize(2f, 5f, Relics.MIND, LARGE, 1f, ArtifactRolls.LARGE, 1f));
         output.accept(BuiltinRelics.SHIP_HUGE_PRIZE, prize(4f, 8f, Relics.SHIP, HUGE, 1f, ArtifactRolls.HUGE, 1f));
         output.accept(BuiltinRelics.MIND_HUGE_PRIZE, prize(4f, 8f, Relics.MIND, HUGE, 1f, ArtifactRolls.HUGE, 1f));
+        // dyson-ruins: what each piece was built from, never a finished payload, so a launch still takes the Assembly Rig's work.
+        output.accept(BuiltinRelics.DYSON_SATELLITE_PRIZE, LootTable.lootTable()
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get(), 1f, 1f, 2f))
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.CARBON_COMPOSITE_PLATE.get(), 0.5f, 1f, 1f))
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.HIGH_OUTPUT_SOLAR_SAIL.get(), 0.25f, 1f, 1f)));
+        output.accept(BuiltinRelics.DYSON_TRUSS_PRIZE, LootTable.lootTable()
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.MICRO_ALLOY_SHEET.get(), 1f, 1f, 2f))
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.THERMAL_SHIELDING_TILE.get(), 0.5f, 1f, 1f))
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.ZERO_G_PRECISION_FRAME.get(), 0.2f, 1f, 1f)));
+        output.accept(BuiltinRelics.DYSON_SHELL_PRIZE, LootTable.lootTable()
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.THERMAL_SHIELDING_TILE.get(), 1f, 2f, 4f))
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.MICRO_ALLOY_SHEET.get(), 1f, 1f, 2f)));
+    }
+
+    /** A pool of {@code least} to {@code most} of {@code item}, given with {@code chance}. */
+    private static LootPool.Builder part(Item item, float chance, float least, float most) {
+        LootPool.Builder pool = LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
+                .add(LootItem.lootTableItem(item).apply(SetItemCountFunction.setCount(UniformGenerator.between(least, most))));
+        return chance < 1f ? pool.when(LootItemRandomChanceCondition.randomChance(chance)) : pool;
     }
 
     /** A small wreck's prize: a piece of its memory, and now and then a little Void Alloy. */

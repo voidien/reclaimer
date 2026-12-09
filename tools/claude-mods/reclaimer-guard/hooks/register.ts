@@ -931,7 +931,8 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     }
 
     if (heavy.isHeavy && !heavy.isSelfLocking) {
-      const isHeld = await isLockHeld($, settings.lock)
+      // tools/heavy.sh may run a second job in its slot 2, "<lock>.2" (heavy-two-slots): either lock held means heavy.sh's jobs run.
+      const isHeld = (await isLockHeld($, settings.lock)) || (await isLockHeld($, `${settings.lock}.2`))
       const all = await running()
       // Unwrapped: anything heavy on the machine is a clash. Wrapped: heavy.sh
       // waits for the lock and for the Android build, but not for one of this

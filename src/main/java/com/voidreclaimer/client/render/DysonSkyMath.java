@@ -37,6 +37,12 @@ final class DysonSkyMath {
     static final float RIPPLE_WIDTH = 0.035f;
     /** How far out (radians) the ring pushes a point at its crest, as it starts; it weakens as it spreads. */
     static final float RIPPLE_PUSH = 0.03f;
+    /** How long a worn satellite takes to tumble out of its band and fade, in ticks. */
+    static final float TUMBLE_TICKS = 120f;
+    /** How far out of its orbit (radians) a worn satellite has fallen by the end: past the next band out (they are 0.05 apart). */
+    static final float TUMBLE_OUT = 0.07f;
+    /** How many times its mirror turns to the light as it tumbles: a slow wax and wane, not a flash. */
+    static final float TUMBLE_TURNS = 2f;
     /** How opaque a ribbon is drawn: faint, under the points. */
     static final float RIBBON_ALPHA = 0.15f;
     /** Half a ribbon's width, in radians from its band's middle: the band's points spread 0.02 round 0.01. */
@@ -135,6 +141,44 @@ final class DysonSkyMath {
     static void bandPoint(int band, float angle, float offset, float skyRadius, float[] out) {
         float roll = band * 0.55f;
         onOrbit(bandRadius(band) + offset, angle, 0.3f + 0.7f * (band % 3) / 2f, Mth.cos(roll), Mth.sin(roll), skyRadius, out);
+    }
+
+    /**
+     * How far (radians) a worn satellite {@code age} ticks into its tumble has fallen out of its orbit: none at first, then faster and
+     * faster, {@link #TUMBLE_OUT} at the end; 0 before it starts.
+     */
+    static float tumbleOut(float age) {
+        float p = Mth.clamp(age / TUMBLE_TICKS, 0f, 1f);
+        return TUMBLE_OUT * p * p;
+    }
+
+    /**
+     * How bright a tumbling satellite is drawn, 0 to 1, against the swarm's own: fading from full to nothing over its tumble while its
+     * mirror slowly turns to the light and away, and 0 before it starts and once it has gone.
+     */
+    static float tumbleFade(float age) {
+        if (!(age >= 0f && age < TUMBLE_TICKS)) {
+            return 0f;
+        }
+        float p = age / TUMBLE_TICKS;
+        return (1f - p) * (0.7f + 0.3f * Mth.cos(Mth.TWO_PI * TUMBLE_TURNS * p));
+    }
+
+    /**
+     * Which swarm point the {@code k}th of the satellites seen wearing out tumbles from: the points the sky stopped drawing as the count
+     * fell ({@code pointsNow} up to {@code pointsBefore}) first, the last first; past them (a swarm drawn at its most points both before
+     * and after) a point still drawn, spread by {@code worn} and {@code k} so a second wear picks others.
+     */
+    static int tumblePoint(int k, long worn, int pointsBefore, int pointsNow) {
+        int vanished = pointsBefore - pointsNow;
+        if (k < vanished) {
+            return pointsBefore - 1 - k;
+        }
+        if (pointsNow <= 0) {
+            return 0;
+        }
+        long spread = (worn * 0x9E3779B97F4A7C15L + k * 0xC2B2AE3D27D4EB4FL) >>> 33;
+        return (int) (spread % pointsNow);
     }
 
     /** The angular radius of band {@code band}'s middle orbit. */

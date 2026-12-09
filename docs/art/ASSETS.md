@@ -389,6 +389,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | relic_seat | `block/relic_seat.png` | 16x16 | yes | placeholder | worn brown seat cushion, cracked, with a grey metal frame |  |
 | relic_casing | `block/relic_casing.png` | 16x16 | yes | placeholder | smooth black machine casing with thin dim blue lines |  |
 | relic_array | `block/relic_array.png` | 16x16 | yes | placeholder | dark grid of small dead sensor lenses, faint teal |  |
+| relic_smashed_instruments | `block/relic_smashed_instruments.png` | 16x16 | yes | placeholder | a console of cracked dials and dead screens, glass scattered |  |
+| relic_pod_cradle | `block/relic_pod_cradle.png` | 16x16 | yes | placeholder | an empty escape-pod cradle: clamps open, a dark round socket |  |
+| relic_cargo_rack | `block/relic_cargo_rack.png` | 16x16 | yes | placeholder | a metal cargo rack, a few crates strapped, most shelves bare |  |
+| relic_crossed_chart | `block/relic_crossed_chart.png` | 16x16 | yes | placeholder | a pale star chart on a panel, worlds circled and crossed out in red |  |
 | wreck_nav_light | `block/wreck_nav_light.png` | 16x16 | yes | placeholder | a green nav lens in a scorched housing, blinking: two frames, dim and lit |  |
 | wreck_emergency_light | `block/wreck_emergency_light.png` | 16x16 | yes | placeholder | a red emergency lens behind a cracked grille, glowing steady |  |
 | wreck_sparks | `block/wreck_sparks.png` | 16x16 | yes | placeholder | a torn panel with burnt cables, a few bright yellow sparks |  |
