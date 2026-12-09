@@ -65,6 +65,18 @@ public final class PylonPeripheral implements GenericPeripheral {
     }
 
     /** The corner sector it stands in, numbered from 0. */
+    /** The share of its stress the Dyson swarm carries now, from 0 to the config's most (a quarter), by the Forge Energy it is fed. */
+    @LuaFunction(mainThread = true)
+    public final double getSwarmShare(PylonBlockEntity pylon) {
+        return pylon.swarmCarried();
+    }
+
+    /** Forge Energy it took a tick over the last second, on average. */
+    @LuaFunction(mainThread = true)
+    public final int getSwarmEnergy(PylonBlockEntity pylon) {
+        return pylon.swarmEnergy();
+    }
+
     @LuaFunction(mainThread = true)
     public final int getSector(PylonBlockEntity pylon) {
         return pylon.sector();

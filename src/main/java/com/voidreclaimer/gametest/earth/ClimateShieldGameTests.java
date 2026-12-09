@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.earth;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.earth.ClimateShield;
 import com.voidreclaimer.earth.EarthRestoration;
@@ -601,5 +602,42 @@ public final class ClimateShieldGameTests {
 
     private static String key(Component text) {
         return text.getContents() instanceof TranslatableContents translatable ? translatable.getKey() : text.getString();
+    }
+
+    /**
+     * swarm-shield-power (the owner's answer n1206f-swarm-shield-share, "up to a quarter"): Forge Energy fed into a pylon, through the
+     * capability a Swarm Dish's cable finds, carries part of its stress: a full second's worth at {@code earth.pylonSwarmFe} takes 512 SU per
+     * RPM down to 384 and no lower, more is not taken, and with the energy gone it asks the whole 512 again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void theSwarmsEnergyCarriesAQuarterOfAPylonsStress(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(10);
+        raised(helper, earth, pos, (pylon, done) -> {
+            float base = Config.PYLON_STRESS.get().floatValue();
+            helper.assertTrue(Math.abs(pylon.calculateStressApplied() - base) < 1e-3, "with no energy it asks " + pylon.calculateStressApplied() + ", not " + base);
+            var energy = earth.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, null);
+            helper.assertTrue(energy != null, "a cable finds no energy input on the pylon");
+            int second = Config.PYLON_SWARM_FE.get() * 20;
+            // Fed well clear of a look (every 20 ticks of game time), so the look that reads it is sure to come after.
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(earth.getGameTime() % 20 == 5, "not yet clear of a look"))
+                    .thenExecute(() -> {
+                        int taken = energy.receiveEnergy(second * 10, false);
+                        helper.assertTrue(taken == second, "it took " + taken + " FE, not a second's worth, " + second);
+                        helper.assertTrue(energy.receiveEnergy(100, false) == 0, "it took more past a second's worth");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(earth.getGameTime() % 20 == 3, "no look yet"))
+                    .thenExecute(() -> {
+                        float want = base * (1f - Config.PYLON_SWARM_SHARE.get().floatValue());
+                        helper.assertTrue(Math.abs(pylon.calculateStressApplied() - want) < 1e-2, "fed in full it asks " + pylon.calculateStressApplied() + ", not " + want);
+                        helper.assertTrue(pylon.swarmEnergy() == Config.PYLON_SWARM_FE.get(), "it says " + pylon.swarmEnergy() + " FE a tick");
+                    })
+                    .thenIdle(20)
+                    .thenExecute(() -> {
+                        helper.assertTrue(Math.abs(pylon.calculateStressApplied() - base) < 1e-3, "with the energy gone it still asks " + pylon.calculateStressApplied());
+                        done.run();
+                    });
+        });
     }
 }

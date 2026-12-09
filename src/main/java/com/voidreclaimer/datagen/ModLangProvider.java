@@ -1683,6 +1683,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.pylon.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.pylon.charge", "Charge: %s%%");
         add("goggles.void_reclaimer.pylon.charged", "Charged");
+        add("goggles.void_reclaimer.pylon.swarm", "Swarm carries %s%% of its stress (%s FE a tick)");
         add("goggles.void_reclaimer.pylon.no_shaft", "No shaft: it runs %s");
         add("goggles.void_reclaimer.pylon.no_receiver", "No Quantum Receiver drives it, so it won't charge");
         add("goggles.void_reclaimer.thruster.firing", "Firing at %s%% throttle");
@@ -2629,6 +2630,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add(ModItems.RANGE_MODULE.get(), "Range Module");
         add("hud.void_reclaimer.signal_mapper", "±%s b");
+        // relic-signal-words: the broken words each signal kind carries (the owner's Keep, row n1208k-lore-signal-fragments); between
+        // stars, the words heard from any distance (client/hud/SignalWords).
+        add("hud.void_reclaimer.signal_words.void_reclaimer.distress", "*To anyone* receiving: forty-one *aboard*, no fuel for a second burn. We are not asking for rescue. *Please take the seeds.*");
+        add("hud.void_reclaimer.signal_words.void_reclaimer.industrial", "*Freighter seven* to dispatch: hold at half, drills seized. *Awaiting orders.* Awaiting orders. *Awaiting orders.*");
+        add("hud.void_reclaimer.signal_words.void_reclaimer.anomaly", "*If you can hear* this, you are *the next one.* I have been waiting *to tell you* what I saw.");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s b");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s b");
         add("hud.void_reclaimer.wreck_finder.home", "Home %s b");
