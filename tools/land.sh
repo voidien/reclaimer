@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Merges a branch that has passed tools/verify.sh into main on the forge (origin), then moves the primary checkout and the local main
 # branch to the new main.
-# The forge has no CI runner yet: run tools/ci-local.sh on main after merging code. Usage:
+# The full CI runs on the GitHub mirror after each code push to main (tools/ci_gh.py). Usage:
 #
 #   tools/land.sh BRANCH ["title" [body.md]]
 #
