@@ -1,0 +1,91 @@
+# The survey ship: the villagers' scientists looking for a new home. A bridge of smashed instruments, a chart room of worlds crossed out one by one, a sensor mast, and its data core aft.
+h = void_reclaimer:relic_hull
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+s = void_reclaimer:relic_seat
+l = void_reclaimer:relic_locker
+o = void_reclaimer:relic_core
+g = minecraft:tinted_glass
+i = void_reclaimer:relic_smashed_instruments
+x = void_reclaimer:relic_crossed_chart
+
+layer
+|   c   |
+|  hhh  |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+|  hhh  |
+layer
+|   h   |
+|  hah  |
+| hi.ih |
+| h.s.h |
+| h...h |
+| hx.xh |
+| h...h |
+| hx..h |
+| h..ih |
+| hl.lh |
+| h...h |
+| h.o.h |
+| h...h |
+| hhhhh |
+|  ccc  |
+layer
+|       |
+|  hgh  |
+| h...h |
+| g...g |
+| h...h |
+| g...g |
+| h...h |
+| g...g |
+| h...h |
+| g...g |
+| h...h |
+| g...g |
+| h...h |
+| hhhhh |
+|  ccc  |
+layer
+|       |
+|  hhh  |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhahh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
+|  c c  |
+layer
+|       |
+|       |
+|       |
+|       |
+|       |
+|       |
+|   a   |
+|       |
+|       |
+|       |
+|       |
+|       |
+|       |
+|       |
+|       |

@@ -146,6 +146,40 @@ public final class RelicGameTests {
         }));
     }
 
+    /**
+     * The three ship stories (relic-stories-ships) are built-in designs drawn from their templates, and each comes out whole with its
+     * story's props, its lockers (one holds the prize) and its data core: the survey ship's smashed instruments and crossed-out charts, the
+     * ore freighter's racks of rock, the lots ship's forty seats and eight empty pod cradles.
+     */
+    @GameTest(template = "empty")
+    public static void eachShipStoryCarriesItsProps(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<Relics.Entry> designs = Relics.designs(server.registryAccess());
+        record Story(String name, net.minecraft.world.level.block.Block prop, int props, net.minecraft.world.level.block.Block other, int others) {}
+        List<Story> stories = List.of(
+                new Story("survey_ship", ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), 3, ModBlocks.RELIC_CROSSED_CHART.get(), 3),
+                new Story("ore_freighter", ModBlocks.RELIC_CARGO_RACK.get(), 36, ModBlocks.ASTEROID_METALLIC.get(), 5),
+                new Story("lots_ship", ModBlocks.RELIC_POD_CRADLE.get(), 8, ModBlocks.RELIC_SEAT.get(), 41));
+        for (Story story : stories) {
+            Relics.Entry registered = designs.stream().filter(entry -> entry.id().equals(VoidReclaimer.id(story.name()))).findFirst().orElse(null);
+            helper.assertTrue(registered != null, "no design " + story.name());
+            helper.assertTrue(registered.design().shape().template().equals(java.util.Optional.of(VoidReclaimer.id("relic/" + story.name()))),
+                    story.name() + " is not drawn from its template");
+            List<Relics.Placed> blocks = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(202_600, 300, 8), 5L, 2),
+                    fromTemplate(registered.design().shape().template().orElseThrow().toString(), 0f));
+            long props = blocks.stream().filter(block -> block.state().is(story.prop())).count();
+            long others = blocks.stream().filter(block -> block.state().is(story.other())).count();
+            long lockers = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).count();
+            long cores = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_CORE.get())).count();
+            helper.assertTrue(props == story.props(), story.name() + " has " + props + " of " + story.prop() + ", not " + story.props());
+            helper.assertTrue(others == story.others(), story.name() + " has " + others + " of " + story.other() + ", not " + story.others());
+            helper.assertTrue(lockers >= 2, story.name() + " has " + lockers + " lockers: one for the prize and one more");
+            helper.assertTrue(cores == 1, story.name() + " has " + cores + " data cores");
+            helper.assertTrue(blocks.stream().anyMatch(block -> block.state().is(ModBlocks.RELIC_PROPS)), story.name() + " has no story prop");
+        }
+        helper.succeed();
+    }
+
     /** A design a pack could write: {@code template}, undamaged or not, with a loot table and a prize. */
     private static Relics.Entry fromTemplate(String template, float damage) {
         return new Relics.Entry(VoidReclaimer.id("test_template"), new RelicDesign(RelicDesign.DEEP_SPACE, Relics.SHIP, 1, 0.0,
