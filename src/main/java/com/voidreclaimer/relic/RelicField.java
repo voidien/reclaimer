@@ -30,6 +30,8 @@ public final class RelicField {
     private final int edge;
     private final int heightRange;
     private final int floor;
+    @Nullable
+    private Hideaway hideaway;
     private final int ceiling;
     /** The ground's height at a column, and whether a wreck can lie there, for a field on a planet; null in open space. */
     @Nullable
@@ -40,6 +42,15 @@ public final class RelicField {
         int surfaceY(int x, int z);
 
         boolean holds(int x, int z);
+    }
+
+    /**
+     * Where a region's wreck hides instead of its open spot (hollow-hidden-wreck): given the spot and the box it must stay in (the region
+     * less its margin, the field's floor and ceiling), a place inside that box, or null to leave the wreck where it is.
+     */
+    public interface Hideaway {
+        @Nullable
+        BlockPos hide(BlockPos at, int minX, int maxX, int minZ, int maxZ, int floor, int ceiling);
     }
 
     /**
@@ -88,6 +99,12 @@ public final class RelicField {
                 Integer.MIN_VALUE, Integer.MAX_VALUE, ground);
     }
 
+    /** This field with its wrecks hiding where {@code hideaway} says. */
+    public RelicField hidingIn(@Nullable Hideaway hideaway) {
+        this.hideaway = hideaway;
+        return this;
+    }
+
     public int regionOf(int blockCoordinate) {
         return Math.floorDiv(blockCoordinate, region);
     }
@@ -105,7 +122,15 @@ public final class RelicField {
         }
         int y = ground != null ? ground.surfaceY(x, z) : FieldHeight.pick(random, Mth.floor(spawn.y), heightRange, floor, ceiling);
         BlockPos at = new BlockPos(x, y, z);
-        return distance(at) < clearance ? null : new Spot(regionX, regionZ, at, random.nextLong(), random.nextInt(TURNS));
+        if (distance(at) < clearance) {
+            return null;
+        }
+        BlockPos hidden = hideaway == null ? null : hideaway.hide(at, regionX * region + edge, regionX * region + region - edge - 1,
+                regionZ * region + edge, regionZ * region + region - edge - 1, floor, ceiling);
+        if (hidden != null && distance(hidden) >= clearance) {
+            at = hidden;
+        }
+        return new Spot(regionX, regionZ, at, random.nextLong(), random.nextInt(TURNS));
     }
 
     /** How far {@code at} is from spawn, across the plane: a wreck's height doesn't make it richer. */
