@@ -9,6 +9,7 @@ import com.voidreclaimer.display.HoloMapImage;
 import com.voidreclaimer.link.SignalMapper;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
 import com.voidreclaimer.network.SignalMapperPayload;
+import com.voidreclaimer.relic.SignalWords;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -208,7 +209,7 @@ public final class SignalMapperLayer {
                 nearest = mark;
             }
         }
-        String key = "hud.void_reclaimer.signal_words." + nearest.signal().getNamespace() + "." + nearest.signal().getPath();
+        String key = SignalWords.key(nearest.signal());
         if (!net.minecraft.client.resources.language.I18n.exists(key)) {
             return 0;
         }

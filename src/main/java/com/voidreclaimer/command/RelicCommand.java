@@ -1,26 +1,31 @@
 package com.voidreclaimer.command;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;
+import com.voidreclaimer.relic.SignalWords;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
-/** {@code /void_reclaimer relic}: finding wrecks, and building one to look at. */
+/** {@code /void_reclaimer relic}: finding wrecks, and building one to look at; and {@code debug signalwords}, a signal's words as heard. */
 final class RelicCommand {
     private static final int DEFAULT_RANGE = 8_000;
     private static final int MOST_LISTED = 6;
     private static final int BUILD_AHEAD = 40;
+    /** The closenesses {@code debug signalwords} shows when given none. */
+    private static final double[] WORDS_STEPS = {0.0, 0.25, 0.5, 0.75, 1.0};
 
     private RelicCommand() {}
 
@@ -77,5 +82,38 @@ final class RelicCommand {
         Relics.write(level, entry, blocks, at -> true);
         source.sendSuccess(() -> Component.literal(design.getPath() + " built at " + spot.at().toShortString() + ", " + blocks.size() + " blocks"), false);
         return 1;
+    }
+
+    /**
+     * {@code /void_reclaimer debug signalwords <kind> [closeness]} (debug-signal-words): a signal kind's broken words as the Signal Map
+     * shows them at that closeness (0 at the Relic Scanner's range, 1 on the wreck), through the game's own {@link SignalWords}, or at
+     * five closenesses from 0 to 1 when none is given; so the words can be tuned without flying to a wreck. Read only.
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> signalWordsNode() {
+        return Commands.literal("signalwords")
+                .then(Commands.argument("kind", ResourceLocationArgument.id())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(ctx.getSource().registryAccess()
+                                .registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC_SIGNAL).keySet(), builder))
+                        .executes(ctx -> signalWords(ctx.getSource(), ResourceLocationArgument.getId(ctx, "kind"), WORDS_STEPS))
+                        .then(Commands.argument("closeness", DoubleArgumentType.doubleArg(0.0, 1.0))
+                                .executes(ctx -> signalWords(ctx.getSource(), ResourceLocationArgument.getId(ctx, "kind"),
+                                        new double[] {DoubleArgumentType.getDouble(ctx, "closeness")}))));
+    }
+
+    private static int signalWords(CommandSourceStack source, ResourceLocation typed, double[] closenesses) {
+        Language language = Language.getInstance();
+        // "distress" is ours.
+        ResourceLocation kind = BareIds.ours(typed, id -> language.has(SignalWords.key(id)));
+        String key = SignalWords.key(kind);
+        if (!language.has(key)) {
+            source.sendFailure(Component.literal("No words for " + kind + ": no lang line " + key));
+            return 0;
+        }
+        String marked = language.getOrDefault(key);
+        for (double closeness : closenesses) {
+            String heard = SignalWords.heard(marked, closeness);
+            source.sendSuccess(() -> Component.literal(kind + " at " + String.format(java.util.Locale.ROOT, "%.2f", closeness) + ": " + heard), false);
+        }
+        return closenesses.length;
     }
 }
