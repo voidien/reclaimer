@@ -700,6 +700,13 @@ public final class ModCommands {
             source.sendSuccess(() -> Component.literal(flight.link().catcher().pos().toShortString() + ": " + flight.stacks().size() + " stacks, "
                     + com.voidreclaimer.railgun.RailgunFlights.stage(flight, level.getGameTime())), false);
         }
+        // The Cargo Relays in orbit, whichever level this runs in: they are kept with deep space (relays-readout).
+        var holder = com.voidreclaimer.railgun.CargoRelays.holder(source.getServer());
+        if (holder != null) {
+            var relays = holder.getData(com.voidreclaimer.registry.ModAttachments.CARGO_RELAYS);
+            com.voidreclaimer.debug.RelayReadout.lines(relays.read(), relays.unread().size(), holder.getGameTime())
+                    .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        }
         return flights.size();
     }
 

@@ -254,7 +254,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `relic near [range]` | The nearest wrecks to you, up to six, with their designs, kinds, how far they lie from you and from spawn, and whether they have gone dark |
 | `relic build <design>` | Builds a wreck of that design 40 blocks ahead of you, a new one each time, to look at it. A bare id is ours (`skiff`, as `relic near` prints it; `command/BareIds`) |
 | `debug pylon` | The Shield Pylon of the sector you're in: cells left and in the way, Shield Cells, slurry, charge, its shaft's axis, live RPM, and whether it is overstressed |
-| `debug railguns` | Every crate in flight in this level: its Catcher, its stacks and its stage, from ticks left to when its row is safe to drop |
+| `debug railguns` | Every crate in flight in this level: its Catcher, its stacks and its stage, from ticks left to when its row is safe to drop; then the Cargo Relays in orbit (kept with deep space, so the same from any level): how many, how many rows can't be read, and each one's id, its railgun's and catcher's dimension and place, its life left in ticks (or "never wears") and how long ago it was launched (`debug/RelayReadout`, relays-readout, n1209f-idea-relays-readout) |
 | `debug crates` | Every Cargo Crate in this level, loaded or not, from where it was last seen (`railgun/CrateList`): its stacks and who it is for |
 | `debug railguns hurry` | Makes them all arrive now |
 | `debug probes` | Every probe in this level: where it is aimed, what it carries, how far along it is; one whose payload can't be read (a missing mod) says it is waiting and names the saved item id |
