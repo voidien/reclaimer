@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-214 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
+215 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
 
 ## Replicator
 
@@ -256,6 +256,14 @@ Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Pla
 | `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
 | `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |  |
 | `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 495 / 370 / 205 / 280 | 390 s |  |  |  |  |
+
+### Dyson Tier 1 (locked in survival)
+
+Launch a satellite: payload, controller, power and pad
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `swarm_dish` | Swarm Dish | blocks | 86 / 50 / 40 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 120 / 60 / 40 / 60 |  |  |
 
 ### Dyson Tier 2 (locked in survival)
 
