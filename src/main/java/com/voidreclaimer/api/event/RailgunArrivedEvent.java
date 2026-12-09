@@ -14,8 +14,14 @@ public class RailgunArrivedEvent extends Event {
     private final BlockPos catcher;
     private final boolean caught;
     private final UUID owner;
+    private final UUID relay;
 
     public RailgunArrivedEvent(ServerLevel level, Vec3 place, BlockPos catcher, boolean caught, @Nullable UUID owner) {
+        this(level, place, catcher, caught, owner, null);
+    }
+
+    public RailgunArrivedEvent(ServerLevel level, Vec3 place, BlockPos catcher, boolean caught, @Nullable UUID owner, @Nullable UUID relay) {
+        this.relay = relay;
         this.level = level;
         this.place = place;
         this.catcher = catcher.immutable();
@@ -47,5 +53,11 @@ public class RailgunArrivedEvent extends Event {
     @Nullable
     public UUID owner() {
         return owner;
+    }
+
+    /** The Cargo Relay the crate came down through from the other world, or null for a crate fired in this world. */
+    @Nullable
+    public UUID relay() {
+        return relay;
     }
 }
