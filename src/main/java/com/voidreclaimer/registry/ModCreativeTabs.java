@@ -130,6 +130,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.CARGO_RAILGUN.get());
                 output.accept(ModItems.RAILGUN_CATCHER.get());
                 output.accept(ModItems.SENSOR_CARD.get());
+                output.accept(ModItems.CARGO_RELAY.get());
                 output.accept(ModItems.PROBE_LAUNCHER.get());
                 output.accept(ModItems.PROBE_CASING.get());
                 output.accept(ModItems.SURVEY_PROBE.get());
