@@ -19,7 +19,7 @@ import software.bernie.geckolib.renderer.GeoBlockRenderer;
  */
 public class LaunchComplexRenderer extends GeoBlockRenderer<LaunchControllerBlockEntity> {
     /** How far the model reaches above the pad, in whole blocks: the barrel's top stands about 13.6 blocks up. */
-    private static final int MODEL_HEIGHT = 14;
+    static final int MODEL_HEIGHT = 14;
 
     public LaunchComplexRenderer(BlockEntityRendererProvider.Context context) {
         super(new LaunchComplexModel());

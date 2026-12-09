@@ -43,6 +43,14 @@ public record CargoRelay(UUID id, GlobalPos railgun, GlobalPos catcher, long lau
         return lifeLeft <= 0L ? this : new CargoRelay(id, railgun, catcher, launchedAt, Math.max(0L, lifeLeft - ticks));
     }
 
+    /**
+     * Whether wear from {@code before} to {@code after} ticks of life left crosses the warning, {@code warn} ticks before it fails: once, as
+     * the life falls to it or below, and never for a relay that has failed, never wears, or was launched with no more life than that.
+     */
+    public static boolean warnsAt(long before, long after, long warn) {
+        return warn > 0L && before > warn && after <= warn && after > 0L;
+    }
+
     /** Whether it links {@code railgun} to {@code catcher}. */
     public boolean links(GlobalPos railgun, GlobalPos catcher) {
         return this.railgun.equals(railgun) && this.catcher.equals(catcher);

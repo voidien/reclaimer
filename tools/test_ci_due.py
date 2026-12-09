@@ -188,7 +188,7 @@ class Due(unittest.TestCase):
         self.land_game(7)
         self.assertIn("due now: 10 of 10", self.status())
         self.assertIn("due now: 10 of 10", self.status(later=3500))
-        self.assertRegex(self.status(later=3700), r"overdue: 10 of 10 game-code merges\. Due since \d\d:\d\d, and that is over an hour: finish the ship in hand, stop shipping and run it on this machine now")
+        self.assertRegex(self.status(later=3700), r"overdue: 10 of 10 game-code merges\. Due since \d\d:\d\d, and that is over an hour: finish the ship in hand, then record the green GitHub run that holds them \(python3 tools/ci_gh.py --record\)")
         self.land_game(4)
         self.assertIn("due now: 14 of 10", self.status())
         self.land_game(1)

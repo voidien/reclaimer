@@ -8,6 +8,7 @@
 - Docs: `docs/debug-commands.md` (two rows), `docs/debug-tools-backlog.md` ("Built on 2026-12-09").
 - Not seen in a client: debug commands' chat output; no player text changed.
 - Known issues: none.
+- Closes: t1128a-far-held-debug, t1128a-spire-claims-debug
 
 ## Decisions pending (for the owner)
 

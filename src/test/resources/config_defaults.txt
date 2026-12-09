@@ -324,6 +324,7 @@ railgun.feBuffer=50000
 railgun.hazardChance=0.01
 railgun.rangeShare=0.9
 railgun.relayLifeTicks=1440000
+railgun.relayWarnTicks=72000
 railgun.reloadSeconds=60
 railgun.shotFe=20000
 railgun.speed=100.0
