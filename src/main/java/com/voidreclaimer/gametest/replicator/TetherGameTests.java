@@ -332,6 +332,10 @@ public final class TetherGameTests {
                 helper.assertTrue(space.getBlockState(pos.north()).is(Blocks.FIRE), "the fire went out before the test read it");
                 helper.assertTrue(pos.south().equals(Tether.freeSpotNear(space, pos)),
                         "with fire at the feet of the spot north, the spot is " + Tether.freeSpotNear(space, pos) + ", not south");
+                // core list says the same spot and why the sides before it were refused (n1130y-core-list-spot).
+                String spotLine = Tether.spotLine(space, pos);
+                helper.assertTrue(spotLine.equals("respawn spot: " + pos.south().toShortString() + " (south); refused: above (head: fluid minecraft:lava), north (feet: fire)"),
+                        "core list's spot line reads: " + spotLine);
                 space.setBlock(pos.south(), Blocks.WATER.defaultBlockState(), 3);
                 helper.assertTrue(pos.south().equals(Tether.freeSpotNear(space, pos)),
                         "water at the feet of the spot south is free, but the spot is " + Tether.freeSpotNear(space, pos));
@@ -339,6 +343,8 @@ public final class TetherGameTests {
                     space.setBlock(feet, Blocks.LAVA.defaultBlockState(), 3);
                 }
                 helper.assertTrue(Tether.freeSpotNear(space, pos) == null, "with lava in every spot, the spot is " + Tether.freeSpotNear(space, pos));
+                helper.assertTrue(Tether.spotLine(space, pos).startsWith("respawn spot: NONE free; refused: above (feet: fluid minecraft:lava), north (feet: "),
+                        "with lava in every spot, core list's spot line reads: " + Tether.spotLine(space, pos));
                 helper.succeed();
             } finally {
                 clear.run();

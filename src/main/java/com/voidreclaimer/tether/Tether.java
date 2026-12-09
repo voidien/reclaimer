@@ -225,9 +225,8 @@ public final class Tether {
      */
     @Nullable
     public static BlockPos freeSpotNear(Level level, BlockPos pos) {
-        Direction[] order = {Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN};
-        for (Direction direction : order) {
-            BlockPos feet = direction == Direction.DOWN ? pos.below(2) : pos.relative(direction);
+        for (Direction direction : SPOT_ORDER) {
+            BlockPos feet = spotFeet(pos, direction);
             if (free(level, feet) && free(level, feet.above())) {
                 return feet;
             }
@@ -235,12 +234,54 @@ public final class Tether {
         return null;
     }
 
+    /** The sides {@link #freeSpotNear} tries, in order. */
+    private static final Direction[] SPOT_ORDER = {Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN};
+
+    /** The feet of the spot on {@code direction}'s side of {@code pos}: below, it is two blocks down, so the head fits under it. */
+    private static BlockPos spotFeet(BlockPos pos, Direction direction) {
+        return direction == Direction.DOWN ? pos.below(2) : pos.relative(direction);
+    }
+
     /** Whether a player may be put in the block at {@code pos}: nothing to collide with, no fire, and no fluid but water. */
     static boolean free(Level level, BlockPos pos) {
+        return refusal(level, pos) == null;
+    }
+
+    /** Why {@link #free} refuses the block at {@code pos} ("fire", "fluid ID", "block ID"), or null when it is free. */
+    @Nullable
+    private static String refusal(Level level, BlockPos pos) {
         net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
         net.minecraft.world.level.material.FluidState fluid = state.getFluidState();
-        return state.getCollisionShape(level, pos).isEmpty() && !state.is(net.minecraft.tags.BlockTags.FIRE)
-                && (fluid.isEmpty() || fluid.is(net.minecraft.tags.FluidTags.WATER));
+        if (state.is(net.minecraft.tags.BlockTags.FIRE)) {
+            return "fire";
+        }
+        if (!fluid.isEmpty() && !fluid.is(net.minecraft.tags.FluidTags.WATER)) {
+            return "fluid " + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getType());
+        }
+        if (!state.getCollisionShape(level, pos).isEmpty()) {
+            return "block " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        }
+        return null;
+    }
+
+    /**
+     * {@code core list}'s line under a core (n1130y-core-list-spot): the spot {@link #freeSpotNear} would put a respawn in beside {@code
+     * pos}, and why each side tried before it was refused, feet or head ("respawn spot: 1, 2, 3 (north); refused: above (head: fluid
+     * minecraft:lava)"), or that none is free. Read-only.
+     */
+    public static String spotLine(Level level, BlockPos pos) {
+        java.util.List<String> refused = new java.util.ArrayList<>();
+        for (Direction direction : SPOT_ORDER) {
+            BlockPos feet = spotFeet(pos, direction);
+            String side = direction == Direction.UP ? "above" : direction == Direction.DOWN ? "below" : direction.getName();
+            String atFeet = refusal(level, feet);
+            String atHead = atFeet == null ? refusal(level, feet.above()) : null;
+            if (atFeet == null && atHead == null) {
+                return "respawn spot: " + feet.toShortString() + " (" + side + "); refused: " + (refused.isEmpty() ? "none" : String.join(", ", refused));
+            }
+            refused.add(side + (atFeet != null ? " (feet: " + atFeet + ")" : " (head: " + atHead + ")"));
+        }
+        return "respawn spot: NONE free; refused: " + String.join(", ", refused);
     }
 
     /** Drops a stale anchor (removed while nobody was around) and unclips across dimensions. */
