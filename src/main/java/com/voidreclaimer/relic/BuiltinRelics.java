@@ -25,8 +25,6 @@ public final class BuiltinRelics {
     public static final DeferredHolder<RelicShape, RelicShape> MIND_ARRAY = SHAPES.register("mind_array", MindArray::new);
     /** The graveyard (relic-graveyard): a flagship and a fleet of hulls round it, one relic. */
     public static final DeferredHolder<RelicShape, RelicShape> GRAVEYARD = SHAPES.register("graveyard", Graveyard::new);
-    /** How far from spawn the graveyard begins: the fleet that fled lies far out. */
-    public static final double GRAVEYARD_FROM = 20_000.0;
 
     /** How far from spawn each size starts. */
     private static final double SMALL = 0.0;
@@ -68,8 +66,9 @@ public final class BuiltinRelics {
         design(designs, "ark", Relics.SHIP, 4, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, ship(true), SHIP_HULL, 48, 62);
         design(designs, "overseer", Relics.MIND, 4, LARGE, LARGE_LOOT, MIND_LARGE_PRIZE, mind(true), MIND_ARRAY, 44, 60);
         design(designs, "great_ark", Relics.SHIP, 2, HUGE, HUGE_LOOT, SHIP_HUGE_PRIZE, ship(true), SHIP_HULL, 100, 130);
-        // The fleet of those who fled, lost together (relic-graveyard): rare, and only far out.
-        design(designs, "graveyard", Relics.SHIP, 1, GRAVEYARD_FROM, LARGE_LOOT, SHIP_LARGE_PRIZE, ship(true), GRAVEYARD, 50, 80);
+        // The fleet of those who fled, lost together (relic-graveyard): it lies only where Graveyards says a graveyard falls (config
+        // relics.graveyardShare and graveyardMinDistance), so its own weight and distance leave that to the config.
+        design(designs, "graveyard", Relics.SHIP, 1, SMALL, LARGE_LOOT, SHIP_LARGE_PRIZE, ship(true), GRAVEYARD, 50, 80);
         design(designs, "great_mind", Relics.MIND, 2, HUGE, HUGE_LOOT, MIND_HUGE_PRIZE, mind(true), MIND_ARRAY, 96, 120);
         // The unclear ones: an AI's shell on a ship's frame, and a ship's plates on an AI's. Only their logs say which they are.
         design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, mind(true), SHIP_HULL, 24, 38);

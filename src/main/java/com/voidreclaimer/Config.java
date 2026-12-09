@@ -404,6 +404,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue RELIC_SCAN_RANGE;
     public static final ModConfigSpec.DoubleValue RELIC_SCAN_ENERGY;
     public static final ModConfigSpec.IntValue RELIC_SCAN_COOLDOWN;
+    public static final ModConfigSpec.DoubleValue RELIC_GRAVEYARD_SHARE;
+    public static final ModConfigSpec.DoubleValue RELIC_GRAVEYARD_MIN_DISTANCE;
     public static final ModConfigSpec.BooleanValue COLLECTOR_ENABLED;
     public static final ModConfigSpec.DoubleValue COLLECTOR_YIELD;
 
@@ -1252,6 +1254,8 @@ public final class Config {
         RELIC_SCAN_RANGE = BUILDER.comment("How far a Relic Scanner's ping reaches, in blocks.").defineInRange("scanRange", 12_000, 100, 100_000);
         RELIC_SCAN_ENERGY = BUILDER.comment("Energy a Relic Scanner's ping costs.").defineInRange("scanEnergy", 40.0, 0.0, 1_000.0);
         RELIC_SCAN_COOLDOWN = BUILDER.comment("Seconds between a Relic Scanner's pings. Its marks last as long.").defineInRange("scanCooldown", 60, 1, 3_600);
+        RELIC_GRAVEYARD_SHARE = BUILDER.comment("The share of wreck regions far enough out that hold a graveyard, a lost fleet's hulls round its flagship, in place of a lone wreck: about one in 40.").defineInRange("graveyardShare", 0.025, 0.0, 1.0);
+        RELIC_GRAVEYARD_MIN_DISTANCE = BUILDER.comment("No graveyard lies nearer spawn than this, in blocks.").defineInRange("graveyardMinDistance", 20_000.0, 0.0, 1_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Vessel thrusters and physics.").push("ships");
