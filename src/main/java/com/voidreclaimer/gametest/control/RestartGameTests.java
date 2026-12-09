@@ -1684,7 +1684,8 @@ public final class RestartGameTests {
         var rows = com.voidreclaimer.railgun.CargoRelays.of(space.getServer()).stream().filter(row -> row.links(RELAY_RAILGUN, RELAY_CATCHER)).toList();
         helper.assertTrue(rows.size() == 1, "the relay came back as " + rows);
         helper.assertTrue(rows.get(0).lifeLeft() == com.voidreclaimer.railgun.CargoRelay.lifeAtLaunch(com.voidreclaimer.Config.RAILGUN_RELAY_LIFE_TICKS.get())
-                && rows.get(0).launchedAt() > 0L && rows.get(0).launchedAt() <= space.getGameTime(), "it came back as " + rows.get(0));
+                // Not against the game time now: a crash takes the clock back to level.dat's last save, so it can stand before the launch.
+                && rows.get(0).launchedAt() > 0L, "it came back as " + rows.get(0));
         com.voidreclaimer.railgun.CargoRelays.forget(space.getServer(), rows.get(0).id());
         com.voidreclaimer.launch.LaunchComplex.disassemble(controller);
         helper.succeed();
