@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class ObjectivesTest {
-    private static final MilestoneProgress.Names NAMES = new MilestoneProgress.Names() {
+    static final MilestoneProgress.Names NAMES = new MilestoneProgress.Names() {
         @Override
         public Component dustKind(ResourceLocation kind) {
             return Component.literal(kind.getPath());
