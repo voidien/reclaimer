@@ -1174,7 +1174,7 @@ public final class ModCommands {
         com.voidreclaimer.debug.WorldSnapshot.restore(level, snapshot, done -> {
             source.sendSuccess(() -> Component.literal("Restored snapshot " + name + " round " + snapshot.centre().toShortString() + ": " + done.blocks()
                     + " blocks set, " + done.removed() + " vessels taken away, " + done.vessels() + " of " + snapshot.vessels().size()
-                    + " vessels put back (new ids), " + done.bodies() + " of " + snapshot.bodies().size() + " players moved back"), true);
+                    + " vessels put back (" + done.kept() + " kept their ids, the rest new), " + done.bodies() + " of " + snapshot.bodies().size() + " players moved back"), true);
             done.skipped().forEach(line -> source.sendFailure(Component.literal(line)));
         });
         return 1;
