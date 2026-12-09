@@ -9,7 +9,7 @@ The first half of `relay-wear-warning` (the Create plan; the owner's answers of 
 - Seen to fail: 5 of 6 faults caught (`tools/fault.py`): no loss on a failed relay, the deep space end taken from the wrong side, a never-wearing relay worn (GameTests), wear below 0 (unit), and the lost crate made under a new id (the restart pair: two crates after the crash). Not caught: dropping the wait for deep space's entities to load before the crate is made; the restart pair passed with it out twice, as entities loaded with the chunk's ticking in these runs. The wait stays, as `railgun/CLAUDE.md` asks of every crate made.
 - Not tested: the once-a-minute tick that calls `wear` (the GameTests call `wear` directly; the hook is the swarm's own pattern).
 - Docs: `docs/design/ships-and-stations.md` (Wear).
-- Not seen in a client: one chat line; owed to the stretch's batch client look.
+- Client look: the new chat line (and railgun-cross-dimension's two Sensor Card lines, owed from that PR) shown in the test client by `/tellraw` with their keys (`~/Projects/reclaimer-audit/solo-1209/relay-wear-look.sh`, shot `build/client-shots/relay-wear-chat-crop.png`): each reads whole in its colour, the longest two wrapping onto a second chat line at GUI scale 2, nothing cut off.
 - Not done: the independent review the plan asks for on a save-order change; this lane can't spawn one.
 
 ## Decisions pending (for the owner)
