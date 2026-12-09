@@ -1,4 +1,4 @@
-## Ambience: instrument interference near a black hole, static and crackle (2026-12-08, blackhole-interference)
+## World: instrument interference near a black hole, static and crackle (2026-12-08, blackhole-interference)
 
 - The ambience plan's `blackhole-interference` (IDEA-007, the owner's answer n1207a-black-hole-sound: "Instrument interference: HUD static and crackle"). `client/hud/BlackHoleInterference`: a strength from 0 to 1 that follows the hole's pull, (edge/d)² measured from its value at the reach (0) to the edge (1), config-free; 0 with no hole near, out of deep space, or past the reach.
 - The static: the existing static across the view (`client/hud/StaticLayer`, a weak link's and an ion storm's) now also takes the interference, up to 0.5 of its most at the hole's edge (a storm's is 0.4), the strongest of the three shown. So it looks as the other static does and is still with `reduceFlashing`.
