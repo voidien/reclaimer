@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-216 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
+217 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
 
 ## Replicator
 
@@ -263,6 +263,7 @@ Launch a satellite: payload, controller, power and pad
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|
+| `swarm_dish` | Swarm Dish | blocks | 86 / 50 / 40 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 120 / 60 / 40 / 60 |  |  |
 | `swarm_uplink` | Swarm Uplink | modules | 34 / 56 / 30 / 40 | 120 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 80 / 30 / 50 | 1 |  |
 
 ### Dyson Tier 2 (locked in survival)

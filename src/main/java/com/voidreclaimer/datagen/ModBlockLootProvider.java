@@ -157,6 +157,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.SOLAR_TRACKER_MK2.get());
         dropSelfCarryingUnread(ModBlocks.STEAM_TURBINE.get());
         dropSelf(ModBlocks.SOLAR_PANEL.get());
+        dropSelf(ModBlocks.SWARM_DISH.get());
         // What the Matter Harvester takes out whole; the Mechanical Drill grinds the block to dust instead.
         dropSelf(ModBlocks.ASTEROID_SILICATE.get());
         dropSelf(ModBlocks.ASTEROID_ICE.get());

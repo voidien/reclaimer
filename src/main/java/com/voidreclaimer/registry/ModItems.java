@@ -433,6 +433,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SOLAR_TRACKER_MK2 = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_TRACKER_MK2);
     public static final DeferredItem<BlockItem> STEAM_TURBINE = ITEMS.registerSimpleBlockItem(ModBlocks.STEAM_TURBINE);
     public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
+    public static final DeferredItem<BlockItem> SWARM_DISH = ITEMS.registerSimpleBlockItem(ModBlocks.SWARM_DISH);
     public static final DeferredItem<BlockItem> GREENHOUSE = ITEMS.registerSimpleBlockItem(ModBlocks.GREENHOUSE);
     public static final DeferredItem<BlockItem> VESSEL_SENSOR = ITEMS.registerSimpleBlockItem(ModBlocks.VESSEL_SENSOR);
     public static final DeferredItem<BlockItem> TETHER_ANCHOR = ITEMS.registerSimpleBlockItem(ModBlocks.TETHER_ANCHOR);

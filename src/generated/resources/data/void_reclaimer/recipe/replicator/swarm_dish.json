@@ -1,0 +1,42 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 50.0,
+    "void_reclaimer:ice": 40.0,
+    "void_reclaimer:metallic": 86.0,
+    "void_reclaimer:silicate": 50.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 60.0,
+    "void_reclaimer:ice": 40.0,
+    "void_reclaimer:metallic": 120.0,
+    "void_reclaimer:silicate": 60.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/motor"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:dyson_tier_1",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:swarm_dish"
+  },
+  "ticks": 2400
+}

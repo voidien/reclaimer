@@ -331,6 +331,29 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The Swarm Dish's computer reads what it takes, holds and sees (swarm-dish-block, 2026-12-08). The swarm is left as it is. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSwarmDishIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(330_308, 80, 8);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            com.voidreclaimer.compat.cc.SwarmDishPeripheral lua = new com.voidreclaimer.compat.cc.SwarmDishPeripheral();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var dish = place(level, pos, ModBlocks.SWARM_DISH.get(), com.voidreclaimer.dyson.SwarmDishBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Swarm Dish", "getGeneration", "getEnergy", "getEnergyCapacity", "seesSun", "getDishesSharing", "getSwarmPower");
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(lua.seesSun(dish) && dish.seesSun(), "a dish under deep space's open sky does not see the sun");
+                helper.assertTrue(lua.getGeneration(dish) == dish.generation(), "getGeneration " + lua.getGeneration(dish));
+                helper.assertTrue(lua.getEnergy(dish) == dish.storedEnergy(), "getEnergy " + lua.getEnergy(dish));
+                helper.assertTrue(lua.getEnergyCapacity(dish) == dish.energyCapacity(), "getEnergyCapacity");
+                helper.assertTrue(lua.getDishesSharing(dish) >= 1, "getDishesSharing " + lua.getDishesSharing(dish) + " with a dish in the sun");
+                helper.assertTrue(lua.getSwarmPower(dish) == com.voidreclaimer.dyson.SwarmDishes.power(), "getSwarmPower " + lua.getSwarmPower(dish));
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
+        });
+    }
+
     /** The Greenhouse's computer reads what it makes and holds (oxygen, PR 2, 2026-11-19). */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theGreenhouseIsAPeripheral(GameTestHelper helper) {

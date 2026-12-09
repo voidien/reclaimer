@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 180 | 169 | 0 | 3 | 8 | 0 |
+| Blocks | 183 | 172 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 17 | 6 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -302,7 +302,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (180)
+### Blocks (183)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -469,6 +469,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | solar_panel_top | `block/solar_panel_top.png` | 16x16 | no | placeholder | flat solar panel face: dark blue cells in a grey grid with a light frame |  |
 | solar_panel_side | `block/solar_panel_side.png` | 16x16 | no | placeholder | thin grey metal panel frame, half a block high |  |
 | solar_panel_bottom | `block/solar_panel_bottom.png` | 16x16 | no | placeholder | underside of a solar panel: plain grey plate |  |
+| swarm_dish_top | `block/swarm_dish_top.png` | 16x16 | no | placeholder | top of a swarm dish: a shallow silver receiving dish with a gold focus at its middle, catching beamed light |  |
+| swarm_dish_side | `block/swarm_dish_side.png` | 16x16 | no | placeholder | thin steel dish mount, half a block high, with a faint gold seam |  |
+| swarm_dish_bottom | `block/swarm_dish_bottom.png` | 16x16 | no | placeholder | underside of a swarm dish: plain steel plate with a ring of bolts |  |
 | greenhouse_top | `block/greenhouse_top.png` | 16x16 | no | placeholder | top of a greenhouse: pale glass panes in a grey steel cross frame, green leaves seen through it |  |
 | greenhouse_side | `block/greenhouse_side.png` | 16x16 | no | placeholder | side of a greenhouse: pale glass in a grey steel frame over a planted bed, green leaves above a strip of dark soil |  |
 | greenhouse_bottom | `block/greenhouse_bottom.png` | 16x16 | no | placeholder | underside of a greenhouse: plain grey steel plate with a round blue water inlet |  |
