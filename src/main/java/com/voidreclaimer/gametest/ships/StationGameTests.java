@@ -849,14 +849,15 @@ public final class StationGameTests {
                     AeronauticsGameTests.clearArea(server, space, pos);
                     AeronauticsGameTests.clearArea(server, space, roof);
                     String said = String.join(" | ", under) + " || " + String.join(" | ", open);
-                    helper.assertTrue(under.size() == 4 && under.get(1).equals("A ship's hull overhead: yes, so the block gets no sun"),
-                            "the readout under the ship is not the light, the answer and two steps: " + said);
-                    helper.assertTrue(under.get(2).contains("Look 1 met the world's minecraft:glass at y " + pos.above(2).getY() + ": not a hull"),
+                    helper.assertTrue(under.size() == 5 && under.get(1).equals("A ship's hull overhead: yes, so the block gets no sun")
+                            && under.get(2).startsWith("A ship's bounds cross the column"),
+                            "the readout under the ship is not the light, the answer, the bounds check and two steps: " + said);
+                    helper.assertTrue(under.get(3).contains("Look 1 met the world's minecraft:glass at y " + pos.above(2).getY() + ": not a hull"),
                             "the readout under the ship does not say the look went past the world's pane: " + said);
-                    helper.assertTrue(under.get(3).contains("Look 2 met ") && under.get(3).contains("minecraft:stone: its hull"),
+                    helper.assertTrue(under.get(4).contains("Look 2 met ") && under.get(4).contains("minecraft:stone: its hull"),
                             "the readout under the ship does not say the ship's stone is the hull: " + said);
-                    helper.assertTrue(open.size() >= 4 && open.get(1).equals("A ship's hull overhead: no")
-                            && open.get(2).contains("Look 1 met the world's minecraft:glass") && open.get(open.size() - 1).endsWith("open sky"),
+                    helper.assertTrue(open.size() >= 5 && open.get(1).equals("A ship's hull overhead: no")
+                            && open.get(3).contains("Look 1 met the world's minecraft:glass") && open.get(open.size() - 1).endsWith("open sky"),
                             "the readout beside the ship does not say the pane and then open sky: " + said);
                     helper.succeed();
                 });
