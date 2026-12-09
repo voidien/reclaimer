@@ -28,6 +28,15 @@ final class DysonSkyMath {
     static final float SHIMMER_DRIFT = 0.004f;
     /** Live satellites at which the bands join into faint continuous ribbons round the sun (n1206g-swarm-ribbons). */
     static final long RIBBON_SATELLITES = DysonTiers.SWARM_FULL;
+    /** How long a flare's ripple takes to cross the swarm, in ticks. */
+    static final float RIPPLE_TICKS = 100f;
+    /** Where the ripple starts (radians from the star, at its disc's edge) and where it has passed every band. */
+    static final float RIPPLE_START = 0.08f;
+    static final float RIPPLE_END = 0.6f;
+    /** How wide the ripple's ring is: its fall-off, in radians. */
+    static final float RIPPLE_WIDTH = 0.035f;
+    /** How far out (radians) the ring pushes a point at its crest, as it starts; it weakens as it spreads. */
+    static final float RIPPLE_PUSH = 0.03f;
     /** How opaque a ribbon is drawn: faint, under the points. */
     static final float RIBBON_ALPHA = 0.15f;
     /** Half a ribbon's width, in radians from its band's middle: the band's points spread 0.02 round 0.01. */
@@ -94,13 +103,43 @@ final class DysonSkyMath {
         return satellites >= RIBBON_SATELLITES ? RIBBON_ALPHA : 0f;
     }
 
+    /** How far from the star (radians) a flare's ripple is {@code age} ticks after the flare: out at an even speed, a shock front. */
+    static float rippleRadius(float age) {
+        return RIPPLE_START + (RIPPLE_END - RIPPLE_START) * age / RIPPLE_TICKS;
+    }
+
+    /**
+     * How strongly the ripple {@code age} ticks old moves an orbit {@code orbitRadius} radians out from the star, 0 to 1: a bell round
+     * the ring, weaker as it spreads, nothing before the flare or once it has passed. The push out is {@code RIPPLE_PUSH} times this.
+     */
+    static float ripple(float orbitRadius, float age) {
+        if (!(age >= 0f && age < RIPPLE_TICKS)) {
+            return 0f;
+        }
+        float d = (orbitRadius - rippleRadius(age)) / RIPPLE_WIDTH;
+        if (d > 4f || d < -4f) {
+            return 0f;
+        }
+        return (1f - age / RIPPLE_TICKS) * (float) Math.exp(-d * d);
+    }
+
+    /** {@link #swarmPoint} with point {@code i} pushed {@code push} radians further from the star. */
+    static void swarmPoint(int i, float time, float push, float skyRadius, float[] out) {
+        onOrbit(RADIUS[i] + push, orbitAngle(i, time), SQUASH[i], ROLL_COS[i], ROLL_SIN[i], skyRadius, out);
+    }
+
     /**
      * Writes the point at {@code angle} round band {@code band}'s middle orbit, {@code offset} radians out from it, into
      * {@code out[0..2]}: the orbit every point of the band keeps near (its radius 0.16 + 0.05 band plus 0 to 0.02).
      */
     static void bandPoint(int band, float angle, float offset, float skyRadius, float[] out) {
         float roll = band * 0.55f;
-        onOrbit(0.17f + 0.05f * band + offset, angle, 0.3f + 0.7f * (band % 3) / 2f, Mth.cos(roll), Mth.sin(roll), skyRadius, out);
+        onOrbit(bandRadius(band) + offset, angle, 0.3f + 0.7f * (band % 3) / 2f, Mth.cos(roll), Mth.sin(roll), skyRadius, out);
+    }
+
+    /** The angular radius of band {@code band}'s middle orbit. */
+    static float bandRadius(int band) {
+        return 0.17f + 0.05f * band;
     }
 
     /**
