@@ -496,6 +496,7 @@ public final class Config {
     public static final ModConfigSpec.LongValue DYSON_SATELLITE_LIFE_TICKS;
     public static final ModConfigSpec.DoubleValue DYSON_DISH_FE_PER_SATELLITE;
     public static final ModConfigSpec.IntValue DYSON_DISH_BUFFER;
+    public static final ModConfigSpec.DoubleValue DYSON_EARTH_LIGHT_BONUS;
     public static final ModConfigSpec.DoubleValue DYSON_SWARM_SOLAR_BONUS;
     public static final ModConfigSpec.DoubleValue DYSON_SWARM_RANGE_BONUS;
     // The Blueprint Printer (the owner's answers of 2026-11-15: a printer block that fills a schematic from linked storage for FE a block).
@@ -1345,6 +1346,9 @@ public final class Config {
                 .defineInRange("dishFePerSatellite", 2.0, 0.0, 1_000_000.0);
         DYSON_DISH_BUFFER = BUILDER.comment("Forge Energy a Swarm Dish holds.")
                 .defineInRange("dishBuffer", 20_000, 1, Integer.MAX_VALUE);
+        // The owner's number (2026-12-06, n1206f-swarm-earth-speed): up to +50% at 500 light satellites.
+        DYSON_EARTH_LIGHT_BONUS = BUILDER.comment("How much faster a Terraforming Spire charges and a Greenhouse works on Ruined Earth at 500 light swarm satellites (0.5 is +50%), rising evenly from none.")
+                .defineInRange("earthLightBonus", 0.5, 0.0, 100.0);
         // The owner's numbers (2026-12-06, n1206f-swarm-bonus-numbers): at 500 live satellites, +25% solar and +16,384 blocks, even from 51.
         DYSON_SWARM_SOLAR_BONUS = BUILDER.comment("At 500 live swarm satellites, the share a Solar Core's charge gains on top of its Dyson tiers (0.25 is +25%), rising evenly from none at 51.")
                 .defineInRange("swarmSolarBonus", 0.25, 0.0, 100.0);
