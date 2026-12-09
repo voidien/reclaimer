@@ -599,6 +599,8 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-held-jam-bit`): **Later (recommended)**
 - (n1202i-tickcost-other-be-flag) **`debug tickcost <ticks> all`** to take vanilla's and other mods' block entity types too, for the day a Create contraption or a TFMG machine is the suspect.
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-tickcost-other-be-flag`): **Later (recommended)**
+- (n1206c-idea-screen-keys-debug) **A debug command that types into and presses keys on the open screen's focused widget**, run from the test client, so a text box's focus and key rules (Esc, Enter, click-off, Tab) get a scripted check instead of a look by hand; text boxes are spreading across the terminal tabs.
+  - *Moved 2026-12-09 from "Ideas for the owner":* the owner's answer on the Running page (`n1206c-idea-screen-keys-debug`): Idea: A debug command that types into and presses keys on the open screen's focused widget, from the test client: **Later** Later (2026-12-08): stays an idea.
 
 ### Drones and machines
 
@@ -905,7 +907,7 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-helm-cap-one-path`): **Later (recommended)**
 - (n1202j-actionbar-facts) **`quick.sh shot`'s facts name the action bar's line**: no tool reads it now; on 2026-12-02 the portal's refusal line was checked from a screenshot read by eye, and it is gone 2.5 s later.
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-actionbar-facts`): **Later (recommended)**
-- (n1202j-lookup-misses) **The lookup keeps its misses**: each question with no good match appended to a local file in `build/`, so a stretch's end can add the missing synonyms or index rows from real misses, not guesses.
+- ~~(n1202j-lookup-misses) **The lookup keeps its misses**: each question with no good match appended to a local file in `build/`, so a stretch's end can add the missing synonyms or index rows from real misses, not guesses.~~ **Built (2026-12-08, `lookup-misses`).**
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202j-lookup-misses`): **Later (recommended)**
   - *2026-12-07:* the owner put it first (row `n1207a-lookup-feedback`, under "Build it", "Workflow and tools").
 - (n1202i-section-watch-who) **The watch names who set the block**: when armed, each logged set could add the first stack frame outside Minecraft's own classes (a Create block entity, Sable, one of ours), so a wake caused by a machine elsewhere (a deployer, a contraption putting blocks back) is named by its code, not only by the block it changed; it costs a stack walk only for the watched section's sets.
@@ -950,6 +952,12 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-brief-stop-check`): **Later (recommended)**
 - n1206b-idea-debug-far-grid: `debug far grid N`, opening grid row N of the Control Panel with the gate-by-gate readout `debug far N` gives for the far list (the far-open-grid reviewer's idea). (section: control)
   - *Answered 2026-12-06:* the owner's answer on the Running page (`n1206b-idea-debug-far-grid`): **Later (recommended)**
+
+### Moved from "Ideas for the owner" on 2026-12-09
+
+- (n1206c-idea-tab-refusal-line) **A refused write's reason in the Control tab itself**, as a line in the detail pane, not only on the action bar: at GUI scale 2 the panel covers the action bar, so a refused rename can't be read (known issue `control-tab-rename-refusal-hidden`), and every later write from the tab (settings, pins) meets the same.
+  - *Moved 2026-12-09 from "Ideas for the owner":* the owner's answer on the Running page (`n1206c-idea-tab-refusal-line`): Idea: A refused write's reason as a line in the Control tab's detail pane, not only on the action bar: **Later** Later (2026-12-08): stays an idea.
+
 
 
 

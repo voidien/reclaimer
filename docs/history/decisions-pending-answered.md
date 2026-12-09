@@ -7,6 +7,78 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-09: 67 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- Answered (the owner, 2026-12-03, in chat; was decided alone): a body gone for good (a black hole's edge) with the main body unreadable leaves no wreck to stand beside, so the new starter shell starts where a wake would have gone (the seat's place, then a Backup Core, then the spawn), not at the edge; one lost with a wreck stands on the wreck's spot (bodies do not collide, and an offset could put it in rock), raised to the world's bottom when the body fell out of it: kept. (Since the review: the first of those places outside every black hole's reach.)
+- Answered (the owner, 2026-12-03, in chat; was decided alone): the new starter shell's parts are issued under the starter issue the player is on now, not the next, so the waiting main body's own issued parts still fit it once mended: kept.
+- Answered (the owner, 2026-12-03, in chat; was decided alone): no new event; the move is told as `ShellLinkEvent.Hopped` (from the lost body to the new shell), a `Started`, with no `Ended`: kept.
+- Answered (the owner, 2026-12-03, in chat; new): a starter shell made by this rule, when it is itself lost, leaves its own issued parts out of its wreck (they vanish with it, as a drone body's do, `DroneBodies::own`); anything the player put into it still drops in the wreck. Built with a new mark on its parts, the data component `void_reclaimer:starter_shell`.
+- Answered (the owner, 2026-12-03, in chat; new): `Hopped` gains `isLost()` and `isLeftGone()`, false by default through the older constructors (as `isDrone` was added); `docs/design/extension-points.md` says so, and that no `Pre` fires for this move.
+- (n1203r-relief-depth) Answered: the owner, 2026-12-03, in chat: 0.001. A box counts as in the world's blocks when it is deeper than 0.001 on every axis, the depth a vessel's blocks already use at the eyes (`BodyHarm.IN_BLOCKS`); the review found it sound (100 times vanilla's 1e-5 move tolerance, 10 times `Holds.meets`' 1e-4).
+- Answered 2026-12-06, `n1206c-csa-q1` (the api's fine shape): "Typed event values": keep (a) the lang keys `control_setting.<namespace>.<path>` and `...<path>.<option>` and (b) the field order; split the event per kind so a listener cannot set the wrong type. Built here.
+- Answered 2026-12-06, the short constructors: "Build it in PR 38". Built here.
+- Answered 2026-12-06: rename `ControlSetting.Number` to `ControlSetting.Slider`. Done here.
+- (n1208k-lore-survey-ship) Story text, "Crossed Out", the survey ship's log: Keep / Change. Default: not built until kept.
+- (n1208k-lore-ore-freighter) Story text, "Half a Hold", the ore freighter's log: Keep / Change. Default: not built until kept.
+- (n1208k-lore-watch-post) Story text, "Bearing Held", the watch post's log: Keep / Change. Default: not built until kept.
+- (n1208k-lore-lots-ship) Story text, "Forty Seats", the lots ship's log: Keep / Change. Default: not built until kept.
+- (n1208k-lore-unfinished-order) Story text, "Standing Order", the unfinished order's log: Keep / Change. Default: not built until kept.
+- (n1208k-lore-signal-fragments) Story text, the three signal fragments and which words are heard from far off: Keep / Change. Default: not built until kept.
+- (n1208k-ambience-tag) Tag: a new `#void_reclaimer:wreck_electrics` (the relic hull, seat, casing, array, locker and core) says which blocks crackle, rather than `#void_reclaimer:salvageable`, which also holds machines. Default: the new tag.
+- (n1208k-ambience-config) Config id and numbers: `sound.ambienceVolume`, 0 to 2, 1 by default, as the thruster volume is. Default: this id and range.
+- (n1208k-ambience-standins) Sounds: the vanilla stand-ins (beacon hum at pitch 0.5 aboard, respawn anchor crackle at 1.4 on a wreck, grindstone at 0.6 cutting rock) until real audio. Default: these until the audio pass.
+- (n1208k-ambience-launch-later) Gameplay rule: the launch rumble is left out of this PR until the client knows when a launch is under way. Default: a later PR with a launch-state sync.
+- Decided alone, yours to undo (n1208k-ambience-subtitles): the subtitles "Vessel hums", "Wreck's electrics crackle" and "Rock shudders" (wording; short, in the vanilla subtitle style).
+- (n1208k-crystal-names) New names: "Silicate Crystal Cluster", "Ice Crystal Cluster", "Carbon Crystal Cluster" and "Metallic Crystal Cluster". Default: these names, until changed.
+- (n1208k-crystal-numbers) Numbers: light 5 (an amethyst cluster's), twice a rock block's dust when ground, and a share of 0.004 of the cells against a rock (about 5 on a rock of radius 10, 0 or 1 on a small one, 80 on a giant). Default: these, until changed.
+- (n1208k-crystal-config) Config id: `asteroids.crystalShare` for that share. Default: this id.
+- (n1208k-crystals-are-rock) Gameplay rule and tag: crystals are in `#void_reclaimer:asteroid_blocks`, so only a drill or the Harvester breaks one, a tug takes it with its rock and a black hole tears it, like the rock it grows on. Default: this; the other choice is a tag of their own any tool breaks.
+- (n1208k-crystal-look) Art: a non-directional cross of spikes in the middle of the cell (it grows on any face, so a facing would need a state). Default: this until the art pass; the other choice is a facing like vanilla's amethyst cluster.
+- (n1208k-ring-share) Numbers and config: half of black holes have a ring, `blackHoles.ringShare` (0.5). Default: these.
+- (n1208k-ring-shape) Numbers and art: the ring 4 edge radii out at the hole's height, 8 to 14 pieces with gaps of at least 0.45 of a slot, each piece 3 across and 2 high, casing with arrays on top. Default: these.
+- (n1208k-ring-still) Gameplay: the pieces stand still rather than orbit (moving pieces would each be a Sable vessel). Default: still.
+- (n1208k-ring-core-kind) Story: the ring's core is the mind kind, decoding the earlier minds' logs in their order, until a Watch kind of its own has its words (relic-story-logs). Default: mind kind.
+- (n1208k-dyson-ruin-places) Numbers: the swarm's ruins from 6,000 to 14,000 blocks from spawn (deep space has no sun to lie near, so spawn stands for home), the shell's plates from 25,000 out; weights 4 (satellite), 3 (truss), 3 (plate). Default: these.
+- (n1208k-dyson-ruin-loot) Balance: each ruin's locker gives the parts it was built from (solar cells, composite plates, now and then a solar sail; alloy sheets, shielding tiles, now and then a precision frame; shielding tiles and alloy sheets), never a finished payload. Default: these.
+- (n1208k-dyson-ruin-shapes) Art: the three shapes as drawn (two panel wings on a bus; a braced girder torn off; a curved plate with a broken edge). Default: these until changed.
+- (n1208e-dyson-old-save-tier) A save from before this change loads at the tier it had then (trusses counted whatever the satellites), not at the tier the new rule gives its counts, so a world with 50 or more trusses and 50 or fewer satellites keeps tier 3 or 4 rather than dropping to 0 or 1. The plan said "the tier its counts give (under the new rule)"; the spawning brief also said loading never loses a tier a player had, and only this way keeps both. Saved data; safest default taken. The other way is one line in `DysonSphereData.fromSave`, but only for saves this build has never opened: every load writes `tier_reached` at the next save, so an Undo after a world has been opened needs a migration that cannot tell a kept tier from one really reached. This way also matches the `dyson_tier_2`/`_3` milestones those worlds already granted.
+- (n1208i-da-earth-sky-once-a-second) The Earth copy is compared and sent once a second rather than set by every writer of the Dyson numbers, so a launch shows in Earth's sky up to a second late and no writer has to remember Earth. Implementation detail; decided alone.
+- (n1208a-coke-burn-time) TFMG's Coal Coke burns as long as a piece of Carbon Flakes (`heater.fuelTicks`, 1,600 ticks), and a bucket of Cooling Fluid goes as far as one of Coolant (250 mB a spout step): the plan left these numbers to you; taken one for one, the safest default. A longer coke burn would need a per-item fuel time, which the Heater does not have.
+- (n1208k-hollow-share) Numbers and config: a quarter of new giants hollow, `asteroids.hollowShare` (0.25). Default: these.
+- (n1208k-hollow-shape) Numbers: the cavern 0.3 of the giant's half-widths across (30 to 45 blocks), 0.35 of the way out; the crack 6 blocks wide. Default: these.
+- (n1208k-hollow-crystals) Numbers: clusters on 0.35 of a geode's wall cells and 0.06 of an ice cave's. Default: these.
+- (n1208k-ice-cave-cache) Gameplay: the ice cave's frozen-in cache (a locker in the ice) waits for a later PR, as a generated chunk can't fill a locker's loot here. Default: a later PR.
+- (n1208a-fluid-c-names) The fluids' shared names, taken as defaults since tags are the owner's call: `c:coolant`, `c:purified_water`, `c:nebulite_propellant`, `c:liquid_silicon`, `c:bio_nutrient_slurry` (each fluid's id less `_gas`/`_fluid`), and their buckets under the same names in `c:buckets/`; only Liquid Silicon is shared with another mod's fluid (TFMG's), as answered on 2026-12-07.
+- (n1208k-graveyard-shape) Numbers and art: a flagship 34 long and 5 to 9 hulls of 14 to 33 round it, spread over the design's length (50 to 80, at least 40), up to 10 above or below. Default: these.
+- (n1208k-graveyard-loot) Balance: every hull keeps its lockers with the large ship's loot (6 to 10 hulls, so many lockers), the flagship alone its core and prize. Default: every hull keeps them.
+- (n1208k-graveyard-pick) Gameplay and saves: graveyard regions pick only graveyard designs and the rest never do, so far regions not yet generated may hold another wreck than before. Default: this.
+- (n1208k-signal-registry) API and data: the registry `void_reclaimer:relic_signal` with `color` and an optional `name`, and a design's `signal` field defaulting to distress (an unknown id kept). Default: this shape.
+- (n1208k-signal-by-wreck) Gameplay and story: which built-in wreck sends which signal, the hulk sending distress and the lattice anomaly by their frames, not their logs. Default: this.
+- (n1208k-signal-colours) Art: the HUD colours, distress red (0xE0533D), industrial amber (0xE0A030), anomaly violet (0x9A6CFF), used once the arc draws them. Default: these.
+- (n1208k-signal-cc) The CC surface: none for now, as the scanner is a body module; a later body peripheral or a Survey Scanner reading could report it. Default: none until asked.
+- (n1208k-mind-story-numbers) Numbers: the watch post weight 2 and the unfinished order weight 3, both medium (from 2,500 blocks) with the mind's medium loot and prize. Default: these.
+- (n1208k-mind-story-shapes) Art: the two wrecks' shapes as drawn (the watch post's dish of 31 arrays at its north end; the unfinished order's lane of rock three parts cut, ten racks). Default: these until changed.
+- (n1208k-watch-post-range) Gameplay: the watch post faces the nearest black hole within one ring of the black holes' regions (its own region and the eight round it), the nearest quarter turn; else its spot's heading. Default: this.
+- (n1208k-faces-black-hole-tag) API: the relic design tag `#void_reclaimer:faces_black_hole`, so a pack's wreck can watch a hole too. Default: this tag.
+- (n1208k-story-ship-numbers) Numbers: the survey ship and the ore freighter medium (from 2,500 blocks, weight 3 each, as the cargo section), the lots ship large (from 6,000 blocks, weight 2), with their sizes' loot and prizes. Default: these.
+- (n1208k-story-ship-shapes) Art: the three wrecks' shapes as drawn (15, 21 and 25 blocks long; the freighter's hold half loaded with rock; the lots ship's forty seats and eight cradles). Default: these until changed.
+- (n1208k-freighter-signal) Story: the ore freighter sends industrial, as the plan's freighters do, once signal kinds have landed. Default: industrial, in the follow-up.
+- (n1208k-prop-names) New names: "Smashed Instruments", "Empty Pod Cradle", "Cargo Rack" and "Crossed-Out Chart" for the four story props. Default: these names, until changed.
+- (n1208k-prop-salvage) Numbers: each prop salvages for one scrap's worth (3 metal, 1 carbon) and drops one Scrap. Default: this, until changed.
+- (n1208k-relic-props-tag) A tag: `#void_reclaimer:relic_props`, which the plan named for designs and palettes to ask. Default: this id, until changed.
+- (n1208i-ring-arrival-clock) The arrival test reads the chunks and the ring on every server tick, through a listener of its own, rather than on its polls, and says the three clocks when it fails, rather than going on looking for why the polls fell behind once. Test; decided alone.
+- (n1208h-wear-minute-launches) Launches within a minute of the newest count as one launch, dated by the first, and past 1,024 launches the two oldest merge, dated as the newer: so a satellite can wear up to a minute early, never late by more than the merge. The brief asked for bounded growth; a launch of its own each time would grow the save by one entry a launch. Saved data; safest default taken.
+- (n1208h-wear-cc-keys) The CC tables keep `satellites`, now the live count (it was every satellite launched, the same number until one wore), and add `satellitesLaunched` and `satellitesWorn` after the old keys. API; add, never rename, as the brief said.
+- (n1208h-wear-event-told-only) `SatellitesWornEvent` is told only (not cancellable, nothing to change), once a launch, after the sphere changed. Making it cancellable later is additive. API; safest default taken.
+- (n1208g-earth-sky-sync) **Earth's sky uses the swarm as last seen from deep space** (default taken alone; the plan's PR is client only): no server change, so a join on Earth shows no swarm until a deep-space visit (a known issue). Other option: mirror the deep-space Dyson attachment, synced but not saved, onto the Earth level, so Earth's client always has the live numbers (a small server and networking change, its own PR).
+- (n1208g-earth-sky-dimming) **How much of the swarm shows through Earth's air** (default taken alone, a look a player sees): 0.3 of its deep-space alpha in the ruined era, 0.6 healing, 0.85 restored, blended per sector (`SkyLook.spaceAlpha`). Other options: one fixed dimming for every era; hidden entirely in the ruined era.
+- (n1208g-earth-shell-covers-sun) **The closing shell covers Earth's sun as it covers the star from deep space** (default taken alone, art direction): drawn after the sun, the shell's dark panels darken Earth's sun disc at tier 4 (dimmed by the air), while Earth's light stays unchanged. Other option: draw the swarm and shell behind Earth's sun, so the sun always shows.
+- (n1208k-wreck-light-names) New names: "Nav Light", "Emergency Light" and "Sparking Panel" for the three wreck light blocks. Default: these names, until changed.
+- (n1208k-wreck-light-salvage) Numbers: each wreck light salvages for 1 metal and 1 silicate dust (the Dead Array gives 1 and 2). Default: this, until changed.
+- (n1208i-da-wreck-lights-in-empty-cells) Implementation detail, decided alone: lights are added in empty cells against the hull rather than replacing hull blocks, so no new tag is needed to say which blocks may become lights and a template's exact blocks stay as made.
+
 ## Moved 2026-12-06: 22 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
