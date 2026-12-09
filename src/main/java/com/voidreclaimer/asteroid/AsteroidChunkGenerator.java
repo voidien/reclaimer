@@ -73,7 +73,28 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
         Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
         return new RelicField(seed, spawn, Config.RELIC_CLEARANCE.get(), Config.RELIC_REGION.get(), Config.RELIC_HEIGHT_RANGE.get(),
                 level.getMinBuildHeight() + com.voidreclaimer.space.FieldHeight.MARGIN,
-                level.getMaxBuildHeight() - 1 - com.voidreclaimer.space.FieldHeight.MARGIN);
+                level.getMaxBuildHeight() - 1 - com.voidreclaimer.space.FieldHeight.MARGIN).hidingIn(this::hideaway);
+    }
+
+    /**
+     * A hidden wreck (hollow-hidden-wreck; the owner's answer n1207d-hollow): when a hollow giant's cavern lies in the asteroid cell of a
+     * region's wreck spot or one of the 26 round it, and inside the region's margin, the wreck lies in the nearest such cavern instead.
+     */
+    @javax.annotation.Nullable
+    private BlockPos hideaway(BlockPos at, int minX, int maxX, int minZ, int maxZ, int floor, int ceiling) {
+        AsteroidField field = field();
+        int cx = Math.floorDiv(at.getX(), AsteroidField.CELL);
+        int cy = Math.floorDiv(at.getY(), AsteroidField.CELL);
+        int cz = Math.floorDiv(at.getZ(), AsteroidField.CELL);
+        List<AsteroidBody> near = new java.util.ArrayList<>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    near.addAll(field.bodiesIn(cx + dx, cy + dy, cz + dz));
+                }
+            }
+        }
+        return AsteroidHollows.hideaway(near, Config.HOLLOW_SHARE.get(), at, minX, maxX, minZ, maxZ, floor, ceiling);
     }
 
     @Override
