@@ -612,6 +612,7 @@ public final class AnchorHoldGameTests {
                     }
                     boolean downHolds = down != null && down.holds();
                     boolean downHolding = down != null && down.holding();
+                    String downFacts = down == null ? "" : " (" + down.setDownFacts(space) + ")";
                     if (result != StationAssembly.Result.DISASSEMBLED) {
                         deck.remove(space);
                     }
@@ -623,7 +624,7 @@ public final class AnchorHoldGameTests {
                     }
                     List<String> afterBreak = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
                     String facts = String.format(Locale.ROOT, "held before %s, set down %s, the copy in the world %s, holds %s, says it holds %s, events %s,"
-                            + " after it was broken %s", held, result, down == null ? "missing" : "at " + down.getBlockPos().toShortString(), downHolds,
+                            + " after it was broken %s", held, result, down == null ? "missing" : "at " + down.getBlockPos().toShortString() + downFacts, downHolds,
                             downHolding, events, afterBreak);
                     helper.assertTrue(held, "the charged Anchor did not take hold first: " + facts);
                     helper.assertTrue(result == StationAssembly.Result.DISASSEMBLED && down != null, "the station was not set down with its Anchor: " + facts);
