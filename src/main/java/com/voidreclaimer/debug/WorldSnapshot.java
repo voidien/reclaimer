@@ -224,7 +224,8 @@ public final class WorldSnapshot {
             return;
         }
         long at = level.getGameTime();
-        SceneArrival.whenLoaded("snapshot " + level.dimension().location(), () -> level.getGameTime() - at >= TestScenes.SETTLE_TICKS, put, () -> {});
+        // Keyed by the cube too: two restores of different spots at once must not take each other's place (SceneArrival keeps one per key).
+        SceneArrival.whenLoaded("snapshot " + level.dimension().location() + " " + snapshot.centre().toShortString(), () -> level.getGameTime() - at >= TestScenes.SETTLE_TICKS, put, () -> {});
     }
 
     /**
