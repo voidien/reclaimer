@@ -39,6 +39,8 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
     private static final int MEDIUM = 40;
     /** The chance a crawlspace's cache holds a schematic, a placeholder. */
     private static final float SCHEMATIC_IN_CACHE = 0.25f;
+    /** The chance an ice cave's cache also holds Void Alloy or a schematic (row n1209c-cache-loot; the chance is open, n1209m-cave-cache-rare-chance). */
+    private static final float RARE_IN_ICE_CACHE = 0.25f;
     private static final int LARGE = 70;
     private static final int HUGE = 130;
 
@@ -48,8 +50,13 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
         output.accept(BuiltinRelics.MEDIUM_LOOT, stores(ComponentLoot.MEDIUM, 3f, 5f, 3f, 8f));
         output.accept(BuiltinRelics.LARGE_LOOT, stores(ComponentLoot.LARGE, 4f, 6f, 4f, 12f));
         output.accept(BuiltinRelics.HUGE_LOOT, stores(ComponentLoot.HUGE, 6f, 9f, 6f, 16f));
-        // An ice cave's frozen-in cache (ice-cave-cache): one locker's stores, as a medium wreck's.
-        output.accept(com.voidreclaimer.asteroid.IceCaches.LOOT, stores(ComponentLoot.MEDIUM, 3f, 5f, 3f, 8f));
+        // An ice cave's frozen-in cache (ice-cave-cache): one locker's stores, as a medium wreck's, and now and then Void Alloy or a
+        // schematic (cave-cache-loot, row n1209c-cache-loot).
+        output.accept(com.voidreclaimer.asteroid.IceCaches.LOOT, stores(ComponentLoot.MEDIUM, 3f, 5f, 3f, 8f)
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).when(LootItemRandomChanceCondition.randomChance(RARE_IN_ICE_CACHE))
+                        .add(LootItem.lootTableItem(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get())
+                                .apply(SetItemCountFunction.setCount(UniformGenerator.between(1f, 2f))))
+                        .add(LootItem.lootTableItem(ModItems.SCHEMATIC.get()).apply(RollSchematic.of(Relics.SHIP, MEDIUM)))));
         output.accept(BuiltinRelics.SHIP_SHARDS, shards(Relics.SHIP));
         output.accept(BuiltinRelics.CACHE_LOOT, cache());
         output.accept(BuiltinRelics.MIND_SHARDS, shards(Relics.MIND));
