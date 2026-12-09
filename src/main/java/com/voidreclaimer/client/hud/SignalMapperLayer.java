@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import java.util.List;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.voidreclaimer.VoidReclaimer;
@@ -105,6 +106,7 @@ public final class SignalMapperLayer {
         graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);
         RenderSystem.disableBlend();
         drawBlackHoles(graphics, x);
+        drawSignals(graphics, x, mc);
         Component label = Component.translatable("hud.void_reclaimer.signal_mapper", radius);
         graphics.drawString(mc.font, label, x + HoloMapImage.SIZE - mc.font.width(label), TOP + HoloMapImage.SIZE + LABEL_GAP, TEXT);
         HudKeepOut.claim("signal_map", graphics, x - 1, 0, graphics.guiWidth(), TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight);
@@ -118,6 +120,34 @@ public final class SignalMapperLayer {
         for (KnownBlackHolesPayload.Known hole : BlackHoleMarkLayer.known().holes()) {
             MapMarks.Spot spot = MapMarks.place(hole.centre().x - centreX, hole.centre().z - centreZ, radius);
             MarkerShape.BLACK_HOLE.draw(graphics, left + spot.x(), TOP + spot.y(), BlackHoleMarkLayer.COLOUR);
+        }
+    }
+
+    /**
+     * The Relic Scanner's last marks (relic-signal-arc): an arc on the map's rim toward each wreck, in its signal kind's colour, narrowing
+     * as the body closes in ({@link SignalArc}), with the relic's diamond at its middle.
+     */
+    private static void drawSignals(GuiGraphics graphics, int left, Minecraft mc) {
+        List<com.voidreclaimer.relic.RelicScanner.Mark> marks = RelicScannerLayer.shownMarks(mc);
+        if (marks.isEmpty() || mc.getCameraEntity() == null) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 body = mc.getCameraEntity().position();
+        double rim = HoloMapImage.SIZE / 2.0 - 3;
+        int range = com.voidreclaimer.Config.RELIC_SCAN_RANGE.get();
+        for (com.voidreclaimer.relic.RelicScanner.Mark mark : marks) {
+            double east = mark.at().getX() + 0.5 - body.x;
+            double south = mark.at().getZ() + 0.5 - body.z;
+            double distance = net.minecraft.world.phys.Vec3.atCenterOf(mark.at()).distanceTo(body);
+            int colour = SignalArc.colour(mc.level == null ? null : mc.level.registryAccess(), mark.signal());
+            List<SignalArc.Pixel> arc = SignalArc.pixels(east, south, SignalArc.halfWidth(distance, range), HoloMapImage.SIZE, rim);
+            for (SignalArc.Pixel pixel : arc) {
+                graphics.fill(left + pixel.x(), TOP + pixel.y(), left + pixel.x() + 1, TOP + pixel.y() + 1, colour);
+            }
+            if (!arc.isEmpty()) {
+                SignalArc.Pixel middle = arc.get(arc.size() / 2);
+                MarkerShape.RELIC.draw(graphics, left + middle.x(), TOP + middle.y(), colour);
+            }
         }
     }
 

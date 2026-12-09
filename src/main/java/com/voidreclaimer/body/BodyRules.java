@@ -132,6 +132,39 @@ public final class BodyRules {
         return new Change(normalized.body(), returned);
     }
 
+    /**
+     * What a core swap leaves of the old body {@code old} (on {@code oldLayout}) once the new body {@code next} is made: every part of it
+     * the new body did not keep, each in the place it had, as a body of its own; the old core section always leaves, and a module on it stays
+     * on the new core when that has its mount. The change's returned are the parts the old body can't hold without the ones that left
+     * ({@link #normalize}). The old Drone at the Mech step stays as a shell made of this (IDEA-008, row n1207a-drone-after).
+     */
+    public static Change leftBehind(BodyData old, Chassis oldLayout, BodyData next) {
+        return normalize(leftParts(old, next), oldLayout);
+    }
+
+    /**
+     * The parts of {@code old} that {@code next} did not keep, each where it was, before they are fitted to a layout ({@link #leftBehind}).
+     * Pure on the stacks alone (no part data is read), so every part of {@code old} is in exactly one of {@code next} and this.
+     */
+    static BodyData leftParts(BodyData old, BodyData next) {
+        String oldCore = old.coreSocket();
+        Map<String, ItemStack> sections = new LinkedHashMap<>();
+        old.sections().forEach((socket, stack) -> {
+            if (socket.equals(oldCore) || !ItemStack.matches(stack, next.section(socket))) {
+                sections.put(socket, stack.copy());
+            }
+        });
+        Map<BodyData.Mount, ItemStack> modules = new LinkedHashMap<>();
+        old.modules().forEach((mount, stack) -> {
+            BodyData.Mount there = mount.socket().equals(oldCore) ? new BodyData.Mount(next.coreSocket(), mount.kind(), mount.index()) : mount;
+            boolean sectionLeft = !mount.socket().equals(oldCore) && sections.containsKey(mount.socket());
+            if (sectionLeft || !ItemStack.matches(stack, next.module(there))) {
+                modules.put(mount, stack.copy());
+            }
+        });
+        return new BodyData(oldCore, sections, modules, old.activeTool(), old.cosmetics(), List.of());
+    }
+
     /** Takes a section and every module on it off the body, and the sections that hang off it, with theirs ({@link #normalize}). */
     public static Change removeSection(BodyView view, String socketId) {
         BodyData data = view.data();

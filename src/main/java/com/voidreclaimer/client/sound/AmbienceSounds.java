@@ -2,6 +2,7 @@ package com.voidreclaimer.client.sound;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.hud.BlackHoleInterference;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.launch.LaunchComplex;
 import com.voidreclaimer.launch.LaunchControllerBlockEntity;
@@ -40,6 +41,9 @@ public final class AmbienceSounds {
     private static AmbienceLoop ship;
     private static AmbienceLoop wreck;
     private static AmbienceLoop cutting;
+    private static AmbienceLoop crackle;
+    /** The black hole interference on the last tick, 0 to 1 ({@link BlackHoleInterference#now}). */
+    private static volatile double interference;
     private static AmbienceLoop rumble;
 
     private AmbienceSounds() {}
@@ -61,7 +65,8 @@ public final class AmbienceSounds {
         LocalPlayer player = mc.player;
         if (player == null || ClientConfig.AMBIENCE_VOLUME.get() <= 0.0) {
             now = AmbienceContact.NONE;
-            ship = wreck = cutting = rumble = null;
+            ship = wreck = cutting = rumble = crackle = null;
+            interference = 0.0;
             return;
         }
         now = read(mc, player);
@@ -69,6 +74,12 @@ public final class AmbienceSounds {
         wreck = keep(mc, player, wreck, now.wreckElectrics(), ModSounds.AMBIENCE_WRECK_ELECTRICS, () -> now.wreckElectrics() ? 1 : 0, 0.5f);
         cutting = keep(mc, player, cutting, now.cutting(), ModSounds.AMBIENCE_CUTTING, () -> now.cutting() ? 1 : 0, 0.5f);
         rumble = keep(mc, player, rumble, now.launchRumble(), ModSounds.AMBIENCE_LAUNCH_RUMBLE, () -> now.rumble(), 0.7f);
+        // Not a contact: a black hole's pull crackles in the instruments, louder the stronger it is (blackhole-interference).
+        interference = BlackHoleInterference.now();
+        if (interference > 0.0 && (crackle == null || crackle.isStopped())) {
+            crackle = new AmbienceLoop(player, ModSounds.AMBIENCE_BLACK_HOLE_CRACKLE.get(), (java.util.function.DoubleSupplier) () -> interference, 0.6f);
+            mc.getSoundManager().play(crackle);
+        }
     }
 
     private static AmbienceLoop keep(Minecraft mc, LocalPlayer player, AmbienceLoop loop, boolean heard, Supplier<SoundEvent> sound,

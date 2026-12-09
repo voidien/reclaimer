@@ -2843,6 +2843,7 @@
   "status.void_reclaimer.blueprint_printer.printing_one": "Printing, 1 block left",
   "status.void_reclaimer.blueprint_printer.unreadable": "Its schematic can't be read (a missing mod?)",
   "subtitles.void_reclaimer.acid_drizzle": "Acid Drizzle falls",
+  "subtitles.void_reclaimer.ambience_black_hole_crackle": "Instruments crackle",
   "subtitles.void_reclaimer.ambience_cutting": "Rock shudders",
   "subtitles.void_reclaimer.ambience_launch_rumble": "Launch pad rumbles",
   "subtitles.void_reclaimer.ambience_ship_hum": "Vessel hums",
