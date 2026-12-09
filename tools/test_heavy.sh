@@ -534,5 +534,44 @@ check "and its guess says both slots" 1 "$(grep -c '^      guess: starts about .
 wait
 unset VR_HEAVY_SLOTS VR_HEAVY_MEM_GB
 
+# --batch FILE runs the steps one after another in one hold, stopping at the first that fails (n1209e-idea-heavy-batch). A job that asks
+# while the batch runs waits for the whole batch, not just its step.
+: > "$tmp/order"
+printf '%s\n' "# a lane's batch" "touch '$tmp/b-started'; sleep 1; echo one >> '$tmp/order'" "" "   echo two >> '$tmp/order'" \
+    "echo \"\$VR_HEAVY_HELD\" >> '$tmp/order'" > "$tmp/batch-ok"
+bash "$heavy" --batch "$tmp/batch-ok" > "$tmp/batch-ok.out" 2>&1 &
+batch=$!
+appears "$tmp/b-started"
+bash "$heavy" bash -c "echo after >> '$tmp/order'" 2>/dev/null &
+wait "$batch"; status=$?
+wait
+check "--batch runs its steps in order, in the hold, and a job asking meanwhile waits for all of them" "one two 1 after" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "a batch that passes exits 0" 0 "$status"
+check "and says each step and the end" "3 1" "$(grep -c '^heavy-batch: step [0-9] of 3: ' "$tmp/batch-ok.out") $(grep -c '^heavy-batch: all 3 steps passed$' "$tmp/batch-ok.out")"
+check "the batch is one job in the job log" 1 "$(grep -c 'heavy-batch\.sh .*batch-ok$' "$tmp/heavy-jobs.log")"
+: > "$tmp/order"
+printf '%s\n' "echo one >> '$tmp/order'" "echo two >> '$tmp/order'; exit 7" "echo three >> '$tmp/order'" > "$tmp/batch-stop"
+bash "$heavy" --batch "$tmp/batch-stop" > "$tmp/batch-stop.out" 2>&1; status=$?
+check "a batch stops at the first step that fails, with its status" "7 one two" "$status $(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "and names the steps not run" 1 "$(grep -c '^heavy-batch: step 2 of 3 failed (exit 7); steps 3 to 3 not run$' "$tmp/batch-stop.out")"
+before=$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)
+# (A step that only names it, so a fault that lets it through runs it at once and fails this check, and never waits on the hold.)
+printf '%s\n' "echo one >> '$tmp/order'" ": tools/heavy.sh true" > "$tmp/batch-nested"
+: > "$tmp/order"
+out=$(bash "$heavy" --batch "$tmp/batch-nested" 2>&1); status=$?
+check "a step naming heavy.sh is refused before anything runs" "2 " "$status $(cat "$tmp/order")"
+check "and says why" 1 "$(grep -c 'step 2 names tools/heavy.sh' <<< "$out")"
+printf '# nothing here\n\n' > "$tmp/batch-empty"
+check "a batch with no steps is refused" 2 "$(bash "$heavy" --batch "$tmp/batch-empty" >/dev/null 2>&1; echo $?)"
+check "a missing batch file is refused" 2 "$(bash "$heavy" --batch "$tmp/no-such-batch" >/dev/null 2>&1; echo $?)"
+check "and none of them takes a ticket" "$before" "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+# With two slots, a batch with a whole-machine step (a client look, a restart test) takes the whole machine.
+: > "$tmp/order"
+printf '%s\n' ": tools/restart-test.sh; echo \"\${VR_HEAVY_WHOLE:-none}\" >> '$tmp/order'" > "$tmp/batch-whole"
+printf '%s\n' "echo \"\${VR_HEAVY_WHOLE:-none}\" >> '$tmp/order'" > "$tmp/batch-part"
+VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --batch "$tmp/batch-whole" 2>/dev/null
+VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --batch "$tmp/batch-part" 2>/dev/null
+check "a batch with a whole-machine step takes both slots, one without does not" "1 none" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"

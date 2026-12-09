@@ -46,6 +46,13 @@
 # and left where it is, then a count. It reads the lock's holder from the kernel's table of locks (/proc/locks), so it never takes the
 # lock, not even for a moment, and it makes no ticket and drops none; it is handled before anything else, and exits 0.
 #
+#   tools/heavy.sh --batch FILE
+#
+# runs FILE's steps, a shell command a line, one after another in one hold, stopping at the first that fails (n1209e-idea-heavy-batch):
+# a lane's look, fault checks and landings queue once, not once each. tools/heavy-batch.sh runs them and says how FILE is read; FILE
+# is checked before a ticket is taken (no steps, or a step naming heavy.sh, is refused with status 2), and the batch is a whole-machine
+# job when any step's text names one.
+#
 #   tools/heavy.sh -h | --help
 #
 # prints the usage and exits 0, with no ticket; any other first word starting with "-" is refused (status 2), also with no ticket.
@@ -121,6 +128,8 @@ usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or 
         echo "       tools/heavy.sh --log [--since YYYY-MM-DD]   totals from the job log: jobs, minutes run and waited, longest waits"
         echo "       tools/heavy.sh --wait TARGET [SECONDS]   waits at most SECONDS (default 240, at most 270) for the job whose log file or"
         echo "                                          process id is TARGET, then says queued, running or done; joins nothing"
+        echo "       tools/heavy.sh --batch FILE        runs FILE's steps (a command a line) one after another in one hold, stopping at the"
+        echo "                                          first that fails (tools/heavy-batch.sh)"
         echo "       tools/heavy.sh -h | --help         this text"
     } >&"$(( status == 0 ? 1 : 2 ))"
     exit "$status"
@@ -690,6 +699,14 @@ case "${1:-}" in
     --wait)
         shift
         wait_job "$@" ;;
+    --batch)
+        # Steps in one hold (n1209e-idea-heavy-batch): tools/heavy-batch.sh runs them, checked first so a bad file takes no ticket. The
+        # batch takes the whole machine when any step would (a client look, a restart test), read from the file's text.
+        [ $# -eq 2 ] || { echo "heavy.sh: --batch takes one file of steps" >&2; usage; }
+        batch_runner=$(dirname "$0")/heavy-batch.sh
+        bash "$batch_runner" --check "$2" >/dev/null || exit 2
+        if [ "$slots" -ge 2 ] && [[ " $(tr '\n' ' ' < "$2") " =~ $whole_re ]]; then export VR_HEAVY_WHOLE=1; fi
+        set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" ;;
     -h | --help) usage 0 ;;
     -*) echo "heavy.sh: unknown option $1" >&2; usage ;;
 esac
