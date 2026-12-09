@@ -312,6 +312,13 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
     public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);
     public static final DeferredItem<BlockItem> RELIC_ARRAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_ARRAY);
+    public static final DeferredItem<BlockItem> RELIC_SMASHED_INSTRUMENTS = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SMASHED_INSTRUMENTS);
+    public static final DeferredItem<BlockItem> RELIC_POD_CRADLE = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_POD_CRADLE);
+    public static final DeferredItem<BlockItem> RELIC_CARGO_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CARGO_RACK);
+    public static final DeferredItem<BlockItem> RELIC_CROSSED_CHART = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CROSSED_CHART);
+    public static final DeferredItem<BlockItem> WRECK_NAV_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_NAV_LIGHT);
+    public static final DeferredItem<BlockItem> WRECK_EMERGENCY_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_EMERGENCY_LIGHT);
+    public static final DeferredItem<BlockItem> WRECK_SPARKS = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_SPARKS);
     public static final DeferredItem<BlockItem> RELIC_LOCKER = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_LOCKER);
     /** A wreck's memory, cut out whole. It carries its kind in {@code ModDataComponents.RELIC_KIND}, and a Monolith decodes it into one log. */
     public static final DeferredItem<net.minecraft.world.item.Item> DATA_CORE = ITEMS.registerSimpleItem("data_core", new net.minecraft.world.item.Item.Properties().stacksTo(16));
@@ -343,6 +350,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ASTEROID_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_ICE);
     public static final DeferredItem<BlockItem> ASTEROID_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_CARBON);
     public static final DeferredItem<BlockItem> ASTEROID_METALLIC = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_METALLIC);
+    public static final DeferredItem<BlockItem> CRYSTAL_SILICATE = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_SILICATE);
+    public static final DeferredItem<BlockItem> CRYSTAL_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_ICE);
+    public static final DeferredItem<BlockItem> CRYSTAL_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_CARBON);
+    public static final DeferredItem<BlockItem> CRYSTAL_METALLIC = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_METALLIC);
     public static final DeferredItem<BlockItem> ASTEROID_IRON_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_IRON_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_COPPER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_COPPER_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_ZINC_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_ZINC_ORE);

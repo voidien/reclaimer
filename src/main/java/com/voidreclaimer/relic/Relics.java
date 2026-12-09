@@ -1,18 +1,22 @@
 package com.voidreclaimer.relic;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.relic.RelicDesign;
 import com.voidreclaimer.api.relic.RelicShape;
 import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.earth.RuinedEarthChunkGenerator;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModRegistries;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -78,17 +82,37 @@ public final class Relics {
     /** The design that lies at {@code spot}, {@code distance} blocks from spawn, or null if none can. */
     @Nullable
     public static Entry designOf(RelicField.Spot spot, double distance, List<Entry> designs) {
-        return RelicPick.pick(spot.seed(), designs.stream().filter(entry -> entry.design().liesAt(distance)).toList(),
-                entry -> entry.id().hashCode(), entry -> entry.design().weight());
+        return designOf(spot.seed(), distance, designs, Config.RELIC_GRAVEYARD_SHARE.get(), Config.RELIC_GRAVEYARD_MIN_DISTANCE.get());
+    }
+
+    /**
+     * The same, pure: a region that {@link Graveyards#holds holds a graveyard} gets one of the graveyard designs that lie there, and any other
+     * region one of the rest. With no graveyard design at that distance the region gets one of the rest after all.
+     */
+    @Nullable
+    public static Entry designOf(long seed, double distance, List<Entry> designs, double graveyardShare, double graveyardFrom) {
+        List<Entry> here = designs.stream().filter(entry -> entry.design().liesAt(distance)).toList();
+        if (Graveyards.holds(seed, distance, graveyardShare, graveyardFrom)) {
+            List<Entry> fleets = here.stream().filter(Relics::isGraveyard).toList();
+            if (!fleets.isEmpty()) {
+                return RelicPick.pick(seed, fleets, entry -> entry.id().hashCode(), entry -> entry.design().weight());
+            }
+        }
+        return RelicPick.pick(seed, here.stream().filter(entry -> !isGraveyard(entry)).toList(), entry -> entry.id().hashCode(), entry -> entry.design().weight());
+    }
+
+    /** Whether {@code entry} is built from the graveyard shape, and so lies only where a graveyard falls. */
+    public static boolean isGraveyard(Entry entry) {
+        return entry.design().shape().built().filter(Graveyards.SHAPE::equals).isPresent();
     }
 
     /** Every block of a wreck, the same every time for the same spot. */
     public static List<Placed> build(MinecraftServer server, RelicField.Spot spot, Entry entry) {
         RelicDesign design = entry.design();
         RandomSource random = RandomSource.create(spot.seed() ^ entry.id().hashCode());
-        Rotation rotation = Rotation.values()[Math.floorMod(spot.turns(), Rotation.values().length)];
+        Rotation rotation = Rotation.values()[Math.floorMod(turns(server, spot, entry), Rotation.values().length)];
         if (design.shape().template().isPresent()) {
-            return RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, random);
+            return lit(spot, RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, random));
         }
         RelicShape shape = design.shape().built().map(ModRegistries.RELIC_SHAPES::get).orElse(null);
         if (shape == null) {
@@ -105,7 +129,51 @@ public final class Relics {
                 placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation), null));
             }
         }
-        return placed;
+        return lit(spot, placed);
+    }
+
+    /** {@code blocks} with the wreck's working lights, if it keeps any ({@link WreckLights}, {@code relics.litShare}). */
+    static List<Placed> lit(RelicField.Spot spot, List<Placed> blocks) {
+        if (!WreckLights.lit(spot.seed(), Config.RELIC_LIT_SHARE.get())) {
+            return blocks;
+        }
+        Set<BlockPos> taken = new HashSet<>();
+        List<BlockPos> solid = new ArrayList<>();
+        for (Placed block : blocks) {
+            taken.add(block.at());
+            if (!block.state().isAir()) {
+                solid.add(block.at());
+            }
+        }
+        List<Placed> withLights = new ArrayList<>(blocks);
+        for (WreckLights.Light light : WreckLights.place(spot.seed(), solid, taken)) {
+            withLights.add(new Placed(light.at(), lightBlock(light.kind()).defaultBlockState(), null));
+        }
+        return withLights;
+    }
+
+    /** The block of a {@link WreckLights} kind. */
+    public static Block lightBlock(int kind) {
+        return switch (kind) {
+            case 0 -> ModBlocks.WRECK_NAV_LIGHT.get();
+            case 1 -> ModBlocks.WRECK_EMERGENCY_LIGHT.get();
+            default -> ModBlocks.WRECK_SPARKS.get();
+        };
+    }
+
+    /**
+     * The quarter turns a wreck is built with: its spot's, or, for a design in {@code #void_reclaimer:faces_black_hole}, those that point
+     * its north end at the nearest black hole of its dimension within {@link RelicFacing#RINGS} of the black holes' regions. From the
+     * black holes' field alone (the world's seed and the config, never a saved mass), so every chunk of the wreck agrees.
+     */
+    static int turns(MinecraftServer server, RelicField.Spot spot, Entry entry) {
+        boolean watches = server.registryAccess().registryOrThrow(VoidReclaimerRegistries.RELIC)
+                .getHolder(net.minecraft.resources.ResourceKey.create(VoidReclaimerRegistries.RELIC, entry.id()))
+                .map(holder -> holder.is(com.voidreclaimer.registry.ModTags.FACES_BLACK_HOLE)).orElse(false);
+        ServerLevel level = watches ? server.getLevel(entry.design().dimension()) : null;
+        com.voidreclaimer.blackhole.BlackHoleField holes = level == null ? null : com.voidreclaimer.blackhole.BlackHoles.fieldOf(level);
+        com.voidreclaimer.blackhole.BlackHoleField.Spot hole = holes == null ? null : holes.nearest(spot.at().getX() + 0.5, spot.at().getZ() + 0.5, RelicFacing.RINGS);
+        return hole == null ? spot.turns() : RelicFacing.turnsToward(hole.centre().x - (spot.at().getX() + 0.5), hole.centre().z - (spot.at().getZ() + 0.5));
     }
 
     /** Writes the blocks of a wreck that {@code within} allows, with its lockers' loot and its core's kind. */

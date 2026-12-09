@@ -183,6 +183,11 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
         return DysonTiers.tier(satellites(), trusses, latticeStart, shellTotal, 0);
     }
 
+    /** 0 to 1: the bonus past tier 2 the live satellites give ({@link DysonTiers#swarmBonus}). */
+    public float swarmBonus() {
+        return DysonTiers.swarmBonus(satellites());
+    }
+
     /** 0 to 1: how dense the swarm is drawn. */
     public float swarmDensity() {
         return DysonTiers.swarmDensity(satellites());

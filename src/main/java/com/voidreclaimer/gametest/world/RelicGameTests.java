@@ -14,6 +14,7 @@ import com.voidreclaimer.relic.RelicBeacons;
 import com.voidreclaimer.relic.RelicCoreBlockEntity;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;
+import com.voidreclaimer.relic.WreckLights;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -145,6 +146,40 @@ public final class RelicGameTests {
         }));
     }
 
+    /**
+     * The three ship stories (relic-stories-ships) are built-in designs drawn from their templates, and each comes out whole with its
+     * story's props, its lockers (one holds the prize) and its data core: the survey ship's smashed instruments and crossed-out charts, the
+     * ore freighter's racks of rock, the lots ship's forty seats and eight empty pod cradles.
+     */
+    @GameTest(template = "empty")
+    public static void eachShipStoryCarriesItsProps(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<Relics.Entry> designs = Relics.designs(server.registryAccess());
+        record Story(String name, net.minecraft.world.level.block.Block prop, int props, net.minecraft.world.level.block.Block other, int others) {}
+        List<Story> stories = List.of(
+                new Story("survey_ship", ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), 3, ModBlocks.RELIC_CROSSED_CHART.get(), 3),
+                new Story("ore_freighter", ModBlocks.RELIC_CARGO_RACK.get(), 36, ModBlocks.ASTEROID_METALLIC.get(), 5),
+                new Story("lots_ship", ModBlocks.RELIC_POD_CRADLE.get(), 8, ModBlocks.RELIC_SEAT.get(), 41));
+        for (Story story : stories) {
+            Relics.Entry registered = designs.stream().filter(entry -> entry.id().equals(VoidReclaimer.id(story.name()))).findFirst().orElse(null);
+            helper.assertTrue(registered != null, "no design " + story.name());
+            helper.assertTrue(registered.design().shape().template().equals(java.util.Optional.of(VoidReclaimer.id("relic/" + story.name()))),
+                    story.name() + " is not drawn from its template");
+            List<Relics.Placed> blocks = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(202_600, 300, 8), 5L, 2),
+                    fromTemplate(registered.design().shape().template().orElseThrow().toString(), 0f));
+            long props = blocks.stream().filter(block -> block.state().is(story.prop())).count();
+            long others = blocks.stream().filter(block -> block.state().is(story.other())).count();
+            long lockers = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).count();
+            long cores = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_CORE.get())).count();
+            helper.assertTrue(props == story.props(), story.name() + " has " + props + " of " + story.prop() + ", not " + story.props());
+            helper.assertTrue(others == story.others(), story.name() + " has " + others + " of " + story.other() + ", not " + story.others());
+            helper.assertTrue(lockers >= 2, story.name() + " has " + lockers + " lockers: one for the prize and one more");
+            helper.assertTrue(cores == 1, story.name() + " has " + cores + " data cores");
+            helper.assertTrue(blocks.stream().anyMatch(block -> block.state().is(ModBlocks.RELIC_PROPS)), story.name() + " has no story prop");
+        }
+        helper.succeed();
+    }
+
     /** A design a pack could write: {@code template}, undamaged or not, with a loot table and a prize. */
     private static Relics.Entry fromTemplate(String template, float damage) {
         return new Relics.Entry(VoidReclaimer.id("test_template"), new RelicDesign(RelicDesign.DEEP_SPACE, Relics.SHIP, 1, 0.0,
@@ -187,6 +222,41 @@ public final class RelicGameTests {
         });
     }
 
+    /**
+     * A lit wreck keeps two to five working lights in empty cells against its hull, the same every time, and they are written with it; an
+     * unlit one has none (seed 2 is lit and 7 is not, at the default share of one in four).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLitWreckKeepsItsLights(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(202_640, 300, 8);
+        TestAreas.inLoadedArea(helper, at, 6, () -> {
+            Relics.Entry entry = fromTemplate("void_reclaimer_test:relic/test_box", 0f);
+            var server = helper.getLevel().getServer();
+            List<Relics.Placed> blocks = Relics.build(server, new RelicField.Spot(0, 0, at, 2L, 1), entry);
+            List<Relics.Placed> lights = blocks.stream().filter(block -> isLight(block.state())).toList();
+            helper.assertTrue(lights.size() >= 2 && lights.size() <= 5, "a lit wreck has " + lights.size() + " lights");
+            helper.assertTrue(blocks.equals(Relics.build(server, new RelicField.Spot(0, 0, at, 2L, 1), entry)), "the lights came out differently");
+            for (Relics.Placed light : lights) {
+                helper.assertTrue(blocks.stream().filter(block -> block.at().equals(light.at())).count() == 1, "a light shares its cell at " + light.at());
+                helper.assertTrue(blocks.stream().anyMatch(block -> !block.state().isAir() && !isLight(block.state()) && block.at().distManhattan(light.at()) == 1),
+                        "the light at " + light.at() + " touches no hull");
+            }
+            helper.assertTrue(Relics.build(server, new RelicField.Spot(0, 0, at, 7L, 1), entry).stream().noneMatch(block -> isLight(block.state())),
+                    "an unlit wreck has lights");
+            Relics.write(space, entry, blocks, pos -> true);
+            for (Relics.Placed light : lights) {
+                helper.assertTrue(space.getBlockState(light.at()).equals(light.state()), "the light at " + light.at() + " was not written");
+                helper.assertTrue(space.getBlockState(light.at()).getLightEmission(space, light.at()) > 0, "the light at " + light.at() + " gives no light");
+            }
+            helper.succeed();
+        });
+    }
+
+    private static boolean isLight(BlockState state) {
+        return java.util.stream.IntStream.range(0, WreckLights.KINDS).anyMatch(kind -> state.is(Relics.lightBlock(kind)));
+    }
+
     /** Damage goes over a template as it does a built shape, the same every time for the same wreck, and what holds something survives it. */
     @GameTest(template = "empty")
     public static void damageGoesOverATemplate(GameTestHelper helper) {
@@ -224,6 +294,33 @@ public final class RelicGameTests {
             }
         }
         helper.assertTrue(great, "no great wreck in nine hundred far spots");
+        helper.succeed();
+    }
+
+    /**
+     * The extension point {@code void_reclaimer:relic_signal} (relic-signal-kinds): the test pack's signal kind loads beside the three that
+     * ship, the pack's design sends it, and each built-in wreck sends the signal of n1207d-signal-kinds.
+     */
+    @GameTest(template = "empty")
+    public static void aPacksSignalKindLoadsAndItsDesignSendsIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var signals = space.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC_SIGNAL);
+        ResourceLocation hum = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "hum");
+        com.voidreclaimer.api.relic.RelicSignal humming = signals.get(hum);
+        helper.assertTrue(humming != null && humming.color() == 0x33CC99 && humming.nameOf(hum).getString().equals("Test Hum"), "the pack's signal kind: " + humming);
+        for (ResourceLocation builtin : com.voidreclaimer.api.relic.RelicSignal.BUILTIN.keySet()) {
+            helper.assertTrue(signals.containsKey(builtin), "no " + builtin + " signal");
+        }
+        java.util.Map<ResourceLocation, ResourceLocation> sent = new java.util.HashMap<>();
+        // Every design, Ruined Earth's crashed ships too (the deep space list holds only its own).
+        Relics.designs(space.registryAccess()).forEach(entry -> sent.put(entry.id(), entry.design().signal()));
+        helper.assertTrue(hum.equals(sent.get(STONE_WRECK)), "the pack's design sends " + sent.get(STONE_WRECK));
+        java.util.Map<String, ResourceLocation> wanted = java.util.Map.of("escape_pod", com.voidreclaimer.api.relic.RelicSignal.DISTRESS,
+                "cargo_section", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL, "probe", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
+                "hulk", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "lattice", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
+                "crashed_skiff", com.voidreclaimer.api.relic.RelicSignal.DISTRESS);
+        wanted.forEach((name, signal) -> helper.assertTrue(signal.equals(sent.get(com.voidreclaimer.VoidReclaimer.id(name))),
+                "the " + name + " sends " + sent.get(com.voidreclaimer.VoidReclaimer.id(name)) + ", not " + signal));
         helper.succeed();
     }
 
@@ -368,6 +465,67 @@ public final class RelicGameTests {
                     .or(() -> entry.design().shape().template().map(id -> helper.getLevel().getServer().getStructureManager().get(id).isPresent())).orElse(false), entry.id() + " names no shape");
         }
         helper.assertTrue(BuiltinRelics.SHIP_HULL.isBound() && BuiltinRelics.MIND_ARRAY.isBound(), "a built-in shape did not register");
+        helper.succeed();
+    }
+
+    /**
+     * The earlier minds' two stories (relic-stories-minds) are built-in designs drawn from their templates, each whole with its props, its
+     * lockers and its data core: the watch post's dish of 31 arrays and its two smashed instruments; the unfinished order's racks of cut
+     * rock, its drill stopped in a lane of rock, its two smashed instruments.
+     */
+    @GameTest(template = "empty")
+    public static void eachMindStoryCarriesItsProps(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<Relics.Entry> designs = Relics.designs(server.registryAccess());
+        record Story(String name, net.minecraft.world.level.block.Block prop, int props, net.minecraft.world.level.block.Block other, int others) {}
+        List<Story> stories = List.of(
+                new Story("watch_post", ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), 2, ModBlocks.RELIC_ARRAY.get(), 34),
+                new Story("unfinished_order", ModBlocks.RELIC_CARGO_RACK.get(), 10, ModBlocks.ASTEROID_SILICATE.get(), 188));
+        for (Story story : stories) {
+            Relics.Entry registered = designs.stream().filter(entry -> entry.id().equals(VoidReclaimer.id(story.name()))).findFirst().orElse(null);
+            helper.assertTrue(registered != null, "no design " + story.name());
+            helper.assertTrue(registered.design().kind().equals(Relics.MIND), story.name() + " is not an earlier mind's");
+            helper.assertTrue(registered.design().shape().template().equals(java.util.Optional.of(VoidReclaimer.id("relic/" + story.name()))),
+                    story.name() + " is not drawn from its template");
+            List<Relics.Placed> blocks = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(202_600, 300, 8), 5L, 2),
+                    fromTemplate(registered.design().shape().template().orElseThrow().toString(), 0f));
+            long props = blocks.stream().filter(block -> block.state().is(story.prop())).count();
+            long others = blocks.stream().filter(block -> block.state().is(story.other())).count();
+            long lockers = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).count();
+            long cores = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_CORE.get())).count();
+            helper.assertTrue(props == story.props(), story.name() + " has " + props + " of " + story.prop() + ", not " + story.props());
+            helper.assertTrue(others == story.others(), story.name() + " has " + others + " of " + story.other() + ", not " + story.others());
+            helper.assertTrue(lockers >= 2, story.name() + " has " + lockers + " lockers: one for the prize and one more");
+            helper.assertTrue(cores == 1, story.name() + " has " + cores + " data cores");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The watch post, in {@code #void_reclaimer:faces_black_hole}, turns its dish to the nearest black hole: built 300 blocks east of one
+     * with a spot that would leave it facing north, its dish lies west of its middle. The unfinished order, not in the tag, keeps its spot's
+     * heading at the same place: its lane of rock stays north.
+     */
+    @GameTest(template = "empty")
+    public static void theWatchPostFacesTheNearestBlackHole(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var hole = com.voidreclaimer.blackhole.BlackHoles.nearest(space,
+                new net.minecraft.world.phys.Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole near spawn");
+        BlockPos at = BlockPos.containing(hole.centre().x + 300, hole.centre().y, hole.centre().z);
+        RelicField.Spot spot = new RelicField.Spot(0, 0, at, 11L, 0);
+        List<Relics.Entry> designs = Relics.designs(space.registryAccess());
+        Relics.Entry watch = designs.stream().filter(entry -> entry.id().equals(VoidReclaimer.id("watch_post"))).findFirst().orElseThrow();
+        Relics.Entry order = designs.stream().filter(entry -> entry.id().equals(VoidReclaimer.id("unfinished_order"))).findFirst().orElseThrow();
+        List<Relics.Placed> dish = Relics.build(space.getServer(), spot, watch).stream().filter(block -> block.state().is(ModBlocks.RELIC_ARRAY.get())).toList();
+        helper.assertTrue(dish.size() > 10, "the watch post kept only " + dish.size() + " arrays");
+        double dishX = dish.stream().mapToInt(block -> block.at().getX()).average().orElseThrow() - at.getX();
+        double dishZ = dish.stream().mapToInt(block -> block.at().getZ()).average().orElseThrow() - at.getZ();
+        helper.assertTrue(dishX < -2 && Math.abs(dishZ) < Math.abs(dishX),
+                "the watch post's dish lies " + dishX + ", " + dishZ + " from its middle, not toward the hole to the west");
+        List<Relics.Placed> rock = Relics.build(space.getServer(), spot, order).stream().filter(block -> block.state().is(ModBlocks.ASTEROID_SILICATE.get())).toList();
+        double rockZ = rock.stream().mapToInt(block -> block.at().getZ()).average().orElseThrow() - at.getZ();
+        helper.assertTrue(rockZ < -2, "the unfinished order's rock lies " + rockZ + " from its middle, not north as its spot turns it");
         helper.succeed();
     }
 }

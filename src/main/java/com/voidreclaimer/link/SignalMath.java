@@ -50,7 +50,12 @@ public record SignalMath(double seatRange, double relayRange, List<Double> dyson
 
     /** A seat's range at {@code dysonTier}; {@code stationShare} is how much of the hub perk its station gives, 0 to 1 (0 with none). */
     public double seatRange(int dysonTier, double stationShare) {
-        return (seatRange + dysonBonus(dysonTier)) * StationMath.scaled(stationRange, stationShare);
+        return seatRange(dysonTier, 0.0, stationShare);
+    }
+
+    /** The same, with {@code swarmBlocks} the swarm past tier 2 adds on top of the tiers; a station's perk multiplies it too. */
+    public double seatRange(int dysonTier, double swarmBlocks, double stationShare) {
+        return (seatRange + dysonBonus(dysonTier) + Math.max(swarmBlocks, 0.0)) * StationMath.scaled(stationRange, stationShare);
     }
 
     /** {@code strength} once a storm has taken {@code loss} of it. A strong link gets through thinner, and a weak one is lost. */
@@ -65,7 +70,12 @@ public record SignalMath(double seatRange, double relayRange, List<Double> dyson
 
     /** A relay's range at {@code dysonTier}. */
     public double relayRange(int dysonTier) {
-        return relayRange + dysonBonus(dysonTier);
+        return relayRange(dysonTier, 0.0);
+    }
+
+    /** A relay's range at {@code dysonTier}, with {@code swarmBlocks} the swarm past tier 2 adds on top. */
+    public double relayRange(int dysonTier, double swarmBlocks) {
+        return relayRange + dysonBonus(dysonTier) + Math.max(swarmBlocks, 0.0);
     }
 
     /** The share of every range in this seat's network that carries static; {@code stationShare} as in {@link #seatRange}. */

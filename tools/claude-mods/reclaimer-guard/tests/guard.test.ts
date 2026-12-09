@@ -17,6 +17,7 @@ type World = {
   procs: string
   cwds: Record<string, string>
   isLockHeld: boolean
+  heldLocks?: string[]
   ran: string[]
   /** Files an earlier call wrote. */
   files: Record<string, string>
@@ -51,7 +52,7 @@ function engine(on: On, given: Partial<World> = {}): World {
       value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
     })
     const [command, ...args] = e.argv
-    if (command === 'flock') return out('', world.isLockHeld ? 1 : 0)
+    if (command === 'flock') return out('', world.isLockHeld || (world.heldLocks ?? []).some(l => args.includes(l)) ? 1 : 0)
     if (command === 'pgrep') return out(world.procs)
     if (command === 'bash' && args.join(' ').includes('ci_due.py --status')) return out(`${world.due}\n`)
     if (command === 'git') return out(world.branch)
@@ -233,6 +234,14 @@ test('heavy.sh is refused while a heavy job runs outside the lock', async ($, on
   expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toMatch(/a heavy job is running outside tools\/heavy\.sh \(pid 4242/)
   world.isLockHeld = true
   expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toBeUndefined()
+})
+
+test('heavy.sh is let through while its second slot is held, and a job outside it is refused', async ($, on) => {
+  // A job in heavy.sh's slot 2 runs while slot 1 is free (heavy-two-slots): its Gradle is no job outside the lock.
+  engine(on, { procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` }, heldLocks: ['/tmp/void-reclaimer-heavy.lock.2'] })
+
+  expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-ci && tools/verify.sh`)).toMatch(/another heavy job is running/)
 })
 
 test('git commands that leave the working tree alone run under a build', async ($, on) => {

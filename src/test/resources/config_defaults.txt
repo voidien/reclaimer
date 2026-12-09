@@ -2,6 +2,7 @@
 # line: ConfigStaleTest holds it against the code. When a default changes the test fails: add the old value to
 # ConfigStale.changed (a number), ConfigStale.changedFlags (true or false) or ConfigStale.changedEnums (a name), so a config
 # file that kept it is warned about at load, then set the line here to the new one. A new option needs its line too.
+asteroids.crystalShare=0.004
 asteroids.drift=true
 asteroids.driftApproach=96
 asteroids.driftClearOfSpawn=1000
@@ -43,6 +44,7 @@ blackHoles.heightRange=4064
 blackHoles.orbitEnterSeconds=5
 blackHoles.orbitLeaveSeconds=3
 blackHoles.region=20000
+blackHoles.ringShare=0.5
 blackHoles.rockTearChance=0.05
 blackHoles.surveyProbeRange=10000
 blackHoles.tearHardness=1.5
@@ -83,8 +85,10 @@ dust.spillRichness=100.0
 dust.tankCapacity=1000.0
 dust.trickle=0.1
 dyson.latticeStart=50
-dyson.shellTotal=2000
 dyson.satelliteLifeTicks=720000
+dyson.shellTotal=2000
+dyson.swarmRangeBonus=16384.0
+dyson.swarmSolarBonus=0.25
 dysonMachines.massDriver=true
 dysonMachines.massDriverFastRpm=256
 dysonMachines.massDriverFastTicks=60
@@ -319,7 +323,10 @@ relics.clearance=400.0
 relics.decodeSeconds=300
 relics.earthRegion=512
 relics.eyeEnergy=0.5
+relics.graveyardMinDistance=20000.0
+relics.graveyardShare=0.025
 relics.heightRange=4064
+relics.litShare=0.25
 relics.region=2000
 relics.scanCooldown=60
 relics.scanEnergy=40.0
