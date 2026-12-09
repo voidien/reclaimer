@@ -617,6 +617,58 @@ grep -q "$areaword" <<< "$out" && fail "a broken section map was warned about: $
 grep -q "landed area-broken" <<< "$out" || fail "a broken section map still lands: $out"
 git checkout -q main && git branch -q -D area-broken
 
+# --faults FILE runs tools/fault.py on the listed faults in the same hold, after fastTest and before the verify, and a fault not caught
+# stops the ship (the owner's "Build it" on n1209e-idea-ship-faults-in-hold, 2026-12-09). A stand-in fault.py records its arguments, one
+# a line, and whether the verify had run yet, and exits with $FAULT_EXIT.
+cat > ../fault-stand-in.py <<'PYEOF'
+import os, sys
+with open(os.environ["FAULT_RECORD"], "a") as f:
+    f.write("\n".join(sys.argv[1:]) + "\n")
+    f.write("verify had run\n" if os.path.exists("build/ship-verify.log") else "before the verify\n")
+print("== 2 of 2 faults caught." if os.environ.get("FAULT_EXIT", "0") == "0" else "== 1 of 2 faults caught; not caught: [2].")
+sys.exit(int(os.environ.get("FAULT_EXIT", "0")))
+PYEOF
+export FAULT_RECORD=$dir/fault-record
+printf '%s\n' "# the two faults of this branch" "\"main aTest\" A.java 'old text' 'new' --" "  \"unit *B\" B.java 'x y' ''" > ../faults.txt
+git checkout -q -b faults-run origin/main
+cp ../fault-stand-in.py tools/fault.py
+echo f > f.txt
+rm -f build/ship-verify.log "$FAULT_RECORD"
+out=$(bash tools/ship.sh --faults ../faults.txt "f" "F" ../body.md 2>&1) || fail "a ship with faults all caught: $out"
+grep -q "landed faults-run" <<< "$out" || fail "a ship with faults all caught lands: $out"
+grep -q "^faults: == 2 of 2 faults caught. (log: build/ship-faults.log)" <<< "$out" || fail "it says how the faults went: $out"
+[ "$(paste -sd'|' "$FAULT_RECORD")" = "main aTest|A.java|old text|new|--|unit *B|B.java|x y||before the verify" ] \
+    || fail "fault.py gets the file's words as a shell splits them, comment dropped, before the verify: $(paste -sd'|' "$FAULT_RECORD")"
+git checkout -q -b faults-missed origin/main
+cp ../fault-stand-in.py tools/fault.py
+echo m > m.txt
+rm -f build/ship-verify.log "$FAULT_RECORD"
+out=$(FAULT_EXIT=1 bash tools/ship.sh --faults ../faults.txt "m" "M" ../body.md 2>&1) && fail "a fault not caught went on: $out"
+grep -q "a fault was not caught or proved nothing (status 1)" <<< "$out" || fail "a fault not caught says so: $out"
+grep -q "not caught: \[2\]" <<< "$out" || fail "and shows fault.py's last lines: $out"
+grep -q "landed" <<< "$out" && fail "a fault not caught landed"
+[ -e build/ship-verify.log ] && fail "a fault not caught still ran the verify"
+git checkout -q -b faults-bad origin/main
+echo q > q.txt
+printf '"main aTest A.java\n' > ../faults-open.txt
+out=$(bash tools/ship.sh --faults ../faults-open.txt "q" "Q" ../body.md 2>&1) && fail "a faults file with a quote left open went on: $out"
+grep -q "cannot read the faults" <<< "$out" || fail "a faults file with a quote left open says so: $out"
+[ "$(git log -1 --format=%s)" = "q" ] && fail "a bad faults file was committed"
+printf '# nothing\n' > ../faults-none.txt
+out=$(bash tools/ship.sh --faults ../faults-none.txt "q" "Q" ../body.md 2>&1) && fail "an empty faults file went on: $out"
+grep -q "lists no faults" <<< "$out" || fail "an empty faults file says so: $out"
+out=$(bash tools/ship.sh --faults ../no-such.txt "q" "Q" ../body.md 2>&1) && fail "a missing faults file went on: $out"
+grep -q "cannot read the faults" <<< "$out" || fail "a missing faults file says so: $out"
+rm q.txt
+git checkout -q -b faults-none origin/main
+cp ../fault-stand-in.py tools/fault.py
+echo n > n.txt
+rm -f "$FAULT_RECORD"
+out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a ship with no --faults: $out"
+[ -e "$FAULT_RECORD" ] && fail "a ship with no --faults ran fault.py"
+grep -q "^faults:" <<< "$out" && fail "a ship with no --faults spoke of faults: $out"
+unset FAULT_RECORD
+
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
 sed -i 's/^ship() {$/ship() {\n    echo "the new copy ran"; exit 0/' tools/ship.sh
