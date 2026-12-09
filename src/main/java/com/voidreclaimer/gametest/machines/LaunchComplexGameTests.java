@@ -675,6 +675,8 @@ public final class LaunchComplexGameTests {
             helper.assertTrue(!controller.winding(), "a stopped shaft should stop the wind-up");
             helper.assertTrue(!clientCopy(level, pos, controller).winding(), "a client is not told the wind-up stopped");
 
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(controller.winding(), "a shaft started again should wind up again");
             LaunchComplex.disassemble(controller);
             spin(controller, fastRpm, SLACK);
             helper.assertTrue(!controller.winding(), "a complex set down still winds up");
