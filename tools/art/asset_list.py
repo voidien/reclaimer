@@ -136,6 +136,8 @@ item(G, 'helm', 'ship helm console: brass control panel with two levers and a sm
      'Icon of the Helm block; the block itself is the GeckoLib model block/helm.')
 item(G, 'cloud_collector', 'wide grey steel intake funnel narrowing to a short brass spout')
 item(G, 'gravimeter', 'squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass')
+item(G, 'swarm_uplink', 'small brass dish antenna on a steel stalk, turned up toward a sun with a ring of tiny cyan sails round it',
+     'Placeholder: a recoloured Signal Mapper icon (swarm-hud-module, 2026-12-09).')
 item(G, 'mag_boots', 'one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band')
 item(G, 'cortex', 'square computer chip: dark green board with a glowing pale-cyan core and pins on every side',
      'The AI\'s own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade.')

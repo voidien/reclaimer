@@ -111,4 +111,25 @@ class AsteroidHollowsTest {
     private static boolean carves(AsteroidBody body, AsteroidHollows.Hollow hollow, double[] at) {
         return hollow.carves(body, at[0], at[1], at[2]);
     }
+
+    @Test
+    void aWreckHidesInTheNearestCavernInsideItsBox() {
+        AsteroidBody near = new AsteroidBody(new Vec3(500.0, 0.0, 500.0), 120.0, 110.0, 130.0, DustKinds.SILICATE, 11L, AsteroidBody.Size.GIANT);
+        AsteroidBody far = new AsteroidBody(new Vec3(1500.0, 0.0, 1500.0), 120.0, 110.0, 130.0, DustKinds.ICE, 12L, AsteroidBody.Size.GIANT);
+        AsteroidBody large = new AsteroidBody(new Vec3(300.0, 0.0, 300.0), 30.0, 30.0, 30.0, DustKinds.SILICATE, 13L, AsteroidBody.Size.LARGE);
+        java.util.List<AsteroidBody> bodies = java.util.List.of(far, large, near);
+        net.minecraft.core.BlockPos spot = new net.minecraft.core.BlockPos(400, 0, 400);
+        net.minecraft.core.BlockPos hidden = AsteroidHollows.hideaway(bodies, 1.0, spot, 0, 1999, 0, 1999, -2000, 2000);
+        AsteroidHollows.Hollow hollow = AsteroidHollows.of(near, 1.0);
+        assertEquals(net.minecraft.core.BlockPos.containing(hollow.cavern(near)), hidden, "not the nearer giant's cavern");
+        assertTrue(hollow.carves(near, hidden.getX() + 0.5, hidden.getY() + 0.5, hidden.getZ() + 0.5), "the hiding place is not carved out");
+        // Out of the box, or not hollow, it stays where it is.
+        assertNull(AsteroidHollows.hideaway(bodies, 1.0, spot, 0, 300, 0, 300, -2000, 2000), "hid outside its box");
+        assertNull(AsteroidHollows.hideaway(bodies, 1.0, spot, 0, 300, 0, 1999, -2000, 2000), "hid east of its box");
+        assertNull(AsteroidHollows.hideaway(bodies, 1.0, spot, 0, 1999, 0, 300, -2000, 2000), "hid south of its box");
+        assertNull(AsteroidHollows.hideaway(bodies, 1.0, spot, 1600, 1999, 0, 1999, -2000, 2000), "hid west of its box");
+        assertNull(AsteroidHollows.hideaway(bodies, 0.0, spot, 0, 1999, 0, 1999, -2000, 2000), "hid with no hollow giant");
+        assertNull(AsteroidHollows.hideaway(java.util.List.of(large), 1.0, spot, 0, 1999, 0, 1999, -2000, 2000), "hid in a large body");
+        assertNull(AsteroidHollows.hideaway(bodies, 1.0, spot, 0, 1999, 0, 1999, 1000, 2000), "hid below the floor");
+    }
 }

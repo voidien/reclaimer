@@ -56,6 +56,8 @@ public final class BuiltinRelics {
     public static final ResourceKey<LootTable> MIND_LARGE_PRIZE = loot("prize/mind_large");
     public static final ResourceKey<LootTable> SHIP_HUGE_PRIZE = loot("prize/ship_huge");
     public static final ResourceKey<LootTable> MIND_HUGE_PRIZE = loot("prize/mind_huge");
+    /** A crawlspace's cache: components, and now and then a schematic (row n1207c-crawlspaces). */
+    public static final ResourceKey<LootTable> CACHE_LOOT = loot("cache");
 
     private BuiltinRelics() {}
 
@@ -101,6 +103,12 @@ public final class BuiltinRelics {
         templateIn(designs, "truss_piece", 3, SWARM_FROM, SWARM_TO, SMALL_LOOT, DYSON_TRUSS_PRIZE, 15);
         templateIn(designs, "shell_plate", 3, SHELL_FROM, RelicDesign.ANY_DISTANCE, MEDIUM_LOOT, DYSON_SHELL_PRIZE, 15);
         designs.replaceAll((key, design) -> design.withSignal(signalOf(key.location().getPath(), design.kind())));
+        heavy(designs, "transport", ModBlocks.ENGINE_ASSEMBLY.get());
+        heavy(designs, "ark", ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.REACTOR_HOUSING.get());
+        heavy(designs, "great_ark", ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.REACTOR_HOUSING.get(), ModBlocks.CARGO_CRANE.get());
+        crawlspace(designs, "transport");
+        crawlspace(designs, "ark");
+        crawlspace(designs, "great_ark");
         return designs;
     }
 
@@ -136,6 +144,21 @@ public final class BuiltinRelics {
                                 Map<String, BlockState> palette, int shortest, int longest) {
         designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)), new RelicDesign(RuinedEarth.DIMENSION, Relics.SHIP, weight, SMALL, RelicDesign.ANY_DISTANCE, CRASHED, loot,
                 Optional.of(prize), palette, new RelicDesign.Shape(SHIP_HULL.getId(), shortest, longest)));
+    }
+
+    /**
+     * The heavy parts a ship design stands inside its hull (IDEA-008, row n1207c-heavy-what): a transport its engine, an ark its engine and
+     * reactor, a great ark two engines, a reactor and a cargo crane. A skiff is too small for one, and the earlier minds' wrecks hold none.
+     */
+    private static void heavy(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, net.minecraft.world.level.block.Block... parts) {
+        ResourceKey<RelicDesign> key = ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name));
+        designs.put(key, designs.get(key).withHeavyParts(java.util.Arrays.stream(parts).map(net.minecraft.world.level.block.Block::defaultBlockState).toList()));
+    }
+
+    /** A crawlspace only a Drone fits, to a cache: the ship designs from the transport up (row n1207c-crawlspaces). */
+    private static void crawlspace(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name) {
+        ResourceKey<RelicDesign> key = ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name));
+        designs.put(key, designs.get(key).withCrawlspace(Optional.of(CACHE_LOOT)));
     }
 
     private static void design(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,
