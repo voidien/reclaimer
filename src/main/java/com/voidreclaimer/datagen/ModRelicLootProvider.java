@@ -39,8 +39,8 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
     private static final int MEDIUM = 40;
     /** The chance a crawlspace's cache holds a schematic (the owner's "Richer", row n1208j-cache-loot, 2026-12-09). */
     private static final float SCHEMATIC_IN_CACHE = 0.4f;
-    /** The chance an ice cave's cache also holds Void Alloy or a schematic (row n1209c-cache-loot; the chance is open, n1209m-cave-cache-rare-chance). */
-    private static final float RARE_IN_ICE_CACHE = 0.25f;
+    /** The chance an ice cave's cache also holds Void Alloy or a schematic (row n1209c-cache-loot; one in two, the owner's answer on n1209m-cave-cache-rare-chance). */
+    private static final float RARE_IN_ICE_CACHE = 0.5f;
     private static final int LARGE = 70;
     private static final int HUGE = 130;
 
