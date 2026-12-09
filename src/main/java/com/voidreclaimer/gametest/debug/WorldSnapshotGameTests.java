@@ -108,6 +108,61 @@ public final class WorldSnapshotGameTests {
         });
     }
 
+    /**
+     * A vessel still in the level with its blocks as saved keeps its id through a restore (snapshot-keep-ids): it is moved back from where
+     * it drifted, stopped as it was saved, and nothing waits; a vessel whose blocks changed since is taken away and comes back as a new one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aVesselUnchangedSinceTheSnapshotKeepsItsId(GameTestHelper helper) {
+        BlockPos at = new BlockPos(679_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, at, 8, () -> {
+            String name = "vr_test_" + at.getX();
+            ServerSubLevel ship = assemble(space, at.above(3), name);
+            ServerSubLevel other = assemble(space, at.below(3), name + "_b");
+            helper.assertTrue(ship != null && other != null, "the vessels were not made");
+            WorldSnapshot.Snapshot read;
+            try {
+                WorldSnapshot.write(space.getServer(), SNAPSHOT + "_ids", WorldSnapshot.capture(space, at, 6));
+                read = WorldSnapshot.read(space.getServer(), SNAPSHOT + "_ids");
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(read != null && read.vessels().size() == 2, "the file did not keep both vessels");
+            Vector3d corner = new Vector3d(read.vessels().stream().filter(v -> ship.getUniqueId().equals(v.id())).findFirst().orElseThrow().corner());
+            // The first drifts off, out of the cube and moving; the second gets a block changed in its own frame.
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(
+                    new Vector3d(ship.logicalPose().position()).add(0, 10, 0), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+            com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(0, 3, 0));
+            BlockPos changed = StationAssembly.blocksOf(space, other).getFirst();
+            space.setBlock(changed, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            AtomicReference<WorldSnapshot.Restored> done = new AtomicReference<>();
+            WorldSnapshot.restore(space, read, done::set);
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(done.get() != null, "the restore has not finished")).thenExecute(() -> {
+                WorldSnapshot.Restored restored = done.get();
+                List<ServerSubLevel> ships = WorldSnapshot.shipsIn(space, WorldSnapshot.box(at, 6));
+                try {
+                    helper.assertTrue(restored.kept() == 1 && restored.removed() == 1 && restored.vessels() == 2,
+                            "kept " + restored.kept() + ", took away " + restored.removed() + ", put back " + restored.vessels());
+                    helper.assertTrue(!ship.isRemoved() && ships.contains(ship), "the unchanged vessel was not kept: its id is gone");
+                    helper.assertTrue(other.isRemoved(), "the changed vessel was kept");
+                    BoundingBox local = BoundingBox.encapsulatingPositions(StationAssembly.blocksOf(space, ship)).orElseThrow();
+                    Vector3d now = ship.logicalPose().transformPosition(new Vector3d(local.minX(), local.minY(), local.minZ()));
+                    helper.assertTrue(now.distance(corner) < 0.2, "the kept vessel is at " + now + ", not " + corner);
+                    Vector3d speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
+                    helper.assertTrue(speed.length() < 0.05, "the kept vessel still moves at " + speed);
+                    helper.assertTrue(ships.stream().anyMatch(one -> (name + "_b").equals(one.getName()) && one != other),
+                            "the changed vessel did not come back as a new one");
+                } finally {
+                    ships.forEach(one -> SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED));
+                    if (!ship.isRemoved()) {
+                        SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                    }
+                }
+            }).thenSucceed();
+        });
+    }
+
     /** Two iron blocks side by side at {@code seed}, assembled into a vessel named {@code name}. */
     private static ServerSubLevel assemble(ServerLevel space, BlockPos seed, String name) {
         space.setBlock(seed, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
