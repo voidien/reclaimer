@@ -1,0 +1,121 @@
+package com.voidreclaimer.gametest.debug;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.WorldSnapshot;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3d;
+
+/** {@code debug snapshot save|restore} ({@link WorldSnapshot}): a test spot saved, changed and put back as it was. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class WorldSnapshotGameTests {
+    private static final String SNAPSHOT = "gametest_snapshot";
+
+    /**
+     * A stone, a chest holding a diamond, a vessel of two iron blocks and a player moving east are saved through the file; then the stone
+     * is broken, glass is set, the chest emptied, the vessel removed, a stray vessel assembled in the cube and the player sent away. The
+     * restore takes the stray away, puts the vessel back where it stood, the blocks and the chest as they were and the player where it
+     * was, moving as it was.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSavedSpotChangedAndRestoredIsAsItWas(GameTestHelper helper) {
+        BlockPos at = new BlockPos(678_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, at, 8, () -> {
+            BlockPos chestAt = at.east();
+            space.setBlock(at, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            space.setBlock(chestAt, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+            ((ChestBlockEntity) space.getBlockEntity(chestAt)).setItem(0, new ItemStack(Items.DIAMOND, 3));
+            String name = "vr_test_" + at.getX();
+            ServerSubLevel ship = assemble(space, at.above(4), name);
+            helper.assertTrue(ship != null, "the vessel was not made");
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() - 2.5, at.getY() + 0.5, at.getZ() - 2.5);
+            player.setDeltaMovement(new Vec3(0.25, 0, 0));
+            WorldSnapshot.Snapshot saved = WorldSnapshot.capture(space, at, 6);
+            helper.assertTrue(saved.vessels().size() == 1, "the vessel was not saved: " + saved.vessels().size());
+            helper.assertTrue(saved.bodies().stream().anyMatch(body -> body.player().equals(player.getUUID())), "the player was not saved");
+            Vector3d corner = new Vector3d(saved.vessels().getFirst().corner());
+            WorldSnapshot.Snapshot read;
+            try {
+                WorldSnapshot.write(space.getServer(), SNAPSHOT, saved);
+                read = WorldSnapshot.read(space.getServer(), SNAPSHOT);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(read != null && read.radius() == 6 && read.centre().equals(at), "the file did not keep the snapshot");
+
+            space.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            space.setBlock(at.below(2), Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+            ((ChestBlockEntity) space.getBlockEntity(chestAt)).clearContent();
+            SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+            ServerSubLevel stray = assemble(space, at.below(4), name + "_stray");
+            helper.assertTrue(stray != null, "the stray vessel was not made");
+            player.teleportTo(space, at.getX() + 30.5, at.getY(), at.getZ(), 0f, 0f);
+            player.setDeltaMovement(Vec3.ZERO);
+
+            AtomicReference<WorldSnapshot.Restored> done = new AtomicReference<>();
+            WorldSnapshot.restore(space, read, done::set);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(done.get() != null, "the restore has not finished");
+                WorldSnapshot.Restored restored = done.get();
+                BoundingBox box = WorldSnapshot.box(at, 6);
+                List<ServerSubLevel> ships = WorldSnapshot.shipsIn(space, box);
+                try {
+                    helper.assertTrue(restored.skipped().isEmpty(), "vessels left out: " + restored.skipped());
+                    helper.assertTrue(restored.removed() == 1 && stray.isRemoved(), "the stray vessel was not taken away: " + restored.removed());
+                    helper.assertTrue(restored.vessels() == 1 && ships.size() == 1 && name.equals(ships.getFirst().getName()),
+                            "the vessel did not come back: " + restored.vessels() + ", " + ships.size() + " in the cube");
+                    ServerSubLevel back = ships.getFirst();
+                    List<BlockPos> blocks = StationAssembly.blocksOf(space, back);
+                    helper.assertTrue(blocks.size() == 2, "the vessel came back with " + blocks.size() + " blocks, not 2");
+                    BoundingBox local = BoundingBox.encapsulatingPositions(blocks).orElseThrow();
+                    Vector3d now = back.logicalPose().transformPosition(new Vector3d(local.minX(), local.minY(), local.minZ()));
+                    helper.assertTrue(now.distance(corner) < 0.05, "the vessel came back at " + now + ", not " + corner);
+                    helper.assertTrue(space.getBlockState(at).is(Blocks.STONE), "the stone was not put back");
+                    helper.assertTrue(space.getBlockState(at.below(2)).isAir(), "the glass set since was not cleared");
+                    helper.assertTrue(space.getBlockEntity(chestAt) instanceof ChestBlockEntity chest && chest.getItem(0).is(Items.DIAMOND)
+                            && chest.getItem(0).getCount() == 3, "the chest did not get its diamonds back");
+                    helper.assertTrue(restored.bodies() == 1 && player.position().distanceTo(new Vec3(at.getX() - 2.5, at.getY() + 0.5, at.getZ() - 2.5)) < 0.01,
+                            "the player is at " + player.position());
+                    helper.assertTrue(player.getDeltaMovement().distanceTo(new Vec3(0.25, 0, 0)) < 1e-6, "the player moves at " + player.getDeltaMovement());
+                } finally {
+                    ships.forEach(one -> SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED));
+                }
+            });
+        });
+    }
+
+    /** Two iron blocks side by side at {@code seed}, assembled into a vessel named {@code name}. */
+    private static ServerSubLevel assemble(ServerLevel space, BlockPos seed, String name) {
+        space.setBlock(seed, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        space.setBlock(seed.east(), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(seed, space, 10, null);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, seed, gathered.blocks(), gathered.boundingBox());
+        if (ship != null) {
+            ship.setName(name);
+        }
+        return ship;
+    }
+}

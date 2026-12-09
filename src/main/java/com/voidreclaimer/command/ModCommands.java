@@ -1115,6 +1115,62 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug snapshot save NAME [radius]}: the cube round where the command runs, to the world's {@code void_reclaimer/snapshots}. */
+    private static int snapshotSave(CommandSourceStack source, String name, int radius) {
+        String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(name, radius);
+        if (refused != null) {
+            source.sendFailure(Component.literal(refused));
+            return 0;
+        }
+        net.minecraft.core.BlockPos centre = net.minecraft.core.BlockPos.containing(source.getPosition());
+        var snapshot = com.voidreclaimer.debug.WorldSnapshot.capture(source.getLevel(), centre, radius);
+        try {
+            com.voidreclaimer.debug.WorldSnapshot.write(source.getServer(), name, snapshot);
+        } catch (java.io.IOException e) {
+            VoidReclaimer.LOGGER.warn("Couldn't write snapshot {}", name, e);
+            source.sendFailure(Component.literal("Couldn't write snapshot " + name + ": " + e.getMessage()));
+            return 0;
+        }
+        int side = 2 * radius + 1;
+        source.sendSuccess(() -> Component.literal("Saved snapshot " + name + ": the " + side + "-block cube round " + centre.toShortString()
+                + " in " + source.getLevel().dimension().location() + ", " + snapshot.vessels().size() + " vessels and " + snapshot.bodies().size()
+                + " players, to void_reclaimer/snapshots/" + name + ".nbt in the world's folder. Other entities are not saved"), true);
+        return 1;
+    }
+
+    /** {@code debug snapshot restore NAME}: puts the snapshot back, in its own dimension. */
+    private static int snapshotRestore(CommandSourceStack source, String name) {
+        String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(name, 1);
+        if (refused != null) {
+            source.sendFailure(Component.literal(refused));
+            return 0;
+        }
+        com.voidreclaimer.debug.WorldSnapshot.Snapshot snapshot;
+        try {
+            snapshot = com.voidreclaimer.debug.WorldSnapshot.read(source.getServer(), name);
+        } catch (java.io.IOException | RuntimeException e) {
+            VoidReclaimer.LOGGER.warn("Couldn't read snapshot {}", name, e);
+            source.sendFailure(Component.literal("Couldn't read snapshot " + name + ": " + e.getMessage()));
+            return 0;
+        }
+        if (snapshot == null) {
+            source.sendFailure(Component.literal("No snapshot named " + name + ": " + com.voidreclaimer.debug.WorldSnapshot.names(source.getServer())));
+            return 0;
+        }
+        net.minecraft.server.level.ServerLevel level = source.getServer().getLevel(snapshot.dimension());
+        if (level == null) {
+            source.sendFailure(Component.literal("Snapshot " + name + " is of " + snapshot.dimension().location() + ", which this world has not"));
+            return 0;
+        }
+        com.voidreclaimer.debug.WorldSnapshot.restore(level, snapshot, done -> {
+            source.sendSuccess(() -> Component.literal("Restored snapshot " + name + " round " + snapshot.centre().toShortString() + ": " + done.blocks()
+                    + " blocks set, " + done.removed() + " vessels taken away, " + done.vessels() + " of " + snapshot.vessels().size()
+                    + " vessels put back (new ids), " + done.bodies() + " of " + snapshot.bodies().size() + " players moved back"), true);
+            done.skipped().forEach(line -> source.sendFailure(Component.literal(line)));
+        });
+        return 1;
+    }
+
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(VoidReclaimer.MOD_ID)
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -1709,6 +1765,18 @@ public final class ModCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
                                         .executes(ctx -> crash(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                        // A test spot's blocks, vessels and players saved to the world's folder and put back (plan n1207a-physics-tools; dev runs only).
+                        .then(Commands.literal("snapshot")
+                                .then(Commands.literal("save")
+                                        .then(Commands.argument("name", StringArgumentType.word())
+                                                .executes(ctx -> snapshotSave(ctx.getSource(), StringArgumentType.getString(ctx, "name"), com.voidreclaimer.debug.WorldSnapshot.DEFAULT_RADIUS))
+                                                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, com.voidreclaimer.debug.WorldSnapshot.MOST_RADIUS))
+                                                        .executes(ctx -> snapshotSave(ctx.getSource(), StringArgumentType.getString(ctx, "name"),
+                                                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"))))))
+                                .then(Commands.literal("restore")
+                                        .then(Commands.argument("name", StringArgumentType.word())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.WorldSnapshot.names(ctx.getSource().getServer()), builder))
+                                                .executes(ctx -> snapshotRestore(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
