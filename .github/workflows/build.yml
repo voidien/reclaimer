@@ -235,7 +235,15 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # The restart jobs read the build job's Gradle cache and write none of their own. Each of the 69 wrote a 967 MB entry of its
+      # own, about 67 GB a run, so GitHub evicted the shared entries (setup-gradle's log: "Did not restore dependencies"), and every
+      # job downloaded the build's jars at once, which Maven Central answered with 429 (run 48409461681, on 122c002ab, failed two
+      # jobs after five tries over 200 s). The build job runs the GameTest server, so its cache holds all a restart test needs.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+        env:
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build
 
       # As in the build job: a 429 from Maven Central is waited out here, before any test.
       - name: Fetch the build's dependencies

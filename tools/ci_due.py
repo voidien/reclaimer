@@ -18,8 +18,9 @@ whichever comes first, so two such merges close together share one run. It was "
 runs. The next ship says "due now" when the hour has passed, and so does --status, which the reclaimer-guard mod asks every ten
 minutes and tells the session.
 
-A due run is run by the machine that is not shipping. Its ceiling: due for an hour, or with five more game-code merges on top of
-it, the line reads "overdue", and the machine that is shipping finishes the ship in hand, stops and runs it.
+A due run is recorded from main's green GitHub run (python3 tools/ci_gh.py --record; since 2026-12-09 no machine here runs it).
+Its ceiling: due for an hour, or with five more game-code merges on top of it, the line reads "overdue", and whoever is shipping
+records it after the ship in hand; a red run on main gets its fix PR first.
 
 A saved-data or chunk hit is a word match on the changed lines, so it names the file and the word: a person decides whether it is
 real. A codec field counts as saved data (`fieldOf`, `optionalFieldOf`): a codec-only change to a saved record (i186's job id,
@@ -245,9 +246,9 @@ def decide(entries, mine=None):
     more game-code merges or SOON_SECONDS, whichever comes first, so that two such changes close together share one run (the
     owner, 2026-11-28; it was "due now", and only about 28% of runs came from the count).
 
-    A run that is due is run by the machine that is not shipping. The ceiling (the owner, 2026-11-28): once it has been due for
-    LATE_SECONDS, or LATE_MERGES more game-code merges have landed on top of it, it is overdue, and whoever is shipping stops
-    after the ship in hand and runs it."""
+    A run that is due is recorded from main's green GitHub run. The ceiling (the owner, 2026-11-28): once it has been due for
+    LATE_SECONDS, or LATE_MERGES more game-code merges have landed on top of it, it is overdue, and whoever is shipping records
+    it after the ship in hand (since 2026-12-09 the full set runs on GitHub, not on a machine here)."""
     every = entries + ([mine] if mine else [])
     games = [i for i, entry in enumerate(every) if entry["game"]]
     count = len(games)
@@ -271,8 +272,8 @@ def decide(entries, mine=None):
         on_top = sum(1 for i in games if (i > at if at is not None else every[i]["time"] >= since))
         if on_top >= LATE_MERGES or now() >= since + LATE_SECONDS:
             waited = f"{on_top} more game-code merges have landed on top" if on_top >= LATE_MERGES else "that is over an hour"
-            return (f"Full CI: overdue: {why}. Due since {clock(since)}, and {waited}: finish the ship in hand, stop shipping and"
-                    f" run it on this machine now, unless the other machine has said it is running it (CLAUDE.md, rule 8).")
+            return (f"Full CI: overdue: {why}. Due since {clock(since)}, and {waited}: finish the ship in hand, then record the green"
+                    f" GitHub run that holds them (python3 tools/ci_gh.py --record); a red run on main gets its fix PR first (CLAUDE.md, rule 8).")
         return f"Full CI: due now: {why}.{WHERE}"
     if first is not None:
         left = SOON_MERGES - len(after)
