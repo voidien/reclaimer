@@ -9,6 +9,10 @@ The approved debug and development-speed tools that are not built yet, ranked fo
 
 All twelve picked tools were built and landed on 2026-12-02 (each row is in `docs/debug-commands.md`, each note in `PROGRESS.md`): `perf-sweep.sh` (n1201e-perf-sweep-tool, n1201d-framecost-baseline), `jfr.sh` (n1202b-client-jfr-tool), the screens' ticks and the Replicator's background in `/vrclient framecost` (n1201g-framecost-screen-ticks, n1201g-framecost-screen-background), the parked bench in `tools/bench.sh` (n1201d-bench-parked-baseline), unit and tool faults in `tools/light.sh` (n1201c-heavy-light-lane), `heavy.sh`'s job log and guesses (n1201g-heavy-job-log), `known_issues.py --stale` (n1201c-ki-stale-check, n1130g-ki-name-check, t1123b-ki-stale-lines), `quick.sh hud`'s state word (t1120e-hud-state-word), `debug tickcost`'s rows by type (n1201d-tickcost-per-blockentity, n1201f-entity-tick-cost), `debug held`'s brought and placed lines (n1201d-debug-held-brought, n1201g-held-placed-readout; n1124e-debug-held-jammed is left: see its line below), `debug section watch` (n1201g-section-watch) and `debug helm`'s cap line (n1201d-debug-helm-cap, n1201d-debug-helm-turn-held). The lookup (`tools/debug_lookup.py`) and this list landed the same day.
 
+## Built on 2026-12-09
+
+From "Next", under the owner's standing yes for read-only debug tools: `debug far held` (t1128a-far-held-debug) and `debug spires claims` (t1128a-spire-claims-debug), both in debug-claims-held; n1201g-randomtick-in-wear was found built already on 2026-12-03 (`debug blockwear`'s random tick line, row n1203e-da-blockwear-random-tick). Also `debug signalwords` (debug-signal-words, lane G's idea n1209m-idea-signal-words-preview, not from this list).
+
 ## Next (the selector's order)
 
 - (n1124e-debug-held-jammed) **debug held says "jammed (no face)".** Left out of held-readout-lines on 2026-12-02: `TurnedSweep.Swept` does not say a jam was its answer, so it needs the jam bit first (idea n1202i-held-jam-bit, a space/hold change: set where the sweep gives up), then the line is one more in `HoldReadout`.
@@ -22,7 +26,6 @@ All twelve picked tools were built and landed on 2026-12-02 (each row is in `doc
 - n1201c-bench-tickcost-preset (line 449): a bench reading TickCost per handler; same TickCost.java as the per-type pick
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
 - n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands
-- n1201g-randomtick-in-wear (491), t1128a-far-held-debug (423), t1128a-spire-claims-debug (429): small read-only readout lines (n1128o-link-status-facing and n1201d-lookups-thread, from this list, were built on 2026-12-03: `link-status-facing`, `lookups-thread`), lower frequency; good filler for the next batch
 - n1201g-restart-hint-from-game (line 336): VR_FILTER_RESTART from the filter-check mixin; small, but gametest.sh's source grep already works
 - n1201c-ship-tool-writes (line 224): ship.sh accepts the progress_fold history-writing modes; it loosens a ship.sh guard, so say so first
 - n1201c-ci-jar-commit (308), n1201c-no-new-redirects (312), n1201c-deserialize-scan (310), n1201c-attach-lists-test (316), n1201d-alias-targets-check (394), n1201d-pack-shadow-check (330): guards rather than speed-ups

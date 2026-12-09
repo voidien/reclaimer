@@ -1377,7 +1377,14 @@ public final class ModCommands {
                                             com.voidreclaimer.terraform.Spires.of(source.getLevel()), source.getPosition());
                                     lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
                                     return com.voidreclaimer.terraform.Spires.of(source.getLevel()).spires().size();
-                                }))
+                                })
+                                .then(Commands.literal("claims").executes(ctx -> {
+                                    CommandSourceStack source = ctx.getSource();
+                                    com.voidreclaimer.terraform.SpireClaims claims = source.getLevel().getExistingDataOrNull(ModAttachments.SPIRE_CLAIMS);
+                                    com.voidreclaimer.debug.SpiresReadout.claimLines(claims, com.voidreclaimer.terraform.Spires.of(source.getLevel()))
+                                            .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+                                    return claims == null ? 0 : claims.claims().size();
+                                })))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
@@ -1577,6 +1584,13 @@ public final class ModCommands {
                                                                 com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "hardness")))))))
                         .then(Commands.literal("far")
                                 .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.list(ctx.getSource()))
+                                .then(Commands.literal("held").executes(ctx -> {
+                                    CommandSourceStack source = ctx.getSource();
+                                    java.util.List<com.voidreclaimer.debug.FarHeldReadout.Held> held = com.voidreclaimer.debug.FarHeldReadout.held(source.getLevel());
+                                    com.voidreclaimer.debug.FarHeldReadout.lines(source.getLevel().dimension().location().toString(), held)
+                                            .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+                                    return held.size();
+                                }))
                                 .then(Commands.argument("row", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
                                         .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.open(ctx.getSource(),
                                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "row")))))

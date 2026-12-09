@@ -43,6 +43,11 @@ public final class FarMenus {
     static final int EVERY_TICKS = 20;
     /** Holds a far machine's chunk while its screen is open: renewed every read, so it lapses on its own a few seconds after. */
     private static final TicketType<ChunkPos> SCREEN = TicketType.create("void_reclaimer_far_screen", Comparator.comparingLong(ChunkPos::toLong), 3 * EVERY_TICKS);
+    /** The ticket that holds a far screen's chunks, for {@code debug far held} (debug/FarHeldReadout). */
+    public static TicketType<ChunkPos> screenTicket() {
+        return SCREEN;
+    }
+
     /** Enough for the block entity to tick while its screen is open. */
     private static final int TICKET_RADIUS = 2;
     /** A chunk of a machine's Storage Link Cable run is held alone: loaded (full status) but not ticking. */
