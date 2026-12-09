@@ -186,6 +186,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.SCAFFOLD.get(), ModBlocks.TETHER_ANCHOR.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.BACKUP_CORE.get(),
                 ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get());
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.VESSEL_SENSOR.get());
+        // Heavy parts (IDEA-008): none of ours yet; the engine assembly, reactor housing and cargo crane join it next.
+        tag(ModBlocks.HEAVY_SALVAGE);
         tag(ModBlocks.SALVAGEABLE).addTag(ModBlocks.RELIC_PROPS);
         // What a Display Link can read as a device: each block of ours whose block entity registers a Forge Energy or a fluid capability
         // (MachineSetup.registerCapabilities), and the Monolith's stone, which carries the Monolith's own.

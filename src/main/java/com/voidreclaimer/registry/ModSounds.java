@@ -34,6 +34,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> AMBIENCE_WRECK_ELECTRICS = register("ambience_wreck_electrics");
     /** The drill's or the cutter's vibration, through the rock. */
     public static final Supplier<SoundEvent> AMBIENCE_CUTTING = register("ambience_cutting");
+    /** A launch's rumble, through the pad (launch-rumble). */
+    public static final Supplier<SoundEvent> AMBIENCE_LAUNCH_RUMBLE = register("ambience_launch_rumble");
 
     private ModSounds() {}
 

@@ -505,10 +505,55 @@ public final class AsteroidGameTests {
         }
     }
 
-    /** Puts the crystal share back even after a failure. */
+    /** Puts the crystal and hollow shares back even after a failure. */
     @net.minecraft.gametest.framework.AfterBatch(batch = "crystal_share_config")
     public static void putTheCrystalShareBack(ServerLevel level) {
         Config.CRYSTAL_SHARE.set(Config.CRYSTAL_SHARE.getDefault());
+        Config.HOLLOW_SHARE.set(Config.HOLLOW_SHARE.getDefault());
+    }
+
+    /**
+     * A hollow giant (hollow-giants) generates with its cavern and its crack, chunk by chunk: at a hollow share of 1 the cavern's middle
+     * and a point of the crack just under the surface are open (air, or a cluster on the wall), the cavern's walls grow clusters of the
+     * giant's kind, and the giant's middle, where a Dense Core sits, stays rock; at a share of 0 the same places are rock.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "crystal_share_config")
+    public static void aHollowGiantHasItsCavernAndCrack(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = fieldOf(space);
+        AsteroidBody body = firstBody(field, AsteroidBody.Size.GIANT);
+        com.voidreclaimer.asteroid.AsteroidHollows.Hollow hollow = com.voidreclaimer.asteroid.AsteroidHollows.of(body, 1.0);
+        helper.assertTrue(hollow != null, "a giant is not hollow at a share of 1");
+        java.util.function.DoubleFunction<BlockPos> along = share -> BlockPos.containing(body.center().add(
+                hollow.dx() * body.rx() * share, hollow.dy() * body.ry() * share, hollow.dz() * body.rz() * share));
+        BlockPos cavern = along.apply(com.voidreclaimer.asteroid.AsteroidHollows.OFFSET);
+        BlockPos crack = along.apply(0.66);
+        BlockPos middle = BlockPos.containing(body.center());
+        double share = Config.HOLLOW_SHARE.get();
+        try {
+            Config.HOLLOW_SHARE.set(1.0);
+            var inCavern = generated(space, field, cavern, java.util.List.of());
+            BlockState open = inCavern.getBlockState(cavern);
+            helper.assertTrue(open.isAir() || open.getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "the cavern's middle holds " + open);
+            int clusters = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(inCavern.getPos().getMinBlockX(), space.getMinBuildHeight(), inCavern.getPos().getMinBlockZ(),
+                    inCavern.getPos().getMaxBlockX(), space.getMaxBuildHeight() - 1, inCavern.getPos().getMaxBlockZ())) {
+                if (inCavern.getBlockState(pos).is(ModBlocks.crystalBlock(body.kind()))) {
+                    clusters++;
+                }
+            }
+            helper.assertTrue(clusters >= 3, "the cavern's chunk grew " + clusters + " clusters on its walls");
+            BlockState cracked = generated(space, field, crack, java.util.List.of()).getBlockState(crack);
+            helper.assertTrue(cracked.isAir() || cracked.getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "the crack holds " + cracked);
+            BlockState core = generated(space, field, middle, java.util.List.of()).getBlockState(middle);
+            helper.assertFalse(core.isAir(), "the giant's middle was carved");
+            Config.HOLLOW_SHARE.set(0.0);
+            helper.assertFalse(generated(space, field, cavern, java.util.List.of()).getBlockState(cavern).isAir(), "a solid giant's cavern spot is open");
+            helper.assertFalse(generated(space, field, crack, java.util.List.of()).getBlockState(crack).isAir(), "a solid giant's crack spot is open");
+            helper.succeed();
+        } finally {
+            Config.HOLLOW_SHARE.set(share);
+        }
     }
 
     /**

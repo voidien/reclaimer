@@ -230,6 +230,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("planetary_grid"), com.voidreclaimer.client.hud.PlanetaryGridLayer::render);
         // Above the chat, so a long chat line runs behind the card, not across its text; the card hides while the chat is open.
         event.registerAbove(VanillaGuiLayers.CHAT, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);
+        // The gravity overlay (/vrclient gravity, a debug tool): over the chat, off until asked.
+        event.registerAbove(VanillaGuiLayers.CHAT, com.voidreclaimer.client.debug.GravityOverlay.ID, com.voidreclaimer.client.debug.GravityOverlay::render);
         // Registered after the hint card, so it draws just before it: the card reads how high the stack reached this frame.
         event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.RightOfHotbarLayer.ID, com.voidreclaimer.client.hud.RightOfHotbarLayer::render);
         // The body's cluster at the bottom left (the UI redo), drawn before the chat, which rises over it.

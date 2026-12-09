@@ -126,6 +126,27 @@ public final class ToolModules {
         }
     });
 
+    /**
+     * Heavy Salvage Tool: cuts heavy parts free ({@code #void_reclaimer:heavy_salvage}, {@link com.voidreclaimer.salvage.HeavySalvage}), which
+     * nothing else breaks; a Mech and up carries it (the owner's answers, rows n1207c-heavy-cutter and n1207c-heavy-name).
+     */
+    public static final DeferredHolder<ToolModuleType, ToolModuleType> HEAVY_SALVAGE = TYPES.register("heavy_salvage", () -> new ToolModuleType() {
+        @Override
+        public boolean takes(ArtifactStat stat) {
+            return stat != ArtifactStat.USE_ENERGY;
+        }
+
+        @Override
+        public boolean cutsHeavyParts() {
+            return true;
+        }
+
+        @Override
+        public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
+            return state.is(ModBlocks.HEAVY_SALVAGE) ? Math.max(speed, HEAVY_SALVAGE_SPEED) : speed;
+        }
+    });
+
     /** Mechanical Drill: breaks asteroid rock fast; the dust refund is in {@link com.voidreclaimer.asteroid.Drilling}. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> DRILL = TYPES.register("drill", () -> new ToolModuleType() {
         @Override
@@ -224,6 +245,8 @@ public final class ToolModules {
     private static final float TORCH_SPEED = 25f;
     private static final float TORCH_WEAR = 3f;
     private static final float SALVAGE_SPEED = 20f;
+    /** How fast the Heavy Salvage Tool cuts a heavy part: a placeholder, as fast as the Salvage Tool takes a salvageable block apart. */
+    private static final float HEAVY_SALVAGE_SPEED = 20f;
     private static final float DRILL_SPEED = 10f;
     private static final float HARVESTER_SPEED = 4f;
     private static final float LASER_SPEED = 5f;

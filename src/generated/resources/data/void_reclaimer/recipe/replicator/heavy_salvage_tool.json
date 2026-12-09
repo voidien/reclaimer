@@ -1,0 +1,34 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:tools",
+  "cost": {
+    "void_reclaimer:carbon": 20.0,
+    "void_reclaimer:metallic": 34.0,
+    "void_reclaimer:silicate": 22.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 30.0,
+    "void_reclaimer:metallic": 60.0,
+    "void_reclaimer:silicate": 30.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:expansion",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:heavy_salvage_tool"
+  },
+  "ticks": 2400
+}

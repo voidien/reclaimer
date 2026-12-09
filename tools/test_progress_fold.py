@@ -614,6 +614,21 @@ class MoveAnswered(unittest.TestCase):
         self.assertIn("still open", out)
         self.assertEqual(2, len(bullets))
 
+    def test_a_bullet_that_says_it_was_answered_goes_with_or_without_a_row_id(self):
+        lines = ["## Decisions pending (for the owner)", "Intro.",
+                 "- Answered (the owner, 2026-12-03, in chat; was decided alone): a body gone for good.",
+                 "- (n1203r-relief-depth) Answered: the owner, 2026-12-03, in chat: 0.001.",
+                 "- Answered 2026-12-06: rename `Number` to `Slider`. Done here.",
+                 "- (n1128d-fourth) **Answered too.**", "- Decided alone: still waiting, though Answered later in the line.",
+                 "", "## Old work", "- Old."]
+        bullets, _ = move_answered(lines, set())
+        self.assertEqual(3, len(bullets))
+        self.assertEqual("- (n1203r-relief-depth) Answered: the owner, 2026-12-03, in chat: 0.001.", bullets[1][0])
+        out = "\n".join(lines)
+        self.assertIn("- (n1128d-fourth) **Answered too.**", out)
+        self.assertIn("- Decided alone: still waiting", out)
+        self.assertNotIn("a body gone for good", out)
+
     def test_a_family_written_with_a_star_names_no_row(self):
         from progress_fold import ROW_ID
         self.assertEqual([], ROW_ID.findall("the `n1129j-catchup-*` rows"))
