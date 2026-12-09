@@ -317,7 +317,7 @@ public final class HintGameTests {
     /**
      * The {@code first_launch} hint, "What one satellite needs" (n1126a-launch-needs-list): it comes with Starship, which opens the Launch
      * Controller, not before it, and a world with a satellite in orbit is never shown it, so a player past the first launch is not
-     * taught it. The sphere is put back in the same tick, so no other test sees it changed.
+     * taught it, nor one whose satellites have all worn out since. The sphere is put back in the same tick, so no other test sees it changed.
      */
     @GameTest(template = "empty")
     public static void theFirstLaunchHintComesWithStarshipAndNotAfterASatellite(GameTestHelper helper) {
@@ -342,6 +342,13 @@ public final class HintGameTests {
             Hints.check(player);
             helper.assertTrue(Hints.showing(player).id() == null, "shown with a satellite already up: " + Hints.showing(player));
             helper.assertTrue(Hints.data(player).has(hint), "a hint already done is still waiting");
+
+            // A swarm worn down to nothing has still had its first launch: the hint stays away.
+            onlyLeave(player, hint);
+            var wornDown = com.voidreclaimer.dyson.Dyson.set(server, com.voidreclaimer.dyson.DysonSphereData.of(server).withoutWorn(Long.MAX_VALUE, 1));
+            helper.assertTrue(wornDown.satellites() == 0 && wornDown.launched() >= 1, "the satellite did not wear out: " + wornDown);
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "shown again once the satellites wore out: " + Hints.showing(player));
         } finally {
             com.voidreclaimer.dyson.Dyson.set(server, before);
             TestPlayers.remove(player);

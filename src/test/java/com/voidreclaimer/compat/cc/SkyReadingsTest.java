@@ -115,4 +115,16 @@ class SkyReadingsTest {
         assertEquals(data.shellProgress(), ((Double) out.get("shellProgress")).floatValue(), 1e-6f);
         assertTrue(data.tier() >= 2, "60 satellites is past tier 2's 51");
     }
+
+    @Test
+    void theDysonTableCountsTheLiveTheLaunchedAndTheWorn() {
+        // 60 launched in two goes, the first 40 worn out: 20 live, 60 launched, 40 worn. "satellites" is the live count.
+        DysonSphereData data = DysonSphereData.createDefault().withLaunch(40, 0).withLaunch(20, 100 * DysonSphereData.MERGE_TICKS).withoutWorn(1_000, 1_000);
+        Map<String, Object> out = SkyReadings.dyson(data);
+        assertEquals(20L, out.get("satellites"));
+        assertEquals(60L, out.get("satellitesLaunched"));
+        assertEquals(40L, out.get("satellitesWorn"));
+        assertEquals(List.of("satellites", "trusses", "shellTotal", "tier", "shellProgress", "sunlight", "satellitesLaunched", "satellitesWorn"),
+                List.copyOf(out.keySet()), "a key was renamed or moved: scripts read them by name");
+    }
 }
