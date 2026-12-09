@@ -685,6 +685,35 @@ public final class LaunchComplexGameTests {
         });
     }
 
+    /**
+     * The ring carries a launch's rumble too (rumble-ring, row n1209d-rumble-contact, "The ring too"): every frame block of an assembled
+     * complex's ring, a pad block and the controller lead the client's rumble to the controller; a frame block off the pad leads nowhere,
+     * and once the complex is set down neither does its ring or its controller.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theRingCarriesTheLaunchRumble(GameTestHelper helper) {
+        inArea(helper, 89_800, (level, pos) -> {
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            java.util.List<BlockPos> ring = LaunchPad.ring(pos, FACING);
+            for (BlockPos cell : ring) {
+                helper.assertTrue(LaunchComplex.rumbleController(level, cell, level.getBlockState(cell)) == controller,
+                        "the ring's " + level.getBlockState(cell) + " at " + cell + " carries no rumble");
+            }
+            helper.assertTrue(LaunchComplex.rumbleController(level, pos, level.getBlockState(pos)) == controller, "the controller carries no rumble");
+            BlockPos pad = LaunchPad.interior(pos, FACING).stream().filter(cell -> level.getBlockState(cell).is(ModBlocks.LAUNCH_PAD.get())).findFirst().orElse(null);
+            helper.assertTrue(pad != null && LaunchComplex.rumbleController(level, pad, level.getBlockState(pad)) == controller, "a pad block carries no rumble");
+            BlockPos off = ring.get(0).above();
+            level.setBlock(off, ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
+            helper.assertTrue(LaunchComplex.rumbleController(level, off, level.getBlockState(off)) == null, "a frame block off the pad carries the rumble");
+            level.setBlock(off, Blocks.AIR.defaultBlockState(), 3);
+            LaunchComplex.disassemble(controller);
+            helper.assertTrue(LaunchComplex.rumbleController(level, ring.get(0), level.getBlockState(ring.get(0))) == null,
+                    "a set-down complex's ring carries the rumble");
+            helper.assertTrue(LaunchComplex.rumbleController(level, pos, level.getBlockState(pos)) == null, "a set-down controller carries the rumble");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void payloadTagsDecideWhatLaunches(GameTestHelper helper) {
         // The GameTest datapack adds an amethyst shard to #void_reclaimer:dyson/satellite_payloads: no code names it.
