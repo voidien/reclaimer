@@ -5,7 +5,7 @@
 - HUD tool line: short name HEAVY; tooltip and Replicator description.
 - Tests: `HeavySalvageGameTests.aDroneCantCarryAHeavySalvageTool` (a Drone refuses it, a Mech takes it) and `onlyTheHeavySalvageToolCutsAHeavyPart` (on the test pack's heavy block, waxed chiseled copper: the Salvage Tool makes no headway and can't break it; the Heavy Salvage Tool cuts it at speed 20 or more).
 - Docs: `docs/design/replicator-and-tools.md`, `docs/design/extension-points.md` (the method and the tag), `docs/progression.md`.
-- Placeholder art: `textures/item/heavy_salvage_tool.png` (the Salvage Tool's, recoloured rust).
+- Placeholder art: `textures/item/heavy_salvage_tool.png` (the Salvage Tool's, recoloured rust). No module model yet: it draws the plain stand-in on the body (`ModuleModelsListedTest.NO_MODEL_YET`).
 - No CC peripheral: an item with no block and no state.
 - Not seen in a client: a tooltip, a Replicator line, the HUD short name and an action-bar line; owed to the stretch's batch client look.
 - Old wording: none.
