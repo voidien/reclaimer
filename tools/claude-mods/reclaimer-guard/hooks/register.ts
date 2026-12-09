@@ -163,8 +163,33 @@ function isGhRead(text: string): boolean {
   return verb !== undefined && (GH_READS[sub] ?? []).includes(verb)
 }
 
+// The one GitHub write a session may make (the owner, 2026-12-09, row n1209l-guard-gh-workflow-run: the full CI runs on the mirror's
+// Actions): start the Build workflow on main, with a batch-order seed at most. Any other workflow, ref, field, flag or word stays refused.
+const DISPATCH_FIELDS = ['-f', '-F', '--field', '--raw-field']
+
+function isBuildDispatch(text: string): boolean {
+  const m = /^gh\s+workflow\s+run\s+(.*)$/.exec(text.trim())
+  if (m === null) return false
+  const words = m[1].split(/\s+/).filter((w) => w !== '').map((w) => w.replace(/^(['"])(.*)\1$/, '$2'))
+  let workflow = false
+  for (let i = 0; i < words.length; i++) {
+    const flag = /^(-R|--repo|-r|--ref|-f|-F|--field|--raw-field)(?:=(.*))?$/.exec(words[i])
+    if (flag === null) {
+      if (workflow || !['build.yml', 'Build'].includes(words[i])) return false
+      workflow = true
+      continue
+    }
+    const value = flag[2] ?? words[++i]
+    if (value === undefined) return false
+    if ((flag[1] === '-R' || flag[1] === '--repo') && value !== 'voidien/reclaimer') return false
+    if ((flag[1] === '-r' || flag[1] === '--ref') && value !== 'main') return false
+    if (DISPATCH_FIELDS.includes(flag[1]) && !/^seed=\d{1,18}$/.test(value)) return false
+  }
+  return workflow
+}
+
 function callsGitHub(text: string): boolean {
-  if (/^gh(\s|$)/.test(text)) return !isGhRead(text)
+  if (/^gh(\s|$)/.test(text)) return !isGhRead(text) && !isBuildDispatch(text)
   const git = gitParts(text)
   if (git === null) return false
   if (['push', 'fetch', 'pull', 'clone', 'ls-remote'].includes(git.sub)) return /(^|\s)['"]?(github(\s|$)|\S*github\.com[:/])/.test(git.rest)
@@ -903,7 +928,7 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
     if (callsGitHub(text)) {
       return {
         rule: 'github',
-        reason: 'GitHub is only a mirror the forge pushes to (since 2026-12-09), so nothing may call GitHub but the reads `gh run list|view|watch|download`, `gh workflow list|view`, `gh api` with GET and `gh auth status` (docs/machine.md). The code lives on the forge: the `origin` remote.',
+        reason: 'GitHub is only a mirror the forge pushes to (since 2026-12-09), so nothing may call GitHub but the reads `gh run list|view|watch|download`, `gh workflow list|view`, `gh api` with GET and `gh auth status`, and the one write `gh workflow run build.yml` on main with at most `-f seed=N` (docs/machine.md). The code lives on the forge: the `origin` remote.',
       }
     }
 
@@ -1066,7 +1091,7 @@ async function status($: Engine): Promise<string> {
     '- an HTTP call that writes to the forge (curl, wget, HTTPie or Python with POST, PUT, PATCH or DELETE, or a body): branch protection, repository settings, collaborators, SSH keys, tokens and hooks are the owner\'s to change; reading them is allowed',
     '- the same for the branch guard-trial, which exists to try these rules on: the forge protects it as it does main (no forced push, no delete)',
     '- `pkill -f` or `kill $(pgrep -f …)`, whose pattern also matches the shell running it',
-    '- anything that calls GitHub but a read through gh (`gh run list|view|watch|download`, `gh workflow list|view`, `gh api` with GET, `gh auth status`): GitHub is a mirror the forge pushes to, its Actions the CI',
+    '- anything that calls GitHub but a read through gh (`gh run list|view|watch|download`, `gh workflow list|view`, `gh api` with GET, `gh auth status`; the one write: `gh workflow run build.yml` on main, at most `-f seed=N`): GitHub is a mirror the forge pushes to, its Actions the CI',
     `- reading ${DEBUG_LIST} whole (a Read with no limit or one over ${MOST_DEBUG_LINES} lines; cat, less, more, nl, tac, a git show of it, or a head, tail or sed -n range over ${MOST_DEBUG_LINES} lines, with no filter after it in a pipe): find the tool with tools/debug_lookup.py and read the rows it names`,
     'It also warns, without refusing, when PROGRESS.md is written outside tools/progress_fold.py (an Edit, a Write, or a shell sed -i, redirect, tee or Python write): the warning reaches Claude after the write.',
     'It warns too, after the read, when a file tools/fault.py has broken on purpose for a check is read (a Read, or a shell command naming it): what was read is the fault, not the code.',
