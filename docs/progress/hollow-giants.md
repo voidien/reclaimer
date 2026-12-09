@@ -6,7 +6,7 @@
 - Tests: `AsteroidHollowsTest` (unit): only giants are hollow; a quarter of 4,000 giants at 0.25, none at 0; the same seed the same hollow, an ice giant's a cave with fewer clusters, a unit direction; the cavern and the crack carved, the middle not, the crack's mouth 2.5 blocks off its line carved and 4 off not, the far side not, the cavern inside the inner limit. `AsteroidGameTests.aHollowGiantHasItsCavernAndCrack` (generated chunks at a share of 1: the cavern's middle and the crack open, 3 or more clusters on its walls, the middle rock; at 0 the same places rock; batch `crystal_share_config`, which now puts the hollow share back too).
 - Seen to fail: FAULTS_RESULT
 - Docs: `docs/design/machines-and-materials.md` ("Hollow asteroids and crystals"), the config comment.
-- Not seen in a client yet: a geode and an ice cave, for the stretch's batch client check after the merge (find a giant far out in new chunks).
+- Not seen in a client: a geode and an ice cave, for the stretch's batch client check after the merge (find a giant far out in new chunks).
 - Known issues: none. Not measured yet against the 65 ms giant column (plan): to do in the batch check.
 
 ## Decisions pending (for the owner)

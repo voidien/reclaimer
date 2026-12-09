@@ -6,7 +6,7 @@
 - Tests: `AsteroidCrystalsTest` (unit): crystals only in empty cells touching rock, the share within a tenth of 0.01 over 200 seeds, a share of 0 grows none, the same seed the same crystals and another seed others. `AsteroidGameTests.aDrilledCrystalGivesItsKindsDust` (an ice crystal glows 5 and grinds to twice the drill's yield of ice dust, no other kind) and `crystalsGrowOnlyAgainstTheirRock` (a generated chunk of a large rock at a share of 0.05: at least 3 crystals, each against its body's rock of its kind; at 0, none; batch `crystal_share_config`).
 - Seen to fail: FAULTS_RESULT
 - Docs: `docs/design/machines-and-materials.md` ("Crystals"), `docs/art/ASSETS.md` (four placeholders), the config comment.
-- Not seen in a client yet: the crystals' look, glow and names on a new rock, for the stretch's batch client check after the merge (fly to rocks in chunks not made yet).
+- Not seen in a client: the crystals' look, glow and names on a new rock, for the stretch's batch client check after the merge (fly to rocks in chunks not made yet).
 - Known issues: none.
 
 ## Decisions pending (for the owner)
