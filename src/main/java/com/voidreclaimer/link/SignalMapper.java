@@ -25,6 +25,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class SignalMapper {
     private static final int EVERY_TICKS = 40;
+    /** The swarm's marks change only as the body moves far or the swarm changes, so they go out less often (swarm-mapping-marks). */
+    private static final int MARKS_EVERY_TICKS = 100;
 
     /** A map, and how far out it goes from its middle, in blocks. */
     public record Picture(byte[] image, int radius) {}
@@ -48,7 +50,8 @@ public final class SignalMapper {
             nodes.add(new HoloNetworkMap.Node(seat.x, seat.z, true, Signal.range(player.server, link.from())));
         });
         Vec3 at = player.position();
-        int radius = HoloNetworkMap.radius(nodes, at.x, at.z);
+        // The map widens to the swarm's mapping reach (swarm-mapping-marks), so what it marks lies on it.
+        int radius = Math.max(HoloNetworkMap.radius(nodes, at.x, at.z), com.voidreclaimer.dyson.SwarmMapping.reach(player.server));
         return new Picture(HoloNetworkMap.draw(nodes, at.x, at.z, radius, Signal.relayRange(player.server), HoloProjectorBlockEntity.NETWORK_COLOURS), radius);
     }
 
@@ -59,6 +62,15 @@ public final class SignalMapper {
                 if (has(player)) {
                     Picture picture = of(player);
                     PacketDistributor.sendToPlayer(player, new SignalMapperPayload(picture.image(), picture.radius()));
+                }
+            }
+        }
+        if (event.getServer().getTickCount() % MARKS_EVERY_TICKS == 0) {
+            int reach = com.voidreclaimer.dyson.SwarmMapping.reach(event.getServer());
+            for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+                if (has(player)) {
+                    PacketDistributor.sendToPlayer(player, new com.voidreclaimer.network.SwarmMarksPayload(
+                            com.voidreclaimer.dyson.SwarmMapping.marks(player.serverLevel(), player.getX(), player.getZ(), reach)));
                 }
             }
         }

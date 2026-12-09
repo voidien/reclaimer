@@ -3520,6 +3520,8 @@
   "void_reclaimer.configuration.mapRadius.tooltip": "Blocks from the middle of a map hologram to its edge.\nDefault: 64",
   "void_reclaimer.configuration.mapRefreshTicks": "Map refresh ticks",
   "void_reclaimer.configuration.mapRefreshTicks.tooltip": "Ticks between new pictures of a map hologram.\nDefault: 100",
+  "void_reclaimer.configuration.mappingBlocksPerSatellite": "Mapping blocks per satellite",
+  "void_reclaimer.configuration.mappingBlocksPerSatellite.tooltip": "Blocks round the body each mapping swarm satellite lets the Signal Map show wrecks and black holes at; the map widens to it. 0: the swarm marks nothing.\nDefault: 400.0",
   "void_reclaimer.configuration.margin": "Margin",
   "void_reclaimer.configuration.margin.tooltip": "Distance in blocks from the build limit where the push-back starts.\nDefault: 96.0",
   "void_reclaimer.configuration.massDriver": "Mass driver",
