@@ -190,6 +190,7 @@ public final class MaterialsGameTests {
     public static void plasticAndCarbonThreadCompactIntoACompositePlate(GameTestHelper helper) {
         var manager = helper.getLevel().getServer().getRecipeManager();
         var recipe = (com.simibubi.create.content.processing.basin.BasinRecipe) manager.byKey(VoidReclaimer.id("create/carbon/carbon_composite_plate_from_plastic")).orElseThrow().value();
+        helper.assertTrue(recipe.getType() == com.simibubi.create.AllRecipeTypes.COMPACTING.getType(), "made by " + recipe.getType() + ", not compacted");
         helper.assertTrue(recipe.getRequiredHeat() == com.simibubi.create.content.processing.recipe.HeatCondition.NONE, "heat " + recipe.getRequiredHeat());
         helper.assertTrue(recipe.getFluidIngredients().isEmpty(), "fluid inputs " + recipe.getFluidIngredients());
         var items = recipe.getIngredients();
