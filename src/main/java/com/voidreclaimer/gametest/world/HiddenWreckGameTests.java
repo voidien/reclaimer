@@ -50,7 +50,7 @@ public final class HiddenWreckGameTests {
      * With every giant hollow, some regions' wrecks lie in a cavern: inside their region's margin, carved out of a hollow giant, with the
      * seed (so the design) they had in the open, and their beacon blinks where they now lie. With no giant hollow every wreck is in the open.
      */
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "hidden_wreck")
     public static void aWreckHidesInAHollowGiantAndItsBeaconFollows(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
