@@ -129,6 +129,11 @@ public final class Relics {
                 placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation), null));
             }
         }
+        // Heavy parts last, from the same random after everything else drew from it, so a design without them is built as before.
+        List<BlockPos> heavy = HeavyParts.spots(cells, design.heavyParts().size(), random);
+        for (int part = 0; part < heavy.size(); part++) {
+            placed.add(new Placed(spot.at().offset(heavy.get(part).rotate(rotation)), design.heavyParts().get(part).rotate(rotation), null));
+        }
         return lit(spot, placed);
     }
 
