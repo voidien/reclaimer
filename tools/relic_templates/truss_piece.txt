@@ -1,0 +1,85 @@
+# A truss piece of the earlier minds' unfinished swarm: a square girder of casing rails braced with bars, torn off at one end, a locker of parts clamped in its middle.
+c = void_reclaimer:relic_casing
+b = minecraft:iron_bars
+l = void_reclaimer:relic_locker
+
+layer
+|cbbbc|
+|c   c|
+|c   c|
+|c   c|
+|cbbbc|
+|c   c|
+|c   c|
+|c   c|
+|cbbbc|
+|c   c|
+|c   c|
+|c   c|
+|cbbb |
+|c    |
+|c    |
+layer
+|b   b|
+|     |
+|     |
+|     |
+|b   b|
+|     |
+|     |
+|     |
+|b   b|
+|     |
+|     |
+|     |
+|b    |
+|     |
+|     |
+layer
+|b   b|
+|     |
+|     |
+|     |
+|b   b|
+|     |
+|     |
+|     |
+|bblbb|
+|     |
+|     |
+|     |
+|b    |
+|     |
+|     |
+layer
+|b   b|
+|     |
+|     |
+|     |
+|b   b|
+|     |
+|     |
+|     |
+|b   b|
+|     |
+|     |
+|     |
+|b    |
+|     |
+|     |
+layer
+|cbbbc|
+|c   c|
+|c   c|
+|c   c|
+|cbbbc|
+|c   c|
+|c   c|
+|c   c|
+|cbbbc|
+|c   c|
+|c   c|
+|c   c|
+|cbbb |
+|     |
+|     |

@@ -403,6 +403,9 @@ for k, d in {'silicate': 'sandy tan', 'ice': 'pale cyan', 'carbon': 'dark grey-v
     block('rich_asteroid_' + k, 'block/rich_asteroid_%s.png' % k,
           d + ' space rock packed with bright crystal clusters of the same colour',
           notes='A rich vein: a denser, brighter cousin of asteroid_%s.' % k)
+for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'violet'), ('metallic', 'amber orange')):
+    block('crystal_' + k, 'block/crystal_%s.png' % k, 'a small cluster of glowing ' + d + ' crystal spikes on a clear background', tile='no',
+          notes='Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat.')
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [

@@ -1,0 +1,69 @@
+# A plate of the earlier minds' failed shell: a curved sheet of hull on casing ribs, its edge broken off, a locker of parts bolted in its hollow.
+h = void_reclaimer:relic_hull
+c = void_reclaimer:relic_casing
+l = void_reclaimer:relic_locker
+
+layer
+|               |
+|               |
+|               |
+|               |
+|     hhchh     |
+|    hhhchhh    |
+|    hhhchhh    |
+|    ccccccc    |
+|    hhhchhh    |
+|    hhhchhh    |
+|     hhchh     |
+|               |
+|               |
+|               |
+|               |
+layer
+|               |
+|               |
+|     hhchh     |
+|    ccccccc    |
+|   ch     hc   |
+|  hc       ch  |
+|  hc       ch  |
+|  cc   l   cc  |
+|  hc       ch  |
+|  hc       ch  |
+|   ch     hc   |
+|    ccccccc    |
+|     hhchh     |
+|               |
+|               |
+layer
+|               |
+|    hhhch      |
+|    h     h    |
+|   c       cc  |
+|  h         hh |
+| h           h |
+| h           h |
+| c     c     c |
+| h             |
+|               |
+|  h         h  |
+|   c       cc  |
+|   ch     hc   |
+|    hhhc       |
+|               |
+layer
+|      h        |
+|               |
+|               |
+|               |
+|               |
+|               |
+|h              |
+|c              |
+|               |
+|               |
+|               |
+|               |
+|            h  |
+|               |
+|               |

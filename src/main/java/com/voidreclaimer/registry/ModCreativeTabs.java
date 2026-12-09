@@ -100,6 +100,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.MATTER_HARVESTER.get());
                 output.accept(ModItems.ASTEROID_SILICATE.get());
                 output.accept(ModItems.ASTEROID_ICE.get());
+                output.accept(ModItems.CRYSTAL_SILICATE.get());
+                output.accept(ModItems.CRYSTAL_ICE.get());
+                output.accept(ModItems.CRYSTAL_CARBON.get());
+                output.accept(ModItems.CRYSTAL_METALLIC.get());
                 output.accept(ModItems.ASHEN_SLAG.get());
                 output.accept(ModItems.PORTAL_FRAME.get());
                 output.accept(ModItems.PORTAL_IGNITER.get());
