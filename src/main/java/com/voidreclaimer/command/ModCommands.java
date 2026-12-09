@@ -1846,6 +1846,9 @@ public final class ModCommands {
                 .then(RelicCommand.node())
                 .then(Commands.literal("dyson")
                         .then(Commands.literal("get").executes(ctx -> getDyson(ctx.getSource())))
+                        .then(Commands.literal("wear")
+                                .then(Commands.argument("count", LongArgumentType.longArg(1))
+                                        .executes(ctx -> wearDyson(ctx.getSource(), LongArgumentType.getLong(ctx, "count")))))
                         .then(Commands.literal("set")
                                 .then(Commands.literal("satellites")
                                         .then(Commands.argument("count", LongArgumentType.longArg(0))
@@ -2094,6 +2097,21 @@ public final class ModCommands {
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.dyson.set", updated.satellites(), updated.trusses(),
                 updated.tier()), true);
         return updated.tier();
+    }
+
+    /**
+     * Wears out {@code count} of the oldest live satellites now, as if their life had run out: the live count falls, the worn count
+     * rises and the tier reached stays, so a client sees them tumble out of the swarm. No {@code SatellitesWornEvent}: a debug step.
+     */
+    private static int wearDyson(CommandSourceStack source, long count) {
+        DysonSphereData data = DysonSphereData.of(source.getServer());
+        long gone = Math.min(count, data.satellites());
+        DysonSphereData fewer = data.withTierRaised().withSatellites(data.satellites() - gone);
+        DysonSphereData updated = Dyson.set(source.getServer(), new DysonSphereData(fewer.launches(), data.worn() + gone, fewer.trusses(),
+                fewer.latticeStart(), fewer.shellTotal(), fewer.tierReached()));
+        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.dyson.set", updated.satellites(), updated.trusses(),
+                updated.tier()), true);
+        return (int) gone;
     }
 
     private static int getSkyEra(CommandSourceStack source) {

@@ -20,15 +20,15 @@ import org.joml.Vector3f;
  * <ul>
  *   <li>Swarm: points orbiting the star on tilted bands, more and brighter with every satellite (tiers 1-2), each shimmering
  *       slowly as it goes round; at a full swarm the bands join into faint continuous ribbons. A flare's shock ripples out
- *       through them ({@link FlareRipple}).</li>
+ *       through them ({@link FlareRipple}), and a satellite seen wearing out tumbles out of its band and fades.</li>
  *   <li>Shell: a geodesic-style lattice with welding sparks (tier 3) that fills in to a dark shell with a corona
  *       and glowing equatorial conduits (tier 4).</li>
  * </ul>
  * Power beams reach down to each running Quantum Receiver in sight.
  *
  * <p>Ruined Earth's sky draws the same thing round its own sun ({@link #renderThroughAir}), every alpha scaled by how much the air there
- * lets through ({@code SkyLook.spaceAlpha}). The client only has the swarm's numbers while in deep space (the attachment lives on that
- * level), so it keeps the last ones seen there ({@link #seen}) for Earth's sky.
+ * lets through ({@code SkyLook.spaceAlpha}), from Ruined Earth's synced copy of the numbers ({@code dyson/EarthDysonSky}): a client there
+ * has no deep-space level.
  */
 final class DysonSky {
     private static final float RADIUS = 99f;
@@ -49,10 +49,18 @@ final class DysonSky {
     private static final int STREAK_TICKS = 120;
     private static final int STREAK_TRAIL = 10;
     private static final java.util.List<Streak> STREAKS = new java.util.ArrayList<>();
+    /** Satellites seen wearing out, each tumbling out of its band as it fades (row n1206g-swarm-worn-tumble). Render thread only. */
+    private static final int MAX_TUMBLES = 24;
+    private static final int[] TUMBLE_POINT = new int[MAX_TUMBLES];
+    private static final float[] TUMBLE_BORN = new float[MAX_TUMBLES];
+    private static int tumbles;
+    private static int nextTumble;
+    /** The worn count and points drawn last frame, and the level they were seen in. */
+    private static long lastWorn;
+    private static int lastPoints;
+    private static Object wearLevel;
     /** What every alpha drawn is scaled by: 1 in deep space, the air's see-through on Earth. Render thread only. */
     private static float air = 1f;
-    /** The swarm as last seen from deep space, for a sky elsewhere; null before the first deep-space frame of this world. */
-    private static DysonSphereData lastSeen;
 
     private static final class Streak {
         final float azimuth;
@@ -67,7 +75,11 @@ final class DysonSky {
 
     static {
         com.voidreclaimer.client.ClientResets.register("launch streaks", STREAKS::size, STREAKS::clear);
-        com.voidreclaimer.client.ClientResets.register("dyson sky last seen", () -> lastSeen == null ? 0 : 1, () -> lastSeen = null);
+        com.voidreclaimer.client.ClientResets.register("worn satellites tumbling", () -> tumbles, () -> {
+            tumbles = 0;
+            nextTumble = 0;
+            wearLevel = null;
+        });
     }
 
     private DysonSky() {}
@@ -83,16 +95,6 @@ final class DysonSky {
         float sunlight = data.sunlight();
         float amber = data.tier() >= 2 ? 0.25f : data.swarmDensity() * 0.25f;
         return new float[]{1f, 1f - amber * 0.35f, 1f - amber, sunlight};
-    }
-
-    /** Remembers the swarm drawn in deep space, so a sky elsewhere can show it. */
-    static void seen(DysonSphereData data) {
-        lastSeen = data;
-    }
-
-    /** The swarm as last seen from deep space, or none built when it has not been seen in this world yet. */
-    static DysonSphereData lastSeen() {
-        return lastSeen == null ? DysonSphereData.createDefault() : lastSeen;
     }
 
     /** {@link #render} with every alpha scaled by {@code through}, the share of light the air lets through (0 to 1). */
@@ -232,7 +234,9 @@ final class DysonSky {
 
     private static void drawSwarm(Matrix4f frame, DysonSphereData data, float time) {
         float density = Math.max(data.swarmDensity(), data.satellites() > 0 ? 0.04f : 0f);
-        int points = Mth.clamp((int) (DysonSkyMath.MAX_SWARM_POINTS * density), 1, DysonSkyMath.MAX_SWARM_POINTS);
+        // No live satellite, no point: a swarm worn down to nothing is gone from the sky (tier 1 and up stay, by the tier reached).
+        int points = data.satellites() > 0 ? Mth.clamp((int) (DysonSkyMath.MAX_SWARM_POINTS * density), 1, DysonSkyMath.MAX_SWARM_POINTS) : 0;
+        noteWear(data, points, time);
         // Tier 1 is "faint"; the full swarm is bright. Once the shell closes the swarm is hidden behind it.
         float alpha = (0.25f + 0.65f * density) * (1f - data.shellProgress());
         if (alpha <= 0.01f) {
@@ -260,7 +264,43 @@ final class DysonSky {
             }
             quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f, a);
         }
+        // Worn satellites tumbling out of their bands, at least as bright as a tier 1 swarm so a last one is seen to go.
+        float tumbleAlpha = Math.max(alpha, 0.5f * (1f - data.shellProgress()));
+        for (int t = 0; t < tumbles; t++) {
+            float age = time - TUMBLE_BORN[t];
+            float fade = DysonSkyMath.tumbleFade(age);
+            if (fade <= 0f) {
+                continue;
+            }
+            int i = TUMBLE_POINT[t];
+            DysonSkyMath.swarmPoint(i, time, DysonSkyMath.tumbleOut(age), RADIUS, POINT);
+            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.85f, 0.8f, 0.7f, tumbleAlpha * fade);
+        }
         draw(builder);
+    }
+
+    /**
+     * Starts a tumble for each satellite seen wearing out since the last frame (at most {@link #MAX_TUMBLES} at once, the oldest
+     * replaced first): the worn count the client was sent went up. The first frame in a level only notes the count, so arriving
+     * starts none, and neither does a count set lower by a command, as that wears nothing.
+     */
+    private static void noteWear(DysonSphereData data, int points, float time) {
+        Object level = net.minecraft.client.Minecraft.getInstance().level;
+        long worn = data.worn();
+        if (level != wearLevel || worn < lastWorn) {
+            wearLevel = level;
+        } else if (worn > lastWorn) {
+            int count = (int) Math.min(worn - lastWorn, MAX_TUMBLES);
+            for (int k = 0; k < count; k++) {
+                int slot = nextTumble;
+                nextTumble = (nextTumble + 1) % MAX_TUMBLES;
+                tumbles = Math.max(tumbles, nextTumble == 0 ? MAX_TUMBLES : nextTumble);
+                TUMBLE_POINT[slot] = DysonSkyMath.tumblePoint(k, worn, lastPoints, points);
+                TUMBLE_BORN[slot] = time;
+            }
+        }
+        lastWorn = worn;
+        lastPoints = points;
     }
 
     /** At a full swarm: each band's middle orbit as a thin continuous strip, drawn under the points in their colour. */

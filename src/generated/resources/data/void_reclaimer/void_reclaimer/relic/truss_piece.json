@@ -1,0 +1,15 @@
+{
+  "damage": 0.15,
+  "kind": "void_reclaimer:mind",
+  "loot": "void_reclaimer:relic/small",
+  "max_distance": 14000.0,
+  "min_distance": 6000.0,
+  "prize": "void_reclaimer:relic/prize/dyson_truss",
+  "shape": {
+    "max_length": 15,
+    "min_length": 15,
+    "template": "void_reclaimer:relic/truss_piece"
+  },
+  "signal": "void_reclaimer:anomaly",
+  "weight": 3
+}

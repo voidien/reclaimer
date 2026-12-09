@@ -74,9 +74,11 @@ other() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -E "clientRunVmA
 # Whether no heavy job holds the machine's lock (tools/heavy.sh). A client started beside a verify, a GameTest run or the full CI ran the machine
 # out of memory (docs/machine.md), so `start` and `window` refuse while one runs. A start inside tools/heavy.sh (VR_HEAVY_HELD) holds the lock
 # itself and goes ahead; VR_CLIENT_ANYWAY=1 goes ahead beside a job (the owner's call). VR_HEAVY_LOCK moves the lock, for the tool's own test.
+# A job in heavy.sh's second slot (the lock's name with ".2") counts too (heavy-two-slots).
 idle() {
+    local lock=${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}
     if [ -n "${VR_HEAVY_HELD:-}" ] || [ -n "${VR_CLIENT_ANYWAY:-}" ]; then return 0; fi
-    flock -n "${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}" true 2>/dev/null || {
+    { flock -n "$lock" true && { [ ! -e "$lock.2" ] || flock -n "$lock.2" true; }; } 2>/dev/null || {
         echo "a heavy job (tools/heavy.sh: a verify, GameTests, the full CI or a build) is running: start the client when it ends, or set VR_CLIENT_ANYWAY=1 to start it beside the job" >&2
         return 1
     }
