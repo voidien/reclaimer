@@ -63,6 +63,17 @@ class CargoRelayTest {
     }
 
     @Test
+    void itWarnsOnceAsItsLifeFallsToTheWarning() {
+        assertTrue(CargoRelay.warnsAt(73_200L, 72_000L, 72_000L), "falling to it");
+        assertTrue(CargoRelay.warnsAt(72_600L, 71_400L, 72_000L), "falling past it");
+        assertFalse(CargoRelay.warnsAt(72_000L, 70_800L, 72_000L), "already warned");
+        assertFalse(CargoRelay.warnsAt(80_000L, 78_800L, 72_000L), "not yet");
+        assertFalse(CargoRelay.warnsAt(1_000L, 0L, 72_000L), "failed");
+        assertFalse(CargoRelay.warnsAt(CargoRelay.NEVER_WEARS, CargoRelay.NEVER_WEARS, 72_000L), "never wears");
+        assertFalse(CargoRelay.warnsAt(73_200L, 72_000L, 0L), "no warning set");
+    }
+
+    @Test
     void aLifeOfNoneNeverWears() {
         assertEquals(CargoRelay.NEVER_WEARS, CargoRelay.lifeAtLaunch(0L));
         assertEquals(1_440_000L, CargoRelay.lifeAtLaunch(1_440_000L));
