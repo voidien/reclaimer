@@ -30,6 +30,12 @@ public final class GreenhousePeripheral implements GenericPeripheral {
         return greenhouse.sun();
     }
 
+    /** How many times as fast it works in the Dyson swarm's mirrored light, water and oxygen both: 1 with no light satellites, up to 1.5 at 500; 1 off Ruined Earth. */
+    @LuaFunction(mainThread = true)
+    public final double getMirroredLight(GreenhouseBlockEntity greenhouse) {
+        return greenhouse.mirroredLight();
+    }
+
     /** Millibuckets of water in its tank. */
     @LuaFunction(mainThread = true)
     public final int getWater(GreenhouseBlockEntity greenhouse) {
