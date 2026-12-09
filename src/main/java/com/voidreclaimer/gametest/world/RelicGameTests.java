@@ -282,7 +282,8 @@ public final class RelicGameTests {
         java.util.Map<String, ResourceLocation> wanted = java.util.Map.of("escape_pod", com.voidreclaimer.api.relic.RelicSignal.DISTRESS,
                 "cargo_section", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL, "probe", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
                 "hulk", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "lattice", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
-                "crashed_skiff", com.voidreclaimer.api.relic.RelicSignal.DISTRESS);
+                "crashed_skiff", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "ore_freighter", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL,
+                "survey_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS);
         wanted.forEach((name, signal) -> helper.assertTrue(signal.equals(sent.get(com.voidreclaimer.VoidReclaimer.id(name))),
                 "the " + name + " sends " + sent.get(com.voidreclaimer.VoidReclaimer.id(name)) + ", not " + signal));
         helper.succeed();
