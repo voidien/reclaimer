@@ -23,8 +23,9 @@ import java.util.Optional;
  * {@code Dyson.set}, and so every launch, raises it to the tier the counts give once the config's thresholds are in
  * ({@link #withTierRaised}); only a lower value set outright with lower counts (a command, a test) brings it down. It is raised there and
  * not in the constructor, because a value built with placeholder thresholds (a test's {@code new DysonSphereData(123, 4, 0, 0)}) would
- * otherwise keep the tier those gave. A save written before it was kept has no {@code tier_reached}: it loads at the tier that save had,
- * trusses counted whatever the satellites ({@link DysonTiers#tierBeforeTierReached}), so no tier a player had is lost.
+ * otherwise keep the tier those gave. A save written before it was kept has no {@code tier_reached}: it loads with 0, and the level's load
+ * raises it to the tier its counts give under today's rule, so trusses it holds without tier 2's satellites no longer count (the owner,
+ * 2026-12-08, row n1208e-dyson-old-save-tier: old saves need not keep their tier).
  *
  * <p><b>Wear (the owner, 2026-12-06):</b> satellites are kept as {@link Launch}es, each a count and the level's game time it went up at
  * (a time that survives restarts), one per minute of launching ({@link #MERGE_TICKS}) and never more than {@link #MAX_LAUNCHES}, so the
@@ -113,11 +114,11 @@ public record DysonSphereData(List<Launch> launches, long worn, long trusses, lo
         this(satellites, trusses, latticeStart, shellTotal, 0);
     }
 
-    /** As read from a save: one written before {@code tier_reached} was kept loads at the tier it had then, one before wear with its satellites live. */
+    /** As read from a save: one written before {@code tier_reached} was kept loads with 0 (the load raises it), one before wear with its satellites live. */
     private static DysonSphereData fromSave(long satellites, Optional<List<Launch>> launches, long worn, long trusses, long latticeStart, long shellTotal,
             Optional<Integer> tierReached) {
         return new DysonSphereData(launches.orElseGet(() -> undated(satellites)), worn, trusses, latticeStart, shellTotal,
-                tierReached.orElseGet(() -> DysonTiers.tierBeforeTierReached(satellites, trusses, latticeStart, shellTotal)));
+                tierReached.orElse(0));
     }
 
     private static DysonSphereData synced(long satellites, long worn, long trusses, long latticeStart, long shellTotal, int tierReached) {
