@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * part of the old body is either kept by the new one or left behind where it was, never both and never neither. Vanilla items stand in
  * for parts: {@code leftParts} reads only the stacks.
  */
-class LeftBehindTest {
+class OldDronePartsTest {
     private static final BodyData.Mount HULL_CORE = new BodyData.Mount("hull", ModuleKind.CORE, 0);
     private static final BodyData.Mount TORSO_CORE = new BodyData.Mount("torso", ModuleKind.CORE, 0);
 

@@ -212,8 +212,11 @@ public final class BodyGameTests {
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "torso swap failed");
             long gained = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count() - held;
             helper.assertTrue(gained == 0, "the swap handed out " + gained + " of the old Drone's modules");
-            player.serverLevel().getEntitiesOfClass(com.voidreclaimer.link.BodyHost.class, player.getBoundingBox().inflate(16.0),
-                    host -> player.getUUID().equals(host.owner())).forEach(net.minecraft.world.entity.Entity::discard);
+            // The shell list knows it wherever it is; an entity lookup would miss it in a chunk that does not tick entities.
+            java.util.List<com.voidreclaimer.link.LinkState.KnownShell> shells = com.voidreclaimer.link.Links.state(player).shells();
+            helper.assertTrue(shells.size() == 1, "the swap left " + shells.size() + " shells");
+            shells.forEach(known -> java.util.Optional.ofNullable(player.serverLevel().getEntity(known.shell())).ifPresent(net.minecraft.world.entity.Entity::discard));
+            player.setData(ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
             BodyData body = Bodies.data(player);
             helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
             helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
