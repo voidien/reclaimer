@@ -72,6 +72,7 @@ jobs:
           python3 tools/test_ci_due.py
           python3 tools/test_ci_post.py
           python3 tools/test_ci_reset.py
+          python3 tools/test_ci_gh.py
           python3 tools/test_config_stale_check.py
           python3 tools/test_datagen_cache.py
           python3 tools/test_fault.py

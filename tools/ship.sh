@@ -450,6 +450,8 @@ PYEOF
     [ "$status" -eq 0 ] || return "$status"
     # When main moved during the checks, tools/land.sh counts again and says the count: its line replaces this one.
     case "$landed" in *"Full CI:"*) ;; *) [ -z "$due" ] || echo "$due" ;; esac
+    # The full CI runs on the GitHub mirror (the owner, 2026-12-09): its last finished run on main, so a red one shows at the next landing.
+    if [ -f tools/ci_gh.py ]; then timeout 60 python3 tools/ci_gh.py --status 2>/dev/null || true; fi
 }
 
 ship "$@"; exit $?
