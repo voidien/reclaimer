@@ -2221,6 +2221,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
         add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
+        add("void_reclaimer.ponder.swarm_dish.header", "Taking Power from the Dyson Swarm");
+        add("void_reclaimer.ponder.swarm_dish.text_1", "The Swarm Dish takes Forge Energy from the Dyson swarm's light satellites while it sees the sun, in any dimension");
+        add("void_reclaimer.ponder.swarm_dish.text_2", "Each tick it pushes into every touching block that takes Forge Energy, such as a Charging Pad, and cables can pull from it");
+        add("void_reclaimer.ponder.swarm_dish.text_3", "A solid block above it, or a vessel's hull straight overhead, puts it in the dark, and it takes nothing");
+        add("void_reclaimer.ponder.swarm_dish.text_4", "Every loaded dish that sees the sun takes an even share of the swarm's power: more light satellites and a higher tier give more");
+        add("void_reclaimer.ponder.swarm_dish.text_5", "A computer at any dish sets the share of the swarm that maps signals instead of beaming light: one split for the whole swarm");
+        add("void_reclaimer.ponder.swarm_dish.text_6", "Right-click a dish to read what it takes and how many dishes share it");
         add("void_reclaimer.ponder.solar_panel.header", "Making Forge Energy with Solar Panels");
         add("void_reclaimer.ponder.solar_panel.text_1", "The Solar Panel makes Forge Energy from sunlight: 10 FE a tick in deep space's sun, less in dimmer light");
         add("void_reclaimer.ponder.solar_panel.text_2", "Each tick it pushes into every touching block that takes Forge Energy, such as a Charging Pad or a Heater, and cables can pull from it");
