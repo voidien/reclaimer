@@ -1,0 +1,16 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:all_of",
+    "criteria": [
+      {
+        "type": "void_reclaimer:milestone_reached",
+        "milestone": "void_reclaimer:dyson_swarm_250"
+      },
+      {
+        "type": "void_reclaimer:dyson_launched",
+        "count": 500
+      }
+    ]
+  },
+  "order": 104
+}
