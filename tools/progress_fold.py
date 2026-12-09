@@ -11,7 +11,7 @@ adds (git diff --diff-filter=A origin/main...HEAD -- docs/progress/); in any oth
 session-end fold never stops on an old note. --prune-ideas moves an idea word for word, so the tag goes with it to the approved list.
 
 python3 tools/progress_fold.py --move-answered [ANSWERS_DIR] folds nothing: it moves out of "Decisions pending (for the owner)"
-each bullet whose row ids are all answered, word for word, to the top of docs/history/decisions-pending-answered.md under a dated
+each bullet whose row ids are all answered, or that starts by saying it was answered ("- Answered ...", "- (ROW) Answered ..."), word for word, to the top of docs/history/decisions-pending-answered.md under a dated
 heading, and prints what it moved (the owner, 2026-11-30, n1201a-n-pending-move). The answers are the ids leading the lines of
 docs/history/running-decisions-answered.md, always, and, given ANSWERS_DIR, the Running page's answers as `export_answers` saves them
 (the answers-export mod; one ID.json per answered row, collection `answers`). A row id is a page's (`n1128d-da-x`,
