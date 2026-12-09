@@ -688,7 +688,7 @@ public final class LaunchComplexGameTests {
     /**
      * The ring carries a launch's rumble too (rumble-ring, row n1209d-rumble-contact, "The ring too"): every frame block of an assembled
      * complex's ring, a pad block and the controller lead the client's rumble to the controller; a frame block off the pad leads nowhere,
-     * and once the complex is set down neither does its ring.
+     * and once the complex is set down neither does its ring or its controller.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theRingCarriesTheLaunchRumble(GameTestHelper helper) {
@@ -709,6 +709,7 @@ public final class LaunchComplexGameTests {
             LaunchComplex.disassemble(controller);
             helper.assertTrue(LaunchComplex.rumbleController(level, ring.get(0), level.getBlockState(ring.get(0))) == null,
                     "a set-down complex's ring carries the rumble");
+            helper.assertTrue(LaunchComplex.rumbleController(level, pos, level.getBlockState(pos)) == null, "a set-down controller carries the rumble");
             helper.succeed();
         });
     }
