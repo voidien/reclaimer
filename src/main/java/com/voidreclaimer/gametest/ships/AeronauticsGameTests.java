@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.WarmRuns;
@@ -11,12 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.commands.CommandSource;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -6674,34 +6672,9 @@ public final class AeronauticsGameTests {
     }
 
     public static List<String> command(MinecraftServer server, ServerLevel level, BlockPos pos, String command) {
-        List<String> out = new ArrayList<>();
-        CommandSource sink = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component message) {
-                out.add(message.getString());
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
-        CommandSourceStack source = server.createCommandSourceStack()
-                .withSource(sink)
+        return TestCommands.run(server.createCommandSourceStack()
                 .withLevel(level)
                 .withPosition(Vec3.atCenterOf(pos))
-                .withPermission(4);
-        server.getCommands().performPrefixedCommand(source, command);
-        return out;
+                .withPermission(4), command);
     }
 }
