@@ -110,6 +110,11 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELIC_SEAT.get());
         dropSelf(ModBlocks.RELIC_CASING.get());
         dropSelf(ModBlocks.RELIC_ARRAY.get());
+        // Story props are worth one scrap and nothing else (docs/design/relics.md, "Clues, not labels").
+        dropOther(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
+        dropOther(ModBlocks.RELIC_POD_CRADLE.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
+        dropOther(ModBlocks.RELIC_CARGO_RACK.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
+        dropOther(ModBlocks.RELIC_CROSSED_CHART.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
         dropSelf(ModBlocks.WRECK_NAV_LIGHT.get());
         dropSelf(ModBlocks.WRECK_EMERGENCY_LIGHT.get());
         dropSelf(ModBlocks.WRECK_SPARKS.get());
@@ -153,6 +158,10 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ASTEROID_ICE.get());
         dropSelf(ModBlocks.ASTEROID_CARBON.get());
         dropSelf(ModBlocks.ASTEROID_METALLIC.get());
+        dropSelf(ModBlocks.CRYSTAL_SILICATE.get());
+        dropSelf(ModBlocks.CRYSTAL_ICE.get());
+        dropSelf(ModBlocks.CRYSTAL_CARBON.get());
+        dropSelf(ModBlocks.CRYSTAL_METALLIC.get());
         // Only the Mining Laser gets these: other tools grind ore to dust (see Drilling).
         dropOther(ModBlocks.ASTEROID_IRON_ORE.get(), net.minecraft.world.item.Items.RAW_IRON);
         dropOther(ModBlocks.ASTEROID_COPPER_ORE.get(), net.minecraft.world.item.Items.RAW_COPPER);

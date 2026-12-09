@@ -64,6 +64,9 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
         add(ModSounds.AMBIENCE_BLACK_HOLE_CRACKLE, definition()
                 .subtitle("subtitles.void_reclaimer.ambience_black_hole_crackle")
                 .with(vanilla("block.fire.ambient").pitch(1.8).volume(0.8)));
+        add(ModSounds.AMBIENCE_LAUNCH_RUMBLE, definition()
+                .subtitle("subtitles.void_reclaimer.ambience_launch_rumble")
+                .with(vanilla("ambient.basalt_deltas.loop").pitch(0.6).volume(0.8)));
     }
 
     private static SoundDefinition.Sound vanilla(String event) {

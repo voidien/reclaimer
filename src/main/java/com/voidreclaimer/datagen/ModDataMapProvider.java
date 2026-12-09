@@ -44,6 +44,10 @@ public final class ModDataMapProvider extends DataMapProvider {
                 .add(ModItems.RELIC_SEAT, DustCost.of(0f, 0f, 0f, 2f), false)
                 .add(ModItems.RELIC_CASING, DustCost.of(0f, 1f, 0f, 2f), false)
                 .add(ModItems.RELIC_ARRAY, DustCost.of(1f, 2f, 0f, 0f), false)
+                .add(ModItems.RELIC_SMASHED_INSTRUMENTS, DustCost.of(3f, 0f, 0f, 1f), false)
+                .add(ModItems.RELIC_POD_CRADLE, DustCost.of(3f, 0f, 0f, 1f), false)
+                .add(ModItems.RELIC_CARGO_RACK, DustCost.of(3f, 0f, 0f, 1f), false)
+                .add(ModItems.RELIC_CROSSED_CHART, DustCost.of(3f, 0f, 0f, 1f), false)
                 .add(ModItems.WRECK_NAV_LIGHT, DustCost.of(1f, 1f, 0f, 0f), false)
                 .add(ModItems.WRECK_EMERGENCY_LIGHT, DustCost.of(1f, 1f, 0f, 0f), false)
                 .add(ModItems.WRECK_SPARKS, DustCost.of(1f, 1f, 0f, 0f), false)
@@ -63,7 +67,7 @@ public final class ModDataMapProvider extends DataMapProvider {
         var rocks = builder(ModDataMaps.ROCK_DUST);
         for (net.minecraft.world.level.block.Block block : BuiltInRegistries.BLOCK) {
             if (block instanceof com.voidreclaimer.asteroid.AsteroidBlock rock) {
-                rocks.add(block.builtInRegistryHolder(), com.voidreclaimer.api.dust.RockDust.of(rock.dustKind()), false);
+                rocks.add(block.builtInRegistryHolder(), new com.voidreclaimer.api.dust.RockDust(rock.dustKind(), rock.dustYield()), false);
             }
         }
         // The readout kind of each machine a Display Link reads (#void_reclaimer:display_machines), the kinds its source tried in turn.

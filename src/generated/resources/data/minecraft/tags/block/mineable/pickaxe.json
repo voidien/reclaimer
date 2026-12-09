@@ -12,6 +12,7 @@
     "void_reclaimer:wreck_nav_light",
     "void_reclaimer:wreck_emergency_light",
     "void_reclaimer:wreck_sparks",
+    "#void_reclaimer:relic_props",
     "void_reclaimer:asteroid_tug",
     "void_reclaimer:holo_projector",
     "void_reclaimer:relay",

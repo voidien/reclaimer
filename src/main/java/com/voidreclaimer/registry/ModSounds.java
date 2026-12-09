@@ -36,6 +36,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> AMBIENCE_CUTTING = register("ambience_cutting");
     /** Instrument interference near a black hole (blackhole-interference): a crackle that grows with the hole's pull. */
     public static final Supplier<SoundEvent> AMBIENCE_BLACK_HOLE_CRACKLE = register("ambience_black_hole_crackle");
+    /** A launch's rumble, through the pad (launch-rumble). */
+    public static final Supplier<SoundEvent> AMBIENCE_LAUNCH_RUMBLE = register("ambience_launch_rumble");
 
     private ModSounds() {}
 
