@@ -533,19 +533,28 @@ public final class AnchorHoldGameTests {
                 List<AnchorMissed.Line> waiting = AnchorMissed.of(server, LOAD_GRACE_OWNER);
                 List<String> heard = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
                 String facts = String.format(Locale.ROOT, "says it holds %s, told it ran out %s, the owner's ledger %s, addons heard %s", holding, told, waiting, heard);
-                boolean waited = holding && told && waiting.equals(List.of(line)) && heard.isEmpty();
+                List<String> graceLines = anchor.debugLines().stream().filter(l -> l.startsWith("Waiting for its station: ")).toList();
+                List<String> graceRead = anchor.debugLines();
+                String graceFacts = anchor.setDownFacts(space);
+                int graceLeft = graceLines.size() == 1 ? Integer.parseInt(graceLines.get(0).replaceAll("\\D", "")) : -1;
+                boolean waited = holding && told && waiting.equals(List.of(line)) && heard.isEmpty() && graceLeft > 0 && graceLeft <= StationAnchorBlockEntity.LOAD_GRACE_TICKS - 10;
                 if (!waited) {
                     space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 }
                 helper.assertTrue(heard.isEmpty(), "an Anchor 20 ticks after it loaded told addons it let go: " + facts);
                 helper.assertTrue(waiting.equals(List.of(line)), "an Anchor 20 ticks after it loaded took back its away owner's line: " + facts);
                 helper.assertTrue(holding && told, "an Anchor 20 ticks after it loaded forgot what it was saved with: " + facts);
+                // debug anchor shows the grace (n1201d-anchor-grace-debug): some 80 of its 100 ticks left 20 ticks after it loaded (19 game ticks went by in a run).
+                helper.assertTrue(graceLeft > 0 && graceLeft <= StationAnchorBlockEntity.LOAD_GRACE_TICKS - 10,
+                        "debug anchor 20 ticks after it loaded does not say how long it waits for its station: " + graceRead + "; " + graceFacts);
                 helper.runAfterDelay(StationAnchorBlockEntity.LOAD_GRACE_TICKS, () -> {
                     boolean holdingAfter = anchor.holding();
                     boolean toldAfter = anchor.saveWithoutMetadata(space.registryAccess()).getBoolean("told_empty");
                     List<AnchorMissed.Line> left = AnchorMissed.of(server, LOAD_GRACE_OWNER);
                     List<String> heardAfter = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                    boolean graceAfter = anchor.debugLines().stream().anyMatch(l -> l.startsWith("Waiting for its station: "));
                     space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    helper.assertFalse(graceAfter, "debug anchor still says it waits for its station after the grace");
                     String after = String.format(Locale.ROOT, "says it holds %s, told it ran out %s, the owner's ledger %s, addons heard %s", holdingAfter,
                             toldAfter, left, heardAfter);
                     helper.assertTrue(left.isEmpty(), "with no station after the grace, the Anchor kept its away owner's line: " + after);

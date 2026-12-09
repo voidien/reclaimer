@@ -165,15 +165,8 @@ public final class Drilling {
         // An addon's cost below 0, or NaN, costs nothing (NaN > 0 is false): a NaN would otherwise become the body's energy.
         com.voidreclaimer.body.Modules.spend(player, cost > 0f ? cost : 0f);
         Wear.onToolUse(player);
-        boolean ore = state.is(ModBlocks.ASTEROID_ORES);
-        if (ore && type.takesOreWhole()) {
-            return;
-        }
-        // Rich rock is ground by the Harvester as ore is (the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole): its worth is the dust.
         boolean rich = state.is(ModBlocks.RICH_ROCK);
-        // Whether a block is ground is the tags' business: asteroid rock under a tool that grinds, ore, rich rock. Only the dust it then
-        // gives is data (n1201a-x-pack-ore-dust): its rock_dust entry, or none without one (row n1201d-rock-dust-no-fallback).
-        if (ore || rich || (grinds(type) && state.is(ModBlocks.ASTEROID_BLOCKS))) {
+        if (ground(state.is(ModBlocks.ASTEROID_ORES), rich, state.is(ModBlocks.ASTEROID_BLOCKS), grinds(type), type.takesOreWhole())) {
             // Ground to dust: no drop, a refund of the block's own kind. Plain rock can come out whole, by the Harvester, and ore only by a tool that takes it whole.
             event.setCanceled(true);
             ServerLevel level = player.serverLevel();
@@ -182,12 +175,36 @@ public final class Drilling {
             RockDust rock = state.getBlockHolder().getData(com.voidreclaimer.registry.ModDataMaps.ROCK_DUST);
             if (rock != null && knownKind(level, rock.kind())) {
                 DustData dust = player.getData(ModAttachments.DUST);
-                float yield = Config.DRILL_DUST_YIELD.get().floatValue() * rock.yield() * (rich ? Config.RICH_ROCK_DUST.get().floatValue() : 1f);
+                float yield = dustYield(Config.DRILL_DUST_YIELD.get().floatValue(), rock.yield(), rich, Config.RICH_ROCK_DUST.get().floatValue());
                 DustData gained = dust.add(rock.kind(), yield, DustData.capacity(player));
                 player.setData(ModAttachments.DUST, gained);
                 com.voidreclaimer.dust.DustLedger.record(player, rock.kind(), gained.get(rock.kind()) - dust.get(rock.kind()));
             }
         }
+    }
+
+    /**
+     * Whether a block that needs a drill is ground to dust (no drop) when a digging tool breaks it, from its tags and the tool, as
+     * {@link #onBreak} decides it; otherwise it comes out whole. Ore is ground by any tool that does not take it whole, rich rock by any
+     * tool (the Harvester too: the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole; its worth is the dust), plain asteroid rock
+     * by a tool that grinds. Whether a block is ground is the tags' business; only the dust it then gives is data (n1201a-x-pack-ore-dust):
+     * its rock_dust entry, or none without one (row n1201d-rock-dust-no-fallback). {@code debug rockdust} reads it too.
+     */
+    public static boolean ground(boolean ore, boolean rich, boolean asteroidRock, boolean toolGrinds, boolean toolTakesOreWhole) {
+        if (ore) {
+            return !toolTakesOreWhole;
+        }
+        return rich || (toolGrinds && asteroidRock);
+    }
+
+    /** The dust one ground block gives: the config's {@code drillDustYield}, times its entry's yield, times {@code richRockDust} for rich rock. */
+    public static float dustYield(float drillDustYield, float entryYield, boolean rich, float richRockDust) {
+        return drillDustYield * entryYield * (rich ? richRockDust : 1f);
+    }
+
+    /** Whether {@code type} grinds rock to dust; {@code null} (no tool) does not. For {@code debug rockdust}. */
+    public static boolean grindsRock(@javax.annotation.Nullable ToolModuleType type) {
+        return type != null && grinds(type);
     }
 
     /** The {@code rock_dust} kinds no pack registers that a grind has met and warned of, each once. */
