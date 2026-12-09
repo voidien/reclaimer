@@ -4,7 +4,7 @@
 - What reads it: a Swarm Dish shares the light satellites' power, and a Solar Core's part of the bonus past 51 counts the light satellites (`lightBonus()`); the reach past 51 keeps every live satellite. Mapping itself comes next (swarm-mapping-marks); Earth's mirrored light will read the light satellites too (swarm-earth-light).
 - Set at any Swarm Dish's computer: `setMappingShare(share)`, `getMappingShare()`, `getSatellites()` (`docs/CC_PERIPHERALS.md`), through `Dyson.setMappingShare`. The dish's screen and its Control Panel setting, both in the owner's answer, are left for their own PRs.
 - Tests: `SwarmSplitTest` (unit: light and mapping are every live one; the share clamps; every change to the sphere keeps it; the save, a client's copy and an old save; the Solar Core's bonus by light, the reach by all); `SwarmDishGameTests.halfTheSwarmMappingHalvesADish` (51 at tier 2 with half mapping: one dish takes 78 FE a tick); the restart pair `aDysonTierReachedOutlivesARestart` now also sets a quarter and finds it after the restart (one pair, as the restart batch runs every main pair on one server).
-- Seen to fail: FAULTS.
+- Seen to fail (`tools/fault.py`): unit, 6 of 6 (the mapping count rounding up; a truss change dropping the share; a client's copy dropping it; the share not clamped; the Solar Core's bonus by every live satellite; a launch dropping the share); GameTest, 1 of 1 (the dish reading every live satellite); restart, 1 of 1 (the save leaving the share out).
 - Not seen in a client: no new text a player reads.
 - Old wording: none.
 - Known issues: none.
