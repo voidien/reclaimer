@@ -12,6 +12,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue SWAY_ENABLED;
     public static final ModConfigSpec.DoubleValue SWAY_STRENGTH;
     public static final ModConfigSpec.DoubleValue THRUSTER_VOLUME;
+    public static final ModConfigSpec.DoubleValue AMBIENCE_VOLUME;
     public static final ModConfigSpec.BooleanValue CLOUD_SCANNER;
     public static final ModConfigSpec.BooleanValue SIGNAL_MAP;
     public static final ModConfigSpec.BooleanValue PROSPECTOR_PING;
@@ -160,6 +161,8 @@ public final class ClientConfig {
 
         BUILDER.push("sound");
         THRUSTER_VOLUME = BUILDER.comment("Volume of the thruster and dampener loops.").defineInRange("thrusterVolume", 1.0, 0.0, 2.0);
+        AMBIENCE_VOLUME = BUILDER.comment("Volume of the ambience heard through contact: a ship's hum aboard, a wreck's electrics against its hull, "
+                + "the rock shuddering as it is cut. 0 turns it off.").defineInRange("ambienceVolume", 1.0, 0.0, 2.0);
         BUILDER.pop();
     }
 

@@ -170,6 +170,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.DRIFTING_ROCK).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(ModBlocks.DRIFTS_ALONG).add(net.minecraft.world.level.block.Blocks.SNOW);
         tag(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST).addTag(ModBlocks.ASTEROID_BLOCKS);
+        // A wreck's own blocks hum with its failing electrics when touched (ambience-sounds).
+        tag(com.voidreclaimer.registry.ModTags.WRECK_ELECTRICS).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(),
+                ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());
         // The rock a black hole's inner band breaks (blackhole/BlackHoleRock): asteroid rock, not what a player builds in the world.
         tag(com.voidreclaimer.registry.ModTags.TORN_BY_BLACK_HOLES).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.RELIC_ARRAY.get(),
