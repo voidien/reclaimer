@@ -1681,6 +1681,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.pylon.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.pylon.charge", "Charge: %s%%");
         add("goggles.void_reclaimer.pylon.charged", "Charged");
+        add("goggles.void_reclaimer.pylon.swarm", "Swarm carries %s%% of its stress (%s FE a tick)");
         add("goggles.void_reclaimer.pylon.no_shaft", "No shaft: it runs %s");
         add("goggles.void_reclaimer.pylon.no_receiver", "No Quantum Receiver drives it, so it won't charge");
         add("goggles.void_reclaimer.thruster.firing", "Firing at %s%% throttle");

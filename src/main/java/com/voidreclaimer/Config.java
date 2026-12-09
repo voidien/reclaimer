@@ -476,6 +476,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue EARTH_BELT_ROCKS;
     public static final ModConfigSpec.DoubleValue EARTH_BELT_LEFT;
     public static final ModConfigSpec.DoubleValue PYLON_STRESS;
+    public static final ModConfigSpec.DoubleValue PYLON_SWARM_SHARE;
+    public static final ModConfigSpec.IntValue PYLON_SWARM_FE;
     public static final ModConfigSpec.IntValue PYLON_CELLS;
     public static final ModConfigSpec.IntValue PYLON_SLURRY;
     public static final ModConfigSpec.IntValue PYLON_CHARGE_TICKS;
@@ -852,6 +854,10 @@ public final class Config {
         PYLON_CHARGE_TICKS = BUILDER.comment("Ticks a pylon charges for at 64 RPM, shorter when faster: 48,000 is a Minecraft day at a Quantum Receiver's 128 RPM.").defineInRange("pylonChargeTicks", 48_000, 1, 100_000_000);
         PYLON_MIN_RPM = BUILDER.comment("Slowest shaft that charges a pylon.").defineInRange("pylonMinRpm", 64, 0, 256);
         PYLON_STRESS = BUILDER.comment("Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 512 is 65,536 SU, so four pylons on one Receiver need the whole of a complete shell (262,144 SU) and the Dyson Sphere matters to the end. It was 128 until 2026-11-12, which four pylons met with a quarter of a shell; a world keeps what its config file says.").defineInRange("pylonStress", 512.0, 0.0, 8192.0);
+        PYLON_SWARM_SHARE = BUILDER.comment("The most of a Climate Shield pylon's stress the Dyson swarm can carry, fed to the pylon as Forge Energy (from a Swarm Dish, through cables or touching it); trusses carry the rest, so the shell still matters. 0.25 is the owner's quarter (2026-12-06).")
+                .defineInRange("pylonSwarmShare", 0.25, 0.0, 1.0);
+        PYLON_SWARM_FE = BUILDER.comment("Forge Energy a tick a pylon takes to carry all of pylonSwarmShare; less carries a like part of it, more is not taken. 0 makes the swarm carry nothing.")
+                .defineInRange("pylonSwarmFe", 256, 0, 1_000_000);
         EARTH_BELT_LEFT = BUILDER.comment("The share of the debris belt's rocks left however many sectors are healed. Only the Climate Shield ends them.").defineInRange("beltLeft", 0.15, 0.0, 1.0);
         EARTH_BELT_ROCKS = BUILDER.comment("Rocks a second at a body in the belt over a ruined planet. It thins as sectors are restored.").defineInRange("beltRocks", 0.5, 0.0, 20.0);
         EARTH_THIN_AIR = BUILDER.comment("How much of its full pressure Earth's air has over a ruined planet. It rises to all of it as sectors are restored, which is what lifts balloons and turns propellers. 1 keeps the air full from the start.").defineInRange("thinAir", 0.5, 0.0, 1.0);

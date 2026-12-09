@@ -920,6 +920,8 @@ Read-only.
 | `getCharge()` | how far its charge has come, from 0 to 1 |
 | `getSector()` | the corner sector it stands in, numbered from 0 |
 | `isReceiverDriven()` | whether a Quantum Receiver turns it; another generator turns it but charges nothing |
+| `getSwarmShare()` | the share of its stress the Dyson swarm carries now, from 0 to the config's `earth.pylonSwarmShare` (a quarter), by the Forge Energy fed into it (swarm-shield-power) |
+| `getSwarmEnergy()` | Forge Energy it took a tick over the last second, on average |
 | `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
 
 Events, after `listen()`:
