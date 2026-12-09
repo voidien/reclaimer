@@ -131,6 +131,7 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         double crystals = Config.CRYSTAL_SHARE.get();
+        double hollows = Config.HOLLOW_SHARE.get();
         for (int cy = Math.floorDiv(minY, AsteroidField.CELL); cy <= Math.floorDiv(maxY, AsteroidField.CELL); cy++) {
             for (AsteroidBody body : field.bodiesIn(cx, cy, cz)) {
                 double extent = body.maxExtent();
@@ -149,11 +150,20 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
                 double richness = veinRichness(field, body);
                 BlockPos core = com.voidreclaimer.space.NaturalGravity.core(body, gravity);
                 BlockState crystal = ModBlocks.crystalBlock(body.kind()).defaultBlockState();
-                AsteroidCrystals.Rock solid = (rx, ry, rz) -> body.contains(rx + 0.5, ry + 0.5, rz + 0.5);
+                // A hollow giant (hollow-giants): its cavern and crack are carved out, and its cavern's walls grow clusters.
+                AsteroidHollows.Hollow hollow = AsteroidHollows.of(body, hollows);
+                AsteroidCrystals.Rock solid = hollow == null ? (rx, ry, rz) -> body.contains(rx + 0.5, ry + 0.5, rz + 0.5)
+                        : (rx, ry, rz) -> body.contains(rx + 0.5, ry + 0.5, rz + 0.5) && !hollow.carves(body, rx + 0.5, ry + 0.5, rz + 0.5);
                 for (int x = fromX; x <= toX; x++) {
                     for (int z = fromZ; z <= toZ; z++) {
                         for (int y = fromY; y <= toY; y++) {
-                            if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
+                            if (hollow != null && body.contains(x + 0.5, y + 0.5, z + 0.5) && hollow.carves(body, x + 0.5, y + 0.5, z + 0.5)) {
+                                if (AsteroidCrystals.at(body.noiseSeed(), x, y, z, hollow.crystalShare(), solid)) {
+                                    chunk.setBlockState(pos.set(x, y, z), crystal, false);
+                                    oceanFloor.update(x & 15, y, z & 15, crystal);
+                                    surface.update(x & 15, y, z & 15, crystal);
+                                }
+                            } else if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
                                 AsteroidVein vein = AsteroidVeins.at(body, here, richness, x + 0.5, y + 0.5, z + 0.5);
                                 BlockState state = vein == null ? rock : BuiltInRegistries.BLOCK.getOptional(vein.block()).map(Block::defaultBlockState).orElse(rock);
                                 if (core != null && core.getX() == x && core.getY() == y && core.getZ() == z) {
