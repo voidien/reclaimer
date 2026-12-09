@@ -9,7 +9,8 @@ import net.neoforged.bus.api.ICancellableEvent;
 /**
  * Fired on the game bus (server side) when a Kinetic Mass Driver fires one payload, before the Dyson Sphere counters change.
  * The counts start as what the payload's item tag says (one satellite or one truss module). Change them, or cancel to launch
- * nothing: a cancelled launch still uses up the payload.
+ * nothing: a cancelled launch still uses up the payload. A Launch Complex fires it too, and for a Cargo Relay with both counts 0: cancelled,
+ * no relay goes into orbit.
  */
 public class MassDriverLaunchEvent extends Event implements ICancellableEvent {
     private final ServerLevel level;

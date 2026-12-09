@@ -2,7 +2,6 @@ package com.voidreclaimer.launch;
 
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
-import com.voidreclaimer.machine.MassDriver;
 import com.voidreclaimer.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -62,7 +61,7 @@ public class LaunchControllerBlock extends HorizontalKineticBlock implements IBE
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        if (!MassDriver.isPayload(stack) || player.isShiftKeyDown()) {
+        if (!LaunchComplex.isPayload(stack) || player.isShiftKeyDown()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof LaunchControllerBlockEntity controller) {

@@ -1637,6 +1637,60 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final BlockPos RELAY_LAUNCH_SPOT = new BlockPos(215_000, 300, 8);
+    private static final net.minecraft.core.GlobalPos RELAY_RAILGUN = net.minecraft.core.GlobalPos.of(com.voidreclaimer.space.ModDimensions.DEEP_SPACE, new BlockPos(215_000, 300, 40));
+    private static final net.minecraft.core.GlobalPos RELAY_CATCHER = net.minecraft.core.GlobalPos.of(com.voidreclaimer.earth.RuinedEarth.DIMENSION, new BlockPos(215_000, 70, 8));
+
+    /**
+     * A Launch Complex's chunk can reach the disk long before an autosave writes the level's data: a Cargo Relay that has left the
+     * controller must be in the list by then, or it is lost for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCargoRelayOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, RELAY_LAUNCH_SPOT, 2, () -> {
+            var facing = net.minecraft.core.Direction.SOUTH;
+            for (BlockPos cell : com.voidreclaimer.launch.LaunchPad.interior(RELAY_LAUNCH_SPOT, facing)) {
+                space.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+            }
+            for (BlockPos cell : com.voidreclaimer.launch.LaunchPad.ring(RELAY_LAUNCH_SPOT, facing)) {
+                space.setBlock(cell, ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
+            }
+            space.setBlock(RELAY_LAUNCH_SPOT, ModBlocks.LAUNCH_CONTROLLER.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, facing), 3);
+            var controller = (com.voidreclaimer.launch.LaunchControllerBlockEntity) space.getBlockEntity(RELAY_LAUNCH_SPOT);
+            helper.assertTrue(com.voidreclaimer.launch.LaunchComplex.assemble(controller) == com.voidreclaimer.launch.LaunchComplex.Result.ASSEMBLED, "the complex didn't assemble");
+            com.voidreclaimer.railgun.CargoRelays.of(space.getServer()).stream().filter(row -> row.links(RELAY_RAILGUN, RELAY_CATCHER))
+                    .forEach(row -> com.voidreclaimer.railgun.CargoRelays.forget(space.getServer(), row.id()));
+            var relay = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CARGO_RELAY.get());
+            relay.set(com.voidreclaimer.registry.ModDataComponents.CARGO_RELAY_LINK.get(), com.voidreclaimer.railgun.CargoRelayLink.NONE.withRailgun(RELAY_RAILGUN).withCatcher(RELAY_CATCHER));
+            helper.assertTrue(controller.items().insertItem(0, relay, false).isEmpty(), "the relay was refused");
+            space.getDataStorage().save();
+            for (int tick = 0; tick < com.voidreclaimer.Config.MASS_DRIVER_FAST_TICKS.get() + 20 && controller.launches() == 0; tick++) {
+                controller.setSpeed(com.voidreclaimer.Config.MASS_DRIVER_FAST_RPM.get());
+                controller.tick();
+            }
+            helper.assertTrue(controller.launches() == 1, "the relay never launched");
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCargoRelayOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var controller = (com.voidreclaimer.launch.LaunchControllerBlockEntity) space.getChunk(RELAY_LAUNCH_SPOT).getBlockEntity(RELAY_LAUNCH_SPOT);
+        helper.assertTrue(controller != null && controller.firstPayloadSlot() < 0 && controller.launches() == 1, "the controller's chunk wasn't the one that saved: " + controller);
+        var rows = com.voidreclaimer.railgun.CargoRelays.of(space.getServer()).stream().filter(row -> row.links(RELAY_RAILGUN, RELAY_CATCHER)).toList();
+        helper.assertTrue(rows.size() == 1, "the relay came back as " + rows);
+        helper.assertTrue(rows.get(0).lifeLeft() == com.voidreclaimer.railgun.CargoRelay.lifeAtLaunch(com.voidreclaimer.Config.RAILGUN_RELAY_LIFE_TICKS.get())
+                // Not against the game time now: a crash takes the clock back to level.dat's last save, so it can stand before the launch.
+                && rows.get(0).launchedAt() > 0L, "it came back as " + rows.get(0));
+        com.voidreclaimer.railgun.CargoRelays.forget(space.getServer(), rows.get(0).id());
+        com.voidreclaimer.launch.LaunchComplex.disassemble(controller);
+        helper.succeed();
+    }
+
     private static void landAShell(GameTestHelper helper, BlockPos target, java.util.function.Consumer<net.minecraft.gametest.framework.GameTestSequence> then) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ServerPlayer player = TestPlayers.joinAs(helper, LANDED_OWNER);
