@@ -65,7 +65,8 @@ public final class HintConditions {
         // One truss already gives a Receiver rotation; the sphere is the world's, so the card comes to everyone in it.
         CONDITIONS.register(FIRST_TRUSS, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).trusses() >= 1);
         // One satellite already launched: the card that says what one needs is not for a player past it (the sphere is the world's).
-        CONDITIONS.register(FIRST_SATELLITE, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).satellites() >= 1);
+        // Launched ever, not live: a swarm that has worn down to nothing has still had its first launch.
+        CONDITIONS.register(FIRST_SATELLITE, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).launched() >= 1);
         // The middle of the body is in a cloud, as the dust gain asks (DustTicker).
         CONDITIONS.register(IN_CLOUD, () -> HintConditions::inCloud);
     }

@@ -194,8 +194,25 @@ public final class RingScene {
         } else {
             place(level, origin, size, tilt);
         }
+        return view(origin, size, tilt);
+    }
+
+    /**
+     * Where the scene puts the player for a ring of {@code size} at {@code origin} tilted by {@code tilt} degrees: above the upright ring and to
+     * its south, looking down at its middle; a tilted ring's spot is turned with the ring, so the player sees it along its own axis as they see an
+     * upright one, not edge-on or from below (idea n1208b-ring-tilt-view, the owner's Build it of 2026-12-08). The camera keeps no roll.
+     */
+    public static TestScenes.View view(BlockPos origin, Size size, double tilt) {
         double far = size.radius() / (double) RADIUS;
-        return new TestScenes.View(Vec3.atCenterOf(origin).add(0, 90 * far, 55 * far), 180f, 60f);
+        Vec3 middle = Vec3.atCenterOf(origin);
+        if (tilt == 0.0) {
+            return new TestScenes.View(middle.add(0, 90 * far, 55 * far), 180f, 60f);
+        }
+        Vector3d out = turn(tilt).transform(new Vector3d(0, 90 * far, 55 * far));
+        Vec3 look = new Vec3(-out.x, -out.y, -out.z).normalize();
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.asin(look.y));
+        return new TestScenes.View(middle.add(out.x, out.y, out.z), yaw, pitch);
     }
 
     /** Puts the ring and its vessels at {@code origin}, and waits for them to settle before the clamps take the vessels in. */
