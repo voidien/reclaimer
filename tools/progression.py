@@ -19,12 +19,12 @@ OUT = os.path.join(ROOT, 'docs/recipes.md')
 
 # The order of play. Update REACHABLE when a hole in docs/progression.md closes; tools/reachability.py says what a player can get.
 ORDER = ['awakening', 'first_dust', 'first_structure', 'diversified', 'expansion', 'schematic_cutting_torch', 'schematic_runaway_thruster',
-         'schematic_ark_cell', 'schematic_cargo_hold', 'schematic_minds_eye', 'schematic_seed_vault', 'starship', 'dyson_tier_1', 'dyson_tier_2', 'earthfall', 'dyson_tier_3', 'first_green', 'monolith_risen', 'restoration']
+         'schematic_ark_cell', 'schematic_cargo_hold', 'schematic_minds_eye', 'schematic_seed_vault', 'starship', 'dyson_tier_1', 'dyson_tier_2', 'earthfall', 'cargo_relay', 'dyson_tier_3', 'first_green', 'monolith_risen', 'restoration']
 REACHABLE = set(ORDER[:11])
 # Made in survival today, and can't run: what each still needs.
 STRANDED = {'cloud_siphon': 'needs rotation or Forge Energy', 'electrolyzer': 'needs rotation and piped water', 'spinner': 'needs rotation',
             'launch_controller': 'needs 64 RPM and payloads', 'charging_pad': 'needs Forge Energy'}
-MILESTONE_NAMES = {'dyson_tier_1': 'Dyson Tier 1', 'dyson_tier_2': 'Dyson Tier 2', 'dyson_tier_3': 'Dyson Tier 3', 'schematic_minds_eye': "Mind's Eye schematic"}
+MILESTONE_NAMES = {'dyson_tier_1': 'Dyson Tier 1', 'dyson_tier_2': 'Dyson Tier 2', 'dyson_tier_3': 'Dyson Tier 3', 'schematic_minds_eye': "Mind's Eye schematic", 'cargo_relay': 'Dyson Tier 2 and Earth'}
 MACHINES = {'crushing': 'Crushing Wheels', 'milling': 'Millstone', 'mixing': 'Basin and Mixer', 'compacting': 'Basin and Press', 'pressing': 'Mechanical Press',
             'splashing': 'Fan washing', 'blasting': 'Fan blasting', 'deploying': 'Deployer', 'sequenced_assembly': 'Sequenced Assembly', 'freezing': 'Fan freezing'}
 DUST = ('metallic', 'silicate', 'ice', 'carbon')

@@ -2468,6 +2468,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.first_truss.hint", "Reach Dense Swarm, and launch a Dyson Shell Truss Module");
         add("log.void_reclaimer.first_truss.title", "Dyson Sphere: One truss in orbit");
         add("log.void_reclaimer.first_truss.text", "One truss in orbit, and something down here could already drink from it. A Quantum Receiver would turn that into rotation, and more with every truss that follows.");
+        add("milestone.void_reclaimer.cargo_relay", "Two Worlds");
+        add("milestone.void_reclaimer.cargo_relay.hint", "Reach Dense Swarm, and set foot on ruined Earth");
+        add("log.void_reclaimer.cargo_relay.title", "Dyson Sphere: Two worlds");
+        add("log.void_reclaimer.cargo_relay.text", "A swarm bright enough overhead, and ash underfoot on the old world. A relay in orbit could carry a railgun's crates from one to the other. The draft for the Cargo Relay is ready.");
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");

@@ -95,6 +95,8 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         // Earth.
         tree.put(Milestones.EARTHFALL, new Node(Milestones.DYSON_TIER_2, ModItems.AIRSHIP_ENVELOPE, AdvancementType.GOAL, false));
         task(tree, Milestones.FIRST_GREEN, Milestones.EARTHFALL, ModItems.BIO_ENGINE);
+        // The Cargo Relay: Earth reached after tier 2, which Earthfall already follows.
+        task(tree, Milestones.CARGO_RELAY, Milestones.EARTHFALL, ModItems.CARGO_RELAY);
         task(tree, Milestones.MONOLITH_RISEN, Milestones.FIRST_GREEN, ModItems.DATA_MONOLITH);
         tree.put(Milestones.RESTORATION, new Node(Milestones.EARTHFALL, ModItems.TERRAFORMING_SPIRE, AdvancementType.GOAL, false));
         task(tree, Milestones.CLIMATE_SHIELD, Milestones.RESTORATION, ModItems.SHIELD_PYLON);
