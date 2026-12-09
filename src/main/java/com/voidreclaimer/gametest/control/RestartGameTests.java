@@ -1739,30 +1739,38 @@ public final class RestartGameTests {
     }
 
     /**
-     * A crate whose relay failed comes out in deep space while its flight is in Earth's list: a crash after deep space's chunk saved the crate
-     * and before Earth's list saved the flight's end brings the flight back on its way, and it must find that crate, not make a second.
+     * A crate whose relay failed comes out in deep space while its flight is in Earth's list. The relay wears out as it does in play
+     * ({@code CargoRelays.wear}), and only the crate's chunk reaches the disk, by unloading, before the crash: Earth's list, which ended the
+     * flight, is not written, so the flight comes back on its way. It must find the relay failed, and the crate already there, not make a
+     * second; a relay read back as live would let it arrive on Earth as well (the review of relay-wear).
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 600)
     public static void aCrateLostWithItsRelayIsNotDoubledByACrashBeforeRestart(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ServerLevel earth = space.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(LOST_GUN_SPOT);
         TestAreas.inEntityTickingArea(helper, LOST_GUN_SPOT, 1, () -> {
             var server = space.getServer();
             var gunPos = net.minecraft.core.GlobalPos.of(space.dimension(), LOST_GUN_SPOT);
             var catcherPos = net.minecraft.core.GlobalPos.of(earth.dimension(), LOST_CATCHER_SPOT);
-            UUID relay = com.voidreclaimer.railgun.CargoRelays.launch(server, gunPos, catcherPos).orElseThrow().id();
+            var relay = com.voidreclaimer.railgun.CargoRelays.launch(server, gunPos, catcherPos).orElseThrow();
             var stack = (net.minecraft.nbt.CompoundTag) new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 11).save(space.registryAccess());
             com.voidreclaimer.railgun.RailgunFlights.launch(earth, java.util.List.of(stack), new com.voidreclaimer.railgun.SensorLink(catcherPos, Vec3.atCenterOf(LOST_CATCHER_SPOT)),
-                    null, Vec3.atCenterOf(LOST_GUN_SPOT), 600, relay);
-            com.voidreclaimer.railgun.CargoRelays.forget(server, relay);
-            com.voidreclaimer.link.Links.saveLevelDataNow(space);
+                    null, Vec3.atCenterOf(LOST_GUN_SPOT), 600, relay.id());
+            helper.assertTrue(relay.lifeLeft() > 0L, "the relay was launched with no life to wear: " + relay);
+            com.voidreclaimer.railgun.CargoRelays.wear(server, relay.lifeLeft());
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(lostTo(earth) != null && lostTo(earth).done(), "it hasn't come out"))
                     .thenExecute(() -> {
-                        // Deep space on the disk, the crate with it; Earth's list, which ended the flight, not.
-                        space.save(null, true, false);
-                        RestartTests.crash();
+                        // Let the crate's chunks go, as when the player is on Earth: the unload writes the crate, and nothing else is saved.
+                        for (int dx = -1; dx <= 1; dx++) {
+                            for (int dz = -1; dz <= 1; dz++) {
+                                space.setChunkForced(chunk.x + dx, chunk.z + dz, false);
+                            }
+                        }
                     })
+                    .thenWaitUntil(() -> helper.assertFalse(space.areEntitiesLoaded(chunk.toLong()), "the crate's chunk hasn't unloaded"))
+                    .thenExecute(RestartTests::crash)
                     .thenSucceed();
         });
     }
@@ -1771,6 +1779,12 @@ public final class RestartGameTests {
     public static void aCrateLostWithItsRelayIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ServerLevel earth = space.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        var server = space.getServer();
+        var gunPos = net.minecraft.core.GlobalPos.of(space.dimension(), LOST_GUN_SPOT);
+        var catcherPos = net.minecraft.core.GlobalPos.of(earth.dimension(), LOST_CATCHER_SPOT);
+        var relays = com.voidreclaimer.railgun.CargoRelays.of(server).stream().filter(row -> row.links(gunPos, catcherPos)).toList();
+        relays.forEach(row -> com.voidreclaimer.railgun.CargoRelays.forget(server, row.id()));
+        helper.assertTrue(relays.size() == 1 && !relays.get(0).live(), "the relay came back as " + relays + ": its failure wasn't on the disk with the crate");
         // It may already have ended again by now: the server ticks before the test starts.
         helper.assertTrue(lostTo(earth) != null, "the flight didn't come back");
         UUID id = lostTo(earth).id();

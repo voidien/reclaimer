@@ -82,8 +82,10 @@ public final class CargoRelays {
 
     /**
      * Wears every relay in orbit by {@code ticks} of life ({@link CargoRelay#worn}); one that reaches 0 has failed and stays in the list so,
-     * refusing new shots, and a crate on its way through it goes adrift ({@code RailgunFlights}). Not written to the disk at once: a crash
-     * that takes a minute of wear back gives a relay a minute more.
+     * refusing new shots, and a crate on its way through it goes adrift ({@code RailgunFlights}). Wear alone is not written to the disk at
+     * once (a crash gives a relay back the wear since deep space's level data was last written), but a relay that fails is: this runs in
+     * the level's tick, before flights step, and the crate a failure sends adrift can reach the disk with its chunk's unload long before an
+     * autosave. Read back as live, the relay would let that flight arrive too, and the same items would be caught and adrift at once.
      */
     public static void wear(MinecraftServer server, long ticks) {
         ServerLevel level = holder(server);
@@ -94,6 +96,9 @@ public final class CargoRelays {
         List<CargoRelay> worn = saved.read().stream().map(relay -> relay.worn(ticks)).toList();
         if (!worn.equals(saved.read())) {
             level.setData(ModAttachments.CARGO_RELAYS, new ModCodecs.Kept<>(worn, saved.unread()));
+            if (failed(saved.read(), worn)) {
+                Links.saveLevelDataNow(level);
+            }
         }
         long warn = Config.RAILGUN_RELAY_WARN_TICKS.get();
         for (int i = 0; i < worn.size(); i++) {
@@ -101,6 +106,16 @@ public final class CargoRelays {
                 warn(server, worn.get(i));
             }
         }
+    }
+
+    /** Whether a relay that was live in {@code before} has failed in {@code after}, the same list worn. */
+    static boolean failed(List<CargoRelay> before, List<CargoRelay> after) {
+        for (int i = 0; i < before.size(); i++) {
+            if (before.get(i).live() && !after.get(i).live()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Tells every player that {@code relay} will fail soon, then addons and the computers at its two ends ({@link CargoRelayFailingEvent}). */
