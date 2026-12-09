@@ -211,6 +211,8 @@ public final class WorldSnapshot {
             ServerSubLevel ship = vessel.id() != null && container.getSubLevel(vessel.id()) instanceof ServerSubLevel found ? found : null;
             if (ship != null && !ship.isRemoved() && unchanged(level, ship, vessel)) {
                 kept.put(vessel.id(), ship);
+                // Stopped first: Sable's teleport keeps a vessel's speed, so one still drifting would go on from where it is put back.
+                stop(ship);
             }
         }
         for (ServerSubLevel ship : shipsIn(level, box)) {
@@ -235,13 +237,15 @@ public final class WorldSnapshot {
                 done.accept(restored);
             }, () -> {});
         };
-        if (removed == 0) {
+        if (removed == 0 && kept.isEmpty()) {
             put.run();
             return;
         }
         long at = level.getGameTime();
+        // Taken-away vessels settle; a kept one's stop takes hold only after the tick it was given in.
+        int wait = removed > 0 ? TestScenes.SETTLE_TICKS : SPEED_TICKS;
         // Keyed by the cube too: two restores of different spots at once must not take each other's place (SceneArrival keeps one per key).
-        SceneArrival.whenLoaded("snapshot " + key, () -> level.getGameTime() - at >= TestScenes.SETTLE_TICKS, put, () -> {});
+        SceneArrival.whenLoaded("snapshot " + key, () -> level.getGameTime() - at >= wait, put, () -> {});
     }
 
     /**
@@ -332,7 +336,7 @@ public final class WorldSnapshot {
 
     /**
      * Moves a kept vessel back where it was saved and turns it as it was. Its speeds come {@link #SPEED_TICKS} later ({@link #setSpeeds}):
-     * Sable's teleport leaves it moving as it was, and a speed given in the same tick is lost (seen in
+     * Sable's teleport keeps the speed it had (so it was stopped first, {@link #stop}), and a speed given in the same tick is lost (seen in
      * {@code aVesselUnchangedSinceTheSnapshotKeepsItsId}).
      */
     private static void moveBack(ServerLevel level, ServerSubLevel ship, Vessel vessel) {
@@ -343,6 +347,14 @@ public final class WorldSnapshot {
     private static void place(ServerLevel level, ServerSubLevel ship, Vessel vessel, @Nullable BoundingBox fallback) {
         teleport(level, ship, vessel, fallback);
         setSpeeds(ship, vessel, false);
+    }
+
+    /** Stops a kept vessel moving and turning before it is moved back. */
+    private static void stop(ServerSubLevel ship) {
+        if (ship.getMassTracker() != null) {
+            ShipSpeed.set(ship, Vec3.ZERO);
+        }
+        ShipSpeed.spin(ship, Vec3.ZERO);
     }
 
     /** Turns {@code ship} as {@code vessel} was and puts the corner of its lowest block where it stood. */
