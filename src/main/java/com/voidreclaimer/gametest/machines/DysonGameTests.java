@@ -214,13 +214,13 @@ public final class DysonGameTests {
     }
 
     /**
-     * A save written before the tier reached and wear were kept loads at the tier it had (CLAUDE.md, Extensibility 9: loading never loses a tier), with its satellites live and dated at the load: 10
-     * satellites and the lattice's trusses were tier 3 then, when trusses counted whatever the satellites, and are tier 1 by the counts
-     * now. The first half writes the deep space level's attachments to disk, takes {@code tier_reached}, {@code launches} and {@code worn} out of the file, and ends the JVM
+     * A save written before the tier reached and wear were kept loads at the tier its counts give now, with its satellites live and dated
+     * at the load: 10 satellites and the lattice's trusses were tier 3 then, when trusses counted whatever the satellites, and load at
+     * tier 1, as the counts give now (the owner, 2026-12-08, row n1208e-dyson-old-save-tier: old saves need not keep their tier). The first half writes the deep space level's attachments to disk, takes {@code tier_reached}, {@code launches} and {@code worn} out of the file, and ends the JVM
      * on the spot so nothing writes it again.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void anOldDysonSaveKeepsItsTierOverACrashBeforeRestart(GameTestHelper helper) {
+    public static void anOldDysonSaveLoadsAtItsCountsTierOverACrashBeforeRestart(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = TestPlayers.deepSpace(helper);
         DysonSphereData set = Dyson.set(server, new DysonSphereData(10, Config.DYSON_LATTICE_START.get(), 0, 0));
@@ -247,12 +247,12 @@ public final class DysonGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void anOldDysonSaveKeepsItsTierOverACrashAfterRestart(GameTestHelper helper) {
+    public static void anOldDysonSaveLoadsAtItsCountsTierOverACrashAfterRestart(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         DysonSphereData loaded = DysonSphereData.of(server);
         Dyson.set(server, DysonSphereData.createDefault());
         helper.assertTrue(loaded.satellites() == 10 && loaded.trusses() == Config.DYSON_LATTICE_START.get(), "the old save's counts did not load: " + loaded);
-        helper.assertTrue(loaded.tier() == 3 && loaded.tierReached() == 3, "the old save lost the tier 3 it had: " + loaded);
+        helper.assertTrue(loaded.tier() == 1 && loaded.tierReached() == 1, "the old save did not load at tier 1, the tier its counts give now: " + loaded);
         // Its satellites live as if launched as the world loaded: dated then, and none has worn.
         long now = TestPlayers.deepSpace(helper).getGameTime();
         long life = Config.DYSON_SATELLITE_LIFE_TICKS.get();
