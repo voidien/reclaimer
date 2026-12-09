@@ -1350,6 +1350,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dyson.set", "Dyson Sphere: %s satellites, %s truss modules, skybox tier %s");
         add("commands.void_reclaimer.asteroid.locate", "Nearest asteroid: %s, %s, at %s %s %s, about %s blocks wide, %s blocks away");
         add("commands.void_reclaimer.asteroid.locate.none", "No asteroid within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.hollow.found", "Nearest %s: a %s giant at %s %s %s; cavern middle %s, crack mouth %s %s %s, %s; %s blocks away");
+        add("commands.void_reclaimer.asteroid.locate.hollow.ice_cave", "ice cave");
+        add("commands.void_reclaimer.asteroid.locate.hollow.geode", "geode");
+        add("commands.void_reclaimer.asteroid.locate.hollow.cache", "cache cell %s %s %s, open to the %s");
+        add("commands.void_reclaimer.asteroid.locate.hollow.no_cache", "no cache");
+        add("commands.void_reclaimer.asteroid.locate.hollow.none", "No hollow giant within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.ice_cave.none", "No ice cave within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.geode.none", "No geode within %s blocks");
         add("commands.void_reclaimer.asteroid.no_field", "Asteroids only exist in deep space");
         add("commands.void_reclaimer.asteroid.unknown_size", "Unknown size: %s (small, large or giant)");
         add("commands.void_reclaimer.milestone.unknown", "Unknown milestone: %s");
