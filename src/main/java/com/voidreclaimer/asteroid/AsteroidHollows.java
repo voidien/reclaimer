@@ -2,6 +2,8 @@ package com.voidreclaimer.asteroid;
 
 import com.voidreclaimer.dust.DustKinds;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 
 /**
  * Hollow giants (IDEA-007, the ambience plan's hollow-giants): a share of the giant asteroids are hollow, a cavern inside entered through
@@ -11,6 +13,8 @@ import javax.annotation.Nullable;
  */
 public final class AsteroidHollows {
     private static final long SALT = 0x4A11_0C0F_FEE5_EEDL;
+    /** A draw of its own for an ice cave's cache, apart from the hollow's. */
+    private static final long CACHE_SALT = 0x1CE0_CAC4_E5EE_D5L;
     /** The cavern's radius, as a share of the body's own half-widths along each axis. */
     public static final double CAVERN = 0.3;
     /** How far the cavern's middle lies from the body's, as a share of its half-widths: clear of the middle, where a Dense Core sits. */
@@ -61,10 +65,53 @@ public final class AsteroidHollows {
             return px * px + py * py + pz * pz < CRACK_HALF_WIDTH * CRACK_HALF_WIDTH;
         }
 
+        /**
+         * Where this cave's frozen-in cache lies in {@code body} (ice-cave-cache): the first cell left uncarved, going from the cavern's
+         * middle block straight along the axis most against the crack, so it sits in the far wall, facing whoever comes in. Going along one
+         * axis, the cell before it is carved, so the cache's face toward the cavern ({@link Cache#open}) is open. Null if the walk leaves the
+         * body before it meets a wall, or the cavern's middle block is not carved.
+         */
+        @Nullable
+        public Cache cacheAt(AsteroidBody body) {
+            BlockPos middle = BlockPos.containing(body.center().x + OFFSET * dx * body.rx(), body.center().y + OFFSET * dy * body.ry(),
+                    body.center().z + OFFSET * dz * body.rz());
+            if (!carves(body, middle.getX() + 0.5, middle.getY() + 0.5, middle.getZ() + 0.5)) {
+                return null;
+            }
+            double ax = Math.abs(dx * body.rx());
+            double ay = Math.abs(dy * body.ry());
+            double az = Math.abs(dz * body.rz());
+            Direction away = ax >= ay && ax >= az ? (dx > 0 ? Direction.WEST : Direction.EAST)
+                    : ay >= az ? (dy > 0 ? Direction.DOWN : Direction.UP) : (dz > 0 ? Direction.NORTH : Direction.SOUTH);
+            int steps = (int) Math.ceil(2 * body.maxExtent());
+            BlockPos at = middle;
+            for (int i = 0; i < steps; i++) {
+                at = at.relative(away);
+                double x = at.getX() + 0.5;
+                double y = at.getY() + 0.5;
+                double z = at.getZ() + 0.5;
+                if (!body.contains(x, y, z)) {
+                    return null;
+                }
+                if (!carves(body, x, y, z)) {
+                    return new Cache(at, away.getOpposite());
+                }
+            }
+            return null;
+        }
+
         /** The share of the cavern's wall cells that grow a cluster. */
         public double crystalShare() {
             return iceCave ? ICE_CAVE_CRYSTALS : GEODE_CRYSTALS;
         }
+    }
+
+    /** An ice cave's cache: the cell it is frozen into, and its face open to the cavern. */
+    public record Cache(BlockPos at, Direction open) {}
+
+    /** Whether {@code body}'s cave holds a frozen-in cache: a {@code share} of them, drawn from its seed apart from whether it is hollow. */
+    public static boolean holdsCache(AsteroidBody body, double share) {
+        return unit(mix(body.noiseSeed() ^ CACHE_SALT)) < share;
     }
 
     /** {@code body}'s hollow, or null: only a giant, and a {@code share} of them, drawn from its seed. */
