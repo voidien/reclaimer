@@ -56,10 +56,13 @@ public final class HeavySalvageGameTests {
         TestAreas.inLoadedArea(helper, origin, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             try {
+                // A Mk II core first, so the tool's tier is no bar and only the body's size refuses it.
+                TestPlayers.installModule(player, ModuleKind.CORE, 0, new ItemStack(ModItems.CORE_MK2.get()));
                 var view = Bodies.view(player);
                 helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.DRONE_SIZE), "the body isn't a Drone");
                 BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == ModuleKind.TOOL).findFirst().orElseThrow();
-                helper.assertTrue(BodyRules.canInstallModule(view, mount, new ItemStack(ModItems.HEAVY_SALVAGE_TOOL.get())) != BodyRules.Check.OK, "a Drone took one");
+                BodyRules.Check check = BodyRules.canInstallModule(view, mount, new ItemStack(ModItems.HEAVY_SALVAGE_TOOL.get()));
+                helper.assertTrue(check == BodyRules.Check.TOO_SMALL, "a Drone with a Mk II core read " + check + " for one, not too small");
                 mechWith(helper, player, ModItems.HEAVY_SALVAGE_TOOL.get());
                 helper.succeed();
             } finally {
