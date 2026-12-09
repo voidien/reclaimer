@@ -94,6 +94,9 @@ public final class CrawlspaceGameTests {
             helper.assertTrue(step != null, "no tunnel reaches the cache at " + cache);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, step.getX() + 0.5, step.getY(), step.getZ() + 0.5);
             try {
+                // Stored again so its scale applies, and the box follows it.
+                Bodies.store(player, Bodies.starter());
+                player.refreshDimensions();
                 helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.DRONE_SIZE), "the body isn't a Drone");
                 helper.assertTrue(space.noCollision(player, player.getBoundingBox()), "a Drone doesn't fit the crawlspace: " + player.getBoundingBox());
                 Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
