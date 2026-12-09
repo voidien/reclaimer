@@ -1759,7 +1759,8 @@ public final class RestartGameTests {
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(lostTo(earth) != null && lostTo(earth).done(), "it hasn't come out"))
                     .thenExecute(() -> {
-                        space.getChunkSource().save(true);
+                        // Deep space on the disk, the crate with it; Earth's list, which ended the flight, not.
+                        space.save(null, true, false);
                         RestartTests.crash();
                     })
                     .thenSucceed();
@@ -1770,7 +1771,8 @@ public final class RestartGameTests {
     public static void aCrateLostWithItsRelayIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ServerLevel earth = space.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
-        helper.assertTrue(lostTo(earth) != null && !lostTo(earth).done(), "the flight came back as " + lostTo(earth));
+        // It may already have ended again by now: the server ticks before the test starts.
+        helper.assertTrue(lostTo(earth) != null, "the flight didn't come back");
         UUID id = lostTo(earth).id();
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(lostTo(earth) != null && lostTo(earth).done(), "it hasn't come out again"))
