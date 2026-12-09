@@ -321,6 +321,7 @@ relics.decodeSeconds=300
 relics.earthRegion=512
 relics.eyeEnergy=0.5
 relics.heightRange=4064
+relics.litShare=0.25
 relics.region=2000
 relics.scanCooldown=60
 relics.scanEnergy=40.0

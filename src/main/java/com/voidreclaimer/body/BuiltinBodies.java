@@ -40,10 +40,16 @@ public final class BuiltinBodies {
      */
     private static final double COLOSSUS_STEP = 1.25;
     private static final double COLOSSUS_PACE = 1.5;
+    /**
+     * A Drone's Tractor Beam drags vessels up to 50 mass, a Mech's up to 200; the bigger classes set none and take the Mech's (the owner's
+     * answer, row n1207c-more-min-size, asked in chat).
+     */
+    public static final double DRONE_TRACTOR_MOST_MASS = 50.0;
+    public static final double MECH_TRACTOR_MOST_MASS = 200.0;
 
     public static final Map<ResourceKey<SizeClass>, SizeClass> SIZE_CLASSES = Map.of(
-            DRONE_SIZE, new SizeClass(0.4, 0),
-            MECH_SIZE, new SizeClass(1.2, 1, 1.4),
+            DRONE_SIZE, new SizeClass(0.4, 0).tractorPulling(DRONE_TRACTOR_MOST_MASS),
+            MECH_SIZE, new SizeClass(1.2, 1, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS),
             SHIP_SIZE, new SizeClass(3.0, 2, 3.0).inOrbit().parking(),
             // The same rank as the Ship, so parts and unlocks treat it alike. The model is 8.5 blocks long at scale 1: about 17 at 2.
             SHUTTLE_SIZE, new SizeClass(2.0, 2, 4.0).parking(),

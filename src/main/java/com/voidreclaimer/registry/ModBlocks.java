@@ -208,6 +208,16 @@ public final class ModBlocks {
     /** Dead sensors from an earlier AI. */
     public static final DeferredBlock<Block> RELIC_ARRAY = BLOCKS.registerSimpleBlock("relic_array",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.5f, 6.0f).sound(SoundType.COPPER_GRATE));
+    /** A wreck's nav light, still blinking (its texture blinks; its light stays, so no relighting). One of {@code relic/WreckLights}' kinds. */
+    public static final DeferredBlock<Block> WRECK_NAV_LIGHT = BLOCKS.registerSimpleBlock("wreck_nav_light",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(1.5f, 3.0f).sound(SoundType.GLASS).lightLevel(state -> 7));
+    /** A wreck's emergency light, still red. */
+    public static final DeferredBlock<Block> WRECK_EMERGENCY_LIGHT = BLOCKS.registerSimpleBlock("wreck_emergency_light",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(1.5f, 3.0f).sound(SoundType.GLASS).lightLevel(state -> 10));
+    /** A wreck's failing electrics, throwing sparks. */
+    public static final DeferredBlock<com.voidreclaimer.relic.WreckSparksBlock> WRECK_SPARKS = BLOCKS.registerBlock("wreck_sparks",
+            com.voidreclaimer.relic.WreckSparksBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER_GRATE).lightLevel(state -> 4));
     /** What's left of a wreck's stores. */
     public static final DeferredBlock<com.voidreclaimer.relic.RelicLockerBlock> RELIC_LOCKER = BLOCKS.registerBlock("relic_locker",
             com.voidreclaimer.relic.RelicLockerBlock::new,

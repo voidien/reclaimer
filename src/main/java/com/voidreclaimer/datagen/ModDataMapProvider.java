@@ -44,6 +44,9 @@ public final class ModDataMapProvider extends DataMapProvider {
                 .add(ModItems.RELIC_SEAT, DustCost.of(0f, 0f, 0f, 2f), false)
                 .add(ModItems.RELIC_CASING, DustCost.of(0f, 1f, 0f, 2f), false)
                 .add(ModItems.RELIC_ARRAY, DustCost.of(1f, 2f, 0f, 0f), false)
+                .add(ModItems.WRECK_NAV_LIGHT, DustCost.of(1f, 1f, 0f, 0f), false)
+                .add(ModItems.WRECK_EMERGENCY_LIGHT, DustCost.of(1f, 1f, 0f, 0f), false)
+                .add(ModItems.WRECK_SPARKS, DustCost.of(1f, 1f, 0f, 0f), false)
                 .add(ModItems.RELIC_LOCKER, DustCost.of(4f, 0f, 0f, 1f), false)
                 .add(ModItems.RELIC_SCRAP, DustCost.of(3f, 0f, 0f, 1f), false);
         // What a Steam Turbine melts (the owner's answers of 2026-11-08): our shards and the ice and snow asteroids hold. Placeholder amounts;
