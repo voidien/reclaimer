@@ -373,6 +373,10 @@ block('relic_hull', 'block/relic_hull.png', 'pitted grey ship hull plate, old ri
 block('relic_seat', 'block/relic_seat.png', 'worn brown seat cushion, cracked, with a grey metal frame')
 block('relic_casing', 'block/relic_casing.png', 'smooth black machine casing with thin dim blue lines')
 block('relic_array', 'block/relic_array.png', 'dark grid of small dead sensor lenses, faint teal')
+block('relic_smashed_instruments', 'block/relic_smashed_instruments.png', 'a console of cracked dials and dead screens, glass scattered')
+block('relic_pod_cradle', 'block/relic_pod_cradle.png', 'an empty escape-pod cradle: clamps open, a dark round socket')
+block('relic_cargo_rack', 'block/relic_cargo_rack.png', 'a metal cargo rack, a few crates strapped, most shelves bare')
+block('relic_crossed_chart', 'block/relic_crossed_chart.png', 'a pale star chart on a panel, worlds circled and crossed out in red')
 block('wreck_nav_light', 'block/wreck_nav_light.png', 'a green nav lens in a scorched housing, blinking: two frames, dim and lit')
 block('wreck_emergency_light', 'block/wreck_emergency_light.png', 'a red emergency lens behind a cracked grille, glowing steady')
 block('wreck_sparks', 'block/wreck_sparks.png', 'a torn panel with burnt cables, a few bright yellow sparks')
@@ -399,6 +403,9 @@ for k, d in {'silicate': 'sandy tan', 'ice': 'pale cyan', 'carbon': 'dark grey-v
     block('rich_asteroid_' + k, 'block/rich_asteroid_%s.png' % k,
           d + ' space rock packed with bright crystal clusters of the same colour',
           notes='A rich vein: a denser, brighter cousin of asteroid_%s.' % k)
+for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'violet'), ('metallic', 'amber orange')):
+    block('crystal_' + k, 'block/crystal_%s.png' % k, 'a small cluster of glowing ' + d + ' crystal spikes on a clear background', tile='no',
+          notes='Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat.')
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [

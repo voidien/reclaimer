@@ -48,7 +48,7 @@ class EveryItemHasARecipeOrAReasonTest {
                 "asteroid_packed_ice", "asteroid_platinum_ore", "asteroid_powder_snow", "asteroid_quartz_ore", "asteroid_redstone_ore",
                 "asteroid_scorchia", "asteroid_scoria", "asteroid_silicate", "asteroid_snow", "asteroid_sulfur", "asteroid_tuff",
                 "asteroid_veridium", "asteroid_void_alloy_ore", "asteroid_zinc_ore", "rich_asteroid_carbon", "rich_asteroid_ice",
-                "rich_asteroid_metallic", "rich_asteroid_silicate"}) {
+                "rich_asteroid_metallic", "rich_asteroid_silicate", "crystal_carbon", "crystal_ice", "crystal_metallic", "crystal_silicate"}) {
             all.put(id, rock);
         }
         String bucket = "a fluid's bucket: filled from the tank or Spout that holds the fluid its Create chain makes, never crafted";
@@ -57,7 +57,7 @@ class EveryItemHasARecipeOrAReasonTest {
             all.put(id, bucket);
         }
         String wreck = "a wreck's structure block: found in the relic wrecks (data/void_reclaimer/structure/relic) and salvaged there, never crafted";
-        for (String id : new String[] {"relic_array", "relic_casing", "relic_hull", "relic_locker", "relic_seat", "wreck_emergency_light", "wreck_nav_light", "wreck_sparks"}) {
+        for (String id : new String[] {"relic_array", "relic_cargo_rack", "relic_casing", "relic_crossed_chart", "relic_hull", "relic_locker", "relic_pod_cradle", "relic_seat", "relic_smashed_instruments", "wreck_emergency_light", "wreck_nav_light", "wreck_sparks"}) {
             all.put(id, wreck);
         }
         String oldMassDriver = "one of the old three Mass Driver blocks, which have no recipe since the Launch Complex replaced them (ModRecipeProvider, "

@@ -41,6 +41,7 @@ public final class DataGenerators {
         generator.addProvider(event.includeServer(), new ModEntityTypeTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModDamageTypeTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModMilestoneTagsProvider(output, registries, event.getExistingFileHelper()));
+        generator.addProvider(event.includeServer(), new ModRelicTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new AdvancementProvider(output, registries, event.getExistingFileHelper(),
                 List.of(new ModAdvancementProvider())));
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),

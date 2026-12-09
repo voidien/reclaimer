@@ -1,0 +1,99 @@
+# The watch post: an earlier mind's station set to watch one dark place. Its dish faces the nearest black hole, two of its instruments smashed, its data core in the middle.
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+b = minecraft:iron_bars
+l = void_reclaimer:relic_locker
+o = void_reclaimer:relic_core
+i = void_reclaimer:relic_smashed_instruments
+
+layer
+|         |
+|         |
+|         |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+layer
+|         |
+|  aaaaa  |
+|         |
+| ccccccc |
+| ci...ic |
+| c.....c |
+| c.....c |
+| c..o..c |
+| c.....c |
+| cl...lc |
+| c.....c |
+| ccccccc |
+layer
+|         |
+| aaaaaaa |
+|    c    |
+| ccccccc |
+| ca...ac |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| ccccccc |
+layer
+|    b    |
+| aaaaaaa |
+|    c    |
+| ccccccc |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| ccccccc |
+layer
+|         |
+| aaaaaaa |
+|    c    |
+| ccccccc |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| c.....c |
+| ccccccc |
+layer
+|         |
+|  aaaaa  |
+|         |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+| ccccccc |
+layer
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|    a    |
+|         |
+|         |
+|         |
+|         |
+|         |
