@@ -2,6 +2,7 @@ package com.voidreclaimer.railgun;
 
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModCodecs;
@@ -14,6 +15,9 @@ import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
 /**
@@ -21,8 +25,11 @@ import org.slf4j.Logger;
  * whichever world they serve. A Launch Complex adds a row as it launches a relay ({@link #launch}); nothing fires through one or wears
  * one down yet. A row that can't be read (a dimension's id a hand edit broke) is kept as saved and written back (extensibility rule 9).
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class CargoRelays {
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** How often relays wear: once a minute of deep space's game time, as the swarm's satellites do. */
+    public static final long WEAR_CHECK_TICKS = 1_200L;
 
     private CargoRelays() {}
 
@@ -66,6 +73,31 @@ public final class CargoRelays {
         level.setData(ModAttachments.CARGO_RELAYS, new ModCodecs.Kept<>(relays, saved.unread()));
         Links.saveLevelDataNow(level);
         return Optional.of(relay);
+    }
+
+    /**
+     * Wears every relay in orbit by {@code ticks} of life ({@link CargoRelay#worn}); one that reaches 0 has failed and stays in the list so,
+     * refusing new shots, and a crate on its way through it goes adrift ({@code RailgunFlights}). Not written to the disk at once: a crash
+     * that takes a minute of wear back gives a relay a minute more.
+     */
+    public static void wear(MinecraftServer server, long ticks) {
+        ServerLevel level = holder(server);
+        if (level == null) {
+            return;
+        }
+        ModCodecs.Kept<CargoRelay> saved = level.getData(ModAttachments.CARGO_RELAYS);
+        List<CargoRelay> worn = saved.read().stream().map(relay -> relay.worn(ticks)).toList();
+        if (!worn.equals(saved.read())) {
+            level.setData(ModAttachments.CARGO_RELAYS, new ModCodecs.Kept<>(worn, saved.unread()));
+        }
+    }
+
+    @SubscribeEvent
+    static void onLevelTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level && ModDimensions.isDeepSpace(level) && level.getGameTime() % WEAR_CHECK_TICKS == 0L
+                && level.hasData(ModAttachments.CARGO_RELAYS)) {
+            wear(level.getServer(), WEAR_CHECK_TICKS);
+        }
     }
 
     /** Takes the relay with {@code id} out of orbit, for a test or a tool; the rows that can't be read stay. */
