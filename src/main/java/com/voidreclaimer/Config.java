@@ -501,6 +501,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DYSON_EARTH_LIGHT_BONUS;
     public static final ModConfigSpec.DoubleValue DYSON_SWARM_SOLAR_BONUS;
     public static final ModConfigSpec.DoubleValue DYSON_SWARM_RANGE_BONUS;
+    public static final ModConfigSpec.DoubleValue DYSON_MAPPING_BLOCKS_PER_SATELLITE;
     // The Blueprint Printer (the owner's answers of 2026-11-15: a printer block that fills a schematic from linked storage for FE a block).
     // Placeholder numbers, a default taken alone (Running page row n1115b-printer-numbers).
     public static final ModConfigSpec.IntValue PRINTER_FE_PER_BLOCK;
@@ -1360,6 +1361,9 @@ public final class Config {
                 .defineInRange("swarmSolarBonus", 0.25, 0.0, 100.0);
         DYSON_SWARM_RANGE_BONUS = BUILDER.comment("At 500 live swarm satellites, the blocks every seat and relay reaches on top of its Dyson tiers, rising evenly from none at 51. A link still needs a Relay block.")
                 .defineInRange("swarmRangeBonus", 16_384.0, 0.0, 100_000_000.0);
+        // The owner's number (2026-12-06, n1206f-swarm-mapping-reach): 400 blocks per mapping satellite.
+        DYSON_MAPPING_BLOCKS_PER_SATELLITE = BUILDER.comment("Blocks round the body each mapping swarm satellite lets the Signal Map show wrecks and black holes at; the map widens to it. 0: the swarm marks nothing.")
+                .defineInRange("mappingBlocksPerSatellite", 400.0, 0.0, 1_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Blueprint Printer.").push("blueprint");

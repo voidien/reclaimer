@@ -418,7 +418,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.read", "Catcher read: use the card on a Cargo Railgun");
         add("message.void_reclaimer.sensor_card.empty", "This card has read no Catcher yet");
         add("message.void_reclaimer.sensor_card.no_ship", "This Catcher's vessel can't be found");
-        add("message.void_reclaimer.sensor_card.other_world", "That Catcher is in another world");
+        add("message.void_reclaimer.sensor_card.other_world", "That Catcher is in another world: launch a Cargo Relay for this railgun and Catcher first");
+        add("message.void_reclaimer.sensor_card.relayed", "Linked through the Cargo Relay in orbit");
         add("message.void_reclaimer.sensor_card.too_far", "That Catcher is %s blocks off, and this railgun reaches %s");
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
