@@ -84,7 +84,8 @@ public final class Dyson {
         }
         updated = updated.dated(space.getGameTime());
         space.setData(ModAttachments.DYSON_SPHERE, updated);
-        if (updated.tier() != before.tier() || crossesTrussCount(server, before.trusses(), updated.trusses())) {
+        if (updated.tier() != before.tier() || crossesTrussCount(server, before.trusses(), updated.trusses())
+                || crossesLaunchedCount(server, before.launched(), updated.launched())) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 Replicator.checkMilestones(player);
             }
@@ -105,6 +106,20 @@ public final class Dyson {
                 .flatMap(milestone -> com.voidreclaimer.replicator.MilestoneCriteria.parts(milestone.criterion()).stream())
                 .anyMatch(part -> part instanceof com.voidreclaimer.replicator.MilestoneCriteria.DysonTrusses trusses
                         && (before >= trusses.count()) != (after >= trusses.count()));
+    }
+
+    /**
+     * Whether going from {@code before} to {@code after} satellites launched ever passes a count some milestone asks for
+     * ({@link com.voidreclaimer.replicator.MilestoneCriteria.DysonLaunched}: the swarm's logs), either way.
+     */
+    static boolean crossesLaunchedCount(MinecraftServer server, long before, long after) {
+        if (before == after) {
+            return false;
+        }
+        return server.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE).stream()
+                .flatMap(milestone -> com.voidreclaimer.replicator.MilestoneCriteria.parts(milestone.criterion()).stream())
+                .anyMatch(part -> part instanceof com.voidreclaimer.replicator.MilestoneCriteria.DysonLaunched launched
+                        && (before >= launched.count()) != (after >= launched.count()));
     }
 
     /**

@@ -20,11 +20,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param archiveComplete whether every log there is has been decoded, the same for every player
  * @param reached      ids of the milestones the player has already reached, including any reached earlier in the same check
  * @param dysonTrusses Dyson Shell Truss Modules launched so far, the same for every player (0 in a context made without them)
+ * @param dysonLaunched Dyson Swarm satellites launched ever, worn out ones too, the same for every player (0 in a context made without them)
  */
 public record MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
                                Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
                                java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete, Set<ResourceLocation> reached,
-                               long dysonTrusses) {
+                               long dysonTrusses, long dysonLaunched) {
     public MilestoneContext {
         itemsMade = Set.copyOf(itemsMade);
         dimensionsVisited = Set.copyOf(dimensionsVisited);
@@ -42,19 +43,33 @@ public record MilestoneContext(DustView dust, DustView collected, int blocksPlac
     public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
                             Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
                             java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete, Set<ResourceLocation> reached) {
-        this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp, logsDecoded, archiveComplete, reached, 0L);
+        this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp, logsDecoded, archiveComplete, reached, 0L, 0L);
+    }
+
+    /** A context from before satellite counts: none launched. */
+    public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
+                            Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
+                            java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete, Set<ResourceLocation> reached,
+                            long dysonTrusses) {
+        this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp, logsDecoded, archiveComplete, reached, dysonTrusses, 0L);
     }
 
     /** The same state with these milestones counted as reached. */
     public MilestoneContext withReached(Set<ResourceLocation> milestones) {
         return new MilestoneContext(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp,
-                logsDecoded, archiveComplete, milestones, dysonTrusses);
+                logsDecoded, archiveComplete, milestones, dysonTrusses, dysonLaunched);
     }
 
     /** The same state with this many Dyson Shell Truss Modules launched. */
     public MilestoneContext withDysonTrusses(long trusses) {
         return new MilestoneContext(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp,
-                logsDecoded, archiveComplete, reached, trusses);
+                logsDecoded, archiveComplete, reached, trusses, dysonLaunched);
+    }
+
+    /** The same state with this many Dyson Swarm satellites launched ever. */
+    public MilestoneContext withDysonLaunched(long launched) {
+        return new MilestoneContext(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp,
+                logsDecoded, archiveComplete, reached, dysonTrusses, launched);
     }
 
     public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
