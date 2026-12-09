@@ -2,6 +2,7 @@
 """Tests how tools/fault.py reads a unit run (from JUnit's XML, as Gradle's -q prints no test names; old files don't count), and that
 its fault never outlives it: a backup goes down first, a SIGTERM puts the code back and stops the run, and --restore mends a SIGKILL;
 and how it runs and reads a tool's own test (`tool CMD`), with the compiled Python dropped around each fault."""
+import contextlib
 import io
 import os
 import sys
@@ -105,6 +106,23 @@ assert fault.split(['main a', 'F', 'o', 'n']) == [['main a', 'F', 'o', 'n']], 'o
 assert fault.split(['main a', 'F', 'o', 'n', '--', 'unit *T', 'G', 'p', '']) == [['main a', 'F', 'o', 'n'], ['unit *T', 'G', 'p', '']], 'two faults'
 target, edits = fault.parse(['unit *T', 'G', 'p', '', 'H', 'q', 'r'])
 assert target == ['unit', '*T'] and [(path.name, old, new) for path, old, new in edits] == [('G', 'p', ''), ('H', 'q', 'r')], 'a fault with two edits'
+
+# n1209m-idea-fault-same-test: `--same-test TARGET` names the test once; each fault after it gives only its edits, and one that still names
+# its own test (an argument more than its edits) runs that one.
+faults = fault.faults_of(['--same-test', 'main a', 'F', 'o', 'n', '--', 'G', 'p', '', 'H', 'q', 'r', '--', 'unit *T', 'K', 's', 't'])
+assert [target for target, _ in faults] == [['main', 'a'], ['main', 'a'], ['unit', '*T']], 'the same test for each fault but one naming its own'
+assert [[(path.name, old, new) for path, old, new in edits] for _, edits in faults] == [
+    [('F', 'o', 'n')], [('G', 'p', ''), ('H', 'q', 'r')], [('K', 's', 't')]], 'each fault keeps its own edits'
+assert [t for t, _ in fault.faults_of(['main a', 'F', 'o', 'n', '--', 'unit *T', 'G', 'p', ''])] == [['main', 'a'], ['unit', '*T']], 'the old form'
+assert fault.lane(['--no-baseline', '--same-test', 'unit *T', 'F', 'o', 'n', '--', 'G', 'p', 'q'], excluded=set())[0] == 'light', 'lane reads it'
+assert fault.lane(['--same-test', 'main a', 'F', 'o', 'n', '--', 'G', 'p', 'q'], excluded=set())[0] == 'heavy', 'lane reads its target'
+for wrong in (['--same-test'], ['--same-test', ' ', 'F', 'o', 'n'], ['--same-test', 'main a', 'F', 'o'], ['--same-test', 'main a', 'F', 'o', 'n', '--']):
+    with contextlib.redirect_stderr(io.StringIO()):
+        try:
+            fault.faults_of(wrong)
+            raise AssertionError(f'{wrong} was taken')
+        except SystemExit as stop:
+            assert stop.code == 2, (wrong, stop.code)
 assert fault.worst([0, 0]) == 0, 'all caught'
 assert fault.worst([0, 3, 0]) == 3, 'one proved nothing'
 assert fault.worst([3, 1, 0]) == 1, 'one not caught outweighs the rest'
@@ -275,7 +293,6 @@ assert fault.options(['main a', '--full']) == (False, False, False, ['main a', '
 # n1201d-fault-full-line: a failure line is cut to LINE characters, and `--full` (fault.FULL) prints it whole (every kind of run cuts
 # through fault.cut); two faults whose messages differ only past the cut can then be told apart. The verdict does not change. It
 # stands before the tests that run fault.py itself: those fail while an outer fault run's backup is in, and would hide these.
-import contextlib  # noqa: E402
 
 LONG = 'the ship moved ' + 'x' * 250 + ' and ended at 7'
 assert len(LONG) > fault.LINE

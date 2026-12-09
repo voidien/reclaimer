@@ -9,7 +9,13 @@ Several faults run back to back, each put back before the next goes in, with "--
 
     tools/fault.py "main aTest" A.java 'old' 'new' -- "unit *BTest" B.java 'old' 'new' -- "main cTest" C.java 'old' 'new'
 
-so one tools/heavy.sh holds the lock for them all. Every fault is checked against its file before the first one runs, each prints
+so one tools/heavy.sh holds the lock for them all. When every fault runs the same test, `--same-test TARGET` (after any of the flags
+below) names it once, and each fault after it names only its edits (n1209m-idea-fault-same-test):
+
+    tools/fault.py --same-test "main aTest" A.java 'old' 'new' -- B.java 'old' 'new' C.java 'old' 'new'
+
+A fault that still names its own test (one more argument than its edits) runs that test instead. Every fault is checked against
+its file before the first one runs, each prints
 under its own heading, and a last line counts them. The exit status is then the worst of them: 1 over 3 over 0. A fault of a chain
 that is not caught, or proves nothing, is run again at once (known issue L211: a fault missed in a chain was caught when run alone,
 cause not found), and the second run is its verdict; the first run's whole output is kept in build/fault-chain-N.log (N its number in
@@ -154,12 +160,26 @@ def parse(args):
     return args[0].split(), edits
 
 
+def faults_of(args):
+    """Each fault of a command line (its flags taken off) as (target, edits). After `--same-test TARGET`, a fault of only FILE OLD NEW
+    triples runs TARGET, and one with an argument more names its own test (n1209m-idea-fault-same-test)."""
+    same = None
+    if args[:1] == ["--same-test"]:
+        if len(args) < 2 or not args[1].strip():
+            fail("--same-test needs the test to run, as \"main FILTER\".\n\n" + __doc__, 2)
+        same, args = args[1], args[2:]
+    parts = split(args)
+    if same is not None:
+        parts = [[same] + part if part and len(part) % 3 == 0 else part for part in parts]
+    return [parse(part) for part in parts]
+
+
 def lane(args, excluded=None):
     """("light" or "heavy", each tool target's command) for a fault command line, read as a run reads it: a wrong one fails as a run would.
     A unit filter that may match a class fastTest leaves out is heavy too: the light lane runs fastTest, where that part of the filter
     never runs, and a fault only it catches would read "NOT caught". `excluded` stands in for fastTest's exclude list in a test."""
     _, _, _, rest = options(args)
-    faults = [parse(part) for part in split(rest)]
+    faults = faults_of(rest)
     for target, _ in faults:
         command(target)
     excluded = fast_excluded() if excluded is None else excluded
@@ -517,7 +537,7 @@ def main():
     # Its GameTest runs are scratch ones: tools/gametest.sh keeps the log from before them as build/gametest-SUITE.log.prev, so a bench
     # run's numbers outlive the whole chain (n1201d-gametest-log-prev).
     os.environ.setdefault("VR_GAMETEST_SCRATCH", "1")
-    faults = [parse(part) for part in split(args)]
+    faults = faults_of(args)
     # Every fault is checked before the first runs: a typing mistake in the last one must not cost the minutes of the others.
     for target, edits in faults:
         command(target, warm)
