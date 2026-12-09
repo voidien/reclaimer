@@ -68,15 +68,21 @@ public final class CrawlspaceGameTests {
     public static void aDroneCrawlsToTheCacheAndAMechDoesNot(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         Relics.Entry ark = Relics.designs(server.registryAccess()).stream().filter(entry -> entry.id().equals(VoidReclaimer.id("ark"))).findFirst().orElseThrow();
-        RelicField.Spot spot = new RelicField.Spot(0, 0, new BlockPos(215_200, 300, 6_000), 424_242L, 0);
-        List<Relics.Placed> placed = Relics.build(server, spot, ark);
-        List<Relics.Placed> caches = placed.stream().filter(block -> BuiltinRelics.CACHE_LOOT.equals(block.loot())).toList();
-        helper.assertTrue(caches.size() == 1, "an ark has " + caches.size() + " caches");
+        // A wrecked ark has room for its crawlspace about six times in ten (the damage breaks the solid wreck round it): take the first
+        // seed from a fixed one whose ark has one, so the test is the same every run.
+        List<Relics.Placed> placed = List.of();
+        List<Relics.Placed> caches = List.of();
+        for (long seed = 424_242L; seed < 424_262L && caches.isEmpty(); seed++) {
+            placed = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(215_200, 300, 6_000), seed, 0), ark);
+            caches = placed.stream().filter(block -> BuiltinRelics.CACHE_LOOT.equals(block.loot())).toList();
+        }
+        helper.assertTrue(caches.size() == 1, "an ark of 20 seeds has " + caches.size() + " caches");
+        List<Relics.Placed> wreck = placed;
         BlockPos cache = caches.get(0).at();
         TestAreas.inLoadedArea(helper, cache, 1, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             BlockPos.betweenClosed(cache.offset(-9, -9, -9), cache.offset(9, 9, 9)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 2));
-            Relics.write(space, ark, placed, at -> at.closerThan(cache, 9.0));
+            Relics.write(space, ark, wreck, at -> at.closerThan(cache, 9.0));
             // The tunnel's last step: the open block beside the cache with wreck over and under it.
             BlockPos step = null;
             for (Direction way : Direction.Plane.HORIZONTAL) {

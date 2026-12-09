@@ -10,7 +10,7 @@
 - Docs: `docs/design/relics.md`, `docs/design/extension-points.md` (the relic design's new field).
 - Not seen in a client: owed to the stretch's batch client look (crawling into a wreck's crawlspace as a Drone).
 - Old wording: none.
-- Known issues: a small transport (under about 30 blocks long) often has no room under its floor for a crawlspace, so it has none; the hole in the floor is a plain gap.
+- Known issues: a wreck's damage often breaks the solid wreck a crawlspace needs, so about 4 wrecked arks in 10 have none (25 of 40 seeds had one, 40 of 40 undamaged; the GameTest takes the first of 20 seeds whose ark has one); cutting it before the damage would give every one a crawlspace, but the damage could then open its walls to a Mech. Also, a small transport (under about 30 blocks long) often has no room under its floor for a crawlspace, so it has none; the hole in the floor is a plain gap.
 
 ## Decisions pending
 - n1208j-cache-loot (open): what a crawlspace's cache holds. Default taken (placeholders): 2-3 stacks of plates (1-3), circuits (1-2), a motor or a power cell, and a 25% schematic of a medium ship wreck. Options: keep; richer (an artifact chance too); poorer (one stack).
