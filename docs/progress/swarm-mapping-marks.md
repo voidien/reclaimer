@@ -5,10 +5,12 @@
 - Tests: `SwarmMappingTest` (unit, 2): the reach (none at 0, 400 a satellite, 0 at 0 blocks, capped); the ring walk matches a look at every region for 200 random points, reaches and counts. `SwarmMappingGameTests` (GameTest, 2): far out in the real deep space field, a wreck (with its signal) and a black hole found with a wide reach are marked with a reach one block past them and not one block short, nothing at no reach; in a batch of its own (`swarm_mapping_marks`, the swarm is world-wide), 20 live satellites at a quarter mapping reach 5 x 400 blocks, and none at no mapping share. `EveryPayloadRoundTripsTest` has a sample.
 - Seen to fail: 5/5 in `SwarmMapping`: the reach check dropped ("... is marked short of 807.4"), no wreck found ("no wreck with a signal within 200,000 blocks"), the ring walk stopping a ring early (the unit test's full-scan comparison), the reach uncapped ("never past the map's widest"), the reach from all live satellites not the mapping ones ("20 satellites a quarter mapping reach 8000").
 - Docs: `docs/design/ui.md` (the Signal Mapper's marks), `docs/design/plans.md` (Signal Mapper), `docs/design/machines-and-materials.md` ("Dyson Swarm expansion", mapping), the config comment.
-- Not seen in a client: the marks on the Signal Map, for the stretch's batch client check (`/void_reclaimer` a swarm with a mapping share, a Signal Mapper fitted, far out). The heavy lock was busy with eight lanes all day.
+- Client look: in the test client far out (412000, -387000) with a Signal Mapper fitted, 40 satellites at a mapping share of 0.5 (20 mapping): the map read ±8000 b with 16 wreck diamonds in their signal colours (anomaly violet, distress red, industrial amber) round the body and a black hole's mark on the rim to the west; at a share of 0 it went back to ±256 b with no marks. Look script: `~/Projects/reclaimer-audit/solo-1209/swarm-mapping-marks/look.sh`.
+- Debug: `/void_reclaimer dyson set mapping <share>` (new, `docs/debug-commands.md`) sets the swarm's mapping share as a Swarm Dish's computer does and says the reach, for the look.
 - Known issues: none.
 
 ## Decisions pending (for the owner)
 
 - (n1209m-da-swarm-marks-caps) Screen: at most the 16 nearest wrecks and 8 nearest black holes are marked, so a wide swarm does not bury the map in diamonds; sent every five seconds.
+- (n1209m-da-dyson-set-mapping) Debug: `dyson set mapping <share>`, a debug command beside `dyson set satellites`, so a client look needs no computer.
 - (n1209m-da-swarm-map-widens) Screen: the Signal Map's radius widens to the swarm's mapping reach when that is wider than the relays need ("wider with the satellites mapping"), so what it marks lies on the map, not all on its rim; relays then show smaller.
