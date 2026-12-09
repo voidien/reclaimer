@@ -4,7 +4,7 @@
 - A Terraforming Spire's charge gains the factor each tick (a pulse costs the same). A Greenhouse's oxygen a second and the water it drinks both scale by it (rounded), on top of its sun and Earth's sky-era share.
 - CC: `getMirroredLight()` on both the Spire and the Greenhouse, the factor (1 off Earth); `docs/CC_PERIPHERALS.md`. Design: `docs/design/earth.md`, "Mirrored light"; `docs/design/machines-and-materials.md`, "Earth".
 - Tests: `MirroredLightTest` (unit: none, half, full, past full, a negative count, a negative bonus); `SpireCostGameTests.aFullSwarmsMirroredLightChargesATowerFaster` (the steepest charge step at 64 RPM with 0, 500 light, and 500 all mapping satellites: 1.5 times, then 1 time; the peripheral says 1.5); `GreenhouseGameTests.aFullSwarmsMirroredLightSpeedsAGreenhouseOnEarth` (restored sky, 500 light satellites: 1.5 times the oxygen from 1.5 times the water; the peripheral agrees); `CCPeripheralGameTests` lists the new function and reads 1 in deep space for both blocks.
-- Seen to fail (`tools/fault.py`): FAULTS
+- Seen to fail (`tools/fault.py`): unit, 3 of 3 (the cap at 500 dropped; a negative bonus let through; a negative count let through); FAULTS_GT.
 - Not seen in a client: no new text a player reads but a config tooltip and the CC docs.
 - Old wording: none.
 - Known issues: the goggles do not show the factor yet.
