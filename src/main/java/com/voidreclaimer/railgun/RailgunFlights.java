@@ -207,7 +207,8 @@ public final class RailgunFlights {
         }
         flight.owner().map(level.getServer().getPlayerList()::getPlayer).ifPresent(owner -> owner.displayClientMessage(
                 Component.translatable("message.void_reclaimer.railgun.relay_lost", (int) crate.getX(), (int) crate.getY(), (int) crate.getZ()).withStyle(ChatFormatting.YELLOW), false));
-        tellAddons(space, crate.position(), false, flight);
+        // Told in the Catcher's world, where it was sent: a computer listening on that Catcher hears it wasn't caught. The place is deep space's.
+        tellAddons(level, crate.position(), false, flight);
         return true;
     }
 
