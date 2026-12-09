@@ -80,6 +80,7 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         super.applyBiomeDecoration(level, chunk, structures);
         Relics.place(level, chunk, relics(level));
+        com.voidreclaimer.blackhole.BlackHoleRings.place(level, chunk);
     }
 
     private AsteroidField field() {
