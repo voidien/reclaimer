@@ -2,6 +2,7 @@ package com.voidreclaimer.client.sound;
 
 import com.voidreclaimer.ClientConfig;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -16,13 +17,18 @@ public final class AmbienceLoop extends AbstractTickableSoundInstance {
     private static final float FADE_PER_TICK = 0.05f;
 
     private final LocalPlayer player;
-    private final BooleanSupplier heard;
+    private final DoubleSupplier level;
     private final float loudest;
 
     public AmbienceLoop(LocalPlayer player, SoundEvent sound, BooleanSupplier heard, float loudest) {
+        this(player, sound, (DoubleSupplier) () -> heard.getAsBoolean() ? 1.0 : 0.0, loudest);
+    }
+
+    /** A loop as loud as {@code level} (0 to 1) of its {@code loudest}, for a contact that comes by degrees. */
+    public AmbienceLoop(LocalPlayer player, SoundEvent sound, DoubleSupplier level, float loudest) {
         super(sound, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
         this.player = player;
-        this.heard = heard;
+        this.level = level;
         this.loudest = loudest;
         this.looping = true;
         this.delay = 0;
@@ -37,7 +43,7 @@ public final class AmbienceLoop extends AbstractTickableSoundInstance {
             stop();
             return;
         }
-        float target = heard.getAsBoolean() ? loudest * ClientConfig.AMBIENCE_VOLUME.get().floatValue() : 0f;
+        float target = (float) Math.clamp(level.getAsDouble(), 0.0, 1.0) * loudest * ClientConfig.AMBIENCE_VOLUME.get().floatValue();
         volume = volume < target ? Math.min(target, volume + FADE_PER_TICK) : Math.max(target, volume - FADE_PER_TICK);
         if (volume <= 0f) {
             stop();

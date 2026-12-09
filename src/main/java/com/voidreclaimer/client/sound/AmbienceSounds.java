@@ -2,6 +2,7 @@ package com.voidreclaimer.client.sound;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.hud.BlackHoleInterference;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModSounds;
@@ -37,6 +38,9 @@ public final class AmbienceSounds {
     private static AmbienceLoop ship;
     private static AmbienceLoop wreck;
     private static AmbienceLoop cutting;
+    private static AmbienceLoop crackle;
+    /** The black hole interference on the last tick, 0 to 1 ({@link BlackHoleInterference#now}). */
+    private static volatile double interference;
 
     private AmbienceSounds() {}
 
@@ -57,13 +61,20 @@ public final class AmbienceSounds {
         LocalPlayer player = mc.player;
         if (player == null || ClientConfig.AMBIENCE_VOLUME.get() <= 0.0) {
             now = AmbienceContact.NONE;
-            ship = wreck = cutting = null;
+            ship = wreck = cutting = crackle = null;
+            interference = 0.0;
             return;
         }
         now = read(mc, player);
         ship = keep(mc, player, ship, now.shipHum(), ModSounds.AMBIENCE_SHIP_HUM, () -> now.shipHum(), 0.4f);
         wreck = keep(mc, player, wreck, now.wreckElectrics(), ModSounds.AMBIENCE_WRECK_ELECTRICS, () -> now.wreckElectrics(), 0.5f);
         cutting = keep(mc, player, cutting, now.cutting(), ModSounds.AMBIENCE_CUTTING, () -> now.cutting(), 0.5f);
+        // Not a contact: a black hole's pull crackles in the instruments, louder the stronger it is (blackhole-interference).
+        interference = BlackHoleInterference.now();
+        if (interference > 0.0 && (crackle == null || crackle.isStopped())) {
+            crackle = new AmbienceLoop(player, ModSounds.AMBIENCE_BLACK_HOLE_CRACKLE.get(), (java.util.function.DoubleSupplier) () -> interference, 0.6f);
+            mc.getSoundManager().play(crackle);
+        }
     }
 
     private static AmbienceLoop keep(Minecraft mc, LocalPlayer player, AmbienceLoop loop, boolean heard, Supplier<SoundEvent> sound,

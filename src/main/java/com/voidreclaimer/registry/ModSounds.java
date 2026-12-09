@@ -34,6 +34,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> AMBIENCE_WRECK_ELECTRICS = register("ambience_wreck_electrics");
     /** The drill's or the cutter's vibration, through the rock. */
     public static final Supplier<SoundEvent> AMBIENCE_CUTTING = register("ambience_cutting");
+    /** Instrument interference near a black hole (blackhole-interference): a crackle that grows with the hole's pull. */
+    public static final Supplier<SoundEvent> AMBIENCE_BLACK_HOLE_CRACKLE = register("ambience_black_hole_crackle");
 
     private ModSounds() {}
 
