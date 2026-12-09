@@ -80,6 +80,8 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         super.applyBiomeDecoration(level, chunk, structures);
         Relics.place(level, chunk, relics(level));
+        // An ice cave's frozen-in cache (ice-cave-cache), with its loot, once its rock and any wreck are in.
+        IceCaches.place(level, chunk.getPos(), field(), Config.HOLLOW_SHARE.get(), Config.ICE_CACHE_SHARE.get());
         com.voidreclaimer.blackhole.BlackHoleRings.place(level, chunk);
     }
 

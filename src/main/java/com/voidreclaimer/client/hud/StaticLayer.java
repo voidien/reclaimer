@@ -13,7 +13,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 
 /**
- * Static across the view as a link nears the edge of its signal: more dashes the weaker it is, changing every tick, or still with less
+ * Static across the view as a link nears the edge of its signal, in an ion storm, or near a black hole ({@link BlackHoleInterference}):
+ * more dashes the stronger it is, changing every tick, or still with less
  * flashing ({@link Flashing}). A lost signal also counts down, and before that a weak one says so, steadily, with its strength and a soft tone once ({@link WeakSignalTone})
  * (i023, 2026-11-12: time to put a stack down before the forced swap).
  */
@@ -21,6 +22,8 @@ public final class StaticLayer {
     private static final int MOST_DASHES = 400;
     /** A storm at full strength gives this much static, enough to read through. */
     private static final float STORM_STATIC = 0.4f;
+    /** A black hole's interference at its edge gives this much (blackhole-interference): a little more than a storm's, still read through. */
+    private static final double BLACK_HOLE_STATIC = 0.5;
     private static final int LONGEST_DASH = 24;
     private static final int SEED_STEP = 31;
     private static final int HALF_SECOND = 10;
@@ -51,8 +54,9 @@ public final class StaticLayer {
         if (TONE.note(linked, weak, signal, below)) {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.PROSPECTOR_PING.get(), TONE_PITCH, TONE_VOLUME));
         }
-        double level = Math.max(SignalMath.staticLevel(signal),
-                minecraft.level == null ? 0f : WeatherScramble.of(minecraft.level) * STORM_STATIC);
+        double level = Math.max(Math.max(SignalMath.staticLevel(signal),
+                minecraft.level == null ? 0f : WeatherScramble.of(minecraft.level) * STORM_STATIC),
+                BlackHoleInterference.now() * BLACK_HOLE_STATIC);
         if (level <= 0) {
             return;
         }

@@ -85,23 +85,23 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 73 | 59 | 0 | 12 | 2 | 0 |
+| Tools & modules | 74 | 60 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 177 | 166 | 0 | 3 | 8 | 0 |
+| Blocks | 180 | 169 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 17 | 6 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 37 | 0 | 37 | 0 | 0 | 0 |
+| Missing module models | 38 | 0 | 38 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (73)
+### Tools & modules (74)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -302,7 +302,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (177)
+### Blocks (180)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -391,6 +391,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | relic_seat | `block/relic_seat.png` | 16x16 | yes | placeholder | worn brown seat cushion, cracked, with a grey metal frame |  |
 | relic_casing | `block/relic_casing.png` | 16x16 | yes | placeholder | smooth black machine casing with thin dim blue lines |  |
 | relic_array | `block/relic_array.png` | 16x16 | yes | placeholder | dark grid of small dead sensor lenses, faint teal |  |
+| engine_assembly | `block/engine_assembly.png` | 16x16 | yes | placeholder | heavy grey engine housing with a scorched copper turbine ring in the middle | Placeholder drawn by script until RD art (heavy-part-blocks). |
+| reactor_housing | `block/reactor_housing.png` | 16x16 | yes | placeholder | thick dark green reactor casing with a dim glowing core slot, warning stripes | Placeholder drawn by script until RD art (heavy-part-blocks). |
+| cargo_crane | `block/cargo_crane.png` | 16x16 | yes | placeholder | yellow steel crane lattice with diagonal struts, heavy and dented | Placeholder drawn by script until RD art (heavy-part-blocks). |
 | relic_smashed_instruments | `block/relic_smashed_instruments.png` | 16x16 | yes | placeholder | a console of cracked dials and dead screens, glass scattered |  |
 | relic_pod_cradle | `block/relic_pod_cradle.png` | 16x16 | yes | placeholder | an empty escape-pod cradle: clamps open, a dark round socket |  |
 | relic_cargo_rack | `block/relic_cargo_rack.png` | 16x16 | yes | placeholder | a metal cargo rack, a few crates strapped, most shelves bare |  |
@@ -603,7 +606,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (37)
+### Missing module models (38)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|

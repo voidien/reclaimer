@@ -1,3 +1,7 @@
 {
-  "values": []
+  "values": [
+    "void_reclaimer:engine_assembly",
+    "void_reclaimer:reactor_housing",
+    "void_reclaimer:cargo_crane"
+  ]
 }
