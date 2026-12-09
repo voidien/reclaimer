@@ -15,6 +15,12 @@
 #                                     arguments as a shell would quote them, over any number of lines, faults joined with "--" and "#"
 #                                     starting a comment; a fault not caught, or one that proves nothing, stops the ship before the verify.
 #                                     FILE is read before the commit, so a file that cannot be read or lists nothing stops it at once.
+#   tools/ship.sh --precheck "commit subject" "merge title" body.md
+#                                     the checks that need no heavy lock, run outside tools/heavy.sh before a ship queues (n1209e-idea-
+#                                     lane-precheck-light): commits, the note and branch checks, merges main (a conflict in en_us.json,
+#                                     which needs runData, is left for the ship: the merge is undone), docs/recipes.md is not stale, and
+#                                     fastTest through tools/light.sh; then it stops, pushing nothing. A merge conflict or a stale list
+#                                     then costs a minute, not a place in the heavy queue.
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (saved with export_answers, one ID.json a row): the near-cap warning
 #                                     and the fold of SHIP_FOLD=1 count the bullets of rows answered there as answered (progress_fold.py --answers)
@@ -37,13 +43,15 @@ set -u
 
 ship() {
     cd "$(dirname "$0")/.." || exit 2
-    local faults="" fault_args=() want_faults=0
-    if [ "${1:-}" = --faults ]; then
-        want_faults=1
-        faults=${2:-}
-        shift 2 2>/dev/null || shift $#
-    fi
-    [ $# -eq 3 ] && [ -f "$3" ] || { echo 'usage: tools/ship.sh [--faults FILE] "commit subject" "merge title" body.md' >&2; exit 2; }
+    local faults="" fault_args=() want_faults=0 precheck=0
+    while [ $# -gt 3 ]; do
+        case "$1" in
+            --faults) want_faults=1; faults=${2:-}; shift 2 2>/dev/null || shift $# ;;
+            --precheck) precheck=1; shift ;;
+            *) break ;;
+        esac
+    done
+    [ $# -eq 3 ] && [ -f "$3" ] || { echo 'usage: tools/ship.sh [--precheck] [--faults FILE] "commit subject" "merge title" body.md' >&2; exit 2; }
     if [ "$want_faults" = 1 ]; then
         # fault.py's arguments, split as a shell would, through a file: a NUL cannot sit in a shell variable.
         local split_to
@@ -333,7 +341,11 @@ PYEOF
             echo "$others" >&2
             exit 1
         fi
-        if git diff --name-only --diff-filter=U | grep -qxF "$lang"; then
+        if [ "$precheck" = 1 ] && git diff --name-only --diff-filter=U | grep -qxF "$lang"; then
+            # runData is a heavy job: the ship settles this conflict in its hold, and the precheck checks the branch without main.
+            git merge --abort
+            echo "precheck: $lang conflicts with main, which the heavy ship settles with runData; checking the branch without main merged" >&2
+        elif git diff --name-only --diff-filter=U | grep -qxF "$lang"; then
             git checkout --ours "$lang" 2>/dev/null
             python3 tools/datagen_cache.py >/dev/null
             timeout 240 ./gradlew runData -q >/dev/null 2>&1 || { echo "runData failed after the merge" >&2; exit 1; }
@@ -344,9 +356,11 @@ PYEOF
         if git diff --name-only --diff-filter=U | grep -qxF "$issues"; then
             git checkout --ours "$issues" 2>/dev/null
         fi
-        python3 tools/progression.py >/dev/null
-        git add -A
-        commit "Merge main" || exit 1
+        if [ -n "$(git diff --name-only --diff-filter=U)" ] || [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+            python3 tools/progression.py >/dev/null
+            git add -A
+            commit "Merge main" || exit 1
+        fi
     fi
     # The list is built again from the merged files: where the merge stopped on it, this branch's copy was kept above, and a merge git
     # made alone places each side's lines by their text, not by the build's order.
@@ -357,7 +371,24 @@ PYEOF
     fi
     if [ "$before" != "$(git hash-object tools/ship.sh)" ]; then
         echo "main has a newer tools/ship.sh: running that one" >&2
-        exec bash tools/ship.sh ${faults:+--faults "$faults"} "$subject" "$title" "$body"
+        exec bash tools/ship.sh $([ "$precheck" = 0 ] || echo --precheck) ${faults:+--faults "$faults"} "$subject" "$title" "$body"
+    fi
+    # --precheck (the owner's "Build it" on n1209e-idea-lane-precheck-light, 2026-12-09): what needs no heavy lock, then stop. Run on its
+    # own, outside tools/heavy.sh: the recipe list read as verify reads it, and fastTest through tools/light.sh (bare when a heavy job
+    # already holds this run, as it would wait on itself).
+    if [ "$precheck" = 1 ]; then
+        if [ -f tools/progression.py ] && ! python3 tools/progression.py --check >/dev/null 2>&1; then
+            echo "precheck: docs/recipes.md is stale after merging main: run python3 tools/progression.py, commit it and check again. Nothing was pushed." >&2
+            exit 1
+        fi
+        local fast=(./gradlew fastTest -q)
+        [ -n "${VR_HEAVY_HELD:-}" ] || [ ! -x tools/light.sh ] || fast=(tools/light.sh ./gradlew fastTest -q)
+        if ! "${fast[@]}" >/dev/null 2>&1; then
+            echo "precheck: fastTest failed: run ./gradlew fastTest to see it. Nothing was pushed." >&2
+            exit 1
+        fi
+        echo "precheck passed: merged main, the recipe list and fastTest; ship with tools/heavy.sh tools/ship.sh${faults:+ --faults $faults} ... (nothing was pushed)"
+        return 0
     fi
     # PROGRESS.md's two lists grow note by note, and their caps (ContextSizeTest) showed only at the fold, which then refuses (the
     # owner, 2026-12-03, n1203s-i-ship-pending-warn). Read after main is merged in, with every note waiting: a list the fold would leave
