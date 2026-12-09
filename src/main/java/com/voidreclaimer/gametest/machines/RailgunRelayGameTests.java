@@ -32,6 +32,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * A Cargo Railgun fires through its Cargo Relay to a Catcher in the other world, both ways (railgun-cross-dimension): with no relay for the
@@ -39,6 +40,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
  * from the start, carrying the relay's id, where a storm can't knock it and the Catcher catches it.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
 public final class RailgunRelayGameTests {
     private RailgunRelayGameTests() {}
 
