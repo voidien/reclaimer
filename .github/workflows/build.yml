@@ -1,4 +1,7 @@
 name: Build
+# A run started by hand with a seed is named for it, so tools/ci_gh.py reads the seed from the run's title; any other run keeps its
+# usual name and takes its seed from its commit (the main GameTest suite's batch order, as tools/ci-local.sh shuffles it).
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.seed != '' && format('Build on main, seed {0}', inputs.seed) || '' }}
 
 on:
   # Pull requests merge on tools/verify.sh, run locally. This is the check after the merge, on a clean machine, with real saves.
@@ -9,6 +12,11 @@ on:
       - 'docs/**'
       - 'art/**'
   workflow_dispatch:
+    inputs:
+      seed:
+        description: The main GameTest suite's batch order (a whole number); empty takes it from the commit
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -64,6 +72,7 @@ jobs:
           python3 tools/test_ci_due.py
           python3 tools/test_ci_post.py
           python3 tools/test_ci_reset.py
+          python3 tools/test_ci_gh.py
           python3 tools/test_config_stale_check.py
           python3 tools/test_datagen_cache.py
           python3 tools/test_fault.py
@@ -87,7 +96,15 @@ jobs:
       - name: GameTests
         # A healthy run takes about a quarter of an hour now (770 s, 812 s, then over 900 s as tests were added, 2026-11-23); the bound is 25
         # minutes. A hang is a new bug to read, so it fails the run after a thread dump.
-        run: tools/timed.sh 1500 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
+        # Shuffled like tools/ci-local.sh: the seed given by hand, else the first 8 hex digits of the commit as a number, so any run's
+        # order can be run again here: VR_CI_SEED=N tools/ci-local.sh HASH, or tools/gametest.sh --shuffle N.
+        env:
+          SEED_INPUT: ${{ inputs.seed }}
+        run: |
+          seed="${SEED_INPUT:-$((16#${GITHUB_SHA:0:8}))}"
+          case "$seed" in ''|*[!0-9]*) echo "the seed must be a whole number, not '$seed'"; exit 1 ;; esac
+          echo "batch order: the main GameTest suite shuffled, seed $seed (this order again: VR_CI_SEED=$seed tools/ci-local.sh ${GITHUB_SHA:0:9})"
+          tools/timed.sh 1500 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves -PgametestShuffle="$seed" --stacktrace
 
       - name: Datagen output is up to date
         # RenderClassesFirstMixin ended the start-up deadlock between Create and Veil (see HANDOFF.md), so a hang here is a new bug to

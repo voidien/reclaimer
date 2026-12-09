@@ -127,6 +127,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(ci_reset|test_ci_reset|ci_due)'; then
     run ci-reset python3 tools/test_ci_reset.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(ci_gh|test_ci_gh|ci_reset)'; then
+    run ci-gh python3 tools/test_ci_gh.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/decision-page/'; then
     run decision-page python3 tools/decision-page/test_build.py
 fi

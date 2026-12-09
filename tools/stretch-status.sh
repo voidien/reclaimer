@@ -34,6 +34,9 @@ ci=$(grep -m1 '^\*\*Full CI\*\*' <<< "$handoff" | sed -E 's/\*\*//g; s/ When it 
 # The count of game-code merges since that run, and whether a run is due or due soon, read from git (tools/ci_due.py --status).
 due=$(cd "$here" && python3 tools/ci_due.py --status origin/main 2>/dev/null)
 echo "CI:     ${ci:-no Full CI line in HANDOFF.md} | ${due:-not counted}"
+# The full CI runs on the GitHub mirror (the owner, 2026-12-09): main's last finished run there, RED when it failed (tools/ci_gh.py).
+gh_line=$(cd "$here" && timeout 30 python3 tools/ci_gh.py --status 2>/dev/null)
+echo "${gh_line:-GitHub: not read}"
 
 # This machine's last full CI. "running" with the run's lock free means it was cut off before its result.
 ci_tree=${VR_CI_WORKTREE:-$(dirname "$here")/reclaimer-ci}
