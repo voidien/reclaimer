@@ -274,7 +274,7 @@ public final class Replicator {
                 sphere.tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()),
                 com.voidreclaimer.earth.EarthRestoration.map(player.server).count(),
                 com.voidreclaimer.earth.ClimateShield.isUp(player.server), archive.decoded(), com.voidreclaimer.relic.Archives.complete(player.registryAccess(), archive), had)
-                .withDysonTrusses(sphere.trusses());
+                .withDysonTrusses(sphere.trusses()).withDysonLaunched(sphere.launched());
     }
 
     public static void checkMilestones(ServerPlayer player) {
