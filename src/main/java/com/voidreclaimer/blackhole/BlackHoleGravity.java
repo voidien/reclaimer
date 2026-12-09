@@ -82,9 +82,19 @@ public final class BlackHoleGravity {
         if (!ModDimensions.isDeepSpace(entity.level()) || CarriedEntities.isCarried(entity)) {
             return Vec3.ZERO;
         }
-        Vec3 at = entity.getBoundingBox().getCenter();
-        if (entity.level() instanceof ServerLevel level) {
-            BlackHoles.Hole hole = BlackHolePull.nearest(level, at.x, at.z);
+        return perTickAt(entity.level(), entity.getBoundingBox().getCenter());
+    }
+
+    /**
+     * The change in speed the nearest black hole gives something at {@code at} in {@code level} over one tick, in blocks a tick: the
+     * server's own black holes, or on a client the one the server last told of ({@link #clientHole}). None outside deep space.
+     */
+    public static Vec3 perTickAt(net.minecraft.world.level.Level level, Vec3 at) {
+        if (!ModDimensions.isDeepSpace(level)) {
+            return Vec3.ZERO;
+        }
+        if (level instanceof ServerLevel server) {
+            BlackHoles.Hole hole = BlackHolePull.nearest(server, at.x, at.z);
             return hole == null ? Vec3.ZERO : perTick(hole.centre(), hole.edge(), hole.strength(), hole.reach(), at);
         }
         BlackHoleNearPayload hole = clientHole.get();

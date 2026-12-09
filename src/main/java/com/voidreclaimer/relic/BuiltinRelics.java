@@ -80,7 +80,23 @@ public final class BuiltinRelics {
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
         crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
+        designs.replaceAll((key, design) -> design.withSignal(signalOf(key.location().getPath(), design.kind())));
         return designs;
+    }
+
+    /**
+     * The signal a built-in wreck sends (n1207d-signal-kinds; row n1208k-signal-by-wreck): industrial from the freighter's cargo section,
+     * anomaly from the earlier minds, distress from the ships. The two unclear ones send what their frame would: the hulk (a mind on a
+     * ship's frame) calls for help like a ship, and the lattice (a ship on a mind's frame) is an anomaly, so the signal never gives away
+     * what only their logs say.
+     */
+    static ResourceLocation signalOf(String name, ResourceLocation kind) {
+        return switch (name) {
+            case "cargo_section" -> com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL;
+            case "hulk" -> com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
+            case "lattice" -> com.voidreclaimer.api.relic.RelicSignal.ANOMALY;
+            default -> kind.equals(Relics.MIND) ? com.voidreclaimer.api.relic.RelicSignal.ANOMALY : com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
+        };
     }
 
     private static void template(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,

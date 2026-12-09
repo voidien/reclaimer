@@ -35,8 +35,8 @@ public final class RelicScanner {
     private static final int LARGE_UP_TO = 70;
     private static final int TICKS_PER_SECOND = 20;
 
-    /** The nearest wreck of a size. */
-    public record Mark(BlockPos at, int size) {}
+    /** The nearest wreck of a size, and the kind of signal its beacon sends ({@link com.voidreclaimer.api.relic.RelicSignal}). */
+    public record Mark(BlockPos at, int size, net.minecraft.resources.ResourceLocation signal) {}
 
     private RelicScanner() {}
 
@@ -62,7 +62,7 @@ public final class RelicScanner {
             Relics.Entry entry = cleared.has(spot.regionX(), spot.regionZ()) ? null : Relics.designOf(spot, field.distance(spot.at()), designs);
             if (entry != null) {
                 Size size = sizeOf(entry.design().shape().maxLength());
-                nearest.putIfAbsent(size, new Mark(spot.at(), size.ordinal()));
+                nearest.putIfAbsent(size, new Mark(spot.at(), size.ordinal(), entry.design().signal()));
             }
         }
         List<Mark> marks = new ArrayList<>(nearest.values());

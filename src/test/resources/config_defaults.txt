@@ -43,6 +43,7 @@ blackHoles.heightRange=4064
 blackHoles.orbitEnterSeconds=5
 blackHoles.orbitLeaveSeconds=3
 blackHoles.region=20000
+blackHoles.ringShare=0.5
 blackHoles.rockTearChance=0.05
 blackHoles.surveyProbeRange=10000
 blackHoles.tearHardness=1.5

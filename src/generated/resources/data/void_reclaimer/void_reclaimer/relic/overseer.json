@@ -29,5 +29,6 @@
     "max_length": 60,
     "min_length": 44
   },
+  "signal": "void_reclaimer:anomaly",
   "weight": 4
 }

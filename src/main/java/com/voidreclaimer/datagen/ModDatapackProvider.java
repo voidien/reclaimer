@@ -35,6 +35,8 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
             .add(VoidReclaimerRegistries.ASTEROID_VEIN, context -> com.voidreclaimer.asteroid.BuiltinVeins.ALL.forEach(context::register))
             .add(VoidReclaimerRegistries.BLACK_HOLE_KIND, context -> com.voidreclaimer.blackhole.BuiltinBlackHoles.ALL.forEach(context::register))
             .add(VoidReclaimerRegistries.RELIC, context -> com.voidreclaimer.relic.BuiltinRelics.all().forEach(context::register))
+            .add(VoidReclaimerRegistries.RELIC_SIGNAL, context -> com.voidreclaimer.api.relic.RelicSignal.BUILTIN.forEach((id, signal) ->
+                    context.register(ResourceKey.create(VoidReclaimerRegistries.RELIC_SIGNAL, id), signal)))
             .add(VoidReclaimerRegistries.ARTIFACT_TRAIT, context -> com.voidreclaimer.relic.BuiltinTraits.ALL.forEach(context::register))
             .add(VoidReclaimerRegistries.HOUSE_DESIGN, context -> com.voidreclaimer.monolith.BuiltinHouses.ALL.forEach(context::register))
             .add(VoidReclaimerRegistries.MONOLITH_SHAPE, context -> {
