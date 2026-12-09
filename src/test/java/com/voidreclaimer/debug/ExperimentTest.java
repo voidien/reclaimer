@@ -51,7 +51,7 @@ class ExperimentTest {
     @Test
     void aKnownRunGivesItsKnownNumbersAndVerdicts() {
         Experiment experiment = Experiment.parse(json("{\"snapshot\": \"drift\", \"ticks\": 40, \"every\": 20, \"expect\": ["
-                + "{\"vessel\": \"a\", \"moved\": [3.5, 4.5], \"top\": [1.9, 2.1]}, {\"vessel\": \"a\", \"speed\": [5, 6]}, {\"vessel\": \"gone\", \"moved\": [0, 1]}]}"));
+                + "{\"vessel\": \"a\", \"moved\": [3.5, 4.5], \"top\": [1.9, 2.1]}, {\"vessel\": \"a\", \"speed\": [5, 6]}, {\"vessel\": \"a\", \"top\": [0, 1]}, {\"vessel\": \"gone\", \"moved\": [0, 1]}]}"));
         ExperimentRecord record = new ExperimentRecord("climb", experiment);
         for (int tick = 0; tick <= 40; tick++) {
             record.see("vessel a", tick, new Vec3(0, tick * 0.1, 0), 2.0);
@@ -60,7 +60,7 @@ class ExperimentTest {
         assertEquals(2.0, record.value("vessel a", "top"), 1e-9);
         assertEquals(2.0, record.value("vessel a", "speed"), 1e-9);
         assertTrue(Double.isNaN(record.value("vessel gone", "moved")));
-        assertEquals(2, record.holding(), "moved and top hold; the end speed and the vessel never seen do not");
+        assertEquals(2, record.holding(), "moved and top hold; the end speed under its range, the top over its other range and the vessel never seen do not");
         assertEquals(List.of(
                 "Experiment climb: from snapshot drift, 40 ticks watched, 1 thing seen",
                 "vessel a: moved 4.00 blocks, from (0.00, 0.00, 0.00) to (0.00, 4.00, 0.00); speed 2.00 b/s at the end, top 2.00",
@@ -68,7 +68,8 @@ class ExperimentTest {
                 "Expect vessel a moved 3.50 to 4.50, was 4.00: holds",
                 "Expect vessel a top 1.90 to 2.10, was 2.00: holds",
                 "Expect vessel a speed 5.00 to 6.00, was 2.00: fails",
+                "Expect vessel a top 0.00 to 1.00, was 2.00: fails",
                 "Expect vessel gone moved 0.00 to 1.00: cannot tell: never seen",
-                "2 of 4 expectations hold"), record.lines());
+                "2 of 5 expectations hold"), record.lines());
     }
 }
