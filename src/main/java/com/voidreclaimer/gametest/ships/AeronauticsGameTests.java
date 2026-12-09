@@ -2168,14 +2168,11 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** A ship over the limit stays where it is. */
+    /** A ship over the limit stays where it is: 100 stone, 200 mass, beside a Drone's 50. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "tractorHeavy")
     public static void aTractorBeamWontDragAHeavyShip(GameTestHelper helper) {
-        double before = com.voidreclaimer.Config.TRACTOR_MOST_MASS.get();
-        beamAtAShip(helper, new BlockPos(187_200, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
-            com.voidreclaimer.Config.TRACTOR_MOST_MASS.set(1.0);
+        beamAtAShip(helper, new BlockPos(187_200, 200, 0), new org.joml.Quaterniond(), 2, 4, (player, ship) -> {
             boolean dragged = com.voidreclaimer.ship.TractorBeam.drag(player);
-            com.voidreclaimer.Config.TRACTOR_MOST_MASS.set(before);
             helper.assertTrue(!dragged, "it dragged a ship over the limit");
             helper.runAfterDelay(5, () -> helper.assertTrue(beamedSpeed(ship).length() < 0.01, "the heavy ship moved: " + beamedSpeed(ship)));
         });
