@@ -1,5 +1,6 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.body.Blueprint;
 import com.voidreclaimer.registry.KeepsUnread;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.SavedStacks;
@@ -22,7 +23,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /**
  * {@code /void_reclaimer debug unreadable <pos>} and {@code debug unreadable hand}: read-only, what a block keeps as saved because a stack
  * could not go back in a slot, list by list, with each stack it can't read now and why, and what the held item carries of what its block
- * could not read (L134; the owner's answer of 2026-11-28, {@code n1128q-debug-unreadable-block}). It reads the lists every such block
+ * could not read (L134; the owner's answer of 2026-11-28, {@code n1128q-debug-unreadable-block}), and a held Body Blueprint's parts no
+ * loaded mod registers ({@link #goneLines}). It reads the lists every such block
  * names ({@link KeepsUnread}), so a new one is covered without a line here.
  */
 public final class DebugUnreadable {
@@ -167,11 +169,44 @@ public final class DebugUnreadable {
         return lists.stream().mapToInt(list -> list.entries().size()).sum();
     }
 
+    /**
+     * A held Body Blueprint's parts that no loaded mod registers (idea n1201c-unreadable-blueprint): one line each, by socket or by
+     * mount, in the design's order, sections first. Empty when every part reads, so a Blueprint that reads adds nothing. The design
+     * keeps such a part as saved; building passes over it, and only a core's tooltip said so before.
+     */
+    static List<String> goneLines(Blueprint blueprint, Predicate<ResourceLocation> knownItem) {
+        List<String> gone = new ArrayList<>();
+        blueprint.sections().forEach((socket, id) -> {
+            if (!knownItem.test(id)) {
+                gone.add("    socket " + socket + ": " + id + ": item unknown");
+            }
+        });
+        blueprint.modules().forEach((mount, id) -> {
+            if (!knownItem.test(id)) {
+                gone.add("    " + mount.kind().getSerializedName() + " " + mount.index() + " on " + mount.socket() + ": " + id + ": item unknown");
+            }
+        });
+        if (gone.isEmpty()) {
+            return gone;
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("  Its Body Blueprint keeps " + gone.size() + " part(s) no loaded mod registers; building passes over them:");
+        lines.addAll(gone);
+        return lines;
+    }
+
     public static int hand(CommandSourceStack source, ServerPlayer player) {
         ItemStack held = player.getMainHandItem();
         String what = "The held " + BuiltInRegistries.ITEM.getKey(held.getItem());
         List<Read> lists = carried(source.getLevel(), held);
         lines(what, lists, true).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
-        return lists.stream().mapToInt(list -> list.entries().size()).sum();
+        int found = lists.stream().mapToInt(list -> list.entries().size()).sum();
+        Blueprint blueprint = held.get(ModDataComponents.BLUEPRINT.get());
+        if (blueprint != null) {
+            List<String> gone = goneLines(blueprint, id -> BuiltInRegistries.ITEM.getOptional(id).isPresent());
+            gone.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+            found += Math.max(0, gone.size() - 1);
+        }
+        return found;
     }
 }
