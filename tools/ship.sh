@@ -8,6 +8,13 @@
 #                                     only verify's own run, not a GameTest's wait for a slot or its checkout's suite lock (0: no limit)
 #   SHIP_VERIFY_ALWAYS=1 tools/ship.sh ...   runs tools/verify.sh even when the merged tree already passed it (tools/verified_tree.sh:
 #                                     otherwise a clean tree that passed a verify started on it, with main unmoved, skips the second run)
+#   tools/ship.sh --faults FILE "commit subject" "merge title" body.md
+#                                     also runs tools/fault.py on the faults FILE lists, in the same hold, after fastTest and before
+#                                     the verify (the owner's "Build it" on n1209e-idea-ship-faults-in-hold, 2026-12-09: a lane PR took 2
+#                                     or 3 places in the heavy queue, faults then ship, each wait 1 to 2 hours). FILE holds fault.py's
+#                                     arguments as a shell would quote them, over any number of lines, faults joined with "--" and "#"
+#                                     starting a comment; a fault not caught, or one that proves nothing, stops the ship before the verify.
+#                                     FILE is read before the commit, so a file that cannot be read or lists nothing stops it at once.
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (saved with export_answers, one ID.json a row): the near-cap warning
 #                                     and the fold of SHIP_FOLD=1 count the bullets of rows answered there as answered (progress_fold.py --answers)
@@ -30,7 +37,26 @@ set -u
 
 ship() {
     cd "$(dirname "$0")/.." || exit 2
-    [ $# -eq 3 ] && [ -f "$3" ] || { echo 'usage: tools/ship.sh "commit subject" "merge title" body.md' >&2; exit 2; }
+    local faults="" fault_args=() want_faults=0
+    if [ "${1:-}" = --faults ]; then
+        want_faults=1
+        faults=${2:-}
+        shift 2 2>/dev/null || shift $#
+    fi
+    [ $# -eq 3 ] && [ -f "$3" ] || { echo 'usage: tools/ship.sh [--faults FILE] "commit subject" "merge title" body.md' >&2; exit 2; }
+    if [ "$want_faults" = 1 ]; then
+        # fault.py's arguments, split as a shell would, through a file: a NUL cannot sit in a shell variable.
+        local split_to
+        split_to=$(mktemp) || exit 2
+        if ! python3 -c 'import shlex, sys; sys.stdout.write("".join(w + "\0" for w in shlex.split(open(sys.argv[1]).read(), comments=True)))' "$faults" > "$split_to" 2>/dev/null; then
+            rm -f "$split_to"
+            echo "tools/ship.sh: cannot read the faults in '$faults' (no such file, or a quote left open). Nothing was committed." >&2
+            exit 2
+        fi
+        mapfile -d '' -t fault_args < "$split_to"
+        rm -f "$split_to"
+        [ "${#fault_args[@]}" -gt 0 ] || { echo "tools/ship.sh: '$faults' lists no faults. Nothing was committed." >&2; exit 2; }
+    fi
     # git add -A below would commit a tools/fault.py fault that a kill left in.
     [ ! -e .fault-backup.json ] && [ ! -e .fault-generated ] || { echo "a tools/fault.py fault may still be in this checkout: run python3 tools/fault.py --restore" >&2; exit 2; }
     local subject=$1 title=$2 body=$3 branch trailer before
@@ -331,7 +357,7 @@ PYEOF
     fi
     if [ "$before" != "$(git hash-object tools/ship.sh)" ]; then
         echo "main has a newer tools/ship.sh: running that one" >&2
-        exec bash tools/ship.sh "$subject" "$title" "$body"
+        exec bash tools/ship.sh ${faults:+--faults "$faults"} "$subject" "$title" "$body"
     fi
     # PROGRESS.md's two lists grow note by note, and their caps (ContextSizeTest) showed only at the fold, which then refuses (the
     # owner, 2026-12-03, n1203s-i-ship-pending-warn). Read after main is merged in, with every note waiting: a list the fold would leave
@@ -378,6 +404,19 @@ PYEOF
     if ! ./gradlew fastTest -q >/dev/null 2>&1; then
         echo "fastTest failed: run ./gradlew fastTest to see it. Nothing was pushed." >&2
         exit 1
+    fi
+    # The faults of --faults, in this same hold, before the verify (n1209e-idea-ship-faults-in-hold). fault.py puts every file back
+    # whatever happens; its status is the worst of its faults: 0 all caught, 3 one proved nothing, 1 one not caught.
+    if [ "${#fault_args[@]}" -gt 0 ]; then
+        local flog=build/ship-faults.log fstatus=0
+        mkdir -p build
+        python3 tools/fault.py "${fault_args[@]}" > "$flog" 2>&1 || fstatus=$?
+        if [ "$fstatus" -ne 0 ]; then
+            echo "tools/fault.py: a fault was not caught or proved nothing (status $fstatus), see $flog. Nothing was pushed:" >&2
+            grep -v '^[[:space:]]*$' "$flog" | cut -c1-200 | tail -8 >&2
+            exit 1
+        fi
+        echo "faults: $(grep -v '^[[:space:]]*$' "$flog" | tail -1 | cut -c1-160) (log: $flog)" >&2
     fi
     # The limit is read first, so a bad one stops a ship that would skip verify too.
     local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0 seconds unit
