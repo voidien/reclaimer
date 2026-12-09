@@ -34,6 +34,19 @@ public final class CoreRows {
         return verdict(entry, owner, find(server, entry));
     }
 
+    /**
+     * Under a row: the spot a respawn at its core would take and why sides were refused ({@code Tether.spotLine}, n1130y-core-list-spot),
+     * or null when no core is loaded there to read. Loads nothing.
+     */
+    @Nullable
+    public static String spot(MinecraftServer server, BackupCoreList.Entry entry) {
+        ServerLevel level = server.getLevel(entry.pos().dimension());
+        if (find(server, entry).id() == null || level == null) {
+            return null;
+        }
+        return com.voidreclaimer.tether.Tether.spotLine(level, entry.pos().pos());
+    }
+
     private static Found find(MinecraftServer server, BackupCoreList.Entry entry) {
         ServerLevel level = server.getLevel(entry.pos().dimension());
         BlockPos pos = entry.pos().pos();

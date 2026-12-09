@@ -26,7 +26,7 @@ public final class ShipShadeLookGameTests {
      * The look first asks Sable for a ship over the column and says no at once when there is none (2026-12-01,
      * {@code sunlight-ray-to-build-top}); it answers as the whole look does. A deck of stone five blocks square, with a pane of glass and
      * a gap in it, floats six blocks up: each column of a square of 13 round it, under its stone, its glass and its gap, beside its bounds
-     * and well off them, is looked up both ways. {@code debug sunlight}'s look, with its steps said, still walks the whole column.
+     * and well off them, is looked up both ways. {@code debug sunlight}'s look, with its steps said, still walks the whole column, and its first line says whether the quick check answered.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theQuickLookForAHullAnswersAsTheWholeLookDoes(GameTestHelper helper) {
@@ -48,11 +48,19 @@ public final class ShipShadeLookGameTests {
                     int shaded = 0;
                     int open = 0;
                     StringBuilder differ = new StringBuilder();
+                    StringBuilder says = new StringBuilder();
                     for (int dx = -REACH; dx <= REACH; dx++) {
                         for (int dz = -REACH; dz <= REACH; dz++) {
                             Vec3 from = new Vec3(pos.getX() + dx + 0.5, pos.getY() + 1.0, pos.getZ() + dz + 0.5);
                             boolean quick = Ships.hullOverhead(space, from);
-                            boolean whole = Ships.hullOverhead(space, from, line -> {});
+                            java.util.List<String> steps = new java.util.ArrayList<>();
+                            boolean whole = Ships.hullOverhead(space, from, steps::add);
+                            boolean saysQuick = !steps.isEmpty() && steps.get(0).startsWith("No ship's bounds cross the column");
+                            boolean middle = dx == 0 && dz == 0;
+                            boolean corner = Math.abs(dx) == REACH && Math.abs(dz) == REACH;
+                            if (saysQuick && whole || middle && saysQuick || corner && !saysQuick) {
+                                says.append(" (").append(dx).append(", ").append(dz).append("): ").append(steps.isEmpty() ? "no lines" : steps.get(0));
+                            }
                             if (quick != whole) {
                                 differ.append(" (").append(dx).append(", ").append(dz).append("): ").append(quick).append(" not ").append(whole);
                             }
@@ -66,6 +74,8 @@ public final class ShipShadeLookGameTests {
                     AeronauticsGameTests.removeShip(server, space, roof);
                     AeronauticsGameTests.clearArea(server, space, pos);
                     helper.assertTrue(differ.isEmpty(), "the quick look for a hull answers otherwise than the whole look at" + differ);
+                    // debug sunlight's first line: the quick check answers well off the deck, never over a hull, and not under its middle.
+                    helper.assertTrue(says.isEmpty(), "debug sunlight's first line says otherwise than the quick check at" + says);
                     helper.assertTrue(shaded >= 20 && open >= 2 * REACH * REACH,
                             "the whole look found the deck's hull over " + shaded + " columns and open sky over " + open + ", so this test proves less");
                     helper.succeed();
