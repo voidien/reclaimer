@@ -31,6 +31,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> RELIC_SCANNER = module("relic_scanner", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.3f));
     /** Feels mass: the sensor that finds black holes. See {@code blackhole/Gravimeter}. */
     public static final DeferredItem<ModuleItem> GRAVIMETER = module("gravimeter", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
+    /** Reads the Dyson swarm and the next solar flare onto the HUD (Dyson tier 1). See {@code dyson/SwarmUplink}. */
+    public static final DeferredItem<ModuleItem> SWARM_UPLINK = module("swarm_uplink", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
     /** Old part: marks ore and wrecks together, and drains energy all the time it is fitted. See {@code MindsEye}. */
     public static final DeferredItem<ModuleItem> MINDS_EYE = module("minds_eye", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.5f));
     /**
@@ -42,6 +44,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");
     public static final DeferredItem<ModuleItem> SALVAGE_TOOL = tool("salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 1, 0.1f), "salvage");
+    /** Cuts heavy parts free in wrecks; a Mech and up (its power draw and recoil are more than a Drone frame takes; rows n1207c-heavy-*). */
+    public static final DeferredItem<ModuleItem> HEAVY_SALVAGE_TOOL = tool("heavy_salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 2, 0.5f).withMinSize(BuiltinBodies.MECH_SIZE), "heavy_salvage");
     /** Old part: breaks rock faster than any other tool and wears three times as fast. */
     public static final DeferredItem<ModuleItem> CUTTING_TORCH = tool("cutting_torch", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f), "cutting_torch");
     public static final DeferredItem<ModuleItem> MECHANICAL_DRILL = tool("mechanical_drill", ModuleStats.simple(ModuleKind.TOOL, 1, 0.2f), "drill");
@@ -312,6 +316,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
     public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);
     public static final DeferredItem<BlockItem> RELIC_ARRAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_ARRAY);
+    public static final DeferredItem<BlockItem> ENGINE_ASSEMBLY = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_ASSEMBLY);
+    public static final DeferredItem<BlockItem> REACTOR_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.REACTOR_HOUSING);
+    public static final DeferredItem<BlockItem> CARGO_CRANE = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_CRANE);
     public static final DeferredItem<BlockItem> RELIC_SMASHED_INSTRUMENTS = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SMASHED_INSTRUMENTS);
     public static final DeferredItem<BlockItem> RELIC_POD_CRADLE = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_POD_CRADLE);
     public static final DeferredItem<BlockItem> RELIC_CARGO_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CARGO_RACK);

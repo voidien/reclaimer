@@ -347,6 +347,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
     public static final ModConfigSpec.DoubleValue CRYSTAL_SHARE;
+    public static final ModConfigSpec.DoubleValue HOLLOW_SHARE;
+    public static final ModConfigSpec.DoubleValue ICE_CACHE_SHARE;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.IntValue VEIN_RICHER_FROM;
     public static final ModConfigSpec.IntValue VEIN_RICHER_DOUBLE_AT;
@@ -1175,6 +1177,10 @@ public final class Config {
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
         CRYSTAL_SHARE = BUILDER.comment("The share of empty cells against a new asteroid's rock that grow a glowing crystal cluster of its kind. Rocks already made keep what they have; 0 grows none.")
                 .defineInRange("crystalShare", 0.004, 0.0, 1.0);
+        HOLLOW_SHARE = BUILDER.comment("The share of new giant asteroids that are hollow: a cavern inside, entered through a crack, a crystal geode or, in an ice giant, an ice cave. Giants already made keep what they have; 0 makes none.")
+                .defineInRange("hollowShare", 0.25, 0.0, 1.0);
+        ICE_CACHE_SHARE = BUILDER.comment("The share of new ice caves in hollow giants that hold a frozen-in cache: an Old Locker set into the far wall, its loot from the loot table void_reclaimer:asteroid/ice_cave_cache. Caves already made keep what they have; 0 makes none.")
+                .defineInRange("iceCacheShare", 1.0, 0.0, 1.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
         // An approved fill-in (the Space Engineers answers, 2026-11-08): veins grow richer the further out. Three times at most is the owner's answer

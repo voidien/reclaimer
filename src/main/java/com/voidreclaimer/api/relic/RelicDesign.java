@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.registry.ModCodecs;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
@@ -28,10 +29,12 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * @param shape       how it is built
  * @param signal      the kind of signal its beacon sends, by id in {@code void_reclaimer:relic_signal} ({@link RelicSignal}); without one,
  *                    {@link RelicSignal#DISTRESS}. An id no pack registers is kept as loaded
+ * @param heavyParts  the heavy parts a built shape stands inside it, on its floor, one block each in this order (IDEA-008); none by
+ *                    default, and a template places none (its blocks are its own). A block no mod registers costs that entry alone
  */
 public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage, ResourceKey<LootTable> loot,
                           Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape,
-                          ResourceLocation signal) {
+                          ResourceLocation signal, List<BlockState> heavyParts) {
     public static final double ANY_DISTANCE = Double.MAX_VALUE;
     public static final ResourceKey<Level> DEEP_SPACE = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "deep_space"));
 
@@ -77,11 +80,21 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
             ResourceKey.codec(Registries.LOOT_TABLE).optionalFieldOf("prize").forGetter(RelicDesign::prize),
             Codec.unboundedMap(Codec.STRING, BlockState.CODEC).optionalFieldOf("palette", Map.of()).forGetter(RelicDesign::palette),
             Shape.CODEC.fieldOf("shape").forGetter(RelicDesign::shape),
-            ModCodecs.ID.optionalFieldOf("signal", RelicSignal.DISTRESS).forGetter(RelicDesign::signal)
+            ModCodecs.ID.optionalFieldOf("signal", RelicSignal.DISTRESS).forGetter(RelicDesign::signal),
+            ModCodecs.eachOnItsOwn(BlockState.CODEC, "a relic design's heavy part").optionalFieldOf("heavy_parts", List.of())
+                    .forGetter(RelicDesign::heavyParts)
     ).apply(instance, RelicDesign::new));
 
     public RelicDesign {
         palette = Map.copyOf(palette);
+        heavyParts = List.copyOf(heavyParts);
+    }
+
+    /** A design with no heavy parts. */
+    public RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage,
+                       ResourceKey<LootTable> loot, Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape,
+                       ResourceLocation signal) {
+        this(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, List.of());
     }
 
     /** A design whose beacon sends the usual {@link RelicSignal#DISTRESS}. */
@@ -92,7 +105,12 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
 
     /** The same design, sending {@code signal}. */
     public RelicDesign withSignal(ResourceLocation signal) {
-        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal);
+        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, heavyParts);
+    }
+
+    /** The same design, with these heavy parts. */
+    public RelicDesign withHeavyParts(List<BlockState> parts) {
+        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, parts);
     }
 
     /** Whether it can lie {@code distance} blocks from spawn. */

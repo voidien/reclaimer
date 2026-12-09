@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-213 rows, with the 16 envelope colours as one and shells at the default price. 100 open in survival today.
+215 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
 
 ## Replicator
 
@@ -133,6 +133,7 @@ Gather 200 dust of one kind
 | `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 20 / 20 / 10 / 0 | 2 |  |
 | `thruster_mk2` | Thruster Mk II | parts | 22 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 30 / 10 / 0 / 10 | 2 | Mech up |
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit | 15 / 10 / 5 / 15 |  |  |
+| `heavy_salvage_tool` | Heavy Salvage Tool | tools | 34 / 22 / 0 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 60 / 30 / 0 / 30 | 2 | Mech up |
 | `helper_drone` | Helper Drone | tools | 48 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 60 / 40 / 10 / 40 |  |  |
 | `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |  |
 | `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |  |
@@ -255,6 +256,14 @@ Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Pla
 | `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
 | `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |  |
 | `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 495 / 370 / 205 / 280 | 390 s |  |  |  |  |
+
+### Dyson Tier 1 (locked in survival)
+
+Launch a satellite: payload, controller, power and pad
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
+|---|---|---|---|---|---|---|---|---|
+| `swarm_uplink` | Swarm Uplink | modules | 34 / 56 / 30 / 40 | 120 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 80 / 30 / 50 | 1 |  |
 
 ### Dyson Tier 2 (locked in survival)
 

@@ -69,6 +69,8 @@ item(G, 'portal_igniter', 'small brass igniter with a pale-blue crystal ring at 
 item(G, 'nanite_swarm', 'swirling cloud of tiny silver-cyan nanite specks around a small emitter',
      'Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom.')
 item(G, 'salvage_tool', 'compact cutting tool with a copper handle and glowing orange cutting edge')
+item(G, 'heavy_salvage_tool', 'heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head',
+     'Placeholder: the Salvage Tool recoloured, until RD art.')
 item(G, 'mechanical_drill', 'industrial drill module: andesite casing, brass collar, spiral steel drill bit')
 item(G, 'matter_harvester', 'mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill')
 item(G, 'body_blueprint', 'rolled blue engineering blueprint of a small robot drone, white line drawing')
@@ -134,6 +136,8 @@ item(G, 'helm', 'ship helm console: brass control panel with two levers and a sm
      'Icon of the Helm block; the block itself is the GeckoLib model block/helm.')
 item(G, 'cloud_collector', 'wide grey steel intake funnel narrowing to a short brass spout')
 item(G, 'gravimeter', 'squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass')
+item(G, 'swarm_uplink', 'small brass dish antenna on a steel stalk, turned up toward a sun with a ring of tiny cyan sails round it',
+     'Placeholder: a recoloured Signal Mapper icon (swarm-hud-module, 2026-12-09).')
 item(G, 'mag_boots', 'one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band')
 item(G, 'cortex', 'square computer chip: dark green board with a glowing pale-cyan core and pins on every side',
      'The AI\'s own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade.')
@@ -373,6 +377,12 @@ block('relic_hull', 'block/relic_hull.png', 'pitted grey ship hull plate, old ri
 block('relic_seat', 'block/relic_seat.png', 'worn brown seat cushion, cracked, with a grey metal frame')
 block('relic_casing', 'block/relic_casing.png', 'smooth black machine casing with thin dim blue lines')
 block('relic_array', 'block/relic_array.png', 'dark grid of small dead sensor lenses, faint teal')
+block('engine_assembly', 'block/engine_assembly.png', 'heavy grey engine housing with a scorched copper turbine ring in the middle',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
+block('reactor_housing', 'block/reactor_housing.png', 'thick dark green reactor casing with a dim glowing core slot, warning stripes',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
+block('cargo_crane', 'block/cargo_crane.png', 'yellow steel crane lattice with diagonal struts, heavy and dented',
+      notes='Placeholder drawn by script until RD art (heavy-part-blocks).')
 block('relic_smashed_instruments', 'block/relic_smashed_instruments.png', 'a console of cracked dials and dead screens, glass scattered')
 block('relic_pod_cradle', 'block/relic_pod_cradle.png', 'an empty escape-pod cradle: clamps open, a dark round socket')
 block('relic_cargo_rack', 'block/relic_cargo_rack.png', 'a metal cargo rack, a few crates strapped, most shelves bare')

@@ -9,5 +9,6 @@
     "min_length": 21,
     "template": "void_reclaimer:relic/ore_freighter"
   },
+  "signal": "void_reclaimer:industrial",
   "weight": 3
 }

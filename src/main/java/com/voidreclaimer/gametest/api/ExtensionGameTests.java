@@ -291,7 +291,21 @@ public final class ExtensionGameTests {
                     1, 0.3f, 2f, 6f, 0f, 1f, 1, 0f, 0f, 0f, Map.of(ModuleKind.CORE, 1),
                     Optional.of(ResourceKey.create(VoidReclaimerRegistries.CHASSIS, ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod")))));
             player.getInventory().items.set(0, core);
+            // What the swap will name as come off: the modules among what it returns, which is what the inventory gains (n1124c-swap-returns-modules).
+            // A swap to a size class no bigger than the Drone's leaves no shell (only a step up does), so the parts come to the inventory.
+            java.util.List<ItemStack> preview = BodyRules.modulesAmong(BodyRules.installSection(Bodies.view(player), "hull", core.copy()).returned());
+            int said = preview.size();
+            // Their names as they read before they are given back: a stack the inventory has taken in is empty, and an empty stack reads as Air.
+            java.util.List<String> sayNames = preview.stream().limit(BodyRules.MODULES_NAMED).map(stack -> stack.getHoverName().getString()).toList();
+            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            long held = player.getInventory().items.stream().filter(stack -> com.voidreclaimer.body.Parts.module(stack) != null).count();
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "tripod core refused");
+            long gained = player.getInventory().items.stream().filter(stack -> com.voidreclaimer.body.Parts.module(stack) != null).count() - held;
+            helper.assertTrue(said >= 1 && said == gained, "the swap names " + said + " modules returned, the inventory gained " + gained);
+            String told = chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
+                    .collect(java.util.stream.Collectors.joining(" | "));
+            helper.assertTrue(sayNames.stream().allMatch(told::contains) && !told.contains("Air"),
+                    "the swap's chat line should name " + sayNames + " and not Air; the chat said: " + told);
             helper.assertTrue(Bodies.data(player).coreSocket().equals("body"), "layout not switched");
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.25) < 1e-6, "datapack size class not applied");
             helper.assertTrue(Bodies.view(player).missing().size() == 3, "tripod legs");

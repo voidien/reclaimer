@@ -35,8 +35,9 @@ class ModuleModelsListedTest {
     static final Set<String> NO_MODEL_YET = Set.of(
             // Sensors.
             "storm_scanner", "signal_mapper", "range_module", "wreck_finder", "ore_prospector", "relic_scanner", "gravimeter", "minds_eye",
+            "swarm_uplink",
             // Tools.
-            "repair_arm", "mining_laser", "tractor_beam", "cutting_torch", "cloud_collector",
+            "repair_arm", "mining_laser", "tractor_beam", "cutting_torch", "cloud_collector", "heavy_salvage_tool",
             // Cores and engines.
             "core_mk3", "core_mk4", "ion_drive", "rcs_jets", "runaway_thruster", "afterburner",
             // Storage and cargo.

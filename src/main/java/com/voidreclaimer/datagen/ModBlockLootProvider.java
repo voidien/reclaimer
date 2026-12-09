@@ -110,6 +110,10 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELIC_SEAT.get());
         dropSelf(ModBlocks.RELIC_CASING.get());
         dropSelf(ModBlocks.RELIC_ARRAY.get());
+        // Heavy parts give rare components and now and then an artifact part (row n1207c-heavy-gives); the amounts are placeholders.
+        add(ModBlocks.ENGINE_ASSEMBLY.get(), heavyPart(ModMaterials.POWER_CELL.get(), 2f, 3f, ModMaterials.SUPERCONDUCTOR.get(), 0.25f));
+        add(ModBlocks.REACTOR_HOUSING.get(), heavyPart(ModMaterials.SUPERCONDUCTOR.get(), 1f, 2f, ModMaterials.POWER_CELL.get(), 0.5f));
+        add(ModBlocks.CARGO_CRANE.get(), heavyPart(ModMaterials.MOTOR.get(), 2f, 4f, ModMaterials.POWER_CELL.get(), 0.5f));
         // Story props are worth one scrap and nothing else (docs/design/relics.md, "Clues, not labels").
         dropOther(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
         dropOther(ModBlocks.RELIC_POD_CRADLE.get(), com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get());
@@ -270,6 +274,24 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
                 .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(BlockWearStage.STAGE, one))
                 .or(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
                         .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(BlockWearStage.STAGE, other)));
+    }
+
+    /** The chance a heavy part holds an artifact part, a placeholder. */
+    private static final float HEAVY_PART_ARTIFACT_CHANCE = 0.1f;
+
+    /**
+     * A heavy part's drop: {@code least} to {@code most} of {@code main}, a {@code chance} of one {@code extra}, and now and then an artifact
+     * part, rolled as a medium wreck's. Nothing of the block itself: what is cut free is what it held.
+     */
+    private static LootTable.Builder heavyPart(net.minecraft.world.item.Item main, float least, float most, net.minecraft.world.item.Item extra, float chance) {
+        return LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).add(LootItem.lootTableItem(main)
+                        .apply(SetItemCountFunction.setCount(net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(least, most)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).when(LootItemRandomChanceCondition.randomChance(chance))
+                        .add(LootItem.lootTableItem(extra)))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).when(LootItemRandomChanceCondition.randomChance(HEAVY_PART_ARTIFACT_CHANCE))
+                        .add(LootItem.lootTableItem(com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get())
+                                .apply(com.voidreclaimer.relic.RollArtifact.of(com.voidreclaimer.relic.ArtifactRolls.MEDIUM))));
     }
 
     @Override
