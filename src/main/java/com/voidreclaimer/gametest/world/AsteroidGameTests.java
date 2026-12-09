@@ -556,6 +556,73 @@ public final class AsteroidGameTests {
         }
     }
 
+    /** The first ice cave with a cache, by these shares, in the cells round a far-off point no other test uses, with its giant. */
+    private record IceCave(AsteroidBody body, com.voidreclaimer.asteroid.AsteroidHollows.Cache cache) {}
+
+    private static IceCave firstIceCache(AsteroidField field, ServerLevel level, double hollows, double caches) {
+        int fromY = Math.floorDiv(level.getMinBuildHeight(), AsteroidField.CELL);
+        int toY = Math.floorDiv(level.getMaxBuildHeight() - 1, AsteroidField.CELL);
+        for (int r = 0; r < 48; r++) {
+            for (int cx = 300 - r; cx <= 300 + r; cx++) {
+                for (int cz = -300 - r; cz <= -300 + r; cz++) {
+                    if (Math.max(Math.abs(cx - 300), Math.abs(cz + 300)) != r) {
+                        continue;
+                    }
+                    for (int cy = fromY; cy <= toY; cy++) {
+                        for (AsteroidBody body : field.bodiesIn(cx, cy, cz)) {
+                            var cache = com.voidreclaimer.asteroid.IceCaches.cacheOf(body, hollows, caches);
+                            if (cache != null && cache.at().getY() >= level.getMinBuildHeight() && cache.at().getY() < level.getMaxBuildHeight()) {
+                                return new IceCave(body, cache);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("no ice cave with a cache near cell (300, -300)");
+    }
+
+    /**
+     * An ice cave's frozen-in cache (ice-cave-cache): a hollow ice giant the world generates at the default shares holds an Old Locker in
+     * its cache's cell with the cache's loot table, filled when opened. A second pass over its chunk after the loot is taken leaves the
+     * emptied locker as it is, so a cache is never placed or filled twice; a pass over the cell as rock again sets the locker and clears a
+     * cluster grown in front of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anIceCaveHoldsAFrozenCacheOnce(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = fieldOf(space);
+        double hollows = Config.HOLLOW_SHARE.getDefault();
+        double caches = Config.ICE_CACHE_SHARE.getDefault();
+        IceCave cave = firstIceCache(field, space, hollows, caches);
+        BlockPos at = cave.cache().at();
+        BlockPos front = at.relative(cave.cache().open());
+        net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(at);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        space.getChunk(chunk.x, chunk.z);
+        space.getChunk(front);
+        helper.runAfterDelay(5, () -> {
+            var locker = space.getBlockEntity(at) instanceof com.voidreclaimer.relic.RelicLockerBlockEntity found ? found : null;
+            helper.assertTrue(locker != null, "no locker in the ice cave's cache cell " + at + ", found " + space.getBlockState(at));
+            helper.assertTrue(com.voidreclaimer.asteroid.IceCaches.LOOT.equals(locker.getLootTable()), "the cache's loot table is " + locker.getLootTable());
+            helper.assertFalse(space.getBlockState(front).getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "a cluster blocks the cache's face");
+            locker.unpackLootTable(null);
+            helper.assertFalse(locker.isEmpty(), "the cache held nothing when opened");
+            locker.clearContent();
+            com.voidreclaimer.asteroid.IceCaches.place(space, chunk, field, hollows, caches);
+            var again = space.getBlockEntity(at) instanceof com.voidreclaimer.relic.RelicLockerBlockEntity found ? found : null;
+            helper.assertTrue(again != null && again.getLootTable() == null && again.isEmpty(), "a second pass filled the taken cache again");
+            // As rock again, with a cluster grown in front: a pass sets the locker back, with its loot, and clears the cluster.
+            space.setBlock(at, AsteroidChunkGenerator.blockFor(cave.body().kind()), 3);
+            space.setBlock(front, ModBlocks.crystalBlock(cave.body().kind()).defaultBlockState(), 3);
+            com.voidreclaimer.asteroid.IceCaches.place(space, chunk, field, hollows, caches);
+            var placed = space.getBlockEntity(at) instanceof com.voidreclaimer.relic.RelicLockerBlockEntity found ? found : null;
+            helper.assertTrue(placed != null && com.voidreclaimer.asteroid.IceCaches.LOOT.equals(placed.getLootTable()), "a pass over the rock set no cache");
+            helper.assertTrue(space.getBlockState(front).isAir(), "the cluster in front of the cache stayed: " + space.getBlockState(front));
+            helper.succeed();
+        });
+    }
+
     /**
      * The Harvester grinds rich rock to dust, as it does ore (the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole): the block is
      * taken, nothing drops, and the dust is the rich multiple of its own kind. Plain rock it still lets drop whole (the test before).
