@@ -1147,6 +1147,41 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * {@code debug experiment NAME}: runs {@code void_reclaimer/experiments/NAME.json} ({@link com.voidreclaimer.debug.Experiment}) from its
+     * snapshot and reports what moved and whether each expectation holds, also to {@code NAME.result.txt}.
+     */
+    private static int experiment(CommandSourceStack source, String name) {
+        String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(name, 1);
+        if (refused != null) {
+            source.sendFailure(Component.literal("An experiment starts from a snapshot, so its rules hold: " + refused));
+            return 0;
+        }
+        try {
+            com.voidreclaimer.debug.Experiment experiment = com.voidreclaimer.debug.ExperimentRun.read(source.getServer(), name);
+            if (experiment == null) {
+                source.sendFailure(Component.literal("No experiment named " + name + " in void_reclaimer/experiments in the world's folder: "
+                        + com.voidreclaimer.debug.ExperimentRun.names(source.getServer())));
+                return 0;
+            }
+            String cannot = com.voidreclaimer.debug.ExperimentRun.run(source.getServer(), name, experiment,
+                    lines -> lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false)));
+            if (cannot != null) {
+                source.sendFailure(Component.literal(cannot));
+                return 0;
+            }
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal("Experiment " + name + " can't be read: " + e.getMessage()));
+            return 0;
+        } catch (java.io.IOException e) {
+            VoidReclaimer.LOGGER.warn("Couldn't run experiment {}", name, e);
+            source.sendFailure(Component.literal("Couldn't run experiment " + name + ": " + e.getMessage()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Experiment " + name + " started: its snapshot goes back, then the watch"), true);
+        return 1;
+    }
+
     /** {@code debug snapshot restore NAME}: puts the snapshot back, in its own dimension. */
     private static int snapshotRestore(CommandSourceStack source, String name) {
         String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(name, 1);
@@ -1786,6 +1821,11 @@ public final class ModCommands {
                                         .then(Commands.argument("name", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.WorldSnapshot.names(ctx.getSource().getServer()), builder))
                                                 .executes(ctx -> snapshotRestore(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))))
+                        // A named hypothesis run from a snapshot, watched and reported in numbers (plan n1207a-physics-tools; dev runs only).
+                        .then(Commands.literal("experiment")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.ExperimentRun.names(ctx.getSource().getServer()), builder))
+                                        .executes(ctx -> experiment(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
