@@ -1,5 +1,6 @@
 {
   "rank": 1,
   "scale": 1.2,
-  "speed_factor": 1.4
+  "speed_factor": 1.4,
+  "tractor_most_mass": 200.0
 }

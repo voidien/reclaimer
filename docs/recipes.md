@@ -351,6 +351,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `levitite_blend_from_slurry` | Basin and Mixer | Silicon-Carbide Slurry, Carbon Flakes | Levitite Blend | heated | BasinRigGameTests |
 | `steam_vent` | Basin and Press | Micro-Alloy Sheet | Steam Vent |  | BasinRigGameTests |
 | `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
+| `carbon_composite_plate_from_plastic` | Basin and Press | Plastic, Carbon Thread | Carbon Composite Plate |  | BasinRigGameTests |
 | `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |
 | `high_purity_graphite` | Mechanical Press | Fine Carbon Powder | High-Purity Graphite |  | PressRigGameTests |
 | `milling_carbon_flakes` | Millstone | Carbon Flakes | Fine Carbon Powder |  | GrindRigGameTests |

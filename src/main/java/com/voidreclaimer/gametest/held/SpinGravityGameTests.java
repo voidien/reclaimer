@@ -315,6 +315,133 @@ public final class SpinGravityGameTests {
     }
 
     /**
+     * A ring stopping (IDEA-003, row {@code n1207a-ring-stop}): a walled deck spun at 2.5 radians a second holds a pig to its rim by the
+     * spin, and a Mech with its thrusters off on the deck floor, two blocks out, by its Mag Boots: they rank above the spin's pull
+     * ({@code Holds.decide}), so it keeps the floor and its face though the spin alone would take it to a wall. Spun down bit by bit to
+     * a stop, the pig is let go while the ring still turns, once the pull falls under the hold's keep, and drifts (no fall toward the
+     * world's down); the booted Mech keeps its spot on the deck all the way.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "hold_bodies_on")
+    public static void aStoppingRingLetsTheUnbootedGoAndTheBootedKeepTheDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_200, 230, 3_600);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {
+                for (int side : new int[] {-4, 4}) {
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(side, 0, -4), top.offset(side, 3, 4))) {
+                        level.setBlock(at.immutable(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(-3, 0, side), top.offset(3, 3, side))) {
+                        level.setBlock(at.immutable(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.world(deck.local(2.0, 1.5, 0.0));
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(space);
+                pig.moveTo(start.x, start.y, start.z, 0f, 0f);
+                pig.goalSelector.removeAllGoals(goal -> true);
+                space.addFreshEntity(pig);
+                Vec3 at = deck.world(deck.local(0.0, 0.2, -2.0));
+                net.minecraft.server.level.ServerPlayer mech = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                Runnable clean = () -> {
+                    com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                    com.voidreclaimer.space.hold.Holds.release(pig);
+                    com.voidreclaimer.space.hold.Holds.release(mech);
+                    pig.discard();
+                    TestPlayers.remove(mech);
+                    deck.remove(space);
+                };
+                com.voidreclaimer.body.Bodies.store(mech, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                mech.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS,
+                        mech.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS).withThrustersOff(true));
+                com.voidreclaimer.space.hold.Holds.decide(mech);
+                com.voidreclaimer.space.hold.Hold booted = com.voidreclaimer.space.hold.Holds.of(mech);
+                if (booted == null || !booted.boots) {
+                    clean.run();
+                    helper.fail("the Mech's boots did not take it on the deck at rest");
+                    return;
+                }
+                // Settled on the floor at rest, then spun: two blocks out the spin pulls 39% of normal, over the quarter that takes a body.
+                ringTicks(helper, 0, 20, t -> bootStep(mech), () -> {
+                    Vec3 spot = booted.feet;
+                    HeldDecks.setMoving(deck, 2.5, Vec3.ZERO);
+                    String[] spinning = {null};
+                    ringTicks(helper, 0, 100, t -> bootStep(mech), () -> {
+                        com.voidreclaimer.space.hold.Hold pigHold = com.voidreclaimer.space.hold.Holds.of(pig);
+                        boolean pigBySpin = pigHold != null && pigHold.spin && pigHold.up.getAxis().isHorizontal();
+                        boolean mechByBoots = com.voidreclaimer.space.hold.Holds.of(mech) == booted && booted.boots && !booted.spin
+                                && booted.up == net.minecraft.core.Direction.UP;
+                        spinning[0] = "pig " + (pigHold == null ? "free" : "held, spin " + pigHold.spin + ", up " + pigHold.up)
+                                + "; Mech " + (com.voidreclaimer.space.hold.Holds.of(mech) == booted ? "same hold" : "another hold or free")
+                                + ", boots " + booted.boots + ", spin " + booted.spin + ", up " + booted.up + ", slipped " + booted.feet.distanceTo(spot);
+                        if (!pigBySpin || !mechByBoots) {
+                            clean.run();
+                            helper.fail("while the ring spins, the pig is not held by the spin to a wall or the Mech not by its boots to the floor: " + spinning[0]);
+                            return;
+                        }
+                        // Spun down: a tenth of its spin off every other tick, until a stop.
+                        double[] letGoAt = {-1.0};
+                        double[] letGoY = {0.0};
+                        double[] mostSlip = {0.0};
+                        boolean[] mechKept = {true};
+                        ringTicks(helper, 0, 80, t -> {
+                            var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship());
+                            org.joml.Vector3d spin = handle.getAngularVelocity(new org.joml.Vector3d());
+                            if (t % 2 == 0) {
+                                double slow = spin.length() < 0.2 ? -1.0 : -0.1;
+                                handle.addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(spin).mul(slow));
+                            }
+                            bootStep(mech);
+                            if (letGoAt[0] < 0.0 && !com.voidreclaimer.space.hold.Holds.isHeld(pig)) {
+                                letGoAt[0] = spin.length();
+                                letGoY[0] = pig.getY();
+                            }
+                            mechKept[0] &= com.voidreclaimer.space.hold.Holds.of(mech) == booted && booted.boots;
+                            mostSlip[0] = Math.max(mostSlip[0], booted.feet.distanceTo(spot));
+                        }, () -> {
+                            double spinLeft = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship())
+                                    .getAngularVelocity(new org.joml.Vector3d()).length();
+                            boolean pigFree = !com.voidreclaimer.space.hold.Holds.isHeld(pig);
+                            double fell = letGoY[0] - pig.getY();
+                            String facts = String.format(java.util.Locale.ROOT,
+                                    "pig let go at %.2f rad/s, %.3f lower since, free now %b; Mech kept %b, most slip %.4f, standing %b; spin left %.3f; before: %s",
+                                    letGoAt[0], fell, pigFree, mechKept[0], mostSlip[0], booted.grounded, spinLeft, spinning[0]);
+                            VoidReclaimer.LOGGER.info("RING stop: {}", facts);
+                            clean.run();
+                            helper.assertTrue(spinLeft < 1.0E-3, "the ring did not stop: " + facts);
+                            helper.assertTrue(letGoAt[0] > 0.5, "the pig was not let go while the ring still turned fast, once the pull fell under the hold's keep: " + facts);
+                            helper.assertTrue(pigFree, "the pig is held again after the ring stopped: " + facts);
+                            helper.assertTrue(Math.abs(fell) < 0.5, "the pig let go fell toward the world's down instead of drifting: " + facts);
+                            helper.assertTrue(mechKept[0] && booted.grounded, "the booted Mech lost the deck as the ring stopped: " + facts);
+                            helper.assertTrue(mostSlip[0] < 0.05, "the booted Mech slid on the deck as the ring stopped: " + facts);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Runs {@code each} once a tick for {@code ticks} ticks, a new task each tick, then {@code done}. */
+    private static void ringTicks(GameTestHelper helper, int at, int ticks, java.util.function.IntConsumer each, Runnable done) {
+        if (at >= ticks) {
+            done.run();
+            return;
+        }
+        each.accept(at);
+        helper.runAfterDelay(1, () -> ringTicks(helper, at + 1, ticks, each, done));
+    }
+
+    /** A test player's tick as the game would run it: the hold rule (posted in the entity tick event a test player skips), its tick, its move. */
+    private static void bootStep(net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.space.hold.Holds.decide(player);
+        player.doTick();
+        com.voidreclaimer.space.hold.Holds.travel(player);
+    }
+
+    /**
      * {@code debug spin}: sets a tilted deck turning about its own up, whatever it turned at before, and about another of its axes;
      * reads the rate and the pull where you stand as {@code SpinFields} gives it; takes the nearest vessel when you are in none, and
      * none from too far.

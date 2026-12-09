@@ -349,7 +349,8 @@ tasks.register('fastTest', Test) {
             '**/RecipeDescriptionTest.class', '**/ReplicatorLogicTest.class', '**/RecipeInputsTest.class', '**/ObjectivesTest.class',
             '**/ExhibitsListedTest.class', '**/HintTest.class', '**/CodexEntryTest.class', '**/FabricatorShortOfTest.class',
             '**/ReplicatorSyncTest.class', '**/WithersKeepUnreadTest.class', '**/BodyDockedTest.class', '**/DockingTest.class', '**/BodySplitTest.class', '**/PayPoolTest.class', '**/JobReturnTest.class', '**/StorageViewTest.class',
-            '**/FabricatorJobTest.class', '**/TwinAnvilMenuTest.class', '**/ReplicatorPricesTest.class', '**/EveryItemHasARecipeOrAReasonTest.class', '**/PaysAsPlainTest.class'
+            '**/FabricatorJobTest.class', '**/TwinAnvilMenuTest.class', '**/ReplicatorPricesTest.class', '**/EveryItemHasARecipeOrAReasonTest.class', '**/PaysAsPlainTest.class',
+            '**/RelicSignalCodecTest.class'
 }
 
 // Mods are constructed in parallel, and Registrate has a race: an addon's callback that arrives between two steps of Create registering

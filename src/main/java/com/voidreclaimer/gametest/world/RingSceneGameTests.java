@@ -18,6 +18,7 @@ import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,6 +26,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Vector3d;
@@ -163,12 +167,14 @@ public final class RingSceneGameTests {
         forceChunks(space, origin, false);
         ServerPlayer player = TestPlayers.join(helper);
         waitFor(helper, 300, () -> !SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS), "the chunks round the ring never unloaded, so there is no arrival to test", () -> {
+            ArrivalClock clock = new ArrivalClock(space, origin);
+            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ServerTickEvent.Post.class, clock);
             server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "void_reclaimer scene ring");
             helper.assertTrue(player.level() == space, "the player was not moved to deep space: " + player.level().dimension().location());
             helper.assertTrue(player.position().distanceTo(Vec3.atCenterOf(origin)) < 8, "the player was not moved to the scene first: " + player.position());
             helper.assertTrue(SceneArrival.waiting(player.getUUID()), "the scene is not waiting for its chunks");
             helper.assertTrue(RingScene.ships(space).isEmpty(), "the scene was built before its chunks were loaded");
-            watchArrival(helper, space, origin, player, 0, new long[] {-1L}, () -> {
+            watchArrival(helper, player, clock, () -> {
                 // Held from here, as a client's player would hold them, so the ring docks and turns where it stands.
                 forceChunks(space, origin, true);
                 Vec3 view = Vec3.atCenterOf(origin).add(0, 90, 55);
@@ -226,25 +232,69 @@ public final class RingSceneGameTests {
     }
 
     /**
-     * Polls each tick until the ring is in the level. The tick it is, the chunks round it have been loaded for {@link SceneArrival#GRACE_TICKS}
-     * ticks (the scene waited for them and for the ships already there to come back: a scene built without the wait is built with chunks
-     * missing, or before the old ring is loaded to be taken away) and the scene no longer waits.
+     * What the arrival test reads, on every server tick, where {@code SceneArrival} counts its grace (one look a server tick, on
+     * {@link ServerTickEvent.Post}): the server tick the chunks round the ring were first all loaded and the one the ring was first in the level.
+     * Until 2026-12-08 the test read both on its own polls, one a test tick, and set that count against the scene's: in the full CI of 2c3e825a1
+     * (seed 255329393, lane 1) the scene said it was built after its grace, with no old ships to take away, while the polls had seen the chunks
+     * loaded for 9 ticks, not 80. The same order run again passed, and a trace of the polls found one a server tick and one a game tick: what
+     * kept the polls behind that once is not known, so a failure here says the server ticks, the game ticks and the polls that went by.
      */
-    private static void watchArrival(GameTestHelper helper, ServerLevel space, BlockPos origin, ServerPlayer player, int waited, long[] loadedAt, Runnable then) {
-        if (loadedAt[0] < 0 && SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS)) {
-            loadedAt[0] = waited;
+    private static final class ArrivalClock implements Consumer<ServerTickEvent.Post> {
+        private final ServerLevel space;
+        private final BlockPos origin;
+        private final long gameAtStart;
+        private long ticks;
+        private long polls;
+        private long loadedAt = -1;
+        private long builtAt = -1;
+
+        ArrivalClock(ServerLevel space, BlockPos origin) {
+            this.space = space;
+            this.origin = origin;
+            this.gameAtStart = space.getGameTime();
         }
-        if (!RingScene.ships(space).isEmpty()) {
-            helper.assertTrue(loadedAt[0] >= 0, "the ring was built (after " + waited + " ticks) while chunks round it were not loaded");
-            helper.assertTrue(waited - loadedAt[0] >= SceneArrival.GRACE_TICKS - 3, // a tick or two either way for the order the two look in
-                    "the ring was built " + (waited - loadedAt[0]) + " ticks after its chunks loaded, not " + SceneArrival.GRACE_TICKS + ": the ships already there had no time to come back");
+
+        @Override
+        public void accept(ServerTickEvent.Post event) {
+            ticks++;
+            if (loadedAt < 0 && SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS)) {
+                loadedAt = ticks;
+            }
+            if (builtAt < 0 && !RingScene.ships(space).isEmpty()) {
+                builtAt = ticks;
+            }
+        }
+
+        void stop() {
+            NeoForge.EVENT_BUS.unregister(this);
+        }
+
+        String clocks() {
+            return ticks + " server ticks, " + (space.getGameTime() - gameAtStart) + " game ticks and " + polls + " polls since the command";
+        }
+    }
+
+    /**
+     * Polls each tick until the ring is in the level. The server tick it first was, the chunks round it had been loaded for
+     * {@link SceneArrival#GRACE_TICKS} server ticks (the scene waited for them and for the ships already there to come back: a scene built without
+     * the wait is built with chunks missing, or before the old ring is loaded to be taken away), and the scene no longer waits.
+     */
+    private static void watchArrival(GameTestHelper helper, ServerPlayer player, ArrivalClock clock, Runnable then) {
+        clock.polls++;
+        if (clock.builtAt >= 0) {
+            clock.stop();
+            helper.assertTrue(clock.loadedAt >= 0 && clock.loadedAt <= clock.builtAt, "the ring was built (" + clock.clocks() + ") while chunks round it were not loaded");
+            long after = clock.builtAt - clock.loadedAt;
+            helper.assertTrue(after >= SceneArrival.GRACE_TICKS - 3, // a tick or two either way for the order the two look in
+                    "the ring was built " + after + " server ticks after its chunks loaded, not " + SceneArrival.GRACE_TICKS + ": the ships already there had no time to come back (" + clock.clocks() + ")");
             helper.assertTrue(!SceneArrival.waiting(player.getUUID()), "the ring is built and the scene still waits for it");
             then.run();
-        } else if (waited >= 3 * SceneArrival.GRACE_TICKS) {
-            helper.fail("the ring was not built in " + waited + " ticks of the player standing there; waiting " + SceneArrival.waiting(player.getUUID())
-                    + ", chunks loaded " + SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS));
+        } else if (clock.polls >= 3 * SceneArrival.GRACE_TICKS) {
+            clock.stop();
+            helper.fail("the ring was not built in " + clock.clocks() + " of the player standing there; waiting " + SceneArrival.waiting(player.getUUID())
+                    + ", chunks loaded since server tick " + clock.loadedAt);
         } else {
-            helper.runAfterDelay(1, () -> watchArrival(helper, space, origin, player, waited + 1, loadedAt, then));
+            helper.runAfterDelay(1, () -> watchArrival(helper, player, clock, then));
         }
     }
 

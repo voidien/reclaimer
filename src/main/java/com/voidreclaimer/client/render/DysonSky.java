@@ -18,15 +18,17 @@ import org.joml.Vector3f;
  * Programmer art: coloured quads, no textures.
  *
  * <ul>
- *   <li>Swarm: points orbiting the star on tilted bands, more and brighter with every satellite (tiers 1-2).</li>
+ *   <li>Swarm: points orbiting the star on tilted bands, more and brighter with every satellite (tiers 1-2), each shimmering
+ *       slowly as it goes round; at a full swarm the bands join into faint continuous ribbons. A flare's shock ripples out
+ *       through them ({@link FlareRipple}), and a satellite seen wearing out tumbles out of its band and fades.</li>
  *   <li>Shell: a geodesic-style lattice with welding sparks (tier 3) that fills in to a dark shell with a corona
  *       and glowing equatorial conduits (tier 4).</li>
  * </ul>
  * Power beams reach down to each running Quantum Receiver in sight.
  *
  * <p>Ruined Earth's sky draws the same thing round its own sun ({@link #renderThroughAir}), every alpha scaled by how much the air there
- * lets through ({@code SkyLook.spaceAlpha}). The client only has the swarm's numbers while in deep space (the attachment lives on that
- * level), so it keeps the last ones seen there ({@link #seen}) for Earth's sky.
+ * lets through ({@code SkyLook.spaceAlpha}), from Ruined Earth's synced copy of the numbers ({@code dyson/EarthDysonSky}): a client there
+ * has no deep-space level.
  */
 final class DysonSky {
     private static final float RADIUS = 99f;
@@ -38,15 +40,27 @@ final class DysonSky {
     /** Scratch for a swarm point and a quad's corners: the sky is drawn on the render thread only, so one of each does. */
     private static final float[] POINT = new float[3];
     private static final float[] CORNERS = new float[12];
+    private static final int RIBBON_SEGMENTS = 96;
+    private static final float[] RIBBON_EDGES = ribbonEdges();
+    /** The ribbons' edges while a flare's ripple moves them. */
+    private static final float[] RIPPLE_EDGES = new float[RIBBON_EDGES.length];
 
     /** Payloads on their way to the star: seen from deep space as blue streaks after a Mass Driver fires. */
     private static final int STREAK_TICKS = 120;
     private static final int STREAK_TRAIL = 10;
     private static final java.util.List<Streak> STREAKS = new java.util.ArrayList<>();
+    /** Satellites seen wearing out, each tumbling out of its band as it fades (row n1206g-swarm-worn-tumble). Render thread only. */
+    private static final int MAX_TUMBLES = 24;
+    private static final int[] TUMBLE_POINT = new int[MAX_TUMBLES];
+    private static final float[] TUMBLE_BORN = new float[MAX_TUMBLES];
+    private static int tumbles;
+    private static int nextTumble;
+    /** The worn count and points drawn last frame, and the level they were seen in. */
+    private static long lastWorn;
+    private static int lastPoints;
+    private static Object wearLevel;
     /** What every alpha drawn is scaled by: 1 in deep space, the air's see-through on Earth. Render thread only. */
     private static float air = 1f;
-    /** The swarm as last seen from deep space, for a sky elsewhere; null before the first deep-space frame of this world. */
-    private static DysonSphereData lastSeen;
 
     private static final class Streak {
         final float azimuth;
@@ -61,7 +75,11 @@ final class DysonSky {
 
     static {
         com.voidreclaimer.client.ClientResets.register("launch streaks", STREAKS::size, STREAKS::clear);
-        com.voidreclaimer.client.ClientResets.register("dyson sky last seen", () -> lastSeen == null ? 0 : 1, () -> lastSeen = null);
+        com.voidreclaimer.client.ClientResets.register("worn satellites tumbling", () -> tumbles, () -> {
+            tumbles = 0;
+            nextTumble = 0;
+            wearLevel = null;
+        });
     }
 
     private DysonSky() {}
@@ -77,16 +95,6 @@ final class DysonSky {
         float sunlight = data.sunlight();
         float amber = data.tier() >= 2 ? 0.25f : data.swarmDensity() * 0.25f;
         return new float[]{1f, 1f - amber * 0.35f, 1f - amber, sunlight};
-    }
-
-    /** Remembers the swarm drawn in deep space, so a sky elsewhere can show it. */
-    static void seen(DysonSphereData data) {
-        lastSeen = data;
-    }
-
-    /** The swarm as last seen from deep space, or none built when it has not been seen in this world yet. */
-    static DysonSphereData lastSeen() {
-        return lastSeen == null ? DysonSphereData.createDefault() : lastSeen;
     }
 
     /** {@link #render} with every alpha scaled by {@code through}, the share of light the air lets through (0 to 1). */
@@ -226,7 +234,9 @@ final class DysonSky {
 
     private static void drawSwarm(Matrix4f frame, DysonSphereData data, float time) {
         float density = Math.max(data.swarmDensity(), data.satellites() > 0 ? 0.04f : 0f);
-        int points = Mth.clamp((int) (DysonSkyMath.MAX_SWARM_POINTS * density), 1, DysonSkyMath.MAX_SWARM_POINTS);
+        // No live satellite, no point: a swarm worn down to nothing is gone from the sky (tier 1 and up stay, by the tier reached).
+        int points = data.satellites() > 0 ? Mth.clamp((int) (DysonSkyMath.MAX_SWARM_POINTS * density), 1, DysonSkyMath.MAX_SWARM_POINTS) : 0;
+        noteWear(data, points, time);
         // Tier 1 is "faint"; the full swarm is bright. Once the shell closes the swarm is hidden behind it.
         float alpha = (0.25f + 0.65f * density) * (1f - data.shellProgress());
         if (alpha <= 0.01f) {
@@ -235,12 +245,111 @@ final class DysonSky {
         BufferBuilder builder = begin();
         // Pale blue-white, slightly cyan once dense.
         float green = 0.9f + 0.1f * density;
-        // Every point's orbit is worked out once (DysonSkyMath); only its place on it moves.
+        // A flare's shock, rippling out through the bands: how old it is, or NaN for none.
+        float rippleAge = FlareRipple.age(time);
+        float ribbon = DysonSkyMath.ribbonAlpha(data.satellites()) * (1f - data.shellProgress());
+        if (ribbon > 0f) {
+            drawRibbons(builder, frame, 0.7f, green, 1f, ribbon, rippleAge);
+        }
+        // Every point's orbit is worked out once (DysonSkyMath); only its place on it moves. Each shimmers slowly as it goes round.
         for (int i = 0; i < points; i++) {
-            DysonSkyMath.swarmPoint(i, time, RADIUS, POINT);
-            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f, alpha);
+            float shock = DysonSkyMath.ripple(DysonSkyMath.RADIUS[i], rippleAge);
+            float a = alpha * DysonSkyMath.shimmer(i, time);
+            if (shock > 0f) {
+                DysonSkyMath.swarmPoint(i, time, shock * DysonSkyMath.RIPPLE_PUSH, RADIUS, POINT);
+                // The front lights what it passes.
+                a = Math.min(1f, a * (1f + 0.8f * shock));
+            } else {
+                DysonSkyMath.swarmPoint(i, time, RADIUS, POINT);
+            }
+            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.7f, green, 1f, a);
+        }
+        // Worn satellites tumbling out of their bands, at least as bright as a tier 1 swarm so a last one is seen to go.
+        float tumbleAlpha = Math.max(alpha, 0.5f * (1f - data.shellProgress()));
+        for (int t = 0; t < tumbles; t++) {
+            float age = time - TUMBLE_BORN[t];
+            float fade = DysonSkyMath.tumbleFade(age);
+            if (fade <= 0f) {
+                continue;
+            }
+            int i = TUMBLE_POINT[t];
+            DysonSkyMath.swarmPoint(i, time, DysonSkyMath.tumbleOut(age), RADIUS, POINT);
+            quad(builder, frame, POINT[0], POINT[1], POINT[2], DysonSkyMath.SIZE[i], 0.85f, 0.8f, 0.7f, tumbleAlpha * fade);
         }
         draw(builder);
+    }
+
+    /**
+     * Starts a tumble for each satellite seen wearing out since the last frame (at most {@link #MAX_TUMBLES} at once, the oldest
+     * replaced first): the worn count the client was sent went up. The first frame in a level only notes the count, so arriving
+     * starts none, and neither does a count set lower by a command, as that wears nothing.
+     */
+    private static void noteWear(DysonSphereData data, int points, float time) {
+        Object level = net.minecraft.client.Minecraft.getInstance().level;
+        long worn = data.worn();
+        if (level != wearLevel || worn < lastWorn) {
+            wearLevel = level;
+        } else if (worn > lastWorn) {
+            int count = (int) Math.min(worn - lastWorn, MAX_TUMBLES);
+            for (int k = 0; k < count; k++) {
+                int slot = nextTumble;
+                nextTumble = (nextTumble + 1) % MAX_TUMBLES;
+                tumbles = Math.max(tumbles, nextTumble == 0 ? MAX_TUMBLES : nextTumble);
+                TUMBLE_POINT[slot] = DysonSkyMath.tumblePoint(k, worn, lastPoints, points);
+                TUMBLE_BORN[slot] = time;
+            }
+        }
+        lastWorn = worn;
+        lastPoints = points;
+    }
+
+    /** At a full swarm: each band's middle orbit as a thin continuous strip, drawn under the points in their colour. */
+    private static void drawRibbons(BufferBuilder builder, Matrix4f frame, float r, float g, float b, float alpha, float rippleAge) {
+        int red = (int) (r * 255f);
+        int green = (int) (g * 255f);
+        int blue = (int) (b * 255f);
+        int a = (int) (alpha * air * 255f);
+        float[] edges = RIBBON_EDGES;
+        if (rippleAge >= 0f && rippleAge < DysonSkyMath.RIPPLE_TICKS) {
+            // While a ripple passes the edges move with it, so they are worked out again this frame.
+            ribbonEdges(RIPPLE_EDGES, rippleAge);
+            edges = RIPPLE_EDGES;
+        }
+        for (int band = 0; band < DysonSkyMath.BANDS; band++) {
+            int start = band * (RIBBON_SEGMENTS + 1) * 6;
+            for (int s = 0; s < RIBBON_SEGMENTS; s++) {
+                int k = start + s * 6;
+                builder.addVertex(frame, edges[k], edges[k + 1], edges[k + 2]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 3], edges[k + 4], edges[k + 5]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 9], edges[k + 10], edges[k + 11]).setColor(red, green, blue, a);
+                builder.addVertex(frame, edges[k + 6], edges[k + 7], edges[k + 8]).setColor(red, green, blue, a);
+            }
+        }
+    }
+
+    /** The ribbons do not move, so their edges are worked out once: per band, per step round, the inner then the outer point. */
+    private static float[] ribbonEdges() {
+        return ribbonEdges(new float[DysonSkyMath.BANDS * (RIBBON_SEGMENTS + 1) * 6], Float.NaN);
+    }
+
+    /** Fills {@code edges} with the ribbons' edges, each pushed out by a ripple {@code rippleAge} ticks old (NaN: none). */
+    private static float[] ribbonEdges(float[] edges, float rippleAge) {
+        float[] point = new float[3];
+        float w = DysonSkyMath.RIBBON_HALF_WIDTH;
+        int k = 0;
+        for (int band = 0; band < DysonSkyMath.BANDS; band++) {
+            float push = DysonSkyMath.RIPPLE_PUSH * DysonSkyMath.ripple(DysonSkyMath.bandRadius(band), rippleAge);
+            for (int s = 0; s <= RIBBON_SEGMENTS; s++) {
+                float angle = Mth.TWO_PI * s / RIBBON_SEGMENTS;
+                for (float offset : new float[]{push - w, push + w}) {
+                    DysonSkyMath.bandPoint(band, angle, offset, RADIUS, point);
+                    edges[k++] = point[0];
+                    edges[k++] = point[1];
+                    edges[k++] = point[2];
+                }
+            }
+        }
+        return edges;
     }
 
     private static void drawShell(Matrix4f frame, DysonSphereData data, float time) {

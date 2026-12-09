@@ -36,6 +36,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue WEATHER_ROCK_DAMAGE;
     public static final ModConfigSpec.DoubleValue WEATHER_GAP_MIN_HOURS;
     public static final ModConfigSpec.DoubleValue WEATHER_GAP_MAX_HOURS;
+    public static final ModConfigSpec.IntValue WEATHER_FLARE_WARNING_PER_TIER;
     public static final ModConfigSpec.DoubleValue CRASH_SAFE_SPEED;
     public static final ModConfigSpec.DoubleValue CRASH_AT_TOP_SPEED;
     public static final ModConfigSpec.BooleanValue CRASH_WEARS_FIRST;
@@ -345,6 +346,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DRIFT_MOST_TUMBLE;
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
+    public static final ModConfigSpec.DoubleValue CRYSTAL_SHARE;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.IntValue VEIN_RICHER_FROM;
     public static final ModConfigSpec.IntValue VEIN_RICHER_DOUBLE_AT;
@@ -361,6 +363,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_EXTRACTOR_ORBIT_SHARE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_EXTRACTOR_HELD_SHARE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_CLEARANCE;
+    public static final ModConfigSpec.DoubleValue BLACK_HOLE_RING_SHARE;
     public static final ModConfigSpec.IntValue BLACK_HOLE_HEIGHT_RANGE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEARS;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEAR_HARDNESS;
@@ -403,6 +406,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue RELIC_SCAN_RANGE;
     public static final ModConfigSpec.DoubleValue RELIC_SCAN_ENERGY;
     public static final ModConfigSpec.IntValue RELIC_SCAN_COOLDOWN;
+    public static final ModConfigSpec.DoubleValue RELIC_LIT_SHARE;
+    public static final ModConfigSpec.DoubleValue RELIC_GRAVEYARD_SHARE;
+    public static final ModConfigSpec.DoubleValue RELIC_GRAVEYARD_MIN_DISTANCE;
     public static final ModConfigSpec.BooleanValue COLLECTOR_ENABLED;
     public static final ModConfigSpec.DoubleValue COLLECTOR_YIELD;
 
@@ -484,6 +490,9 @@ public final class Config {
 
     public static final ModConfigSpec.LongValue DYSON_LATTICE_START;
     public static final ModConfigSpec.LongValue DYSON_SHELL_TOTAL;
+    public static final ModConfigSpec.LongValue DYSON_SATELLITE_LIFE_TICKS;
+    public static final ModConfigSpec.DoubleValue DYSON_SWARM_SOLAR_BONUS;
+    public static final ModConfigSpec.DoubleValue DYSON_SWARM_RANGE_BONUS;
     // The Blueprint Printer (the owner's answers of 2026-11-15: a printer block that fills a schematic from linked storage for FE a block).
     // Placeholder numbers, a default taken alone (Running page row n1115b-printer-numbers).
     public static final ModConfigSpec.IntValue PRINTER_FE_PER_BLOCK;
@@ -696,6 +705,8 @@ public final class Config {
         WEATHER_GAP_MIN_HOURS = BUILDER.comment("The shortest gap between storms in a level, in hours of play there.").defineInRange("gapMinHours", 2.0, 0.01, 1000.0);
         WEATHER_GAP_MAX_HOURS = BUILDER.comment("The longest gap between storms in a level, in hours of play there.").defineInRange("gapMaxHours", 3.0, 0.01, 1000.0);
         WEATHER_ROCK_DAMAGE = BUILDER.comment("The share of a body's health one debris rock takes.").defineInRange("rockDamage", 0.04, 0.0, 1.0);
+        WEATHER_FLARE_WARNING_PER_TIER = BUILDER.comment("Seconds the Dyson swarm adds to the warning of weather tagged #void_reclaimer:swarm_watched (the solar flare), for each Dyson tier reached.")
+                .defineInRange("flareWarningPerTier", 15, 0, 3600);
         BUILDER.pop();
 
         BUILDER.comment("Crashes: a body flying into something.").push("crash");
@@ -1162,6 +1173,8 @@ public final class Config {
         DRILL_ENERGY = BUILDER.comment("Energy per asteroid block broken by either tool.").defineInRange("drillEnergy", 0.5, 0.0, 100.0);
         DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block ground (asteroid rock by a drill or laser, ore and rich rock by any tool that grinds them), times the yield of the block's rock_dust entry, of the kind it names. A block with no entry gives none.")
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
+        CRYSTAL_SHARE = BUILDER.comment("The share of empty cells against a new asteroid's rock that grow a glowing crystal cluster of its kind. Rocks already made keep what they have; 0 grows none.")
+                .defineInRange("crystalShare", 0.004, 0.0, 1.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
         // An approved fill-in (the Space Engineers answers, 2026-11-08): veins grow richer the further out. Three times at most is the owner's answer
@@ -1212,6 +1225,7 @@ public final class Config {
         BLACK_HOLES = BUILDER.comment("Whether deep space has black holes.").define("enabled", true);
         BLACK_HOLE_REGION = BUILDER.comment("The square that holds one black hole, in blocks.").defineInRange("region", 20_000, 4_000, 1_000_000);
         BLACK_HOLE_CLEARANCE = BUILDER.comment("No black hole lies this near spawn, across the plane, in blocks.").defineInRange("clearance", 5_000.0, 0.0, 1_000_000.0);
+        BLACK_HOLE_RING_SHARE = BUILDER.comment("The share of black holes with a broken ring of the earlier minds round them, picked from the world seed. Only chunks made after a change see it.").defineInRange("ringShare", 0.5, 0.0, 1.0);
         BLACK_HOLE_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a black hole lies, in blocks, never nearer than 64 to the level's floor or ceiling: the default reaches all of deep space's height.").defineInRange("heightRange", 4_064, 0, 4_064);
         BLACK_HOLE_TEARS = BUILDER.comment("How many tears a black hole's inner band makes in a vessel a second at its edge, a tear breaking one block no harder than tearHardness, the nearest first: fewer the shallower the vessel's deepest block lies, none at the band's outer side. 0 breaks none.").defineInRange("tearsPerSecond", 20.0, 0.0, 1_000.0);
         BLACK_HOLE_TEAR_HARDNESS = BUILDER.comment("How hard a block the inner band breaks for one tear: a harder one costs its hardness over this, so it holds longer and the blocks behind it wait for it. 1.5 is stone's: light alloy and hull plate cost one tear, armored plate over five. 0 makes every block cost one.").defineInRange("tearHardness", 1.5, 0.0, 1_000.0);
@@ -1248,6 +1262,9 @@ public final class Config {
         RELIC_SCAN_RANGE = BUILDER.comment("How far a Relic Scanner's ping reaches, in blocks.").defineInRange("scanRange", 12_000, 100, 100_000);
         RELIC_SCAN_ENERGY = BUILDER.comment("Energy a Relic Scanner's ping costs.").defineInRange("scanEnergy", 40.0, 0.0, 1_000.0);
         RELIC_SCAN_COOLDOWN = BUILDER.comment("Seconds between a Relic Scanner's pings. Its marks last as long.").defineInRange("scanCooldown", 60, 1, 3_600);
+        RELIC_LIT_SHARE = BUILDER.comment("The share of wrecks that keep a few working lights (a nav light's blink, emergency red, sparks), picked from each wreck's seed.").defineInRange("litShare", 0.25, 0.0, 1.0);
+        RELIC_GRAVEYARD_SHARE = BUILDER.comment("The share of wreck regions far enough out that hold a graveyard, a lost fleet's hulls round its flagship, in place of a lone wreck: about one in 40.").defineInRange("graveyardShare", 0.025, 0.0, 1.0);
+        RELIC_GRAVEYARD_MIN_DISTANCE = BUILDER.comment("No graveyard lies nearer spawn than this, in blocks.").defineInRange("graveyardMinDistance", 20_000.0, 0.0, 1_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Vessel thrusters and physics.").push("ships");
@@ -1308,6 +1325,14 @@ public final class Config {
                 .defineInRange("latticeStart", com.voidreclaimer.dyson.DysonTiers.DEFAULT_LATTICE_START, 1L, 1_000_000_000L);
         DYSON_SHELL_TOTAL = BUILDER.comment("Shell truss modules that complete the sphere (skybox tier 4). Never below latticeStart.")
                 .defineInRange("shellTotal", com.voidreclaimer.dyson.DysonTiers.DEFAULT_SHELL_TOTAL, 1L, 1_000_000_000L);
+        // The owner's number (2026-12-06): about 10 hours of play, to be checked in a playtest.
+        DYSON_SATELLITE_LIFE_TICKS = BUILDER.comment("Game ticks a launched swarm satellite lasts before it wears out (720,000 is 10 hours). The live count falls; the tier reached stays. 0: satellites never wear.")
+                .defineInRange("satelliteLifeTicks", 720_000L, 0L, 1_000_000_000_000L);
+        // The owner's numbers (2026-12-06, n1206f-swarm-bonus-numbers): at 500 live satellites, +25% solar and +16,384 blocks, even from 51.
+        DYSON_SWARM_SOLAR_BONUS = BUILDER.comment("At 500 live swarm satellites, the share a Solar Core's charge gains on top of its Dyson tiers (0.25 is +25%), rising evenly from none at 51.")
+                .defineInRange("swarmSolarBonus", 0.25, 0.0, 100.0);
+        DYSON_SWARM_RANGE_BONUS = BUILDER.comment("At 500 live swarm satellites, the blocks every seat and relay reaches on top of its Dyson tiers, rising evenly from none at 51. A link still needs a Relay block.")
+                .defineInRange("swarmRangeBonus", 16_384.0, 0.0, 100_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Blueprint Printer.").push("blueprint");

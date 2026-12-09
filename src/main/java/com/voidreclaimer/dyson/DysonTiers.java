@@ -39,14 +39,6 @@ public final class DysonTiers {
         return Math.max(reached, counted(satellites, trusses, latticeStart, shellTotal, swarmUp));
     }
 
-    /**
-     * The tier a save written before the tier reached was kept (before 2026-12-08) had: trusses counted then whatever the satellites, so a
-     * world loaded from one keeps every tier it had.
-     */
-    public static int tierBeforeTierReached(long satellites, long trusses, long latticeStart, long shellTotal) {
-        return counted(satellites, trusses, latticeStart, shellTotal, true);
-    }
-
     public static int clampTier(int tier) {
         return Math.max(0, Math.min(MAX_TIER, tier));
     }
@@ -93,6 +85,16 @@ public final class DysonTiers {
 
     public static float swarmDensity(long satellites) {
         return clamp01(satellites / (float) SWARM_FULL);
+    }
+
+    /**
+     * 0 to 1: how much of the bonus past tier 2 the swarm gives with {@code live} satellites (the owner's answers of 2026-12-06, rows
+     * n1206d-swarm-past-51 and n1206f-swarm-bonus-numbers): nothing at {@value #SWARM_TIER_1_MAX}+1 and below, rising evenly with each
+     * satellite to all of it at {@value #SWARM_FULL}. Live satellites only, so it falls as they wear out.
+     */
+    public static float swarmBonus(long live) {
+        long first = SWARM_TIER_1_MAX + 1L;
+        return live <= first ? 0f : clamp01((live - first) / (float) (SWARM_FULL - first));
     }
 
     public static float shellProgress(long trusses, long shellTotal) {

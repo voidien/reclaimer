@@ -1,0 +1,94 @@
+package com.voidreclaimer.client.sound;
+
+import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModSounds;
+import com.voidreclaimer.registry.ModTags;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * The ambience heard through contact (ambience-sounds; the owner's answers n1207d-sound-contact and -sound-contexts): each tick it reads
+ * what the body touches into an {@link AmbienceContact} and starts the loop of each contact that has none playing; each loop fades itself out
+ * when its contact ends. Open space stays silent. A launch's rumble through the pad is the plan's fourth loop, not built yet.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class AmbienceSounds {
+    /** How far past the body's box a block still counts as touched: a body held to a hull floats a hair off it. */
+    private static final double REACH = 0.1;
+
+    private static AmbienceContact now = AmbienceContact.NONE;
+    private static AmbienceLoop ship;
+    private static AmbienceLoop wreck;
+    private static AmbienceLoop cutting;
+
+    private AmbienceSounds() {}
+
+    /** What the body touched on the last tick (for a debug readout or a test). */
+    public static AmbienceContact now() {
+        return now;
+    }
+
+    @SubscribeEvent
+    static void onClientTick(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        clientTick();
+        FrameCost.end(FrameCost.AMBIENCE_SOUNDS_TICK, started);
+    }
+
+    private static void clientTick() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || ClientConfig.AMBIENCE_VOLUME.get() <= 0.0) {
+            now = AmbienceContact.NONE;
+            ship = wreck = cutting = null;
+            return;
+        }
+        now = read(mc, player);
+        ship = keep(mc, player, ship, now.shipHum(), ModSounds.AMBIENCE_SHIP_HUM, () -> now.shipHum(), 0.4f);
+        wreck = keep(mc, player, wreck, now.wreckElectrics(), ModSounds.AMBIENCE_WRECK_ELECTRICS, () -> now.wreckElectrics(), 0.5f);
+        cutting = keep(mc, player, cutting, now.cutting(), ModSounds.AMBIENCE_CUTTING, () -> now.cutting(), 0.5f);
+    }
+
+    private static AmbienceLoop keep(Minecraft mc, LocalPlayer player, AmbienceLoop loop, boolean heard, Supplier<SoundEvent> sound,
+                                     BooleanSupplier still, float loudest) {
+        if (heard && (loop == null || loop.isStopped())) {
+            loop = new AmbienceLoop(player, sound.get(), still, loudest);
+            mc.getSoundManager().play(loop);
+        }
+        return loop;
+    }
+
+    private static AmbienceContact read(Minecraft mc, LocalPlayer player) {
+        boolean aboard = com.voidreclaimer.ship.Aboard.shipOf(player) != null;
+        List<BlockState> touched = new ArrayList<>();
+        AABB box = player.getBoundingBox().inflate(REACH);
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            BlockState state = player.level().getBlockState(pos);
+            if (!state.isAir()) {
+                touched.add(state);
+            }
+        }
+        BlockState cut = null;
+        if (mc.gameMode != null && mc.gameMode.isDestroying() && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            cut = player.level().getBlockState(hit.getBlockPos());
+        }
+        return AmbienceContact.of(aboard, touched, state -> state.is(ModTags.WRECK_ELECTRICS), cut, state -> state.is(ModBlocks.ASTEROID_BLOCKS));
+    }
+}

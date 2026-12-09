@@ -53,7 +53,7 @@ class SizeClassWalkTest {
         SizeClass base = new SizeClass(5.0, 2, 2.0, 2.0);
         SizeClass walking = base.walking(1.25, 1.5);
         assertEquals(new SizeClass(base.scale(), base.rank(), base.name(), base.speedFactor(), base.maxSpeed(), base.storageFactor(),
-                base.staysInOrbit(), base.parksAboard(), Optional.of(1.25), 1.5), walking);
+                base.staysInOrbit(), base.parksAboard(), Optional.of(1.25), 1.5, Optional.empty()), walking);
         SizeClass both = walking.inOrbit().parking();
         assertTrue(both.staysInOrbit());
         assertTrue(both.parksAboard());

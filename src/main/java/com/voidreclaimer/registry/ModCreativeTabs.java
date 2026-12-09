@@ -100,6 +100,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.MATTER_HARVESTER.get());
                 output.accept(ModItems.ASTEROID_SILICATE.get());
                 output.accept(ModItems.ASTEROID_ICE.get());
+                output.accept(ModItems.CRYSTAL_SILICATE.get());
+                output.accept(ModItems.CRYSTAL_ICE.get());
+                output.accept(ModItems.CRYSTAL_CARBON.get());
+                output.accept(ModItems.CRYSTAL_METALLIC.get());
                 output.accept(ModItems.ASHEN_SLAG.get());
                 output.accept(ModItems.PORTAL_FRAME.get());
                 output.accept(ModItems.PORTAL_IGNITER.get());
@@ -134,6 +138,13 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.RELIC_SEAT.get());
                 output.accept(ModItems.RELIC_CASING.get());
                 output.accept(ModItems.RELIC_ARRAY.get());
+                output.accept(ModItems.RELIC_SMASHED_INSTRUMENTS.get());
+                output.accept(ModItems.RELIC_POD_CRADLE.get());
+                output.accept(ModItems.RELIC_CARGO_RACK.get());
+                output.accept(ModItems.RELIC_CROSSED_CHART.get());
+                output.accept(ModItems.WRECK_NAV_LIGHT.get());
+                output.accept(ModItems.WRECK_EMERGENCY_LIGHT.get());
+                output.accept(ModItems.WRECK_SPARKS.get());
                 output.accept(ModItems.RELIC_LOCKER.get());
                 output.accept(ModItems.DATA_CORE.get());
                 output.accept(ModItems.DATA_SHARD.get());

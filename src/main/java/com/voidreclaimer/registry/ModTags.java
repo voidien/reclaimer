@@ -32,6 +32,8 @@ public final class ModTags {
     /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */
     public static final TagKey<Item> SAVES_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("saves_blueprints"));
     /** Blocks a deployed schematic is used on, past Create's schematic tools (the Blueprint Printer; {@code blueprint/SchematicClicks}). */
+    /** Blocks a body hears a wreck's failing electrics through when it touches one (ambience-sounds): the wreck's own blocks. */
+    public static final TagKey<net.minecraft.world.level.block.Block> WRECK_ELECTRICS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("wreck_electrics"));
     public static final TagKey<net.minecraft.world.level.block.Block> TAKES_SCHEMATICS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("takes_schematics"));
     /**
      * Blocks a right-click with an item feeds: the held stack goes into the block's item handler ({@code machine/HandFeeding}), since
@@ -222,6 +224,19 @@ public final class ModTags {
      */
     public static final TagKey<com.voidreclaimer.api.milestone.Milestone> FINDS_BLACK_HOLE =
             TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("finds_black_hole"));
+    /**
+     * Relic designs that turn to face the nearest black hole when one lies within {@code relic/RelicFacing.RINGS} of the black holes'
+     * regions (relic-stories-minds): a design's north end, its template's first row, points at it. The watch post by default; a pack adds
+     * its own. A design with no hole that near keeps the heading its spot gives.
+     */
+    public static final TagKey<com.voidreclaimer.api.relic.RelicDesign> FACES_BLACK_HOLE =
+            TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC, VoidReclaimer.id("faces_black_hole"));
+    /**
+     * Space weather the Dyson swarm watches for: its warning runs {@code weather.flareWarningPerTier} seconds longer for each Dyson tier
+     * reached ({@code weather/SpaceWeatherTicker}). The solar flare by default; a pack adds its own.
+     */
+    public static final TagKey<com.voidreclaimer.api.weather.SpaceWeather> SWARM_WATCHED =
+            TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.SPACE_WEATHER, VoidReclaimer.id("swarm_watched"));
     /** Fluids a Greenhouse takes as its water: plain and Purified Water (oxygen, PR 2, 2026-11-19). */
     public static final TagKey<Fluid> GREENHOUSE_WATER = FluidTags.create(VoidReclaimer.id("greenhouse/water"));
     /** Fluids a Spire tower takes as its slurry. */
