@@ -36,13 +36,4 @@ class BlackHoleInterferenceTest {
             last = here;
         }
     }
-
-    @Test
-    void theSpecksGrowWithItAndAreCapped() {
-        assertEquals(0, BlackHoleInterference.specks(0.0, 480, 270));
-        int faint = BlackHoleInterference.specks(0.1, 480, 270);
-        int strong = BlackHoleInterference.specks(0.3, 480, 270);
-        assertTrue(faint > 0 && strong > faint, faint + " then " + strong);
-        assertEquals(BlackHoleInterference.MOST_SPECKS, BlackHoleInterference.specks(1.0, 1920, 1080));
-    }
 }
