@@ -4,7 +4,7 @@
 - Tests: `RelicSalvageGameTests.eachStoryPropSalvagesForAScrapsWorth`: every block of the tag (four) salvages for exactly a scrap's metal and carbon and leaves no item; a rack broken otherwise drops one scrap.
 - Seen to fail: FAULTS_RESULT
 - Docs: `docs/design/relics.md` ("Clues, not labels"), `docs/design/extension-points.md` (the tag), `docs/art/ASSETS.md` (four placeholders).
-- Not seen in a client yet: the four props' placeholder look and names, for the stretch's batch client check after the merge.
+- Not seen in a client: the four props' placeholder look and names, for the stretch's batch client check after the merge.
 - Known issues: none.
 
 ## Decisions pending (for the owner)
