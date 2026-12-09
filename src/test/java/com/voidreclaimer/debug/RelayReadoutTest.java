@@ -27,6 +27,20 @@ class RelayReadoutTest {
     }
 
     @Test
+    void aFailedRelayARelayPastItsWarningAndCratesOnTheWay() {
+        UUID failed = new UUID(0, 4);
+        UUID warned = new UUID(0, 5);
+        UUID fine = new UUID(0, 6);
+        List<String> lines = RelayReadout.lines(List.of(new CargoRelay(failed, RAILGUN, CATCHER, 0L, 0L), new CargoRelay(warned, RAILGUN, CATCHER, 0L, 72_000L),
+                new CargoRelay(fine, RAILGUN, CATCHER, 0L, 72_001L)), 0, 0L, 72_000L, java.util.Map.of(warned, 1, fine, 2));
+        String ends = ": railgun minecraft:overworld 1, 2, 3 to catcher minecraft:the_nether -4, 5, 6, ";
+        assertEquals(List.of("3 relays in orbit",
+                "relay " + failed + ends + "failed: it refuses shots, and a crate on its way through it drifts in deep space, launched 0 ticks ago",
+                "relay " + warned + ends + "72000 ticks of life left, past its warning, launched 0 ticks ago, 1 crate on the way through it",
+                "relay " + fine + ends + "72001 ticks of life left, launched 0 ticks ago, 2 crates on the way through it"), lines);
+    }
+
+    @Test
     void noneAndRowsThatCantBeRead() {
         assertEquals(List.of("0 relays in orbit"), RelayReadout.lines(List.of(), 0, 0L));
         assertEquals(List.of("0 relays in orbit, and 1 row that can't be read, kept as saved"), RelayReadout.lines(List.of(), 1, 0L));

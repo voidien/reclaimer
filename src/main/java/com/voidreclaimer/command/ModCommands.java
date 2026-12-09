@@ -704,7 +704,14 @@ public final class ModCommands {
         var holder = com.voidreclaimer.railgun.CargoRelays.holder(source.getServer());
         if (holder != null) {
             var relays = holder.getData(com.voidreclaimer.registry.ModAttachments.CARGO_RELAYS);
-            com.voidreclaimer.debug.RelayReadout.lines(relays.read(), relays.unread().size(), holder.getGameTime())
+            // Crates on their way through each relay, from every world's list: a relay's flight is kept with its Catcher's world.
+            java.util.Map<java.util.UUID, Integer> onTheWay = new java.util.HashMap<>();
+            for (var each : source.getServer().getAllLevels()) {
+                com.voidreclaimer.railgun.RailgunFlights.of(each).stream().filter(flight -> !flight.done())
+                        .forEach(flight -> flight.relay().ifPresent(id -> onTheWay.merge(id, 1, Integer::sum)));
+            }
+            com.voidreclaimer.debug.RelayReadout.lines(relays.read(), relays.unread().size(), holder.getGameTime(),
+                            com.voidreclaimer.Config.RAILGUN_RELAY_WARN_TICKS.get(), onTheWay)
                     .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         }
         return flights.size();
