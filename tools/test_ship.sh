@@ -669,6 +669,46 @@ out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a ship with no --faul
 grep -q "^faults:" <<< "$out" && fail "a ship with no --faults spoke of faults: $out"
 unset FAULT_RECORD
 
+# --precheck runs what needs no heavy lock and stops: main merged in, the recipe list, fastTest through tools/light.sh; no verify, no
+# landing (the owner's "Build it" on n1209e-idea-lane-precheck-light, 2026-12-09). Stand-ins: light.sh records its command, the
+# recipe list's check fails while $PROG_STALE is set.
+printf '#!/bin/sh\necho "$*" >> "$LIGHT_RECORD"\nexec "$@"\n' > ../light-stand-in.sh
+printf 'import os, sys\nsys.exit(1 if "--check" in sys.argv and os.environ.get("PROG_STALE") else 0)\n' > ../progression-stand-in.py
+export LIGHT_RECORD=$dir/light-record
+git checkout -q main && git merge -q --ff-only origin/main
+echo main-moved > pre-main.txt && g add pre-main.txt && g commit -qm "main moves" && git push -q origin HEAD:main
+git checkout -q -b pre-ok HEAD~1
+cp ../light-stand-in.sh tools/light.sh && cp ../progression-stand-in.py tools/progression.py && chmod +x tools/light.sh
+echo p > p.txt
+rm -f build/ship-verify.log "$LIGHT_RECORD"
+out=$(env -u VR_HEAVY_HELD bash tools/ship.sh --precheck "p" "P" ../body.md 2>&1) || fail "a precheck that passes: $out"
+grep -q "^precheck passed" <<< "$out" || fail "a precheck that passes says so: $out"
+grep -q "landed" <<< "$out" && fail "a precheck landed: $out"
+[ -e build/ship-verify.log ] && fail "a precheck ran the verify"
+[ -e pre-main.txt ] || fail "a precheck merges main in"
+[ "$(cat "$LIGHT_RECORD" 2>/dev/null)" = "./gradlew fastTest -q" ] || fail "a precheck runs fastTest through light.sh: $(cat "$LIGHT_RECORD" 2>/dev/null)"
+[ "$(git ls-remote origin refs/heads/pre-ok)" = "" ] || fail "a precheck pushed its branch"
+rm -f "$LIGHT_RECORD"
+out=$(VR_HEAVY_HELD=1 bash tools/ship.sh --precheck "p" "P" ../body.md 2>&1) || fail "a precheck inside a heavy hold: $out"
+[ -e "$LIGHT_RECORD" ] && fail "a precheck inside a heavy hold still went through light.sh"
+out=$(PROG_STALE=1 bash tools/ship.sh --precheck "p" "P" ../body.md 2>&1) && fail "a precheck with a stale recipe list passed: $out"
+grep -q "docs/recipes.md is stale" <<< "$out" || fail "a stale recipe list says so: $out"
+out=$(PROG_STALE=1 bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a plain ship does not read the recipe list itself (verify does): $out"
+git checkout -q main && git merge -q --ff-only origin/main
+# An en_us.json conflict needs runData, a heavy job: the precheck undoes the merge and checks the branch alone.
+lang=src/generated/resources/assets/void_reclaimer/lang/en_us.json
+mkdir -p "$(dirname "$lang")" && echo '{"a": "main"}' > "$lang" && g add -A && g commit -qm "main's words" && git push -q origin HEAD:main
+git checkout -q -b pre-lang HEAD~1
+cp ../light-stand-in.sh tools/light.sh && cp ../progression-stand-in.py tools/progression.py && chmod +x tools/light.sh
+mkdir -p "$(dirname "$lang")" && echo '{"a": "branch"}' > "$lang"
+out=$(bash tools/ship.sh --precheck "l" "L" ../body.md 2>&1) || fail "a precheck with a lang conflict: $out"
+grep -q "conflicts with main, which the heavy ship settles" <<< "$out" || fail "a lang conflict is left for the ship: $out"
+grep -q "^precheck passed" <<< "$out" || fail "and the branch is still checked: $out"
+[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && fail "a precheck left a merge going"
+grep -q branch "$lang" || fail "a precheck kept the branch's words"
+git checkout -q main && git merge -q --ff-only origin/main
+unset LIGHT_RECORD
+
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
 sed -i 's/^ship() {$/ship() {\n    echo "the new copy ran"; exit 0/' tools/ship.sh

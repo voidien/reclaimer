@@ -446,6 +446,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
+        add("message.void_reclaimer.railgun.relay_lost", "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
         add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
@@ -2629,6 +2630,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add(ModItems.RANGE_MODULE.get(), "Range Module");
         add("hud.void_reclaimer.signal_mapper", "±%s b");
+        // relic-signal-words: the broken words each signal kind carries (the owner's Keep, row n1208k-lore-signal-fragments); between
+        // stars, the words heard from any distance (client/hud/SignalWords).
+        add("hud.void_reclaimer.signal_words.void_reclaimer.distress", "*To anyone* receiving: forty-one *aboard*, no fuel for a second burn. We are not asking for rescue. *Please take the seeds.*");
+        add("hud.void_reclaimer.signal_words.void_reclaimer.industrial", "*Freighter seven* to dispatch: hold at half, drills seized. *Awaiting orders.* Awaiting orders. *Awaiting orders.*");
+        add("hud.void_reclaimer.signal_words.void_reclaimer.anomaly", "*If you can hear* this, you are *the next one.* I have been waiting *to tell you* what I saw.");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s b");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s b");
         add("hud.void_reclaimer.wreck_finder.home", "Home %s b");
