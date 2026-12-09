@@ -2,6 +2,179 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-09: 55 answers
+
+- `n1209m-idea-backlog-merge-union` Idea: debug-tools-backlog.md merges by line union: **Build it** Build it: on the approved list.
+- `n1209m-idea-experiment-template` Idea: debug experiment new NAME SNAPSHOT writes a starter file: **Build it** Build it: on the approved list.
+- `n1209m-idea-readout-run-helper` Idea: one shared helper for GameTests that run a debug command and read its chat: **Build it** Build it: on the approved list.
+- `n1209m-idea-restart-chunk-unload` Idea: a restart-test helper that writes one chunk as an unload does, then crashes: **Build it** Build it: on the approved list.
+- `n1209m-idea-fault-same-test` Idea: tools/fault.py --same-test for many faults on one filter: **Build it** Build it: on the approved list.
+- `n1209m-da-core-spot-refusal` Debug: core list's respawn spot line names one reason a side: **Keep (recommended)** Kept.
+- `n1209m-da-sunlight-says-quick` Debug: debug sunlight says when the quick ship-bounds check alone answers: **Keep (recommended)** Kept.
+- `n1209m-da-sable-tracks-helper` Tests: crew tests fail at once when Sable tracks a body they take as untracked: **Keep (recommended)** Kept.
+- `n1209m-da-blackhole-band-from` Debug: debug blackhole's band line, measured from where: **Keep (recommended)** Kept.
+- `n1209m-da-debug-rockdust` Debug: debug rockdust says how a block is mined and what dust it gives: **Keep (recommended)** Kept.
+- `n1209m-da-ci-restart-cache-read` CI: the restart jobs read the build job's Gradle cache: **Keep (recommended)** Kept.
+- `n1209m-da-claims-held` Tooling: debug far held and debug spires claims: **Keep (recommended)** Kept.
+- `n1209m-da-unreadable-blueprint` Debug: debug unreadable hand lists a held Body Blueprint's gone parts: **Keep (recommended)** Kept.
+- `n1209m-da-relays-readout-wear` debug railguns says a relay has failed, is past its warning, and how many crates are on their way through it: **Keep (recommended)** Kept.
+- `n1209m-da-render-box-from-model` Test: the Launch Complex's and the Spire's render boxes cover their models: **Keep (recommended)** Kept.
+- `n1209m-da-ci-due-overdue-words` Tool words: an overdue full CI says to record GitHub's run: **Keep (recommended)** Kept.
+- `n1209m-da-bounds-encloses-test` Test: a turned box's bounds hold all its corners: **Keep (recommended)** Kept.
+- `n1209m-da-signal-words-cmd` Tooling: debug signalwords: **Keep (recommended)** Kept.
+- `n1209m-da-relay-cc-own-catcher` CC: the reachable list carries the gun's own Catcher too: **Keep (recommended)** Kept.
+- `n1209m-da-relay-wear-minute` Railguns: a Cargo Relay wears once a minute, and a failed one stays in the list: **Keep (recommended)** Kept.
+- `n1209m-da-precheck-in-ship` Tooling: the light precheck is ship.sh --precheck: **Keep (recommended)** Kept.
+- `n1209m-da-signal-words-place` Relics: Where a signal's broken words show: **Keep (recommended)** Kept.
+- `n1209m-da-experiment-file` Tool: how debug experiment is written and what it measures: **Keep (recommended)** Kept.
+- `n1209m-da-relay-flight-home` Railguns: a relay's flight is kept with the Catcher's world from launch: **Keep (recommended)** Kept.
+- `n1209m-da-dyson-set-mapping` Debug: dyson set mapping <share>: **Keep (recommended)** Kept.
+- `n1209m-da-swarm-map-widens` Screen: the Signal Map widens to the swarm's mapping reach: **Keep (recommended)** Kept.
+- `n1209m-da-swarm-marks-caps` Screen: how many swarm marks the Signal Map shows: **Keep (recommended)** Kept.
+- `n1209m-da-snapshot-keep-ids-match` Snapshot restore: which vessels keep their ids: **Keep (recommended)** Kept.
+- `n1209m-da-story-kinds` Relics: each wreck story is a log kind of its own: **Keep (recommended)** Kept.
+- `n1209m-da-sent-updates-chunk` Test helper: how a test player hears a chunk's updates: **Keep (recommended)** Kept.
+- `n1209m-da-rumble-frame-first` Implementation: which touched block the rumble looks up: **Keep (recommended)** Kept.
+- `n1209m-da-batch-go-gate` Tooling: a heavy batch's go gate, 10 minutes at most: **Keep (recommended)** Kept.
+- `n1209m-da-relays-readout-lines` Tool: the relays in debug railguns: **Keep (recommended)** Kept.
+- `n1209m-da-heavy-batch-lines` Tooling: heavy.sh --batch takes a command a line: **Keep (recommended)** Kept.
+- `n1209m-da-locate-hollow-words` Tool: the words of asteroid locate hollow: **Keep (recommended)** Kept.
+- `n1209m-da-ship-faults-file` Tooling: ship.sh --faults reads fault.py's own arguments from a file: **Keep (recommended)** Kept.
+- `n1209m-da-cache-face-open` Gameplay detail: the cave cache at its random spot keeps an open face: **Keep (recommended)** Kept.
+- `n1209m-da-queue-guess-memory` Tooling: --queue's two-slot guesses assume the memory gate opens: **Keep (recommended)** Kept.
+- `n1209m-relay-failing-cc` CC: the vr_relay_failing event's values: **Relay id, then ticks left (recommended)** Kept as built.
+- `n1209m-relay-warn-config` Railguns: the warning's config, railgun.relayWarnTicks: **railgun.relayWarnTicks, 72,000 (recommended)** Kept as built.
+- `n1209m-relay-warning-hud` Railguns: a Cargo Relay's warning as a chat line, or a HUD line of its own: **The chat line, once (recommended)** Kept as built.
+- `n1209m-relay-cc-names` CC: the names a Railgun's relay list and arrival use: **Keep getReachable() and the relay id after caught (recommended)** Kept as built.
+- `n1209m-relay-lost-where` Railguns: where a crate comes out when its Cargo Relay fails on the way: **By the link's end in deep space (recommended)** Kept as built.
+- `n1209m-guard-precheck` Tooling: may the guard let ship.sh --precheck run outside heavy.sh?: **Let the guard pass ship.sh --precheck (recommended)** Queued: the guard lets ship.sh --precheck pass, with its Mods row.
+- `n1209m-showcase-precheck-cost` The showcase pre-check: not built as asked, for now: **Leave it unbuilt (recommended)** Left unbuilt.
+- `n1209m-swarm-shield-names` Swarm power: the config ids and CC functions: **Keep these names (recommended)** Kept as built.
+- `n1209m-swarm-shield-any-fe` Swarm power: does any Forge Energy count, or only a Swarm Dish's?: **Any FE counts (recommended)** Kept as built.
+- `n1209m-swarm-shield-fe` Swarm power: how much FE a pylon needs for the swarm's full quarter: **256 FE a tick (recommended)** Kept as built.
+- `n1209m-relay-no-storm` Railguns: a storm never knocks a crate going through a Cargo Relay: **No storm knock for a relay's crate (recommended)** Kept as built.
+- `n1209m-relay-shot-time` Railguns: how long a crate takes through a Cargo Relay: **As long as a shot to full reach (recommended)** Kept as built.
+- `n1209m-story-logs-last` Relics: do the five story logs count toward Still Calling?: **They count, as every log does (recommended)** Kept as built.
+- `n1209m-swarm-dish-ponder-ship` Shipping: the Swarm Dish's Ponder scene waits unmerged (swarm-dish-ponder): **Ship it after a client look (recommended)** Queued: a client look, then the ship.
+- `n1209m-relay-unlock-words` Words: the Cargo Relay's new milestone (relay-unlock): **Keep the drafts (recommended)** Kept as built.
+- `n1209m-cave-cache-rare-chance` Balance: how often an ice cave's cache holds Void Alloy or a schematic: **One in two, 50%** Changed to one in two: built next (cave-cache-half).
+- `n1209m-page-answers-progress-edit` Shipping: the answers archive edits PROGRESS.md by tool (page-answers-1209): **Ship it with the flag (recommended)** Done through the fold of page-answers-1209b, which moves the answered bullets.
+
+## Moved 2026-12-09: 112 answers
+
+- `n1209j-idea-batch-race-check` Idea: a check that two tests in one batch never both change world-wide state: **Later (recommended)** Later: stays an idea.
+- `n1209f-idea-relays-readout` Idea: relays in orbit in /void_reclaimer debug railguns: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209k-idea-showcase-precheck` Idea: ship.sh runs the showcase GameTests as a light pre-check: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209h-idea-snapshot-keep-ids` Idea: a snapshot restore that keeps vessel ids: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209i-hud-ship-gate` Idea: a lane's heavy batch holds the lock across look, faults and ship: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209e-idea-lane-precheck-light` Idea: a lane's ship script checks on the light lock before it queues: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209e-idea-ship-faults-in-hold` Idea: tools/ship.sh runs a list of faults in the same heavy hold: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209e-idea-heavy-batch` Idea: one heavy job runs a lane's look and landings in a row: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209e-idea-queue-two-slot-guess` Idea: heavy.sh --queue guesses start times for two slots: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209e-idea-sent-updates` Idea: a GameTest helper for the block updates a player is sent: **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209e-idea-locate-hollow` Idea: /void_reclaimer asteroid locate hollow (and ice_cave): **Build it** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209e-idea-guard-test-time` Idea: the guard's hidden-forms test runs near its 5 s limit: **Later (recommended)** Later: stays an idea.
+- `n1209e-idea-solo-plus-mid-turn` Idea: the solo mod sees a /solo +Nh typed mid-turn: **Later (recommended)** Later: stays an idea.
+- `n1209e-idea-sky-clock` Idea: /vrclient sky time, for looking at sky effects (lane B): **Later (recommended)** Later: stays an idea.
+- `n1209e-idea-ring-finder` Idea: a debug command that finds the ring round the nearest hole: **Later (recommended)** Later: stays an idea.
+- `n1209e-idea-scanner-mark-colours` Idea: colour the scanner's marks by signal kind: **Later (recommended)** Later: stays an idea.
+- `n1209e-idea-story-showcase` Idea: showcase exhibits for the story wrecks, minds and Dyson ruins: **Later (recommended)** Later: stays an idea.
+- `n1209l-da-guard-ci-timer-github` Mods: the guard's full-CI timer points at the GitHub run: **Keep (recommended)** Kept as built.
+- `n1209l-da-guard-gh-workflow-run` Mods: the guard lets a session start the full CI on the GitHub mirror: **Keep (recommended)** Kept as built.
+- `n1209j-da-light-test` Test: the Spire test compares the biggest charge step: **Keep (recommended)** Kept as built.
+- `n1209j-da-light-batch` Test: the light GameTests run in a batch of their own: **Keep (recommended)** Kept as built.
+- `n1209j-da-light-goggles` Words: the light factor is not shown on goggles or Jade yet: **Keep (recommended)** Kept as built.
+- `n1209l-da-gh-full-history` CI: the GitHub mirror's build job checks out the whole history: **Keep (recommended)** Kept as built.
+- `n1209l-da-swarm-dish-line` Wording: the Swarm Dish's Replicator line: **Keep (recommended)** Kept as built.
+- `n1208j-da-crawl-shape` How it works: a crawlspace's shape: **Keep (recommended)** Kept as built.
+- `n1209f-da-relay-wording` Words: the relay's tooltip and use messages: **Keep (recommended)** Kept as built.
+- `n1209f-da-relay-holder` How it works: the relay list is saved with deep space: **Keep (recommended)** Kept as built.
+- `n1209f-da-relay-stack-one` How it works: one relay per stack: **Keep (recommended)** Kept as built.
+- `n1209h-da-snapshot-vessels` Debug tool: what a restore brings back: **Keep (recommended)** Kept as built.
+- `n1209h-da-snapshot-files` Debug tool: snapshot files and size: **Keep (recommended)** Kept as built.
+- `n1209h-da-snapshot-guard` Debug tool: where a snapshot restore may run: **Keep (recommended)** Kept as built.
+- `n1209h-da-snapshot-shape` Debug tool: the snapshot command's shape: **Keep (recommended)** Kept as built.
+- `n1209k-da-heavy-unknown` How it works: a heavy part naming an unknown block: **Keep (recommended)** Kept as built.
+- `n1208j-da-heavy-spots` How it works: where a heavy part stands in a wreck: **Keep (recommended)** Kept as built.
+- `n1209i-da-hud-texture` Placeholder: the Uplink's icon is a recoloured Signal Mapper: **Keep (recommended)** Kept as built.
+- `n1209i-da-hud-words` Words: the Uplink's HUD lines, tooltip and Replicator line: **Keep (recommended)** Kept as built.
+- `n1209i-da-hud-top-right` Layout: the Uplink's lines sit in the top right: **Keep (recommended)** Kept as built.
+- `n1209k-da-parts-split` How it works: what stays behind is worked out from the stacks alone: **Keep (recommended)** Kept as built.
+- `n1209k-da-shell-line-later` Words: no chat line at the swap yet: **Keep: add it after the look (recommended)** Kept as built.
+- `n1208j-da-shell-restart` Test: no restart test of its own for the swap's shell: **Keep (recommended)** Kept as built.
+- `n1208j-da-heavy-hardness` Numbers for a placeholder: heavy parts are as hard as obsidian: **Keep (recommended)** Kept as built.
+- `n1208j-da-heavy-test-block` Test: the test pack tags a block as a heavy part: **Keep (recommended)** Kept as built.
+- `n1208j-da-heavy-speed` Placeholder: the heavy cut runs at speed 20: **Keep (recommended)** Kept as built.
+- `n1208j-da-swarm-split-restart` Test: the split's restart check rides on the tier-reached pair: **Keep (recommended)** Kept as built.
+- `n1208j-da-swarm-split-round` How it works: the mapping count rounds down: **Keep (recommended)** Kept as built.
+- `n1208j-da-swarm-dish-model` Placeholder: the dish takes the Solar Panel's shape and faces: **Keep (recommended)** Kept as built.
+- `n1208j-da-swarm-dish-share-lag` How it works: dishes share by last tick's count: **Keep (recommended)** Kept as built.
+- `n1208j-da-gravity-overlay-look` Debug tool: the gravity overlay's layout: **Keep (recommended)** Kept as built.
+- `n1209g-da-fold-self-answered` Tool: the fold moves a pending bullet that says it was answered: **Keep (recommended)** Kept as built.
+- `n1209d-rumble-sync` How it works: the pad's wind-up reaches the client: **Keep (recommended)** Kept as built.
+- `n1209d-rumble-subtitle` Words: the launch rumble's subtitle: **Keep (recommended)** Kept as built.
+- `n1209c-cache-when` How it works: an ice cave's cache is placed as its chunk generates: **Keep (recommended)** Kept as built.
+- `n1208j-da-flare-tag-file` How it works: the swarm_watched tag is hand-written: **Keep (recommended)** Kept as built.
+- `n1208j-da-flare-tier-now` How it works: the flare warning reads the tier now: **Keep (recommended)** Kept as built.
+- `n1208h-wear-first-satellite-hint` Hint: first_satellite reads launched-ever: **Keep (recommended)** Kept as built.
+- `n1208h-wear-set-outright` Debug: dyson set satellites sets the live count outright: **Keep (recommended)** Kept as built.
+- `n1208j-da-tractor-inherit` How it works: a pack's size class with no tractor limit: **Keep (recommended)** Kept as built.
+- `n1208j-da-swarm-log-titles` Words: the swarm logs' titles and hints: **Keep (recommended)** Kept as built.
+- `n1208j-da-swarm-log-orders` Layout: where the swarm logs sit in the log list: **Keep (recommended)** Kept as built.
+- `n1208j-da-ring-stop-pig` Test: the unbooted body in the ring-stop test is a pig: **Keep (recommended)** Kept as built.
+- `n1208j-da-ring-stop-words` Words: the falling-spin warning: **Keep (recommended)** Kept as built.
+- `n1208j-da-ring-stop-when` When: the falling-spin warning shows: **Keep (recommended)** Kept as built.
+- `n1208j-da-gravity-sum` How it works: the gravity readout's total: **Keep (recommended)** Kept as built.
+- `n1208j-da-swarm-bonus-jump` How it works: the Jump Drive's least range ignores the swarm bonus: **Keep (recommended)** Kept as built.
+- `n1208j-da-dyson-wear-command` Debug: /void_reclaimer dyson wear <count>: **Keep (recommended)** Kept as built.
+- `n1208j-da-tumble-look` Look: worn satellites tumble out of their band: **Keep (recommended)** Kept as built.
+- `n1208j-da-ripple-look` Look: a flare's ripple through the swarm: **Keep (recommended)** Kept as built.
+- `n1208j-da-shimmer-look` Look: the Dyson swarm shimmers, and a ribbon at 500: **Keep (recommended)** Kept as built.
+- `n1209b-da-dependabot` Tooling: Dependabot on the GitHub mirror: **Keep (recommended)** Kept as built.
+- `n1209b-da-heavy-two-slots` Mods: the heavy queue may run two jobs at once: **Keep (recommended)** Kept as built.
+- `n1209b-da-guard-gh-reads` Mods: the guard lets gh read GitHub (guard 0.8.0): **Keep (recommended)** Kept as built.
+- `n1209f-relay-art` Art: the Cargo Relay's icon: **Keep the placeholder until an art pass (recommended)** Kept as built.
+- `n1209f-relay-event` API: a relay launch posts MassDriverLaunchEvent: **Keep: reuse the event (recommended)** Kept as built.
+- `n1209f-relay-ids` Ids a save keeps: the Cargo Relay's: **Keep (recommended)** Kept as built.
+- `n1209f-relay-price` Price: the Cargo Relay (placeholder): **Keep this placeholder (recommended)** Kept as built.
+- `n1209f-relay-second-link` Rule: a second relay for the same link: **Keep: a spare (recommended)** Kept as built.
+- `n1209f-relay-two-worlds` Rule: both ends in one world are refused: **Keep: refuse (recommended)** Kept as built.
+- `n1209f-relay-link-by-use` Rule: how a relay learns its two ends: **Keep: use the relay on both (recommended)** Kept as built.
+- `n1209i-hud-next-flare` Rule: what "the next flare" means: **Keep: from the warning on (recommended)** Kept as built.
+- `n1209i-hud-uplink-rules` Rule: how the Swarm Uplink works: **Keep: no drain, any level (recommended)** Kept as built.
+- `n1209k-crawl-room` Rule: a wrecked ark without room has no crawlspace: **Keep (recommended)** Kept as built.
+- `n1208j-crawlspace-which` Rule: which wrecks have a crawlspace: **Keep: transport, ark, great ark (recommended)** Kept as built.
+- `n1208j-cache-loot` Balance: what a crawlspace's cache holds: **Richer** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1208j-shell-which-swaps` Rule: which swaps leave a shell: **Keep: only Drone to bigger (recommended)** Kept as built.
+- `n1208j-shell-core` Rule: the old Drone's shell has no core: **Keep: no core (recommended)** Kept as built.
+- `n1208j-heavy-parts-per-wreck` Balance: how many heavy parts each ship wreck holds: **Keep these (recommended)** Kept as built.
+- `n1208j-heavy-part-loot` Balance: what a heavy part gives when cut free: **Keep these (recommended)** Kept as built.
+- `n1208j-heavy-tool-salvages` Gameplay: does the Heavy Salvage Tool also do the Salvage Tool's work: **No, heavy parts only (recommended)** As recommended; built or queued as planned.
+- `n1208j-heavy-tool-price` Balance: the Heavy Salvage Tool's price: **Keep it (recommended)** Kept as built.
+- `n1209j-light-night` Rule: the Spire's light bonus holds at night: **Keep: day and night (recommended)** Kept as built.
+- `n1209j-light-water` Rule: a Greenhouse in mirrored light also drinks more water: **Keep: more water too (recommended)** Kept as built.
+- `n1209j-light-lua` CC: what getMirroredLight() returns: **Keep: the factor, 1 to 1.5 (recommended)** Kept as built.
+- `n1208j-swarm-split-lua` CC: the mapping split's Lua names and rules: **As built (recommended)** As recommended; built or queued as planned.
+- `n1208j-swarm-split-reach` Gameplay: do mapping satellites still add reach past 51: **Reach counts every satellite (recommended)** As recommended; built or queued as planned.
+- `n1208j-swarm-dish-buffer` Numbers: how much Forge Energy a Swarm Dish holds: **20,000 FE (recommended)** As recommended; built or queued as planned.
+- `n1209d-rumble-standin` Sound: the launch rumble's stand-in: **Keep until the audio pass (recommended)** Kept as built.
+- `n1209d-rumble-contact` Gameplay: what carries the launch rumble: **Pad and controller only (recommended); The ring too** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209d-rumble-strength` Numbers: how hard the launch pad rumbles: **Keep these numbers (recommended)** Kept as built.
+- `n1209c-cache-place` Gameplay: where the cache's locker sits: **At a random spot on the cave wall** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209c-cache-loot` Balance: what an ice cave's cache holds: **A medium wreck's stores (recommended); Add a chance of Void Alloy or a schematic** Change asked (2026-12-09): queued to build; its PR note names this row.
+- `n1209c-cache-share` Numbers: how many ice caves hold a cache: **Every cave, 1.0 (recommended)** As recommended; built or queued as planned.
+- `n1208k-graveyard-signal` Gameplay: the graveyard's signal: **Distress (recommended)** As recommended; built or queued as planned.
+- `n1208k-dig-waits` Story and art: the earlier minds' dig waits: **After the logs, as recommended (recommended)** As recommended; built or queued as planned.
+- `n1208k-hidden-wreck-any-design` Gameplay: which wrecks may hide: **Any design (recommended)** As recommended; built or queued as planned.
+- `n1208k-hidden-wreck-reach` Gameplay and numbers: when a wreck hides in a hollow giant: **Keep (recommended)** Kept as built.
+- `n1208k-propellant-engine-fuel` Numbers: TFMG engines on Nebulite Propellant: **No engine entry for now (recommended)** As recommended; built or queued as planned.
+- `n1208k-plastic-plate-numbers` Numbers: the plastic route to Carbon Composite Plate: **Keep (recommended)** Kept as built.
+- `n1208j-cc-gravity-shape` CC: what the Cortex's getGravity() returns: **Total and sources in one table, shares of g (recommended)** As recommended; built or queued as planned.
+- `n1208j-flare-watch-tag` Tag: which weather the swarm warns of sooner: **The swarm_watched tag (recommended)** As recommended; built or queued as planned.
+- `n1208j-swarm-log-ids` Names: the swarm logs' milestone ids: **Keep dyson_swarm_100/250/500 (recommended)** Kept as built.
+- `n1208j-swarm-solar-how` Numbers: how the +25% solar past 500 satellites applies: **Solar Core charge x 1.25 (recommended)** As recommended; built or queued as planned.
+- `n1208j-earth-has-no-night` Gameplay: Ruined Earth never has night: **(a) Restored Earth gets day and night, then build both (recommended)** As recommended; built or queued as planned.
+
 ## Moved 2026-12-09: 62 answers
 
 - `n1208k-da-arc-layout` Layout: the signal arc on the map: **Keep (recommended)** Kept as built.
