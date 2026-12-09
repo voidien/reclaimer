@@ -168,7 +168,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.RICH_ROCK).add(ModBlocks.RICH_ASTEROID_SILICATE.get(), ModBlocks.RICH_ASTEROID_ICE.get(), ModBlocks.RICH_ASTEROID_CARBON.get(), ModBlocks.RICH_ASTEROID_METALLIC.get());
         tag(ModBlocks.PROSPECTED).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         tag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.ASTEROID_SILICATE.get(), ModBlocks.ASTEROID_ICE.get(),
-                ModBlocks.ASTEROID_CARBON.get(), ModBlocks.ASTEROID_METALLIC.get()).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
+                ModBlocks.ASTEROID_CARBON.get(), ModBlocks.ASTEROID_METALLIC.get())
+                // Crystal clusters are rock of their kind: ground by a drill, taken by a tug with their rock (asteroid-crystals).
+                .add(ModBlocks.CRYSTAL_SILICATE.get(), ModBlocks.CRYSTAL_ICE.get(), ModBlocks.CRYSTAL_CARBON.get(), ModBlocks.CRYSTAL_METALLIC.get()).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         ModBlocks.ASTEROID_STONES.values().forEach(stone -> tag(ModBlocks.ASTEROID_BLOCKS).add(stone.get()));
         tag(ModBlocks.DRIFTING_ROCK).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(ModBlocks.DRIFTS_ALONG).add(net.minecraft.world.level.block.Blocks.SNOW);
