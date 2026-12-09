@@ -10,7 +10,7 @@
 - Seen to fail: I broke the memory gate by hand (`if true; then` in place of the `MemAvailable` comparison). Five checks failed, starting with "the memory gate holds a second job while slot 2 is free (expected no, got yes)". Then I restored it with `git checkout`.
 - Not seen in a client: tools only.
 - Known issues: `--queue`'s start-time guesses still add the jobs ahead one after another, so with two slots they run late, never early. Two jobs that end at the same moment, in two slots, can both trim the job log past its 2,000 lines, and one line may be lost. A `memory-hold` line written during a trim can be lost the same way. A caller that takes the lock by hand, outside the queue (only `tools/showcase.sh`), can still take slot 1 just ahead of the queue's head, as before.
-- Mods row: n1209b-heavy-two-slots
+Mods row: n1209b-da-heavy-two-slots
 
 ## Decisions pending (for the owner)
 - Memory budget: 12 GB of `MemAvailable` before a job may run beside another (`~/.config/void-reclaimer/heavy-mem-gb`). It is the number the task gave; the `memory-hold` lines in the job log will show whether it holds back too much or too little.
