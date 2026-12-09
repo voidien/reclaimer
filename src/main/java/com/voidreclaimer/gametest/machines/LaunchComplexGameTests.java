@@ -646,6 +646,45 @@ public final class LaunchComplexGameTests {
         });
     }
 
+    /** What a client of this controller knows after its next update, read the way a client reads it (onDataPacket). */
+    private static LaunchControllerBlockEntity clientCopy(ServerLevel level, BlockPos pos, LaunchControllerBlockEntity controller) {
+        LaunchControllerBlockEntity client = new LaunchControllerBlockEntity(pos, level.getBlockState(pos));
+        client.onDataPacket(null, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(controller), level.registryAccess());
+        return client;
+    }
+
+    /** The launch rumble's state (launch-rumble): a client hears whether the pad winds up, and the wind-up and the last launch with it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aClientIsToldWhetherThePadWindsUp(GameTestHelper helper) {
+        inArea(helper, 88_900, (level, pos) -> {
+            resetDyson(level);
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            float fastRpm = Config.MASS_DRIVER_FAST_RPM.get();
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(!controller.winding() && !clientCopy(level, pos, controller).winding(), "an empty complex winds up");
+
+            items(level, pos).insertItem(0, new ItemStack(ModMaterials.DYSON_SHELL_TRUSS_MODULE.get(), 2), false);
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(controller.winding(), "a loaded complex spun fast should wind up");
+            LaunchControllerBlockEntity client = clientCopy(level, pos, controller);
+            helper.assertTrue(client.winding(), "a client is not told the pad winds up");
+            helper.assertTrue(client.progress() > 0f && client.progress() == controller.progress(),
+                    "a client hears the wind-up " + client.progress() + ", the server has " + controller.progress());
+
+            spin(controller, 0f, SLACK);
+            helper.assertTrue(!controller.winding(), "a stopped shaft should stop the wind-up");
+            helper.assertTrue(!clientCopy(level, pos, controller).winding(), "a client is not told the wind-up stopped");
+
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(controller.winding(), "a shaft started again should wind up again");
+            LaunchComplex.disassemble(controller);
+            spin(controller, fastRpm, SLACK);
+            helper.assertTrue(!controller.winding(), "a complex set down still winds up");
+            resetDyson(level);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void payloadTagsDecideWhatLaunches(GameTestHelper helper) {
         // The GameTest datapack adds an amethyst shard to #void_reclaimer:dyson/satellite_payloads: no code names it.
@@ -655,6 +694,77 @@ public final class LaunchComplexGameTests {
             helper.assertTrue(items(level, pos).insertItem(0, new ItemStack(Items.AMETHYST_SHARD, 1), false).isEmpty(), "tagged item refused");
             spin(controller, Config.MASS_DRIVER_FAST_RPM.get(), Config.MASS_DRIVER_FAST_TICKS.get() + SLACK);
             helper.assertTrue(DysonSphereData.of(level.getServer()).satellites() == 1, "tagged item did not count as a satellite");
+            resetDyson(level);
+            LaunchComplex.disassemble(controller);
+            helper.succeed();
+        });
+    }
+
+    /** A Ruined Earth spot for a relay's Catcher: the relay notes only where it is, so nothing has to stand there. */
+    private static final net.minecraft.core.GlobalPos EARTH_CATCHER = net.minecraft.core.GlobalPos.of(com.voidreclaimer.earth.RuinedEarth.DIMENSION, new BlockPos(89_708, 70, 0));
+
+    /** A Cargo Railgun and a Railgun Catcher behind the controller, away from its pad, in deep space, and a relay that noted both through its own use. */
+    private static ItemStack relayNotingBoth(GameTestHelper helper, ServerLevel level, BlockPos pos) {
+        BlockPos gun = pos.north(3);
+        BlockPos catcher = pos.north(3).above(2);
+        level.setBlock(gun, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+        level.setBlock(catcher, ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
+        ItemStack relay = new ItemStack(com.voidreclaimer.registry.ModItems.CARGO_RELAY.get());
+        var said = com.voidreclaimer.railgun.CargoRelayItem.note(level, relay, level.getBlockEntity(gun));
+        helper.assertTrue(said.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents told && told.getKey().endsWith(".railgun"),
+                "the railgun's note said " + said);
+        said = com.voidreclaimer.railgun.CargoRelayItem.note(level, relay, level.getBlockEntity(catcher));
+        helper.assertTrue(said.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents told && told.getKey().endsWith(".one_world"),
+                "a Catcher in the railgun's own world said " + said);
+        level.setBlock(gun, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(catcher, Blocks.AIR.defaultBlockState(), 3);
+        return relay;
+    }
+
+    /** A relay with no link, or with its two ends in one world, is no payload: it stays in the hand, and the pad refuses it too. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCargoRelayLaunchesOnlyWithARailgunAndACatcherInTwoWorlds(GameTestHelper helper) {
+        inArea(helper, 89_644, (level, pos) -> {
+            build(helper, level, pos);
+            IItemHandler items = items(level, pos);
+            ItemStack unlinked = new ItemStack(com.voidreclaimer.registry.ModItems.CARGO_RELAY.get());
+            helper.assertTrue(items.insertItem(0, unlinked, false).getCount() == 1, "a relay with no link was taken");
+            ItemStack oneWorld = relayNotingBoth(helper, level, pos);
+            helper.assertTrue(items.insertItem(0, oneWorld, false).getCount() == 1, "a relay whose two ends are in one world was taken");
+            helper.assertFalse(LaunchComplex.isPayload(oneWorld), "the pad would take a relay of one world");
+            ItemStack twoWorlds = oneWorld.copy();
+            twoWorlds.set(com.voidreclaimer.registry.ModDataComponents.CARGO_RELAY_LINK.get(),
+                    twoWorlds.get(com.voidreclaimer.registry.ModDataComponents.CARGO_RELAY_LINK.get()).withCatcher(EARTH_CATCHER));
+            helper.assertTrue(items.insertItem(0, twoWorlds, false).isEmpty(), "a relay linking two worlds was refused");
+            LaunchComplex.disassemble((LaunchControllerBlockEntity) level.getBlockEntity(pos));
+            helper.succeed();
+        });
+    }
+
+    /** A Cargo Relay goes into orbit as a row of its own: the swarm's count, launches and tier stay as they were (n1207b-relay-swarm). */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLaunchedCargoRelayIsListedAndLeavesTheSwarmAlone(GameTestHelper helper) {
+        inArea(helper, 89_676, (level, pos) -> {
+            resetDyson(level);
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            ItemStack relay = relayNotingBoth(helper, level, pos);
+            var link = relay.get(com.voidreclaimer.registry.ModDataComponents.CARGO_RELAY_LINK.get()).withCatcher(EARTH_CATCHER);
+            relay.set(com.voidreclaimer.registry.ModDataComponents.CARGO_RELAY_LINK.get(), link);
+            var server = level.getServer();
+            var before = com.voidreclaimer.railgun.CargoRelays.of(server).stream().filter(row -> row.links(link.railgun().orElseThrow(), EARTH_CATCHER)).toList();
+            before.forEach(row -> com.voidreclaimer.railgun.CargoRelays.forget(server, row.id()));
+            helper.assertTrue(items(level, pos).insertItem(0, relay, false).isEmpty(), "the linked relay was refused");
+            long launchedAt = level.getGameTime();
+            spin(controller, Config.MASS_DRIVER_FAST_RPM.get(), Config.MASS_DRIVER_FAST_TICKS.get() + SLACK);
+            helper.assertTrue(controller.launches() == 1 && controller.firstPayloadSlot() < 0, "the relay did not launch: " + controller.launches() + " launches");
+            var rows = com.voidreclaimer.railgun.CargoRelays.of(server).stream().filter(row -> row.links(link.railgun().orElseThrow(), EARTH_CATCHER)).toList();
+            helper.assertTrue(rows.size() == 1, "the relay's rows: " + rows);
+            var row = rows.get(0);
+            helper.assertTrue(row.launchedAt() >= launchedAt && row.launchedAt() <= level.getGameTime(), "launched at " + row.launchedAt() + ", the test began at " + launchedAt);
+            helper.assertTrue(row.lifeLeft() == com.voidreclaimer.railgun.CargoRelay.lifeAtLaunch(Config.RAILGUN_RELAY_LIFE_TICKS.get()), "life left " + row.lifeLeft());
+            DysonSphereData data = DysonSphereData.of(server);
+            helper.assertTrue(data.satellites() == 0 && data.trusses() == 0 && data.launched() == 0 && data.tier() == 0, "the swarm counted the relay: " + data);
+            com.voidreclaimer.railgun.CargoRelays.forget(server, row.id());
             resetDyson(level);
             LaunchComplex.disassemble(controller);
             helper.succeed();

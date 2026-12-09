@@ -40,6 +40,8 @@ public final class ModBlocks {
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
+    /** Heavy parts in wrecks: only a tool that cuts heavy parts (the Heavy Salvage Tool) breaks one ({@code salvage/HeavySalvage}). */
+    public static final TagKey<Block> HEAVY_SALVAGE = BlockTags.create(VoidReclaimer.id("heavy_salvage"));
     /** What a wreck tells its story with (smashed instruments, empty pod cradles, cargo racks, a crossed-out chart): designs and palettes ask this tag. */
     public static final TagKey<Block> RELIC_PROPS = BlockTags.create(VoidReclaimer.id("relic_props"));
     /**
@@ -232,6 +234,17 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.relic.WreckSparksBlock> WRECK_SPARKS = BLOCKS.registerBlock("wreck_sparks",
             com.voidreclaimer.relic.WreckSparksBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER_GRATE).lightLevel(state -> 4));
+    /**
+     * Heavy parts in ship wrecks (IDEA-008, rows n1207c-heavy-what and n1207c-heavy-gives): only the Heavy Salvage Tool cuts one free
+     * ({@code #void_reclaimer:heavy_salvage}); it gives rare components and now and then an artifact part, dropped where it stood. As hard
+     * as obsidian and as hard to blow up, so nothing but the cutter takes one apart.
+     */
+    public static final DeferredBlock<Block> ENGINE_ASSEMBLY = BLOCKS.registerSimpleBlock("engine_assembly",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK));
+    public static final DeferredBlock<Block> REACTOR_HOUSING = BLOCKS.registerSimpleBlock("reactor_housing",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK));
+    public static final DeferredBlock<Block> CARGO_CRANE = BLOCKS.registerSimpleBlock("cargo_crane",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK));
     /** What's left of a wreck's stores. */
     public static final DeferredBlock<com.voidreclaimer.relic.RelicLockerBlock> RELIC_LOCKER = BLOCKS.registerBlock("relic_locker",
             com.voidreclaimer.relic.RelicLockerBlock::new,
@@ -339,6 +352,11 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> ASTEROID_ICE = asteroid("asteroid_ice", DustKinds.ICE, MapColor.ICE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_CARBON = asteroid("asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_METALLIC = asteroid("asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
+    /** Glowing crystal clusters, one for each built-in kind, grown rarely against an asteroid's rock (asteroid-crystals). */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_SILICATE = crystal("crystal_silicate", DustKinds.SILICATE, MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_ICE = crystal("crystal_ice", DustKinds.ICE, MapColor.ICE);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_CARBON = crystal("crystal_carbon", DustKinds.CARBON, MapColor.COLOR_PURPLE);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_METALLIC = crystal("crystal_metallic", DustKinds.METALLIC, MapColor.COLOR_ORANGE);
     /** Rock with ore in it. */
     public static final TagKey<Block> ASTEROID_ORES = BlockTags.create(VoidReclaimer.id("asteroid_ores"));
     /** Rock that gives more dust when ground up. */
@@ -598,6 +616,27 @@ public final class ModBlocks {
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));
+    }
+
+    private static DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> crystal(String name, ResourceLocation kind, MapColor color) {
+        return BLOCKS.registerBlock(name, properties -> new com.voidreclaimer.asteroid.AsteroidCrystalBlock(kind, properties),
+                BlockBehaviour.Properties.of().mapColor(color).strength(1.5f, 6.0f).sound(SoundType.AMETHYST_CLUSTER)
+                        .lightLevel(state -> CRYSTAL_LIGHT).noOcclusion());
+    }
+
+    /** A crystal cluster's light (placeholder, row n1208k-crystal-numbers). */
+    public static final int CRYSTAL_LIGHT = 5;
+
+    /** The crystal cluster of a dust kind; silicate for any other kind, as {@link #asteroidBlock} does. */
+    public static com.voidreclaimer.asteroid.AsteroidCrystalBlock crystalBlock(ResourceLocation kind) {
+        if (kind.equals(DustKinds.ICE)) {
+            return CRYSTAL_ICE.get();
+        } else if (kind.equals(DustKinds.CARBON)) {
+            return CRYSTAL_CARBON.get();
+        } else if (kind.equals(DustKinds.METALLIC)) {
+            return CRYSTAL_METALLIC.get();
+        }
+        return CRYSTAL_SILICATE.get();
     }
 
     /** The asteroid block made of a dust kind; silicate for any other kind. */

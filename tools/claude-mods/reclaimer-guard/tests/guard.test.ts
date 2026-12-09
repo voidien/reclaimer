@@ -17,6 +17,7 @@ type World = {
   procs: string
   cwds: Record<string, string>
   isLockHeld: boolean
+  heldLocks?: string[]
   ran: string[]
   /** Files an earlier call wrote. */
   files: Record<string, string>
@@ -51,7 +52,7 @@ function engine(on: On, given: Partial<World> = {}): World {
       value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
     })
     const [command, ...args] = e.argv
-    if (command === 'flock') return out('', world.isLockHeld ? 1 : 0)
+    if (command === 'flock') return out('', world.isLockHeld || (world.heldLocks ?? []).some(l => args.includes(l)) ? 1 : 0)
     if (command === 'pgrep') return out(world.procs)
     if (command === 'bash' && args.join(' ').includes('ci_due.py --status')) return out(`${world.due}\n`)
     if (command === 'git') return out(world.branch)
@@ -180,6 +181,36 @@ test('GitHub is refused; the forge and a noreply address are not', async ($, on)
   ).toBeUndefined()
 })
 
+test('gh may read GitHub: runs, workflows, the API with GET and the login; every other gh call is refused', async ($, on) => {
+  engine(on)
+
+  for (const read of [
+    'gh run list --limit 5',
+    'gh run view 123 --log-failed',
+    'gh run watch 123',
+    'gh workflow list',
+    'gh auth status',
+    'gh api repos/voidien/reclaimer/actions/runs',
+    'gh api -X GET repos/voidien/reclaimer/actions/runs -f per_page=5',
+    `cd ${P}-main && gh run list`,
+  ]) {
+    expect(await bash($, read)).toBeUndefined()
+  }
+  for (const write of [
+    'gh run rerun 123',
+    'gh run cancel 123',
+    'gh workflow run build.yml',
+    'gh api --method=DELETE repos/voidien/reclaimer/actions/runs/123',
+    'gh api graphql -f query=x',
+    'gh api repos/voidien/reclaimer/issues --input body.json',
+    'gh pr list',
+    'gh repo delete voidien/reclaimer',
+    'gh',
+  ]) {
+    expect(await bash($, write)).toMatch(/nothing may call GitHub/)
+  }
+})
+
 test('outside Void Reclaimer nothing is checked', async ($, on) => {
   engine(on, { cwd: '/home/void/Projects/encore', root: '/home/void/Projects/encore' })
 
@@ -233,6 +264,14 @@ test('heavy.sh is refused while a heavy job runs outside the lock', async ($, on
   expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toMatch(/a heavy job is running outside tools\/heavy\.sh \(pid 4242/)
   world.isLockHeld = true
   expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toBeUndefined()
+})
+
+test('heavy.sh is let through while its second slot is held, and a job outside it is refused', async ($, on) => {
+  // A job in heavy.sh's slot 2 runs while slot 1 is free (heavy-two-slots): its Gradle is no job outside the lock.
+  engine(on, { procs: `4242 ${GRADLE}\n`, cwds: { '4242': `${P}-main` }, heldLocks: ['/tmp/void-reclaimer-heavy.lock.2'] })
+
+  expect(await bash($, `cd ${P}-ci && tools/heavy.sh tools/gametest.sh main`)).toBeUndefined()
+  expect(await bash($, `cd ${P}-ci && tools/verify.sh`)).toMatch(/another heavy job is running/)
 })
 
 test('git commands that leave the working tree alone run under a build', async ($, on) => {

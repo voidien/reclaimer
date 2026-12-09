@@ -12,6 +12,10 @@ check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (expected 
 export VR_HEAVY_LOCK=$tmp/heavy.lock
 export VR_HEAVY_DAEMON_LOGS=""  # never prune the machine's own daemon logs from a test; the prune has its own check below
 unset VR_HEAVY_HELD VR_HEAVY_TICKET VR_HEAVY_JOBLOG VR_HEAVY_JOBLOG_LINES  # the job log beside this lock, never the machine's
+# One slot, as the machine has until its file says two (heavy-two-slots): a folder of the test's own for the machine's files, and no
+# override from the caller. The two-slot checks at the end set theirs.
+export VR_HEAVY_CONF_DIR=$tmp/conf
+unset VR_HEAVY_SLOTS VR_HEAVY_MEM_GB VR_HEAVY_MEMINFO VR_HEAVY_WHOLE
 
 # A job that holds the lock for a while, and is known to hold it before the others ask.
 hold() { # seconds
@@ -419,6 +423,88 @@ check "and by its process id too" 1 "$(bash "$heavy" --wait "$twice" 1 | grep -c
 out=$(bash "$heavy" --wait "$tmp/wt[1].log" 20)
 check "once the script ends, --wait says the last step's status" "done: exit 5" "$(head -n 1 <<< "$out")"
 wait "$twice"
+
+# Two slots (heavy-two-slots, 2026-12-09). Waits until FILE exists, at most 10 s.
+appears() { for _ in $(seq 1 100); do [ -e "$1" ] && return 0; sleep 0.1; done; return 1; }
+rm -f "$tmp"/s-*
+# One slot (the default, no machine file): a second job waits for the first, and --queue shows no slot 2.
+bash "$heavy" bash -c "touch '$tmp/s-a'; sleep 2; touch '$tmp/s-a-done'" 2>/dev/null &
+appears "$tmp/s-a"
+check "one slot: --queue shows no slot 2" 0 "$(bash "$heavy" --queue | grep -c '^slot 2:')"
+check "one slot: a second job waits for the first" "after" \
+    "$(bash "$heavy" bash -c "[ -e '$tmp/s-a-done' ] && echo after || echo beside" 2>/dev/null)"
+wait
+# The machine's file says two: --queue shows slot 2 free.
+mkdir -p "$tmp/conf" && echo 2 > "$tmp/conf/heavy-slots"
+check "a machine file of 2 gives two slots" 1 "$(bash "$heavy" --queue | grep -c '^slot 2: free ')"
+rm -f "$tmp/conf/heavy-slots"
+export VR_HEAVY_SLOTS=2
+# Two slots with room: the second job runs beside the first, in slot 2, and --queue and --wait name it there.
+rm -f "$tmp"/s-*
+VR_HEAVY_MEM_GB=0 bash "$heavy" bash -c "touch '$tmp/s-a'; sleep 4; touch '$tmp/s-a-done'" 2>/dev/null &
+appears "$tmp/s-a"
+VR_HEAVY_MEM_GB=0 bash "$heavy" bash -c "touch '$tmp/s-b'; sleep 2; [ -e '$tmp/s-a-done' ] && echo after || echo beside" > "$tmp/s-b.log" 2>/dev/null &
+second=$!
+appears "$tmp/s-b"
+check "two slots: --queue names slot 2's holder" 1 "$(bash "$heavy" --queue | grep -cE '^slot 2: HELD .* by pid [0-9]+ for [0-9]+s, in .*: bash -c touch .*s-b')"
+check "and --wait finds a job in slot 2" 1 "$(bash "$heavy" --wait "$second" 1 | grep -cE '^running for [0-9]+s, in .*\[slot 2\]$')"
+wait
+check "two slots: two short jobs run at once" "beside" "$(cat "$tmp/s-b.log")"
+check "and --wait reads the slot-2 job's record once it is done" 1 "$(bash "$heavy" --wait "$second" 1 | grep -c '^done: exit 0')"
+# The memory gate: under the budget the second job is held back while slot 2 is free, the hold is logged once, and the gate is read
+# again while it waits: once there is room, the job goes, still beside the first.
+rm -f "$tmp"/s-*
+printf 'MemTotal: 32000000 kB\nMemAvailable:     1048576 kB\n' > "$tmp/meminfo"
+export VR_HEAVY_MEMINFO=$tmp/meminfo VR_HEAVY_MEM_GB=2
+bash "$heavy" bash -c "touch '$tmp/s-a'; sleep 8; touch '$tmp/s-a-done'" 2>/dev/null &
+appears "$tmp/s-a"
+holds_before=$(grep -c '^memory-hold' "$tmp/heavy-jobs.log" 2>/dev/null)
+bash "$heavy" bash -c "touch '$tmp/s-b'; [ -e '$tmp/s-a-done' ] && echo after || echo beside" > "$tmp/s-b.log" 2> "$tmp/s-b.err" &
+sleep 4.5
+check "the memory gate holds a second job while slot 2 is free" "no" "$([ -e "$tmp/s-b" ] && echo yes || echo no)"
+check "the hold is one line in the job log" "$((holds_before + 1))" "$(grep -c '^memory-hold' "$tmp/heavy-jobs.log")"
+check "and the line has the MB available and the budget" 1 "$(grep -cP '^memory-hold\t\d+\t1024\t2048\t' "$tmp/heavy-jobs.log")"
+check "and the waiting job says why" 1 "$(grep -c 'held back: MemAvailable 1.0 GB is under the budget of 2 GB' "$tmp/s-b.err")"
+check "--log counts the holds" 1 "$(bash "$heavy" --log | grep -c '^memory holds: [0-9]')"
+printf 'MemTotal: 32000000 kB\nMemAvailable:     3145728 kB\n' > "$tmp/meminfo"
+appears "$tmp/s-b"
+wait
+check "once there is room, the held job goes beside the first" "beside" "$(cat "$tmp/s-b.log")"
+unset VR_HEAVY_MEMINFO
+export VR_HEAVY_MEM_GB=0
+# A whole-machine job (here a restart test, found by its name) waits for both slots, keeps its place, and takes both: a job that
+# asked after it does not pass it, though slot 2 is free, and does not run beside it.
+rm -f "$tmp"/s-* && mkdir -p "$tmp/bin" && : > "$tmp/order"
+printf '#!/usr/bin/env bash\ntouch "%s/s-w"; echo whole >> "%s/order"; sleep 3; echo whole-end >> "%s/order"\n' "$tmp" "$tmp" "$tmp" > "$tmp/bin/restart-test.sh"
+chmod +x "$tmp/bin/restart-test.sh"
+bash "$heavy" bash -c "touch '$tmp/s-a'; sleep 3; echo first >> '$tmp/order'" 2>/dev/null &
+appears "$tmp/s-a"
+bash "$heavy" "$tmp/bin/restart-test.sh" > "$tmp/s-w.log" 2>&1 &
+whole=$!
+sleep 0.5
+bash "$heavy" bash -c "echo behind >> '$tmp/order'" 2>/dev/null &
+sleep 1.5
+check "a whole-machine job waits while one slot is held" "no" "$([ -e "$tmp/s-w" ] && echo yes || echo no)"
+check "and the job behind it does not pass it" "" "$(cat "$tmp/order")"
+appears "$tmp/s-w"
+check "a whole-machine job holds both slots" 1 "$(bash "$heavy" --queue | grep -c '^slot 2: HELD .* by the same job, pid ')"
+wait
+check "it runs alone, after the first, and the job behind it after it" "first whole whole-end behind" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "--wait reads a whole-machine job's record by its pid" 1 "$(bash "$heavy" --wait "$whole" 1 | grep -c '^done: exit 0')"
+# FIFO with two slots: with both held, four jobs run in the order they asked.
+rm -f "$tmp"/s-* && : > "$tmp/order"
+bash "$heavy" bash -c "touch '$tmp/s-a'; sleep 3" 2>/dev/null &
+appears "$tmp/s-a"
+bash "$heavy" bash -c "touch '$tmp/s-b'; sleep 3" 2>/dev/null &
+appears "$tmp/s-b"
+for n in 1 2 3 4; do
+    bash "$heavy" bash -c "echo $n >> '$tmp/order'; sleep 1.5" 2>/dev/null &
+    sleep 0.3
+done
+wait
+check "two slots: jobs still start in the order they asked" "1 2 3 4" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "and no ticket is left behind" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+unset VR_HEAVY_SLOTS VR_HEAVY_MEM_GB
 
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"

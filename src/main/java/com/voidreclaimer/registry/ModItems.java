@@ -31,6 +31,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> RELIC_SCANNER = module("relic_scanner", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.3f));
     /** Feels mass: the sensor that finds black holes. See {@code blackhole/Gravimeter}. */
     public static final DeferredItem<ModuleItem> GRAVIMETER = module("gravimeter", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
+    /** Reads the Dyson swarm and the next solar flare onto the HUD (Dyson tier 1). See {@code dyson/SwarmUplink}. */
+    public static final DeferredItem<ModuleItem> SWARM_UPLINK = module("swarm_uplink", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
     /** Old part: marks ore and wrecks together, and drains energy all the time it is fitted. See {@code MindsEye}. */
     public static final DeferredItem<ModuleItem> MINDS_EYE = module("minds_eye", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.5f));
     /**
@@ -42,6 +44,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");
     public static final DeferredItem<ModuleItem> SALVAGE_TOOL = tool("salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 1, 0.1f), "salvage");
+    /** Cuts heavy parts free in wrecks; a Mech and up (its power draw and recoil are more than a Drone frame takes; rows n1207c-heavy-*). */
+    public static final DeferredItem<ModuleItem> HEAVY_SALVAGE_TOOL = tool("heavy_salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 2, 0.5f).withMinSize(BuiltinBodies.MECH_SIZE), "heavy_salvage");
     /** Old part: breaks rock faster than any other tool and wears three times as fast. */
     public static final DeferredItem<ModuleItem> CUTTING_TORCH = tool("cutting_torch", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f), "cutting_torch");
     public static final DeferredItem<ModuleItem> MECHANICAL_DRILL = tool("mechanical_drill", ModuleStats.simple(ModuleKind.TOOL, 1, 0.2f), "drill");
@@ -301,6 +305,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RAILGUN_CATCHER = ITEMS.registerSimpleBlockItem(ModBlocks.RAILGUN_CATCHER);
     public static final DeferredItem<com.voidreclaimer.railgun.SensorCardItem> SENSOR_CARD = ITEMS.registerItem("sensor_card",
             com.voidreclaimer.railgun.SensorCardItem::new, new Item.Properties().stacksTo(1));
+    /** A Launch Complex payload that carries one Railgun-Catcher link between two worlds; one a stack, since each notes its own link. */
+    public static final DeferredItem<com.voidreclaimer.railgun.CargoRelayItem> CARGO_RELAY = ITEMS.registerItem("cargo_relay",
+            com.voidreclaimer.railgun.CargoRelayItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> PROBE_LAUNCHER = ITEMS.registerSimpleBlockItem(ModBlocks.PROBE_LAUNCHER);
     /** What a Probe Launcher's payload rides in: one a shot. */
     public static final DeferredItem<net.minecraft.world.item.Item> PROBE_CASING = ITEMS.<net.minecraft.world.item.Item>registerItem("probe_casing", DescribedItem::new);
@@ -312,6 +319,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
     public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);
     public static final DeferredItem<BlockItem> RELIC_ARRAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_ARRAY);
+    public static final DeferredItem<BlockItem> ENGINE_ASSEMBLY = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_ASSEMBLY);
+    public static final DeferredItem<BlockItem> REACTOR_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.REACTOR_HOUSING);
+    public static final DeferredItem<BlockItem> CARGO_CRANE = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_CRANE);
     public static final DeferredItem<BlockItem> RELIC_SMASHED_INSTRUMENTS = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SMASHED_INSTRUMENTS);
     public static final DeferredItem<BlockItem> RELIC_POD_CRADLE = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_POD_CRADLE);
     public static final DeferredItem<BlockItem> RELIC_CARGO_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CARGO_RACK);
@@ -350,6 +360,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ASTEROID_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_ICE);
     public static final DeferredItem<BlockItem> ASTEROID_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_CARBON);
     public static final DeferredItem<BlockItem> ASTEROID_METALLIC = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_METALLIC);
+    public static final DeferredItem<BlockItem> CRYSTAL_SILICATE = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_SILICATE);
+    public static final DeferredItem<BlockItem> CRYSTAL_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_ICE);
+    public static final DeferredItem<BlockItem> CRYSTAL_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_CARBON);
+    public static final DeferredItem<BlockItem> CRYSTAL_METALLIC = ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_METALLIC);
     public static final DeferredItem<BlockItem> ASTEROID_IRON_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_IRON_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_COPPER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_COPPER_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_ZINC_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_ZINC_ORE);

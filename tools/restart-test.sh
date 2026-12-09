@@ -25,6 +25,12 @@ esac
 mkdir -p build
 (flock 9; rm -rf "$dir/world") 9>"build/gametest-$suite.lock"
 
+# Prints why a half failed: Gradle's reason and the first exception or failed test, from that half's log.
+why() {
+    grep -a -A3 "What went wrong" "$1" | grep -av "^\* Try\|^--$" | head -6 | cut -c1-300 >&2
+    grep -aE "failed at|Exception:|Caused by" "$1" | grep -av "DEBUG\|WARN" | head -4 | cut -c1-300 >&2
+}
+
 echo "== ${name}BeforeRestart"
 "$gametest" "$suite" "${name}BeforeRestart"
 first=$?
@@ -32,6 +38,9 @@ if grep -aq "VR_RESTART_CRASHED" "$log"; then
     echo "the server crashed on purpose"
 elif [ "$first" -ne 0 ]; then
     echo "${name}BeforeRestart failed, so there is nothing to check after a restart" >&2
+    # Gradle's reason is on the lines after "What went wrong", which tools/gametest.sh's summary leaves out; on a CI runner
+    # this log is all there is to read (GitHub run 48245145247 showed only the header).
+    why "$log"
     exit 1
 fi
 echo "== ${name}AfterRestart"
@@ -43,4 +52,5 @@ second=$?
 if [ -z "${VR_KEEP_RESTART_WORLD:-}" ]; then
     (flock 9; rm -rf "$dir/world") 9>"build/gametest-$suite.lock"
 fi
+[ "$second" -ne 0 ] && why "$log"
 exit "$second"

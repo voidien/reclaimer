@@ -434,6 +434,196 @@ public final class AsteroidGameTests {
     }
 
     /**
+     * A glowing crystal cluster (asteroid-crystals) is rock of its kind: it glows, and a drill grinds it to its kind's dust, twice a rock
+     * block's (its {@code rock_dust} entry's yield).
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDrilledCrystalGivesItsKindsDust(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MECHANICAL_DRILL.get()), rock -> {
+            ServerPlayer player = rock.player();
+            BlockState crystal = ModBlocks.CRYSTAL_ICE.get().defaultBlockState();
+            helper.assertTrue(crystal.getLightEmission() == ModBlocks.CRYSTAL_LIGHT, "a crystal gives light " + crystal.getLightEmission());
+            player.serverLevel().setBlock(rock.pos(), crystal, 3);
+            float iceBefore = player.getData(ModAttachments.DUST).get(DustKinds.ICE);
+            helper.assertTrue(rock.breakIt().isCanceled(), "the drill leaves the vanilla break to run");
+            helper.assertTrue(rock.state().isAir(), "the crystal is still there");
+            float gained = player.getData(ModAttachments.DUST).get(DustKinds.ICE) - iceBefore;
+            float wanted = (float) (Config.DRILL_DUST_YIELD.get() * com.voidreclaimer.asteroid.AsteroidCrystalBlock.DUST_YIELD);
+            helper.assertTrue(Math.abs(gained - wanted) < 1e-3, "an ice crystal gave " + gained + " ice dust, not " + wanted);
+            helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 0f, "another kind gained dust");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The generator grows crystals only in empty cells against a body's rock, each of that rock's kind; at a share of 0 it grows none.
+     * The share is raised for the test so a single chunk holds plenty.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "crystal_share_config")
+    public static void crystalsGrowOnlyAgainstTheirRock(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = fieldOf(space);
+        AsteroidBody body = firstBody(field, AsteroidBody.Size.LARGE);
+        BlockPos middle = BlockPos.containing(body.center());
+        double share = Config.CRYSTAL_SHARE.get();
+        try {
+            Config.CRYSTAL_SHARE.set(0.05);
+            var chunk = generated(space, field, middle, java.util.List.of());
+            int crystals = 0;
+            int reach = (int) Math.ceil(body.maxExtent()) + 2;
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+            for (int x = chunk.getPos().getMinBlockX(); x <= chunk.getPos().getMaxBlockX(); x++) {
+                for (int z = chunk.getPos().getMinBlockZ(); z <= chunk.getPos().getMaxBlockZ(); z++) {
+                    for (int y = Math.max(space.getMinBuildHeight(), middle.getY() - reach); y <= Math.min(space.getMaxBuildHeight() - 1, middle.getY() + reach); y++) {
+                        BlockState state = chunk.getBlockState(at.set(x, y, z));
+                        if (!(state.getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock grown)) {
+                            continue;
+                        }
+                        crystals++;
+                        // A face against a body's rock of the crystal's own kind, as the field places it (in this chunk or the next).
+                        boolean beside = false;
+                        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                            BlockPos next = at.relative(side);
+                            beside |= field.bodiesIn(Math.floorDiv(next.getX(), AsteroidField.CELL), Math.floorDiv(next.getY(), AsteroidField.CELL),
+                                    Math.floorDiv(next.getZ(), AsteroidField.CELL)).stream()
+                                    .anyMatch(b -> b.contains(next.getX() + 0.5, next.getY() + 0.5, next.getZ() + 0.5) && ModBlocks.crystalBlock(b.kind()) == grown);
+                        }
+                        helper.assertTrue(beside, "a " + state + " at " + at + " touches no rock of its kind");
+                    }
+                }
+            }
+            helper.assertTrue(crystals >= 3, "a large rock's chunk grew " + crystals + " crystals at a share of 0.05");
+            Config.CRYSTAL_SHARE.set(0.0);
+            var bare = generated(space, field, middle, java.util.List.of());
+            for (BlockPos pos : BlockPos.betweenClosed(chunk.getPos().getMinBlockX(), middle.getY() - reach, chunk.getPos().getMinBlockZ(),
+                    chunk.getPos().getMaxBlockX(), middle.getY() + reach, chunk.getPos().getMaxBlockZ())) {
+                helper.assertFalse(bare.getBlockState(pos).getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "a crystal at " + pos + " at a share of 0");
+            }
+            helper.succeed();
+        } finally {
+            Config.CRYSTAL_SHARE.set(share);
+        }
+    }
+
+    /** Puts the crystal and hollow shares back even after a failure. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "crystal_share_config")
+    public static void putTheCrystalShareBack(ServerLevel level) {
+        Config.CRYSTAL_SHARE.set(Config.CRYSTAL_SHARE.getDefault());
+        Config.HOLLOW_SHARE.set(Config.HOLLOW_SHARE.getDefault());
+    }
+
+    /**
+     * A hollow giant (hollow-giants) generates with its cavern and its crack, chunk by chunk: at a hollow share of 1 the cavern's middle
+     * and a point of the crack just under the surface are open (air, or a cluster on the wall), the cavern's walls grow clusters of the
+     * giant's kind, and the giant's middle, where a Dense Core sits, stays rock; at a share of 0 the same places are rock.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "crystal_share_config")
+    public static void aHollowGiantHasItsCavernAndCrack(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = fieldOf(space);
+        AsteroidBody body = firstBody(field, AsteroidBody.Size.GIANT);
+        com.voidreclaimer.asteroid.AsteroidHollows.Hollow hollow = com.voidreclaimer.asteroid.AsteroidHollows.of(body, 1.0);
+        helper.assertTrue(hollow != null, "a giant is not hollow at a share of 1");
+        java.util.function.DoubleFunction<BlockPos> along = share -> BlockPos.containing(body.center().add(
+                hollow.dx() * body.rx() * share, hollow.dy() * body.ry() * share, hollow.dz() * body.rz() * share));
+        BlockPos cavern = along.apply(com.voidreclaimer.asteroid.AsteroidHollows.OFFSET);
+        BlockPos crack = along.apply(0.66);
+        BlockPos middle = BlockPos.containing(body.center());
+        double share = Config.HOLLOW_SHARE.get();
+        try {
+            Config.HOLLOW_SHARE.set(1.0);
+            var inCavern = generated(space, field, cavern, java.util.List.of());
+            BlockState open = inCavern.getBlockState(cavern);
+            helper.assertTrue(open.isAir() || open.getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "the cavern's middle holds " + open);
+            int clusters = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(inCavern.getPos().getMinBlockX(), space.getMinBuildHeight(), inCavern.getPos().getMinBlockZ(),
+                    inCavern.getPos().getMaxBlockX(), space.getMaxBuildHeight() - 1, inCavern.getPos().getMaxBlockZ())) {
+                if (inCavern.getBlockState(pos).is(ModBlocks.crystalBlock(body.kind()))) {
+                    clusters++;
+                }
+            }
+            helper.assertTrue(clusters >= 3, "the cavern's chunk grew " + clusters + " clusters on its walls");
+            BlockState cracked = generated(space, field, crack, java.util.List.of()).getBlockState(crack);
+            helper.assertTrue(cracked.isAir() || cracked.getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "the crack holds " + cracked);
+            BlockState core = generated(space, field, middle, java.util.List.of()).getBlockState(middle);
+            helper.assertFalse(core.isAir(), "the giant's middle was carved");
+            Config.HOLLOW_SHARE.set(0.0);
+            helper.assertFalse(generated(space, field, cavern, java.util.List.of()).getBlockState(cavern).isAir(), "a solid giant's cavern spot is open");
+            helper.assertFalse(generated(space, field, crack, java.util.List.of()).getBlockState(crack).isAir(), "a solid giant's crack spot is open");
+            helper.succeed();
+        } finally {
+            Config.HOLLOW_SHARE.set(share);
+        }
+    }
+
+    /** The first ice cave with a cache, by these shares, in the cells round a far-off point no other test uses, with its giant. */
+    private record IceCave(AsteroidBody body, com.voidreclaimer.asteroid.AsteroidHollows.Cache cache) {}
+
+    private static IceCave firstIceCache(AsteroidField field, ServerLevel level, double hollows, double caches) {
+        int fromY = Math.floorDiv(level.getMinBuildHeight(), AsteroidField.CELL);
+        int toY = Math.floorDiv(level.getMaxBuildHeight() - 1, AsteroidField.CELL);
+        for (int r = 0; r < 48; r++) {
+            for (int cx = 300 - r; cx <= 300 + r; cx++) {
+                for (int cz = -300 - r; cz <= -300 + r; cz++) {
+                    if (Math.max(Math.abs(cx - 300), Math.abs(cz + 300)) != r) {
+                        continue;
+                    }
+                    for (int cy = fromY; cy <= toY; cy++) {
+                        for (AsteroidBody body : field.bodiesIn(cx, cy, cz)) {
+                            var cache = com.voidreclaimer.asteroid.IceCaches.cacheOf(body, hollows, caches);
+                            if (cache != null && cache.at().getY() >= level.getMinBuildHeight() && cache.at().getY() < level.getMaxBuildHeight()) {
+                                return new IceCave(body, cache);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("no ice cave with a cache near cell (300, -300)");
+    }
+
+    /**
+     * An ice cave's frozen-in cache (ice-cave-cache): a hollow ice giant the world generates at the default shares holds an Old Locker in
+     * its cache's cell with the cache's loot table, filled when opened. A second pass over its chunk after the loot is taken leaves the
+     * emptied locker as it is, so a cache is never placed or filled twice; a pass over the cell as rock again sets the locker and clears a
+     * cluster grown in front of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anIceCaveHoldsAFrozenCacheOnce(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = fieldOf(space);
+        double hollows = Config.HOLLOW_SHARE.getDefault();
+        double caches = Config.ICE_CACHE_SHARE.getDefault();
+        IceCave cave = firstIceCache(field, space, hollows, caches);
+        BlockPos at = cave.cache().at();
+        BlockPos front = at.relative(cave.cache().open());
+        net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(at);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        space.getChunk(chunk.x, chunk.z);
+        space.getChunk(front);
+        helper.runAfterDelay(5, () -> {
+            var locker = space.getBlockEntity(at) instanceof com.voidreclaimer.relic.RelicLockerBlockEntity found ? found : null;
+            helper.assertTrue(locker != null, "no locker in the ice cave's cache cell " + at + ", found " + space.getBlockState(at));
+            helper.assertTrue(com.voidreclaimer.asteroid.IceCaches.LOOT.equals(locker.getLootTable()), "the cache's loot table is " + locker.getLootTable());
+            helper.assertFalse(space.getBlockState(front).getBlock() instanceof com.voidreclaimer.asteroid.AsteroidCrystalBlock, "a cluster blocks the cache's face");
+            locker.unpackLootTable(null);
+            helper.assertFalse(locker.isEmpty(), "the cache held nothing when opened");
+            locker.clearContent();
+            com.voidreclaimer.asteroid.IceCaches.place(space, chunk, field, hollows, caches);
+            var again = space.getBlockEntity(at) instanceof com.voidreclaimer.relic.RelicLockerBlockEntity found ? found : null;
+            helper.assertTrue(again != null && again.getLootTable() == null && again.isEmpty(), "a second pass filled the taken cache again");
+            // As rock again, with a cluster grown in front: a pass sets the locker back, with its loot, and clears the cluster.
+            space.setBlock(at, AsteroidChunkGenerator.blockFor(cave.body().kind()), 3);
+            space.setBlock(front, ModBlocks.crystalBlock(cave.body().kind()).defaultBlockState(), 3);
+            com.voidreclaimer.asteroid.IceCaches.place(space, chunk, field, hollows, caches);
+            var placed = space.getBlockEntity(at) instanceof com.voidreclaimer.relic.RelicLockerBlockEntity found ? found : null;
+            helper.assertTrue(placed != null && com.voidreclaimer.asteroid.IceCaches.LOOT.equals(placed.getLootTable()), "a pass over the rock set no cache");
+            helper.assertTrue(space.getBlockState(front).isAir(), "the cluster in front of the cache stayed: " + space.getBlockState(front));
+            helper.succeed();
+        });
+    }
+
+    /**
      * The Harvester grinds rich rock to dust, as it does ore (the owner's "Build it" of 2026-11-24, n1124d-rich-rock-whole): the block is
      * taken, nothing drops, and the dust is the rich multiple of its own kind. Plain rock it still lets drop whole (the test before).
      */
@@ -542,7 +732,7 @@ public final class AsteroidGameTests {
 
     /**
      * Nothing changed in play when the dust kind moved into data (n1201a-x-pack-ore-dust): every asteroid block of ours has a
-     * {@code rock_dust} entry of its own kind, at the usual yield.
+     * {@code rock_dust} entry of its own kind, at its own yield (1, a crystal cluster's 2: asteroid-crystals).
      */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void everyAsteroidBlockGrindsToItsOwnKind(GameTestHelper helper) {
@@ -551,8 +741,8 @@ public final class AsteroidGameTests {
             if (block instanceof com.voidreclaimer.asteroid.AsteroidBlock asteroid) {
                 rocks++;
                 var entry = block.builtInRegistryHolder().getData(com.voidreclaimer.registry.ModDataMaps.ROCK_DUST);
-                helper.assertTrue(entry != null && entry.kind().equals(asteroid.dustKind()) && entry.yield() == 1f,
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " grinds to " + entry + ", not " + asteroid.dustKind() + " at 1");
+                helper.assertTrue(entry != null && entry.kind().equals(asteroid.dustKind()) && entry.yield() == asteroid.dustYield(),
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " grinds to " + entry + ", not " + asteroid.dustKind() + " at " + asteroid.dustYield());
                 // The tag decides that it is ground at all, as the AsteroidBlock class did before the map.
                 helper.assertTrue(block.defaultBlockState().is(ModBlocks.ASTEROID_BLOCKS),
                         net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + " is not in #void_reclaimer:asteroid_blocks, so no drill grinds it");

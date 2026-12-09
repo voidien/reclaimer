@@ -136,6 +136,8 @@ public final class ModTags {
     public static final TagKey<Item> RELIC_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/relic_scanner"));
     /** Installed in a sensor slot, these items work as a Gravimeter: they read the nearest black hole. */
     public static final TagKey<Item> GRAVIMETER_MODULES = ItemTags.create(VoidReclaimer.id("modules/gravimeter"));
+    /** Installed in a sensor slot, these items work as a Swarm Uplink: the Dyson swarm and the next flare on the HUD. */
+    public static final TagKey<Item> SWARM_UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("modules/swarm_uplink"));
     /** Modules shown on a composed body: a chassis with {@code "trim": false} refuses them. */
     public static final TagKey<Item> TRIM_MODULES = ItemTags.create(VoidReclaimer.id("modules/trim"));
 
@@ -224,6 +226,13 @@ public final class ModTags {
      */
     public static final TagKey<com.voidreclaimer.api.milestone.Milestone> FINDS_BLACK_HOLE =
             TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("finds_black_hole"));
+    /**
+     * Relic designs that turn to face the nearest black hole when one lies within {@code relic/RelicFacing.RINGS} of the black holes'
+     * regions (relic-stories-minds): a design's north end, its template's first row, points at it. The watch post by default; a pack adds
+     * its own. A design with no hole that near keeps the heading its spot gives.
+     */
+    public static final TagKey<com.voidreclaimer.api.relic.RelicDesign> FACES_BLACK_HOLE =
+            TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC, VoidReclaimer.id("faces_black_hole"));
     /**
      * Space weather the Dyson swarm watches for: its warning runs {@code weather.flareWarningPerTier} seconds longer for each Dyson tier
      * reached ({@code weather/SpaceWeatherTicker}). The solar flare by default; a pack adds its own.

@@ -168,6 +168,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.AIRSHIP_PROPELLER.get(), "Airship Propeller");
         add(ModItems.BIO_ENGINE.get(), "Bio Engine");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get(), "Heavy Salvage Tool");
+        add(ModItems.HEAVY_SALVAGE_TOOL.get().getDescriptionId() + ".short", "HEAVY");
+        add("item.void_reclaimer.heavy_salvage_tool.tooltip", "Tool module, Mech and up: with an empty hand, cuts heavy parts free in wrecks, which nothing else breaks.");
+        add("replicator.void_reclaimer.description.heavy_salvage_tool", "Cuts a wreck's heavy parts free: engine assemblies, reactor housings, cargo cranes. Nothing else breaks them. For a Mech or bigger.");
+        add("message.void_reclaimer.heavy_salvage.needs_cutter", "Too heavy to break: it takes a Heavy Salvage Tool.");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
         add(ModItems.MECHANICAL_DRILL.get(), "Mechanical Drill");
@@ -418,12 +423,25 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
         add("tooltip.void_reclaimer.sensor_card.read", "Holds the Catcher at %s, %s, %s");
+        add(ModItems.CARGO_RELAY.get(), "Cargo Relay");
+        add("message.void_reclaimer.cargo_relay.railgun", "Railgun noted: now use the relay on a Railgun Catcher in the other world");
+        add("message.void_reclaimer.cargo_relay.catcher", "Catcher noted: now use the relay on a Cargo Railgun in the other world");
+        add("message.void_reclaimer.cargo_relay.ready", "Linked: load the relay into a Launch Complex to put it in orbit");
+        add("message.void_reclaimer.cargo_relay.one_world", "Its railgun and Catcher are in one world: a relay links two worlds");
+        add("tooltip.void_reclaimer.cargo_relay.railgun", "Railgun: %s, %s, %s in %s");
+        add("tooltip.void_reclaimer.cargo_relay.railgun.none", "Railgun: none yet");
+        add("tooltip.void_reclaimer.cargo_relay.catcher", "Catcher: %s, %s, %s in %s");
+        add("tooltip.void_reclaimer.cargo_relay.catcher.none", "Catcher: none yet");
+        add("tooltip.void_reclaimer.cargo_relay.unlinked", "Use it on a Cargo Railgun and on a Railgun Catcher in the other world");
+        add("tooltip.void_reclaimer.cargo_relay.one_world", "Its railgun and Catcher are in one world: a relay links two worlds");
+        add("tooltip.void_reclaimer.cargo_relay.ready", "Ready: a Launch Complex puts it in orbit");
         add("tooltip.void_reclaimer.issued", "Came with a new body: fits only your main body, and is lost if it is wrecked");
         add("tooltip.void_reclaimer.issued_old", "From an old body: it no longer fits");
         add("tooltip.void_reclaimer.kept_unread", "Keeps %s stack(s) for a missing mod: set down, it holds them again");
         add(com.voidreclaimer.machine.TankLines.KEY, "%s mB %s");
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
+        add("replicator.void_reclaimer.description.cargo_relay", "A satellite for one Cargo Railgun and its Catcher in another world. Use it on both, then launch it from a Launch Complex.");
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
@@ -473,6 +491,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");
         add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.ENGINE_ASSEMBLY.get(), "Engine Assembly");
+        add(ModItems.REACTOR_HOUSING.get(), "Reactor Housing");
+        add(ModItems.CARGO_CRANE.get(), "Cargo Crane");
         add(ModItems.RELIC_SMASHED_INSTRUMENTS.get(), "Smashed Instruments");
         add(ModItems.RELIC_POD_CRADLE.get(), "Empty Pod Cradle");
         add(ModItems.RELIC_CARGO_RACK.get(), "Cargo Rack");
@@ -953,6 +974,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.ore_prospector.online", "It marks the nearest vein of each ore on the HUD, through any rock, and pings faster as I close in. %s picks the ore it pings for. The biggest rocks hold ores the small ones never do.");
         add("item.void_reclaimer.relic_scanner.online", "%s sends its long-range ping, which marks the nearest wreck of each size on the HUD. Each ping takes a large share of my energy.");
         add("item.void_reclaimer.gravimeter.online", "It feels mass: the nearest black hole's bearing at the HUD's edge, and near enough a full mark with its kind and distance. It drains a little of my energy all the time it is fitted.");
+        add("item.void_reclaimer.swarm_uplink.online", "It hears the swarm: how many sails are alive, the tier, and the next flare it sees coming, in the top right of the HUD.");
         add("item.void_reclaimer.minds_eye.online", "It marks ore at twice a Prospector's range, and wrecks of every size; %s picks the ore it pings for. It drains my energy all the time it is fitted.");
         add("hud.void_reclaimer.pilot.vertical", "Vertical %s b/s");
         add("hud.void_reclaimer.pilot.vertical.short", "VS %s");
@@ -1016,6 +1038,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModBlocks.ATMOSPHERIC_PORTAL.get(), "Atmospheric Portal");
         add(ModItems.ASTEROID_CARBON.get(), "Carbon Asteroid Rock");
         add(ModItems.ASTEROID_METALLIC.get(), "Metallic Asteroid Rock");
+        add(ModItems.CRYSTAL_SILICATE.get(), "Silicate Crystal Cluster");
+        add(ModItems.CRYSTAL_ICE.get(), "Ice Crystal Cluster");
+        add(ModItems.CRYSTAL_CARBON.get(), "Carbon Crystal Cluster");
+        add(ModItems.CRYSTAL_METALLIC.get(), "Metallic Crystal Cluster");
         add(ModItems.ASTEROID_IRON_ORE.get(), "Iron Asteroid Ore");
         add(ModItems.ASTEROID_COPPER_ORE.get(), "Copper Asteroid Ore");
         add(ModItems.ASTEROID_ZINC_ORE.get(), "Zinc Asteroid Ore");
@@ -1180,6 +1206,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.relic_scanner.tooltip", "Sensor module: pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
         add("item.void_reclaimer.storm_scanner.tooltip", "Sensor module: sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("item.void_reclaimer.gravimeter.tooltip", "Sensor module: feels the nearest black hole, its bearing from far off and a full mark when close. Drains a little energy while fitted. An ion storm blinds it.");
+        add("item.void_reclaimer.swarm_uplink.tooltip", "Sensor module: shows the live satellites, the Dyson tier and the next solar flare on the HUD. An ion storm blinds it.");
         add("item.void_reclaimer.minds_eye.tooltip", "Sensor module: marks ore at twice an Ore Prospector's range, and wrecks of every size. Drains energy all the time it is fitted.");
         add("item.void_reclaimer.signal_mapper.tooltip", "Sensor module: shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("item.void_reclaimer.range_module.tooltip", "Sensor module: makes your body a moving relay, so a scout can carry the network past the last Relay. Drains energy while fitted, and passes nothing on in low power.");
@@ -1230,6 +1257,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.ambience_ship_hum", "Vessel hums");
         add("subtitles.void_reclaimer.ambience_wreck_electrics", "Wreck's electrics crackle");
         add("subtitles.void_reclaimer.ambience_cutting", "Rock shudders");
+        add("subtitles.void_reclaimer.ambience_black_hole_crackle", "Instruments crackle");
+        add("subtitles.void_reclaimer.ambience_launch_rumble", "Launch pad rumbles");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
@@ -2535,6 +2564,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.GRAVIMETER.get(), "Gravimeter");
         add("hud.void_reclaimer.gravimeter.mark", "%s black hole %s b");
         add("hud.void_reclaimer.gravimeter.kind", "%s black hole");
+        add(ModItems.SWARM_UPLINK.get(), "Swarm Uplink");
+        add("hud.void_reclaimer.swarm_uplink.swarm", "SWARM %s, TIER %s");
+        add("hud.void_reclaimer.swarm_uplink.flare_in", "FLARE IN %s s");
+        add("hud.void_reclaimer.swarm_uplink.flare_here", "FLARE: %s s LEFT");
+        add("hud.void_reclaimer.swarm_uplink.no_flare", "NO FLARE SEEN");
         add("black_hole_kind.void_reclaimer.small", "Small");
         add("black_hole_kind.void_reclaimer.medium", "Medium");
         add("black_hole_kind.void_reclaimer.large", "Large");
@@ -2971,6 +3005,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.electrolyzer", "A Create machine that splits Purified Water into Oxygen and Hydrogen gas when a shaft turns it.");
         add("replicator.void_reclaimer.description.kinetic_drive_base", "The base of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame with this block in the middle of one side, facing the pad, and sneak-use it to assemble. A turning shaft on its back winds it up to launch Dyson payloads.");
+        add("replicator.void_reclaimer.description.swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly and lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
         add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
@@ -3062,6 +3097,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 2,600.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.gravimeter", "A sensor that feels mass: the nearest black hole's bearing at the HUD's edge from 30,000 blocks off, and within 5,000 a full mark with its kind and distance, which keeps it marked for good. It drains a little energy all the time it is fitted. An ion storm blinds it.");
+        add("replicator.void_reclaimer.description.swarm_uplink", "A sensor that hears the Dyson swarm: the live satellites and the tier in the top right of the HUD, and a solar flare's countdown while its warning runs. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.relic_scanner", "A sensor that pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");

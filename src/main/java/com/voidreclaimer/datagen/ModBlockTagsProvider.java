@@ -169,7 +169,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.RICH_ROCK).add(ModBlocks.RICH_ASTEROID_SILICATE.get(), ModBlocks.RICH_ASTEROID_ICE.get(), ModBlocks.RICH_ASTEROID_CARBON.get(), ModBlocks.RICH_ASTEROID_METALLIC.get());
         tag(ModBlocks.PROSPECTED).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         tag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.ASTEROID_SILICATE.get(), ModBlocks.ASTEROID_ICE.get(),
-                ModBlocks.ASTEROID_CARBON.get(), ModBlocks.ASTEROID_METALLIC.get()).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
+                ModBlocks.ASTEROID_CARBON.get(), ModBlocks.ASTEROID_METALLIC.get())
+                // Crystal clusters are rock of their kind: ground by a drill, taken by a tug with their rock (asteroid-crystals).
+                .add(ModBlocks.CRYSTAL_SILICATE.get(), ModBlocks.CRYSTAL_ICE.get(), ModBlocks.CRYSTAL_CARBON.get(), ModBlocks.CRYSTAL_METALLIC.get()).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         ModBlocks.ASTEROID_STONES.values().forEach(stone -> tag(ModBlocks.ASTEROID_BLOCKS).add(stone.get()));
         tag(ModBlocks.DRIFTING_ROCK).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(ModBlocks.DRIFTS_ALONG).add(net.minecraft.world.level.block.Blocks.SNOW);
@@ -185,6 +187,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.SCAFFOLD.get(), ModBlocks.TETHER_ANCHOR.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.BACKUP_CORE.get(),
                 ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get());
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.VESSEL_SENSOR.get());
+        // Heavy parts (IDEA-008): only the Heavy Salvage Tool cuts them free.
+        tag(ModBlocks.HEAVY_SALVAGE).add(ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.REACTOR_HOUSING.get(), ModBlocks.CARGO_CRANE.get());
         tag(ModBlocks.SALVAGEABLE).addTag(ModBlocks.RELIC_PROPS);
         // What a Display Link can read as a device: each block of ours whose block entity registers a Forge Energy or a fluid capability
         // (MachineSetup.registerCapabilities), and the Monolith's stone, which carries the Monolith's own.

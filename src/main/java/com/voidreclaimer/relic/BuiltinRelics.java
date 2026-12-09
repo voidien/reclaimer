@@ -23,6 +23,8 @@ public final class BuiltinRelics {
     public static final DeferredRegister<RelicShape> SHAPES = DeferredRegister.create(VoidReclaimerRegistries.RELIC_SHAPE, VoidReclaimer.MOD_ID);
     public static final DeferredHolder<RelicShape, RelicShape> SHIP_HULL = SHAPES.register("ship_hull", ShipHull::new);
     public static final DeferredHolder<RelicShape, RelicShape> MIND_ARRAY = SHAPES.register("mind_array", MindArray::new);
+    /** The graveyard (relic-graveyard): a flagship and a fleet of hulls round it, one relic. */
+    public static final DeferredHolder<RelicShape, RelicShape> GRAVEYARD = SHAPES.register("graveyard", Graveyard::new);
 
     /** How far from spawn each size starts. */
     private static final double SMALL = 0.0;
@@ -40,12 +42,22 @@ public final class BuiltinRelics {
     public static final ResourceKey<LootTable> HUGE_LOOT = loot("huge");
     public static final ResourceKey<LootTable> SHIP_SHARDS = loot("prize/ship_shards");
     public static final ResourceKey<LootTable> MIND_SHARDS = loot("prize/mind_shards");
+    /** The Dyson ruins' lockers (dyson-ruins): a dead satellite's solar parts, a truss piece's frame parts, a shell plate's shielding. */
+    public static final ResourceKey<LootTable> DYSON_SATELLITE_PRIZE = loot("prize/dyson_satellite");
+    public static final ResourceKey<LootTable> DYSON_TRUSS_PRIZE = loot("prize/dyson_truss");
+    public static final ResourceKey<LootTable> DYSON_SHELL_PRIZE = loot("prize/dyson_shell");
+    /** Where the earlier minds' unfinished swarm lies, in blocks from spawn: a band nearer home. Their failed shell's plates drift from {@link #SHELL_FROM} out. */
+    public static final double SWARM_FROM = 6_000;
+    public static final double SWARM_TO = 14_000;
+    public static final double SHELL_FROM = 25_000;
     public static final ResourceKey<LootTable> SHIP_MEDIUM_PRIZE = loot("prize/ship_medium");
     public static final ResourceKey<LootTable> MIND_MEDIUM_PRIZE = loot("prize/mind_medium");
     public static final ResourceKey<LootTable> SHIP_LARGE_PRIZE = loot("prize/ship_large");
     public static final ResourceKey<LootTable> MIND_LARGE_PRIZE = loot("prize/mind_large");
     public static final ResourceKey<LootTable> SHIP_HUGE_PRIZE = loot("prize/ship_huge");
     public static final ResourceKey<LootTable> MIND_HUGE_PRIZE = loot("prize/mind_huge");
+    /** A crawlspace's cache: components, and now and then a schematic (row n1207c-crawlspaces). */
+    public static final ResourceKey<LootTable> CACHE_LOOT = loot("cache");
 
     private BuiltinRelics() {}
 
@@ -64,6 +76,9 @@ public final class BuiltinRelics {
         design(designs, "ark", Relics.SHIP, 4, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, ship(true), SHIP_HULL, 48, 62);
         design(designs, "overseer", Relics.MIND, 4, LARGE, LARGE_LOOT, MIND_LARGE_PRIZE, mind(true), MIND_ARRAY, 44, 60);
         design(designs, "great_ark", Relics.SHIP, 2, HUGE, HUGE_LOOT, SHIP_HUGE_PRIZE, ship(true), SHIP_HULL, 100, 130);
+        // The fleet of those who fled, lost together (relic-graveyard): it lies only where Graveyards says a graveyard falls (config
+        // relics.graveyardShare and graveyardMinDistance), so its own weight and distance leave that to the config.
+        design(designs, "graveyard", Relics.SHIP, 1, SMALL, LARGE_LOOT, SHIP_LARGE_PRIZE, ship(true), GRAVEYARD, 50, 80);
         design(designs, "great_mind", Relics.MIND, 2, HUGE, HUGE_LOOT, MIND_HUGE_PRIZE, mind(true), MIND_ARRAY, 96, 120);
         // The unclear ones: an AI's shell on a ship's frame, and a ship's plates on an AI's. Only their logs say which they are.
         design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, mind(true), SHIP_HULL, 24, 38);
@@ -71,11 +86,29 @@ public final class BuiltinRelics {
         // Drawn by hand, as a Structure Block would save them: the sort of thing a shape built from parts can't be. tools/relic_templates/ has their text.
         template(designs, "escape_pod", Relics.SHIP, 5, SMALL, SMALL_LOOT, SHIP_SHARDS, 9);
         template(designs, "comms_buoy", Relics.MIND, 5, SMALL, SMALL_LOOT, MIND_SHARDS, 16);
+        // The earlier minds' two stories (relic-stories-minds): a station still watching one dark place, and a platform stopped mid-job.
+        template(designs, "watch_post", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 12);
+        template(designs, "unfinished_order", Relics.MIND, 3, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 17);
         template(designs, "cargo_section", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
+        // Three stories of the villagers who fled, told by their props (relic-stories-ships): the survey ship, the ore freighter, the lots ship.
+        template(designs, "survey_ship", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 15);
+        template(designs, "ore_freighter", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
+        template(designs, "lots_ship", Relics.SHIP, 2, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, 25);
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
         crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
+        // The earlier minds' Dyson ruins (dyson-ruins): their unfinished swarm's dead satellites and truss pieces in a band nearer home, and
+        // their failed shell's plates far out. Each holds one locker of the parts it was built from.
+        templateIn(designs, "dead_satellite", 4, SWARM_FROM, SWARM_TO, SMALL_LOOT, DYSON_SATELLITE_PRIZE, 11);
+        templateIn(designs, "truss_piece", 3, SWARM_FROM, SWARM_TO, SMALL_LOOT, DYSON_TRUSS_PRIZE, 15);
+        templateIn(designs, "shell_plate", 3, SHELL_FROM, RelicDesign.ANY_DISTANCE, MEDIUM_LOOT, DYSON_SHELL_PRIZE, 15);
         designs.replaceAll((key, design) -> design.withSignal(signalOf(key.location().getPath(), design.kind())));
+        heavy(designs, "transport", ModBlocks.ENGINE_ASSEMBLY.get());
+        heavy(designs, "ark", ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.REACTOR_HOUSING.get());
+        heavy(designs, "great_ark", ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.REACTOR_HOUSING.get(), ModBlocks.CARGO_CRANE.get());
+        crawlspace(designs, "transport");
+        crawlspace(designs, "ark");
+        crawlspace(designs, "great_ark");
         return designs;
     }
 
@@ -87,7 +120,7 @@ public final class BuiltinRelics {
      */
     static ResourceLocation signalOf(String name, ResourceLocation kind) {
         return switch (name) {
-            case "cargo_section" -> com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL;
+            case "cargo_section", "ore_freighter" -> com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL;
             case "hulk" -> com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
             case "lattice" -> com.voidreclaimer.api.relic.RelicSignal.ANOMALY;
             default -> kind.equals(Relics.MIND) ? com.voidreclaimer.api.relic.RelicSignal.ANOMALY : com.voidreclaimer.api.relic.RelicSignal.DISTRESS;
@@ -100,10 +133,32 @@ public final class BuiltinRelics {
                 SCARRED, loot, Optional.of(prize), Map.of(), RelicDesign.Shape.ofTemplate(VoidReclaimer.id("relic/" + name), length)));
     }
 
+    /** An earlier mind's template design that lies only from {@code from} to {@code to} blocks from spawn. */
+    private static void templateIn(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, int weight, double from, double to,
+                                   ResourceKey<LootTable> loot, ResourceKey<LootTable> prize, int length) {
+        designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)), new RelicDesign(RelicDesign.DEEP_SPACE, Relics.MIND, weight, from, to,
+                SCARRED, loot, Optional.of(prize), Map.of(), RelicDesign.Shape.ofTemplate(VoidReclaimer.id("relic/" + name), length)));
+    }
+
     private static void crashed(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, int weight, ResourceKey<LootTable> loot, ResourceKey<LootTable> prize,
                                 Map<String, BlockState> palette, int shortest, int longest) {
         designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)), new RelicDesign(RuinedEarth.DIMENSION, Relics.SHIP, weight, SMALL, RelicDesign.ANY_DISTANCE, CRASHED, loot,
                 Optional.of(prize), palette, new RelicDesign.Shape(SHIP_HULL.getId(), shortest, longest)));
+    }
+
+    /**
+     * The heavy parts a ship design stands inside its hull (IDEA-008, row n1207c-heavy-what): a transport its engine, an ark its engine and
+     * reactor, a great ark two engines, a reactor and a cargo crane. A skiff is too small for one, and the earlier minds' wrecks hold none.
+     */
+    private static void heavy(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, net.minecraft.world.level.block.Block... parts) {
+        ResourceKey<RelicDesign> key = ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name));
+        designs.put(key, designs.get(key).withHeavyParts(java.util.Arrays.stream(parts).map(net.minecraft.world.level.block.Block::defaultBlockState).toList()));
+    }
+
+    /** A crawlspace only a Drone fits, to a cache: the ship designs from the transport up (row n1207c-crawlspaces). */
+    private static void crawlspace(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name) {
+        ResourceKey<RelicDesign> key = ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name));
+        designs.put(key, designs.get(key).withCrawlspace(Optional.of(CACHE_LOOT)));
     }
 
     private static void design(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,

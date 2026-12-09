@@ -1,0 +1,14 @@
+{
+  "damage": 0.15,
+  "kind": "void_reclaimer:mind",
+  "loot": "void_reclaimer:relic/medium",
+  "min_distance": 2500.0,
+  "prize": "void_reclaimer:relic/prize/mind_medium",
+  "shape": {
+    "max_length": 12,
+    "min_length": 12,
+    "template": "void_reclaimer:relic/watch_post"
+  },
+  "signal": "void_reclaimer:anomaly",
+  "weight": 2
+}

@@ -73,13 +73,36 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
         Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
         return new RelicField(seed, spawn, Config.RELIC_CLEARANCE.get(), Config.RELIC_REGION.get(), Config.RELIC_HEIGHT_RANGE.get(),
                 level.getMinBuildHeight() + com.voidreclaimer.space.FieldHeight.MARGIN,
-                level.getMaxBuildHeight() - 1 - com.voidreclaimer.space.FieldHeight.MARGIN);
+                level.getMaxBuildHeight() - 1 - com.voidreclaimer.space.FieldHeight.MARGIN).hidingIn(this::hideaway);
+    }
+
+    /**
+     * A hidden wreck (hollow-hidden-wreck; the owner's answer n1207d-hollow): when a hollow giant's cavern lies in the asteroid cell of a
+     * region's wreck spot or one of the 26 round it, and inside the region's margin, the wreck lies in the nearest such cavern instead.
+     */
+    @javax.annotation.Nullable
+    private BlockPos hideaway(BlockPos at, int minX, int maxX, int minZ, int maxZ, int floor, int ceiling) {
+        AsteroidField field = field();
+        int cx = Math.floorDiv(at.getX(), AsteroidField.CELL);
+        int cy = Math.floorDiv(at.getY(), AsteroidField.CELL);
+        int cz = Math.floorDiv(at.getZ(), AsteroidField.CELL);
+        List<AsteroidBody> near = new java.util.ArrayList<>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    near.addAll(field.bodiesIn(cx + dx, cy + dy, cz + dz));
+                }
+            }
+        }
+        return AsteroidHollows.hideaway(near, Config.HOLLOW_SHARE.get(), at, minX, maxX, minZ, maxZ, floor, ceiling);
     }
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         super.applyBiomeDecoration(level, chunk, structures);
         Relics.place(level, chunk, relics(level));
+        // An ice cave's frozen-in cache (ice-cave-cache), with its loot, once its rock and any wreck are in.
+        IceCaches.place(level, chunk.getPos(), field(), Config.HOLLOW_SHARE.get(), Config.ICE_CACHE_SHARE.get());
         com.voidreclaimer.blackhole.BlackHoleRings.place(level, chunk);
     }
 
@@ -130,15 +153,18 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
         Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        double crystals = Config.CRYSTAL_SHARE.get();
+        double hollows = Config.HOLLOW_SHARE.get();
         for (int cy = Math.floorDiv(minY, AsteroidField.CELL); cy <= Math.floorDiv(maxY, AsteroidField.CELL); cy++) {
             for (AsteroidBody body : field.bodiesIn(cx, cy, cz)) {
                 double extent = body.maxExtent();
-                int fromX = Math.max(minX, Mth.floor(body.center().x - extent));
-                int toX = Math.min(minX + 15, Mth.ceil(body.center().x + extent));
-                int fromZ = Math.max(minZ, Mth.floor(body.center().z - extent));
-                int toZ = Math.min(minZ + 15, Mth.ceil(body.center().z + extent));
-                int fromY = Math.max(minY, Mth.floor(body.center().y - extent));
-                int toY = Math.min(maxY, Mth.ceil(body.center().y + extent));
+                // One cell past the rock on every side, where its crystals grow.
+                int fromX = Math.max(minX, Mth.floor(body.center().x - extent) - 1);
+                int toX = Math.min(minX + 15, Mth.ceil(body.center().x + extent) + 1);
+                int fromZ = Math.max(minZ, Mth.floor(body.center().z - extent) - 1);
+                int toZ = Math.min(minZ + 15, Mth.ceil(body.center().z + extent) + 1);
+                int fromY = Math.max(minY, Mth.floor(body.center().y - extent) - 1);
+                int toY = Math.min(maxY, Mth.ceil(body.center().y + extent) + 1);
                 if (fromX > toX || fromY > toY || fromZ > toZ) {
                     continue;
                 }
@@ -146,10 +172,21 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
                 List<AsteroidVein> here = AsteroidVeins.of(body, veins);
                 double richness = veinRichness(field, body);
                 BlockPos core = com.voidreclaimer.space.NaturalGravity.core(body, gravity);
+                BlockState crystal = ModBlocks.crystalBlock(body.kind()).defaultBlockState();
+                // A hollow giant (hollow-giants): its cavern and crack are carved out, and its cavern's walls grow clusters.
+                AsteroidHollows.Hollow hollow = AsteroidHollows.of(body, hollows);
+                AsteroidCrystals.Rock solid = hollow == null ? (rx, ry, rz) -> body.contains(rx + 0.5, ry + 0.5, rz + 0.5)
+                        : (rx, ry, rz) -> body.contains(rx + 0.5, ry + 0.5, rz + 0.5) && !hollow.carves(body, rx + 0.5, ry + 0.5, rz + 0.5);
                 for (int x = fromX; x <= toX; x++) {
                     for (int z = fromZ; z <= toZ; z++) {
                         for (int y = fromY; y <= toY; y++) {
-                            if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
+                            if (hollow != null && body.contains(x + 0.5, y + 0.5, z + 0.5) && hollow.carves(body, x + 0.5, y + 0.5, z + 0.5)) {
+                                if (AsteroidCrystals.at(body.noiseSeed(), x, y, z, hollow.crystalShare(), solid)) {
+                                    chunk.setBlockState(pos.set(x, y, z), crystal, false);
+                                    oceanFloor.update(x & 15, y, z & 15, crystal);
+                                    surface.update(x & 15, y, z & 15, crystal);
+                                }
+                            } else if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
                                 AsteroidVein vein = AsteroidVeins.at(body, here, richness, x + 0.5, y + 0.5, z + 0.5);
                                 BlockState state = vein == null ? rock : BuiltInRegistries.BLOCK.getOptional(vein.block()).map(Block::defaultBlockState).orElse(rock);
                                 if (core != null && core.getX() == x && core.getY() == y && core.getZ() == z) {
@@ -165,6 +202,11 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
                                 chunk.setBlockState(pos.set(x, y, z), state, false);
                                 oceanFloor.update(x & 15, y, z & 15, state);
                                 surface.update(x & 15, y, z & 15, state);
+                            } else if (AsteroidCrystals.at(body.noiseSeed(), x, y, z, crystals, solid) && chunk.getBlockState(pos.set(x, y, z)).isAir()) {
+                                // A glowing cluster against the rock (asteroid-crystals); a body made later that fills the cell takes it.
+                                chunk.setBlockState(pos, crystal, false);
+                                oceanFloor.update(x & 15, y, z & 15, crystal);
+                                surface.update(x & 15, y, z & 15, crystal);
                             }
                         }
                     }

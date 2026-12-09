@@ -62,8 +62,14 @@ public final class Relics {
      * One block of a wreck, in the world.
      *
      * @param tag what a template saved of its block entity, or null
+     * @param loot the loot it holds in place of its design's, as a crawlspace's cache does, or null
      */
-    public record Placed(BlockPos at, BlockState state, @Nullable CompoundTag tag) {}
+    public record Placed(BlockPos at, BlockState state, @Nullable CompoundTag tag,
+                         @Nullable net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot) {
+        public Placed(BlockPos at, BlockState state, @Nullable CompoundTag tag) {
+            this(at, state, tag, null);
+        }
+    }
 
     private Relics() {}
 
@@ -82,15 +88,35 @@ public final class Relics {
     /** The design that lies at {@code spot}, {@code distance} blocks from spawn, or null if none can. */
     @Nullable
     public static Entry designOf(RelicField.Spot spot, double distance, List<Entry> designs) {
-        return RelicPick.pick(spot.seed(), designs.stream().filter(entry -> entry.design().liesAt(distance)).toList(),
-                entry -> entry.id().hashCode(), entry -> entry.design().weight());
+        return designOf(spot.seed(), distance, designs, Config.RELIC_GRAVEYARD_SHARE.get(), Config.RELIC_GRAVEYARD_MIN_DISTANCE.get());
+    }
+
+    /**
+     * The same, pure: a region that {@link Graveyards#holds holds a graveyard} gets one of the graveyard designs that lie there, and any other
+     * region one of the rest. With no graveyard design at that distance the region gets one of the rest after all.
+     */
+    @Nullable
+    public static Entry designOf(long seed, double distance, List<Entry> designs, double graveyardShare, double graveyardFrom) {
+        List<Entry> here = designs.stream().filter(entry -> entry.design().liesAt(distance)).toList();
+        if (Graveyards.holds(seed, distance, graveyardShare, graveyardFrom)) {
+            List<Entry> fleets = here.stream().filter(Relics::isGraveyard).toList();
+            if (!fleets.isEmpty()) {
+                return RelicPick.pick(seed, fleets, entry -> entry.id().hashCode(), entry -> entry.design().weight());
+            }
+        }
+        return RelicPick.pick(seed, here.stream().filter(entry -> !isGraveyard(entry)).toList(), entry -> entry.id().hashCode(), entry -> entry.design().weight());
+    }
+
+    /** Whether {@code entry} is built from the graveyard shape, and so lies only where a graveyard falls. */
+    public static boolean isGraveyard(Entry entry) {
+        return entry.design().shape().built().filter(Graveyards.SHAPE::equals).isPresent();
     }
 
     /** Every block of a wreck, the same every time for the same spot. */
     public static List<Placed> build(MinecraftServer server, RelicField.Spot spot, Entry entry) {
         RelicDesign design = entry.design();
         RandomSource random = RandomSource.create(spot.seed() ^ entry.id().hashCode());
-        Rotation rotation = Rotation.values()[Math.floorMod(spot.turns(), Rotation.values().length)];
+        Rotation rotation = Rotation.values()[Math.floorMod(turns(server, spot, entry), Rotation.values().length)];
         if (design.shape().template().isPresent()) {
             return lit(spot, RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, random));
         }
@@ -100,14 +126,27 @@ public final class Relics {
         }
         int shortest = Math.min(design.shape().minLength(), design.shape().maxLength());
         int length = shortest + random.nextInt(Math.abs(design.shape().maxLength() - design.shape().minLength()) + 1);
-        List<RelicShape.Cell> cells = RelicDamage.apply(shape.build(random, length), design.damage(), length, random,
+        List<RelicShape.Cell> damaged = RelicDamage.apply(shape.build(random, length), design.damage(), length, random,
                 part -> RelicShape.LOCKER.equals(part) || RelicShape.CORE.equals(part));
+        // A crawlspace after the damage, so time has not filled it in; null when the design has none or the wreck has no room for one. It
+        // draws from a random of its own, so the rest of the wreck is built as it was before crawlspaces.
+        Crawlspace.Cut crawl = design.crawlspace().isPresent()
+                ? Crawlspace.cut(damaged, RandomSource.create((spot.seed() ^ entry.id().hashCode()) + Crawlspace.SEED)) : null;
+        List<RelicShape.Cell> cells = crawl == null ? damaged : crawl.cells();
         List<Placed> placed = new ArrayList<>(cells.size());
         for (RelicShape.Cell cell : cells) {
             BlockState state = design.palette().get(cell.part());
             if (state != null) {
                 placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation), null));
             }
+        }
+        // Heavy parts last, from the same random after everything else drew from it, so a design without them is built as before.
+        if (crawl != null) {
+            placed.add(new Placed(spot.at().offset(crawl.cache().rotate(rotation)), com.voidreclaimer.registry.ModBlocks.RELIC_LOCKER.get().defaultBlockState(), null, design.crawlspace().get()));
+        }
+        List<BlockPos> heavy = HeavyParts.spots(cells, design.heavyParts().size(), random, crawl == null ? java.util.Set.of() : java.util.Set.copyOf(crawl.path()));
+        for (int part = 0; part < heavy.size(); part++) {
+            placed.add(new Placed(spot.at().offset(heavy.get(part).rotate(rotation)), design.heavyParts().get(part).rotate(rotation), null));
         }
         return lit(spot, placed);
     }
@@ -141,6 +180,21 @@ public final class Relics {
         };
     }
 
+    /**
+     * The quarter turns a wreck is built with: its spot's, or, for a design in {@code #void_reclaimer:faces_black_hole}, those that point
+     * its north end at the nearest black hole of its dimension within {@link RelicFacing#RINGS} of the black holes' regions. From the
+     * black holes' field alone (the world's seed and the config, never a saved mass), so every chunk of the wreck agrees.
+     */
+    static int turns(MinecraftServer server, RelicField.Spot spot, Entry entry) {
+        boolean watches = server.registryAccess().registryOrThrow(VoidReclaimerRegistries.RELIC)
+                .getHolder(net.minecraft.resources.ResourceKey.create(VoidReclaimerRegistries.RELIC, entry.id()))
+                .map(holder -> holder.is(com.voidreclaimer.registry.ModTags.FACES_BLACK_HOLE)).orElse(false);
+        ServerLevel level = watches ? server.getLevel(entry.design().dimension()) : null;
+        com.voidreclaimer.blackhole.BlackHoleField holes = level == null ? null : com.voidreclaimer.blackhole.BlackHoles.fieldOf(level);
+        com.voidreclaimer.blackhole.BlackHoleField.Spot hole = holes == null ? null : holes.nearest(spot.at().getX() + 0.5, spot.at().getZ() + 0.5, RelicFacing.RINGS);
+        return hole == null ? spot.turns() : RelicFacing.turnsToward(hole.centre().x - (spot.at().getX() + 0.5), hole.centre().z - (spot.at().getZ() + 0.5));
+    }
+
     /** Writes the blocks of a wreck that {@code within} allows, with its lockers' loot and its core's kind. */
     public static void write(ServerLevelAccessor level, Entry entry, List<Placed> blocks, Predicate<BlockPos> within) {
         BlockPos prize = prizeLocker(blocks);
@@ -151,8 +205,8 @@ public final class Relics {
                     if (block.tag() != null && level.getBlockEntity(block.at()) instanceof BlockEntity entity) {
                         entity.loadWithComponents(block.tag(), level.registryAccess());
                     }
-                    RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), block.at(),
-                            block.at().equals(prize) ? entry.design().prize().orElse(entry.design().loot()) : entry.design().loot());
+                    RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), block.at(), block.loot() != null ? block.loot()
+                            : block.at().equals(prize) ? entry.design().prize().orElse(entry.design().loot()) : entry.design().loot());
                     if (level.getBlockEntity(block.at()) instanceof RelicCoreBlockEntity core) {
                         core.setKind(entry.design().kind());
                     }
@@ -164,7 +218,7 @@ public final class Relics {
     /** The one locker of a wreck that holds its prize: the first, which is the same in every chunk, since each has the whole list. */
     @Nullable
     private static BlockPos prizeLocker(List<Placed> blocks) {
-        return blocks.stream().filter(block -> holdsLoot(block.state())).map(Placed::at).findFirst().orElse(null);
+        return blocks.stream().filter(block -> block.loot() == null && holdsLoot(block.state())).map(Placed::at).findFirst().orElse(null);
     }
 
     /** Whether a block takes a loot table, as a locker does, and as a chest in a pack's template would. */

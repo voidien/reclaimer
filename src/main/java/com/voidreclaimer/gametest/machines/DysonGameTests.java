@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.SatellitesWornEvent;
 import com.voidreclaimer.dyson.Dyson;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.dyson.EarthDysonSky;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.replicator.Milestones;
@@ -28,6 +29,35 @@ import java.nio.file.Path;
 @PrefixGameTestTemplate(false)
 public final class DysonGameTests {
     private DysonGameTests() {}
+
+    /**
+     * Ruined Earth keeps a copy of deep space's Dyson numbers for its sky (the owner's answer n1208g-earth-sky-sync): the copy is made the same
+     * as deep space's, follows a change there, and is never saved with the Earth level.
+     */
+    @GameTest(template = "empty")
+    public static void ruinedEarthKeepsAnUnsavedCopyOfTheDysonNumbersForItsSky(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = server.getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        helper.assertTrue(earth != null, "no Ruined Earth level");
+        DysonSphereData saved = DysonSphereData.of(server);
+        try {
+            Dyson.set(server, new DysonSphereData(37, 0, 0, 0));
+            EarthDysonSky.mirror(server);
+            DysonSphereData copy = earth.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY);
+            helper.assertTrue(copy.equals(DysonSphereData.of(server)) && copy.satellites() == 37, "Earth's copy is " + copy + ", deep space's " + DysonSphereData.of(server));
+            Dyson.set(server, new DysonSphereData(120, 4, 0, 0));
+            helper.assertTrue(EarthDysonSky.mirror(server), "a change in deep space was not copied");
+            copy = earth.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY);
+            helper.assertTrue(copy.satellites() == 120 && copy.trusses() == 4 && copy.tier() == DysonSphereData.of(server).tier(), "Earth's copy did not follow: " + copy);
+            helper.assertFalse(EarthDysonSky.mirror(server), "a copy already the same was set again (and sent again)");
+            CompoundTag written = earth.serializeAttachments(earth.registryAccess());
+            helper.assertTrue(written == null || !written.contains(VoidReclaimer.id("earth_dyson_sky").toString()), "Earth's copy is saved: " + written);
+            helper.succeed();
+        } finally {
+            Dyson.set(server, saved);
+            EarthDysonSky.mirror(server);
+        }
+    }
 
     @GameTest(template = "empty")
     public static void launchesRaiseTiersAndUnlockLogEntries(GameTestHelper helper) {

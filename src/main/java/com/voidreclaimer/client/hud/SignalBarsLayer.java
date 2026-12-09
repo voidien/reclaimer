@@ -24,6 +24,11 @@ public final class SignalBarsLayer {
         return shown(minecraft) ? MARGIN + SignalMath.BARS * (BAR_WIDTH + BAR_GAP) : 0;
     }
 
+    /** Where the bars end, in the corner's frame ({@link HudScale#topRight}); 0 while they don't show. The Swarm Uplink's lines go under them. */
+    static int bottom(Minecraft minecraft) {
+        return shown(minecraft) ? MARGIN + SignalMath.BARS * BAR_STEP : 0;
+    }
+
     private static boolean shown(Minecraft minecraft) {
         // Negative with no link: the main body's dust storage is what says the mind is away.
         return minecraft.player != null && !minecraft.options.hideGui && minecraft.player.getData(ModAttachments.HOME_DUST_CAPACITY) >= 0f;

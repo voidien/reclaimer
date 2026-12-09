@@ -189,6 +189,16 @@ public final class ModAttachments {
                     .sync(DysonSphereData.STREAM_CODEC)
                     .build());
 
+    /**
+     * Ruined Earth only: a copy of deep space's {@link #DYSON_SPHERE}, kept by {@code dyson/EarthDysonSky} and synced to every client there,
+     * so Earth's sky draws the swarm as it is now (the owner's answer n1208g-earth-sky-sync, 2026-12-08). Never saved: deep space keeps the
+     * real numbers, and the copy is made again within a second of the level loading.
+     */
+    public static final Supplier<AttachmentType<DysonSphereData>> EARTH_DYSON_SKY = ATTACHMENT_TYPES.register("earth_dyson_sky",
+            () -> AttachmentType.builder(DysonSphereData::createDefault)
+                    .sync(DysonSphereData.STREAM_CODEC)
+                    .build());
+
     /** Any level: its stations (names and world positions), refreshed by {@code Stations}; synced to every client in it. Saved with the level, so a
      * station whose chunk is unloaded stays on the list where it was last seen. */
     public static final Supplier<AttachmentType<com.voidreclaimer.station.StationList>> STATIONS = ATTACHMENT_TYPES.register("stations",
@@ -228,6 +238,14 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.railgun.RailgunFlight>>> RAILGUN_FLIGHTS = ATTACHMENT_TYPES.register("railgun_flights",
             () -> AttachmentType.<java.util.List<com.voidreclaimer.railgun.RailgunFlight>>builder(() -> java.util.List.of())
                     .serialize(com.voidreclaimer.railgun.RailgunFlight.CODEC.listOf())
+                    .build());
+    /**
+     * Deep space only: the Cargo Relays in orbit ({@code railgun/CargoRelays}), one row each, whichever world they serve. Saved, never synced;
+     * a row that can't be read is kept as saved (extensibility rule 9).
+     */
+    public static final Supplier<AttachmentType<ModCodecs.Kept<com.voidreclaimer.railgun.CargoRelay>>> CARGO_RELAYS = ATTACHMENT_TYPES.register("cargo_relays",
+            () -> AttachmentType.<ModCodecs.Kept<com.voidreclaimer.railgun.CargoRelay>>builder(ModCodecs.Kept::none)
+                    .serialize(ModCodecs.keepingUnread(com.voidreclaimer.railgun.CargoRelay.CODEC, "a Cargo Relay"))
                     .build());
     /** A level's probes in flight, and those still holding the chunk they landed in. */
     public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.probe.ProbeFlight>>> PROBE_FLIGHTS = ATTACHMENT_TYPES.register("probe_flights",

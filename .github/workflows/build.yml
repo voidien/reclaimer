@@ -132,6 +132,7 @@ jobs:
           - aPulseHoldsItsSectorOverARestart
           - aProbeOutlivesARestart
           - aShotOutlivesACrash
+          - aCargoRelayOutlivesACrash
           - aCrateInFlightOutlivesACrash
           - aCaughtCrateOutlivesACrash
           - aCaughtCrateIsNotDoubledByACrash
@@ -209,7 +210,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: restart-logs-${{ matrix.test }}
-          path: run/logs/
+          path: |
+            run/logs/
+            build/gametest-main.log
           if-no-files-found: ignore
 
   aeronautics:

@@ -71,6 +71,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.KnownBlackHolesPayload.clientHandler = com.voidreclaimer.client.hud.BlackHoleMarkLayer::onKnown;
         com.voidreclaimer.network.BlackHoleSightPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleFar::onSight;
         com.voidreclaimer.network.GravimeterPayload.clientHandler = com.voidreclaimer.client.hud.GravimeterLayer::onReading;
+        com.voidreclaimer.network.SwarmStatusPayload.clientHandler = com.voidreclaimer.client.hud.SwarmStatusLayer::onStatus;
         com.voidreclaimer.network.GravityFieldsPayload.clientHandler = com.voidreclaimer.client.ClientGravityFields::onFields;
         com.voidreclaimer.space.GravityFields.clientSent = com.voidreclaimer.client.ClientGravityFields::forLevel;
         com.voidreclaimer.space.GravityFields.clientFarPose = com.voidreclaimer.client.ClientGravityFields::farPose;
@@ -230,6 +231,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("planetary_grid"), com.voidreclaimer.client.hud.PlanetaryGridLayer::render);
         // Above the chat, so a long chat line runs behind the card, not across its text; the card hides while the chat is open.
         event.registerAbove(VanillaGuiLayers.CHAT, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);
+        // The gravity overlay (/vrclient gravity, a debug tool): over the chat, off until asked.
+        event.registerAbove(VanillaGuiLayers.CHAT, com.voidreclaimer.client.debug.GravityOverlay.ID, com.voidreclaimer.client.debug.GravityOverlay::render);
         // Registered after the hint card, so it draws just before it: the card reads how high the stack reached this frame.
         event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.RightOfHotbarLayer.ID, com.voidreclaimer.client.hud.RightOfHotbarLayer::render);
         // The body's cluster at the bottom left (the UI redo), drawn before the chat, which rises over it.
@@ -239,6 +242,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("rock_markers"), com.voidreclaimer.client.hud.RockMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_bars"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalBarsLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalMapperLayer::render));
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.SwarmStatusLayer.ID, com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SwarmStatusLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("wreck_finder"), com.voidreclaimer.client.hud.WreckFinderLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("black_hole_marks"), com.voidreclaimer.client.hud.BlackHoleMarkLayer::render);
         // After the found marks: a full mark of one they show already is only its kind, beside theirs.
