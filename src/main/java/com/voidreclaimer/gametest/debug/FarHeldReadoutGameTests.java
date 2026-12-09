@@ -27,6 +27,8 @@ public final class FarHeldReadoutGameTests {
         ServerLevel level = helper.getLevel();
         ChunkPos chunk = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
         String row = "  chunk " + chunk.x + " " + chunk.z + " (";
+        helper.assertTrue(FarHeldReadout.FULL_LEVEL == net.minecraft.server.level.ChunkLevel.byStatus(net.minecraft.server.level.FullChunkStatus.FULL),
+                "a full chunk's ticket level is not " + FarHeldReadout.FULL_LEVEL);
         try {
             helper.assertTrue(lines(level).stream().noneMatch(line -> line.startsWith(row)), "listed before a far screen held it: " + lines(level));
             level.getChunkSource().addRegionTicket(FarMenus.screenTicket(), chunk, 0, chunk);

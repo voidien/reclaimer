@@ -6,8 +6,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.server.level.ChunkLevel;
-import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.util.SortedArraySet;
@@ -20,6 +18,12 @@ import net.minecraft.world.level.ChunkPos;
  */
 public final class FarHeldReadout {
     private FarHeldReadout() {}
+
+    /**
+     * The ticket level of a chunk loaded at full status and no more ({@code ChunkLevel.byStatus(FullChunkStatus.FULL)}, which needs the
+     * game's registries, so the lines stay unit-testable; the GameTest checks the two agree). A region ticket of radius r has this less r.
+     */
+    public static final int FULL_LEVEL = 33;
 
     /** One chunk a far screen holds, and the level of its strongest far-screen ticket. */
     public record Held(long chunk, int ticketLevel) {}
@@ -53,7 +57,7 @@ public final class FarHeldReadout {
         lines.add(rows.size() + (rows.size() == 1 ? " chunk" : " chunks") + " of " + level + " held by a far screen");
         for (Held row : rows) {
             ChunkPos chunk = new ChunkPos(row.chunk());
-            int radius = ChunkLevel.byStatus(FullChunkStatus.FULL) - row.ticketLevel();
+            int radius = FULL_LEVEL - row.ticketLevel();
             lines.add("  chunk " + chunk.x + " " + chunk.z + " (blocks " + chunk.getMinBlockX() + " " + chunk.getMinBlockZ() + "): "
                     + (radius > 0 ? "a machine's, ticking, " + radius + " chunks round" : "a cable run's, loaded, not ticking"));
         }
