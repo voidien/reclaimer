@@ -9,5 +9,6 @@
     "min_length": 15,
     "template": "void_reclaimer:relic/shell_plate"
   },
+  "signal": "void_reclaimer:anomaly",
   "weight": 3
 }

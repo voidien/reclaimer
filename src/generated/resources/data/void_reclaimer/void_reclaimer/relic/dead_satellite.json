@@ -10,5 +10,6 @@
     "min_length": 11,
     "template": "void_reclaimer:relic/dead_satellite"
   },
+  "signal": "void_reclaimer:anomaly",
   "weight": 4
 }
