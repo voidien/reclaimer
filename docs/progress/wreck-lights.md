@@ -5,7 +5,7 @@
 - Tests: `WreckLightsTest` (unit): a quarter of 40,000 seeds are lit (within 1%), a share of 0 lights none and 1 all, lights only in empty cells touching hull, two to five of them, all three kinds, the same for the same seed. `RelicGameTests.aLitWreckKeepsItsLights`: the test box at seed 2 has 2 to 5 lights, each alone in its cell and beside hull, the same every build, written into the world with light; seed 7 has none. The existing template tests use seed 7 and 3, both unlit, so their counts stand.
 - Seen to fail (`tools/fault.py`, 4 of 4 caught): the lit share doubled ("19927 of 40000" seeds lit); a light let onto a written cell (`if (true)`: "a light on a written cell"); the count range shrunk (counts `[2,3,4]`, no 5); and in the GameTest, `Relics.build` not adding the lights to a template ("a lit wreck has 0 lights").
 - Docs: `docs/design/relics.md` ("Lights"), `docs/art/ASSETS.md` (three placeholders), the config comment.
-- Not seen in a client yet: the three lights' look (the blink, the red, the sparks) and names, for the stretch's batch client check after the merge (`relic build <design>` builds a new wreck each time, about one in four lit).
+- Not seen in a client: the three lights' look (the blink, the red, the sparks) and names, for the stretch's batch client check after the merge (`relic build <design>` builds a new wreck each time, about one in four lit).
 - Known issues: none.
 
 ## Decisions pending (for the owner)
