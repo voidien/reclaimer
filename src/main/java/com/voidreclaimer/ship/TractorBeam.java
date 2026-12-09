@@ -2,13 +2,18 @@ package com.voidreclaimer.ship;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.body.SizeClass;
+import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.Modules;
+import com.voidreclaimer.registry.OrderedRegistry;
 import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.api.body.FlightStats;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,7 +29,8 @@ import org.joml.Vector3d;
 
 /**
  * The Tractor Beam. While it is the active tool it draws in the loose items around a body, for energy, and leaves one that has only just been
- * dropped. Used on a small ship, it drags the ship toward the body, up to a walking pace. The ship goes by the same impulse a body's push does.
+ * dropped. Used on a small ship, it drags the ship toward the body, up to a walking pace, if the ship is no heavier than the body's size class
+ * allows (a Drone 50, a Mech and bigger 200; {@link #mostMass}). The ship goes by the same impulse a body's push does.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class TractorBeam {
@@ -62,6 +68,18 @@ public final class TractorBeam {
         return items.size();
     }
 
+    /** The heaviest vessel this body's Tractor Beam drags, by its size class ({@link TractorRules#mostMass}). */
+    public static double mostMass(ServerPlayer player) {
+        RegistryAccess access = player.registryAccess();
+        SizeClass own = OrderedRegistry.get(access, VoidReclaimerRegistries.SIZE_CLASS, Bodies.stats(player).size());
+        double fallback = Config.TRACTOR_MOST_MASS.get();
+        if (own == null) {
+            return fallback;
+        }
+        List<SizeClass> all = access.registry(VoidReclaimerRegistries.SIZE_CLASS).map(registry -> registry.stream().toList()).orElse(List.of());
+        return TractorRules.mostMass(own, all, fallback);
+    }
+
     /** One use: a tug on the ship ahead, if there is one and it is small enough. */
     public static boolean drag(ServerPlayer player) {
         if (!Energy.canPowerSystems(player)) {
@@ -73,8 +91,9 @@ public final class TractorBeam {
             return false;
         }
         double mass = ship.getMassTracker().getMass();
-        if (mass > Config.TRACTOR_MOST_MASS.get()) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.tractor_beam.too_heavy"), true);
+        double most = mostMass(player);
+        if (mass > most) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.tractor_beam.too_heavy", Math.round(mass), Math.round(most)), true);
             return false;
         }
         RigidBodyHandle body = RigidBodyHandle.of(ship);

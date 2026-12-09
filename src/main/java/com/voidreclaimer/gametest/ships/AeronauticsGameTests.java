@@ -2114,6 +2114,12 @@ public final class AeronauticsGameTests {
 
     /** A short ship, a body 10 blocks short of it looking at it, and {@code act}. */
     private static void beamAtAShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
+        beamAtAShip(helper, pos, tilt, 1, 1, act);
+    }
+
+    /** As above, the ship a stone block {@code 2 * half + 1} wide and high and {@code deep} long, away from the body. */
+    private static void beamAtAShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, int half, int deep,
+            java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         for (int chunks = -2; chunks <= 2; chunks++) {
@@ -2122,7 +2128,7 @@ public final class AeronauticsGameTests {
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
             int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-            command(server, space, pos, "fill " + (x - 1) + " " + (y - 1) + " " + z + " " + (x + 1) + " " + (y + 1) + " " + z + " minecraft:stone");
+            command(server, space, pos, "fill " + (x - half) + " " + (y - half) + " " + z + " " + (x + half) + " " + (y + half) + " " + (z + deep - 1) + " minecraft:stone");
             helper.runAfterDelay(5, () -> {
                 command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
                 helper.runAfterDelay(1, () -> {
@@ -2162,16 +2168,35 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** A ship over the limit stays where it is. */
+    /** A ship over the limit stays where it is: 100 stone, 200 mass, beside a Drone's 50. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "tractorHeavy")
     public static void aTractorBeamWontDragAHeavyShip(GameTestHelper helper) {
-        double before = com.voidreclaimer.Config.TRACTOR_MOST_MASS.get();
-        beamAtAShip(helper, new BlockPos(187_200, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
-            com.voidreclaimer.Config.TRACTOR_MOST_MASS.set(1.0);
+        beamAtAShip(helper, new BlockPos(187_200, 200, 0), new org.joml.Quaterniond(), 2, 4, (player, ship) -> {
             boolean dragged = com.voidreclaimer.ship.TractorBeam.drag(player);
-            com.voidreclaimer.Config.TRACTOR_MOST_MASS.set(before);
             helper.assertTrue(!dragged, "it dragged a ship over the limit");
             helper.runAfterDelay(5, () -> helper.assertTrue(beamedSpeed(ship).length() < 0.01, "the heavy ship moved: " + beamedSpeed(ship)));
+        });
+    }
+
+    /**
+     * The limit goes by the body's size class (the owner's answer, row n1207c-more-min-size): a Drone's Tractor Beam won't drag a vessel of
+     * 75 stone, 150 mass (Sable weighs stone at 2), and a Mech's does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "tractorBySize")
+    public static void aDroneCantDragWhatAMechCan(GameTestHelper helper) {
+        beamAtAShip(helper, new BlockPos(193_200, 200, 0), new org.joml.Quaterniond(), 2, 3, (player, ship) -> {
+            double mass = ship.getMassTracker().getMass();
+            helper.assertTrue(mass > 50.0 && mass <= 200.0, "the test needs a vessel between a Drone's and a Mech's limit, and it weighs " + mass);
+            helper.assertTrue(com.voidreclaimer.body.Bodies.stats(player).size().equals(com.voidreclaimer.body.BuiltinBodies.DRONE_SIZE), "the body isn't a Drone");
+            helper.assertTrue(com.voidreclaimer.ship.TractorBeam.mostMass(player) == 50.0, "a Drone drags up to " + com.voidreclaimer.ship.TractorBeam.mostMass(player));
+            helper.assertTrue(!com.voidreclaimer.ship.TractorBeam.drag(player), "a Drone dragged a vessel of " + mass);
+            helper.runAfterDelay(3, () -> {
+                helper.assertTrue(beamedSpeed(ship).length() < 0.01, "the vessel moved for the Drone: " + beamedSpeed(ship));
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                helper.assertTrue(com.voidreclaimer.ship.TractorBeam.mostMass(player) == 200.0, "a Mech drags up to " + com.voidreclaimer.ship.TractorBeam.mostMass(player));
+                helper.assertTrue(com.voidreclaimer.ship.TractorBeam.drag(player), "a Mech didn't drag a vessel of " + mass);
+                helper.runAfterDelay(3, () -> helper.assertTrue(beamedSpeed(ship).z < -0.1, "the vessel didn't come in for the Mech: " + beamedSpeed(ship)));
+            });
         });
     }
 
