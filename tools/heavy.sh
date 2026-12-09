@@ -73,6 +73,28 @@ joblog_lines=${VR_HEAVY_JOBLOG_LINES:-2000}
 case "$joblog_lines" in '' | *[!0-9]* | 0) joblog_lines=2000 ;; esac
 ticket_max_minutes=${VR_HEAVY_TICKET_MAX_MINUTES:-720}
 proc_locks=${VR_HEAVY_PROC_LOCKS:-/proc/locks}
+# The slots (heavy-two-slots, 2026-12-09): the machine's files in ~/.config/void-reclaimer/ (VR_HEAVY_CONF_DIR moves the folder),
+# each one whole number; an absent, empty or unreadable file is the default. VR_HEAVY_SLOTS and VR_HEAVY_MEM_GB override them.
+conf_dir=${VR_HEAVY_CONF_DIR:-$HOME/.config/void-reclaimer}
+read_conf() { # NAME DEFAULT
+    local v="" rest
+    [ -r "$conf_dir/$1" ] && read -r v rest < "$conf_dir/$1" 2>/dev/null
+    case "$v" in '' | *[!0-9]* | ?????*) echo "$2" ;; *) echo "$((10#$v))" ;; esac
+}
+slots=${VR_HEAVY_SLOTS:-$(read_conf heavy-slots 1)}
+case "$slots" in '' | *[!0-9]* | 0) slots=1 ;; 1) ;; *) slots=2 ;; esac
+mem_gb=${VR_HEAVY_MEM_GB:-$(read_conf heavy-mem-gb 12)}
+case "$mem_gb" in '' | *[!0-9]* | ???????*) mem_gb=12 ;; *) mem_gb=$((10#$mem_gb)) ;; esac
+meminfo=${VR_HEAVY_MEMINFO:-/proc/meminfo}
+lock2="$lock.2"
+# MemAvailable in kB, or nothing when it cannot be read (then the gate lets the job go: it cannot tell).
+mem_kb() { awk '$1 == "MemAvailable:" { print $2; exit }' "$meminfo" 2>/dev/null; }
+# "9.8" for a number of kB, in GB with one decimal.
+gb() { awk -v k="$1" 'BEGIN { printf "%.1f", k / 1048576 }'; }
+# Whether the command takes the whole machine, both slots: the full CI, a restart test or batch, the test client (heavy-two-slots).
+# VR_HEAVY_WHOLE=1 says so for any command.
+whole_re='(^|[[:space:]/:"'"'"'])(ci-local\.sh|restart-batch\.sh|restart-test\.sh|client-test/quick\.sh|client-test/look\.sh|runClient)([[:space:];&|"'"'"']|$)'
+whole_machine() { [ -n "${VR_HEAVY_WHOLE:-}" ] || [[ " $* " =~ $whole_re ]]; }
 usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or --help) to stdout
     local status=${1:-2}
     {
@@ -160,16 +182,16 @@ named() { [ -r "/proc/$1/cmdline" ] && [ -r "/proc/$1/cwd" ] && echo ", $(job "$
 # for the lock. When that process's open files cannot be read (another user's, or a process gone: tools/showcase.sh's lock was taken
 # by a flock that has ended), the line is kept only when its device is stat's too, as before. Fails when there is no table to read;
 # prints nothing when the lock file is not there yet. VR_HEAVY_PROC_LOCKS reads another table, for a test.
-lock_table() {
-    local dev inode key state pid match f
+lock_table() { # [LOCK FILE, default the lock: slot 1's]
+    local file=${1:-$lock} dev inode key state pid match f
     [ -r "$proc_locks" ] || return 1
-    read -r dev inode < <(stat -L -c '%d %i' "$lock" 2>/dev/null) || return 0
+    read -r dev inode < <(stat -L -c '%d %i' "$file" 2>/dev/null) || return 0
     # The device number split into major and minor as the C library does (gnu_dev_major and gnu_dev_minor), so no newer stat is needed.
     key=$(printf '%02x:%02x:%s' $((((dev >> 8) & 0xfff) | ((dev >> 32) & ~0xfff))) $(((dev & 0xff) | ((dev >> 12) & ~0xff))) "$inode")
     while read -r state pid match; do
         if [ -r "/proc/$pid/fd" ]; then
             for f in "/proc/$pid/fd"/*; do
-                if [ "$f" -ef "$lock" ]; then
+                if [ "$f" -ef "$file" ]; then
                     echo "$state $pid"
                     break
                 fi
@@ -254,10 +276,31 @@ at_time() { # seconds from now
 # "(guess from 12 runs of 'verify.sh')" for a job in show_queue's tables.
 guess_from() { echo "(guess from ${runs_of[$1]} run$([ "${runs_of[$1]}" = 1 ] || echo s) of '${kind_of[$1]}')"; }
 
+# --queue's line for slot 2 (heavy-two-slots), shown when there are two slots or slot 2 is held: free, with the memory the gate asks for
+# and what there is now, or held and by which job (the same job as slot 1 for a whole-machine job). Reads $holder and $holder2.
+slot_two_line() {
+    local child took avail
+    if [ -z "$holder2" ]; then
+        [ "$slots" -ge 2 ] || return 0
+        avail=$(mem_kb)
+        echo "slot 2: free ($lock2); a job runs beside another with $mem_gb GB or more available${avail:+, now $(gb "$avail") GB}"
+    elif [ ! -d "/proc/$holder2" ]; then
+        echo "slot 2: HELD ($lock2) by pid $holder2, a process this shell cannot see"
+    elif [ -n "$holder" ] && [ "$(ps -o ppid= -p "$holder2" 2>/dev/null | tr -d ' ')" = "$holder" ]; then
+        echo "slot 2: HELD ($lock2) by the same job, pid $holder (a whole-machine job takes both slots)"
+    else
+        child=$(pgrep -o -P "$holder2" 2>/dev/null)
+        took=$(ran "${child:-$holder2}")
+        echo "slot 2: HELD ($lock2) by pid $holder2 for $(span "${took:-0}"), $(job "$holder2")"
+    fi
+    [ "$slots" -ge 2 ] || echo "        (this machine has one slot now: no new job takes slot 2)"
+    return 0
+}
+
 # tools/heavy.sh --queue. Read only: no ticket is made, none is dropped (oldest() drops, so it is not called), the lock is not taken.
 show_queue() {
     local table holder child took now_ns t pid ns mtime why line tickets="" pids=" " n=0 live=0 dropped=0 loose=0 loose_lines=""
-    local held_s=0 key k_kind k_med k_runs ahead=0 unsure=0 stats_in="" can_tell=1
+    local held_s=0 key k_kind k_med k_runs ahead=0 unsure=0 stats_in="" can_tell=1 table2 holder2
     local -A kind_of=() med_of=() runs_of=()
     now_ns=$(date +%s%N)
     if ! table=$(lock_table); then
@@ -266,6 +309,9 @@ show_queue() {
         can_tell=0
     fi
     holder=$(awk '$1 == "held" { print $2; exit }' <<< "$table")
+    table2=$(lock_table "$lock2" 2>/dev/null) || table2=""
+    holder2=$(awk '$1 == "held" { print $2; exit }' <<< "$table2")
+    table+=${table2:+$'\n'$table2}
     tickets=$(ls "$queue" 2>/dev/null | sort)
     # The guesses: each job's kind and the median run of its kind in the job log, read in one pass for the holder and every ticket.
     [ -z "$holder" ] || [ ! -r "/proc/$holder/cmdline" ] || stats_in+="$holder"$'\t'"$(command_of "$holder")"$'\n'
@@ -304,6 +350,7 @@ show_queue() {
                 unsure=1
             fi
         fi
+        slot_two_line
     else
         # With no table the holder is unknown, so a waiting job's start is too.
         unsure=1
@@ -379,6 +426,7 @@ show_log() { # [since, seconds since 1970]
             waits[jobs] = w; about[jobs] = "asked " when($1) ", in " dir ": " cmd
             k = kind($6); kind_run[k] += r; kind_jobs[k]++
         }
+        $1 == "memory-hold" && $2 ~ /^[0-9]+$/ && $2 >= since { holds++; if (low == "" || $3 < low) low = $3; budget = $4 }
         END {
             if (jobs == 0) { print "jobs:    none" (since > 0 ? " since " when(since) : "") " in the log"; exit }
             printf "jobs:    %d from %s to %s: %d passed, %d failed, %d killed\n", jobs, when(first), when(last), ok, failed, killed
@@ -400,6 +448,7 @@ show_log() { # [since, seconds since 1970]
                 listed[best] = 1
                 printf "  %-28s %6.1f minutes in %d job%s\n", best, kind_run[best] / 60, kind_jobs[best], kind_jobs[best] == 1 ? "" : "s"
             }
+            if (holds) printf "memory holds: %d (a job kept from a free slot beside another), MemAvailable as low as %.1f GB, budget %.1f GB\n", holds, low / 1024, budget / 1024
         }' "$joblog"
 }
 
@@ -436,7 +485,7 @@ is_heavy() { # PID: this script itself (bash heavy.sh, or heavy.sh run by its pa
 
 # Sets wstate (queued, running, done or none) and wline (the words), for the job named by $wtarget ($wkind: file or pid).
 wait_state() {
-    local c cands t pid table holder tickets live=0 rank=0 n=0 found="" took child ahead="" shown=0 more=0 rec st ended out f
+    local c cands t pid table holder holder2 tickets live=0 rank=0 n=0 found="" took child ahead="" shown=0 more=0 rec st ended out f
     wstate="" wline="" wout=""
     if [ "$wkind" = pid ]; then
         cands=$(family "$wtarget")
@@ -445,6 +494,7 @@ wait_state() {
     fi
     table=$(lock_table 2>/dev/null) || table=""
     holder=$(awk '$1 == "held" { print $2; exit }' <<< "$table")
+    holder2=$(lock_table "$lock2" 2>/dev/null | awk '$1 == "held" { print $2; exit }')
     tickets=$(live_tickets)
     for t in $tickets; do live=$((live + 1)); done
     # The job is the one of the candidates with a ticket (queued) or the lock (running).
@@ -459,6 +509,10 @@ wait_state() {
     if [ -n "$found" ]; then
         wstate=queued
         [ -z "$holder" ] || [ "$holder" = "$found" ] || { ahead="the lock is held by pid $holder$(named "$holder")"; shown=1; }
+        # Slot 2's holder, unless it is slot 1's own whole-machine job.
+        if [ -n "$holder2" ] && [ "$(ps -o ppid= -p "$holder2" 2>/dev/null | tr -d ' ')" != "$holder" ]; then
+            ahead+="${ahead:+; }slot 2 is held by pid $holder2$(named "$holder2")"; shown=$((shown + 1))
+        fi
         n=0
         for t in $tickets; do
             n=$((n + 1))
@@ -476,12 +530,14 @@ wait_state() {
     fi
     for c in $cands; do
         if [ -n "$holder" ] && [ "$c" = "$holder" ]; then found=$c; break; fi
+        if [ -n "$holder2" ] && [ "$c" = "$holder2" ]; then found=$c; break; fi
     done
     if [ -n "$found" ]; then
         wstate=running
         child=$(pgrep -o -P "$found" 2>/dev/null)
         took=$(ran "${child:-$found}")
         wline="running for $(span "${took:-0}")$(named "$found")"
+        [ "$found" != "$holder2" ] || wline+=" [slot 2]"
         return 0
     fi
     # A live process of this script with no ticket and not at the lock: one that could make no ticket, or one in the moment between.
@@ -629,7 +685,9 @@ fi
 # Say so when another job holds the lock, so a wait is not taken for a hang (the check and the wait can race; it only words). The
 # holder is named as --queue names it (n1201d-wait-line-names-job), read from the table of locks, never by taking the lock; when
 # the table cannot say, the line names no one, as before.
-if ! flock -n "$lock" true 2>/dev/null; then
+whole=0
+[ "$slots" -lt 2 ] || ! whole_machine "$@" || whole=1
+if ! flock -n "$lock" true 2>/dev/null && { [ "$slots" -lt 2 ] || ! flock -n "$lock2" true 2>/dev/null; }; then
     holder=$(lock_table 2>/dev/null | awk '$1 == "held" { print $2; exit }')
     echo "heavy.sh: waiting for another heavy job to finish${holder:+: pid $holder$(named "$holder")}" >&2
 elif [ -n "$ticket" ] && [ "$(oldest)" != "${ticket##*/}" ]; then
@@ -653,6 +711,42 @@ if [ -n "$ticket" ]; then
     done
 fi
 
+# With two slots (heavy-two-slots), the job at the head of the queue takes a free slot, slot 1 first, keeping its ticket until it has
+# one, so no job behind it passes it. A job that would run beside another (the other slot held) goes only when MemAvailable is at
+# least the budget, read again every 2 seconds while it waits; each hold is one line in the job log ("memory-hold", the time, the
+# MB available and the MB of the budget, the folder and the command; --log counts them) and one on stderr. A whole-machine job
+# waits until both slots are free and takes both. With one slot none of this runs: the job goes to slot 1's flock as it always did.
+locker=(flock -o "$lock")
+if [ "$slots" -ge 2 ]; then
+    told="" holding=0 budget_kb=$((mem_gb * 1048576))
+    while :; do
+        free1=0 free2=0
+        flock -n "$lock" true 2>/dev/null && free1=1
+        flock -n "$lock2" true 2>/dev/null && free2=1
+        if [ "$whole" = 1 ]; then
+            [ "$free1$free2" != 11 ] || { locker=(flock -o "$lock" flock -o "$lock2"); break; }
+            [ "$told" = whole ] || { told=whole; echo "heavy.sh: next in the queue, waiting for both slots (a whole-machine job)" >&2; }
+        elif [ "$free1$free2" = 11 ]; then
+            break
+        elif [ "$free1$free2" = 00 ]; then
+            holding=0
+            [ "$told" = both ] || { told=both; echo "heavy.sh: next in the queue, waiting for a slot (both are held)" >&2; }
+        else
+            avail=$(mem_kb)
+            if [ -z "$avail" ] || [ "$avail" -ge "$budget_kb" ]; then
+                [ "$free1" = 1 ] || locker=(flock -o "$lock2")
+                break
+            fi
+            if [ "$holding" = 0 ]; then
+                holding=1 told=hold
+                echo "heavy.sh: next in the queue, slot $([ "$free1" = 1 ] && echo 1 || echo 2) is free but held back: MemAvailable $(gb "$avail") GB is under the budget of $mem_gb GB beside the other job" >&2
+                [ -z "$joblog" ] || printf 'memory-hold\t%(%s)T\t%s\t%s\t%s\n' -1 "$((avail / 1024))" "$((mem_gb * 1024))" "$jobtext" >> "$joblog" 2>/dev/null
+            fi
+        fi
+        sleep 2
+    done
+fi
+
 # The ticket goes as the lock is taken (inside the flock), so the job behind us is next in line while we run; exec replaces this shell,
 # so the traps above cannot do it. VR_HEAVY_TICKET is not given on to the command, nor are the job log's VR_HEAVY__ parts.
 # The shell under the lock writes the job's line as it ends (its EXIT trap), killed or not: one printf appended, under the lock, so
@@ -660,14 +754,14 @@ fi
 # reaches this shell is acted on once the command has ended (bash runs a trap only between commands), and logged as "killed".
 # "Got the lock" is taken after the wait for the Android build below, so that wait counts as waited, not as run time (the job cannot
 # run yet); a job killed in that wait logs it all as waited, with no run time.
-VR_HEAVY_TICKET="$ticket" VR_HEAVY__ASKED="$asked" VR_HEAVY__JOBTEXT="$jobtext" VR_HEAVY__JOBLOG="$joblog" \
-    VR_HEAVY__JOBLOG_LINES="$joblog_lines" VR_HEAVY__DONE="${joblog:+$lock.done}" exec flock -o "$lock" bash -c '
+VR_HEAVY_TICKET="$ticket" VR_HEAVY__ASKED="$asked" VR_HEAVY__JOBTEXT="$jobtext" VR_HEAVY__JOBLOG="$joblog" VR_HEAVY__PID=$$ \
+    VR_HEAVY__JOBLOG_LINES="$joblog_lines" VR_HEAVY__DONE="${joblog:+$lock.done}" exec "${locker[@]}" bash -c '
     [ -z "${VR_HEAVY_TICKET:-}" ] || rm -f "$VR_HEAVY_TICKET"
     got=""
     asked=$VR_HEAVY__ASKED jobtext=$VR_HEAVY__JOBTEXT joblog=$VR_HEAVY__JOBLOG keep=$VR_HEAVY__JOBLOG_LINES status=killed
-    donedir=$VR_HEAVY__DONE outpath=$(readlink -f "/proc/$$/fd/1" 2>/dev/null)
+    donedir=$VR_HEAVY__DONE heavypid=$VR_HEAVY__PID outpath=$(readlink -f "/proc/$$/fd/1" 2>/dev/null)
     [ -f "$outpath" ] || outpath=""
-    unset VR_HEAVY_TICKET VR_HEAVY__ASKED VR_HEAVY__JOBTEXT VR_HEAVY__JOBLOG VR_HEAVY__JOBLOG_LINES VR_HEAVY__DONE
+    unset VR_HEAVY_TICKET VR_HEAVY__ASKED VR_HEAVY__JOBTEXT VR_HEAVY__JOBLOG VR_HEAVY__JOBLOG_LINES VR_HEAVY__DONE VR_HEAVY__PID
     logline() {
         local ended lines
         printf -v ended "%(%s)T" -1
@@ -679,15 +773,16 @@ VR_HEAVY_TICKET="$ticket" VR_HEAVY__ASKED="$asked" VR_HEAVY__JOBTEXT="$jobtext" 
         fi
         return 0
     }
-    # What --wait reads once this job is gone: its status and end time, and the file its output went to, in "$lock.done/PID" (PID: this
-    # shell is the child of flock, and flock took the place of heavy.sh). Written whole and moved into place; the old ones go with it.
+    # What --wait reads once this job is gone: its status and end time, and the file its output went to, in "$lock.done/PID" (PID: that of
+    # heavy.sh, whose place the first flock took; this shell is its child, or with both slots its grandchild). Written whole and moved
+    # into place; the old ones go with it.
     record() {
         local ended
         [ -n "$donedir" ] || return 0
         printf -v ended "%(%s)T" -1
         mkdir -p "$donedir" 2>/dev/null || return 0
-        printf "%s\t%s\t%s\n" "$status" "$ended" "$outpath" > "$donedir/$PPID.$$" 2>/dev/null && mv -f "$donedir/$PPID.$$" "$donedir/$PPID" 2>/dev/null
-        rm -f "$donedir/$PPID.$$" 2>/dev/null
+        printf "%s\t%s\t%s\n" "$status" "$ended" "$outpath" > "$donedir/$heavypid.$$" 2>/dev/null && mv -f "$donedir/$heavypid.$$" "$donedir/$heavypid" 2>/dev/null
+        rm -f "$donedir/$heavypid.$$" 2>/dev/null
         find "$donedir" -maxdepth 1 -type f -mmin +2880 -delete 2>/dev/null
         return 0
     }
