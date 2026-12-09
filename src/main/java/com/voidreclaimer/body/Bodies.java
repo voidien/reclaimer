@@ -456,7 +456,6 @@ public final class Bodies {
         BodyRules.Check done = commit(player, change, source, inventorySlot);
         if (done == BodyRules.Check.OK && oldDrone != null) {
             com.voidreclaimer.link.BodyHost.shellAhead(player, oldDrone);
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.body.old_drone_shell").withStyle(ChatFormatting.GRAY), false);
         }
         String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(modules.size()) : null;
         if (line != null) {

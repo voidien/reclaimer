@@ -2832,7 +2832,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.docked", "A body is docked in this frame as its core. Undock it before changing the core.");
         add("message.void_reclaimer.body.escaped", "Frame wrecked. I got out in the docked body; the wreck keeps the frame and what it carried.");
         add("message.void_reclaimer.body.empty", "Nothing there.");
-        add("message.void_reclaimer.body.old_drone_shell", "Your old Drone stays beside you as a Remote Shell, its parts and all: link to it to fly it again.");
         add("message.void_reclaimer.body.module_returned", "%s returned: fit it once its section is in.");
         add("message.void_reclaimer.body.modules_returned_2", "%s and %s returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.modules_returned_3", "%s, %s and %s returned: fit them once their sections are in.");
