@@ -14,8 +14,8 @@ import net.minecraft.core.UUIDUtil;
  * @param railgun    the Cargo Railgun that fires through it
  * @param catcher    the Railgun Catcher, in the other world, it passes the crate down to
  * @param launchedAt the game time it was launched
- * @param lifeLeft   game ticks it has left before it fails, {@code railgun.relayLifeTicks} at launch; below 0 ({@link #NEVER_WEARS}) for one launched with a life of 0;
- *                   nothing counts it down yet (the wear comes in a later change)
+ * @param lifeLeft   game ticks it has left before it fails, {@code railgun.relayLifeTicks} at launch, counted down once a minute of deep space's
+ *                   time ({@link CargoRelays#wear}); 0 once it has failed; below 0 ({@link #NEVER_WEARS}) for one launched with a life of 0
  */
 public record CargoRelay(UUID id, GlobalPos railgun, GlobalPos catcher, long launchedAt, long lifeLeft) {
     /** The life left of a relay that never wears: one launched while {@code railgun.relayLifeTicks} is 0. */
@@ -33,9 +33,14 @@ public record CargoRelay(UUID id, GlobalPos railgun, GlobalPos catcher, long lau
         return lifeTicks <= 0L ? NEVER_WEARS : lifeTicks;
     }
 
-    /** Whether it still works: one that never wears, or one with life left. Nothing counts its life down yet (relay-wear-warning). */
+    /** Whether it still works: one that never wears, or one with life left. */
     public boolean live() {
         return lifeLeft > 0L || lifeLeft == NEVER_WEARS;
+    }
+
+    /** The same after {@code ticks} more of wear: never below 0, and one that never wears is left as it is. */
+    public CargoRelay worn(long ticks) {
+        return lifeLeft <= 0L ? this : new CargoRelay(id, railgun, catcher, launchedAt, Math.max(0L, lifeLeft - ticks));
     }
 
     /** Whether it links {@code railgun} to {@code catcher}. */

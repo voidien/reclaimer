@@ -137,6 +137,111 @@ public final class RailgunRelayGameTests {
                 .thenSucceed();
     }
 
+    /** Gives the relay {@code id} {@code life} ticks of life, as wear would. */
+    private static void setLife(net.minecraft.server.MinecraftServer server, UUID id, long life) {
+        ServerLevel holder = CargoRelays.holder(server);
+        var saved = holder.getData(ModAttachments.CARGO_RELAYS);
+        holder.setData(ModAttachments.CARGO_RELAYS, new ModCodecs.Kept<>(saved.read().stream()
+                .map(row -> row.id().equals(id) ? new CargoRelay(row.id(), row.railgun(), row.catcher(), row.launchedAt(), life) : row).toList(), saved.unread()));
+    }
+
+    /** A relay wears a minute at a time down to nothing, and then it has failed: the railgun won't fire through it. One that never wears doesn't. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aRelayWearsOutAndThenRefusesAShot(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerLevel earth = space.getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos gunAt = new BlockPos(227_000, 80, 0);
+        GlobalPos gunPos = GlobalPos.of(space.dimension(), gunAt);
+        GlobalPos catcherPos = GlobalPos.of(earth.dimension(), new BlockPos(227_000, 120, 0));
+        com.voidreclaimer.gametest.TestAreas.inLoadedArea(helper, gunAt, 1, () -> {
+            var server = space.getServer();
+            CargoRelays.of(server).stream().filter(row -> row.links(gunPos, catcherPos)).forEach(row -> CargoRelays.forget(server, row.id()));
+            UUID relay = CargoRelays.launch(server, gunPos, catcherPos).orElseThrow().id();
+            UUID never = CargoRelays.launch(server, gunPos, GlobalPos.of(earth.dimension(), new BlockPos(227_000, 121, 0))).orElseThrow().id();
+            setLife(server, relay, CargoRelays.WEAR_CHECK_TICKS + 100L);
+            setLife(server, never, CargoRelay.NEVER_WEARS);
+            space.setBlock(gunAt, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+            var gun = (CargoRailgunBlockEntity) space.getBlockEntity(gunAt);
+            gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            gun.crate().setItem(0, new ItemStack(Items.IRON_INGOT, 4));
+            gun.setTarget(new SensorLink(catcherPos, Vec3.atCenterOf(catcherPos.pos())));
+            CargoRelays.wear(server, CargoRelays.WEAR_CHECK_TICKS);
+            long left = CargoRelays.find(server, relay).orElseThrow().lifeLeft();
+            helper.assertTrue(left == 100L && gun.blocked() == null, "after a minute it has " + left + " and the gun says " + gun.blocked());
+            CargoRelays.wear(server, CargoRelays.WEAR_CHECK_TICKS);
+            CargoRelay worn = CargoRelays.find(server, relay).orElseThrow();
+            helper.assertTrue(worn.lifeLeft() == 0L && !worn.live(), "it wore to " + worn);
+            helper.assertTrue("out_of_range".equals(gun.fire()) && gun.load() == 1, "it fired through a failed relay");
+            helper.assertTrue(CargoRelays.find(server, never).orElseThrow().lifeLeft() == CargoRelay.NEVER_WEARS, "one that never wears wore");
+            CargoRelays.forget(server, relay);
+            CargoRelays.forget(server, never);
+            gun.crate().clearContent();
+            space.setBlock(gunAt, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateGoingDownToEarthWhenItsRelayFailsDriftsInDeepSpace(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        lostOnce(helper, space, new BlockPos(227_200, 80, 0), helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION), new BlockPos(227_200, 120, 0), space);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateComingUpFromEarthWhenItsRelayFailsDriftsInDeepSpace(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        lostOnce(helper, helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION), new BlockPos(227_400, 120, 0), space, new BlockPos(227_400, 80, 0), space);
+    }
+
+    /**
+     * A crate on its way through a relay that fails comes out adrift in deep space by the link's end there, a little above it, with all it
+     * held and whose it is; the Catcher gets nothing, the flight ends in its own list, and the next tick makes no second crate.
+     */
+    private static void lostOnce(GameTestHelper helper, ServerLevel gunLevel, BlockPos gunAt, ServerLevel catcherLevel, BlockPos catcherAt, ServerLevel space) {
+        BlockPos spaceEnd = gunLevel == space ? gunAt : catcherAt;
+        SpireGameTests.forceChunks(gunLevel, gunAt, 1, true);
+        SpireGameTests.forceChunks(catcherLevel, catcherAt, 1, true);
+        GlobalPos gunPos = GlobalPos.of(gunLevel.dimension(), gunAt);
+        GlobalPos catcherPos = GlobalPos.of(catcherLevel.dimension(), catcherAt);
+        var server = space.getServer();
+        UUID owner = new UUID(5L, 6L);
+        RailgunFlight[] flight = new RailgunFlight[1];
+        Runnable tidy = () -> {
+            CargoRelays.of(server).stream().filter(row -> row.links(gunPos, catcherPos)).forEach(row -> CargoRelays.forget(server, row.id()));
+            RailgunFlights.of(catcherLevel).stream().filter(each -> each.link().catcher().equals(catcherPos)).forEach(each -> RailgunFlights.forget(catcherLevel, each.id()));
+            space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(spaceEnd).inflate(40.0)).forEach(net.minecraft.world.entity.Entity::discard);
+            if (catcherLevel.getBlockEntity(catcherAt) instanceof RailgunCatcherBlockEntity catcher) {
+                catcher.crate().clearContent();
+            }
+            catcherLevel.setBlock(catcherAt, Blocks.AIR.defaultBlockState(), 3);
+        };
+        helper.runAfterDelay(5, () -> {
+            tidy.run();
+            catcherLevel.setBlock(catcherAt, ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
+            ((RailgunCatcherBlockEntity) catcherLevel.getBlockEntity(catcherAt)).energy().receiveEnergy(Integer.MAX_VALUE, false);
+            UUID relay = CargoRelays.launch(server, gunPos, catcherPos).orElseThrow().id();
+            var stacks = java.util.List.of((net.minecraft.nbt.CompoundTag) new ItemStack(Items.GOLD_INGOT, 12).save(space.registryAccess()));
+            RailgunFlights.launch(catcherLevel, stacks, new SensorLink(catcherPos, Vec3.atCenterOf(catcherAt)), owner, Vec3.atCenterOf(gunAt), 600, relay);
+            flight[0] = RailgunFlights.of(catcherLevel).stream().filter(each -> each.link().catcher().equals(catcherPos)).findFirst().orElseThrow();
+            setLife(server, relay, 0L);
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight[0] != null && RailgunFlights.of(catcherLevel).stream()
+                        .anyMatch(each -> each.id().equals(flight[0].id()) && each.done()), "the lost flight hasn't ended"))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    var crates = space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(spaceEnd).inflate(40.0));
+                    helper.assertTrue(crates.size() == 1 && crates.get(0).getUUID().equals(flight[0].id()), "deep space holds " + crates + " by the end there");
+                    var crate = crates.get(0);
+                    helper.assertTrue(crate.getY() > spaceEnd.getY() && crate.position().distanceTo(Vec3.atCenterOf(spaceEnd)) < 8.0, "it came out at " + crate.position());
+                    helper.assertTrue(catcherLevel.getBlockEntity(catcherAt) instanceof RailgunCatcherBlockEntity catcher && catcher.load() == 0, "the Catcher caught a crate whose relay failed");
+                    tidy.run();
+                    SpireGameTests.forceChunks(gunLevel, gunAt, 1, false);
+                    SpireGameTests.forceChunks(catcherLevel, catcherAt, 1, false);
+                })
+                .thenSucceed();
+    }
+
     private static String key(net.minecraft.network.chat.Component said) {
         return said.getContents() instanceof TranslatableContents words ? words.getKey() : said.getString();
     }

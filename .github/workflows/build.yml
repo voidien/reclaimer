@@ -155,6 +155,7 @@ jobs:
           - aCargoRelayOutlivesACrash
           - aCrateInFlightOutlivesACrash
           - aCrateThroughARelayOutlivesACrash
+          - aCrateLostWithItsRelayIsNotDoubledByACrash
           - aCaughtCrateOutlivesACrash
           - aCaughtCrateIsNotDoubledByACrash
           - aCrateThatCameDownIsNotCaughtAgain

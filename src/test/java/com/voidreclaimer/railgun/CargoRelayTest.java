@@ -52,6 +52,17 @@ class CargoRelayTest {
     }
 
     @Test
+    void wearTakesLifeDownToNothingAndLeavesANeverWearingOneAlone() {
+        java.util.UUID id = new java.util.UUID(1L, 2L);
+        CargoRelay relay = new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, 1_300L);
+        assertEquals(100L, relay.worn(1_200L).lifeLeft());
+        assertEquals(0L, relay.worn(1_200L).worn(1_200L).lifeLeft(), "never below 0");
+        assertFalse(relay.worn(1_200L).worn(1_200L).live());
+        CargoRelay never = new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, CargoRelay.NEVER_WEARS);
+        assertEquals(CargoRelay.NEVER_WEARS, never.worn(1_200L).lifeLeft());
+    }
+
+    @Test
     void aLifeOfNoneNeverWears() {
         assertEquals(CargoRelay.NEVER_WEARS, CargoRelay.lifeAtLaunch(0L));
         assertEquals(1_440_000L, CargoRelay.lifeAtLaunch(1_440_000L));

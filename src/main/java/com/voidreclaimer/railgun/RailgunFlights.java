@@ -158,6 +158,9 @@ public final class RailgunFlights {
         if (flight.done()) {
             return flight;
         }
+        if (flight.relay().isPresent() && !relayWorks(level, flight.relay().get())) {
+            return lost(level, flight) ? flight.finished(now) : flight;
+        }
         if (flight.knocked().isEmpty() && now < flight.landsAt()) {
             // A relay's flight has no line in this world to be knocked off.
             return flight.relay().isEmpty() && now % TICKS_PER_SECOND == 0 && inAStorm(level) ? flight.knockedAt(flight.placeAt(now)) : flight;
@@ -171,6 +174,41 @@ public final class RailgunFlights {
         }
         boolean ended = flight.knocked().isPresent() ? adrift(level, flight, flight.knocked().get()) : arrive(level, flight);
         return ended ? flight.finished(now) : flight;
+    }
+
+    private static boolean relayWorks(ServerLevel level, UUID relay) {
+        return CargoRelays.find(level.getServer(), relay).map(CargoRelay::live).orElse(false);
+    }
+
+    /**
+     * A crate whose relay failed (worn out or gone) before it arrived goes adrift in deep space by the link's end there: the railgun it left,
+     * or the Catcher it was going to. It is made once, by the flight's own id, and the flight ends in its own list and settles as any
+     * arrival does, so a crash before that list reaches the disk only finds the crate already there.
+     */
+    private static boolean lost(ServerLevel level, RailgunFlight flight) {
+        ServerLevel space = CargoRelays.holder(level.getServer());
+        if (space == null) {
+            return false;
+        }
+        Vec3 end = flight.link().catcher().dimension().equals(space.dimension()) ? flight.link().place() : flight.from();
+        BlockPos place = BlockPos.containing(end);
+        ChunkPos chunk = new ChunkPos(place);
+        space.getChunkSource().addRegionTicket(ARRIVING, chunk, HOLD_RADIUS, chunk);
+        if (!space.isPositionEntityTicking(place) || !space.areEntitiesLoaded(chunk.toLong())) {
+            return false;
+        }
+        Vec3 drift = RailgunMath.drift(flight.from(), flight.link().place(), DRIFT_ONWARD, DRIFT_ASIDE, (flight.id().getLeastSignificantBits() & 1L) == 0L);
+        CargoCrate crate = CargoCrate.make(space, end.add(0.0, ABOVE, 0.0), drift, flight.stacks(), flight.id(), flight.owner().orElse(null));
+        if (crate == null) {
+            return false;
+        }
+        for (int climb = 0; climb < MOST_CLIMB && !space.noCollision(crate); climb++) {
+            crate.setPos(crate.position().add(0.0, 1.0, 0.0));
+        }
+        flight.owner().map(level.getServer().getPlayerList()::getPlayer).ifPresent(owner -> owner.displayClientMessage(
+                Component.translatable("message.void_reclaimer.railgun.relay_lost", (int) crate.getX(), (int) crate.getY(), (int) crate.getZ()).withStyle(ChatFormatting.YELLOW), false));
+        tellAddons(space, crate.position(), false, flight);
+        return true;
     }
 
     /** Whether the weather knocks a crate this second. */
