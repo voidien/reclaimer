@@ -315,12 +315,18 @@ public final class RelicGameTests {
         // Every design, Ruined Earth's crashed ships too (the deep space list holds only its own).
         Relics.designs(space.registryAccess()).forEach(entry -> sent.put(entry.id(), entry.design().signal()));
         helper.assertTrue(hum.equals(sent.get(STONE_WRECK)), "the pack's design sends " + sent.get(STONE_WRECK));
-        java.util.Map<String, ResourceLocation> wanted = java.util.Map.of("escape_pod", com.voidreclaimer.api.relic.RelicSignal.DISTRESS,
-                "cargo_section", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL, "probe", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
-                "hulk", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "lattice", com.voidreclaimer.api.relic.RelicSignal.ANOMALY,
-                "crashed_skiff", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "ore_freighter", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL,
-                "survey_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS, "lots_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS,
-                "watch_post", com.voidreclaimer.api.relic.RelicSignal.ANOMALY, "unfinished_order", com.voidreclaimer.api.relic.RelicSignal.ANOMALY);
+        java.util.Map<String, ResourceLocation> wanted = java.util.Map.ofEntries(
+                java.util.Map.entry("escape_pod", com.voidreclaimer.api.relic.RelicSignal.DISTRESS),
+                java.util.Map.entry("cargo_section", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL),
+                java.util.Map.entry("probe", com.voidreclaimer.api.relic.RelicSignal.ANOMALY),
+                java.util.Map.entry("hulk", com.voidreclaimer.api.relic.RelicSignal.DISTRESS),
+                java.util.Map.entry("lattice", com.voidreclaimer.api.relic.RelicSignal.ANOMALY),
+                java.util.Map.entry("crashed_skiff", com.voidreclaimer.api.relic.RelicSignal.DISTRESS),
+                java.util.Map.entry("ore_freighter", com.voidreclaimer.api.relic.RelicSignal.INDUSTRIAL),
+                java.util.Map.entry("survey_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS),
+                java.util.Map.entry("lots_ship", com.voidreclaimer.api.relic.RelicSignal.DISTRESS),
+                java.util.Map.entry("watch_post", com.voidreclaimer.api.relic.RelicSignal.ANOMALY),
+                java.util.Map.entry("unfinished_order", com.voidreclaimer.api.relic.RelicSignal.ANOMALY));
         wanted.forEach((name, signal) -> helper.assertTrue(signal.equals(sent.get(com.voidreclaimer.VoidReclaimer.id(name))),
                 "the " + name + " sends " + sent.get(com.voidreclaimer.VoidReclaimer.id(name)) + ", not " + signal));
         helper.succeed();
