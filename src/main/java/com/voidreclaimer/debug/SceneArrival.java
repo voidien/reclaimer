@@ -67,8 +67,34 @@ public final class SceneArrival {
      * command ran) it is {@code chunks} itself, and the scene is built in that tick as before.
      */
     public static BooleanSupplier afterGrace(BooleanSupplier chunks, boolean alreadyThere) {
-        int[] left = {alreadyThere ? 0 : GRACE_TICKS};
-        return () -> chunks.getAsBoolean() && (left[0] <= 0 || --left[0] <= 0);
+        return new Grace(chunks, alreadyThere ? 0 : GRACE_TICKS);
+    }
+
+    /**
+     * {@link #afterGrace}'s answer. A tick it saw the chunks loaded is a tick of its grace, not of waiting for the chunks, so the longest wait
+     * ({@link #MOST_TICKS}) does not count it: in the full CI of 669b8e978 the chunks took about 176 ticks to load, the wait ran out 25 ticks into
+     * the grace and the ring was built before the old ships could come back. A tick with the chunks gone counts toward the wait again.
+     */
+    private static final class Grace implements BooleanSupplier {
+        private final BooleanSupplier chunks;
+        private int left;
+        private boolean inGrace;
+
+        Grace(BooleanSupplier chunks, int left) {
+            this.chunks = chunks;
+            this.left = left;
+        }
+
+        @Override
+        public boolean getAsBoolean() {
+            inGrace = chunks.getAsBoolean();
+            return inGrace && (left <= 0 || --left <= 0);
+        }
+    }
+
+    /** Whether the tick just asked was one of {@code loaded}'s grace, which the longest wait does not count. */
+    static boolean inGrace(BooleanSupplier loaded) {
+        return loaded instanceof Grace grace && grace.inGrace;
     }
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -78,7 +104,7 @@ public final class SceneArrival {
     /** What one tick of waiting comes to (not an enum: a fixed set of three here would want a line in the extension points' list). */
     static final int WAIT = 0, BUILD = 1, GIVE_UP = 2;
 
-    /** Build once loaded; give up waiting (and build anyway) after {@link #MOST_TICKS} ticks. */
+    /** Build once loaded; give up waiting (and build anyway) after {@link #MOST_TICKS} ticks of waiting for the chunks (a grace's ticks are not counted). */
     static int verdict(boolean loaded, int waited) {
         return loaded ? BUILD : waited >= MOST_TICKS ? GIVE_UP : WAIT;
     }
@@ -160,7 +186,9 @@ public final class SceneArrival {
             }
             int verdict = verdict(pending.loaded.getAsBoolean(), pending.waited);
             if (verdict == WAIT) {
-                pending.waited++;
+                if (!inGrace(pending.loaded)) {
+                    pending.waited++;
+                }
             } else {
                 run(entry.getKey(), pending, verdict == GIVE_UP);
             }

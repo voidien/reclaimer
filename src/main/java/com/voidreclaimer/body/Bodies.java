@@ -153,7 +153,7 @@ public final class Bodies {
     public static List<net.minecraft.world.item.Item> presetSensors() {
         return List.of(ModItems.DUST_SENSOR.get(), ModItems.ORE_PROSPECTOR.get(), ModItems.WRECK_FINDER.get(), ModItems.RELIC_SCANNER.get(),
                 ModItems.GRAVIMETER.get(), ModItems.STORM_SCANNER.get(), ModItems.SIGNAL_MAPPER.get(), ModItems.RANGE_MODULE.get(),
-                ModItems.MINDS_EYE.get());
+                ModItems.MINDS_EYE.get(), ModItems.SWARM_UPLINK.get());
     }
 
     /** {@code sections} on {@code chassis} with {@code core} on its core mounts and Mk I thrusters and storage pods (with {@code full}, the rest too). */

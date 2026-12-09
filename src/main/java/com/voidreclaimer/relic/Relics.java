@@ -62,8 +62,14 @@ public final class Relics {
      * One block of a wreck, in the world.
      *
      * @param tag what a template saved of its block entity, or null
+     * @param loot the loot it holds in place of its design's, as a crawlspace's cache does, or null
      */
-    public record Placed(BlockPos at, BlockState state, @Nullable CompoundTag tag) {}
+    public record Placed(BlockPos at, BlockState state, @Nullable CompoundTag tag,
+                         @Nullable net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> loot) {
+        public Placed(BlockPos at, BlockState state, @Nullable CompoundTag tag) {
+            this(at, state, tag, null);
+        }
+    }
 
     private Relics() {}
 
@@ -120,14 +126,27 @@ public final class Relics {
         }
         int shortest = Math.min(design.shape().minLength(), design.shape().maxLength());
         int length = shortest + random.nextInt(Math.abs(design.shape().maxLength() - design.shape().minLength()) + 1);
-        List<RelicShape.Cell> cells = RelicDamage.apply(shape.build(random, length), design.damage(), length, random,
+        List<RelicShape.Cell> damaged = RelicDamage.apply(shape.build(random, length), design.damage(), length, random,
                 part -> RelicShape.LOCKER.equals(part) || RelicShape.CORE.equals(part));
+        // A crawlspace after the damage, so time has not filled it in; null when the design has none or the wreck has no room for one. It
+        // draws from a random of its own, so the rest of the wreck is built as it was before crawlspaces.
+        Crawlspace.Cut crawl = design.crawlspace().isPresent()
+                ? Crawlspace.cut(damaged, RandomSource.create((spot.seed() ^ entry.id().hashCode()) + Crawlspace.SEED)) : null;
+        List<RelicShape.Cell> cells = crawl == null ? damaged : crawl.cells();
         List<Placed> placed = new ArrayList<>(cells.size());
         for (RelicShape.Cell cell : cells) {
             BlockState state = design.palette().get(cell.part());
             if (state != null) {
                 placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation), null));
             }
+        }
+        // Heavy parts last, from the same random after everything else drew from it, so a design without them is built as before.
+        if (crawl != null) {
+            placed.add(new Placed(spot.at().offset(crawl.cache().rotate(rotation)), com.voidreclaimer.registry.ModBlocks.RELIC_LOCKER.get().defaultBlockState(), null, design.crawlspace().get()));
+        }
+        List<BlockPos> heavy = HeavyParts.spots(cells, design.heavyParts().size(), random, crawl == null ? java.util.Set.of() : java.util.Set.copyOf(crawl.path()));
+        for (int part = 0; part < heavy.size(); part++) {
+            placed.add(new Placed(spot.at().offset(heavy.get(part).rotate(rotation)), design.heavyParts().get(part).rotate(rotation), null));
         }
         return lit(spot, placed);
     }
@@ -186,8 +205,8 @@ public final class Relics {
                     if (block.tag() != null && level.getBlockEntity(block.at()) instanceof BlockEntity entity) {
                         entity.loadWithComponents(block.tag(), level.registryAccess());
                     }
-                    RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), block.at(),
-                            block.at().equals(prize) ? entry.design().prize().orElse(entry.design().loot()) : entry.design().loot());
+                    RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), block.at(), block.loot() != null ? block.loot()
+                            : block.at().equals(prize) ? entry.design().prize().orElse(entry.design().loot()) : entry.design().loot());
                     if (level.getBlockEntity(block.at()) instanceof RelicCoreBlockEntity core) {
                         core.setKind(entry.design().kind());
                     }
@@ -199,7 +218,7 @@ public final class Relics {
     /** The one locker of a wreck that holds its prize: the first, which is the same in every chunk, since each has the whole list. */
     @Nullable
     private static BlockPos prizeLocker(List<Placed> blocks) {
-        return blocks.stream().filter(block -> holdsLoot(block.state())).map(Placed::at).findFirst().orElse(null);
+        return blocks.stream().filter(block -> block.loot() == null && holdsLoot(block.state())).map(Placed::at).findFirst().orElse(null);
     }
 
     /** Whether a block takes a loot table, as a locker does, and as a chest in a pack's template would. */

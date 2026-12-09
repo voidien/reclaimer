@@ -1,9 +1,11 @@
 package com.voidreclaimer.asteroid;
 
 import com.voidreclaimer.dust.DustKinds;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Hollow giants (IDEA-007, the ambience plan's hollow-giants): a share of the giant asteroids are hollow, a cavern inside entered through
@@ -63,6 +65,11 @@ public final class AsteroidHollows {
             double py = vy - along * by;
             double pz = vz - along * bz;
             return px * px + py * py + pz * pz < CRACK_HALF_WIDTH * CRACK_HALF_WIDTH;
+        }
+
+        /** The middle of the cavern in {@code body}. */
+        public Vec3 cavern(AsteroidBody body) {
+            return body.center().add(OFFSET * dx * body.rx(), OFFSET * dy * body.ry(), OFFSET * dz * body.rz());
         }
 
         /**
@@ -129,6 +136,33 @@ public final class AsteroidHollows {
         double turn = unit(mix(hash + 2)) * 2.0 * Math.PI;
         double flat = Math.sqrt(1.0 - up * up);
         return new Hollow(flat * Math.cos(turn), up, flat * Math.sin(turn), body.kind().equals(DustKinds.ICE));
+    }
+
+    /**
+     * Where a wreck hides (hollow-hidden-wreck): the cavern middle of the hollow giant among {@code bodies} nearest {@code at} whose cavern
+     * middle lies inside the box, or null with none. Pure.
+     */
+    @Nullable
+    public static BlockPos hideaway(List<AsteroidBody> bodies, double share, BlockPos at, int minX, int maxX, int minZ, int maxZ, int floor, int ceiling) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (AsteroidBody body : bodies) {
+            Hollow hollow = of(body, share);
+            if (hollow == null) {
+                continue;
+            }
+            Vec3 middle = hollow.cavern(body);
+            BlockPos cavern = BlockPos.containing(middle);
+            if (cavern.getX() < minX || cavern.getX() > maxX || cavern.getZ() < minZ || cavern.getZ() > maxZ || cavern.getY() < floor || cavern.getY() > ceiling) {
+                continue;
+            }
+            double distance = cavern.distSqr(at);
+            if (distance < bestDistance) {
+                best = cavern;
+                bestDistance = distance;
+            }
+        }
+        return best;
     }
 
     private static long mix(long h) {

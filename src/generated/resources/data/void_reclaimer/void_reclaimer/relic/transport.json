@@ -1,5 +1,11 @@
 {
+  "crawlspace": "void_reclaimer:relic/cache",
   "damage": 0.35,
+  "heavy_parts": [
+    {
+      "Name": "void_reclaimer:engine_assembly"
+    }
+  ],
   "kind": "void_reclaimer:ship",
   "loot": "void_reclaimer:relic/medium",
   "min_distance": 2500.0,

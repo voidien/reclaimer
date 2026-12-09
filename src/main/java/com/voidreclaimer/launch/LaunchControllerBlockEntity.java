@@ -61,7 +61,7 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return MassDriver.isPayload(stack);
+            return LaunchComplex.isPayload(stack);
         }
 
         @Override
@@ -273,6 +273,8 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         }
         boolean satellite = MassDriver.isSatellite(payload);
         boolean truss = MassDriver.isTruss(payload);
+        // A Cargo Relay is its own payload: it counts as neither, so the swarm's count, tier and dishes never see it (n1207b-relay-swarm).
+        com.voidreclaimer.railgun.CargoRelayLink relay = com.voidreclaimer.railgun.CargoRelayItem.launchable(payload);
         MassDriverLaunchEvent event = new MassDriverLaunchEvent(server, worldPosition, payload.copy(), satellite ? 1 : 0, truss ? 1 : 0);
         NeoForge.EVENT_BUS.post(event);
         launches++;
@@ -290,6 +292,9 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         }
         if (event.getTrusses() > 0) {
             Dyson.launchTrusses(server.getServer(), event.getTrusses());
+        }
+        if (relay != null) {
+            com.voidreclaimer.railgun.CargoRelays.launch(server.getServer(), relay.railgun().orElseThrow(), relay.catcher().orElseThrow());
         }
         PacketDistributor.sendToAllPlayers(new LaunchStreakPayload(BlockPos.containing(muzzle), truss && !satellite));
     }

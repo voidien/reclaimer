@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-215 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
+217 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
 
 ## Replicator
 
@@ -264,6 +264,7 @@ Launch a satellite: payload, controller, power and pad
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|
 | `swarm_dish` | Swarm Dish | blocks | 86 / 50 / 40 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 120 / 60 / 40 / 60 |  |  |
+| `swarm_uplink` | Swarm Uplink | modules | 34 / 56 / 30 / 40 | 120 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 80 / 30 / 50 | 1 |  |
 
 ### Dyson Tier 2 (locked in survival)
 
@@ -273,6 +274,7 @@ Raise the Dyson Sphere to sky tier 2
 |---|---|---|---|---|---|---|---|---|
 | `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |  |
 | `cargo_railgun` | Cargo Railgun | blocks | 118 / 68 / 40 / 70 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 160 / 80 / 40 / 80 |  |  |
+| `cargo_relay` | Cargo Relay | blocks | 46 / 36 / 20 / 50 | 120 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 80 / 60 / 20 / 60 |  |  |
 | `matter_extractor` | Matter Extractor | blocks | 400 / 300 / 200 / 300 | 180 s | 4 Void Alloy |  |  |  |
 | `railgun_catcher` | Railgun Catcher | blocks | 90 / 50 / 30 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/plate | 120 / 60 / 30 / 60 |  |  |
 | `solar_core_mk3` | Solar Core Mk III | parts | 136 / 98 / 80 / 80 | 240 s | 2 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 180 / 130 / 80 / 100 | 3 |  |

@@ -123,6 +123,15 @@ public final class LaunchComplex {
     }
 
     /**
+     * Whether a Launch Complex takes {@code stack}: a Dyson swarm satellite or truss module by its tag, or a Cargo Relay whose Railgun and
+     * Catcher are noted, in two worlds ({@link com.voidreclaimer.railgun.CargoRelayItem#launchable}). The old Kinetic Mass Driver takes
+     * only the first two.
+     */
+    public static boolean isPayload(net.minecraft.world.item.ItemStack stack) {
+        return com.voidreclaimer.machine.MassDriver.isPayload(stack) || com.voidreclaimer.railgun.CargoRelayItem.launchable(stack) != null;
+    }
+
+    /**
      * Where a payload put into the pad goes (the owner's answers of 2026-11-23, rows n1123c-pad-click-loads and
      * n1123d-controller-belt-input): the controller's own insert-only handler, for a Launch Pad block or a ring block of an assembled
      * complex, so a funnel, a belt, a hopper or a hand reaches the controller from anywhere on the pad. Null for any other block.
