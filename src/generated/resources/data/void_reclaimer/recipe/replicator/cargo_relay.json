@@ -33,7 +33,7 @@
       }
     }
   ],
-  "milestone": "void_reclaimer:dyson_tier_2",
+  "milestone": "void_reclaimer:cargo_relay",
   "result": {
     "count": 1,
     "id": "void_reclaimer:cargo_relay"
