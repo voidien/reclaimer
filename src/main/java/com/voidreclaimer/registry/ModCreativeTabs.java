@@ -95,6 +95,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SOLAR_TRACKER_MK2.get());
                 output.accept(ModItems.STEAM_TURBINE.get());
                 output.accept(ModItems.SOLAR_PANEL.get());
+                output.accept(ModItems.SWARM_DISH.get());
                 output.accept(ModItems.GREENHOUSE.get());
                 output.accept(ModItems.MECHANICAL_DRILL.get());
                 output.accept(ModItems.MATTER_HARVESTER.get());

@@ -276,6 +276,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         oldPart(output, "minds_eye", ModItems.MINDS_EYE.get(), DustCost.of(60, 140, 60, 100), 150, Milestones.PART_MINDS_EYE, 3);
         oldPart(output, "seed_vault", ModItems.SEED_VAULT.get(), DustCost.of(80, 80, 160, 80), 180, Milestones.PART_SEED_VAULT, 4);
         // Dyson tier 2 opens the Cargo Railgun (the owner's answer of 2026-11-02), and its range grows with the tiers after.
+        // The Swarm Dish opens at Dyson tier 1 (the owner, 2026-12-06): a placeholder price in the house style (row n1206f-swarm-prices).
+        replicator(output, "swarm_dish", ModItems.SWARM_DISH.get(), 1, DustCost.of(120, 60, 40, 60), Take.none().motors(1).cells(1).plates(4), 120,
+                ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_1);
         replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), Take.none().motors(2).cells(1).plates(4), 150, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), Take.none().motors(1).cells(1).plates(2), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);

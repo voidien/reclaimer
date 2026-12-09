@@ -257,6 +257,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var panel = models().slab("solar_panel", modLoc("block/solar_panel_side"), modLoc("block/solar_panel_bottom"), modLoc("block/solar_panel_top"));
         simpleBlock(ModBlocks.SOLAR_PANEL.get(), panel);
         simpleBlockItem(ModBlocks.SOLAR_PANEL.get(), panel);
+        // The Swarm Dish: the Solar Panel's half-height shape, with placeholder faces copied from it until its own art (docs/art/ASSETS.md).
+        var dish = models().slab("swarm_dish", modLoc("block/swarm_dish_side"), modLoc("block/swarm_dish_bottom"), modLoc("block/swarm_dish_top"));
+        simpleBlock(ModBlocks.SWARM_DISH.get(), dish);
+        simpleBlockItem(ModBlocks.SWARM_DISH.get(), dish);
         // A glass dome over a planted bed (placeholder faces, docs/art/ASSETS.md).
         var greenhouse = models().cubeBottomTop("greenhouse", modLoc("block/greenhouse_side"), modLoc("block/greenhouse_bottom"), modLoc("block/greenhouse_top"));
         simpleBlock(ModBlocks.GREENHOUSE.get(), greenhouse);
