@@ -15,3 +15,4 @@
 - (n1208k-graveyard-shape) Numbers and art: a flagship 34 long and 5 to 9 hulls of 14 to 33 round it, spread over the design's length (50 to 80, at least 40), up to 10 above or below. Default: these.
 - (n1208k-graveyard-loot) Balance: every hull keeps its lockers with the large ship's loot (6 to 10 hulls, so many lockers), the flagship alone its core and prize. Default: every hull keeps them.
 - (n1208k-graveyard-pick) Gameplay and saves: graveyard regions pick only graveyard designs and the rest never do, so far regions not yet generated may hold another wreck than before. Default: this.
+- (n1208k-graveyard-signal) Gameplay: the graveyard sends distress, as every ship does once relic-signal-kinds lands. Default: distress.
