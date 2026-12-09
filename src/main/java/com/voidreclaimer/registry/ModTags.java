@@ -223,6 +223,13 @@ public final class ModTags {
     public static final TagKey<com.voidreclaimer.api.milestone.Milestone> FINDS_BLACK_HOLE =
             TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("finds_black_hole"));
     /**
+     * Relic designs that turn to face the nearest black hole when one lies within {@code relic/RelicFacing.RINGS} of the black holes'
+     * regions (relic-stories-minds): a design's north end, its template's first row, points at it. The watch post by default; a pack adds
+     * its own. A design with no hole that near keeps the heading its spot gives.
+     */
+    public static final TagKey<com.voidreclaimer.api.relic.RelicDesign> FACES_BLACK_HOLE =
+            TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC, VoidReclaimer.id("faces_black_hole"));
+    /**
      * Space weather the Dyson swarm watches for: its warning runs {@code weather.flareWarningPerTier} seconds longer for each Dyson tier
      * reached ({@code weather/SpaceWeatherTicker}). The solar flare by default; a pack adds its own.
      */

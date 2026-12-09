@@ -71,6 +71,9 @@ public final class BuiltinRelics {
         // Drawn by hand, as a Structure Block would save them: the sort of thing a shape built from parts can't be. tools/relic_templates/ has their text.
         template(designs, "escape_pod", Relics.SHIP, 5, SMALL, SMALL_LOOT, SHIP_SHARDS, 9);
         template(designs, "comms_buoy", Relics.MIND, 5, SMALL, SMALL_LOOT, MIND_SHARDS, 16);
+        // The earlier minds' two stories (relic-stories-minds): a station still watching one dark place, and a platform stopped mid-job.
+        template(designs, "watch_post", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 12);
+        template(designs, "unfinished_order", Relics.MIND, 3, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 17);
         template(designs, "cargo_section", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
