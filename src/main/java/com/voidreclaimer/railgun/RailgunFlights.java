@@ -222,7 +222,7 @@ public final class RailgunFlights {
 
     private static void tellAddons(ServerLevel level, Vec3 at, boolean caught, RailgunFlight flight) {
         try {
-            NeoForge.EVENT_BUS.post(new RailgunArrivedEvent(level, at, flight.link().catcher().pos(), caught, flight.owner().orElse(null)));
+            NeoForge.EVENT_BUS.post(new RailgunArrivedEvent(level, at, flight.link().catcher().pos(), caught, flight.owner().orElse(null), flight.relay().orElse(null)));
         } catch (RuntimeException e) {
             // A listener that throws must not stop the flight ending, or it delivers again at every start and takes the world with it.
             LOGGER.error("A listener failed on a crate arriving at {}", at, e);
