@@ -169,4 +169,23 @@ class SceneArrivalTest {
         loaded[0] = true;
         assertTrue(ready.getAsBoolean(), "the last tick of the grace, the chunks loaded again");
     }
+
+    @Test
+    void chunksThatLoadLateStillGetTheirWholeGraceBeforeTheLongestWaitRunsOut() {
+        int late = SceneArrival.MOST_TICKS - 20; // as in the full CI of 669b8e978: the chunks loaded about 176 ticks after the command
+        int[] ticks = {0};
+        BooleanSupplier ready = SceneArrival.afterGrace(() -> ticks[0] >= late, false);
+        List<String> gaveUp = new ArrayList<>();
+        AtomicBoolean built = new AtomicBoolean();
+        assertFalse(SceneArrival.whenLoaded("late", ready, () -> built.set(true), () -> gaveUp.add("late")));
+        int builtAt = -1;
+        for (ticks[0] = 1; ticks[0] <= late + SceneArrival.GRACE_TICKS + 5 && builtAt < 0; ticks[0]++) {
+            SceneArrival.tick();
+            if (built.get()) {
+                builtAt = ticks[0];
+            }
+        }
+        assertEquals(late + SceneArrival.GRACE_TICKS - 1, builtAt, "built at the end of its grace, not when the longest wait ran out");
+        assertTrue(gaveUp.isEmpty(), "the chunks loaded within the longest wait, so nothing gave up: " + gaveUp);
+    }
 }
