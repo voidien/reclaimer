@@ -1,5 +1,6 @@
 {
   "kind": "void_reclaimer_test:stone",
+  "signal": "void_reclaimer_test:hum",
   "weight": 1,
   "min_distance": 90000000.0,
   "damage": 0.0,

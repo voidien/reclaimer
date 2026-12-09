@@ -32,6 +32,8 @@ public final class ModTags {
     /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */
     public static final TagKey<Item> SAVES_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("saves_blueprints"));
     /** Blocks a deployed schematic is used on, past Create's schematic tools (the Blueprint Printer; {@code blueprint/SchematicClicks}). */
+    /** Blocks a body hears a wreck's failing electrics through when it touches one (ambience-sounds): the wreck's own blocks. */
+    public static final TagKey<net.minecraft.world.level.block.Block> WRECK_ELECTRICS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("wreck_electrics"));
     public static final TagKey<net.minecraft.world.level.block.Block> TAKES_SCHEMATICS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("takes_schematics"));
     /**
      * Blocks a right-click with an item feeds: the held stack goes into the block's item handler ({@code machine/HandFeeding}), since

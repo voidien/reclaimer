@@ -34,6 +34,7 @@ public record RelicScanPayload() implements CustomPacketPayload {
         private static final StreamCodec<RegistryFriendlyByteBuf, RelicScanner.Mark> MARK = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, RelicScanner.Mark::at,
                 ByteBufCodecs.VAR_INT, RelicScanner.Mark::size,
+                net.minecraft.resources.ResourceLocation.STREAM_CODEC, RelicScanner.Mark::signal,
                 RelicScanner.Mark::new);
         public static final StreamCodec<RegistryFriendlyByteBuf, Result> STREAM_CODEC = MARK.apply(ByteBufCodecs.list()).map(Result::new, Result::marks);
 

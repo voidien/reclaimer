@@ -46,6 +46,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.station.StationNameWords>> STATION_NAME_WORDS = key("station_name_words");
     /** Kinds of wreck: a server-only datapack registry. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.relic.RelicDesign>> RELIC = key("relic");
+    /** Kinds of signal a wreck's beacon sends: a synced datapack registry. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.relic.RelicSignal>> RELIC_SIGNAL = key("relic_signal");
     /** What an artifact can have: a server-only datapack registry. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.relic.ArtifactTrait>> ARTIFACT_TRAIT = key("artifact_trait");
     /** Ways of building a wreck from hull parts. */
