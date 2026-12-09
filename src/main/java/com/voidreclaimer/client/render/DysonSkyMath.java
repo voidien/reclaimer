@@ -29,9 +29,9 @@ final class DysonSkyMath {
     /** Live satellites at which the bands join into faint continuous ribbons round the sun (n1206g-swarm-ribbons). */
     static final long RIBBON_SATELLITES = DysonTiers.SWARM_FULL;
     /** How opaque a ribbon is drawn: faint, under the points. */
-    static final float RIBBON_ALPHA = 0.12f;
+    static final float RIBBON_ALPHA = 0.15f;
     /** Half a ribbon's width, in radians from its band's middle: the band's points spread 0.02 round 0.01. */
-    static final float RIBBON_HALF_WIDTH = 0.012f;
+    static final float RIBBON_HALF_WIDTH = 0.01f;
 
     /** Angular distance (radians) of each point's orbit from the star. */
     static final float[] RADIUS = new float[MAX_SWARM_POINTS];
