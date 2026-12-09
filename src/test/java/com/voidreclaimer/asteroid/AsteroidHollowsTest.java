@@ -63,6 +63,43 @@ class AsteroidHollowsTest {
         }
     }
 
+    /**
+     * An ice cave's cache (ice-cave-cache): one cell, the same for the same seed, in the giant's rock and not carved, with the cell in front of
+     * its open face carved, and on the far side of the cavern from the crack.
+     */
+    @Test
+    void anIceCavesCacheLiesInItsFarWallFacingTheCavern() {
+        for (long seed = 1; seed < 50; seed++) {
+            AsteroidBody body = giant(seed * 31L, DustKinds.ICE);
+            AsteroidHollows.Hollow hollow = AsteroidHollows.of(body, 1.0);
+            AsteroidHollows.Cache cache = hollow.cacheAt(body);
+            assertNotNull(cache, "seed " + seed);
+            assertEquals(cache, hollow.cacheAt(body), "the same cell every time");
+            net.minecraft.core.BlockPos at = cache.at();
+            assertTrue(body.contains(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), "in the giant");
+            assertFalse(hollow.carves(body, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), "set into rock, not open space");
+            net.minecraft.core.BlockPos front = at.relative(cache.open());
+            assertTrue(hollow.carves(body, front.getX() + 0.5, front.getY() + 0.5, front.getZ() + 0.5), "its face is open to the cavern");
+            double towardCrack = (at.getX() + 0.5 - body.center().x) / body.rx() * hollow.dx() + (at.getY() + 0.5 - body.center().y) / body.ry() * hollow.dy()
+                    + (at.getZ() + 0.5 - body.center().z) / body.rz() * hollow.dz();
+            assertTrue(towardCrack < AsteroidHollows.OFFSET, "on the far side of the cavern's middle from the crack");
+        }
+    }
+
+    @Test
+    void theShareOfCavesWithACache() {
+        int held = 0;
+        for (long seed = 0; seed < 4000; seed++) {
+            AsteroidBody body = giant(seed * 7919L, DustKinds.ICE);
+            if (AsteroidHollows.holdsCache(body, 0.5)) {
+                held++;
+            }
+            assertTrue(AsteroidHollows.holdsCache(body, 1.0), "every cave at a share of 1");
+            assertFalse(AsteroidHollows.holdsCache(body, 0.0), "none at 0");
+        }
+        assertEquals(2000, held, 150, "half of 4000 caves at 0.5");
+    }
+
     /** The block middle {@code share} of the way out along the hollow's direction (in the body's scaled space), {@code off} blocks to one side. */
     private static double[] at(AsteroidBody body, AsteroidHollows.Hollow hollow, double share, double off) {
         Vec3 along = new Vec3(hollow.dx() * body.rx(), hollow.dy() * body.ry(), hollow.dz() * body.rz());
