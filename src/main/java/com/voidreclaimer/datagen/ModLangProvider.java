@@ -31,6 +31,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.gravity", "GRAV %s g");
+        add("hud.void_reclaimer.ring_stop.boots", "SPIN FALLING: %s FOR MAG BOOTS");
+        add("hud.void_reclaimer.ring_stop.boots.short", "SPIN FALLING: %s BOOTS");
+        add("hud.void_reclaimer.ring_stop.free", "SPIN FALLING: YOU WILL FLOAT FREE");
+        add("hud.void_reclaimer.ring_stop.short", "SPIN FALLING");
         add("hud.void_reclaimer.black_hole", "BLACK HOLE: EDGE %s b, NO RETURN IN %s b");
         add("hud.void_reclaimer.black_hole.mid", "NO RETURN IN %s b");
         add("hud.void_reclaimer.black_hole.short", "HOLE %s b");
@@ -469,6 +473,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");
         add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.RELIC_SMASHED_INSTRUMENTS.get(), "Smashed Instruments");
+        add(ModItems.RELIC_POD_CRADLE.get(), "Empty Pod Cradle");
+        add(ModItems.RELIC_CARGO_RACK.get(), "Cargo Rack");
+        add(ModItems.RELIC_CROSSED_CHART.get(), "Crossed-Out Chart");
+        add(ModItems.WRECK_NAV_LIGHT.get(), "Nav Light");
+        add(ModItems.WRECK_EMERGENCY_LIGHT.get(), "Emergency Light");
+        add(ModItems.WRECK_SPARKS.get(), "Sparking Panel");
         add(ModItems.RELIC_LOCKER.get(), "Old Locker");
         add(ModBlocks.RELIC_CORE.get(), "Sealed Core");
         add(ModItems.DATA_CORE.get(), "Data Core");
@@ -1213,6 +1224,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.nanite_build", "Nanites assemble");
         add("subtitles.void_reclaimer.mass_driver_launch", "Mass Driver fires");
         add("subtitles.void_reclaimer.acid_drizzle", "Acid Drizzle falls");
+        add("subtitles.void_reclaimer.ambience_ship_hum", "Vessel hums");
+        add("subtitles.void_reclaimer.ambience_wreck_electrics", "Wreck's electrics crackle");
+        add("subtitles.void_reclaimer.ambience_cutting", "Rock shudders");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
@@ -2525,6 +2539,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
+        // The kinds of signal a wreck's beacon sends (relic-signal-kinds), named as the owner did (n1207d-signal-kinds).
+        add("relic_signal.void_reclaimer.distress", "Distress");
+        add("relic_signal.void_reclaimer.industrial", "Industrial");
+        add("relic_signal.void_reclaimer.anomaly", "Anomaly");
         add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
         add("hud.void_reclaimer.relic_scanner.large", "Large wreck");
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");
