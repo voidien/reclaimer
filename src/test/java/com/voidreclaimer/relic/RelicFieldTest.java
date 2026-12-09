@@ -94,4 +94,29 @@ class RelicFieldTest {
             last = away;
         }
     }
+
+    @Test
+    void aHiddenWreckKeepsItsSeedAndStaysInItsRegion() {
+        int[] asked = new int[6];
+        RelicField open = field(7L);
+        RelicField hiding = field(7L).hidingIn((at, minX, maxX, minZ, maxZ, floor, ceiling) -> {
+            asked[0] = minX;
+            asked[1] = maxX;
+            asked[2] = minZ;
+            asked[3] = maxZ;
+            return new net.minecraft.core.BlockPos(minX, at.getY() + 5, maxZ);
+        });
+        RelicField.Spot plain = open.in(4, -3);
+        RelicField.Spot hidden = hiding.in(4, -3);
+        assertEquals(plain.seed(), hidden.seed(), "hiding changed the wreck's seed, so its design");
+        assertEquals(plain.turns(), hidden.turns());
+        assertEquals(new net.minecraft.core.BlockPos(asked[0], plain.at().getY() + 5, asked[3]), hidden.at());
+        assertEquals(4, hiding.regionOf(asked[0]), "the box starts outside the region");
+        assertEquals(4, hiding.regionOf(asked[1]), "the box ends outside the region");
+        assertEquals(-3, hiding.regionOf(asked[2]));
+        assertEquals(-3, hiding.regionOf(asked[3]));
+        assertTrue(asked[0] > 4 * REGION && asked[1] < 5 * REGION - 1, "the box keeps no margin");
+        RelicField.Spot stays = field(7L).hidingIn((at, minX, maxX, minZ, maxZ, floor, ceiling) -> null).in(4, -3);
+        assertEquals(plain, stays, "a null hideaway moved the wreck");
+    }
 }

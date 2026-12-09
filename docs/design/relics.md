@@ -38,6 +38,7 @@ All five parts of the ambience idea are planned, stories in wrecks first. Sound 
 - **Signals:** each wreck beacon gets a kind: **distress** from the ships of those who fled, **industrial** from freighters and platforms, **anomaly** from the earlier minds' wrecks, so the kind hints at the story before you arrive. The Relic Scanner hears the kind, drawn on the Signal Mapper as a bearing arc that narrows as you close in instead of a mark; no new block. Each kind carries a short broken fragment of words that fills in as you close in (drafts for the owner first).
 - **The graveyard:** one rare multi-wreck design, counted as one find: the fleet of those who fled, ships that left together and died together, where the Lots and Manifest logs gain a place. About one 2,000-block region in 40, only beyond 20,000 blocks from spawn (config numbers). `RelicField` keeps one relic per region, so the graveyard is one relic of many hulls (a new shape), not many relics.
 - **Rare finds after the graveyard:** all four of the file's phenomena (row `n1207a-phenomena`), written where they belong (above).
+- **Hidden wrecks (hollow-hidden-wreck, 2026-12-09):** where a hollow giant lies near a region's wreck spot and inside the region's margin, the wreck lies in its cavern instead (`docs/design/machines-and-materials.md`, "Hollow asteroids and crystals"): the same design, one relic per region, its beacon where it lies.
 - **Build plan:** `~/Projects/reclaimer-audit/ideas-1207/ambience-plan.json`.
 
 ## What they hold
