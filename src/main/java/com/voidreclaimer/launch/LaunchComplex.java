@@ -123,6 +123,28 @@ public final class LaunchComplex {
     }
 
     /**
+     * Whether a touched block carries a launch's rumble (launch-rumble; rumble-ring, row n1209d-rumble-contact, "The ring too"): a Launch Pad
+     * block, the Launch Controller, or a block tagged {@code void_reclaimer:launch_frame}, which rumbles only as part of an assembled
+     * complex's ring ({@link #rumbleController}).
+     */
+    public static boolean carriesRumble(BlockState state) {
+        return state.is(ModBlocks.LAUNCH_PAD.get()) || state.is(ModBlocks.LAUNCH_CONTROLLER.get()) || state.is(ModBlocks.LAUNCH_FRAME);
+    }
+
+    /** The assembled controller whose rumble {@code cell} carries, or null: a pad block, the controller or a ring block of its complex. */
+    @Nullable
+    public static LaunchControllerBlockEntity rumbleController(Level level, BlockPos cell, BlockState state) {
+        if (!carriesRumble(state)) {
+            return null;
+        }
+        // The controller's own cell is not on its pad (LaunchPad.onPad), so it is its own carrier.
+        if (state.is(ModBlocks.LAUNCH_CONTROLLER.get())) {
+            return level.getBlockEntity(cell) instanceof LaunchControllerBlockEntity controller && controller.assembled() ? controller : null;
+        }
+        return controllerOf(level, cell);
+    }
+
+    /**
      * Whether a Launch Complex takes {@code stack}: a Dyson swarm satellite or truss module by its tag, or a Cargo Relay whose Railgun and
      * Catcher are noted, in two worlds ({@link com.voidreclaimer.railgun.CargoRelayItem#launchable}). The old Kinetic Mass Driver takes
      * only the first two.
