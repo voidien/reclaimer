@@ -3,6 +3,10 @@ package com.voidreclaimer.gametest.earth;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.dyson.Dyson;
+import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.dyson.DysonTiers;
+import com.voidreclaimer.dyson.MirroredLight;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -101,6 +105,53 @@ public final class SpireCostGameTests {
             helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.STARTED, "did not start with everything there");
             helper.assertTrue(spire.charging() && !spire.running(), "a pulse should charge first");
             helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.BUSY, "a second start during the charge");
+            helper.succeed();
+        });
+    }
+
+    /** The batch of the mirrored-light tests: they set the swarm's count, which every Spire and Greenhouse on Earth reads. */
+    public static final String LIGHT_BATCH = "earth_mirrored_light";
+
+    /** The most one tick at {@code rpm} moved the charge in {@code ticks} ticks (Create drops a sourceless speed now and then). */
+    private static float steepest(SpireBlockEntity spire, float rpm, int ticks) {
+        float most = 0f;
+        for (int i = 0; i < ticks; i++) {
+            spire.setSpeed(rpm);
+            float before = spire.chargeProgress();
+            spire.tick();
+            most = Math.max(most, spire.chargeProgress() - before);
+        }
+        return most;
+    }
+
+    /**
+     * Mirrored light (row n1206f-swarm-earth-speed): with 500 light satellites in the swarm a tower on Earth charges half as fast
+     * again as with none, at the same shaft speed; satellites set to mapping beam no light and add nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = LIGHT_BATCH)
+    public static void aFullSwarmsMirroredLightChargesATowerFaster(GameTestHelper helper) {
+        inTower(helper, 20, (earth, spire, pos) -> {
+            DysonSphereData saved = DysonSphereData.of(earth.getServer());
+            try {
+                load(spire);
+                spire.setSpeed(64f);
+                helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.STARTED, "did not start");
+                Dyson.set(earth.getServer(), saved.withMappingShare(0).withSatellites(0));
+                float dark = steepest(spire, 64f, 10);
+                Dyson.set(earth.getServer(), saved.withMappingShare(0).withSatellites(DysonTiers.SWARM_FULL));
+                float lit = steepest(spire, 64f, 10);
+                double told = new com.voidreclaimer.compat.cc.SpirePeripheral().getMirroredLight(spire);
+                Dyson.set(earth.getServer(), saved.withMappingShare(1).withSatellites(DysonTiers.SWARM_FULL));
+                float mapping = steepest(spire, 64f, 10);
+                double want = MirroredLight.factor(DysonTiers.SWARM_FULL, Config.DYSON_EARTH_LIGHT_BONUS.get());
+                helper.assertTrue(dark > 0f && want > 1.4, "no charge at 64 RPM (" + dark + ") or no bonus in the config (" + want + ")");
+                helper.assertTrue(Math.abs(lit / dark - want) < 1e-3, "a full swarm charged " + lit / dark + " times as fast, wanted " + want);
+                helper.assertTrue(Math.abs(told - want) < 1e-9, "getMirroredLight said " + told + ", wanted " + want);
+                helper.assertTrue(Math.abs(mapping / dark - 1.0) < 1e-3, "a swarm all mapping charged " + mapping / dark + " times as fast, wanted 1");
+                helper.assertTrue(spire.charging(), "the charge ended inside the test");
+            } finally {
+                Dyson.set(earth.getServer(), saved);
+            }
             helper.succeed();
         });
     }

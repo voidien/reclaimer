@@ -171,6 +171,33 @@ export const refusals: Refusal[] = [
   "deny": "nothing may call GitHub"
  },
  {
+  "id": "github-gh-workflow-run-branch",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "gh workflow run build.yml --ref some-branch"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
+  "id": "github-gh-workflow-run-other",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "gh workflow run other.yml"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
+  "id": "github-gh-workflow-run-field",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "gh workflow run build.yml -f seed=7 -f other=1"
+  },
+  "deny": "nothing may call GitHub"
+ },
+ {
   "id": "github-gh-pr-create",
   "world": {},
   "call": {

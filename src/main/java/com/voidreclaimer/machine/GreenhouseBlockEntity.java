@@ -1,6 +1,7 @@
 package com.voidreclaimer.machine;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.dyson.MirroredLight;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SkyEra;
 import com.voidreclaimer.registry.ModBlockEntities;
@@ -105,8 +106,10 @@ public class GreenhouseBlockEntity extends BlockEntity implements com.simibubi.c
     public void work(ServerLevel server) {
         applyCapacity();
         sun = GreenhouseRules.sun(Sunlight.at(server, worldPosition), facing(server), planet(server));
+        double light = MirroredLight.at(server);
         GreenhouseRules.Second second = Config.isEnabled("greenhouse")
-                ? GreenhouseRules.second(sun, rate(), Config.GREENHOUSE_WATER.get(), water.getFluidAmount(), oxygen.getSpace())
+                ? GreenhouseRules.second(sun, (int) Math.round(rate() * light), (int) Math.round(Config.GREENHOUSE_WATER.get() * light),
+                        water.getFluidAmount(), oxygen.getSpace())
                 : GreenhouseRules.Second.NONE;
         made = second.oxygen();
         if (made > 0) {
@@ -120,6 +123,11 @@ public class GreenhouseBlockEntity extends BlockEntity implements com.simibubi.c
         var ship = com.voidreclaimer.ship.Ships.shipAt(server, worldPosition);
         return ship == null ? 1f
                 : SolarPanelRules.facing(com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 1, 0)).y);
+    }
+
+    /** How much faster the swarm's mirrored light makes it work on Ruined Earth, water and oxygen both ({@link MirroredLight}); 1 anywhere else. */
+    public double mirroredLight() {
+        return level instanceof ServerLevel server ? MirroredLight.at(server) : 1.0;
     }
 
     /** Ruined Earth's share by its sky era; 1 anywhere else. */
