@@ -6,7 +6,7 @@
 - The plan's fourth loop, a launch's rumble through the pad, is not built: the client has no launch state to hear it by. It waits for a launch-state sync.
 - The new client tick is timed by `FrameCost` (`sound/AmbienceSounds tick`).
 - Tests: `AmbienceContactTest` (unit): open space is silent, each contact plays its own loop alone, what the body touches says what it hears, and the loops layer. `AmbienceGameTests.aPackCanAddABlockThatCrackles` (the relic hull is in the tag, the test pack's sponge too, plain stone not).
-- Seen to fail: FAULTS_RESULT
+- Seen to fail: 6/6. Unit 4/4 (the wreck predicate ignored, the rock predicate dropped, aboard dropped, the wreck electrics read as aboard); GameTest 2/2 on the tags (relic hull out of our `wreck_electrics`, caught as "A relic hull should crackle"; the test pack's sponge out of its tag, caught as "The test pack's sponge should crackle").
 - Docs: `docs/design/ui.md` ("Ambience"), `docs/design/extension-points.md` (the tag's row).
 - Not seen in a client: the three loops and their subtitles, for the stretch's batch client check after the merge (board a ship, hold to a wreck's hull, drill a rock).
 - Known issues: none.
