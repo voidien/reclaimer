@@ -1224,6 +1224,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.nanite_build", "Nanites assemble");
         add("subtitles.void_reclaimer.mass_driver_launch", "Mass Driver fires");
         add("subtitles.void_reclaimer.acid_drizzle", "Acid Drizzle falls");
+        add("subtitles.void_reclaimer.ambience_ship_hum", "Vessel hums");
+        add("subtitles.void_reclaimer.ambience_wreck_electrics", "Wreck's electrics crackle");
+        add("subtitles.void_reclaimer.ambience_cutting", "Rock shudders");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");

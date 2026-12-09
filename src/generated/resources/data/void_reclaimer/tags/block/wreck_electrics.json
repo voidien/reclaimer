@@ -1,0 +1,10 @@
+{
+  "values": [
+    "void_reclaimer:relic_hull",
+    "void_reclaimer:relic_seat",
+    "void_reclaimer:relic_casing",
+    "void_reclaimer:relic_array",
+    "void_reclaimer:relic_locker",
+    "void_reclaimer:relic_core"
+  ]
+}
