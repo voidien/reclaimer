@@ -1162,7 +1162,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy. Ore drops whole: a Tractor Beam draws it in.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
-        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while it is the active tool it draws in loose items close by, and tugs a small vessel toward you, up to a walking pace.");
+        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while active it draws in loose items close by; a use tugs a vessel toward you: up to 50 mass on a Drone, 200 on a Mech or bigger.");
         add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
         add("item.void_reclaimer.wreck_finder.tooltip", "Sensor module: marks your wrecks and shells on the HUD, however far off, in the level you are in. An ion storm blinds it.");
         add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
@@ -2533,7 +2533,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
-        add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that vessel is too heavy.");
+        add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that vessel weighs %s; this body drags up to %s.");
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
