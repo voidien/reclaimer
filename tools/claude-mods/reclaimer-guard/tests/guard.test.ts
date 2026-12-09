@@ -797,10 +797,10 @@ test("the full CI's timer tells the session once when a run becomes due, once wh
 
   await world.advance(11 * MIN)
   expect(world.submits).toEqual([])
-  world.due = 'Full CI: due now: 1a2b3c4d5 (merged 10:05) may touch saved data (Body.java: CompoundTag), and an hour has passed (4 of 10 game-code merges). Run it on the T14 unless this machine is idle.'
+  world.due = 'Full CI: due now: 1a2b3c4d5 (merged 10:05) may touch saved data (Body.java: CompoundTag), and an hour has passed (4 of 10 game-code merges). Record the green GitHub run that holds them (python3 tools/ci_gh.py --record).'
   await world.advance(10 * MIN)
   expect(world.submits).toHaveLength(1)
-  expect(world.submits[0]).toMatch(/the full CI's timer: Full CI: due now: 1a2b3c4d5 .* ask the T14 to run it/)
+  expect(world.submits[0]).toMatch(/the full CI's timer: Full CI: due now: 1a2b3c4d5 .*python3 tools\/ci_gh\.py --record/)
   await world.advance(30 * MIN)
   expect(world.submits).toHaveLength(1)
   world.due = 'Full CI: overdue: 1a2b3c4d5 (merged 10:05) may touch saved data (Body.java: CompoundTag), and an hour has passed (4 of 10 game-code merges). Due since 11:05, and that is over an hour: finish the ship in hand, stop shipping and run it on this machine now.'
