@@ -31,6 +31,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> RELIC_SCANNER = module("relic_scanner", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.3f));
     /** Feels mass: the sensor that finds black holes. See {@code blackhole/Gravimeter}. */
     public static final DeferredItem<ModuleItem> GRAVIMETER = module("gravimeter", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
+    /** Reads the Dyson swarm and the next solar flare onto the HUD (Dyson tier 1). See {@code dyson/SwarmUplink}. */
+    public static final DeferredItem<ModuleItem> SWARM_UPLINK = module("swarm_uplink", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
     /** Old part: marks ore and wrecks together, and drains energy all the time it is fitted. See {@code MindsEye}. */
     public static final DeferredItem<ModuleItem> MINDS_EYE = module("minds_eye", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.5f));
     /**

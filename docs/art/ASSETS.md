@@ -85,23 +85,23 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 72 | 58 | 0 | 12 | 2 | 0 |
+| Tools & modules | 73 | 59 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 173 | 162 | 0 | 3 | 8 | 0 |
+| Blocks | 177 | 166 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 17 | 6 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 36 | 0 | 36 | 0 | 0 | 0 |
+| Missing module models | 37 | 0 | 37 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (72)
+### Tools & modules (73)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -174,6 +174,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | helm | `item/helm.png` | 16x16 | no | placeholder | ship helm console: brass control panel with two levers and a small cyan screen | Icon of the Helm block; the block itself is the GeckoLib model block/helm. |
 | cloud_collector | `item/cloud_collector.png` | 16x16 | no | placeholder | wide grey steel intake funnel narrowing to a short brass spout |  |
 | gravimeter | `item/gravimeter.png` | 16x16 | no | placeholder | squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass |  |
+| swarm_uplink | `item/swarm_uplink.png` | 16x16 | no | placeholder | small brass dish antenna on a steel stalk, turned up toward a sun with a ring of tiny cyan sails round it | Placeholder: a recoloured Signal Mapper icon (swarm-hud-module, 2026-12-09). |
 | mag_boots | `item/mag_boots.png` | 16x16 | no | placeholder | one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band |  |
 | cortex | `item/cortex.png` | 16x16 | no | placeholder | square computer chip: dark green board with a glowing pale-cyan core and pins on every side | The AI's own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
@@ -300,7 +301,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (173)
+### Blocks (177)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -601,7 +602,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (36)
+### Missing module models (37)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -612,6 +613,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | ore_prospector | `geo/module/ore_prospector.geo.json` | 64x64 tex | missing | stubby brass probe with a dark grip and a pale teal crystal set in its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | relic_scanner | `geo/module/relic_scanner.geo.json` | 64x64 tex | missing | a long dark antenna with a dish and one amber lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | gravimeter | `geo/module/gravimeter.geo.json` | 64x64 tex | missing | squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| swarm_uplink | `geo/module/swarm_uplink.geo.json` | 64x64 tex | missing | small brass dish antenna on a steel stalk, turned up toward a sun with a ring of tiny cyan sails round it; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | minds_eye | `geo/module/minds_eye.geo.json` | 64x64 tex | missing | a single round dark lens in a brass ring, a faint blue point at its centre; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | repair_arm | `geo/module/repair_arm.geo.json` | 64x64 tex | missing | jointed brass arm ending in a small welding tip with a cyan spark; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | mining_laser | `geo/module/mining_laser.geo.json` | 64x64 tex | missing | long andesite barrel on a brass mount with a red glow at the muzzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |

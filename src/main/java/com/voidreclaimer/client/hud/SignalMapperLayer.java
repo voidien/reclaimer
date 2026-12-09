@@ -80,6 +80,11 @@ public final class SignalMapperLayer {
         return shown(mc) && (texture != null || waiting != null) ? WIDTH : 0;
     }
 
+    /** Where the map and its label end, in the corner's frame; 0 while it doesn't show. The Swarm Uplink's lines go under it. */
+    static int bottom(Minecraft mc) {
+        return width(mc) > 0 ? TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight : 0;
+    }
+
     private static boolean shown(Minecraft mc) {
         return !mc.options.hideGui && com.voidreclaimer.ClientConfig.SIGNAL_MAP.get() && mc.level != null && mc.getCameraEntity() instanceof Player player && SignalMapper.has(player)
                 && Math.abs(mc.level.getGameTime() - heardAt) <= STALE_TICKS && WeatherScramble.of(mc.level) <= 0f;

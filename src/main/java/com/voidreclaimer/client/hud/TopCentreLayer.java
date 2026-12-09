@@ -61,10 +61,10 @@ public final class TopCentreLayer {
         Entity camera = mc.getCameraEntity();
         // Nothing stands at the top left beside it since the dust meter joined the body's cluster (the UI redo); the pinned objective
         // goes under it. The signal bars and the map at the top right are drawn at the HUD corners' size (HudCorners) and step down under
-        // our toasts, so while one shows the stack keeps left of the toast too (ToastClearance).
+        // our toasts, so while one shows the stack keeps left of the toast too (ToastClearance). A Swarm Uplink's lines stand under them.
         int meterRight = 0;
         int cornerLeft = Math.min(HudCorners.toastLeft(),
-            graphics.guiWidth() - HudCorners.topRightScale().guiFar(Math.max(SignalBarsLayer.width(mc), SignalMapperLayer.width(mc))));
+            graphics.guiWidth() - HudCorners.topRightScale().guiFar(Math.max(Math.max(SignalBarsLayer.width(mc), SignalMapperLayer.width(mc)), SwarmStatusLayer.width(mc))));
         // The most room a line can have: one wider wraps to it (HudPiece.centredIn).
         int most = HudSlots.topCentreBand(graphics.guiWidth(), graphics.guiWidth(), meterRight, cornerLeft).room();
         List<HudPiece> pieces = PIECES.get(camera, most, () -> {
