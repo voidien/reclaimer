@@ -484,8 +484,14 @@ def bullet_end(lines, at, end):
     return stop
 
 
+# A bullet that says it was answered ("- Answered (the owner, 2026-12-03, in chat): ...", "- (n1203r-x) Answered: ..."), as notes
+# wrote an answer given in chat, with or without a row id: it is no longer waiting, whatever the archive holds (2026-12-09).
+SELF_ANSWERED = re.compile(r"[-*] (?:\([a-z]\d{2,4}[a-z]?-[a-z0-9-]+\) )?Answered\b")
+
+
 def move_answered(lines, answered):
-    """Takes out of "Decisions pending" each bullet whose row ids are all in answered (a bullet with no row id stays), and each
+    """Takes out of "Decisions pending" each bullet whose row ids are all in answered (a bullet with no row id stays, unless it
+    starts by saying it was answered: SELF_ANSWERED), and each
     paragraph after its first bullet that is not a bullet (stray()). Returns (the bullets taken, the other lines taken), each a
     list of line lists, word for word; lines is changed in place."""
     start = lines.index(PENDING)
@@ -501,7 +507,7 @@ def move_answered(lines, answered):
         if line.startswith(BULLETS):
             stop = bullet_end(body, at, len(body))
             ids = ROW_ID.findall(" ".join(body[at:stop]))
-            if ids and all(ident in answered for ident in ids):
+            if (ids and all(ident in answered for ident in ids)) or SELF_ANSWERED.match(line):
                 bullets.append(body[at:stop])
             else:
                 kept.extend(body[at:stop])
