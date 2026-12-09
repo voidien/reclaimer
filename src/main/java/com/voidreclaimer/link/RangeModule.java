@@ -57,6 +57,14 @@ public final class RangeModule {
                 && !host.getData(ModAttachments.ENERGY).lowPower();
     }
 
+    /**
+     * Whether {@code known}, one of a player's shells, is a node of the network now ({@link #nodes}): left wearing a Range Module with the
+     * power for it, not gone, wrecked or missing, and not the shell the player is in ({@code worn}). Read by {@code link shells} too.
+     */
+    public static boolean relaysNow(LinkState.KnownShell known, Optional<UUID> worn) {
+        return known.relays() && !known.gone() && !known.wrecked() && !known.missing() && !worn.equals(Optional.of(known.shell()));
+    }
+
     /** How far a Range Module passes the signal on, in blocks. */
     public static double range() {
         return Config.RANGE_MODULE_RANGE.get();
@@ -77,7 +85,7 @@ public final class RangeModule {
             LinkState state = Links.state(player);
             Optional<UUID> worn = state.link().map(LinkState.Link::shell);
             for (LinkState.KnownShell known : state.shells()) {
-                if (known.relays() && !known.gone() && !known.wrecked() && !known.missing() && !worn.equals(Optional.of(known.shell()))) {
+                if (relaysNow(known, worn)) {
                     nodes.add(new RelayGraph.Node(new RelayGraph.Place(known.at().dimension(), known.at().position()), range));
                 }
             }

@@ -126,6 +126,8 @@ public final class ModCommands {
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.link.shells.entry", known.shell().toString(), known.epoch(),
                     known.at().dimension().location().toString(), String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f", at.x, at.y, at.z),
                     Component.translatable("commands.void_reclaimer.link.shells." + how)), false);
+            String relays = "     " + com.voidreclaimer.debug.ShellRelays.line(known, state.link().map(com.voidreclaimer.link.LinkState.Link::shell));
+            source.sendSuccess(() -> Component.literal(relays), false);
         }
         return count;
     }
