@@ -1,0 +1,13 @@
+{
+  "damage": 0.15,
+  "kind": "void_reclaimer:mind",
+  "loot": "void_reclaimer:relic/medium",
+  "min_distance": 25000.0,
+  "prize": "void_reclaimer:relic/prize/dyson_shell",
+  "shape": {
+    "max_length": 15,
+    "min_length": 15,
+    "template": "void_reclaimer:relic/shell_plate"
+  },
+  "weight": 3
+}

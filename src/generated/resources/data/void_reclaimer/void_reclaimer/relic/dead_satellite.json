@@ -1,0 +1,14 @@
+{
+  "damage": 0.15,
+  "kind": "void_reclaimer:mind",
+  "loot": "void_reclaimer:relic/small",
+  "max_distance": 14000.0,
+  "min_distance": 6000.0,
+  "prize": "void_reclaimer:relic/prize/dyson_satellite",
+  "shape": {
+    "max_length": 11,
+    "min_length": 11,
+    "template": "void_reclaimer:relic/dead_satellite"
+  },
+  "weight": 4
+}
