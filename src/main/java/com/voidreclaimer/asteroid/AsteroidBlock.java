@@ -19,4 +19,9 @@ public class AsteroidBlock extends Block {
     public ResourceLocation dustKind() {
         return dustKind;
     }
+
+    /** How many times our plain rock's dust datagen writes into this block's {@code rock_dust} entry: 1 for rock. */
+    public float dustYield() {
+        return 1f;
+    }
 }

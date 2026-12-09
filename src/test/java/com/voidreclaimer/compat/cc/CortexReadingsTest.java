@@ -13,6 +13,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.space.GravityAt;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -140,5 +141,36 @@ class CortexReadingsTest {
         assertEquals(Map.of(), out.get("sections"));
         assertEquals(List.of(), out.get("modules"));
         assertEquals(0, out.get("activeTool"));
+    }
+
+    private static final double G = com.voidreclaimer.space.GravityField.NORMAL;
+
+    @Test
+    void nothingPullingReadsZeroAndNoSources() {
+        Map<String, Object> table = CortexReadings.gravity(GravityAt.Reading.NONE);
+        assertEquals(0.0, table.get("x"));
+        assertEquals(0.0, table.get("y"));
+        assertEquals(0.0, table.get("z"));
+        assertEquals(0.0, table.get("value"));
+        assertEquals(List.of(), table.get("sources"));
+    }
+
+    @Test
+    void theTotalAndEachSourceAreInSharesOfNormalGravity() {
+        GravityAt.Reading reading = GravityAt.sum(List.of(new GravityAt.Source(GravityAt.FIELD, "", new Vec3(0.0, -0.3 * G, 0.0)),
+                new GravityAt.Source(GravityAt.SPIN, "ship-id", new Vec3(0.4 * G, 0.0, 0.0))));
+        Map<String, Object> table = CortexReadings.gravity(reading);
+        assertEquals(0.4, (double) table.get("x"), 1.0E-12);
+        assertEquals(-0.3, (double) table.get("y"), 1.0E-12);
+        assertEquals(0.5, (double) table.get("value"), 1.0E-12);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sources = (List<Map<String, Object>>) table.get("sources");
+        assertEquals(2, sources.size());
+        assertEquals("field", sources.get(0).get("kind"));
+        assertEquals("", sources.get(0).get("from"));
+        assertEquals(0.3, (double) sources.get(0).get("value"), 1.0E-12);
+        assertEquals("spin", sources.get(1).get("kind"));
+        assertEquals("ship-id", sources.get(1).get("from"));
+        assertEquals(0.4, (double) sources.get(1).get("x"), 1.0E-12);
     }
 }
