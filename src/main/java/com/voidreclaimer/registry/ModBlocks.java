@@ -40,6 +40,8 @@ public final class ModBlocks {
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
+    /** What a wreck tells its story with (smashed instruments, empty pod cradles, cargo racks, a crossed-out chart): designs and palettes ask this tag. */
+    public static final TagKey<Block> RELIC_PROPS = BlockTags.create(VoidReclaimer.id("relic_props"));
     /**
      * Blocks an empty-handed right-click near a Nanite Swarm ghost always uses, never printing on them ({@code nanite/GhostPrint}): for a
      * block the rule gets wrong, one whose use the rule can't see. Wins over {@link #PRINTED_NEAR_GHOSTS}. Empty by default.
@@ -208,6 +210,18 @@ public final class ModBlocks {
     /** Dead sensors from an earlier AI. */
     public static final DeferredBlock<Block> RELIC_ARRAY = BLOCKS.registerSimpleBlock("relic_array",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.5f, 6.0f).sound(SoundType.COPPER_GRATE));
+    /** Instruments smashed where they stood. A story prop: no state, worth one scrap. */
+    public static final DeferredBlock<Block> RELIC_SMASHED_INSTRUMENTS = BLOCKS.registerSimpleBlock("relic_smashed_instruments",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER_GRATE).noOcclusion());
+    /** A cradle whose escape pod is gone. A story prop: no state, worth one scrap. */
+    public static final DeferredBlock<Block> RELIC_POD_CRADLE = BLOCKS.registerSimpleBlock("relic_pod_cradle",
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).strength(2.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
+    /** A rack for cargo, half loaded or empty. A story prop: no state, worth one scrap. */
+    public static final DeferredBlock<Block> RELIC_CARGO_RACK = BLOCKS.registerSimpleBlock("relic_cargo_rack",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(2.0f, 6.0f).sound(SoundType.CHAIN).noOcclusion());
+    /** A chart of worlds, each one crossed out. A story prop: no state, worth one scrap. */
+    public static final DeferredBlock<Block> RELIC_CROSSED_CHART = BLOCKS.registerSimpleBlock("relic_crossed_chart",
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(2.0f, 6.0f).sound(SoundType.WOOL).noOcclusion());
     /** A wreck's nav light, still blinking (its texture blinks; its light stays, so no relighting). One of {@code relic/WreckLights}' kinds. */
     public static final DeferredBlock<Block> WRECK_NAV_LIGHT = BLOCKS.registerSimpleBlock("wreck_nav_light",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(1.5f, 3.0f).sound(SoundType.GLASS).lightLevel(state -> 7));
@@ -325,6 +339,11 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> ASTEROID_ICE = asteroid("asteroid_ice", DustKinds.ICE, MapColor.ICE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_CARBON = asteroid("asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_METALLIC = asteroid("asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
+    /** Glowing crystal clusters, one for each built-in kind, grown rarely against an asteroid's rock (asteroid-crystals). */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_SILICATE = crystal("crystal_silicate", DustKinds.SILICATE, MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_ICE = crystal("crystal_ice", DustKinds.ICE, MapColor.ICE);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_CARBON = crystal("crystal_carbon", DustKinds.CARBON, MapColor.COLOR_PURPLE);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_METALLIC = crystal("crystal_metallic", DustKinds.METALLIC, MapColor.COLOR_ORANGE);
     /** Rock with ore in it. */
     public static final TagKey<Block> ASTEROID_ORES = BlockTags.create(VoidReclaimer.id("asteroid_ores"));
     /** Rock that gives more dust when ground up. */
@@ -579,6 +598,27 @@ public final class ModBlocks {
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));
+    }
+
+    private static DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> crystal(String name, ResourceLocation kind, MapColor color) {
+        return BLOCKS.registerBlock(name, properties -> new com.voidreclaimer.asteroid.AsteroidCrystalBlock(kind, properties),
+                BlockBehaviour.Properties.of().mapColor(color).strength(1.5f, 6.0f).sound(SoundType.AMETHYST_CLUSTER)
+                        .lightLevel(state -> CRYSTAL_LIGHT).noOcclusion());
+    }
+
+    /** A crystal cluster's light (placeholder, row n1208k-crystal-numbers). */
+    public static final int CRYSTAL_LIGHT = 5;
+
+    /** The crystal cluster of a dust kind; silicate for any other kind, as {@link #asteroidBlock} does. */
+    public static com.voidreclaimer.asteroid.AsteroidCrystalBlock crystalBlock(ResourceLocation kind) {
+        if (kind.equals(DustKinds.ICE)) {
+            return CRYSTAL_ICE.get();
+        } else if (kind.equals(DustKinds.CARBON)) {
+            return CRYSTAL_CARBON.get();
+        } else if (kind.equals(DustKinds.METALLIC)) {
+            return CRYSTAL_METALLIC.get();
+        }
+        return CRYSTAL_SILICATE.get();
     }
 
     /** The asteroid block made of a dust kind; silicate for any other kind. */

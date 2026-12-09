@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "void_reclaimer:config",
+      "key": "carbonChain"
+    }
+  ],
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "tag": "c:ingots/plastic"
+    },
+    {
+      "item": "void_reclaimer:carbon_thread"
+    }
+  ],
+  "results": [
+    {
+      "id": "void_reclaimer:carbon_composite_plate"
+    }
+  ]
+}

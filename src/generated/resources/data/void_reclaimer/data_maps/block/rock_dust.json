@@ -111,6 +111,22 @@
     "void_reclaimer:asteroid_zinc_ore": {
       "kind": "void_reclaimer:silicate"
     },
+    "void_reclaimer:crystal_carbon": {
+      "kind": "void_reclaimer:carbon",
+      "yield": 2.0
+    },
+    "void_reclaimer:crystal_ice": {
+      "kind": "void_reclaimer:ice",
+      "yield": 2.0
+    },
+    "void_reclaimer:crystal_metallic": {
+      "kind": "void_reclaimer:metallic",
+      "yield": 2.0
+    },
+    "void_reclaimer:crystal_silicate": {
+      "kind": "void_reclaimer:silicate",
+      "yield": 2.0
+    },
     "void_reclaimer:rich_asteroid_carbon": {
       "kind": "void_reclaimer:carbon"
     },

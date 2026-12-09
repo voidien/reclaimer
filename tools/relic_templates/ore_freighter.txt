@@ -1,0 +1,124 @@
+# The ore freighter: sent up to mine rock for the furnaces. Its drill heads seized at the bow, its open hold half loaded, racks of rock still clamped, the crew's cabin and its data core aft.
+h = void_reclaimer:relic_hull
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+s = void_reclaimer:relic_seat
+l = void_reclaimer:relic_locker
+o = void_reclaimer:relic_core
+g = minecraft:tinted_glass
+b = minecraft:iron_bars
+i = void_reclaimer:relic_smashed_instruments
+r = void_reclaimer:relic_cargo_rack
+m = void_reclaimer:asteroid_metallic
+k = void_reclaimer:asteroid_silicate
+
+layer
+|  aaaaa  |
+|  ccccc  |
+| hhhhhhh |
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+|hhhhhhhhh|
+| hhhhhhh |
+|  ccccc  |
+layer
+|  a a a  |
+|  c.c.c  |
+| h.....h |
+| h.i.s.h |
+| hhhhhhh |
+|b.rmmkr.b|
+|b.rm..r.b|
+|b.r...r.b|
+|bhhhhhhhb|
+|b.rkm.r.b|
+|b.r...r.b|
+|b.r...r.b|
+|bhhhhhhhb|
+|b.rm..r.b|
+|b.r...r.b|
+|b.r...r.b|
+| hhhhhhh |
+| hl.o.lh |
+| h.....h |
+| hhhhhhh |
+|  ccccc  |
+layer
+|         |
+|  c.c.c  |
+| hgggggh |
+| h.....h |
+| hhhhhhh |
+|b.r...r.b|
+|b.r...r.b|
+|b.r...r.b|
+|bhhhhhhhb|
+|b.r...r.b|
+|b.r...r.b|
+|b.r...r.b|
+|bhhhhhhhb|
+|b.r...r.b|
+|b.r...r.b|
+|b.r...r.b|
+| hhhhhhh |
+| h.....h |
+| h.....h |
+| hhhhhhh |
+|  c c c  |
+layer
+|         |
+|         |
+| hhhhhhh |
+| hhhhhhh |
+| hhhhhhh |
+|h       h|
+|h       h|
+|h       h|
+|hhhhhhhhh|
+|h       h|
+|h       h|
+|h       h|
+|hhhhhhhhh|
+|h       h|
+|h       h|
+|h       h|
+| hhhhhhh |
+| hhhhhhh |
+| hhhhhhh |
+| hhhhhhh |
+|         |
+layer
+|         |
+|         |
+|         |
+|    a    |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
