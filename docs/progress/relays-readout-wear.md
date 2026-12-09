@@ -4,7 +4,7 @@ Built under the standing yes for read-only debug commands (owner, 2026-11-16), w
 
 - `debug railguns`' relay lines now say "failed: it refuses shots, and a crate on its way through it drifts in deep space" for a relay at 0 life, add ", past its warning" once its life is at or under `railgun.relayWarnTicks`, and end with how many crates are on their way through it, counted from every world's flight list (a relay's flight is kept with its Catcher's world). Read-only.
 - Tests: `RelayReadoutTest.aFailedRelayARelayPastItsWarningAndCratesOnTheWay`.
-- Seen to fail: faults on the failed words, the warning's bound and the crate count (`tools/fault.py`, unit).
+- Seen to fail: 3 of 3 faults caught, on the failed words, the warning's bound and the crate count (`tools/fault.py`, unit).
 - Not seen in a client: a debug command's chat lines, read by the unit test word for word.
 - Docs: `docs/debug-commands.md`, the `debug railguns` row.
 
