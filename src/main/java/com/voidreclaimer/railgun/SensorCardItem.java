@@ -56,7 +56,13 @@ public class SensorCardItem extends Item {
             return Component.translatable("message.void_reclaimer.sensor_card.empty").withStyle(ChatFormatting.GRAY);
         }
         if (!link.catcher().dimension().equals(level.dimension())) {
-            return Component.translatable("message.void_reclaimer.sensor_card.other_world").withStyle(ChatFormatting.RED);
+            // Another world's Catcher links only through a live relay launched for this pair, and then how far it is doesn't matter.
+            var relay = CargoRelays.linking(level.getServer(), GlobalPos.of(level.dimension(), gun.getBlockPos()), link.catcher());
+            if (relay.isEmpty()) {
+                return Component.translatable("message.void_reclaimer.sensor_card.other_world").withStyle(ChatFormatting.RED);
+            }
+            gun.setTarget(link, by);
+            return Component.translatable("message.void_reclaimer.sensor_card.relayed").withStyle(ChatFormatting.AQUA);
         }
         double distance = gun.distanceTo(link);
         if (distance < 0.0 || distance > gun.range()) {

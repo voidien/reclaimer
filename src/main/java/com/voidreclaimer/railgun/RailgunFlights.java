@@ -64,9 +64,18 @@ public final class RailgunFlights {
 
     /** Sends {@code stacks} off to arrive in {@code ticks}. The flight reaches the disk before anything else, for a gun's chunk can save long before an autosave. */
     public static void launch(ServerLevel level, List<CompoundTag> stacks, SensorLink link, @Nullable UUID owner, Vec3 from, int ticks) {
+        launch(level, stacks, link, owner, from, ticks, null);
+    }
+
+    /**
+     * The same through {@code relay}, if it isn't null: then {@code level} is the Catcher's, in the other world from the gun, and the flight
+     * lives there from the start, so it reaches that level's disk before the gun's chunk can, and arrives, settles and comes back after a
+     * restart there by the same rules as any other.
+     */
+    public static void launch(ServerLevel level, List<CompoundTag> stacks, SensorLink link, @Nullable UUID owner, Vec3 from, int ticks, @Nullable UUID relay) {
         List<RailgunFlight> flights = new ArrayList<>(of(level));
         long now = level.getGameTime();
-        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, Optional.empty(), 0L));
+        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, Optional.empty(), Optional.ofNullable(relay), 0L));
         store(level, flights);
         Links.saveLevelDataNow(level);
     }
@@ -150,7 +159,8 @@ public final class RailgunFlights {
             return flight;
         }
         if (flight.knocked().isEmpty() && now < flight.landsAt()) {
-            return now % TICKS_PER_SECOND == 0 && inAStorm(level) ? flight.knockedAt(flight.placeAt(now)) : flight;
+            // A relay's flight has no line in this world to be knocked off.
+            return flight.relay().isEmpty() && now % TICKS_PER_SECOND == 0 && inAStorm(level) ? flight.knockedAt(flight.placeAt(now)) : flight;
         }
         BlockPos place = BlockPos.containing(flight.knocked().orElse(flight.link().place()));
         ChunkPos chunk = new ChunkPos(place);
@@ -169,10 +179,10 @@ public final class RailgunFlights {
                 && RailgunMath.knocked(level.getRandom().nextDouble(), Config.RAILGUN_HAZARD_CHANCE.get(), SpaceWeatherTicker.of(level).strength());
     }
 
-    /** Knocks a crate off course where it is now, for a test or a tool: the rest happens as it does in a storm. */
+    /** Knocks a crate off course where it is now, for a test or a tool: the rest happens as it does in a storm. A relay's flight can't be: it has no line in this world. */
     public static void knock(ServerLevel level, UUID id) {
         long now = level.getGameTime();
-        store(level, of(level).stream().map(flight -> flight.id().equals(id) ? flight.knockedAt(flight.placeAt(now)) : flight).toList());
+        store(level, of(level).stream().map(flight -> flight.id().equals(id) && flight.relay().isEmpty() ? flight.knockedAt(flight.placeAt(now)) : flight).toList());
     }
 
     /** Off course it goes on as a crate from where it was hit, along its way and a little aside, until someone comes for it. */
