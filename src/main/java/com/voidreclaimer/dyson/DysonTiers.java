@@ -87,6 +87,14 @@ public final class DysonTiers {
         return clamp01(satellites / (float) SWARM_FULL);
     }
 
+    /** Of {@code live} satellites, those that map signals at {@code mappingShare} (0 to 1), rounded down; the rest beam light. */
+    public static long mappingSatellites(long live, double mappingShare) {
+        if (live <= 0 || !(mappingShare > 0.0)) {
+            return 0;
+        }
+        return Math.min(live, (long) Math.floor(live * Math.min(1.0, mappingShare)));
+    }
+
     /**
      * 0 to 1: how much of the bonus past tier 2 the swarm gives with {@code live} satellites (the owner's answers of 2026-12-06, rows
      * n1206d-swarm-past-51 and n1206f-swarm-bonus-numbers): nothing at {@value #SWARM_TIER_1_MAX}+1 and below, rising evenly with each

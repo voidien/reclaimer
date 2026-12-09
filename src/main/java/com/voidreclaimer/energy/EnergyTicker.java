@@ -46,7 +46,7 @@ public final class EnergyTicker {
 
         com.voidreclaimer.dyson.DysonSphereData sphere = com.voidreclaimer.dyson.DysonSphereData.of(player.level());
         EnergyRules rules = EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), sphere.tier(),
-                sphere.swarmBonus() * com.voidreclaimer.Config.DYSON_SWARM_SOLAR_BONUS.get().floatValue());
+                sphere.lightBonus() * com.voidreclaimer.Config.DYSON_SWARM_SOLAR_BONUS.get().floatValue());
         EnergyData updated = simulate(player.getData(ModAttachments.ENERGY), bodySun(player), rules);
         Energy.update(player, updated, player.tickCount % PERIODIC_SYNC_TICKS == 0);
     }

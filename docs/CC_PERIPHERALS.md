@@ -791,7 +791,7 @@ Read-only: sunlight sets what it makes.
 | `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
 
 ## Swarm Dish (`SwarmDishPeripheral`)
-Read-only: the swarm and the sky set what it takes.
+The swarm and the sky set what it takes; the mapping split is set at any dish, one for the whole swarm.
 
 | Function | Returns |
 |---|---|
@@ -800,6 +800,9 @@ Read-only: the swarm and the sky set what it takes.
 | `seesSun()` | whether it sees the sun, as it last looked (once a second) |
 | `getDishesSharing()` | how many loaded dishes that see the sun share the swarm's power now |
 | `getSwarmPower()` | the swarm's whole power now, in Forge Energy a tick, before it is shared |
+| `getMappingShare()` | the share of the live satellites that map signals instead of beaming light, 0 to 1 |
+| `setMappingShare(share)` | sets that share for the whole swarm, 0 to 1 (anything else is an error); returns the share set |
+| `getSatellites()` | `{ light = n, mapping = n }`: the live satellites that beam light and those that map |
 
 ## Greenhouse (`GreenhousePeripheral`)
 Read-only: the sun and its water set what it makes (oxygen, PR 2, 2026-11-19). Once a second it turns water into oxygen for the Spires: config `greenhouse.greenhouseOxygen` (25) mB in full sun, using as much water, less of both in dimmer light, by its vessel's turn, and on Ruined Earth by the sky era (a quarter while ruined, half while healing, all of it restored).

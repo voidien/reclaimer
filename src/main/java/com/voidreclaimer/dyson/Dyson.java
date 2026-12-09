@@ -28,6 +28,11 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class Dyson {
     private Dyson() {}
 
+    /** Sets the swarm's mapping share, 0 to 1 (a Swarm Dish's computer, commands); returns the sphere as written. */
+    public static DysonSphereData setMappingShare(MinecraftServer server, double share) {
+        return set(server, DysonSphereData.of(server).withMappingShare(share));
+    }
+
     /** Adds launched Dyson Swarm Satellite Payloads. Returns the new data, or the current data in a world without deep space. */
     public static DysonSphereData launchSatellites(MinecraftServer server, long count) {
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
