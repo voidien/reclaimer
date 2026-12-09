@@ -70,6 +70,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.ORE_PROSPECTOR_MODULES).add(ModItems.ORE_PROSPECTOR.get(), ModItems.MINDS_EYE.get());
         tag(ModTags.RELIC_SCANNER_MODULES).add(ModItems.RELIC_SCANNER.get());
         tag(ModTags.GRAVIMETER_MODULES).add(ModItems.GRAVIMETER.get());
+        tag(ModTags.SWARM_UPLINK_MODULES).add(ModItems.SWARM_UPLINK.get());
         ModItems.ITEMS.getEntries().stream().map(holder -> holder.get()).filter(ModItemTagsProvider::canBeAnArtifact).forEach(item -> tag(ModTags.ARTIFACT_BASES).add(item));
         tag(ModTags.MINDS_EYE_MODULES).add(ModItems.MINDS_EYE.get());
         tag(ModTags.SEED_VAULT_MODULES).add(ModItems.SEED_VAULT.get());

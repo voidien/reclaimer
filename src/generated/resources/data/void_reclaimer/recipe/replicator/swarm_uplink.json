@@ -1,0 +1,36 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:modules",
+  "cost": {
+    "void_reclaimer:carbon": 40.0,
+    "void_reclaimer:ice": 30.0,
+    "void_reclaimer:metallic": 34.0,
+    "void_reclaimer:silicate": 56.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 50.0,
+    "void_reclaimer:ice": 30.0,
+    "void_reclaimer:metallic": 60.0,
+    "void_reclaimer:silicate": 80.0
+  },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:dyson_tier_1",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:swarm_uplink"
+  },
+  "ticks": 2400
+}
