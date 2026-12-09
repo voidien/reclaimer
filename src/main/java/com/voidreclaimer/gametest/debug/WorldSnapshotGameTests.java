@@ -108,6 +108,115 @@ public final class WorldSnapshotGameTests {
         });
     }
 
+    /**
+     * A vessel still in the level with its blocks as saved keeps its id through a restore (snapshot-keep-ids): it is moved back from where
+     * it drifted, stopped as it was saved, and nothing waits; a vessel whose blocks changed since is taken away and comes back as a new one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aVesselUnchangedSinceTheSnapshotKeepsItsId(GameTestHelper helper) {
+        BlockPos at = new BlockPos(679_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, at, 8, () -> {
+            String name = "vr_test_" + at.getX();
+            ServerSubLevel ship = assemble(space, at.above(3), name);
+            ServerSubLevel other = assemble(space, at.below(3), name + "_b");
+            helper.assertTrue(ship != null && other != null, "the vessels were not made");
+            WorldSnapshot.Snapshot read;
+            try {
+                WorldSnapshot.write(space.getServer(), SNAPSHOT + "_ids", WorldSnapshot.capture(space, at, 6));
+                read = WorldSnapshot.read(space.getServer(), SNAPSHOT + "_ids");
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(read != null && read.vessels().size() == 2, "the file did not keep both vessels");
+            Vector3d corner = new Vector3d(read.vessels().stream().filter(v -> ship.getUniqueId().equals(v.id())).findFirst().orElseThrow().corner());
+            // The first drifts off, out of the cube and moving; the second gets a block changed in its own frame.
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(
+                    new Vector3d(ship.logicalPose().position()).add(0, 10, 0), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+            BlockPos changed = StationAssembly.blocksOf(space, other).getFirst();
+            space.setBlock(changed, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            AtomicReference<WorldSnapshot.Restored> done = new AtomicReference<>();
+            // A speed given in the tick of a teleport is lost (as in the tick of a joint): it is given a few ticks later.
+            helper.startSequence().thenIdle(3).thenExecute(() -> com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(0, 3, 0))).thenIdle(3).thenExecute(() -> {
+                // It really drifts before the restore, or its stop below would prove nothing.
+                double drifting = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()).length();
+                helper.assertTrue(drifting > 1.0, "the drifting vessel moves at " + drifting + " b/s, not 3");
+                WorldSnapshot.restore(space, read, done::set);
+            }).thenWaitUntil(() -> helper.assertTrue(done.get() != null, "the restore has not finished")).thenIdle(5).thenExecute(() -> {
+                WorldSnapshot.Restored restored = done.get();
+                List<ServerSubLevel> ships = WorldSnapshot.shipsIn(space, WorldSnapshot.box(at, 6));
+                try {
+                    helper.assertTrue(restored.kept() == 1 && restored.removed() == 1 && restored.vessels() == 2,
+                            "kept " + restored.kept() + ", took away " + restored.removed() + ", put back " + restored.vessels());
+                    helper.assertTrue(!ship.isRemoved() && ships.contains(ship), "the unchanged vessel was not kept: its id is gone");
+                    helper.assertTrue(other.isRemoved(), "the changed vessel was kept");
+                    BoundingBox local = BoundingBox.encapsulatingPositions(StationAssembly.blocksOf(space, ship)).orElseThrow();
+                    Vector3d now = ship.logicalPose().transformPosition(new Vector3d(local.minX(), local.minY(), local.minZ()));
+                    helper.assertTrue(now.distance(corner) < 0.2, "the kept vessel is at " + now + ", not " + corner);
+                    Vector3d speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
+                    helper.assertTrue(speed.length() < 0.05, "the kept vessel still moves at " + speed);
+                    helper.assertTrue(ships.stream().anyMatch(one -> (name + "_b").equals(one.getName()) && one != other),
+                            "the changed vessel did not come back as a new one");
+                } finally {
+                    ships.forEach(one -> SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED));
+                    if (!ship.isRemoved()) {
+                        SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                    }
+                }
+            }).thenSucceed();
+        });
+    }
+
+
+    /**
+     * {@code debug experiment} (plan n1207a-physics-tools): a known experiment gives its known numbers. From a snapshot of one still vessel,
+     * a push of 2 blocks a second up for 40 ticks moves it about 4 blocks at a top of 2, so "moved 3 to 5" holds and "top 50 to 60" fails;
+     * the report also goes to the result file.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aKnownExperimentGivesItsKnownNumbers(GameTestHelper helper) {
+        BlockPos at = new BlockPos(677_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, at, 8, () -> {
+            String name = "vr_test_" + at.getX();
+            ServerSubLevel ship = assemble(space, at, name);
+            helper.assertTrue(ship != null, "the vessel was not made");
+            String experimentName = "gametest_climb";
+            com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString("{\"snapshot\": \"" + SNAPSHOT + "_climb\", \"ticks\": 40,"
+                    + " \"push\": [{\"vessel\": \"" + name + "\", \"speed\": [0, 2, 0]}],"
+                    + " \"expect\": [{\"vessel\": \"" + name + "\", \"moved\": [3, 5]}, {\"vessel\": \"" + name + "\", \"top\": [50, 60]}]}").getAsJsonObject();
+            AtomicReference<List<String>> report = new AtomicReference<>();
+            try {
+                WorldSnapshot.write(space.getServer(), SNAPSHOT + "_climb", WorldSnapshot.capture(space, at, 6));
+                com.voidreclaimer.debug.ExperimentRun.write(space.getServer(), experimentName, json);
+                var experiment = com.voidreclaimer.debug.ExperimentRun.read(space.getServer(), experimentName);
+                helper.assertTrue(experiment != null, "the experiment file was not read back");
+                String refused = com.voidreclaimer.debug.ExperimentRun.run(space.getServer(), experimentName, experiment, report::set);
+                helper.assertTrue(refused == null, "it would not start: " + refused);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(report.get() != null, "the experiment has not finished")).thenExecute(() -> {
+                List<String> lines = report.get();
+                try {
+                    String moved = lines.stream().filter(line -> line.startsWith("Expect vessel " + name + " moved")).findFirst().orElse("none");
+                    helper.assertTrue(moved.endsWith(": holds"), "a climb at 2 b/s for 40 ticks: " + moved + " (" + lines + ")");
+                    String top = lines.stream().filter(line -> line.startsWith("Expect vessel " + name + " top")).findFirst().orElse("none");
+                    helper.assertTrue(top.endsWith(": fails"), "the wrong guess was not caught: " + top);
+                    helper.assertTrue(lines.getLast().equals("1 of 2 expectations hold"), "the count: " + lines.getLast());
+                    helper.assertTrue(java.nio.file.Files.readAllLines(com.voidreclaimer.debug.ExperimentRun.file(space.getServer(), experimentName, ".result.txt")).equals(lines),
+                            "the result file does not hold the report");
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException(e);
+                } finally {
+                    for (ServerSubLevel one : WorldSnapshot.shipsIn(space, WorldSnapshot.box(at, 10))) {
+                        SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED);
+                    }
+                }
+                helper.succeed();
+            });
+        });
+    }
     /** Two iron blocks side by side at {@code seed}, assembled into a vessel named {@code name}. */
     private static ServerSubLevel assemble(ServerLevel space, BlockPos seed, String name) {
         space.setBlock(seed, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);

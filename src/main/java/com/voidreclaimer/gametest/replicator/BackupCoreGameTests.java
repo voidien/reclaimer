@@ -332,14 +332,16 @@ public final class BackupCoreGameTests {
             ServerLevel space = player.serverLevel();
             helper.assertTrue(place(player, at) == Nanites.Result.BUILT, "core not placed");
             List<String> lines = coreListReally(player);
-            helper.assertTrue(lines.equals(List.of("really: matches the core there")), "a fresh core's row: " + lines);
+            // Under it, the spot a respawn would take (n1130y-core-list-spot): above the core, with nothing about it.
+            helper.assertTrue(lines.equals(List.of("really: matches the core there", "respawn spot: " + at.above().toShortString() + " (above); refused: none")),
+                    "a fresh core's row: " + lines);
 
             BackupCoreBlockEntity core = core(space, at);
             CompoundTag tag = core.saveWithoutMetadata(space.registryAccess());
             tag.putString("name", "Renamed Behind");
             core.loadWithComponents(tag, space.registryAccess());
             lines = coreListReally(player);
-            helper.assertTrue(lines.equals(List.of("really: DIFFERS: the core is named \"Renamed Behind\"")), "a changed core's row: " + lines);
+            helper.assertTrue(!lines.isEmpty() && lines.get(0).equals("really: DIFFERS: the core is named \"Renamed Behind\""), "a changed core's row: " + lines);
 
             // A core that is another player's by the time it goes tells that player's list, so this one's row outlives it.
             tag.putUUID("owner", java.util.UUID.randomUUID());

@@ -44,6 +44,15 @@ public final class Relics {
     public static final ResourceLocation MIND = VoidReclaimer.id("mind");
     /** Logs from the villagers themselves, in the shards a trusted village leaves. */
     public static final ResourceLocation VILLAGE = VoidReclaimer.id("village");
+    /**
+     * The five story wrecks' own kinds of log (relic-story-logs): each story's core decodes its own log, whichever of the ship's or the mind's
+     * logs are decoded yet, so a story is a kind with one log. Their tooltips say what their ship or mind kind says, so a core names no story.
+     */
+    public static final ResourceLocation SURVEY_SHIP = VoidReclaimer.id("survey_ship");
+    public static final ResourceLocation ORE_FREIGHTER = VoidReclaimer.id("ore_freighter");
+    public static final ResourceLocation LOTS_SHIP = VoidReclaimer.id("lots_ship");
+    public static final ResourceLocation WATCH_POST = VoidReclaimer.id("watch_post");
+    public static final ResourceLocation UNFINISHED_ORDER = VoidReclaimer.id("unfinished_order");
 
     /** Beyond this a chunk can't hold any of its region's wreck, so nothing is worked out for it. */
     private static final int REACH = 190;

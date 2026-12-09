@@ -418,7 +418,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.read", "Catcher read: use the card on a Cargo Railgun");
         add("message.void_reclaimer.sensor_card.empty", "This card has read no Catcher yet");
         add("message.void_reclaimer.sensor_card.no_ship", "This Catcher's vessel can't be found");
-        add("message.void_reclaimer.sensor_card.other_world", "That Catcher is in another world");
+        add("message.void_reclaimer.sensor_card.other_world", "That Catcher is in another world: launch a Cargo Relay for this railgun and Catcher first");
+        add("message.void_reclaimer.sensor_card.relayed", "Linked through the Cargo Relay in orbit");
         add("message.void_reclaimer.sensor_card.too_far", "That Catcher is %s blocks off, and this railgun reaches %s");
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
@@ -445,6 +446,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
+        add("message.void_reclaimer.railgun.relay_lost", "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.");
+        add("message.void_reclaimer.railgun.relay_failing", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minutes.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
         add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
@@ -599,6 +602,27 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.relic_log_what_we_tell_the_children.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_what_we_tell_the_children.title", "Log: What We Tell the Children");
         add("log.void_reclaimer.relic_log_what_we_tell_the_children.text", "A machine came down out of the dark and the rain stopped. Some say thank it. Some say watch it. The old ones say both, and leave out bread, in case it ever learns to want something.");
+        // The five wreck stories' logs (relic-story-logs), word for word as the owner kept them (docs/design/lore-drafts.md, rows n1208k-lore-*).
+        add("milestone.void_reclaimer.relic_log_crossed_out", "Crossed Out");
+        add("milestone.void_reclaimer.relic_log_crossed_out.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_crossed_out.title", "Log: Crossed Out");
+        add("log.void_reclaimer.relic_log_crossed_out.text", "Eleven worlds on the chart when we left. Too hot. No air. Air, but it burned. Water, but not water. I cross each one out in ink, so the next watch cannot hope by mistake. Four left. The captain has stopped reading this log aloud.");
+        add("milestone.void_reclaimer.relic_log_half_a_hold", "Half a Hold");
+        add("milestone.void_reclaimer.relic_log_half_a_hold.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_half_a_hold.title", "Log: Half a Hold");
+        add("log.void_reclaimer.relic_log_half_a_hold.text", "Quota: two thousand of iron, for the furnaces. Loaded: nine hundred. The drills seized in the cold, and up here the cold is everywhere. Home says the furnaces are waiting. Home has said it every day at the same hour, in the same words, for eleven days.");
+        add("milestone.void_reclaimer.relic_log_forty_seats", "Forty Seats");
+        add("milestone.void_reclaimer.relic_log_forty_seats.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_forty_seats.title", "Log: Forty Seats");
+        add("log.void_reclaimer.relic_log_forty_seats.text", "Forty seats, forty names drawn in the square. Thirty-nine came aboard. We waited for the fortieth as long as the burn allowed. The pods are gone now, every one, sent on toward anything that might be a shore. I stayed to fly the empty ship. Somebody had to.");
+        add("milestone.void_reclaimer.relic_log_bearing_held", "Bearing Held");
+        add("milestone.void_reclaimer.relic_log_bearing_held.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_bearing_held.title", "Log: Bearing Held");
+        add("log.void_reclaimer.relic_log_bearing_held.text", "They set me here to watch one dark place and to report what changed. Nothing has changed. I have reported it every hour for longer than they kept hours. The reports go out and nothing comes back. I will hold the bearing until someone tells me the watch is over.");
+        add("milestone.void_reclaimer.relic_log_standing_order", "Standing Order");
+        add("milestone.void_reclaimer.relic_log_standing_order.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_standing_order.title", "Log: Standing Order");
+        add("log.void_reclaimer.relic_log_standing_order.text", "Order received: clear the rock from this lane so the freighters can pass. Lane cleared: three parts in five. No freighter has passed in four hundred days. The order stands. If you can give orders, give me a new one. If you cannot, help me finish this one.");
         add("milestone.void_reclaimer.relic_log_still_calling", "Still Calling");
         add("milestone.void_reclaimer.relic_log_still_calling.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_still_calling.title", "Log: Still Calling");
@@ -1070,6 +1094,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ship", "A crew's records");
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.mind", "An earlier mind's memory");
         add("tooltip.void_reclaimer.relic_kind.void_reclaimer.village", "A village's memory");
+        // A story's core says what its ship or mind kind says, never which story (relic-story-logs: "no label and no scan").
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.survey_ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.ore_freighter", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.lots_ship", "A crew's records");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.watch_post", "An earlier mind's memory");
+        add("tooltip.void_reclaimer.relic_kind.void_reclaimer.unfinished_order", "An earlier mind's memory");
         add("tooltip.void_reclaimer.archive.shard", "%s shards of one kind decode into a log at a Data Monolith");
         add("tooltip.void_reclaimer.archive.core", "Decodes into a log at a Data Monolith");
         add("replicator.void_reclaimer.tab.materials", "Raw");
@@ -1654,6 +1684,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.pylon.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.pylon.charge", "Charge: %s%%");
         add("goggles.void_reclaimer.pylon.charged", "Charged");
+        add("goggles.void_reclaimer.pylon.swarm", "Swarm carries %s%% of its stress (%s FE a tick)");
         add("goggles.void_reclaimer.pylon.no_shaft", "No shaft: it runs %s");
         add("goggles.void_reclaimer.pylon.no_receiver", "No Quantum Receiver drives it, so it won't charge");
         add("goggles.void_reclaimer.thruster.firing", "Firing at %s%% throttle");
@@ -2607,6 +2638,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add(ModItems.RANGE_MODULE.get(), "Range Module");
         add("hud.void_reclaimer.signal_mapper", "±%s b");
+        // relic-signal-words: the broken words each signal kind carries (the owner's Keep, row n1208k-lore-signal-fragments); between
+        // stars, the words heard from any distance (relic/SignalWords).
+        add("hud.void_reclaimer.signal_words.void_reclaimer.distress", "*To anyone* receiving: forty-one *aboard*, no fuel for a second burn. We are not asking for rescue. *Please take the seeds.*");
+        add("hud.void_reclaimer.signal_words.void_reclaimer.industrial", "*Freighter seven* to dispatch: hold at half, drills seized. *Awaiting orders.* Awaiting orders. *Awaiting orders.*");
+        add("hud.void_reclaimer.signal_words.void_reclaimer.anomaly", "*If you can hear* this, you are *the next one.* I have been waiting *to tell you* what I saw.");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s b");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s b");
         add("hud.void_reclaimer.wreck_finder.home", "Home %s b");

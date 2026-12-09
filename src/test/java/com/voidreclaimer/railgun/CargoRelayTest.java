@@ -44,6 +44,47 @@ class CargoRelayTest {
     }
 
     @Test
+    void aRelayWorksWhileItHasLifeOrNeverWears() {
+        java.util.UUID id = new java.util.UUID(1L, 2L);
+        assertTrue(new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, 5L).live(), "one with life left");
+        assertTrue(new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, CargoRelay.NEVER_WEARS).live(), "one that never wears");
+        assertFalse(new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, 0L).live(), "one worn out");
+    }
+
+    @Test
+    void onlyARelayGoingFromLiveToFailedCountsAsAFailure() {
+        CargoRelay full = new CargoRelay(new UUID(1L, 2L), SPACE_GUN, EARTH_CATCHER, 0L, 1_300L);
+        CargoRelay dead = new CargoRelay(new UUID(3L, 4L), SPACE_GUN, EARTH_CATCHER, 0L, 0L);
+        CargoRelay forever = new CargoRelay(new UUID(5L, 6L), SPACE_GUN, EARTH_CATCHER, 0L, CargoRelay.NEVER_WEARS);
+        List<CargoRelay> before = List.of(full, dead, forever);
+        assertFalse(CargoRelays.failed(before, before.stream().map(relay -> relay.worn(1_200L)).toList()), "worn, none failed");
+        assertFalse(CargoRelays.failed(List.of(dead), List.of(dead.worn(1_200L))), "one already failed");
+        assertTrue(CargoRelays.failed(before, before.stream().map(relay -> relay.worn(1_300L)).toList()), "one worn to nothing");
+    }
+
+    @Test
+    void wearTakesLifeDownToNothingAndLeavesANeverWearingOneAlone() {
+        java.util.UUID id = new java.util.UUID(1L, 2L);
+        CargoRelay relay = new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, 1_300L);
+        assertEquals(100L, relay.worn(1_200L).lifeLeft());
+        assertEquals(0L, relay.worn(1_200L).worn(1_200L).lifeLeft(), "never below 0");
+        assertFalse(relay.worn(1_200L).worn(1_200L).live());
+        CargoRelay never = new CargoRelay(id, SPACE_GUN, EARTH_CATCHER, 0L, CargoRelay.NEVER_WEARS);
+        assertEquals(CargoRelay.NEVER_WEARS, never.worn(1_200L).lifeLeft());
+    }
+
+    @Test
+    void itWarnsOnceAsItsLifeFallsToTheWarning() {
+        assertTrue(CargoRelay.warnsAt(73_200L, 72_000L, 72_000L), "falling to it");
+        assertTrue(CargoRelay.warnsAt(72_600L, 71_400L, 72_000L), "falling past it");
+        assertFalse(CargoRelay.warnsAt(72_000L, 70_800L, 72_000L), "already warned");
+        assertFalse(CargoRelay.warnsAt(80_000L, 78_800L, 72_000L), "not yet");
+        assertFalse(CargoRelay.warnsAt(1_000L, 0L, 72_000L), "failed");
+        assertFalse(CargoRelay.warnsAt(CargoRelay.NEVER_WEARS, CargoRelay.NEVER_WEARS, 72_000L), "never wears");
+        assertFalse(CargoRelay.warnsAt(73_200L, 72_000L, 0L), "no warning set");
+    }
+
+    @Test
     void aLifeOfNoneNeverWears() {
         assertEquals(CargoRelay.NEVER_WEARS, CargoRelay.lifeAtLaunch(0L));
         assertEquals(1_440_000L, CargoRelay.lifeAtLaunch(1_440_000L));

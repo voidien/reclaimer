@@ -64,9 +64,18 @@ public final class RailgunFlights {
 
     /** Sends {@code stacks} off to arrive in {@code ticks}. The flight reaches the disk before anything else, for a gun's chunk can save long before an autosave. */
     public static void launch(ServerLevel level, List<CompoundTag> stacks, SensorLink link, @Nullable UUID owner, Vec3 from, int ticks) {
+        launch(level, stacks, link, owner, from, ticks, null);
+    }
+
+    /**
+     * The same through {@code relay}, if it isn't null: then {@code level} is the Catcher's, in the other world from the gun, and the flight
+     * lives there from the start, so it reaches that level's disk before the gun's chunk can, and arrives, settles and comes back after a
+     * restart there by the same rules as any other.
+     */
+    public static void launch(ServerLevel level, List<CompoundTag> stacks, SensorLink link, @Nullable UUID owner, Vec3 from, int ticks, @Nullable UUID relay) {
         List<RailgunFlight> flights = new ArrayList<>(of(level));
         long now = level.getGameTime();
-        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, Optional.empty(), 0L));
+        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, Optional.empty(), Optional.ofNullable(relay), 0L));
         store(level, flights);
         Links.saveLevelDataNow(level);
     }
@@ -149,8 +158,12 @@ public final class RailgunFlights {
         if (flight.done()) {
             return flight;
         }
+        if (flight.relay().isPresent() && !relayWorks(level, flight.relay().get())) {
+            return lost(level, flight) ? flight.finished(now) : flight;
+        }
         if (flight.knocked().isEmpty() && now < flight.landsAt()) {
-            return now % TICKS_PER_SECOND == 0 && inAStorm(level) ? flight.knockedAt(flight.placeAt(now)) : flight;
+            // A relay's flight has no line in this world to be knocked off.
+            return flight.relay().isEmpty() && now % TICKS_PER_SECOND == 0 && inAStorm(level) ? flight.knockedAt(flight.placeAt(now)) : flight;
         }
         BlockPos place = BlockPos.containing(flight.knocked().orElse(flight.link().place()));
         ChunkPos chunk = new ChunkPos(place);
@@ -163,16 +176,52 @@ public final class RailgunFlights {
         return ended ? flight.finished(now) : flight;
     }
 
+    private static boolean relayWorks(ServerLevel level, UUID relay) {
+        return CargoRelays.find(level.getServer(), relay).map(CargoRelay::live).orElse(false);
+    }
+
+    /**
+     * A crate whose relay failed (worn out or gone) before it arrived goes adrift in deep space by the link's end there: the railgun it left,
+     * or the Catcher it was going to. It is made once, by the flight's own id, and the flight ends in its own list and settles as any
+     * arrival does, so a crash before that list reaches the disk only finds the crate already there.
+     */
+    private static boolean lost(ServerLevel level, RailgunFlight flight) {
+        ServerLevel space = CargoRelays.holder(level.getServer());
+        if (space == null) {
+            return false;
+        }
+        Vec3 end = flight.link().catcher().dimension().equals(space.dimension()) ? flight.link().place() : flight.from();
+        BlockPos place = BlockPos.containing(end);
+        ChunkPos chunk = new ChunkPos(place);
+        space.getChunkSource().addRegionTicket(ARRIVING, chunk, HOLD_RADIUS, chunk);
+        if (!space.isPositionEntityTicking(place) || !space.areEntitiesLoaded(chunk.toLong())) {
+            return false;
+        }
+        Vec3 drift = RailgunMath.drift(flight.from(), flight.link().place(), DRIFT_ONWARD, DRIFT_ASIDE, (flight.id().getLeastSignificantBits() & 1L) == 0L);
+        CargoCrate crate = CargoCrate.make(space, end.add(0.0, ABOVE, 0.0), drift, flight.stacks(), flight.id(), flight.owner().orElse(null));
+        if (crate == null) {
+            return false;
+        }
+        for (int climb = 0; climb < MOST_CLIMB && !space.noCollision(crate); climb++) {
+            crate.setPos(crate.position().add(0.0, 1.0, 0.0));
+        }
+        flight.owner().map(level.getServer().getPlayerList()::getPlayer).ifPresent(owner -> owner.displayClientMessage(
+                Component.translatable("message.void_reclaimer.railgun.relay_lost", (int) crate.getX(), (int) crate.getY(), (int) crate.getZ()).withStyle(ChatFormatting.YELLOW), false));
+        // Told in the Catcher's world, where it was sent: a computer listening on that Catcher hears it wasn't caught. The place is deep space's.
+        tellAddons(level, crate.position(), false, flight);
+        return true;
+    }
+
     /** Whether the weather knocks a crate this second. */
     private static boolean inAStorm(ServerLevel level) {
         return SpaceWeatherTicker.active(level).isPresent()
                 && RailgunMath.knocked(level.getRandom().nextDouble(), Config.RAILGUN_HAZARD_CHANCE.get(), SpaceWeatherTicker.of(level).strength());
     }
 
-    /** Knocks a crate off course where it is now, for a test or a tool: the rest happens as it does in a storm. */
+    /** Knocks a crate off course where it is now, for a test or a tool: the rest happens as it does in a storm. A relay's flight can't be: it has no line in this world. */
     public static void knock(ServerLevel level, UUID id) {
         long now = level.getGameTime();
-        store(level, of(level).stream().map(flight -> flight.id().equals(id) ? flight.knockedAt(flight.placeAt(now)) : flight).toList());
+        store(level, of(level).stream().map(flight -> flight.id().equals(id) && flight.relay().isEmpty() ? flight.knockedAt(flight.placeAt(now)) : flight).toList());
     }
 
     /** Off course it goes on as a crate from where it was hit, along its way and a little aside, until someone comes for it. */
@@ -212,7 +261,7 @@ public final class RailgunFlights {
 
     private static void tellAddons(ServerLevel level, Vec3 at, boolean caught, RailgunFlight flight) {
         try {
-            NeoForge.EVENT_BUS.post(new RailgunArrivedEvent(level, at, flight.link().catcher().pos(), caught, flight.owner().orElse(null)));
+            NeoForge.EVENT_BUS.post(new RailgunArrivedEvent(level, at, flight.link().catcher().pos(), caught, flight.owner().orElse(null), flight.relay().orElse(null)));
         } catch (RuntimeException e) {
             // A listener that throws must not stop the flight ending, or it delivers again at every start and takes the world with it.
             LOGGER.error("A listener failed on a crate arriving at {}", at, e);

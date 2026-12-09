@@ -116,6 +116,11 @@ public final class BlackHoleField {
         return Math.hypot(x - spawn.x, z - spawn.z) < clearance ? null : new Spot(regionX, regionZ, centre, kind);
     }
 
+    /** How wide a region is, in blocks: each holds one black hole at most. */
+    public int region() {
+        return region;
+    }
+
     /** The black holes within {@code range} blocks of ({@code x}, {@code z}) across the plane, nearest first. */
     public List<Spot> near(double x, double z, double range) {
         List<Spot> spots = new ArrayList<>();

@@ -126,6 +126,8 @@ public final class ModCommands {
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.link.shells.entry", known.shell().toString(), known.epoch(),
                     known.at().dimension().location().toString(), String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f", at.x, at.y, at.z),
                     Component.translatable("commands.void_reclaimer.link.shells." + how)), false);
+            String relays = "     " + com.voidreclaimer.debug.ShellRelays.line(known, state.link().map(com.voidreclaimer.link.LinkState.Link::shell));
+            source.sendSuccess(() -> Component.literal(relays), false);
         }
         return count;
     }
@@ -704,7 +706,14 @@ public final class ModCommands {
         var holder = com.voidreclaimer.railgun.CargoRelays.holder(source.getServer());
         if (holder != null) {
             var relays = holder.getData(com.voidreclaimer.registry.ModAttachments.CARGO_RELAYS);
-            com.voidreclaimer.debug.RelayReadout.lines(relays.read(), relays.unread().size(), holder.getGameTime())
+            // Crates on their way through each relay, from every world's list: a relay's flight is kept with its Catcher's world.
+            java.util.Map<java.util.UUID, Integer> onTheWay = new java.util.HashMap<>();
+            for (var each : source.getServer().getAllLevels()) {
+                com.voidreclaimer.railgun.RailgunFlights.of(each).stream().filter(flight -> !flight.done())
+                        .forEach(flight -> flight.relay().ifPresent(id -> onTheWay.merge(id, 1, Integer::sum)));
+            }
+            com.voidreclaimer.debug.RelayReadout.lines(relays.read(), relays.unread().size(), holder.getGameTime(),
+                            com.voidreclaimer.Config.RAILGUN_RELAY_WARN_TICKS.get(), onTheWay)
                     .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         }
         return flights.size();
@@ -1147,6 +1156,41 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * {@code debug experiment NAME}: runs {@code void_reclaimer/experiments/NAME.json} ({@link com.voidreclaimer.debug.Experiment}) from its
+     * snapshot and reports what moved and whether each expectation holds, also to {@code NAME.result.txt}.
+     */
+    private static int experiment(CommandSourceStack source, String name) {
+        String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(name, 1);
+        if (refused != null) {
+            source.sendFailure(Component.literal("An experiment starts from a snapshot, so its rules hold: " + refused));
+            return 0;
+        }
+        try {
+            com.voidreclaimer.debug.Experiment experiment = com.voidreclaimer.debug.ExperimentRun.read(source.getServer(), name);
+            if (experiment == null) {
+                source.sendFailure(Component.literal("No experiment named " + name + " in void_reclaimer/experiments in the world's folder: "
+                        + com.voidreclaimer.debug.ExperimentRun.names(source.getServer())));
+                return 0;
+            }
+            String cannot = com.voidreclaimer.debug.ExperimentRun.run(source.getServer(), name, experiment,
+                    lines -> lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false)));
+            if (cannot != null) {
+                source.sendFailure(Component.literal(cannot));
+                return 0;
+            }
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal("Experiment " + name + " can't be read: " + e.getMessage()));
+            return 0;
+        } catch (java.io.IOException e) {
+            VoidReclaimer.LOGGER.warn("Couldn't run experiment {}", name, e);
+            source.sendFailure(Component.literal("Couldn't run experiment " + name + ": " + e.getMessage()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Experiment " + name + " started: its snapshot goes back, then the watch"), true);
+        return 1;
+    }
+
     /** {@code debug snapshot restore NAME}: puts the snapshot back, in its own dimension. */
     private static int snapshotRestore(CommandSourceStack source, String name) {
         String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(name, 1);
@@ -1174,7 +1218,7 @@ public final class ModCommands {
         com.voidreclaimer.debug.WorldSnapshot.restore(level, snapshot, done -> {
             source.sendSuccess(() -> Component.literal("Restored snapshot " + name + " round " + snapshot.centre().toShortString() + ": " + done.blocks()
                     + " blocks set, " + done.removed() + " vessels taken away, " + done.vessels() + " of " + snapshot.vessels().size()
-                    + " vessels put back (new ids), " + done.bodies() + " of " + snapshot.bodies().size() + " players moved back"), true);
+                    + " vessels put back (" + done.kept() + " kept their ids, the rest new), " + done.bodies() + " of " + snapshot.bodies().size() + " players moved back"), true);
             done.skipped().forEach(line -> source.sendFailure(Component.literal(line)));
         });
         return 1;
@@ -1192,6 +1236,7 @@ public final class ModCommands {
                                         .then(Commands.literal("modules")
                                                 .executes(ctx -> wear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), FloatArgumentType.getFloat(ctx, "condition"), false, true))))))
                 .then(Commands.literal("debug")
+                        .then(RelicCommand.signalWordsNode())
                         .then(Commands.literal("listeners")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> listeners(ctx.getSource(),
@@ -1334,7 +1379,14 @@ public final class ModCommands {
                                             com.voidreclaimer.terraform.Spires.of(source.getLevel()), source.getPosition());
                                     lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
                                     return com.voidreclaimer.terraform.Spires.of(source.getLevel()).spires().size();
-                                }))
+                                })
+                                .then(Commands.literal("claims").executes(ctx -> {
+                                    CommandSourceStack source = ctx.getSource();
+                                    com.voidreclaimer.terraform.SpireClaims claims = source.getLevel().getExistingDataOrNull(ModAttachments.SPIRE_CLAIMS);
+                                    com.voidreclaimer.debug.SpiresReadout.claimLines(claims, com.voidreclaimer.terraform.Spires.of(source.getLevel()))
+                                            .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+                                    return claims == null ? 0 : claims.claims().size();
+                                })))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
@@ -1534,6 +1586,13 @@ public final class ModCommands {
                                                                 com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "hardness")))))))
                         .then(Commands.literal("far")
                                 .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.list(ctx.getSource()))
+                                .then(Commands.literal("held").executes(ctx -> {
+                                    CommandSourceStack source = ctx.getSource();
+                                    java.util.List<com.voidreclaimer.debug.FarHeldReadout.Held> held = com.voidreclaimer.debug.FarHeldReadout.held(source.getLevel());
+                                    com.voidreclaimer.debug.FarHeldReadout.lines(source.getLevel().dimension().location().toString(), held)
+                                            .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+                                    return held.size();
+                                }))
                                 .then(Commands.argument("row", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
                                         .executes(ctx -> com.voidreclaimer.debug.FarScreenReadout.open(ctx.getSource(),
                                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "row")))))
@@ -1633,6 +1692,16 @@ public final class ModCommands {
                         .then(Commands.literal("settings")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.SettingsReadout.command(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("rockdust")
+                                .then(Commands.literal("id")
+                                        .then(Commands.argument("block", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                                .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet(), b))
+                                                .executes(ctx -> com.voidreclaimer.debug.RockDustReadout.command(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "block")))))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.RockDustReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("sunlight")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
@@ -1786,6 +1855,11 @@ public final class ModCommands {
                                         .then(Commands.argument("name", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.WorldSnapshot.names(ctx.getSource().getServer()), builder))
                                                 .executes(ctx -> snapshotRestore(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))))
+                        // A named hypothesis run from a snapshot, watched and reported in numbers (plan n1207a-physics-tools; dev runs only).
+                        .then(Commands.literal("experiment")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.ExperimentRun.names(ctx.getSource().getServer()), builder))
+                                        .executes(ctx -> experiment(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
@@ -1936,6 +2010,15 @@ public final class ModCommands {
                                 .then(Commands.literal("trusses")
                                         .then(Commands.argument("count", LongArgumentType.longArg(0))
                                                 .executes(ctx -> setDyson(ctx.getSource(), false, LongArgumentType.getLong(ctx, "count")))))
+                                .then(Commands.literal("mapping")
+                                        .then(Commands.argument("share", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
+                                                .executes(ctx -> {
+                                                    var sphere = com.voidreclaimer.dyson.Dyson.setMappingShare(ctx.getSource().getServer(),
+                                                            com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "share"));
+                                                    ctx.getSource().sendSuccess(() -> Component.literal("Mapping share " + sphere.mappingShare() + ": "
+                                                            + sphere.mappingSatellites() + " satellites map, reach " + com.voidreclaimer.dyson.SwarmMapping.reach(ctx.getSource().getServer()) + " blocks"), true);
+                                                    return 1;
+                                                })))
                                 .then(Commands.literal("reached")
                                         .then(Commands.argument("tier", IntegerArgumentType.integer(0, com.voidreclaimer.dyson.DysonTiers.MAX_TIER))
                                                 .executes(ctx -> setDysonReached(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier")))))))
@@ -2581,6 +2664,10 @@ public final class ModCommands {
     private static void really(CommandSourceStack source, ServerPlayer player, com.voidreclaimer.core.BackupCoreList.Entry entry) {
         String line = "     " + com.voidreclaimer.debug.CoreRows.really(source.getServer(), player.getUUID(), entry);
         source.sendSuccess(() -> Component.literal(line), false);
+        String spot = com.voidreclaimer.debug.CoreRows.spot(source.getServer(), entry);
+        if (spot != null) {
+            source.sendSuccess(() -> Component.literal("     " + spot), false);
+        }
     }
 
     private static Component coreLine(com.voidreclaimer.core.BackupCoreList.Entry entry) {

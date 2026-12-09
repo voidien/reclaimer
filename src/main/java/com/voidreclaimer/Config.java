@@ -389,6 +389,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue RAILGUN_SPEED;
     public static final ModConfigSpec.DoubleValue RAILGUN_HAZARD_CHANCE;
     public static final ModConfigSpec.LongValue RAILGUN_RELAY_LIFE_TICKS;
+    public static final ModConfigSpec.LongValue RAILGUN_RELAY_WARN_TICKS;
     public static final ModConfigSpec.DoubleValue PROBE_BASE_RANGE;
     public static final ModConfigSpec.DoubleValue PROBE_RANGE_PER_COIL;
     public static final ModConfigSpec.DoubleValue PROBE_SLOWEST;
@@ -476,6 +477,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue EARTH_BELT_ROCKS;
     public static final ModConfigSpec.DoubleValue EARTH_BELT_LEFT;
     public static final ModConfigSpec.DoubleValue PYLON_STRESS;
+    public static final ModConfigSpec.DoubleValue PYLON_SWARM_SHARE;
+    public static final ModConfigSpec.IntValue PYLON_SWARM_FE;
     public static final ModConfigSpec.IntValue PYLON_CELLS;
     public static final ModConfigSpec.IntValue PYLON_SLURRY;
     public static final ModConfigSpec.IntValue PYLON_CHARGE_TICKS;
@@ -499,6 +502,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DYSON_EARTH_LIGHT_BONUS;
     public static final ModConfigSpec.DoubleValue DYSON_SWARM_SOLAR_BONUS;
     public static final ModConfigSpec.DoubleValue DYSON_SWARM_RANGE_BONUS;
+    public static final ModConfigSpec.DoubleValue DYSON_MAPPING_BLOCKS_PER_SATELLITE;
     // The Blueprint Printer (the owner's answers of 2026-11-15: a printer block that fills a schematic from linked storage for FE a block).
     // Placeholder numbers, a default taken alone (Running page row n1115b-printer-numbers).
     public static final ModConfigSpec.IntValue PRINTER_FE_PER_BLOCK;
@@ -852,6 +856,10 @@ public final class Config {
         PYLON_CHARGE_TICKS = BUILDER.comment("Ticks a pylon charges for at 64 RPM, shorter when faster: 48,000 is a Minecraft day at a Quantum Receiver's 128 RPM.").defineInRange("pylonChargeTicks", 48_000, 1, 100_000_000);
         PYLON_MIN_RPM = BUILDER.comment("Slowest shaft that charges a pylon.").defineInRange("pylonMinRpm", 64, 0, 256);
         PYLON_STRESS = BUILDER.comment("Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 512 is 65,536 SU, so four pylons on one Receiver need the whole of a complete shell (262,144 SU) and the Dyson Sphere matters to the end. It was 128 until 2026-11-12, which four pylons met with a quarter of a shell; a world keeps what its config file says.").defineInRange("pylonStress", 512.0, 0.0, 8192.0);
+        PYLON_SWARM_SHARE = BUILDER.comment("The most of a Climate Shield pylon's stress the Dyson swarm can carry, fed to the pylon as Forge Energy (from a Swarm Dish, through cables or touching it); trusses carry the rest, so the shell still matters. 0.25 is the owner's quarter (2026-12-06).")
+                .defineInRange("pylonSwarmShare", 0.25, 0.0, 1.0);
+        PYLON_SWARM_FE = BUILDER.comment("Forge Energy a tick a pylon takes to carry all of pylonSwarmShare; less carries a like part of it, more is not taken. 0 makes the swarm carry nothing.")
+                .defineInRange("pylonSwarmFe", 256, 0, 1_000_000);
         EARTH_BELT_LEFT = BUILDER.comment("The share of the debris belt's rocks left however many sectors are healed. Only the Climate Shield ends them.").defineInRange("beltLeft", 0.15, 0.0, 1.0);
         EARTH_BELT_ROCKS = BUILDER.comment("Rocks a second at a body in the belt over a ruined planet. It thins as sectors are restored.").defineInRange("beltRocks", 0.5, 0.0, 20.0);
         EARTH_THIN_AIR = BUILDER.comment("How much of its full pressure Earth's air has over a ruined planet. It rises to all of it as sectors are restored, which is what lifts balloons and turns propellers. 1 keeps the air full from the start.").defineInRange("thinAir", 0.5, 0.0, 1.0);
@@ -1218,6 +1226,9 @@ public final class Config {
         // The owner's answer of 2026-12-07 (n1207b-relay-wear): about 20 hours of play, twice a swarm satellite's life.
         RAILGUN_RELAY_LIFE_TICKS = BUILDER.comment("Game ticks a Cargo Relay lasts once launched (1,440,000 is 20 hours). 0: relays never wear.")
                 .defineInRange("relayLifeTicks", 1_440_000L, 0L, 1_000_000_000_000L);
+        // The same answer: a warning an hour before a relay fails, on the HUD and to a computer.
+        RAILGUN_RELAY_WARN_TICKS = BUILDER.comment("Game ticks before a Cargo Relay fails that every player and the computers at its two ends are warned (72,000 is an hour). 0: no warning.")
+                .defineInRange("relayWarnTicks", 72_000L, 0L, 1_000_000_000_000L);
         BUILDER.pop();
 
         BUILDER.comment("The Probe Launcher: short and slow as built, and only good after many coils.").push("probe");
@@ -1354,6 +1365,9 @@ public final class Config {
                 .defineInRange("swarmSolarBonus", 0.25, 0.0, 100.0);
         DYSON_SWARM_RANGE_BONUS = BUILDER.comment("At 500 live swarm satellites, the blocks every seat and relay reaches on top of its Dyson tiers, rising evenly from none at 51. A link still needs a Relay block.")
                 .defineInRange("swarmRangeBonus", 16_384.0, 0.0, 100_000_000.0);
+        // The owner's number (2026-12-06, n1206f-swarm-mapping-reach): 400 blocks per mapping satellite.
+        DYSON_MAPPING_BLOCKS_PER_SATELLITE = BUILDER.comment("Blocks round the body each mapping swarm satellite lets the Signal Map show wrecks and black holes at; the map widens to it. 0: the swarm marks nothing.")
+                .defineInRange("mappingBlocksPerSatellite", 400.0, 0.0, 1_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Blueprint Printer.").push("blueprint");

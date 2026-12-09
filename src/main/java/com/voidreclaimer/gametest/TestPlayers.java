@@ -17,13 +17,16 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -31,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
@@ -156,12 +160,48 @@ public final class TestPlayers {
     public static void stopRecording(UUID account) {
         RECORDINGS.remove(account);
         PACKET_RECORDINGS.remove(account);
+        UPDATE_RECORDINGS.remove(account);
+    }
+
+    /** What a test asked to see of the block-entity updates sent to a test player: see {@link #blockEntityUpdates}. */
+    private record UpdateRecording(BlockPos pos, List<CompoundTag> got) {}
+
+    private static final Map<UUID, UpdateRecording> UPDATE_RECORDINGS = new ConcurrentHashMap<>();
+
+    /**
+     * From now on, keeps the tag of every block-entity update ({@link ClientboundBlockEntityDataPacket}) the server sends {@code player}
+     * for the block at {@code pos}, oldest first, in the list returned, until {@link #stopRecording} (test-sent-updates): so a test sees
+     * that an update really goes out when the block changes, not only what one would hold ({@code getUpdateTag}). Works beside {@link
+     * #record} and {@link #recordPackets}.
+     *
+     * <p>The server sends a chunk's changes only to players it has sent the chunk, and a test player acknowledges no chunk batch, so every
+     * chunk after its first batch would wait to be sent for good. The chunk at {@code pos} is taken off the player's waiting list, as if
+     * sent, so it hears the chunk's changes from the next tick on (they go out once a tick, as the chunk ticks). The player must stand
+     * within the view distance of {@code pos} (3 chunks on the GameTest server) and the chunk must be loaded; it throws otherwise.
+     */
+    public static List<CompoundTag> blockEntityUpdates(ServerPlayer player, BlockPos pos) {
+        ChunkPos chunk = new ChunkPos(pos);
+        if (!player.getChunkTrackingView().contains(chunk.x, chunk.z)) {
+            throw new IllegalStateException("test player " + player.getGameProfile().getName() + " at " + player.chunkPosition()
+                    + " is too far from chunk " + chunk + " to be sent its updates");
+        }
+        if (player.serverLevel().getChunkSource().getChunkNow(chunk.x, chunk.z) == null) {
+            throw new IllegalStateException("chunk " + chunk + " is not loaded, so it sends no updates");
+        }
+        if (player.connection.chunkSender.isPending(chunk.toLong())) {
+            // Off the waiting list, unsent: a chunk not waiting counts as the player's (ChunkMap.isChunkTracked).
+            player.connection.chunkSender.dropChunk(player, chunk);
+        }
+        UpdateRecording recording = new UpdateRecording(pos.immutable(), new CopyOnWriteArrayList<>());
+        UPDATE_RECORDINGS.put(player.getUUID(), recording);
+        return recording.got();
     }
 
     private static void noteSent(UUID player, Object message) {
         Recording recording = RECORDINGS.get(player);
         PacketRecording packets = PACKET_RECORDINGS.get(player);
-        if (recording == null && packets == null) {
+        UpdateRecording updates = UPDATE_RECORDINGS.get(player);
+        if (recording == null && packets == null && updates == null) {
             return;
         }
         if (message instanceof ClientboundBundlePacket bundle) {
@@ -173,6 +213,9 @@ public final class TestPlayers {
         }
         if (packets != null && message instanceof Packet<?> packet && packets.kinds().contains(packet.getClass())) {
             packets.got().add(packet);
+        }
+        if (updates != null && message instanceof ClientboundBlockEntityDataPacket update && update.getPos().equals(updates.pos())) {
+            updates.got().add(update.getTag().copy());
         }
     }
 

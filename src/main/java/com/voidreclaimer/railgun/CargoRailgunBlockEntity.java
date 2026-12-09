@@ -1,7 +1,9 @@
 package com.voidreclaimer.railgun;
 
 import com.voidreclaimer.api.event.RailgunFiredEvent;
+import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.common.NeoForge;
@@ -74,12 +76,19 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
         if (target == null) {
             return "no_target";
         }
-        if (level == null || !target.catcher().dimension().equals(level.dimension())) {
+        if (level == null) {
             return "out_of_range";
         }
-        double distance = distanceTo(target);
-        if (distance < 0.0 || distance > range()) {
-            return "out_of_range";
+        if (!target.catcher().dimension().equals(level.dimension())) {
+            // A Catcher in the other world is in reach through a live relay launched for this pair, however far: the relay passes it down.
+            if (relay().isEmpty()) {
+                return "out_of_range";
+            }
+        } else {
+            double distance = distanceTo(target);
+            if (distance < 0.0 || distance > range()) {
+                return "out_of_range";
+            }
         }
         if (storedEnergy() < Config.RAILGUN_SHOT_FE.get()) {
             return "no_energy";
@@ -103,11 +112,18 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
         if (NeoForge.EVENT_BUS.post(new RailgunFiredEvent(server, worldPosition, target.catcher().pos(), load())).isCanceled()) {
             return "refused";
         }
-        double distance = distanceTo(target);
+        Optional<CargoRelay> relay = relay();
+        ServerLevel catcherLevel = relay.isPresent() ? server.getServer().getLevel(target.catcher().dimension()) : server;
+        if (catcherLevel == null) {
+            return "out_of_range";
+        }
+        // Through a relay the crate flies as far as the gun reaches, up to the relay and down again.
+        double distance = relay.isPresent() ? range() : distanceTo(target);
         Vec3 from = Ships.worldCentre(server, worldPosition);
         spend(Config.RAILGUN_SHOT_FE.get());
         reloadUntil = server.getGameTime() + Config.RAILGUN_RELOAD_SECONDS.get() * TICKS_PER_SECOND;
-        RailgunFlights.launch(server, takeAll(server), target, linkedBy, from, RailgunMath.flightTicks(distance, Config.RAILGUN_SPEED.get()));
+        RailgunFlights.launch(catcherLevel, takeAll(server), target, linkedBy, from, RailgunMath.flightTicks(distance, Config.RAILGUN_SPEED.get()),
+                relay.map(CargoRelay::id).orElse(null));
         setChanged();
         server.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 3.0f, 0.5f);
         return null;
@@ -137,6 +153,14 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
     /** How far it reaches now, in blocks: just under what a relay does at this Dyson tier, as far as a Helper Drone can be reached by signal. */
     public double range() {
         return level == null || level.getServer() == null ? 0.0 : Signal.relayRange(level.getServer()) * Config.RAILGUN_RANGE_SHARE.get();
+    }
+
+    /** The live relay its shots to a Catcher in the other world go through, if one is in orbit for this pair; none for a Catcher in its own world. */
+    public Optional<CargoRelay> relay() {
+        if (target == null || level == null || level.getServer() == null || target.catcher().dimension().equals(level.dimension())) {
+            return Optional.empty();
+        }
+        return CargoRelays.linking(level.getServer(), GlobalPos.of(level.dimension(), worldPosition), target.catcher());
     }
 
     /** How far off {@code link}'s Catcher was when the card last read it, or -1 with no way to tell: this end in a ship that has gone. */

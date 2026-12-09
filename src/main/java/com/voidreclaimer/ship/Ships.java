@@ -112,9 +112,15 @@ public final class Ships {
     private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context,
                                         @Nullable java.util.function.Consumer<String> trace) {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
-        // debug sunlight's trace keeps the whole look, step by step; the answer is the same either way.
-        if (trace == null && !mayMeetShip(level, from, top)) {
-            return false;
+        // debug sunlight's trace keeps the whole look, step by step; the answer is the same either way. Its first line says whether the
+        // quick check alone answers, as it does for the game (idea n1201d-debug-sunlight-says-quick).
+        if (trace == null) {
+            if (!mayMeetShip(level, from, top)) {
+                return false;
+            }
+        } else {
+            trace.accept(mayMeetShip(level, from, top) ? "A ship's bounds cross the column: the game walks the look"
+                    : "No ship's bounds cross the column: open sky (the game's quick check answers; the look below is walked for this readout)");
         }
         Vec3 start = from;
         for (int passed = 0; passed <= HULL_LOOK_PASSES && start.y < top.y; passed++) {

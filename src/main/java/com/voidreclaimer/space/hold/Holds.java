@@ -3294,6 +3294,17 @@ public final class Holds {
     }
 
     /**
+     * A held body has saved: the saved copy carries its hold, and the body here, still held, drops it, so a live hold never sits beside a
+     * saved one. Left on, an autosave while it stood held left it a saved hold it had not lost (seen when an autosave fell inside
+     * {@code aBodyHeldInTheWorldIsHeldAgainWhenItLoads}, GitHub run 48383051357).
+     */
+    public static void afterSave(Entity entity) {
+        if (of(entity) != null && !entity.level().isClientSide() && entity.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD)) {
+            entity.removeData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+        }
+    }
+
+    /**
      * Forgets the hold {@code entity} saved in {@code ship}'s frame, if that is the one it saved, and its wait for it: the ship is gone,
      * taken by a black hole while the body was away ({@code blackhole/CrewAway}), in a session that did not see it go ({@link #GONE}). A hold
      * of the rule's own posts its {@code BodyHoldEvent.Leave}, unless it was posted as the ship went.

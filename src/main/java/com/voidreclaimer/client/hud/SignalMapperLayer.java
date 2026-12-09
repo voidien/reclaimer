@@ -9,6 +9,7 @@ import com.voidreclaimer.display.HoloMapImage;
 import com.voidreclaimer.link.SignalMapper;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
 import com.voidreclaimer.network.SignalMapperPayload;
+import com.voidreclaimer.relic.SignalWords;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,6 +33,10 @@ public final class SignalMapperLayer {
     private static final int TEXT = Kit.TEXT;
     /** Between the map's frame and its label. */
     private static final int LABEL_GAP = 3;
+    /** How wide the nearest signal's words wrap under the map (relic-signal-words), in GUI pixels. */
+    private static final int WORDS_WIDTH = 150;
+    /** The lines the nearest signal's words took when last drawn, so what goes under the map goes under them too. */
+    private static int wordLines;
     /** Its size from the screen's top right corner, its frame and the label under it included ({@link HudScale#topRight}). */
     static final int WIDTH = MARGIN + HoloMapImage.SIZE + 1;
     static final int HEIGHT = TOP + HoloMapImage.SIZE + LABEL_GAP + 9;
@@ -49,11 +54,14 @@ public final class SignalMapperLayer {
     /** A game time no map was heard at: far enough before 0 that a new world's first ticks are not within {@link #STALE_TICKS} of it. */
     private static final long NEVER = -1_000_000L;
     private static long heardAt = NEVER;
+    /** What the swarm's mapping satellites see round the body (swarm-mapping-marks), as last sent. */
+    private static List<com.voidreclaimer.dyson.SwarmMapping.Mark> swarmMarks = List.of();
 
     static {
         // i102, 2026-11-12: a world joined within STALE_TICKS of the last map's game time showed the old world's map until its own came.
-        com.voidreclaimer.client.ClientResets.register("signal map", () -> (texture == null ? 0 : 1) + (waiting == null ? 0 : 1), () -> {
+        com.voidreclaimer.client.ClientResets.register("signal map", () -> (texture == null ? 0 : 1) + (waiting == null ? 0 : 1) + swarmMarks.size(), () -> {
             waiting = null;
+            swarmMarks = List.of();
             heardAt = NEVER;
             radius = 0;
             if (texture != null) {
@@ -76,6 +84,11 @@ public final class SignalMapperLayer {
         heardAt = mc.level == null ? NEVER : mc.level.getGameTime();
     }
 
+    /** Installed as {@link com.voidreclaimer.network.SwarmMarksPayload#clientHandler}. */
+    public static void onSwarmMarks(com.voidreclaimer.network.SwarmMarksPayload payload) {
+        swarmMarks = List.copyOf(payload.marks());
+    }
+
     /** How far the map reaches in from the screen's right edge, in the corner's frame ({@link HudScale#topRight}); 0 while it doesn't show. */
     static int width(Minecraft mc) {
         return shown(mc) && (texture != null || waiting != null) ? WIDTH : 0;
@@ -83,7 +96,7 @@ public final class SignalMapperLayer {
 
     /** Where the map and its label end, in the corner's frame; 0 while it doesn't show. The Swarm Uplink's lines go under it. */
     static int bottom(Minecraft mc) {
-        return width(mc) > 0 ? TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight : 0;
+        return width(mc) > 0 ? TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight * (1 + wordLines) : 0;
     }
 
     private static boolean shown(Minecraft mc) {
@@ -94,6 +107,7 @@ public final class SignalMapperLayer {
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (!shown(mc)) {
+            wordLines = 0;
             return;
         }
         SignalMapperPayload next = waiting;
@@ -110,11 +124,14 @@ public final class SignalMapperLayer {
         RenderSystem.enableBlend();
         graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);
         RenderSystem.disableBlend();
+        drawSwarmMarks(graphics, x, mc);
         drawBlackHoles(graphics, x);
         drawSignals(graphics, x, mc);
         Component label = Component.translatable("hud.void_reclaimer.signal_mapper", radius);
         graphics.drawString(mc.font, label, x + HoloMapImage.SIZE - mc.font.width(label), TOP + HoloMapImage.SIZE + LABEL_GAP, TEXT);
-        HudKeepOut.claim("signal_map", graphics, x - 1, 0, graphics.guiWidth(), TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight);
+        wordLines = drawWords(graphics, x + HoloMapImage.SIZE, TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight, mc);
+        int left = wordLines > 0 ? Math.min(x - 1, x + HoloMapImage.SIZE - WORDS_WIDTH) : x - 1;
+        HudKeepOut.claim("signal_map", graphics, left, 0, graphics.guiWidth(), TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight * (1 + wordLines));
     }
 
     /**
@@ -125,6 +142,22 @@ public final class SignalMapperLayer {
         for (KnownBlackHolesPayload.Known hole : BlackHoleMarkLayer.known().holes()) {
             MapMarks.Spot spot = MapMarks.place(hole.centre().x - centreX, hole.centre().z - centreZ, radius);
             MarkerShape.BLACK_HOLE.draw(graphics, left + spot.x(), TOP + spot.y(), BlackHoleMarkLayer.COLOUR);
+        }
+    }
+
+    /**
+     * What the swarm's mapping satellites see (swarm-mapping-marks): each wreck as a relic's diamond in its signal kind's colour, each black
+     * hole as a found one is, where it lies or on the rim toward it. Drawn first, so a found black hole and the scanner's arcs lie on top.
+     */
+    private static void drawSwarmMarks(GuiGraphics graphics, int left, Minecraft mc) {
+        for (com.voidreclaimer.dyson.SwarmMapping.Mark mark : swarmMarks) {
+            MapMarks.Spot spot = MapMarks.place(mark.x() - centreX, mark.z() - centreZ, radius);
+            if (mark.blackHole()) {
+                MarkerShape.BLACK_HOLE.draw(graphics, left + spot.x(), TOP + spot.y(), BlackHoleMarkLayer.COLOUR);
+            } else {
+                int colour = SignalArc.colour(mc.level == null ? null : mc.level.registryAccess(), mark.signal().orElse(com.voidreclaimer.api.relic.RelicSignal.DISTRESS));
+                MarkerShape.RELIC.draw(graphics, left + spot.x(), TOP + spot.y(), colour);
+            }
         }
     }
 
@@ -154,6 +187,39 @@ public final class SignalMapperLayer {
                 MarkerShape.RELIC.draw(graphics, left + middle.x(), TOP + middle.y(), colour);
             }
         }
+    }
+
+    /**
+     * The nearest scanned signal's broken words (relic-signal-words), under the map's label, right-aligned to the map and wrapped, in its
+     * kind's colour: the far-heard words from anywhere, the rest filling in as the body closes in ({@link SignalWords}). A kind with no
+     * words in the lang file (a datapack's own) shows none. Returns the lines drawn.
+     */
+    private static int drawWords(GuiGraphics graphics, int right, int top, Minecraft mc) {
+        List<com.voidreclaimer.relic.RelicScanner.Mark> marks = RelicScannerLayer.shownMarks(mc);
+        if (marks.isEmpty() || mc.getCameraEntity() == null) {
+            return 0;
+        }
+        net.minecraft.world.phys.Vec3 body = mc.getCameraEntity().position();
+        com.voidreclaimer.relic.RelicScanner.Mark nearest = null;
+        double distance = Double.MAX_VALUE;
+        for (com.voidreclaimer.relic.RelicScanner.Mark mark : marks) {
+            double d = net.minecraft.world.phys.Vec3.atCenterOf(mark.at()).distanceTo(body);
+            if (d < distance) {
+                distance = d;
+                nearest = mark;
+            }
+        }
+        String key = SignalWords.key(nearest.signal());
+        if (!net.minecraft.client.resources.language.I18n.exists(key)) {
+            return 0;
+        }
+        String heard = SignalWords.heard(net.minecraft.client.resources.language.I18n.get(key), SignalWords.closeness(distance, com.voidreclaimer.Config.RELIC_SCAN_RANGE.get()));
+        int colour = SignalArc.colour(mc.level == null ? null : mc.level.registryAccess(), nearest.signal());
+        List<net.minecraft.util.FormattedCharSequence> lines = mc.font.split(Component.literal(heard), WORDS_WIDTH);
+        for (int i = 0; i < lines.size(); i++) {
+            graphics.drawString(mc.font, lines.get(i), right - mc.font.width(lines.get(i)), top + i * mc.font.lineHeight, colour);
+        }
+        return lines.size();
     }
 
     private static void show(Minecraft mc, SignalMapperPayload map) {

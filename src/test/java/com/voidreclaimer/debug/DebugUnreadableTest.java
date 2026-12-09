@@ -2,7 +2,13 @@ package com.voidreclaimer.debug;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.Blueprint;
+import com.voidreclaimer.body.Cosmetics;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -68,5 +74,23 @@ class DebugUnreadableTest {
         List<DebugUnreadable.Read> lists = List.of(new DebugUnreadable.Read("ion_shields", List.of(new DebugUnreadable.Entry("gone_mod:shield", 1, -1, "item unknown"))));
         assertEquals(List.of("The held void_reclaimer:relay: carries 1 its block could not read, in 1 list(s)", "  ion_shields: 1",
                 "    gone_mod:shield x1: item unknown"), DebugUnreadable.lines("The held void_reclaimer:relay", lists, true));
+    }
+
+    @Test
+    void aBlueprintNamesEachGonePartBySocketOrMountAndNothingWhenAllRead() {
+        ResourceLocation frame = ResourceLocation.parse("void_reclaimer:mech_frame");
+        Map<String, ResourceLocation> sections = new LinkedHashMap<>();
+        sections.put("torso", frame);
+        sections.put("left_arm", ResourceLocation.parse("gone_mod:claw_arm"));
+        Map<BodyData.Mount, ResourceLocation> modules = new LinkedHashMap<>();
+        modules.put(new BodyData.Mount("torso", ModuleKind.THRUSTER, 0), ResourceLocation.parse("void_reclaimer:ion_thruster"));
+        modules.put(new BodyData.Mount("torso", ModuleKind.SENSOR, 1), ResourceLocation.parse("gone_mod:lidar"));
+        Blueprint blueprint = new Blueprint("torso", sections, modules, Cosmetics.DEFAULT);
+        Set<ResourceLocation> known = Set.of(frame, ResourceLocation.parse("void_reclaimer:ion_thruster"));
+        assertEquals(List.of(
+                "  Its Body Blueprint keeps 2 part(s) no loaded mod registers; building passes over them:",
+                "    socket left_arm: gone_mod:claw_arm: item unknown",
+                "    sensor 1 on torso: gone_mod:lidar: item unknown"), DebugUnreadable.goneLines(blueprint, known::contains));
+        assertEquals(List.of(), DebugUnreadable.goneLines(blueprint, id -> true), "a Blueprint whose parts all read adds no line");
     }
 }
