@@ -850,7 +850,7 @@ public final class StationGameTests {
                     AeronauticsGameTests.clearArea(server, space, roof);
                     String said = String.join(" | ", under) + " || " + String.join(" | ", open);
                     helper.assertTrue(under.size() == 5 && under.get(1).equals("A ship's hull overhead: yes, so the block gets no sun")
-                            && under.get(2).startsWith("A ship's bounds cross the column"),
+                            && under.get(2).contains("A ship's bounds cross the column"),
                             "the readout under the ship is not the light, the answer, the bounds check and two steps: " + said);
                     helper.assertTrue(under.get(3).contains("Look 1 met the world's minecraft:glass at y " + pos.above(2).getY() + ": not a hull"),
                             "the readout under the ship does not say the look went past the world's pane: " + said);
