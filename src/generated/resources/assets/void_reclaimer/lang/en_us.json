@@ -3187,6 +3187,8 @@
   "void_reclaimer.configuration.fePerTick": "FE per tick",
   "void_reclaimer.configuration.feSpeed": "FE speed",
   "void_reclaimer.configuration.feSpeed.tooltip": "How many times as fast a Fabricator works while it has power.\nDefault: 4",
+  "void_reclaimer.configuration.flareWarningPerTier": "Flare warning per tier",
+  "void_reclaimer.configuration.flareWarningPerTier.tooltip": "Seconds the Dyson swarm adds to the warning of weather tagged #void_reclaimer:swarm_watched (the solar flare), for each Dyson tier reached.\nDefault: 15",
   "void_reclaimer.configuration.flatPower": "Flat power",
   "void_reclaimer.configuration.flatPower.tooltip": "Share of full speed and work a flat battery still gives, so a drone is never stranded.\nDefault: 0.25",
   "void_reclaimer.configuration.flight": "Flight",
