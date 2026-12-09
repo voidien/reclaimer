@@ -624,6 +624,8 @@ def route(path):
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "MissionControl"
     protocol_version = "HTTP/1.1"
+    # a bad request line still gets a status line: older 3.14 patches leave HTTP/0.9 here, which writes none
+    default_request_version = "HTTP/1.0"
     timeout = 10  # a client that stalls does not hold a thread for ever
 
     cache = None   # set by make_server

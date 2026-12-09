@@ -71,6 +71,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.CARGO_HOLD.get());
                 output.accept(ModItems.CUTTING_TORCH.get());
                 output.accept(ModItems.MINDS_EYE.get());
+                output.accept(ModItems.SWARM_UPLINK.get());
                 output.accept(ModItems.SEED_VAULT.get());
                 output.accept(ModItems.REPAIR_ARM.get());
                 output.accept(ModItems.TRACTOR_BEAM.get());
@@ -139,6 +140,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.RELIC_SEAT.get());
                 output.accept(ModItems.RELIC_CASING.get());
                 output.accept(ModItems.RELIC_ARRAY.get());
+                output.accept(ModItems.ENGINE_ASSEMBLY.get());
+                output.accept(ModItems.REACTOR_HOUSING.get());
+                output.accept(ModItems.CARGO_CRANE.get());
                 output.accept(ModItems.RELIC_SMASHED_INSTRUMENTS.get());
                 output.accept(ModItems.RELIC_POD_CRADLE.get());
                 output.accept(ModItems.RELIC_CARGO_RACK.get());

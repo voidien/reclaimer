@@ -266,6 +266,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), Take.none().motors(1).superconductors(1), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
+        // The Heavy Salvage Tool opens with the Mech (rows n1207c-heavy-*); the price is a placeholder, the owner's to set.
+        replicator(output, "heavy_salvage_tool", ModItems.HEAVY_SALVAGE_TOOL.get(), 1, DustCost.of(60, 30, 0, 30), Take.none().cells(1).plates(4), 120,
+                ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(output, "mining_laser", ModItems.MINING_LASER.get(), 1, DustCost.of(50, 40, 30, 40), Take.none().cells(1).circuits(1), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "repair_arm", ModItems.REPAIR_ARM.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().motors(1).circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "storm_scanner", ModItems.STORM_SCANNER.get(), 1, DustCost.of(30, 30, 20, 40), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
@@ -280,6 +283,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), Take.none().motors(1).cells(1).plates(2), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         // A placeholder price, and Dyson tier 2 alone for now: having been to Ruined Earth joins the gate later (n1207b-relay-unlock).
         replicator(output, "cargo_relay", ModItems.CARGO_RELAY.get(), 1, DustCost.of(80, 60, 20, 60), Take.none().circuits(2).cells(1).plates(4), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
+        // Dyson tier 1 opens the Swarm Uplink (the owner's answers of 2026-12-06, n1206f-swarm-names): a placeholder price in the house style
+        // (n1206f-swarm-prices), listed in docs/recipes.md.
+        replicator(output, "swarm_uplink", ModItems.SWARM_UPLINK.get(), 1, DustCost.of(60, 80, 30, 50), Take.none().circuits(2).cells(1), 120, ReplicatorCategories.MODULES, Milestones.DYSON_TIER_1);
         replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), Take.none().cells(1).motors(2).plates(4), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), Take.none().plates(4), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);

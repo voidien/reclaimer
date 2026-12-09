@@ -8,25 +8,26 @@ package com.voidreclaimer.client.sound;
  * @param aboardShip  the body is on a ship, held in its frame or seated at its Helm ({@code ship/Aboard})
  * @param onWreck     the body touches a block of {@code #void_reclaimer:wreck_electrics}: it stands on or is held to a wreck's hull
  * @param cuttingRock the body is breaking a block of {@code #void_reclaimer:asteroid_blocks}
+ * @param rumble      how hard the launch pad the body touches rumbles, 0 to 1 ({@link LaunchRumble}); 0 off a pad or on a still one
  */
-public record AmbienceContact(boolean aboardShip, boolean onWreck, boolean cuttingRock) {
+public record AmbienceContact(boolean aboardShip, boolean onWreck, boolean cuttingRock, float rumble) {
     /** Touching nothing: open space, where nothing is heard. */
-    public static final AmbienceContact NONE = new AmbienceContact(false, false, false);
+    public static final AmbienceContact NONE = new AmbienceContact(false, false, false, 0f);
 
     /**
      * What a body hears: {@code aboard} whether it is on a ship; {@code touched} the blocks its box touches; {@code cutting} the block it is
-     * breaking, or null. Generic over the block, so a test can use plain names.
+     * breaking, or null; {@code rumbleThrough} how hard a touched block rumbles (0 for all but a winding or just-fired launch pad), the
+     * strongest heard. Generic over the block, so a test can use plain names.
      */
     public static <B> AmbienceContact of(boolean aboard, Iterable<B> touched, java.util.function.Predicate<B> wreck, @javax.annotation.Nullable B cutting,
-                                         java.util.function.Predicate<B> rock) {
+                                         java.util.function.Predicate<B> rock, java.util.function.ToDoubleFunction<B> rumbleThrough) {
         boolean onWreck = false;
+        float rumble = 0f;
         for (B block : touched) {
-            if (wreck.test(block)) {
-                onWreck = true;
-                break;
-            }
+            onWreck |= wreck.test(block);
+            rumble = Math.max(rumble, (float) rumbleThrough.applyAsDouble(block));
         }
-        return new AmbienceContact(aboard, onWreck, cutting != null && rock.test(cutting));
+        return new AmbienceContact(aboard, onWreck, cutting != null && rock.test(cutting), rumble);
     }
 
     /** A ship's hum and creaks, through its deck. */
@@ -44,8 +45,13 @@ public record AmbienceContact(boolean aboardShip, boolean onWreck, boolean cutti
         return cuttingRock;
     }
 
+    /** A launch's rumble, through the pad. */
+    public boolean launchRumble() {
+        return rumble > 0f;
+    }
+
     /** Whether any loop plays. */
     public boolean heard() {
-        return shipHum() || wreckElectrics() || cutting();
+        return shipHum() || wreckElectrics() || cutting() || launchRumble();
     }
 }

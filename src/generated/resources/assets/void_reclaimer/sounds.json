@@ -10,6 +10,17 @@
     ],
     "subtitle": "subtitles.void_reclaimer.acid_drizzle"
   },
+  "ambience_black_hole_crackle": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.fire.ambient",
+        "pitch": 1.8,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.ambience_black_hole_crackle"
+  },
   "ambience_cutting": {
     "sounds": [
       {
@@ -20,6 +31,17 @@
       }
     ],
     "subtitle": "subtitles.void_reclaimer.ambience_cutting"
+  },
+  "ambience_launch_rumble": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "ambient.basalt_deltas.loop",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.ambience_launch_rumble"
   },
   "ambience_ship_hum": {
     "sounds": [

@@ -62,6 +62,14 @@ public interface ToolModuleType {
         return false;
     }
 
+    /**
+     * Whether this tool cuts heavy parts free: the blocks in {@code #void_reclaimer:heavy_salvage}, which no other tool, and no hand, breaks
+     * ({@code salvage/HeavySalvage}). The Heavy Salvage Tool's does.
+     */
+    default boolean cutsHeavyParts() {
+        return false;
+    }
+
     /** Whether this tool breaks asteroid ore free, so it drops; any other tool grinds ore to dust. */
     default boolean takesOreWhole() {
         return false;
