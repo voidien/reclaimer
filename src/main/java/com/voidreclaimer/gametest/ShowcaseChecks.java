@@ -73,6 +73,16 @@ public final class ShowcaseChecks {
 
     /** Builds {@code site}'s exhibit through the real queue and calls {@code then} with what the builder said once it is done. */
     public static void build(GameTestHelper helper, Site site, Consumer<String> then) {
+        // The site's chunks, and the ring that lets them tick entities, are loaded here and now, on this thread. Left to the builder's
+        // wait they load off-thread in wall time while the GameTest server runs its ticks back to back: on the GitHub runner two exhibits
+        // spent their whole 400 ticks (147 and 333 ms) waiting (showcase_blocks_machines, showcase_shell_titan, run 48378847356).
+        net.minecraft.world.level.levelgen.structure.BoundingBox box = site.bounds();
+        int ring = site.exhibit().needsEntities() ? 2 : 0;
+        for (int x = (box.minX() >> 4) - ring; x <= (box.maxX() >> 4) + ring; x++) {
+            for (int z = (box.minZ() >> 4) - ring; z <= (box.maxZ() >> 4) + ring; z++) {
+                site.level().getChunk(x, z);
+            }
+        }
         AtomicReference<String> result = new AtomicReference<>();
         ShowcaseBuilder.build(site, text -> {
             if (text.startsWith("Built ") || text.startsWith("Could not build ")) {

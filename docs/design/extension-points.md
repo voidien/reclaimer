@@ -65,7 +65,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:log_decoded` | Milestone criterion | A relic log: reached once `order` logs of `kind` are decoded, with its text as the milestone's log text |
 | `void_reclaimer:archive_complete` | Milestone criterion | Every relic log has been decoded |
 | `RailgunFiredEvent` | Event (`api.event`, cancellable) | A Cargo Railgun is about to fire. Cancelled, nothing is spent and it reports `refused` |
-| `RailgunArrivedEvent` | Event (`api.event`) | A crate has been caught, or has come down beside its Catcher or adrift on the way. `catcher()` is the block it was sent to (a ship's own blocks when the Catcher is on one), `place()` where in the world it ended |
+| `RailgunArrivedEvent` | Event (`api.event`) | A crate has been caught, or has come down beside its Catcher or adrift on the way. `catcher()` is the block it was sent to (a ship's own blocks when the Catcher is on one), `place()` where in the world it ended, `relay()` the Cargo Relay it came down through from the other world (null for a shot in one world) |
 | `ProbeFiredEvent` | Event (`api.event`, cancellable) | A Probe Launcher is about to fire. Cancelled, nothing is spent and it reports `refused` |
 | `ProbeLandedEvent` | Event (`api.event`) | A probe has put its payload out |
 | `ProbeLostEvent` | Event (`api.event`) | A probe was lost to a black hole: its straight line crossed an edge, so the shot was paid for and no flight started. Told after `ProbeFiredEvent`, with where its line met the edge and the black hole's middle |

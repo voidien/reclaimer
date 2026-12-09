@@ -1882,7 +1882,7 @@ public final class CCPeripheralGameTests {
                         helper.assertTrue(catcher.load() == 2, "the Catcher holds " + catcher.load() + " stacks");
                         helper.assertTrue(byCatcher.events.size() == 1, "the Catcher's computer got " + describe(byCatcher));
                         Object[] arrived = byCatcher.events.get(0);
-                        helper.assertTrue(arrived.length == 3 && com.voidreclaimer.compat.cc.CCEventBridge.RAILGUN_ARRIVED.equals(arrived[0]) && "vr_railgun_arrived".equals(arrived[0])
+                        helper.assertTrue(arrived.length == 4 && arrived[3] == null && com.voidreclaimer.compat.cc.CCEventBridge.RAILGUN_ARRIVED.equals(arrived[0]) && "vr_railgun_arrived".equals(arrived[0])
                                 && "void_reclaimer:railgun_1".equals(arrived[1]) && Boolean.TRUE.equals(arrived[2]), "the event reads " + describe(byCatcher));
                         helper.assertTrue(byGun.events.size() == 1 && silent.events.isEmpty(), "the wrong computer heard: " + describe(byGun) + describe(silent));
                         try {
@@ -1957,7 +1957,7 @@ public final class CCPeripheralGameTests {
                         com.voidreclaimer.compat.cc.ListeningComputers.stop(level, far, byCatcher);
                         clear.run();
                         Object[] arrived = byCatcher.events.get(0);
-                        helper.assertTrue(byCatcher.events.size() == 1 && arrived.length == 3 && "vr_railgun_arrived".equals(arrived[0])
+                        helper.assertTrue(byCatcher.events.size() == 1 && arrived.length == 4 && arrived[3] == null && "vr_railgun_arrived".equals(arrived[0])
                                 && "back".equals(arrived[1]) && Boolean.FALSE.equals(arrived[2]), "a crate knocked off course was told as " + heard);
                         helper.assertTrue(load == 0, "the Catcher holds " + load + " stacks of a crate knocked off course");
                         helper.assertTrue(drifting, "no crate drifts from where it was hit");

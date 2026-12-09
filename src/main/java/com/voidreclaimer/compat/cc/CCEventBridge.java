@@ -73,7 +73,7 @@ public final class CCEventBridge {
 
     /** A Cargo Railgun fired: its Catcher's x, y and z, then how many stacks went. */
     public static final String RAILGUN_FIRED = "vr_railgun_fired";
-    /** A crate ended its flight to a Railgun Catcher: whether the Catcher caught it. */
+    /** A crate ended its flight to a Railgun Catcher: whether the Catcher caught it, then the Cargo Relay it came through (an id), or nil. */
     public static final String RAILGUN_ARRIVED = "vr_railgun_arrived";
 
     /** A Cargo Relay will fail soon, told at its railgun and its Catcher: the relay's id, then the game ticks it has left. */
@@ -256,7 +256,7 @@ public final class CCEventBridge {
 
     @SubscribeEvent
     static void onRailgunArrived(RailgunArrivedEvent event) {
-        ListeningComputers.queue(event.level(), event.catcher(), RAILGUN_ARRIVED, event.caught());
+        ListeningComputers.queue(event.level(), event.catcher(), RAILGUN_ARRIVED, event.caught(), event.relay() == null ? null : event.relay().toString());
     }
 
     /** As {@link #onRailgunFired}: {@link ProbeFiredEvent} comes before the shot and can be cancelled, so this hears it last. */
