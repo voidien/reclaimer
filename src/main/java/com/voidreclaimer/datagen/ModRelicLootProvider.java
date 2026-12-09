@@ -37,6 +37,8 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
     private static final float SCHEMATIC_IN_MEDIUM = 1f / 3f;
     /** The length a schematic reads a wreck's size as. */
     private static final int MEDIUM = 40;
+    /** The chance a crawlspace's cache holds a schematic, a placeholder. */
+    private static final float SCHEMATIC_IN_CACHE = 0.25f;
     private static final int LARGE = 70;
     private static final int HUGE = 130;
 
@@ -49,6 +51,7 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
         // An ice cave's frozen-in cache (ice-cave-cache): one locker's stores, as a medium wreck's.
         output.accept(com.voidreclaimer.asteroid.IceCaches.LOOT, stores(ComponentLoot.MEDIUM, 3f, 5f, 3f, 8f));
         output.accept(BuiltinRelics.SHIP_SHARDS, shards(Relics.SHIP));
+        output.accept(BuiltinRelics.CACHE_LOOT, cache());
         output.accept(BuiltinRelics.MIND_SHARDS, shards(Relics.MIND));
         output.accept(BuiltinRelics.SHIP_MEDIUM_PRIZE, prize(1f, 3f, Relics.SHIP, MEDIUM, SCHEMATIC_IN_MEDIUM, ArtifactRolls.MEDIUM, ARTIFACT_IN_MEDIUM));
         output.accept(BuiltinRelics.MIND_MEDIUM_PRIZE, prize(1f, 3f, Relics.MIND, MEDIUM, SCHEMATIC_IN_MEDIUM, ArtifactRolls.MEDIUM, ARTIFACT_IN_MEDIUM));
@@ -96,6 +99,18 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).when(LootItemRandomChanceCondition.randomChance(schematicChance))
                         .add(LootItem.lootTableItem(ModItems.SCHEMATIC.get()).apply(RollSchematic.of(kind, length))))
                 .withPool(artifact(wreck, artifactChance));
+    }
+
+    /** A crawlspace's cache (row n1207c-crawlspaces): 2 to 3 stacks of components, and a schematic one time in four. Placeholder amounts. */
+    private static LootTable.Builder cache() {
+        return LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(UniformGenerator.between(2f, 3f))
+                        .add(goods(com.voidreclaimer.registry.ModMaterials.PLATE.get(), 4, 1f, 3f))
+                        .add(goods(com.voidreclaimer.registry.ModMaterials.CIRCUIT.get(), 3, 1f, 2f))
+                        .add(goods(com.voidreclaimer.registry.ModMaterials.MOTOR.get(), 2, 1f, 1f))
+                        .add(goods(com.voidreclaimer.registry.ModMaterials.POWER_CELL.get(), 1, 1f, 1f)))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).when(LootItemRandomChanceCondition.randomChance(SCHEMATIC_IN_CACHE))
+                        .add(LootItem.lootTableItem(ModItems.SCHEMATIC.get()).apply(RollSchematic.of(Relics.SHIP, MEDIUM))));
     }
 
     /** A part with a tier and traits, rolled when the locker is opened. */

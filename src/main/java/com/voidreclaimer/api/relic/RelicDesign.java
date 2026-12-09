@@ -31,10 +31,13 @@ import net.minecraft.world.level.storage.loot.LootTable;
  *                    {@link RelicSignal#DISTRESS}. An id no pack registers is kept as loaded
  * @param heavyParts  the heavy parts a built shape stands inside it, on its floor, one block each in this order (IDEA-008); none by
  *                    default, and a template places none (its blocks are its own). A block no mod registers costs that entry alone
+ * @param crawlspace  the loot of the cache at the end of a crawlspace only a Drone fits, cut into a built shape under its floor (IDEA-008);
+ *                    empty for none, the default. A template gets none
  */
 public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage, ResourceKey<LootTable> loot,
                           Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape,
-                          ResourceLocation signal, List<BlockState> heavyParts) {
+                          ResourceLocation signal, List<BlockState> heavyParts,
+                          Optional<ResourceKey<LootTable>> crawlspace) {
     public static final double ANY_DISTANCE = Double.MAX_VALUE;
     public static final ResourceKey<Level> DEEP_SPACE = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "deep_space"));
 
@@ -82,7 +85,8 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
             Shape.CODEC.fieldOf("shape").forGetter(RelicDesign::shape),
             ModCodecs.ID.optionalFieldOf("signal", RelicSignal.DISTRESS).forGetter(RelicDesign::signal),
             ModCodecs.eachOnItsOwn(BlockState.CODEC, "a relic design's heavy part").optionalFieldOf("heavy_parts", List.of())
-                    .forGetter(RelicDesign::heavyParts)
+                    .forGetter(RelicDesign::heavyParts),
+            ResourceKey.codec(Registries.LOOT_TABLE).optionalFieldOf("crawlspace").forGetter(RelicDesign::crawlspace)
     ).apply(instance, RelicDesign::new));
 
     public RelicDesign {
@@ -97,6 +101,13 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
         this(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, List.of());
     }
 
+    /** A design with no crawlspace. */
+    public RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage,
+                       ResourceKey<LootTable> loot, Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape,
+                       ResourceLocation signal, List<BlockState> heavyParts) {
+        this(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, heavyParts, Optional.empty());
+    }
+
     /** A design whose beacon sends the usual {@link RelicSignal#DISTRESS}. */
     public RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage,
                        ResourceKey<LootTable> loot, Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape) {
@@ -105,12 +116,17 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
 
     /** The same design, sending {@code signal}. */
     public RelicDesign withSignal(ResourceLocation signal) {
-        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, heavyParts);
+        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, heavyParts, crawlspace);
     }
 
     /** The same design, with these heavy parts. */
     public RelicDesign withHeavyParts(List<BlockState> parts) {
-        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, parts);
+        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, parts, crawlspace);
+    }
+
+    /** The same design, with a crawlspace to a cache of {@code cache}, or none. */
+    public RelicDesign withCrawlspace(Optional<ResourceKey<LootTable>> cache) {
+        return new RelicDesign(dimension, kind, weight, minDistance, maxDistance, damage, loot, prize, palette, shape, signal, heavyParts, cache);
     }
 
     /** Whether it can lie {@code distance} blocks from spawn. */
