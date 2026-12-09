@@ -793,6 +793,9 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(lua.setMass(mass, 0.25) == 0.25 && lua.getEnergyUse(mass) < full && lua.getEnergyUse(mass) > com.voidreclaimer.Config.MASS_FE_BASE.get(),
                     "a quarter mass uses " + lua.getEnergyUse(mass) + " FE/t, a full one " + full);
             helper.assertTrue(lua.setMass(mass, 9) == 1.0 && lua.setMass(mass, -3) == 0.0 && lua.setMass(mass, 0.5) == 0.5, "setMass out of range gave " + lua.getMass(mass));
+            // To the nearest twentieth, as the screen's buttons and the Control Panel's row set it (n1208d-cc-setmass-twentieths).
+            helper.assertTrue(lua.setMass(mass, 0.333) == 0.35 && lua.getMass(mass) == 0.35 && lua.setMass(mass, 0.32) == 0.3 && lua.setMass(mass, 0.5) == 0.5,
+                    "setMass between the twentieths gave " + lua.getMass(mass));
             helper.assertTrue(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, null) != null, "it takes no Forge Energy");
             mass.energy().receiveEnergy(lua.getEnergyCapacity(mass), false);
             helper.runAfterDelay(5, () -> {

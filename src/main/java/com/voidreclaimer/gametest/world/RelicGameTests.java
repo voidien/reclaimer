@@ -14,6 +14,7 @@ import com.voidreclaimer.relic.RelicBeacons;
 import com.voidreclaimer.relic.RelicCoreBlockEntity;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;
+import com.voidreclaimer.relic.WreckLights;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -219,6 +220,41 @@ public final class RelicGameTests {
             helper.assertTrue(Relics.build(helper.getLevel().getServer(), spot, fromTemplate("void_reclaimer_test:relic/no_such_template", 0f)).isEmpty(), "a template that isn't there gave blocks");
             helper.succeed();
         });
+    }
+
+    /**
+     * A lit wreck keeps two to five working lights in empty cells against its hull, the same every time, and they are written with it; an
+     * unlit one has none (seed 2 is lit and 7 is not, at the default share of one in four).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLitWreckKeepsItsLights(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(202_640, 300, 8);
+        TestAreas.inLoadedArea(helper, at, 6, () -> {
+            Relics.Entry entry = fromTemplate("void_reclaimer_test:relic/test_box", 0f);
+            var server = helper.getLevel().getServer();
+            List<Relics.Placed> blocks = Relics.build(server, new RelicField.Spot(0, 0, at, 2L, 1), entry);
+            List<Relics.Placed> lights = blocks.stream().filter(block -> isLight(block.state())).toList();
+            helper.assertTrue(lights.size() >= 2 && lights.size() <= 5, "a lit wreck has " + lights.size() + " lights");
+            helper.assertTrue(blocks.equals(Relics.build(server, new RelicField.Spot(0, 0, at, 2L, 1), entry)), "the lights came out differently");
+            for (Relics.Placed light : lights) {
+                helper.assertTrue(blocks.stream().filter(block -> block.at().equals(light.at())).count() == 1, "a light shares its cell at " + light.at());
+                helper.assertTrue(blocks.stream().anyMatch(block -> !block.state().isAir() && !isLight(block.state()) && block.at().distManhattan(light.at()) == 1),
+                        "the light at " + light.at() + " touches no hull");
+            }
+            helper.assertTrue(Relics.build(server, new RelicField.Spot(0, 0, at, 7L, 1), entry).stream().noneMatch(block -> isLight(block.state())),
+                    "an unlit wreck has lights");
+            Relics.write(space, entry, blocks, pos -> true);
+            for (Relics.Placed light : lights) {
+                helper.assertTrue(space.getBlockState(light.at()).equals(light.state()), "the light at " + light.at() + " was not written");
+                helper.assertTrue(space.getBlockState(light.at()).getLightEmission(space, light.at()) > 0, "the light at " + light.at() + " gives no light");
+            }
+            helper.succeed();
+        });
+    }
+
+    private static boolean isLight(BlockState state) {
+        return java.util.stream.IntStream.range(0, WreckLights.KINDS).anyMatch(kind -> state.is(Relics.lightBlock(kind)));
     }
 
     /** Damage goes over a template as it does a built shape, the same every time for the same wreck, and what holds something survives it. */

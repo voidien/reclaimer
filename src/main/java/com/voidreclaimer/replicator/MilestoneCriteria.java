@@ -26,6 +26,7 @@ public final class MilestoneCriteria {
         TYPES.register("dust_full", () -> DustFull.CODEC);
         TYPES.register("dyson_tier", () -> DysonTier.CODEC);
         TYPES.register("dyson_trusses", () -> DysonTrusses.CODEC);
+        TYPES.register("dyson_launched", () -> DysonLaunched.CODEC);
         TYPES.register("items_made", () -> ItemsMade.CODEC);
         TYPES.register("dimension_visited", () -> DimensionVisited.CODEC);
         TYPES.register("sectors_restored", () -> SectorsRestored.CODEC);
@@ -323,6 +324,27 @@ public final class MilestoneCriteria {
 
         @Override
         public MapCodec<DysonTrusses> codec() {
+            return CODEC;
+        }
+    }
+
+    /**
+     * At least {@code count} Dyson Swarm satellites have been launched ever, worn out ones too, for everyone in the world: the swarm's
+     * logs at 100, 250 and 500 (the owner's answer of 2026-12-06, n1206f-swarm-log-count: launched ever, not alive).
+     */
+    public record DysonLaunched(long count) implements MilestoneCriterion {
+        public static final MapCodec<DysonLaunched> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                com.mojang.serialization.Codec.LONG.validate(value -> value > 0 ? com.mojang.serialization.DataResult.success(value)
+                        : com.mojang.serialization.DataResult.error(() -> "count must be positive: " + value)).fieldOf("count").forGetter(DysonLaunched::count)
+        ).apply(instance, DysonLaunched::new));
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.dysonLaunched() >= count;
+        }
+
+        @Override
+        public MapCodec<DysonLaunched> codec() {
             return CODEC;
         }
     }
