@@ -104,6 +104,10 @@ public final class ModCreateRecipeProvider implements DataProvider {
         // Carbon Paste -> Mechanical Press -> Carbon Composite Plate
         save("carbon/carbon_composite_plate", CARBON, processing("create:pressing", 0, null,
                 List.of(item("carbon_paste")), List.of(result("carbon_composite_plate"))));
+        // A second route for a player who runs TFMG's plastic line (the owner's answer n1207b-big-swaps, IDEA-006): a plastic sheet
+        // (#c:ingots/plastic, TFMG's) and a Carbon Thread pressed together in a basin. Never required: the paste route stays.
+        save("carbon/carbon_composite_plate_from_plastic", CARBON, processing("create:compacting", 0, null,
+                List.of(tag("c:ingots/plastic"), item("carbon_thread")), List.of(result("carbon_composite_plate"))));
         // Fine Carbon Powder + Liquid Silicon -> Basin -> Silicon-Carbide Slurry
         save("carbon/silicon_carbide_slurry", CARBON, processing("create:mixing", 0, null,
                 List.of(item("fine_carbon_powder"), fluid("void_reclaimer:liquid_silicon", BUCKET_QUARTER)), List.of(result("silicon_carbide_slurry"))));
