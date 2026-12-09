@@ -180,6 +180,36 @@ test('GitHub is refused; the forge and a noreply address are not', async ($, on)
   ).toBeUndefined()
 })
 
+test('gh may read GitHub: runs, workflows, the API with GET and the login; every other gh call is refused', async ($, on) => {
+  engine(on)
+
+  for (const read of [
+    'gh run list --limit 5',
+    'gh run view 123 --log-failed',
+    'gh run watch 123',
+    'gh workflow list',
+    'gh auth status',
+    'gh api repos/voidien/reclaimer/actions/runs',
+    'gh api -X GET repos/voidien/reclaimer/actions/runs -f per_page=5',
+    `cd ${P}-main && gh run list`,
+  ]) {
+    expect(await bash($, read)).toBeUndefined()
+  }
+  for (const write of [
+    'gh run rerun 123',
+    'gh run cancel 123',
+    'gh workflow run build.yml',
+    'gh api --method=DELETE repos/voidien/reclaimer/actions/runs/123',
+    'gh api graphql -f query=x',
+    'gh api repos/voidien/reclaimer/issues --input body.json',
+    'gh pr list',
+    'gh repo delete voidien/reclaimer',
+    'gh',
+  ]) {
+    expect(await bash($, write)).toMatch(/nothing may call GitHub/)
+  }
+})
+
 test('outside Void Reclaimer nothing is checked', async ($, on) => {
   engine(on, { cwd: '/home/void/Projects/encore', root: '/home/void/Projects/encore' })
 
