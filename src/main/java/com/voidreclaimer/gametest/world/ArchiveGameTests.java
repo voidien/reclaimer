@@ -171,6 +171,37 @@ public final class ArchiveGameTests {
         });
     }
 
+    /**
+     * Each of the five wreck stories (relic-story-logs) holds its own log: the story's design gives its core the story's kind, that kind has
+     * one log, and a core of it decodes that log at once, with nothing of the ship's or the mind's decoded yet and those counts left as they
+     * were. A second core of a story has nothing new.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "archive_stories")
+    public static void eachStoryCoreDecodesItsOwnLog(GameTestHelper helper) {
+        monolith(helper, new BlockPos(160, 90, 32), monolith -> {
+            ServerLevel earth = (ServerLevel) monolith.getLevel();
+            java.util.Map<String, String> stories = java.util.Map.of("survey_ship", "crossed_out", "ore_freighter", "half_a_hold",
+                    "lots_ship", "forty_seats", "watch_post", "bearing_held", "unfinished_order", "standing_order");
+            var designs = Relics.designs(earth.registryAccess());
+            long now = NOW;
+            for (var story : stories.entrySet()) {
+                ResourceLocation design = VoidReclaimer.id(story.getKey());
+                ResourceLocation kind = designs.stream().filter(entry -> entry.id().equals(design)).findFirst().orElseThrow().design().kind();
+                var logs = Archives.logs(earth.registryAccess()).stream().filter(log -> log.kind().equals(kind)).toList();
+                helper.assertTrue(logs.size() == 1 && logs.get(0).key().location().equals(VoidReclaimer.id("relic_log_" + story.getValue())),
+                        story.getKey() + "'s core holds " + kind + ", whose logs are " + logs);
+                monolith.archive().setStackInSlot(0, holding(ModItems.DATA_CORE.get(), 2, kind));
+                Archives.tick(earth, monolith, now, true);
+                Archives.tick(earth, monolith, now + decodeTicks(), true);
+                Archive archive = Archives.of(earth.getServer());
+                helper.assertTrue(archive.count(kind) == 1, story.getKey() + "'s core decoded " + archive.decoded());
+                helper.assertTrue(archive.count(Relics.SHIP) == 0 && archive.count(Relics.MIND) == 0, "a story's core moved its kind's logs on: " + archive.decoded());
+                helper.assertTrue(Archives.state(earth, monolith) == Archives.State.NOTHING_NEW, "a second " + story.getKey() + " core: " + Archives.state(earth, monolith));
+                now += 2L * decodeTicks();
+            }
+        });
+    }
+
     /** A log from a pack decodes like any other, and an addon can refuse one, which leaves the core where it was. */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "archive_pack")
     public static void aPackAddsALogAndAnAddonCanRefuseOne(GameTestHelper helper) {

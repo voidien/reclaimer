@@ -1,0 +1,8 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:log_decoded",
+    "kind": "void_reclaimer:survey_ship",
+    "order": 1
+  },
+  "order": 138
+}
