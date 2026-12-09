@@ -1350,6 +1350,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dyson.set", "Dyson Sphere: %s satellites, %s truss modules, skybox tier %s");
         add("commands.void_reclaimer.asteroid.locate", "Nearest asteroid: %s, %s, at %s %s %s, about %s blocks wide, %s blocks away");
         add("commands.void_reclaimer.asteroid.locate.none", "No asteroid within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.hollow.found", "Nearest %s: a %s giant at %s %s %s; cavern middle %s, crack mouth %s %s %s, %s; %s blocks away");
+        add("commands.void_reclaimer.asteroid.locate.hollow.ice_cave", "ice cave");
+        add("commands.void_reclaimer.asteroid.locate.hollow.geode", "geode");
+        add("commands.void_reclaimer.asteroid.locate.hollow.cache", "cache cell %s %s %s, open to the %s");
+        add("commands.void_reclaimer.asteroid.locate.hollow.no_cache", "no cache");
+        add("commands.void_reclaimer.asteroid.locate.hollow.none", "No hollow giant within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.ice_cave.none", "No ice cave within %s blocks");
+        add("commands.void_reclaimer.asteroid.locate.geode.none", "No geode within %s blocks");
         add("commands.void_reclaimer.asteroid.no_field", "Asteroids only exist in deep space");
         add("commands.void_reclaimer.asteroid.unknown_size", "Unknown size: %s (small, large or giant)");
         add("commands.void_reclaimer.milestone.unknown", "Unknown milestone: %s");
@@ -2467,6 +2475,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.first_truss.hint", "Reach Dense Swarm, and launch a Dyson Shell Truss Module");
         add("log.void_reclaimer.first_truss.title", "Dyson Sphere: One truss in orbit");
         add("log.void_reclaimer.first_truss.text", "One truss in orbit, and something down here could already drink from it. A Quantum Receiver would turn that into rotation, and more with every truss that follows.");
+        add("milestone.void_reclaimer.cargo_relay", "Two Worlds");
+        add("milestone.void_reclaimer.cargo_relay.hint", "Reach Dense Swarm, and set foot on ruined Earth");
+        add("log.void_reclaimer.cargo_relay.title", "Dyson Sphere: Two worlds");
+        add("log.void_reclaimer.cargo_relay.text", "A swarm bright enough overhead, and ash underfoot on the old world. A relay in orbit could carry a railgun's crates from one to the other. The draft for the Cargo Relay is ready.");
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");
