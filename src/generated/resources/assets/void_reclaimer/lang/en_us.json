@@ -264,7 +264,7 @@
   "block.void_reclaimer.survey_scanner": "Survey Scanner",
   "block.void_reclaimer.survey_scanner.tooltip": "For computers, no power needed. A CC: Tweaked program beside it can list every ore in reach through any rock, nearest first.",
   "block.void_reclaimer.swarm_dish": "Swarm Dish",
-  "block.void_reclaimer.swarm_dish.tooltip": "Takes Forge Energy from the Dyson swarm's light while it sees the sun: more for each satellite and each tier, shared among every dish. It feeds the blocks it touches. Right-click reads it.",
+  "block.void_reclaimer.swarm_dish.tooltip": "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches. Right-click reads it.",
   "block.void_reclaimer.terraforming_spire": "Terraforming Spire",
   "block.void_reclaimer.terraforming_spire.tooltip": "The heart of a Spire tower. Build its 5 x 5 base and four corner pillars 9 tall, then sneak-use it to restore a sector of ruined Earth.",
   "block.void_reclaimer.tether_anchor": "Tether Anchor",
