@@ -5,6 +5,7 @@
 - Where the plan differed: the tests are a class of their own, `gametest/cc/CCControlSettingsGameTests`, not more of the 2,700-line `CCPeripheralGameTests`; the plan's `Lookup` is reused from it.
 - Docs: `docs/CC_PERIPHERALS.md` ("Block settings"), `docs/design/extension-points.md` (the `control_setting` row).
 - Tests: `CCControlSettingsGameTests.aComputerListsTheSettingsOfABlockThatHasThem` (CC offers the functions on the generator and the test pack's barrel, not on a chest; the generator keeps its type; the list, its order, kinds, values and range; a sphere's box sides left out, the shape greyed in point mode), `aComputerWritesASettingWithTheChecksOfARow` (snapping and range, a bare id, and each refusal with nothing written), `anAddonsSettingIsScriptable` (the barrel's stand-in settings listed and written, and Post fired). `CCPeripheralsListedTest`, `ShipReadsOnServerThreadTest` and `EveryBlockEntityHasAPeripheralOrAReasonTest` pass.
+- Fault checks (`tools/fault.py`, 6 of 6 caught): the capability given to every block entity (a chest offered the functions), a primary type (the generator typed `control_settings`), hidden settings listed, the list's order reversed, the refusal reasons in upper case, and the generic capability left unregistered with CC.
 - Not seen in a client: CC functions only; `display` is the row's server-built words.
 
 ## Decisions pending (for the owner)
