@@ -12,9 +12,9 @@ Control Panel plan PR 52 of 64 (`cp-plan-final.json`, `pinned-blocks-layer`; the
 - Found while looking: a pin needs a lit Relay or a seat link (`link/Signal.bodyNodes`), so a body standing on its own ship with no relay is refused "No signal reaches that block from here"; as built, not changed here.
 
 ## Decisions pending (for the owner)
-- `n1210-da-pinned-colour` (screen layout, decided alone): pins are `Kit.OK` green, a colour no other HUD mark uses; the PIN glyph is placeholder art until the art swap.
-- `n1210-da-pinned-label` (wording, decided alone): the nearest 3 pins are labelled "NAME N b" (`hud.void_reclaimer.pinned_block`, the station marks' form) with the block's name as the pin last saw it, not a custom name (the client holds none for far blocks); no state line.
-- `n1210-da-pinned-layer-id` (wording, decided alone): the layer id is `pinned_blocks`, under the existing `hud.hiddenLayers` option, beside `pinned_objective`.
-- `n1210-da-pinned-world-centre` (implementation detail, decided alone): a block in the world is marked at its own centre, read on the client, before any point the server sent; the sent point serves only a ship's block the client does not see.
-- `n1210-da-pinned-other-dimension` (implementation detail, decided alone): a pin in another dimension is not drawn, and the client copy of the sent points is not cleared on a dimension change or respawn (CP 49's review S1).
-- `n1210-da-vrclient-pins` (tools, decided alone): `/vrclient pins`, `pins add <radius>` and `pins clear`, client only, sending the real `PinBlockPayload`, so a look can pin blocks before the Control tab's switch exists.
+- `n1210n-da-pinned-colour` (screen layout, decided alone): pins are `Kit.OK` green, a colour no other HUD mark uses; the PIN glyph is placeholder art until the art swap.
+- `n1210n-da-pinned-label` (wording, decided alone): the nearest 3 pins are labelled "NAME N b" (`hud.void_reclaimer.pinned_block`, the station marks' form) with the block's name as the pin last saw it, not a custom name (the client holds none for far blocks); no state line.
+- `n1210n-da-pinned-layer-id` (wording, decided alone): the layer id is `pinned_blocks`, under the existing `hud.hiddenLayers` option, beside `pinned_objective`.
+- `n1210n-da-pinned-world-centre` (implementation detail, decided alone): a block in the world is marked at its own centre, read on the client, before any point the server sent; the sent point serves only a ship's block the client does not see.
+- `n1210n-da-pinned-other-dimension` (implementation detail, decided alone): a pin in another dimension is not drawn, and the client copy of the sent points is not cleared on a dimension change or respawn (CP 49's review S1).
+- `n1210n-da-vrclient-pins` (tools, decided alone): `/vrclient pins`, `pins add <radius>` and `pins clear`, client only, sending the real `PinBlockPayload`, so a look can pin blocks before the Control tab's switch exists.

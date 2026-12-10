@@ -410,7 +410,7 @@ public final class ParkedRestGameTests {
                     VoidReclaimer.LOGGER.info("HOLD parked rest probe and push: {}", String.join(" | ", others));
                     helper.assertTrue(others.size() == 2 && others.get(0).startsWith("  its look for the ground: ")
                             && others.get(1).startsWith("  its push out of the world's blocks: ")
-                            && others.stream().allMatch(said -> said.matches(".*: (no rest kept, made anew each time|at rest, the next answered from it|answered from its rest \\d+ times? in a row)")),
+                            && others.stream().allMatch(said -> said.matches(".*: (no rest kept \\(swept anew at each move its client sends\\)|at rest, the next answered from it|answered from its rest \\d+ times? in a row)")),
                             "debug held did not give the look for the ground and the push a rest line each: " + others);
                     // debug held rests (n1201g-held-rest-all): the one at rest and its twin, each with its rest line; other tests' bodies may be listed too.
                     String restsSaid = String.join(" | ", rests);
