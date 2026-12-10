@@ -56,10 +56,11 @@ public final class PinnedBlockSource implements MarkSource {
     /** A pin and where it is drawn this tick, and whether that comes from a ship the client sees. */
     record Placed(HudMarks.Pin pin, Vec3 at, boolean aboard) {}
 
-    /** Where a pin is drawn: see {@link #where}; what it was worked out from, for {@code /vrclient pins}. */
-    enum From { SHIP, WORLD, SENT, SAVED }
+    /** What a pin's point was worked out from ({@link #where}), as {@code /vrclient pins} says it. */
+    static final String SHIP = "ship", WORLD = "world", SENT = "sent", SAVED = "saved";
 
-    record Where(Vec3 at, From from) {}
+    /** Where a pin is drawn, and from what: {@link #SHIP}, {@link #WORLD}, {@link #SENT} or {@link #SAVED}. */
+    record Where(Vec3 at, String from) {}
 
     /**
      * Where the pin of the block at {@code pos} is in the world: through {@code shipPose}, the pose of the ship the client sees it on,
@@ -68,15 +69,15 @@ public final class PinnedBlockSource implements MarkSource {
      */
     static Optional<Where> where(BlockPos pos, @Nullable UnaryOperator<Vec3> shipPose, boolean inPlots, @Nullable Vec3 sent, Optional<Vec3> saved) {
         if (shipPose != null) {
-            return Optional.of(new Where(shipPose.apply(Vec3.atCenterOf(pos)), From.SHIP));
+            return Optional.of(new Where(shipPose.apply(Vec3.atCenterOf(pos)), SHIP));
         }
         if (!inPlots) {
-            return Optional.of(new Where(Vec3.atCenterOf(pos), From.WORLD));
+            return Optional.of(new Where(Vec3.atCenterOf(pos), WORLD));
         }
         if (sent != null) {
-            return Optional.of(new Where(sent, From.SENT));
+            return Optional.of(new Where(sent, SENT));
         }
-        return saved.map(at -> new Where(at, From.SAVED));
+        return saved.map(at -> new Where(at, SAVED));
     }
 
     /** {@code placed} as marks, nearest {@code eyes} first, the nearest {@link #LABELLED} named by {@code name} with their distance. */
@@ -100,10 +101,10 @@ public final class PinnedBlockSource implements MarkSource {
                     ClientPinPlaces.at(place), pin.lastWorld());
             if (readout != null) {
                 readout.add(place.pos().toShortString() + " " + pin.kind().map(ResourceLocation::toString).orElse("?") + ": "
-                        + where.map(w -> String.format("%.1f %.1f %.1f from %s", w.at().x, w.at().y, w.at().z, w.from().name().toLowerCase()))
+                        + where.map(w -> String.format("%.1f %.1f %.1f from %s", w.at().x, w.at().y, w.at().z, w.from()))
                         .orElse("no point known, not drawn"));
             }
-            where.ifPresent(w -> out.add(new Placed(pin, w.at(), w.from() == From.SHIP)));
+            where.ifPresent(w -> out.add(new Placed(pin, w.at(), SHIP.equals(w.from()))));
         }
         return out;
     }

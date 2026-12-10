@@ -30,15 +30,15 @@ class PinnedBlockSourceTest {
             Vec3 moved = new Vec3(-20_000_000, 0, -20_000_000).add(shift);
             PinnedBlockSource.Where where = PinnedBlockSource.where(PLOT, at -> at.add(moved), true, SENT, Optional.of(SAVED)).orElseThrow();
             assertEquals(Vec3.atCenterOf(PLOT).add(moved), where.at(), "the pin stands where the ship's pose puts its block, not at a sent point");
-            assertEquals(PinnedBlockSource.From.SHIP, where.from());
+            assertEquals(PinnedBlockSource.SHIP, where.from());
         }
     }
 
     @Test
     void aShipNotSeenStandsAtTheServersLastPointThenTheSavedOne() {
-        assertEquals(new PinnedBlockSource.Where(SENT, PinnedBlockSource.From.SENT),
+        assertEquals(new PinnedBlockSource.Where(SENT, PinnedBlockSource.SENT),
                 PinnedBlockSource.where(PLOT, null, true, SENT, Optional.of(SAVED)).orElseThrow());
-        assertEquals(new PinnedBlockSource.Where(SAVED, PinnedBlockSource.From.SAVED),
+        assertEquals(new PinnedBlockSource.Where(SAVED, PinnedBlockSource.SAVED),
                 PinnedBlockSource.where(PLOT, null, true, null, Optional.of(SAVED)).orElseThrow());
         assertTrue(PinnedBlockSource.where(PLOT, null, true, null, Optional.empty()).isEmpty(), "a ship's place with no point is not drawn");
     }
@@ -46,7 +46,7 @@ class PinnedBlockSourceTest {
     @Test
     void aBlockInTheWorldIsMarkedAtItsCentre() {
         BlockPos pos = new BlockPos(12, 70, -5);
-        assertEquals(new PinnedBlockSource.Where(Vec3.atCenterOf(pos), PinnedBlockSource.From.WORLD),
+        assertEquals(new PinnedBlockSource.Where(Vec3.atCenterOf(pos), PinnedBlockSource.WORLD),
                 PinnedBlockSource.where(pos, null, false, SENT, Optional.of(SAVED)).orElseThrow());
     }
 
