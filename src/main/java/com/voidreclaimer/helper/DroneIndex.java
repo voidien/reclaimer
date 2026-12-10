@@ -50,10 +50,11 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 public final class DroneIndex extends SavedData {
     /** The file's name in the overworld's {@code data} folder. */
     public static final String NAME = "void_reclaimer_drone_index";
-    private static final Codec<ResourceKey<Level>> DIMENSION = ModCodecs.ID.xmap(id -> ResourceKey.create(Registries.DIMENSION, id), ResourceKey::location);
 
     /** A drone as the index knows it: who owns it (none for a drone no one released), where it is, and its links and link number. */
     public record Row(UUID drone, Optional<UUID> owner, ResourceKey<Level> dimension, Vec3 place, HelperLinks links, long epoch) {
+        /** A dimension's id, ours when bare. Here, not in the index, so reading a row never starts the index's own setup half-way. */
+        private static final Codec<ResourceKey<Level>> DIMENSION = ModCodecs.ID.xmap(id -> ResourceKey.create(Registries.DIMENSION, id), ResourceKey::location);
         static final Codec<Row> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("drone").forGetter(Row::drone),
                 UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Row::owner),
