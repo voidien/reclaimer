@@ -96,7 +96,7 @@ public final class PinsReadout {
             return "its ship was removed";
         }
         if (pin.id().isPresent()) {
-            return "no holder of its id at its place or its last world point, both in loaded chunks";
+            return "no holder of its id at its place or round the point it is looked for from (last sent, else saved), both in loaded chunks";
         }
         BlockEntity at = LoadedNow.blockEntity(level, pos);
         return at == null || at.isRemoved() ? "no block entity at its place"
@@ -108,7 +108,7 @@ public final class PinsReadout {
             return "its dimension is not here";
         }
         if (pin.id().isPresent()) {
-            return "its id was not found, and its place or its last world point is in a chunk not loaded";
+            return "its id was not found, and its place or the point it is looked for from is in a chunk not loaded";
         }
         return "its chunk is not loaded";
     }
