@@ -249,6 +249,23 @@ class KnownIssuesTest(unittest.TestCase):
         self.assertIn('The open ones: World; Held bodies', self.run_new('x-fix', 'Nowhere', 'Lost.')[2])
         self.assertEqual(['_layout.md'], sorted(os.listdir(os.path.join(self.root, 'docs', 'known-issues'))))
 
+    def test_new_writes_the_fields_it_is_given_and_refuses_bad_ones_keeping_nothing(self):
+        # ki-new-fields: the fields go under the area line in the build's order, whatever order they were given in.
+        code, out, err = self.run_new('wait-fix', 'World', 'Waits on a row.', '--checked', '2026-12-09', '--status', 'blocked',
+                                      '--waits', 'row  n1210-q-x')
+        self.assertEqual((0, ''), (code, err))
+        self.assertEqual('area: World\nstatus: blocked\nwaits: row n1210-q-x\nchecked: 2026-12-09\n\nWaits on a row. (`wait-fix`, 2026-11-30)\n',
+                         self.read('wait-fix.md'))
+        self.assertIn('(blocked; waits: row n1210-q-x; checked 2026-12-09)', self.listed())
+        self.assertEqual((0, ''), self.run_tool('--check'))
+        for args in (('--status', 'stuck'), ('--checked', '12-09')):
+            code, out, err = self.run_new('bad-fix', 'World', 'Bad field.', *args)
+            self.assertEqual(1, code, args)
+            self.assertIn('bad-fix.md was not kept', err)
+        for args in (('--status',), ('--colour', 'red'), ('--waits', 'a', '--waits', 'b')):
+            self.assertEqual(2, self.run_new('bad-fix', 'World', 'Bad flag.', *args)[0], args)
+        self.assertEqual(['_layout.md', 'wait-fix.md'], sorted(os.listdir(os.path.join(self.root, 'docs', 'known-issues'))))
+
     def test_it_takes_no_other_argument(self):
         self.assertEqual(2, self.run_tool('--write')[0])
         self.assertEqual(2, self.run_tool('--check', 'x')[0])
