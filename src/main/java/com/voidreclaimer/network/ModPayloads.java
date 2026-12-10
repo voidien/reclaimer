@@ -5,7 +5,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     private ModPayloads() {}
 

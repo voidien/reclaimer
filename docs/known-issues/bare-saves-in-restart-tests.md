@@ -1,0 +1,3 @@
+area: Tests and tools (GameTest harness, CI, scripts)
+
+19 restart tests' first halves save the level's data without waiting for the disk: `getDataStorage().save()` or `level.save(null, false, false)` hands the writes to NeoForge's saving thread, and the crash that follows can lose them, so the second half would read an older save (the race restart-save-waits fixed for its own tests; not seen to fail yet). `RestartListedTest.SAVED_BARE_BEFORE` lists them and a new one fails the check. Each needs moving to `RestartTests.saveLevelData(level)`, but `level.save(null, false, false)` also saves chunks, so a test whose second half reads a saved entity or block may need both: one at a time, each run as a restart pair, then off the list. (`bare-save-check`, 2026-12-10)

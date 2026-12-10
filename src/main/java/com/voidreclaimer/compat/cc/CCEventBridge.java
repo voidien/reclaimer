@@ -621,13 +621,13 @@ public final class CCEventBridge {
 
     /** Queues {@code event} on every computer listening to a Jump Drive built into {@code ship}. */
     private static int toDrives(ServerLevel level, UUID ship, String event, Object... values) {
-        return ListeningComputers.queueWhere(level, pos -> ship.equals(Ships.idAt(level, pos)) && level.getBlockEntity(pos) instanceof JumpDriveBlockEntity,
+        return ListeningComputers.queueWhere(level, pos -> Ships.sameShipAt(level, pos, ship) && level.getBlockEntity(pos) instanceof JumpDriveBlockEntity,
                 event, values);
     }
 
     /** Queues {@code event} on every computer listening to a Helm built into {@code ship}. */
     private static int toHelms(ServerLevel level, UUID ship, String event, Object... values) {
-        return ListeningComputers.queueWhere(level, pos -> ship.equals(Ships.idAt(level, pos)) && level.getBlockEntity(pos) instanceof HelmBlockEntity, event, values);
+        return ListeningComputers.queueWhere(level, pos -> Ships.sameShipAt(level, pos, ship) && level.getBlockEntity(pos) instanceof HelmBlockEntity, event, values);
     }
 
     private static List<Map<String, Object>> items(List<ItemStack> stacks) {

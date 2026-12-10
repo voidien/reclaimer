@@ -33,6 +33,11 @@ public final class BlockIdentity {
         return Optional.ofNullable(blockEntity.getExistingDataOrNull(ModAttachments.BLOCK_ID.get()));
     }
 
+    /** Whether the block entity's class was found not to save its attachments, so it gets no id (read-only: asks nothing new). */
+    public static boolean refused(BlockEntity blockEntity) {
+        return UNSAVED.contains(blockEntity.getClass());
+    }
+
     /** Whether the block entity holds {@code id}. */
     public static boolean holds(BlockEntity blockEntity, UUID id) {
         return id.equals(blockEntity.getExistingDataOrNull(ModAttachments.BLOCK_ID.get()));

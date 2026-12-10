@@ -27,6 +27,7 @@ import com.voidreclaimer.station.StationMath;
 import com.voidreclaimer.tether.TetherData;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.helper.DroneIndex;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.replicator.ReplicatorLogic;
@@ -1100,6 +1101,10 @@ public final class Links {
             }
         });
         drone.ifPresent(put -> Outboxes.settled(put.getUUID()));
+        if (droneTag.isPresent() && lost) {
+            // A drone body lost or gone ends the drone for good: its wreck holds it as an item, and no entity with its id comes back.
+            DroneIndex.forget(player.server, link.shell(), link.epoch());
+        }
         Replicator.settle(player, queued);
         LinkState after;
         if (outbox == null) {
