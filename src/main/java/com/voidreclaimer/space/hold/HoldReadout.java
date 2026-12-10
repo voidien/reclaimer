@@ -56,7 +56,12 @@ public final class HoldReadout {
                 vec(hold.ground), degrees(hold.ground, hold.exactUp))));
         if (Holds.isWorld(hold.ship)) {
             out.add(deck(entity, hold));
+            // The ships' blocks its hold meets, as its sweep gathers them round its box (n1128f-debug-held-ships-near).
+            int[] met = Holds.shipsMet(entity.level(), entity.getBoundingBox().inflate(com.voidreclaimer.body.BodyBoxes.MOST_PUSH));
+            out.add(shipsNear(met[0], met[1]));
         }
+        out.add(knocks(hold.knocks, hold.lastKnock, entity.level().getGameTime() - hold.lastKnockAt, hold.largestKnock,
+                entity.level().getGameTime() - hold.largestKnockAt));
         String ladder = ladder(entity, hold);
         if (ladder != null) {
             out.add(ladder);
@@ -159,6 +164,30 @@ public final class HoldReadout {
                 : String.format(Locale.ROOT, "  at rest: its sweep answered from its rest %d %s in a row, %s (one in %d)", answers, answers == 1 ? "time" : "times",
                         left <= 0 ? "its next sweep is a safety sweep" : String.format(Locale.ROOT, "a safety sweep after %d more", left), RestSweep.RECHECK);
         return ended == null ? line : String.format(Locale.ROOT, "%s; its last rest ended %d %s ago: %s", line, endedAgo, endedAgo == 1L ? "tick" : "ticks", ended);
+    }
+
+    /**
+     * How many blocks of ships a body held to the world's blocks meets ({@code parts}, of {@code ships} ships): a ship's blocks are not
+     * the world's, so a body passing through a hull is told from one with no ship near.
+     */
+    static String shipsNear(int parts, int ships) {
+        return parts == 0 ? String.format(Locale.ROOT, "  ships near: none (no ship's block within %.2f of its box)", com.voidreclaimer.body.BodyBoxes.MOST_PUSH)
+                : String.format(Locale.ROOT, "  ships near: %d %s of %d %s", parts, parts == 1 ? "part" : "parts", ships, ships == 1 ? "ship" : "ships");
+    }
+
+    /**
+     * What pushed a held body from outside its own walk (n1127d-debug-held-outside-push), as {@code debug flight}'s outside-push line does
+     * for a flying body: {@code count} knocks folded into its frame since it was taken, the last {@code lastAgo} ticks ago and the largest
+     * {@code largestAgo} ago, each in its frame's coordinates.
+     */
+    static String knocks(int count, Vec3 last, long lastAgo, Vec3 largest, long largestAgo) {
+        if (count == 0) {
+            return "  pushed from outside its walk: never since it was taken";
+        }
+        return String.format(Locale.ROOT, "  pushed from outside its walk: %d %s since it was taken; the last %s (%.4f b/t) in its frame %d %s ago%s", count,
+                count == 1 ? "time" : "times", vec(last), last.length(), lastAgo, lastAgo == 1L ? "tick" : "ticks",
+                count == 1 ? "" : String.format(Locale.ROOT, ", the largest %s (%.4f b/t) %d %s ago", vec(largest), largest.length(), largestAgo,
+                        largestAgo == 1L ? "tick" : "ticks"));
     }
 
     /**
