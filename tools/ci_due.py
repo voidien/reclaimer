@@ -311,6 +311,13 @@ def line_for(main, head=None, base=None):
 
 
 def main(argv):
+    if argv[:1] in (["-h"], ["--help"]):
+        # Before anything reads an argument as a commit: "-h" once went to git rev-list as a commit and crashed.
+        print(__doc__.split("\n\n")[1])
+        return 0
+    if any(a.startswith("-") and a not in ("--land", "--status", "--bump") for a in argv):
+        print("usage: tools/ci_due.py [BASE] | --status [MAIN] | --land TREE HEAD [MAIN] (-h for more)", file=sys.stderr)
+        return 2
     if argv[:1] == ["--land"]:
         if len(argv) not in (3, 4):
             print("usage: tools/ci_due.py --land TREE HEAD [MAIN]", file=sys.stderr)
