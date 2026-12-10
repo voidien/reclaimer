@@ -52,8 +52,7 @@ public final class MassPullGameTests {
     }
 
     private static Vec3 speed(HeldDecks.Deck deck) {
-        Vector3d speed = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
-        return new Vec3(speed.x, speed.y, speed.z);
+        return deck.speed();
     }
 
     /**

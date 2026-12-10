@@ -1447,8 +1447,7 @@ public final class HeldPlayerGameTests {
 
     /** {@code deck}'s speed along {@code way}, in blocks a second, from Sable's own handle. */
     private static double speedAlong(HeldDecks.Deck deck, Vec3 way) {
-        org.joml.Vector3d speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getLinearVelocity(new org.joml.Vector3d());
-        return speed.x * way.x + speed.y * way.y + speed.z * way.z;
+        return deck.speed().dot(way);
     }
 
     /**

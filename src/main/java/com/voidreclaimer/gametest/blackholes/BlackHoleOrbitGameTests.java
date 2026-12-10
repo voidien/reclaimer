@@ -71,8 +71,7 @@ public final class BlackHoleOrbitGameTests {
     }
 
     private static Vec3 speed(HeldDecks.Deck deck) {
-        Vector3d v = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
-        return new Vec3(v.x, v.y, v.z);
+        return deck.speed();
     }
 
     /** Gives the deck exactly {@code want}, and no turning. */

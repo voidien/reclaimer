@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
@@ -55,6 +56,7 @@ public final class LinkReachGameTests {
             ServerPlayer player = player(helper, origin);
             ServerLevel level = player.serverLevel();
             ChunkPos chunk = new ChunkPos(BlockPos.containing(far));
+            WaitSpots.waitsOn(helper, level, far, "far shell");
             helper.assertFalse(level.isLoaded(BlockPos.containing(far)), "the test's far chunk is loaded already");
             level.setChunkForced(chunk.x, chunk.z, true);
             UUID[] id = new UUID[1];

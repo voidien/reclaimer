@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Panels over Charging Pads, a 40 x 50 sheet of full Wired Hull Plates over Hull Lamps, and the same sheet of full Hull Batteries over
  * Hull Lamps (row {@code n1201d-hull-battery-capcache}).
  *
- * <p>Each of {@value #ROUNDS} rounds logs, all timed directly, 50 runs after 5 to warm: every top block's own server tick (at a tick that is
+ * <p>Each of {@value #ROUNDS} rounds logs, all timed directly, 50 runs after a warm-up ({@link BenchWarm}): every top block's own server tick (at a tick that is
  * not a panel's look at its light); one look down from each top block through a {@link NeighbourEnergy} of the bench's own (the cache, as
  * the blocks ask it); and the same look straight from the level ({@code level.getCapability}, as they asked before the cache). The two
  * looks come from the same run, so their ratio needs no second build; the tick of every block is what to compare between a build with the
