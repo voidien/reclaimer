@@ -237,10 +237,10 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         Map<String, GeoBone> bones = new HashMap<>();
         if (spec != null) {
             spec.sockets().values().stream().filter(list -> !list.isEmpty()).map(list -> list.get(0))
-                    .forEach(name -> model.getBone(name).ifPresent(bone -> bones.put(name, bone)));
+                    .forEach(name -> BoneIndex.bone(model, name).ifPresent(bone -> bones.put(name, bone)));
         } else {
             view.chassis().sockets().stream().filter(socket -> !socket.id().equals(view.chassis().coreSocket()))
-                    .forEach(socket -> model.getBone(BodyLook.socketBone(socket.id())).ifPresent(bone -> bones.put(bone.getName(), bone)));
+                    .forEach(socket -> BoneIndex.bone(model, BodyLook.socketBone(socket.id())).ifPresent(bone -> bones.put(bone.getName(), bone)));
         }
         if (bones.isEmpty()) {
             return;
@@ -317,7 +317,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         Set<BodyData.Mount> inRig = new HashSet<>();
         for (BodyData.Mount mount : spec != null ? List.<BodyData.Mount>of() : view.mounts()) {
             String boneName = BodyLook.rigMountBone(view.data().coreSocket(), mount);
-            if (rigModel.getBone(boneName).isPresent()) {
+            if (BoneIndex.bone(rigModel, boneName).isPresent()) {
                 rigMountBones.put(boneName, mount);
                 inRig.add(mount);
             }
@@ -328,7 +328,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                 BodyRigSpec.Mount place = spec.mounts().get(BodyLook.rigMountBone(view.data().coreSocket(), mount));
                 // Other cosmetics are modelled for the composed body, a variant per chassis, and on a whole-model rig they would all show at once.
                 boolean drawn = mount.kind() != com.voidreclaimer.api.body.ModuleKind.COSMETIC || view.data().module(mount).has(com.voidreclaimer.registry.ModDataComponents.LIGHT_PATTERN.get());
-                if (drawn && place != null && !view.data().module(mount).isEmpty() && rigModel.getBone(place.bone()).isPresent()) {
+                if (drawn && place != null && !view.data().module(mount).isEmpty() && BoneIndex.bone(rigModel, place.bone()).isPresent()) {
                     specMounts.computeIfAbsent(place.bone(), bone -> new java.util.ArrayList<>()).add(new PlacedMount(mount, place));
                 }
             }
@@ -370,7 +370,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         spec.sockets().forEach((socket, bones) -> {
             boolean empty = view.data().section(socket).isEmpty();
             for (String name : bones) {
-                rigModel.getBone(name).ifPresent(bone -> {
+                BoneIndex.bone(rigModel, name).ifPresent(bone -> {
                     bone.setHidden(empty);
                     bone.setChildrenHidden(empty);
                 });
@@ -379,7 +379,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         spec.socketParts().forEach((socket, bones) -> {
             boolean empty = view.data().section(socket).isEmpty();
             for (String name : bones) {
-                rigModel.getBone(name).ifPresent(bone -> BodyLook.hideAlone(bone, empty));
+                BoneIndex.bone(rigModel, name).ifPresent(bone -> BodyLook.hideAlone(bone, empty));
             }
         });
     }
@@ -389,8 +389,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         Chassis chassis = view.chassis();
         for (Socket socket : chassis.sockets()) {
             boolean filled = !view.data().section(socket.id()).isEmpty();
-            rigModel.getBone("cap_" + socket.id()).ifPresent(bone -> bone.setHidden(filled));
-            rigModel.getBone(BodyLook.socketBone(socket.id())).ifPresent(bone -> {
+            BoneIndex.bone(rigModel, "cap_" + socket.id()).ifPresent(bone -> bone.setHidden(filled));
+            BoneIndex.bone(rigModel, BodyLook.socketBone(socket.id())).ifPresent(bone -> {
                 for (GeoBone child : bone.getChildBones()) {
                     if (BodyLook.isCap(child.getName())) {
                         child.setHidden(filled);
