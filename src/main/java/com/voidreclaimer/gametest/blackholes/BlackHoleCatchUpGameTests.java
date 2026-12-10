@@ -835,6 +835,7 @@ public final class BlackHoleCatchUpGameTests {
         var late = new CCPeripheralGameTests.TestComputer("back");
         BlockPos[] helms = new BlockPos[2];
         Vec3[] woke = new Vec3[1];
+        long[] wokeAt = new long[1];
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
                 .thenExecute(() -> {
@@ -845,6 +846,7 @@ public final class BlackHoleCatchUpGameTests {
                 .thenIdle(5)
                 .thenExecute(() -> {
                     woke[0] = middle(flight.deck);
+                    wokeAt[0] = space.getGameTime();
                     wake(helper, flight, AWAY, false);
                     helper.assertTrue(caughtUpHeard(early).isEmpty(), "told before the move: " + CCPeripheralGameTests.describe(early));
                 })
@@ -860,8 +862,12 @@ public final class BlackHoleCatchUpGameTests {
                         helper.assertTrue(told.length == 9, "the event reads " + java.util.Arrays.toString(told));
                         Vec3 from = new Vec3((double) told[2], (double) told[3], (double) told[4]);
                         Vec3 to = new Vec3((double) told[5], (double) told[6], (double) told[7]);
-                        // The deck flies on between the wake, the move and this look, a step a tick.
-                        helper.assertTrue(from.distanceTo(woke[0]) < 5 * step + 2, "told from " + from + ", it woke at " + woke[0]);
+                        // The deck flies on between the wake, the move and this look, a step a tick. "From" is where the move found it, and
+                        // the move waits for its landing to load (ships.catchUpWaitTicks), longer on a loaded machine: so the ticks since
+                        // the wake, not a fixed few (GitHub, aa673f7a9: 14 blocks off, more than 5 steps).
+                        long since = space.getGameTime() - wokeAt[0];
+                        helper.assertTrue(from.distanceTo(woke[0]) < (since + 1) * step + 2,
+                                "told from " + from + ", it woke at " + woke[0] + ", " + since + " ticks ago at " + step + " blocks a tick");
                         helper.assertTrue(to.distanceTo(now) < 5 * step + 2 && from.distanceTo(to) > 10 * step + 2,
                                 "told to " + to + " from " + from + ", it is at " + now);
                         helper.assertTrue(((double) told[8]) == AWAY / 20.0, "told " + told[8] + " s, away " + AWAY / 20.0);
