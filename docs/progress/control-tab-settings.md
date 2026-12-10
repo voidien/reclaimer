@@ -11,6 +11,10 @@ Control Panel plan PR 43, on `control-setting-rows` (72524b15c). Client only: th
 
 Where the plan differed from the code: the plan said seven generator settings; a box shows eight (the radius is shown in every shape), so the column fits eight. The plan's "hidden when not shown" is the server's already (a setting not shown is not sent).
 
+Client look: `/vrphoto screen control`, `control point` and `control anchor` at GUI scale 2 and 3 (look script and shots: `/home/void/Projects/reclaimer-audit/solo-1210/look-control-tab-settings/`): the eight settings fit beside the five state lines, the greyed shape dim, nothing overlaps (`quick.sh gui`: no overlaps). Live, on a real generator on the far list (`debug screen gravity_generator`, `debug use` on it, a powered Relay by it): out of reach, a Mode click showed "No signal r..." in caution in the name's place, whole in its tooltip; in reach, Mode stepped Plane to Point (the shape greyed, the box sides gone), the radius stepped 64 to 62 and the switch On to Off, each shown once the server answered; `debug settings` and the generator's own screen opened from the tab agreed (Point / To itself, Sphere, 62 blocks, -100%). JEI was on (the tab holds no items, so JEI keeps away from it, as before). Not heard: the narrator (the headless client has no sound).
+
+The write budget's dropped writes (control-setting-write's "should", left to this PR to weigh): a burst past 4 writes in one long server tick is still dropped unanswered. The tab copes: a step shows nothing until an answer or the next rows, and a waiting toggle is let go after two asks. Not changed on the server here (a client PR).
+
 Tests: `ControlLayoutTest` `theGeneratorsSettingsFitTheColumnInsideTheDetailPane`, `moreSettingsThanFitScrollTheColumn`, `aClickAsksForOneWriteByTheSettingsKind`, `aSettingIsNamedByItsLangKey`, `aRowsSettingsComeWithItsLine`.
 
 ## Decisions pending (for the owner)
