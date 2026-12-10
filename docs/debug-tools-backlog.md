@@ -18,7 +18,6 @@ From "Next", under the owner's standing yes for read-only debug tools: `debug fa
 - (n1124e-debug-held-jammed) **debug held says "jammed (no face)".** Left out of held-readout-lines on 2026-12-02: `TurnedSweep.Swept` does not say a jam was its answer, so it needs the jam bit first (idea n1202i-held-jam-bit, a space/hold change: set where the sweep gives up), then the line is one more in `HoldReadout`.
 - n1201g-framecost-mining-events (line 365): the BreakSpeed, HarvestCheck and five tooltip probes; touches FrameCost.java like the screen-ticks pick and gameplay classes (Modules, ZeroGMining), so a follow-up PR after it lands
 - n1202b-framecost-ab-swap-script (line 402): a medium A/B hot-swap tool for perf PRs; best built on the perf sweep's tables once that lands, and it needs the one test client
-- n1201c-left-vessels-check (line 314): saved-but-unloaded vr_test_* vessels in VR_LEFT_SHIPS; same LeftBehind class as the marked-ships check
 - n1130y-heavy-chain (line 386): one ticket for chained steps; same heavy.sh as the job-log pick
 - n1201c-bench-tickcost-preset (line 449): a bench reading TickCost per handler; same TickCost.java as the per-type pick
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
@@ -127,7 +126,6 @@ Each: what it does, the task it speeds, its size and risk, what it touches, and 
 - n1201d-heavy-queue-flag (Later, line 400): tools/heavy.sh --queue already shows the holder and the queue without joining it (heavy.sh lines 26, 45, 211; heavy-queue-lines 713b17d35). The line is still open in approved-ideas.md and can be struck.
 - All open-looking Debug tools under Build it are struck as Built: framecost screens and common ticks (framecost-more 58cd62e70), fault-full-line, status-shows-queue and wait-line-names-job (heavy-queue-lines), tickcost-held-and-jump (5b88fcc71), held-rest-readout, debug-randomtick, plus the older ...
 - Build it, Workflow and tools and UI and HUD: every line is struck as Built (stretch-status, ideas_built, fault tools, pseudo locale, ci result file and others).
-- n1201c-left-vessels-check is half built: VR_LEFT_SHIPS (LeftBehind, e2042aad7) names loaded test ships after each batch. Only saved but unloaded ones are left (kept as a candidate).
 - n1201c-heavy-light-lane is half built: tools/light.sh runs gradle compile and fastTest beside heavy jobs. Unit-only fault and tool-test runs are left (kept as a candidate).
 - n1116z-ideas-built-dates is half built: ideas_built.py counts answered short ids. Dating a line by its id for name matches is left (kept as a candidate).
 - n1201g-framecost-mining-events is half built: Drilling's player tick and TooltipWidth are timed. Modules, ZeroGMining and five tooltip classes are left (kept as a candidate).
