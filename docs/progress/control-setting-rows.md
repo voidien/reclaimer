@@ -18,6 +18,8 @@ Tests:
 Not seen in a client: no screen shows the settings yet (`control-tab-settings` does); the change has no text a player reads.
 Known issues: none.
 
+- Review (xhigh, `reclaimer-audit/solo-1210/review-control-setting-rows.md`): no must-fix; merges cleanly onto 99c3e0a5f. Left: SHOULD 1, the 256 cap can cut a row's settings part-way with nothing on the wire saying so (take a row's settings all or none, which needs no codec change); SHOULD 2, no test holds the caps (`settingsLeft[0]--` and the 8-option check can be deleted with every test green, and a payload over the caps throws, on the deferred path in the server tick); SHOULD 3, `extension-points.md` and the `Choice` javadoc do not say a choice over 8 options or 32 characters, or a block's 17th setting, never reaches the Control tab; NIT 1, `fit` catches no encode failure or null display from an addon's setting; NIT 2, the size test's sample text is 118 of 128 bytes, and the 1 MB guard no longer runs in fastTest.
+
 ## Decisions pending (for the owner)
 - (decided alone, implementation) A setting not shown now is left off the row instead of being sent with a `shown` flag the plan listed: `ControlSetting`'s own javadoc says a row leaves it off, and it keeps the answer smaller.
 - (still a question: a number a player can meet) The caps: 16 settings a row, 256 an answer (a ship of 32 generators with every setting shown; later rows carry none), 8 options of 32 characters a choice (a larger choice is left off the row), a value text of 128 bytes (else its plain text, 32 characters): with the rows' own caps the largest answer stays under the 1 MB a packet may take.
