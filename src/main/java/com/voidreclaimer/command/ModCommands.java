@@ -1724,6 +1724,11 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.SettingsReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("control")
+                                .executes(ctx -> com.voidreclaimer.debug.ControlReadout.looked(ctx.getSource()))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.ControlReadout.command(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))
                         .then(Commands.literal("rockdust")
                                 .then(Commands.literal("id")
                                         .then(Commands.argument("block", net.minecraft.commands.arguments.ResourceLocationArgument.id())
