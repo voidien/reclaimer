@@ -1,5 +1,6 @@
 package com.voidreclaimer.control;
 
+import com.voidreclaimer.api.control.ControlSetting;
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.link.FarScreenPlaces;
@@ -15,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,7 +33,12 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * whose chunk is loaded carries its block's own name ({@link BlockNames#name}) and lines of state ({@link BlockReadouts#rowLines}, read
  * for that block, never a nearest scan); a {@code not_loaded} row, a row whose chunk is not loaded and an addon's row of its own kind carry
  * neither. Such a row also carries its block's stable id when its block entity already has one ({@link BlockIdentity#existing}); reading
- * the rows never gives a block one ({@code control-rows-ids}). Loads nothing: the census, the far list's rows and the state read loaded chunks only. Server thread only.
+ * the rows never gives a block one ({@code control-rows-ids}). It also carries its block's settings ({@link Controls#settingsOf}, in row
+ * order), the ones shown now, each with its kind (a choice's options, a number's range read now and steps), what it is, its value text and
+ * whether it is active ({@code control-setting-rows}); a choice the payload cannot carry (over {@link ControlRowsPayload#MOST_OPTIONS}
+ * options, or one over {@link ControlRowsPayload#OPTION_CHARS} characters) is left off, and once an answer holds {@link
+ * ControlRowsPayload#MOST_SETTINGS} settings, the rows after carry none (the grid's rows come first). Loads nothing: the census, the far
+ * list's rows and the state read loaded chunks only. Server thread only.
  */
 public final class ControlRows {
     private ControlRows() {}
@@ -43,6 +50,7 @@ public final class ControlRows {
         }
         Signal.FromBody signal = Signal.fromBody(player);
         List<ControlRowsPayload.Section> sections = new ArrayList<>();
+        int[] settingsLeft = {ControlRowsPayload.MOST_SETTINGS};
         Set<GlobalPos> onGrid = new HashSet<>();
         Grids.GridRef grid = Grids.of(player);
         if (grid != null) {
@@ -53,7 +61,7 @@ public final class ControlRows {
                 if (row.kind().equals(GridRow.BLOCK)) {
                     onGrid.add(row.place());
                 }
-                rows.add(row(player, FarMenus.row(player, signal, row.place(), Optional.of(row.block())), row.kind()));
+                rows.add(row(player, FarMenus.row(player, signal, row.place(), Optional.of(row.block())), row.kind(), settingsLeft));
             }
             Optional<String> name = gathered.grid().name().map(text -> ControlRowsPayload.cap(text, ControlRowsPayload.TITLE_CHARS));
             sections.add(new ControlRowsPayload.Section(gathered.grid().kind(), name, rows, gathered.cut()));
@@ -61,7 +69,7 @@ public final class ControlRows {
         List<ControlRowsPayload.Row> remote = new ArrayList<>();
         for (FarScreens.Row row : FarScreenPlaces.checked(player).rows()) {
             if (!onGrid.contains(row.place())) {
-                remote.add(row(player, FarMenus.row(player, signal, row.place(), row.kind()), GridRow.BLOCK));
+                remote.add(row(player, FarMenus.row(player, signal, row.place(), row.kind()), GridRow.BLOCK, settingsLeft));
             }
         }
         sections.add(new ControlRowsPayload.Section(ControlRowsPayload.REMOTE, Optional.empty(), remote, 0));
@@ -70,12 +78,14 @@ public final class ControlRows {
 
     /**
      * {@code read} as a Control row of {@code kind}: a {@link GridRow#BLOCK} row that is not {@code not_loaded}, in a loaded chunk, with its
-     * block's name, lines of state and existing id, cut to the payload's caps; any other row with neither. Takes the chunk with {@code getChunkNow}, so
-     * it loads nothing (control/CLAUDE.md).
+     * block's name, lines of state, existing id and settings, cut to the payload's caps; any other row with none of them. Takes the chunk
+     * with {@code getChunkNow}, so it loads nothing (control/CLAUDE.md). Its settings take from {@code settingsLeft[0]}, the answer's
+     * settings still to send.
      */
-    private static ControlRowsPayload.Row row(ServerPlayer player, FarScreenRow read, ResourceLocation kind) {
+    private static ControlRowsPayload.Row row(ServerPlayer player, FarScreenRow read, ResourceLocation kind, int[] settingsLeft) {
         Optional<String> name = Optional.empty();
         List<String> lines = List.of();
+        List<ControlRowsPayload.Setting> settings = List.of();
         Optional<UUID> id = Optional.empty();
         ServerLevel level = player.server.getLevel(read.place().dimension());
         BlockPos pos = read.place().pos();
@@ -92,7 +102,53 @@ public final class ControlRows {
             }
             List<String> state = BlockReadouts.rowLines(level, pos);
             lines = state.stream().limit(ControlRowsPayload.MOST_LINES).map(line -> ControlRowsPayload.cap(line, ControlRowsPayload.LINE_CHARS)).toList();
+            if (blockEntity != null) {
+                settings = settings(player, blockEntity, settingsLeft);
+            }
         }
-        return new ControlRowsPayload.Row(read.place(), read.kind(), kind, read.distance(), read.status(), read.strength(), name, lines, id);
+        return new ControlRowsPayload.Row(read.place(), read.kind(), kind, read.distance(), read.status(), read.strength(), name, lines, id, settings);
+    }
+
+    /** {@code blockEntity}'s settings shown now, in row order, at most the row's cap and {@code settingsLeft[0]}, which it takes from. */
+    private static List<ControlRowsPayload.Setting> settings(ServerPlayer player, BlockEntity blockEntity, int[] settingsLeft) {
+        List<ControlRowsPayload.Setting> settings = new ArrayList<>();
+        for (Controls.Entry entry : Controls.settingsOf(blockEntity)) {
+            if (settings.size() >= ControlRowsPayload.MOST_ROW_SETTINGS || settingsLeft[0] <= 0) {
+                break;
+            }
+            ControlRowsPayload.Setting setting = setting(player, entry.id(), entry.setting(), blockEntity);
+            if (setting != null) {
+                settings.add(setting);
+                settingsLeft[0]--;
+            }
+        }
+        return settings;
+    }
+
+    /** {@code setting} of {@code blockEntity} as a row sends it, or null when it is not shown now or is a choice the payload cannot carry. */
+    private static <T extends BlockEntity> ControlRowsPayload.Setting setting(ServerPlayer player, ResourceLocation id, ControlSetting<T> setting,
+            BlockEntity blockEntity) {
+        T target = setting.target().cast(blockEntity);
+        if (!setting.shown(target)) {
+            return null;
+        }
+        ControlRowsPayload.Kind kind = switch (setting) {
+            case ControlSetting.Toggle<T> toggle -> new ControlRowsPayload.Kind.Toggle(toggle.read(target));
+            case ControlSetting.Choice<T> choice -> {
+                if (choice.options().size() > ControlRowsPayload.MOST_OPTIONS
+                        || choice.options().stream().anyMatch(option -> option.length() > ControlRowsPayload.OPTION_CHARS)) {
+                    yield null;
+                }
+                String now = choice.read(target);
+                yield new ControlRowsPayload.Kind.Choice(choice.options(), now == null ? -1 : choice.options().indexOf(now));
+            }
+            case ControlSetting.Slider<T> slider -> new ControlRowsPayload.Kind.Slider(slider.min(target), slider.max(target), slider.step(),
+                    slider.bigStep(), slider.read(target));
+        };
+        if (kind == null) {
+            return null;
+        }
+        Component display = ControlRowsPayload.fit(setting.display(target), player.registryAccess());
+        return new ControlRowsPayload.Setting(id, kind, display, setting.active(target));
     }
 }
