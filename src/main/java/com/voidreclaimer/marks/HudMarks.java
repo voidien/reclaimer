@@ -96,9 +96,12 @@ public record HudMarks(List<Pin> pins, List<Tag> unread) {
         return pins.size() >= MOST_PINS;
     }
 
-    /** Whether a pin names the block at {@code place}. */
-    public boolean has(GlobalPos place) {
-        return pins.stream().anyMatch(pin -> pin.place().equals(place));
+    /**
+     * Whether a pin names the same block as {@code pin} ({@link Pin#sameBlock}, the rule {@link #with} uses): a block that moved with its
+     * ship and is found by its id still reads as pinned.
+     */
+    public boolean has(Pin pin) {
+        return pins.stream().anyMatch(pin::sameBlock);
     }
 
     /**
@@ -124,11 +127,14 @@ public record HudMarks(List<Pin> pins, List<Tag> unread) {
         return Optional.of(new HudMarks(next, unread));
     }
 
-    /** Without the pin of the block at {@code place}; the same marks when there is none. The unread pins stay. */
-    public HudMarks without(GlobalPos place) {
-        if (!has(place)) {
+    /**
+     * Without the pins naming the same block as {@code pin} ({@link Pin#sameBlock}): by its id when both have one, so a copy sharing its
+     * place stays, else by place. The same marks when there is none. The unread pins stay.
+     */
+    public HudMarks without(Pin pin) {
+        if (!has(pin)) {
             return this;
         }
-        return new HudMarks(pins.stream().filter(pin -> !pin.place().equals(place)).toList(), unread);
+        return new HudMarks(pins.stream().filter(kept -> !kept.sameBlock(pin)).toList(), unread);
     }
 }

@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Server to client: the answer to a {@link ControlSettingPayload} for the setting {@code setting} of the block at {@code place}
  * (control-setting-write). {@code applied}: {@code text} is the value the block's setter set, as its row shows it (built on the server as a
- * translatable component, so the client reads its own language). Not applied: {@code text} says why, and nothing was changed. No screen
- * reads it until control-tab-settings.
+ * translatable component, so the client reads its own language). Not applied: {@code text} says why, and nothing was changed. An open
+ * Control tab shows it ({@code ControlScreen#answer}, control-tab-settings).
  */
 public record ControlSettingAnswerPayload(GlobalPos place, ResourceLocation setting, boolean applied, Component text) implements CustomPacketPayload {
     public static final Type<ControlSettingAnswerPayload> TYPE = new Type<>(VoidReclaimer.id("control_setting_answer"));

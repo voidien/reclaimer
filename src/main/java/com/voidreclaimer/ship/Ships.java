@@ -65,6 +65,27 @@ public final class Ships {
     }
 
     /**
+     * Whether the block at {@code pos} is in the plot of a ship that was removed, not only unloaded: the plot's slot still holds a removed
+     * ship (the lingering window), or it is empty and Sable's occupancy bit for it is clear (freed). {@link #lingering} is true for an
+     * unloaded ship's plot too, as Sable empties the slot on an unload and keeps only the occupancy bit; a reference that is deleted on
+     * this (a HUD pin) must not be deleted when its ship merely went out of the loaded chunks. False outside the plots.
+     */
+    public static boolean removedPlot(ServerLevel level, BlockPos pos) {
+        SubLevelContainer container = SubLevelContainer.getContainer((Level) level);
+        if (container == null || !container.inBounds(pos)) {
+            return false;
+        }
+        ChunkPos chunk = new ChunkPos(pos);
+        int x = (chunk.x >> container.getLogPlotSize()) - container.getOrigin().x();
+        int z = (chunk.z >> container.getLogPlotSize()) - container.getOrigin().y();
+        SubLevel slot = container.getSubLevel(x, z);
+        if (slot != null) {
+            return slot instanceof ServerSubLevel server && server.isRemoved();
+        }
+        return !container.getOccupancy().get(container.getIndex(x, z));
+    }
+
+    /**
      * Whether ship {@code ship} is still the one at {@code pos}, on either side (the owner's answer {@code n1209n-idea-same-ship-at}). A
      * removed ship's plot is reused by the next ship made, so a place kept with a ship's id names another ship's block once that one is
      * gone: the Helm seat, the far-list row and the drone's link each read the bare lookup and met that. False for a null {@code ship}, a
