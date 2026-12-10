@@ -1223,11 +1223,11 @@ public final class BlackHoleCatchUpGameTests {
      * Wakes {@code flight}'s deck as if back after {@code away} ticks ({@link ShipCatchUp#wokeAfter}), first writing down where its
      * catch-up is planned to land ({@link #plannedLanding}), which fails the test at once when another test of its batch starts or lands
      * near there ({@link CatchUpSpots}); {@code waits} if the test needs its landing to wait to load, which keeps every other spot four
-     * chunks off. A resume cancelled from the start plans no landing, so none is written down.
+     * chunks off. A resume cancelled from the start plans no landing, nor does a path the black hole takes, so neither is written down.
      */
     private static void wake(GameTestHelper helper, Flight flight, long away, boolean cancelled, boolean waits) {
         if (!cancelled) {
-            mark(helper, "planned landing", plannedLanding(flight, away), waits);
+            plannedLanding(flight, away).ifPresent(landing -> mark(helper, "planned landing", landing, waits));
         }
         ShipCatchUp.wokeAfter(flight.space, flight.deck.ship(), away, cancelled);
     }
@@ -1240,15 +1240,15 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /**
-     * Where {@code flight}'s deck lands if woken now {@code away} ticks behind: its path walked as the catch-up walks it
+     * Where {@code flight}'s deck lands if woken now (none if its path ends in the black hole) {@code away} ticks behind: its path walked as the catch-up walks it
      * ({@code ShipCatchUp}'s plan: the cap on the ticks, the level's height, another black hole's reach), from the deck's middle and speed
      * now, without the hull's inset, which moves a landing by a block or two, well inside {@link CatchUpSpots#NEAR}.
      */
-    private static Vec3 plannedLanding(Flight flight, long away) {
+    private static Optional<Vec3> plannedLanding(Flight flight, long away) {
         Vec3 middle = middle(flight.deck);
         double seconds = ShipCatchUpRules.seconds(away, Config.SHIP_CATCH_UP_MAX_TICKS.get());
         if (seconds <= 0) {
-            return middle;
+            return Optional.of(middle);
         }
         BlackHoles.Hole hole = flight.hole;
         OrbitPath.Hole view = new OrbitPath.Hole(hole.centre(), hole.strength(), hole.edge(), hole.innerBand(), hole.reach());
@@ -1259,7 +1259,8 @@ public final class BlackHoleCatchUpGameTests {
         if (!others.isEmpty()) {
             path = OrbitPath.walk(view, start, seconds, new OrbitPath.Limits(height.minY(), height.maxY(), others), 0);
         }
-        return path.end().at();
+        // A path that crosses the edge ends in the black hole: the deck is lost there (or kept where it woke), and lands nowhere.
+        return path.fate() == OrbitPath.Fate.LOST ? Optional.empty() : Optional.of(path.end().at());
     }
 
     /** A free deck on a circle round the black hole nearest spawn, and the chunks forced round it as it flies. */
