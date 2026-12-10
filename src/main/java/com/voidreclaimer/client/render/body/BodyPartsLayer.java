@@ -120,7 +120,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                 continue;
             }
             ItemStack module = frame.view().data().module(mount);
-            Optional<GeoBone> mountBone = sectionModel.getBone(BodyLook.sectionMountBone(mount));
+            Optional<GeoBone> mountBone = BoneIndex.bone(sectionModel, BodyLook.sectionMountBone(mount));
             if (BoneProbe.recording() && mountBone.isPresent()) {
                 GeoBone inner = mountBone.get();
                 addPoint(poseStack, BodyLook.rigMountBone(frame.view().data().coreSocket(), mount), BoneProbe.Kind.MOUNT, !module.isEmpty(),
