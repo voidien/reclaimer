@@ -99,6 +99,14 @@ public final class TickCost {
     /** The links' queued moves into and out of a body ({@code link/Links}), run on the server tick: near nothing when none is queued. */
     public static final String LINK_MOVES = "link/Links";
 
+    /**
+     * The covered handlers that run inside an entity's or a block entity's tick, so inside a row by type: the rest line takes them out of
+     * the handlers' sum, as the type rows already hold them. Entity tick events and the held travel run in {@code tickNonPassenger}; the
+     * Helm's tick is its block entity's; the energy row is a player's own tick, which the connection runs, not the level's entity loop.
+     */
+    static final java.util.Set<String> INSIDE_TYPE_ROWS = java.util.Set.of(ZERO_GRAVITY, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM,
+            HELD_TRAVEL);
+
     /** Every handler that is timed, as the report names it. */
     public static final List<String> COVERED = List.of(ENERGY, ZERO_GRAVITY, RELAYS, RELAY_MODEMS, GHOSTS, GHOST_SYNC, JUMP_VISITS,
             BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
@@ -210,6 +218,43 @@ public final class TickCost {
             typeBlock(out, "Our block entities by type", blockEntities);
             typeBlock(out, "Entities by type, with their passengers", entities);
             return out;
+        }
+
+        /**
+         * The report with the rest line last: the whole tick less Sable's physics ({@code physicsMs}, its mean a tick over these ticks, from
+         * {@link ShipCost}), the handlers outside the rows by type, and the rows by type. What is left is what no row names.
+         */
+        public List<String> lines(Collection<String> covered, double physicsMs) {
+            List<String> out = lines(covered);
+            if (ticks > 0) {
+                out.add(restLine(physicsMs));
+            }
+            return out;
+        }
+
+        /** The rest line: the whole tick's mean less each part a row or Sable names, with every part shown. */
+        String restLine(double physicsMs) {
+            int over = Math.max(1, ticks);
+            double handlersMs = 0.0;
+            double blockEntitiesMs = 0.0;
+            double entitiesMs = 0.0;
+            int outside = 0;
+            for (Row row : rows()) {
+                if (row.name().startsWith(BLOCK_ENTITY_ROW)) {
+                    blockEntitiesMs += row.meanMs();
+                } else if (row.name().startsWith(ENTITY_ROW)) {
+                    entitiesMs += row.meanMs();
+                } else if (!INSIDE_TYPE_ROWS.contains(row.name())) {
+                    handlersMs += row.meanMs();
+                    outside++;
+                }
+            }
+            double wholeMs = wholeTotal / 1.0E6 / over;
+            double rest = wholeMs - physicsMs - handlersMs - blockEntitiesMs - entitiesMs;
+            return String.format(Locale.ROOT, "The rest of the server tick, what no row names (vanilla's own work, other mods', Sable's beyond "
+                    + "its physics step, our untimed handlers): %.3f ms mean = the whole %.3f - Sable's physics %.3f - %d handlers outside the "
+                    + "rows by type %.3f - our block entities %.3f - entities %.3f", rest, wholeMs, physicsMs, outside, handlersMs, blockEntitiesMs,
+                    entitiesMs);
         }
 
         /**
@@ -365,7 +410,7 @@ public final class TickCost {
             run.tally.endTick(run.wholeThisTick);
             if (run.tally.ticks() >= run.ticks) {
                 current = null;
-                List<String> lines = run.tally.lines(COVERED);
+                List<String> lines = run.tally.lines(COVERED, ShipCost.physicsMeanOfLast(run.tally.ticks()));
                 lines.forEach(VoidReclaimer.LOGGER::info);
                 run.report.accept(lines);
             }
