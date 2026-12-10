@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -213,6 +214,52 @@ public record ControlLayout(int left, int top) {
         return -1;
     }
 
+    /**
+     * The index of the row that is {@code anchor}'s block in {@code lines}, or -1 when none is (or {@code anchor} is null): the row with
+     * its id when it has one and a row carries it, else the first row at its place that carries no other id.
+     */
+    public static int findBlock(List<Line> lines, @Nullable Anchor anchor) {
+        if (anchor == null) {
+            return -1;
+        }
+        if (anchor.id().isPresent()) {
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i) instanceof Item item && item.id().equals(anchor.id())) {
+                    return i;
+                }
+            }
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i) instanceof Item item && item.row().place().equals(anchor.place())
+                    && (item.id().isEmpty() || anchor.id().isEmpty() || item.id().equals(anchor.id()))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The scroll for {@code after}, a new answer, that keeps the view on the same blocks as {@code scroll} did in {@code before}: the
+     * row nearest the top of the view that is still listed ({@link #findBlock}; the top line first, then one line further each way, the
+     * one below first) stays on the same line of the view. When none is still listed the scroll stays as it was; either way held in the
+     * list as tall as it is while a row is {@code picked} or not.
+     */
+    public static int keepScroll(List<Line> before, int scroll, List<Line> after, boolean picked) {
+        if (scroll >= 0 && scroll < before.size()) {
+            for (int step = 0; step < before.size(); step++) {
+                for (int index : step == 0 ? new int[] {scroll} : new int[] {scroll + step, scroll - step}) {
+                    if (index >= 0 && index < before.size() && before.get(index) instanceof Item item) {
+                        int found = findBlock(after, Anchor.of(item));
+                        if (found >= 0) {
+                            return clampScroll(found - (index - scroll), after.size(), picked);
+                        }
+                    }
+                }
+            }
+        }
+        return clampScroll(scroll, after.size(), picked);
+    }
+
     /** A row's name: the one a player gave the block, else {@code blockName}, else the far list's "A machine" ({@link FarRowText#name}). */
     public static Component name(Item item, Optional<? extends Component> blockName) {
         return item.name().<Component>map(Component::literal).orElseGet(() -> FarRowText.name(item.row(), blockName));
@@ -280,8 +327,25 @@ public record ControlLayout(int left, int top) {
      *                 {@code #void_reclaimer:far_screens} (far-open-grid: the server opens a block row of the player's grid too)
      * @param name     the name a player gave the block, if any
      * @param state    its state lines as the server read them; empty for a block with no readout or not loaded
+     * @param id       the block's stable id when its row carries one (control-rows-ids): a pick and the scroll follow it (control-live-rows)
      */
-    public record Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state) implements Line {}
+    public record Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state, Optional<UUID> id)
+            implements Line {
+        /** A row with no id. */
+        public Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state) {
+            this(row, kind, openable, name, state, Optional.empty());
+        }
+    }
+
+    /**
+     * Which block a row is, kept across answers (control-live-rows): its stable id when the row has one, so a block that went aboard a
+     * ship keeps the pick, else its place.
+     */
+    public record Anchor(Optional<UUID> id, GlobalPos place) {
+        public static Anchor of(Item item) {
+            return new Anchor(item.id(), item.row().place());
+        }
+    }
 
     /** A dim line of words in the list: no grid, an empty far list, or how many rows a cap cut. */
     public record Note(Component text) implements Line {}
@@ -309,7 +373,8 @@ public record ControlLayout(int left, int top) {
             for (ControlRowsPayload.Row sent : order(rows, ControlLayout::farRow)) {
                 FarScreenRow row = farRow(sent);
                 boolean opens = openable.contains(row.place()) || !remote && sent.block().filter(farScreen).isPresent();
-                lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && opens, sent.name(), sent.lines()));
+                lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && opens, sent.name(), sent.lines(),
+                        sent.id()));
             }
             if (remote && rows.isEmpty()) {
                 lines.add(new Note(FarRowText.empty()));
