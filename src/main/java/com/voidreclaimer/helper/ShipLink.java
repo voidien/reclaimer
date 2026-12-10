@@ -2,6 +2,8 @@ package com.voidreclaimer.helper;
 
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /**
@@ -33,13 +35,26 @@ public final class ShipLink {
 
     /** How a link can be reached: {@code inPlots} for a block in a ship's plot, {@code shipThere} for a ship that is loaded in it, at {@code speed} blocks a second. */
     public static Reach reach(boolean inPlots, boolean shipThere, double speed, double limit) {
+        return reach(inPlots, shipThere, true, speed, limit);
+    }
+
+    /**
+     * As above, with {@code sameShip}: whether the ship in the plot now is the one the drone first found there. Sable gives a removed ship's plot
+     * to the next ship, so a link to a chest on a ship that has gone can name a block of a new one: that is not the drone's ship, and it is gone.
+     */
+    public static Reach reach(boolean inPlots, boolean shipThere, boolean sameShip, double speed, double limit) {
         if (!inPlots) {
             return Reach.WORLD;
         }
-        if (!shipThere) {
+        if (!shipThere || !sameShip) {
             return Reach.GONE;
         }
         return speed > limit ? Reach.TOO_FAST : Reach.FOLLOW;
+    }
+
+    /** Whether a ship with id {@code now} is the one first found at a link, {@code seen} (null when none was found there yet, so any ship is). */
+    public static boolean sameShip(@Nullable UUID seen, UUID now) {
+        return seen == null || seen.equals(now);
     }
 
     /**
