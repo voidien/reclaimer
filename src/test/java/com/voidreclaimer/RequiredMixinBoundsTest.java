@@ -179,13 +179,18 @@ class RequiredMixinBoundsTest {
     }
 
     private static List<String> requiredMixins() throws IOException {
+        return mixins(true);
+    }
+
+    /** The mixins of the configs {@code neoforge.mods.toml} lists whose {@code "required"} is {@code required}. */
+    private static List<String> mixins(boolean required) throws IOException {
         String template = Files.readString(ROOT.resolve(TEMPLATE));
         List<String> mixins = new ArrayList<>();
         Matcher config = MIXIN_CONFIG.matcher(template);
         while (config.find()) {
             Path file = ROOT.resolve("src/main/resources/void_reclaimer" + config.group(1));
             JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            if (!json.has("required") || !json.get("required").getAsBoolean()) {
+            if ((json.has("required") && json.get("required").getAsBoolean()) != required) {
                 continue;
             }
             assertEquals("com.voidreclaimer.mixin", json.get("package").getAsString(), file + ": this test reads mixins from " + MIXIN_SOURCES);
@@ -252,6 +257,82 @@ class RequiredMixinBoundsTest {
         }
         assertTrue(patchedBy.containsKey("createpropulsion"), "the Propulsion hooks are no longer found: " + patchedBy.keySet());
         assertTrue(problems.isEmpty(), String.join("\n", problems));
+    }
+
+    /**
+     * The optional hooks (the compat config, {@code "required": false}) on mods whose range has no top are said, not failed on
+     * (n1201c-optional-hook-bounds): an optional mixin that misses its target after a rename stops applying without a word, so a mod
+     * update past one shows up here as a line to check, printed and kept in {@code build/optional-mixin-bounds.txt}. A hook whose class
+     * the package table does not know is said too. Fails only when the compat config can't be read or lists a required mixin.
+     */
+    @Test
+    void optionalHooksOnModsWithNoUpperBoundAreLogged() throws IOException {
+        List<String> optional = mixins(false);
+        assertFalse(optional.isEmpty(), "found no optional mixins: the compat config moved?");
+        List<String> required = requiredMixins();
+        assertTrue(optional.stream().noneMatch(required::contains), "a mixin in both configs: " + optional);
+        Properties properties = new Properties();
+        try (var reader = Files.newBufferedReader(ROOT.resolve("gradle.properties"))) {
+            properties.load(reader);
+        }
+        Map<String, String> rangeOf = new HashMap<>();
+        Matcher dependency = DEPENDENCY.matcher(Files.readString(ROOT.resolve(TEMPLATE)));
+        while (dependency.find()) {
+            rangeOf.put(dependency.group(1), properties.getProperty(dependency.group(2), ""));
+        }
+        List<String> lines = new ArrayList<>();
+        Map<String, Set<String>> patchedBy = new TreeMap<>();
+        for (String mixin : optional) {
+            Path source = ROOT.resolve(MIXIN_SOURCES + mixin.replace('.', '/') + ".java");
+            assertTrue(Files.exists(source), mixin + " is in the compat config but has no source at " + source);
+            for (String className : classesNamed(mixin, Files.readString(source), lines)) {
+                if (className.startsWith("java.") || className.startsWith("com.voidreclaimer.")) {
+                    continue;
+                }
+                String mod = modOf(className);
+                if (mod == null) {
+                    lines.add(mixin + " names " + className + ", whose mod isn't in RequiredMixinBoundsTest's table");
+                } else {
+                    patchedBy.computeIfAbsent(mod, key -> new TreeSet<>()).add(mixin);
+                }
+            }
+        }
+        lines.addAll(openRangeLines(patchedBy, rangeOf));
+        String text = lines.isEmpty() ? "Every mod an optional hook patches has an upper version bound.\n" : String.join("\n", lines) + "\n";
+        System.out.print("RequiredMixinBoundsTest, optional hooks (logged, not failed):\n" + text);
+        Path out = ROOT.resolve("build/optional-mixin-bounds.txt");
+        Files.createDirectories(out.getParent());
+        Files.writeString(out, text);
+    }
+
+    /**
+     * One line for each mod in {@code patchedBy} (mod to the optional hooks on it) whose range in {@code rangeOf} (mod to range, as
+     * {@code gradle.properties} gives it) has no top, or that has no range at all; a capped mod gets none.
+     */
+    static List<String> openRangeLines(Map<String, Set<String>> patchedBy, Map<String, String> rangeOf) {
+        List<String> lines = new ArrayList<>();
+        for (Map.Entry<String, Set<String>> entry : new TreeMap<>(patchedBy).entrySet()) {
+            String range = rangeOf.get(entry.getKey());
+            if (range == null || range.isBlank()) {
+                lines.add(entry.getKey() + " has no versionRange in " + TEMPLATE + ", and optional hooks patch it: " + entry.getValue());
+            } else if (!hasUpperBound(range)) {
+                lines.add(entry.getKey() + " has no upper version bound (" + range + ") and optional hooks patch it: " + entry.getValue()
+                        + ". After an update, check each still applies (a missed target is skipped without a word)");
+            }
+        }
+        return lines;
+    }
+
+    @Test
+    void openRangeLinesNameOnlyTheModsWithNoTop() {
+        Map<String, Set<String>> patchedBy = new TreeMap<>();
+        patchedBy.put("capped", Set.of("AMixin"));
+        patchedBy.put("open", Set.of("BMixin"));
+        patchedBy.put("unlisted", Set.of("CMixin"));
+        List<String> lines = openRangeLines(patchedBy, Map.of("capped", "[1.0,1.1)", "open", "[1.0,)"));
+        assertEquals(2, lines.size(), lines.toString());
+        assertTrue(lines.get(0).startsWith("open has no upper version bound ([1.0,)) and optional hooks patch it: [BMixin]"), lines.get(0));
+        assertTrue(lines.get(1).startsWith("unlisted has no versionRange"), lines.get(1));
     }
 
     @Test
