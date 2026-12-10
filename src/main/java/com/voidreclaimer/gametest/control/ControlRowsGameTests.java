@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.api.control.GridInfo;
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.api.event.GridGatherEvent;
@@ -24,6 +25,8 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -36,6 +39,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -55,7 +60,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * ControlRowsPayload} built by {@link ControlRows}, the grid's section first and the far screens list's after, a place on both listed in the
  * grid's only; a row aboard a ship that is not loaded says so and loads nothing; a spectator is sent no section; asks are answered at most
  * once in {@link AskControlRowsPayload#ANSWER_TICKS} ticks. A loaded block row carries its own name and lines of state ({@code
- * control-rows-state}). In the Aeronautics suite, as its decks are Sable ships.
+ * control-rows-state}) and its settings shown now, in row order ({@code control-setting-rows}). In the Aeronautics suite, as its decks are
+ * Sable ships.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
@@ -406,6 +412,95 @@ public final class ControlRowsGameTests {
                 leave.run();
             }
             helper.succeed();
+        });
+    }
+
+    // A row's settings (control-setting-rows).
+
+    private static final String RANGE = "control_rows_setting_range";
+
+    @AfterBatch(batch = RANGE)
+    public static void afterRange(ServerLevel level) {
+        Config.GRAVITY_MAX_RADIUS.set(Config.GRAVITY_MAX_RADIUS.getDefault());
+    }
+
+    /** The ids of {@code row}'s settings, in the order it carries them. */
+    private static List<String> ids(ControlRowsPayload.Row row) {
+        return row.settings().stream().map(setting -> setting.id().getPath()).toList();
+    }
+
+    @Nullable
+    private static ControlRowsPayload.Setting setting(ControlRowsPayload.Row row, String path) {
+        return row.settings().stream().filter(setting -> setting.id().getPath().equals(path)).findFirst().orElse(null);
+    }
+
+    /** The deck's Gravity Generator's row as {@code player} would be sent it now ({@link ControlRows#of}, which an ask answers with). */
+    private static ControlRowsPayload.Row generatorRow(GameTestHelper helper, ServerPlayer player, GlobalPos generator) {
+        ControlRowsPayload.Row row = rowAt(ControlRows.of(player).sections().get(0), generator);
+        helper.assertTrue(row != null, "the answer has no row for the deck's generator");
+        return row;
+    }
+
+    /**
+     * A Gravity Generator's row carries its switch, mode, shape, radius and strength, in that order, each with its kind and what it is
+     * now; in point mode its shape is shown but not active; the box's sides appear only once it is a box, after the strength, and the
+     * shape is active in plane mode. A chest's row carries none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGeneratorsRowCarriesItsSettingsInOrderAndTheSidesOnlyForABox(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(808_000, 230, 3_000), (space, grid, player) -> {
+            GlobalPos place = censusPlace(helper, player, ModBlocks.GRAVITY_GENERATOR.get());
+            GravityGeneratorBlockEntity generator = (GravityGeneratorBlockEntity) space.getBlockEntity(place.pos());
+            generator.setMode(GravityMode.POINT);
+            generator.setBoxShape(false);
+            generator.setOn(true);
+            ControlRowsPayload.Row point = generatorRow(helper, player, place);
+            helper.assertTrue(ids(point).equals(List.of("gravity_generator/on", "gravity_generator/mode", "gravity_generator/shape",
+                    "gravity_generator/radius", "gravity_generator/strength")), "the point generator's row carries " + ids(point));
+            ControlRowsPayload.Setting on = setting(point, "gravity_generator/on");
+            helper.assertTrue(on.kind().equals(new ControlRowsPayload.Kind.Toggle(true)) && on.active(), "the switch is sent as " + on);
+            ControlRowsPayload.Setting mode = setting(point, "gravity_generator/mode");
+            helper.assertTrue(mode.kind().equals(new ControlRowsPayload.Kind.Choice(List.of("point", "plane"), 0)) && mode.active()
+                    && mode.display().equals(Component.translatable("control_setting.void_reclaimer.gravity_generator.mode.point")),
+                    "the mode is sent as " + mode);
+            ControlRowsPayload.Setting shape = setting(point, "gravity_generator/shape");
+            helper.assertTrue(!shape.active(), "the shape is active in point mode: " + shape);
+            ControlRowsPayload.Setting radius = setting(point, "gravity_generator/radius");
+            helper.assertTrue(radius.kind() instanceof ControlRowsPayload.Kind.Slider slider && slider.min() == 1
+                    && slider.max() == GravityGeneratorBlockEntity.maxRadius() && slider.step() == 1 && slider.value() == generator.radius(),
+                    "the radius is sent as " + radius);
+            ControlRowsPayload.Setting strength = setting(point, "gravity_generator/strength");
+            helper.assertTrue(strength.kind() instanceof ControlRowsPayload.Kind.Slider slider && slider.min() == -1 && slider.max() == 1
+                    && slider.step() == 0.1 && slider.value() == generator.strength(), "the strength is sent as " + strength);
+            generator.setMode(GravityMode.PLANE);
+            generator.setBoxShape(true);
+            ControlRowsPayload.Row box = generatorRow(helper, player, place);
+            helper.assertTrue(ids(box).equals(List.of("gravity_generator/on", "gravity_generator/mode", "gravity_generator/shape",
+                    "gravity_generator/radius", "gravity_generator/strength", "gravity_generator/width", "gravity_generator/height",
+                    "gravity_generator/depth")), "the box generator's row carries " + ids(box));
+            ControlRowsPayload.Setting boxShape = setting(box, "gravity_generator/shape");
+            helper.assertTrue(boxShape.active() && boxShape.kind().equals(new ControlRowsPayload.Kind.Choice(List.of("sphere", "box"), 1)),
+                    "the box's shape is sent as " + boxShape);
+            ControlRowsPayload.Row chest = rowAt(ControlRows.of(player).sections().get(0), censusPlace(helper, player, Blocks.CHEST));
+            helper.assertTrue(chest != null && chest.settings().isEmpty(), "the chest's row carries settings: " + chest);
+        });
+    }
+
+    /** A number's range on a row is read when the row is sent: the generator's radius runs to the configured largest, 20 and then 40. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = RANGE)
+    public static void aRowsRangeFollowsTheConfig(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(809_000, 230, 3_000), (space, grid, player) -> {
+            GlobalPos place = censusPlace(helper, player, ModBlocks.GRAVITY_GENERATOR.get());
+            try {
+                for (int largest : List.of(20, 40)) {
+                    Config.GRAVITY_MAX_RADIUS.set(largest);
+                    ControlRowsPayload.Setting radius = setting(generatorRow(helper, player, place), "gravity_generator/radius");
+                    helper.assertTrue(radius != null && radius.kind() instanceof ControlRowsPayload.Kind.Slider slider && slider.max() == largest,
+                            "at " + largest + " the radius is sent as " + radius);
+                }
+            } finally {
+                Config.GRAVITY_MAX_RADIUS.set(Config.GRAVITY_MAX_RADIUS.getDefault());
+            }
         });
     }
 }
