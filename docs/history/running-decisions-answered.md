@@ -2,6 +2,10 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 1 answers
+
+- `n1210n-idea-blackhole-far-sodium` Idea: find why <code>BlackHoleFar</code> costs 20 to 34% more with Sodium loaded: **Build it (the owner in chat)** Investigated: llvmpipe contention, not Sodium (on the GPU Sodium costs nothing measurable); the look is now triangle strips, 28% faster at the large view (bh-look-strips).
+
 ## Moved 2026-12-10: 7 answers
 
 - `n1210n-idea-ring-lit-arrays` Idea: a few faintly lit array blocks on each piece of the earlier minds' broken ring: **Later (recommended)** Later; the idea waits in its note until the fold.
