@@ -141,4 +141,45 @@ class TickCostTest {
                 "  entity minecraft:pig: 3.000 ms mean, 3.000 ms worst, 1.0 calls a tick",
                 "  entity minecraft:item: 1.000 ms mean, 1.000 ms worst, 2.0 calls a tick"), lines);
     }
+
+    @Test
+    void theRestLineIsTheWholeTickLessSableTheHandlersOutsideTheTypeRowsAndTheTypeRows() {
+        TickCost.Tally tally = new TickCost.Tally();
+        tally.add("handler", 1_000_000L);
+        tally.add(TickCost.ZERO_GRAVITY, 400_000L);
+        tally.add(TickCost.HELM, 300_000L);
+        tally.add(TickCost.entityRowName("minecraft:item"), 2_000_000L);
+        tally.add(TickCost.blockEntityRowName("void_reclaimer:helm"), 500_000L);
+        tally.endTick(10_000_000L);
+        tally.add("handler", 1_000_000L);
+        tally.endTick(6_000_000L);
+        List<String> lines = tally.lines(List.of("handler"), 0.75);
+        assertEquals(tally.lines(List.of("handler")), lines.subList(0, lines.size() - 1));
+        // Whole 8.000; handlers outside the rows by type: "handler" 1.000 (ZeroGravity and the Helm are inside the type rows);
+        // block entities 0.250, entities 1.000, Sable 0.750: 8 - 0.75 - 1 - 0.25 - 1 = 5.000.
+        assertEquals("The rest of the server tick, what no row names (vanilla's own work, other mods', Sable's beyond its physics step, our "
+                + "untimed handlers): 5.000 ms mean = the whole 8.000 - Sable's physics 0.750 - 1 handlers outside the rows by type 1.000 - "
+                + "our block entities 0.250 - entities 1.000", lines.get(lines.size() - 1));
+    }
+
+    @Test
+    void anEmptyTallyHasNoRestLine() {
+        assertEquals(new TickCost.Tally().lines(List.of("a")), new TickCost.Tally().lines(List.of("a"), 1.0));
+    }
+
+    @Test
+    void sablesPhysicsIsTheMeanOfTheLastTicksAskedForOrOfAllWhenFewer() {
+        ShipCost.Window window = new ShipCost.Window();
+        window.add(10_000_000L, 4_000_000L, 1);
+        window.add(10_000_000L, 2_000_000L, 1);
+        window.add(10_000_000L, 1_000_000L, 1);
+        assertEquals(1.5, window.physicsMeanOfLast(2), 1e-9);
+        assertEquals(7.0 / 3.0, window.physicsMeanOfLast(50), 1e-9);
+        assertEquals(0.0, new ShipCost.Window().physicsMeanOfLast(5), 1e-9);
+        for (int i = 0; i < ShipCost.Window.SIZE; i++) {
+            window.add(1L, 500_000L, 1);
+        }
+        window.add(1L, 3_000_000L, 1);
+        assertEquals((3.0 + 0.5) / 2.0, window.physicsMeanOfLast(2), 1e-9);
+    }
 }

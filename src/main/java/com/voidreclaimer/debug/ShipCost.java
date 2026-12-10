@@ -49,6 +49,19 @@ public final class ShipCost {
             return count;
         }
 
+        /** Sable's physics, ms a tick, the mean over the last {@code ticks} ticks added (all of them when fewer, 0 when none). */
+        public double physicsMeanOfLast(int ticks) {
+            int n = Math.min(ticks, count);
+            if (n <= 0) {
+                return 0.0;
+            }
+            long sum = 0;
+            for (int i = 1; i <= n; i++) {
+                sum += physics[Math.floorMod(next - i, SIZE)];
+            }
+            return sum / 1.0E6 / n;
+        }
+
         public Summary summary() {
             if (count == 0) {
                 return new Summary(0, 0.0, 0.0, 0.0, 0.0, 0.0);
@@ -117,6 +130,13 @@ public final class ShipCost {
         if (start != 0) {
             PHYSICS_THIS_TICK.addAndGet(System.nanoTime() - start);
             STEPS_THIS_TICK.incrementAndGet();
+        }
+    }
+
+    /** Sable's physics, ms a tick, the mean over the last {@code ticks} server ticks (at most {@link Window#SIZE}). */
+    public static double physicsMeanOfLast(int ticks) {
+        synchronized (WINDOW) {
+            return WINDOW.physicsMeanOfLast(ticks);
         }
     }
 
