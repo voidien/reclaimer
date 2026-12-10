@@ -1542,6 +1542,12 @@ public final class ModCommands {
                                         .executes(ctx -> heldLetGo(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
                                         .then(Commands.argument("targets", EntityArgument.entities())
                                                 .executes(ctx -> heldLetGo(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
+                                .then(Commands.literal("rests")
+                                        .executes(ctx -> {
+                                            java.util.List<String> lines = com.voidreclaimer.space.hold.HoldReadout.rests(ctx.getSource().getLevel());
+                                            lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                            return lines.size() - 1;
+                                        }))
                                 .then(Commands.literal("waiting")
                                         .executes(ctx -> {
                                             com.voidreclaimer.space.hold.HoldReadout.waiting(ctx.getSource().getLevel())

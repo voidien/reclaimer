@@ -30,4 +30,32 @@ class HoldReadoutRestTest {
         assertEquals("  at rest: its sweep answered from its rest 3 times in a row, a safety sweep after 97 more (one in 100); its last rest ended 1 tick ago: "
                 + RestSweep.ENDED_SAFETY, HoldReadout.rest(3, null, RestSweep.ENDED_SAFETY, 1L));
     }
+
+    @Test
+    void theSectionsARestReadsAreListedWithTheOneThatWokeTheLastMarked() {
+        RestSweep.Woke woke = new RestSweep.Woke(true, 3, 14, -2, 7, 8);
+        assertEquals(java.util.List.of("  sections its rest reads: 2 of its ship's blocks, 1 of the world's",
+                "    ship's 3 14 -2: kept 8 sets, now 8 <- woke its last rest",
+                "    ship's 3 15 -2: kept 0 sets, now 1",
+                "    world's 3 14 -2: kept 5 sets, now loaded anew",
+                "  its last rest woken by the ship's section 3 14 -2: kept 7 sets, 8 when it woke"),
+                HoldReadout.sections(java.util.List.of(new RestSweep.Woke(true, 3, 14, -2, 8, 8), new RestSweep.Woke(true, 3, 15, -2, 0, 1),
+                        new RestSweep.Woke(false, 3, 14, -2, 5, RestSweep.REPLACED)), woke));
+    }
+
+    @Test
+    void noRestListsNoSectionsButStillTheOneThatWokeTheLast() {
+        assertEquals(java.util.List.of(), HoldReadout.sections(null, null));
+        assertEquals(java.util.List.of("  its last rest woken by the world's section 0 4 1: kept 2 sets, not loaded when it woke"),
+                HoldReadout.sections(null, new RestSweep.Woke(false, 0, 4, 1, 2, RestSweep.NOT_LOADED)));
+    }
+
+    @Test
+    void theRestsListCountsTheBodiesAtRestAndGivesEachItsRestLine() {
+        assertEquals("No parked big body is held in void_reclaimer:deep_space", HoldReadout.restsHead("void_reclaimer:deep_space", 0, 0));
+        assertEquals("1 parked big body held in void_reclaimer:deep_space: 0 at rest, 1 not", HoldReadout.restsHead("void_reclaimer:deep_space", 1, 0));
+        assertEquals("8 parked big bodies held in void_reclaimer:deep_space: 5 at rest, 3 not", HoldReadout.restsHead("void_reclaimer:deep_space", 8, 5));
+        assertEquals("Tess at 1.0 230.5 -3.3 in vr_test_709008: at rest: its sweep answered from its rest 37 times in a row, a safety sweep after 63 more (one in 100)",
+                HoldReadout.restsLine("Tess", new net.minecraft.world.phys.Vec3(1.0, 230.5, -3.25), "vr_test_709008", HoldReadout.rest(37, null, null, 0L)));
+    }
 }
