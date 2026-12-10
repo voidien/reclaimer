@@ -58,7 +58,12 @@ import net.neoforged.neoforge.common.NeoForge;
  * fill from its heart reaches ({@link AssemblyCells#flood}, the 18 face-and-edge neighbours, the same cells its assembly would take), at
  * most {@link StationHeart#maxBlocks()}, through loaded chunks only: a cell whose chunk is not loaded now is not solid to the fill, so the
  * fill stops there and loads nothing ({@link #worldCells}). Its block entities then go the ship's way, and the look is kept per heart for
- * {@link #MAX_AGE} ticks as a ship's is.
+ * {@link #MAX_AGE} ticks as a ship's is. A fill that stopped at the heart's limit goes on along the station's carriers (Grid part 2a, the
+ * owner's answer {@code n1203g-cp2-joins-scope}, {@link CarrierWalk}): the blocks in {@code #void_reclaimer:grid_carriers} that touch its
+ * cells on a face, the carriers those touch, at most {@link CarrierWalk#LIMIT}, through loaded chunks only, and the blocks the carriers touch
+ * on a face, whose block entities join the grid. A fill under its limit took every block touching the station already, carriers and what
+ * they touch included, so the walk would find nothing new and is not taken. A ship's grid is its plot, which holds everything touching
+ * it, so carriers change nothing there.
  */
 public final class GridCensus {
     /** The oldest look an ask is given, in ticks. */
@@ -73,9 +78,11 @@ public final class GridCensus {
      * would list without the cap, in the same order, as api rows for {@link #gather}, and how many blocks the fill from a world station's
      * heart reached ({@code 0} for a ship, whose block entities are read from its plot without walking its blocks), and the count of joins
      * made or dropped ({@link RockJoints#changes}) when it was taken: a ship's look lists what its tugs and clamps hold, so a join or a
-     * let-go since retakes it at once, however young it is.
+     * let-go since retakes it at once, however young it is; then how many carriers a world station's walk followed past its fill
+     * ({@link CarrierWalk}; {@code 0} for a ship, and for a fill under its heart's limit, where no walk is taken), and whether the walk
+     * stopped at {@link CarrierWalk#LIMIT} with more beyond.
      */
-    public record Look(long tick, int seen, GridRows.Rows rows, List<GridRow> listed, int reached, int changes) {
+    public record Look(long tick, int seen, GridRows.Rows rows, List<GridRow> listed, int reached, int changes, int carriers, boolean carriersCut) {
         public Look {
             listed = List.copyOf(listed);
         }
@@ -114,19 +121,48 @@ public final class GridCensus {
         long now = level.getGameTime();
         Look look = HEART_LOOKS.get(heart);
         if (look == null || now - look.tick() >= maxAge || now < look.tick()) {
-            Set<BlockPos> cells = worldCells(level, heart.getBlockPos(), heart.maxBlocks());
+            int max = heart.maxBlocks();
+            Set<BlockPos> cells = worldCells(level, heart.getBlockPos(), max);
+            CarrierWalk.Walk walk = cells.size() < max ? CarrierWalk.Walk.NONE : carriers(level, cells);
             List<BlockEntity> entities = new ArrayList<>();
-            for (BlockPos cell : cells) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(cell.getX()), SectionPos.blockToSectionCoord(cell.getZ()));
+            Set<BlockPos> places = new LinkedHashSet<>(cells);
+            places.addAll(walk.carriers());
+            places.addAll(walk.touched());
+            for (BlockPos cell : places) {
+                LevelChunk chunk = level.isOutsideBuildHeight(cell) ? null
+                        : level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(cell.getX()), SectionPos.blockToSectionCoord(cell.getZ()));
                 BlockEntity entity = chunk == null ? null : chunk.getBlockEntity(cell);
                 if (entity != null && !entity.isRemoved()) {
                     entities.add(entity);
                 }
             }
-            look = look(level, List.of(entities), now, cells.size(), RockJoints.changes());
+            look = look(level, List.of(entities), now, cells.size(), RockJoints.changes(), walk.carriers().size(), walk.truncated());
             HEART_LOOKS.put(heart, look);
         }
         return look;
+    }
+
+    /**
+     * The carriers ({@code #void_reclaimer:grid_carriers}) a world station's {@code cells} lead to, and what they touch ({@link CarrierWalk}),
+     * through loaded chunks only: a place whose chunk is not loaded now ({@code getChunkNow}) carries nothing, so the walk stops at the
+     * loaded area's edge and loads nothing. Server thread only.
+     */
+    static CarrierWalk.Walk carriers(ServerLevel level, Set<BlockPos> cells) {
+        Long2ObjectOpenHashMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
+        return CarrierWalk.walk(cells, at -> {
+            if (level.isOutsideBuildHeight(at)) {
+                return false;
+            }
+            int x = SectionPos.blockToSectionCoord(at.getX());
+            int z = SectionPos.blockToSectionCoord(at.getZ());
+            long key = ChunkPos.asLong(x, z);
+            LevelChunk chunk = chunks.get(key);
+            if (chunk == null && !chunks.containsKey(key)) {
+                chunk = level.getChunkSource().getChunkNow(x, z);
+                chunks.put(key, chunk);
+            }
+            return chunk != null && chunk.getBlockState(at).is(ModBlocks.GRID_CARRIERS);
+        }, CarrierWalk.LIMIT);
     }
 
     /**
@@ -177,7 +213,7 @@ public final class GridCensus {
             for (ServerSubLevel held : heldShips(level, ship, own)) {
                 groups.add(Ships.entitiesOf(level, held));
             }
-            look = look(level, groups, now, 0, changes);
+            look = look(level, groups, now, 0, changes, 0, false);
             LOOKS.put(ship, look);
         }
         return look;
@@ -187,7 +223,7 @@ public final class GridCensus {
      * The look of {@code groups} of block entities: each group's rows in {@link GridRows#ORDER}, the groups one after another
      * ({@link GridRows#sortedGroups}), then cut once at the cap.
      */
-    private static Look look(ServerLevel level, List<List<BlockEntity>> groups, long now, int reached, int changes) {
+    private static Look look(ServerLevel level, List<List<BlockEntity>> groups, long now, int reached, int changes, int carriers, boolean carriersCut) {
         List<List<GridRows.Row>> seenGroups = new ArrayList<>(groups.size());
         int seen = 0;
         Set<BlockPos> hidden = new HashSet<>();
@@ -208,7 +244,7 @@ public final class GridCensus {
         for (GridRows.Row row : shown) {
             listed.add(GridRow.block(GlobalPos.of(level.dimension(), row.pos()), row.block()));
         }
-        return new Look(now, seen, GridRows.cut(shown, GridRows.CAP), listed, reached, changes);
+        return new Look(now, seen, GridRows.cut(shown, GridRows.CAP), listed, reached, changes, carriers, carriersCut);
     }
 
     /**
