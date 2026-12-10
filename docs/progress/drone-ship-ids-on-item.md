@@ -10,6 +10,7 @@ The owner's answer to `n1210n-q-drone-ship-ids-on-item`, "Follow-up on the item 
 - `helper/HelperDrone`: `toItem()` (pickup, a hit, and the wreck `link/DroneBodies` keeps) writes its `linkShips` onto the item's links; `setLinks` (a placed item through `spawn`, and `assign`) takes the links' ships into `linkShips` and keeps its own `links` without them, so `links()`, the synced links, `DroneIndex` rows and the grid payload are as before.
 - Old data: **the drone entity's save is unchanged**: it still writes and reads `link_ships`, and its saved `links` carry no ships, so a drone saved before this loads as before and one saved after loads in an older build. Only the item (and the wreck, which holds items) carries the new field.
 - `docs/design/extension-points.md` (the component's row) and `docs/design/plans.md` (chests on ships) say so.
+- Old wording: none.
 
 ## Tests
 - Unit, `HelperLinksTest`: `theShipsOfTheLinksAreSavedAndTravelAndASaveWithoutThemStillLoads` (codec and stream round trip with ships; a save without the field loads with none; none saves no field), `aShipListThatCantBeReadLoadsAsNoneAndKeepsTheLinks`, `onlyThePlacesTheLinksNameKeepAShipAndANewLinkDropsItsOld`.
