@@ -1,19 +1,12 @@
 package com.voidreclaimer.marks;
 
-import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.PinPlacesPayload;
+import com.voidreclaimer.network.PlayerCache;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -23,15 +16,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * see. Read from loaded chunks only (a pin whose ship or chunk is not loaded keeps its last point); never gated by reach or storms.
  *
  * <p>Sent only when a point moved by {@link #MOVED} or more, or the pins changed, since the last send to that player: an unmoved pin sends
- * nothing. What was sent is kept here per player for the session only (forgotten as the player logs out, so a login sends it all again);
- * the saved pin keeps its point within {@link HudPins#SETTLE} of it ({@link HudMarks.Pin#settled}). Server thread only.
+ * nothing. What was sent is kept in a {@link PlayerCache} (forgotten as the player logs out, so a login sends it all again, and as the
+ * server stops); the saved pin keeps its point within {@link HudPins#SETTLE} of it ({@link HudMarks.Pin#settled}). Server thread only.
  */
-@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class PinPlaces {
     /** How far, in blocks, a pin's point moves before it is sent again. */
     public static final double MOVED = 0.25;
 
-    private static final Map<UUID, List<PinPlacesPayload.Place>> SENT = new ConcurrentHashMap<>();
+    private static final PlayerCache<List<PinPlacesPayload.Place>> SENT = PlayerCache.create("pin places");
 
     private PinPlaces() {}
 
@@ -73,15 +65,5 @@ public final class PinPlaces {
             }
         }
         return true;
-    }
-
-    @SubscribeEvent
-    static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        SENT.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        SENT.clear();
     }
 }
