@@ -16,6 +16,7 @@ import com.voidreclaimer.network.ControlSettingPayload;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -134,6 +135,59 @@ class ControlLayoutTest {
 
     private static ControlRowsPayload.Row sent(FarScreenRow row, ResourceLocation kind) {
         return new ControlRowsPayload.Row(row.place(), row.kind(), kind, row.distance(), row.status(), row.strength(), Optional.empty(), List.of(), Optional.empty());
+    }
+
+    private static ControlRowsPayload.Row sent(FarScreenRow row, Optional<UUID> id) {
+        return new ControlRowsPayload.Row(row.place(), row.kind(), GridRow.BLOCK, row.distance(), row.status(), row.strength(), Optional.empty(), List.of(), id);
+    }
+
+    /** The far list with rows {@code numbers}, each {@code number} blocks away at x {@code number}, none with an id. */
+    private static List<ControlLayout.Line> far(IntStream numbers) {
+        return ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(),
+                numbers.mapToObj(n -> sent(row(SPACE, n, n, FarScreenRow.READY), GridRow.BLOCK)).toList(), 0)), Set.of());
+    }
+
+    @Test
+    void aPickFollowsItsBlocksIdElseItsPlace() {
+        UUID chest = UUID.randomUUID();
+        List<ControlLayout.Line> before = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                sent(row(SPACE, 1, 10, FarScreenRow.READY), Optional.of(chest)), sent(row(SPACE, 2, 20, FarScreenRow.READY), Optional.empty())), 0)), Set.of());
+        ControlLayout.Anchor picked = ControlLayout.Anchor.of((ControlLayout.Item) before.get(ControlLayout.findBlock(before, new ControlLayout.Anchor(Optional.of(chest), pos(SPACE, 99)))));
+        assertEquals(Optional.of(chest), picked.id(), "the row carries its block's id");
+        // The chest went aboard a ship: a new place, the same id, and a new block came to its old place.
+        UUID other = UUID.randomUUID();
+        List<ControlLayout.Line> after = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                sent(row(SPACE, 1, 5, FarScreenRow.READY), Optional.of(other)), sent(row(SPACE, 2, 20, FarScreenRow.READY), Optional.empty()),
+                sent(row(SPACE, 7, 30, FarScreenRow.READY), Optional.of(chest))), 0)), Set.of());
+        assertEquals(4, ControlLayout.findBlock(after, picked), "by id, at its new place, not the other block at its old one");
+        List<ControlLayout.Line> gone = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                sent(row(SPACE, 1, 5, FarScreenRow.READY), Optional.of(other))), 0)), Set.of());
+        assertEquals(-1, ControlLayout.findBlock(gone, picked), "another block's id at the place is not the picked block");
+        assertEquals(2, ControlLayout.findBlock(gone, new ControlLayout.Anchor(Optional.empty(), pos(SPACE, 1))), "a pick with no id goes by place");
+        assertEquals(3, ControlLayout.findBlock(after, new ControlLayout.Anchor(Optional.empty(), pos(SPACE, 2))));
+        assertEquals(-1, ControlLayout.findBlock(after, null));
+        // A /clone copied the chest's id: the row at its place is the chest; away from it, two rows with the id are no answer.
+        List<ControlLayout.Line> cloned = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                sent(row(SPACE, 8, 5, FarScreenRow.READY), Optional.of(chest)), sent(row(SPACE, 1, 10, FarScreenRow.READY), Optional.of(chest))), 0)), Set.of());
+        assertEquals(3, ControlLayout.findBlock(cloned, picked), "the row with its id at its place");
+        assertEquals(-1, ControlLayout.findBlock(cloned, new ControlLayout.Anchor(Optional.of(chest), pos(SPACE, 99))));
+    }
+
+    @Test
+    void theViewStaysOnTheSameBlocksAcrossAnswers() {
+        // Line 0 is the not-aboard note, 1 the header, so line i is row i - 1.
+        List<ControlLayout.Line> before = far(IntStream.rangeClosed(1, 30));
+        assertEquals(10, ControlLayout.keepScroll(before, 10, before, false), "the same answer keeps the scroll");
+        assertEquals(9, ControlLayout.keepScroll(before, 10, far(IntStream.rangeClosed(2, 30)), false),
+                "a row gone above the view: row 9 stays at the view's top");
+        assertEquals(11, ControlLayout.keepScroll(before, 10, far(IntStream.rangeClosed(0, 30)), false),
+                "a row new above the view pushes the scroll down with it");
+        // Row 9, at the top, is gone: the nearest kept row, row 10 just below, keeps its line.
+        assertEquals(9, ControlLayout.keepScroll(before, 10, far(IntStream.rangeClosed(1, 30).filter(n -> n != 9)), false));
+        // Rows 9 to 12 gone: rows 8 (one line above) and 13 (four below) are kept; 8 is nearer and stays just above the view.
+        assertEquals(10, ControlLayout.keepScroll(before, 10, far(IntStream.rangeClosed(1, 30).filter(n -> n < 9 || n > 12)), false));
+        assertEquals(0, ControlLayout.keepScroll(before, 10, far(IntStream.rangeClosed(40, 42)), false), "nothing kept: held in the list");
+        assertEquals(0, ControlLayout.keepScroll(List.of(), 0, before, false));
     }
 
     private static ControlRowsPayload.Section section(ResourceLocation kind, Optional<String> name, List<ControlRowsPayload.Row> rows, int cut) {

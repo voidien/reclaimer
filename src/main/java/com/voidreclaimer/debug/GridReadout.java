@@ -4,8 +4,10 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.control.CarrierWalk;
 import com.voidreclaimer.control.GridCensus;
+import com.voidreclaimer.control.GridDrones;
 import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.control.Grids;
+import com.voidreclaimer.network.GridDronesPayload;
 import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.space.hold.Hold;
@@ -33,8 +35,9 @@ import net.minecraft.world.phys.Vec3;
  * ({@link GridCensus#gather}, which reads the walk just taken), and the kept rows counted by block. Off any ship, the grid is a station
  * still standing in the world (Grid part 1b): the heart line names it, its heart's block and how far off it is against
  * {@code station.range}, and the walk line says how many blocks the fill from its heart reached against the heart's limit, and how many
- * carriers ({@code #void_reclaimer:grid_carriers}) the walk followed past them (Grid part 2a: none unless the fill met its limit). Later grid
- * parts (carriers, drones, relays) add their lines here. Reads only: the walk reads loaded chunks, as every ask does, and loads nothing.
+ * carriers ({@code #void_reclaimer:grid_carriers}) the walk followed past them (Grid part 2a: none unless the fill met its limit). Then the
+ * helper drones (Grid part 3, {@link GridDrones}): those the drone index holds that are linked to the grid, loaded or not, with the links
+ * that put them there, and the others, with theirs. Later grid parts (relays) add their lines here. Reads only: the walk reads loaded chunks, as every ask does, and loads nothing.
  */
 public final class GridReadout {
     /** The most block ids the "Kept, by block" line names; the rest are counted. */
@@ -70,7 +73,54 @@ public final class GridReadout {
         if (kept > 0) {
             lines.add("Kept, by block: " + byBlock(rows));
         }
+        lines.addAll(drones(player.server, GridDrones.walk(grid)));
         return lines;
+    }
+
+    /**
+     * The drone lines (Grid part 3, {@link GridDrones}): how many drones of the world's index are linked to the grid, loaded or not, and how
+     * many are not; then each, at most {@link #NAMED} of each kind, in (with the links that put it there) and out (with its links).
+     */
+    static List<String> drones(net.minecraft.server.MinecraftServer server, List<GridDrones.Found> walked) {
+        List<GridDrones.Found> in = walked.stream().filter(GridDrones.Found::linked).toList();
+        List<GridDrones.Found> out = walked.stream().filter(found -> !found.linked()).toList();
+        long loaded = in.stream().filter(GridDrones.Found::loaded).count();
+        List<String> lines = new ArrayList<>();
+        lines.add("Drones: " + in.size() + " linked here (" + loaded + " loaded, " + (in.size() - loaded) + " not loaded), " + out.size()
+                + " others in the drone index" + (in.size() > GridDronesPayload.MOST ? ", " + (in.size() - GridDronesPayload.MOST) + " past the cap of " + GridDronesPayload.MOST : ""));
+        for (int i = 0; i < Math.min(NAMED, in.size()); i++) {
+            GridDrones.Found found = in.get(i);
+            lines.add("  in: " + drone(server, found) + ", by " + kinds(found, true));
+        }
+        if (in.size() > NAMED) {
+            lines.add("  and " + (in.size() - NAMED) + " more in");
+        }
+        for (int i = 0; i < Math.min(NAMED, out.size()); i++) {
+            GridDrones.Found found = out.get(i);
+            lines.add("  out: " + drone(server, found) + ", " + (found.links().isEmpty() ? "no links" : "links elsewhere: " + kinds(found, false)));
+        }
+        if (out.size() > NAMED) {
+            lines.add("  and " + (out.size() - NAMED) + " more out");
+        }
+        return lines;
+    }
+
+    private static String drone(net.minecraft.server.MinecraftServer server, GridDrones.Found found) {
+        BlockPos at = found.place().pos();
+        String owner = found.row().owner().map(id -> " of " + GridDrones.ownerName(server, id)).orElse(", no owner");
+        return "drone " + found.row().drone().toString().substring(0, 8) + owner + String.format(Locale.ROOT, ", %s %d %d %d in %s",
+                found.loaded() ? "loaded at" : "not loaded, last at", at.getX(), at.getY(), at.getZ(), found.place().dimension().location());
+    }
+
+    /** The kinds of {@code found}'s links into the grid ({@code here}) or all of them, each with its block. */
+    private static String kinds(GridDrones.Found found, boolean here) {
+        List<String> named = new ArrayList<>();
+        for (GridDronesPayload.Link link : found.links()) {
+            if (!here || link.here()) {
+                named.add(link.kind() + " " + link.pos().getX() + " " + link.pos().getY() + " " + link.pos().getZ());
+            }
+        }
+        return String.join(", ", named);
     }
 
     /** A ship as the debug commands print one: the first eight characters of its id, its name if it has one, and where it is. */

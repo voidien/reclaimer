@@ -42,7 +42,7 @@ import org.lwjgl.glfw.GLFW;
  * screens list ({@link ControlLayout#lines}), each row named by the name a player gave its block, else the block's own. A click picks a
  * row: a detail pane under the list shows its name, place and state lines (or "no readout"), and its open button opens the machine's
  * screen from afar ({@link OpenFarScreenPayload}), as the far screens list's buttons do: a ready row of that list, or a ready block row of
- * a grid whose block is in {@code #void_reclaimer:far_screens} (far-open-grid), has it, as the server opens just those. The pick stays on its place when the rows come again. The tab asks for
+ * a grid whose block is in {@code #void_reclaimer:far_screens} (far-open-grid), has it, as the server opens just those. The pick and the view stay on their blocks when the rows come again. The tab asks for
  * both as it opens and again every 2 s while open ({@link AskControlRowsPayload}, {@link AskFarScreensPayload}); their answers come back through the client's handlers
  * ({@link #sections}, {@link #rows}), each relisting it. Each row's words come from {@link FarRowText}, shared
  * with the far screens list. A picked block row's name is a text box on the detail pane's title line (control-tab-rename): Enter sends
@@ -66,9 +66,9 @@ public final class ControlScreen extends Screen {
     private Set<GlobalPos> openable;
     /** The list the sections make ({@link ControlLayout#lines}); empty until they come. */
     private List<ControlLayout.Line> lines = List.of();
-    /** The picked row's place, or null: kept across answers, dropped when no row is there any more. */
+    /** The picked row's block, or null: kept across answers by its id, else its place, and dropped when its block is no longer listed. */
     @Nullable
-    private GlobalPos picked;
+    private ControlLayout.Anchor picked;
     /** The picked row's index in {@link #lines}, or -1. */
     private int pickedIndex = -1;
     @Nullable
@@ -152,13 +152,18 @@ public final class ControlScreen extends Screen {
 
     private void relist() {
         // A grid's machine in #void_reclaimer:far_screens opens from its row, listed or not (far-open-grid); the tag is the client's copy.
+        List<ControlLayout.Line> before = lines;
         lines = sections == null ? List.of() : ControlLayout.lines(sections, openable,
                 block -> BuiltInRegistries.BLOCK.get(block).defaultBlockState().is(ModBlocks.FAR_SCREENS));
-        pickedIndex = ControlLayout.find(lines, picked);
+        pickedIndex = ControlLayout.findBlock(lines, picked);
         if (pickedIndex < 0) {
             picked = null;
+        } else if (lines.get(pickedIndex) instanceof ControlLayout.Item item) {
+            // The row may have gained its id since the pick (a rename gives one): follow that from now on.
+            picked = ControlLayout.Anchor.of(item);
         }
-        scroll = ControlLayout.clampScroll(scroll, lines.size(), picking());
+        // The view stays on the same blocks (control-live-rows): the rows nearest its top that are still listed keep their line.
+        scroll = ControlLayout.keepScroll(before, scroll, lines, picking());
         showOpen();
         // A name being typed is kept; otherwise the box shows the name the rows came with, a rename's new one included.
         if (nameBox != null && !nameBox.isFocused()) {
@@ -174,7 +179,7 @@ public final class ControlScreen extends Screen {
     private void pick(int index) {
         settingScroll = 0;
         pickedIndex = index >= 0 && lines.get(index) instanceof ControlLayout.Item ? index : -1;
-        picked = picking() && lines.get(pickedIndex) instanceof ControlLayout.Item item ? item.row().place() : null;
+        picked = picking() && lines.get(pickedIndex) instanceof ControlLayout.Item item ? ControlLayout.Anchor.of(item) : null;
         scroll = picking() ? ControlLayout.scrollToShow(scroll, pickedIndex, lines.size(), true) : ControlLayout.clampScroll(scroll, lines.size());
         showOpen();
         // A new pick starts from its own name, the box not typing.
@@ -369,7 +374,8 @@ public final class ControlScreen extends Screen {
     }
 
     /**
-     * Asks again every 2 s while open (control-tab-live): the answers relist it, the picked row and the scroll kept on the same place
+     * Asks again every 2 s while open (control-tab-live): the answers relist it, the picked row and the scroll kept on the same
+     * block, by its id, else its place (control-live-rows)
      * ({@link #relist}). The server answers each player at most once in 10 ticks (its {@code AskLimit}s).
      */
     @Override
