@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest.held;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,27 +35,7 @@ public final class AnchorLookGameTests {
 
     private static Said run(ServerPlayer player) {
         List<String> lines = new ArrayList<>();
-        CommandSource sink = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component message) {
-                lines.add(message.getString());
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
+        CommandSource sink = TestCommands.hearing(message -> lines.add(message.getString()));
         var source = player.createCommandSourceStack().withPermission(Commands.LEVEL_GAMEMASTERS).withSource(sink);
         try {
             return new Said(player.server.getCommands().getDispatcher().execute("void_reclaimer debug anchor", source), lines);
