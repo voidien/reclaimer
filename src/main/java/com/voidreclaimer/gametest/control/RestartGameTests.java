@@ -672,6 +672,49 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID FAR_ROW_PLAYER = new UUID(0xFA2L, 0x1D5L);
+    private static final BlockPos FAR_ROW_SPOT = new BlockPos(75_950, 80, 0);
+
+    /**
+     * A far list row keeps its machine's stable id and its name (far-rows-follow): a stop and start brings both back, so the row still
+     * follows its machine into a ship and a list can name it while its chunk is not loaded.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFarRowsIdAndNameOutliveARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, FAR_ROW_PLAYER);
+        player.setData(ModAttachments.FAR_SCREENS, com.voidreclaimer.link.FarScreens.NONE);
+        space.getChunkAt(FAR_ROW_SPOT);
+        space.setBlock(FAR_ROW_SPOT, Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(FAR_ROW_SPOT, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+        com.voidreclaimer.control.BlockNames.rename(space.getBlockEntity(FAR_ROW_SPOT), "Kept line", player);
+        var place = net.minecraft.core.GlobalPos.of(space.dimension(), FAR_ROW_SPOT);
+        com.voidreclaimer.link.FarScreenPlaces.note(player, place);
+        var row = player.getData(ModAttachments.FAR_SCREENS).row(place);
+        helper.assertTrue(row.flatMap(com.voidreclaimer.link.FarScreens.Row::id).isPresent()
+                && row.flatMap(com.voidreclaimer.link.FarScreens.Row::name).equals(java.util.Optional.of("Kept line")), "the row joined as " + row);
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFarRowsIdAndNameOutliveARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, FAR_ROW_PLAYER);
+        var list = player.getData(ModAttachments.FAR_SCREENS);
+        player.setData(ModAttachments.FAR_SCREENS, com.voidreclaimer.link.FarScreens.NONE);
+        TestPlayers.remove(player);
+        var row = list.row(net.minecraft.core.GlobalPos.of(space.dimension(), FAR_ROW_SPOT));
+        space.getChunkAt(FAR_ROW_SPOT);
+        var held = space.getBlockEntity(FAR_ROW_SPOT) == null ? java.util.Optional.<UUID>empty()
+                : com.voidreclaimer.control.BlockIdentity.existing(space.getBlockEntity(FAR_ROW_SPOT));
+        space.setBlock(FAR_ROW_SPOT, Blocks.AIR.defaultBlockState(), 3);
+        helper.assertTrue(row.isPresent(), "the restart lost the far row: " + list.rows());
+        helper.assertTrue(held.isPresent() && row.get().id().equals(held), "the restart lost the row's id: " + row.get().id() + " for the block's " + held);
+        helper.assertTrue(row.get().name().equals(java.util.Optional.of("Kept line")), "the restart lost the row's name: " + row.get().name());
+        helper.succeed();
+    }
+
     private static final UUID PINS_PLAYER = new UUID(0x7E57L, 0x9195L);
     private static final BlockPos PINS_SPOT = new BlockPos(76_100, 80, 0);
 
