@@ -66,7 +66,7 @@ class PinnedBlockSourceTest {
             MarkSource.Mark mark = marks.get(i);
             assertEquals(MarkerShape.PIN, mark.shape());
             assertEquals(PinnedBlockSource.COLOUR, mark.colour());
-            if (i < PinnedBlockSource.LABELLED) {
+            if (i < 3) {
                 assertNotNull(mark.label(), "pin " + i + " is among the nearest three");
                 assertEquals((i + 1) * 10.0, mark.at().x, "nearest first");
             } else {
