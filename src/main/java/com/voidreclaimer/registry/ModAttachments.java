@@ -257,6 +257,14 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> com.voidreclaimer.debug.showcase.ShowcaseState.EMPTY)
                     .serialize(com.voidreclaimer.debug.showcase.ShowcaseState.CODEC)
                     .build());
+    /**
+     * Deep space only: the derelict satellites that drifted down from the worn swarm and wait for their chunks to load before they are set
+     * (swarm-derelicts, {@code dyson/SwarmDerelicts}). Server-only.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.dyson.DerelictsWaiting>> SWARM_DERELICTS = ATTACHMENT_TYPES.register("swarm_derelicts",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.dyson.DerelictsWaiting.NONE)
+                    .serialize(com.voidreclaimer.dyson.DerelictsWaiting.CODEC)
+                    .build());
     public static final Supplier<AttachmentType<com.voidreclaimer.relic.RelicsCleared>> RELICS_CLEARED = ATTACHMENT_TYPES.register("relics_cleared",
             () -> AttachmentType.builder(() -> com.voidreclaimer.relic.RelicsCleared.NONE)
                     .serialize(com.voidreclaimer.relic.RelicsCleared.CODEC)

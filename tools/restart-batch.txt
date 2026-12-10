@@ -30,6 +30,7 @@ main aFarRowsIdAndNameOutliveARestart
 main aRenamedOtherModsBlockKeepsItsNameOverARestart
 main aSwitchedOffGeneratorOutlivesARestart
 main aDysonTierReachedOutlivesARestart
+main aWaitingDerelictOutlivesARestart
 aero aHeldShipLoadsItself
 aero aDriftingShipKeepsItsSpeed
 aero aWornVesselOutlivesARestart

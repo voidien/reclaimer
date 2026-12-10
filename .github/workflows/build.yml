@@ -233,6 +233,7 @@ jobs:
           - aSwitchedOffGeneratorOutlivesARestart
           - aDysonTierReachedOutlivesARestart
           - anOldDysonSaveLoadsAtItsCountsTierOverACrash
+          - aWaitingDerelictOutlivesARestart
     steps:
       - uses: actions/checkout@v7
 
