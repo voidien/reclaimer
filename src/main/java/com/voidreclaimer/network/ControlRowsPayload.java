@@ -4,8 +4,10 @@ import com.voidreclaimer.VoidReclaimer;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -62,14 +64,17 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
      * @param strength the signal there, 0 to 1
      * @param name     the block's own name, when it has one; empty until the rows carry names
      * @param lines    its state, at most {@link #MOST_LINES} of {@link #LINE_CHARS} characters; empty until the rows carry state
+     * @param id       the block's stable id ({@code control/BlockIdentity}), only when its block entity already has one: reading the rows
+     *                 never gives one ({@code control-rows-ids})
      */
     public record Row(GlobalPos place, Optional<ResourceLocation> block, ResourceLocation kind, double distance, String status, float strength,
-            Optional<String> name, List<String> lines) {
+            Optional<String> name, List<String> lines, Optional<UUID> id) {
         private static final StreamCodec<ByteBuf, Optional<ResourceLocation>> BLOCK_CODEC = ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC);
         private static final StreamCodec<ByteBuf, String> STATUS_CODEC = ByteBufCodecs.stringUtf8(STATUS_CHARS);
         private static final StreamCodec<ByteBuf, Optional<String>> NAME_CODEC = ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(NAME_CHARS));
         private static final StreamCodec<ByteBuf, List<String>> LINES_CODEC = ByteBufCodecs.stringUtf8(LINE_CHARS).apply(ByteBufCodecs.list(MOST_LINES));
-        /** Written by hand: eight fields, one more than a composite codec takes. */
+        private static final StreamCodec<ByteBuf, Optional<UUID>> ID_CODEC = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
+        /** Written by hand: nine fields, more than a composite codec takes. */
         public static final StreamCodec<ByteBuf, Row> STREAM_CODEC = StreamCodec.of((buf, row) -> {
             GlobalPos.STREAM_CODEC.encode(buf, row.place());
             BLOCK_CODEC.encode(buf, row.block());
@@ -79,9 +84,10 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
             ByteBufCodecs.FLOAT.encode(buf, row.strength());
             NAME_CODEC.encode(buf, row.name());
             LINES_CODEC.encode(buf, row.lines());
+            ID_CODEC.encode(buf, row.id());
         }, buf -> new Row(GlobalPos.STREAM_CODEC.decode(buf), BLOCK_CODEC.decode(buf), ResourceLocation.STREAM_CODEC.decode(buf),
                 ByteBufCodecs.DOUBLE.decode(buf), STATUS_CODEC.decode(buf), ByteBufCodecs.FLOAT.decode(buf), NAME_CODEC.decode(buf),
-                LINES_CODEC.decode(buf)));
+                LINES_CODEC.decode(buf), ID_CODEC.decode(buf)));
 
         public Row {
             lines = List.copyOf(lines);

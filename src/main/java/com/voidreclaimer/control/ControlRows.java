@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +30,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * listed in the grid's section only; an addon's row of its own kind at a far machine's place leaves that machine in Remote. A spectator gets no section ({@link ControlRowsPayload#EMPTY}). A block row
  * whose chunk is loaded carries its block's own name ({@link BlockNames#name}) and lines of state ({@link BlockReadouts#rowLines}, read
  * for that block, never a nearest scan); a {@code not_loaded} row, a row whose chunk is not loaded and an addon's row of its own kind carry
- * neither. Loads nothing: the census, the far list's rows and the state read loaded chunks only. Server thread only.
+ * neither. Such a row also carries its block's stable id when its block entity already has one ({@link BlockIdentity#existing}); reading
+ * the rows never gives a block one ({@code control-rows-ids}). Loads nothing: the census, the far list's rows and the state read loaded chunks only. Server thread only.
  */
 public final class ControlRows {
     private ControlRows() {}
@@ -68,12 +70,13 @@ public final class ControlRows {
 
     /**
      * {@code read} as a Control row of {@code kind}: a {@link GridRow#BLOCK} row that is not {@code not_loaded}, in a loaded chunk, with its
-     * block's name and lines of state, cut to the payload's caps; any other row with neither. Takes the chunk with {@code getChunkNow}, so
+     * block's name, lines of state and existing id, cut to the payload's caps; any other row with neither. Takes the chunk with {@code getChunkNow}, so
      * it loads nothing (control/CLAUDE.md).
      */
     private static ControlRowsPayload.Row row(ServerPlayer player, FarScreenRow read, ResourceLocation kind) {
         Optional<String> name = Optional.empty();
         List<String> lines = List.of();
+        Optional<UUID> id = Optional.empty();
         ServerLevel level = player.server.getLevel(read.place().dimension());
         BlockPos pos = read.place().pos();
         LevelChunk chunk = level == null || !kind.equals(GridRow.BLOCK) || read.status().equals(FarScreenRow.NOT_LOADED) ? null
@@ -84,9 +87,12 @@ public final class ControlRows {
             if (named != null && !named.isEmpty()) {
                 name = Optional.of(ControlRowsPayload.cap(named, ControlRowsPayload.NAME_CHARS));
             }
+            if (blockEntity != null) {
+                id = BlockIdentity.existing(blockEntity);
+            }
             List<String> state = BlockReadouts.rowLines(level, pos);
             lines = state.stream().limit(ControlRowsPayload.MOST_LINES).map(line -> ControlRowsPayload.cap(line, ControlRowsPayload.LINE_CHARS)).toList();
         }
-        return new ControlRowsPayload.Row(read.place(), read.kind(), kind, read.distance(), read.status(), read.strength(), name, lines);
+        return new ControlRowsPayload.Row(read.place(), read.kind(), kind, read.distance(), read.status(), read.strength(), name, lines, id);
     }
 }
