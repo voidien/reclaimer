@@ -93,9 +93,7 @@ public final class CCRealTurtleGameTests {
     private static WritableMount startWithFuel(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String startup, boolean tools, int fuel,
             String... foundScripts) throws IOException, ReflectiveOperationException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
-        if (folder.exists("out.txt")) {
-            folder.delete("out.txt");
-        }
+        CCRealComputerGameTests.forgetWhole(folder, "out.txt");
         CCRealComputerGameTests.write(folder, "startup.lua", startup);
         for (String script : foundScripts) {
             CCRealComputerGameTests.copyFoundScript(level, folder, script);
@@ -329,20 +327,13 @@ public final class CCRealTurtleGameTests {
             WritableMount folder;
             try {
                 folder = ComputerCraftAPI.createSaveDirMount(space.getServer(), "computer/" + TOW_TURTLE, 1_000_000L);
-                for (String old : List.of("held.txt", "free.txt", "held.txt.part", "free.txt.part", "go")) {
-                    if (folder.exists(old)) {
-                        folder.delete(old);
-                    }
-                }
+                CCRealComputerGameTests.forgetWhole(folder, "held.txt", "free.txt", "go");
                 // Each dig's answer goes to a file of its own, written whole under another name and then moved in: the test waits on the
                 // file being there, and once read one that fs.open had made but not yet written (a red main, 2026-12-10). The second dig
                 // waits for the test to say the tug has let go.
-                folder = startWith(helper, space, at, Direction.WEST, TOW_TURTLE, """
+                folder = startWith(helper, space, at, Direction.WEST, TOW_TURTLE, CCRealComputerGameTests.WRITE_WHOLE + """
                         local function note(path, ok, why)
-                          local file = fs.open(path .. ".part", "w")
-                          file.write(tostring(ok) .. " " .. tostring(why))
-                          file.close()
-                          fs.move(path .. ".part", path)
+                          writeWhole(path, tostring(ok) .. " " .. tostring(why))
                         end
                         note("held.txt", turtle.dig())
                         repeat sleep(0.05) until fs.exists("go")

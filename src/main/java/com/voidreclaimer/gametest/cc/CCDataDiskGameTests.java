@@ -351,10 +351,8 @@ public final class CCDataDiskGameTests {
             WritableMount folder;
             try {
                 folder = dan200.computercraft.api.ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + DISK_COMPUTER, 1_000_000L);
-                if (folder.exists("out.txt")) {
-                    folder.delete("out.txt");
-                }
-                String startup = """
+                CCRealComputerGameTests.forgetWhole(folder, "out.txt");
+                String startup = CCRealComputerGameTests.WRITE_WHOLE + """
                         local window = window.create(term.current(), 1, 1, 100, 40, false)
                         local previous = term.redirect(window)
                         local ok, result = pcall(function()
@@ -377,13 +375,12 @@ public final class CCDataDiskGameTests {
                           shell.run(path .. "/probe")
                         end)
                         term.redirect(previous)
-                        local file = fs.open("out.txt", "w")
-                        file.writeLine(tostring(ok) .. " " .. tostring(result))
+                        local lines = { tostring(ok) .. " " .. tostring(result) }
                         for y = 1, 40 do
-                          file.writeLine((window.getLine(y):gsub("%s+$", "")))
+                          lines[#lines + 1] = (window.getLine(y):gsub("%s+$", ""))
                         end
-                        file.writeLine("END")
-                        file.close()
+                        lines[#lines + 1] = "END"
+                        writeWhole("out.txt", table.concat(lines, "\\n") .. "\\n")
                         """;
                 try (SeekableByteChannel out = folder.openFile("startup.lua", java.util.Set.of(java.nio.file.StandardOpenOption.WRITE,
                         java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING))) {
