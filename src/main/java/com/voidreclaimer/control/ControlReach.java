@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
  * plot, must be loaded and stay unloaded if it is not (a write never loads a chunk: a client can send one again and again), still hold the
  * block the row named (with its block entity), be on the player's grid ({@link Grids}, {@link GridCensus#gather}), far screens list
  * ({@link FarScreenPlaces#checked}) or a far grid one of the player's relays reaches ({@link RelayGrids}, Grid part 4: the listed gate
- * lets a block aboard a loaded ship with a lit relay by, and the network gate's one read checks the answer lists it), and be reached by the network from the body ({@link FarMenus#reaches}), read once a write and last, after
+ * lets a block aboard a loaded ship not the player's own by while a lit relay stands aboard a ship, and the network gate's one read checks the answer lists it), and be reached by the network from the body ({@link FarMenus#reaches}), read once a write and last, after
  * every cheaper gate. No owner check here (a Backup Core's rename adds its owner's, {@code network/RenameBlockPayload}): anyone the block is listed for, and in reach, may write to it, a LAN guest included (the owner's
  * answer {@code cp-who-writes}). A refusal names the gate it stopped at, so a test, a debug command or an addon maker can tell apart the
  * gates that say the same words to the player. Server thread only, and refused loudly off it: a payload handled on the network thread
@@ -246,7 +246,7 @@ public final class ControlReach {
             if (FarScreenPlaces.checked(player).has(place) || onGrid(player, place, block)) {
                 return true;
             }
-            viaRelay = RelayGrids.mayList(level, pos);
+            viaRelay = RelayGrids.mayList(player, level, pos);
             return viaRelay;
         }
 

@@ -5,6 +5,15 @@ import com.voidreclaimer.control.ControlRows;
 import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.control.RelayGrids;
 import com.voidreclaimer.debug.GridReadout;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestEventListeners;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.MagClampBlock;
+import com.voidreclaimer.ship.MagClampBlockEntity;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestGrids;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -114,10 +123,99 @@ public final class GridRelayGameTests {
                             List<String> lines = GridReadout.lines(player);
                             helper.assertTrue(lines.contains("Far grids listed: 1 (at most 8, 64 rows each)"), "debug grid does not name the far grid: " + lines);
 
+                            // An addon's listener drops the chest from the far grid (the review's S1): still in reach, no longer listed, so
+                            // the network gate's far-grid check alone refuses it.
+                            player.addTag(TestEventListeners.GRID_EDIT);
+                            try {
+                                helper.assertTrue(sections(player, ControlRowsPayload.RELAY_GRID).stream().flatMap(section -> section.rows().stream())
+                                        .noneMatch(row -> row.place().equals(chestPlace)), "the listener did not drop the chest from the far grid");
+                                ControlReach.Reached unlisted = ControlReach.check(player, chestPlace, CHEST);
+                                helper.assertTrue(unlisted.stoppedAt() == ControlReach.NETWORK,
+                                        "a write to a chest in reach that no far grid lists stopped at: " + unlisted.gate());
+                            } finally {
+                                player.removeTag(TestEventListeners.GRID_EDIT);
+                            }
+
                             player.teleportTo(pos.getX() + 100_000.5, pos.getY(), pos.getZ() + 0.5);
                             helper.assertTrue(sections(player, ControlRowsPayload.RELAY_GRID).isEmpty(), "a relay out of reach still lists its ship's grid");
                             ControlReach.Reached far2 = ControlReach.check(player, chestPlace, CHEST);
                             helper.assertTrue(far2.stoppedAt() == ControlReach.NETWORK, "a write to an unreached far grid stopped at: " + far2.gate());
+                        } finally {
+                            tidy.run();
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * The review of grid-relays (M1): the test deck, its Relay lit, clamps a wreck with a chest and no relay of its own. The far grid lists
+     * the wreck's chest after the deck's own rows, and a write to it passes every gate, as the answer lists it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "grid_relays")
+    public static void aWriteToAChestOnAShipTheRelayShipClampsPasses(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(923_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // The wreck first, west of where the deck's clamp will face: an iron block and a chest, a ship of its own.
+            BlockPos face = pos.offset(-TestGrids.HALF - 1, 1, 1);
+            space.setBlock(face, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(face.west(), Blocks.AIR.defaultBlockState(), 2);
+            space.setBlock(face.west(), Blocks.CHEST.defaultBlockState(), 2);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(face, space, 100, null);
+            ServerSubLevel wreck = SubLevelAssemblyHelper.assembleBlocks(space, face, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(wreck != null, "the wreck was not made");
+            wreck.setName("vr_test_" + pos.getX() + "_wreck");
+            TestGrids.Grid grid = TestGrids.build(space, pos, (level, top) -> level.setBlock(top.offset(-TestGrids.HALF, 0, 1),
+                    ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.WEST), 2));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 4, pos.getZ() + 20.5);
+            Function<Player, SubLevel> sables = Aboard.trackedBy;
+            Aboard.trackedBy = who -> who == player ? null : sables.apply(who);
+            Runnable tidy = () -> {
+                Aboard.trackedBy = sables;
+                TestPlayers.remove(player);
+                grid.remove(space);
+                if (!wreck.isRemoved()) {
+                    new HeldDecks.Deck(wreck, Vec3.ZERO).remove(space);
+                }
+            };
+            RelayBlockEntity relay = null;
+            MagClampBlockEntity clamp = null;
+            BlockPos chest = null;
+            try {
+                for (BlockEntity entity : Ships.entitiesOf(space, grid.deck().ship())) {
+                    if (entity instanceof RelayBlockEntity found) {
+                        relay = found;
+                    } else if (entity instanceof MagClampBlockEntity found) {
+                        clamp = found;
+                    }
+                }
+                for (BlockEntity entity : Ships.entitiesOf(space, wreck)) {
+                    if (entity instanceof ChestBlockEntity) {
+                        chest = entity.getBlockPos();
+                    }
+                }
+                helper.assertTrue(relay != null && clamp != null && chest != null, "the deck has no Relay or clamp, or the wreck no chest");
+                clamp.setComputerOn(true);
+                MagClampBlockEntity.Status locked = clamp.lock();
+                helper.assertTrue(locked == MagClampBlockEntity.Status.LOCKED && clamp.jointHolds(), "the deck's clamp did not lock to the wreck: " + locked);
+                relay.energy().receiveEnergy(600, false);
+            } catch (RuntimeException failed) {
+                tidy.run();
+                throw failed;
+            }
+            UUID id = relay.id();
+            GlobalPos wreckChest = GlobalPos.of(space.dimension(), chest);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(Relays.of(space).find(id).filter(RelayList.Entry::lit).filter(entry -> entry.ship().isPresent()).isPresent(),
+                            "the deck's Relay did not light up aboard"))
+                    .thenExecute(() -> {
+                        try {
+                            List<ControlRowsPayload.Section> far = sections(player, ControlRowsPayload.RELAY_GRID);
+                            helper.assertTrue(far.size() == 1 && far.get(0).rows().stream().anyMatch(row -> row.place().equals(wreckChest)),
+                                    "the far grid does not list the clamped wreck's chest: " + far);
+                            ControlReach.Reached write = ControlReach.check(player, wreckChest, CHEST);
+                            helper.assertTrue(write.reached(), "a write to the clamped wreck's chest the far grid lists stopped at: " + write.gate());
                         } finally {
                             tidy.run();
                         }
