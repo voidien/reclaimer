@@ -21,7 +21,7 @@ public record DerelictsWaiting(List<Waiting> waiting) {
     public static final Codec<DerelictsWaiting> CODEC = ModCodecs.eachOnItsOwn(Waiting.CODEC, "A waiting derelict satellite")
             .xmap(DerelictsWaiting::new, DerelictsWaiting::waiting);
 
-    /** A derelict to be set at {@code at} (its template's corner), built from {@code seed}. */
+    /** A derelict to be set at {@code at} (its template's middle), built from {@code seed}. */
     public record Waiting(BlockPos at, long seed) {
         public static final Codec<Waiting> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BlockPos.CODEC.fieldOf("at").forGetter(Waiting::at),

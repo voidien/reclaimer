@@ -36,6 +36,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SwarmDerelictGameTests {
     private static final BlockPos SET_AT = new BlockPos(823_000, 100, 0);
+    private static final BlockPos CLEAR_AT = new BlockPos(825_000, 100, 0);
     private static final BlockPos RESTART_ANCHOR = new BlockPos(824_000, 100, 0);
     private static final long RESTART_SEED = 1_234_567L;
 
@@ -49,9 +50,9 @@ public final class SwarmDerelictGameTests {
     }
 
     /**
-     * A worn launch comes down as a derelict: with a share of 1 and at most one a wear, 5 worn satellites make one, which waits near the
-     * only player in deep space while its chunks are not loaded. Set where its chunks are loaded, it is the derelict satellite of
-     * {@code #void_reclaimer:derelicts}, every block of it set but where something stood (a stone in its way stays stone); its
+     * A worn launch comes down as a derelict: with a share of 1 and at most one a wear, 5 worn satellites with nobody in deep space make
+     * none, and 5 more with a player there make one, which waits near that player while its chunks are not loaded. Set where its chunks are loaded, it is the derelict satellite of
+     * {@code #void_reclaimer:derelicts}, every block of it set; its
      * locker holds part of a payload's parts: a cell and a plate every time, now and then a frame, never a payload. No relic region
      * holds one. The sphere is put back in the same tick, so no other test sees it changed.
      */
@@ -62,15 +63,21 @@ public final class SwarmDerelictGameTests {
         space.setData(ModAttachments.SWARM_DERELICTS, DerelictsWaiting.NONE);
         Config.DYSON_DERELICT_SHARE.set(1.0);
         Config.DYSON_DERELICTS_PER_WEAR.set(1);
-        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 822_000.5, 100, 0.5);
         DysonSphereData saved = DysonSphereData.of(server);
+        ServerPlayer player;
         DerelictsWaiting.Waiting came;
         try {
-            Dyson.set(server, new DysonSphereData(0, 0, 0, 0));
-            long launchedAt = space.getGameTime();
-            Dyson.launchSatellites(server, 5);
-            DysonSphereData worn = Dyson.wearOut(server, launchedAt + Config.DYSON_SATELLITE_LIFE_TICKS.get());
-            helper.assertTrue(worn.worn() == 5, "the launch did not wear out: " + worn);
+            long life = Config.DYSON_SATELLITE_LIFE_TICKS.get();
+            long firstAt = space.getGameTime();
+            long secondAt = firstAt + 10 * DysonSphereData.MERGE_TICKS;
+            Dyson.set(server, new DysonSphereData(0, 0, 0, 0).withLaunch(5, firstAt).withLaunch(5, secondAt));
+            // With nobody in deep space, a worn launch brings none down.
+            DysonSphereData alone = Dyson.wearOut(server, firstAt + life);
+            helper.assertTrue(alone.worn() == 5 && space.players().isEmpty() && SwarmDerelicts.waiting(space).waiting().isEmpty(),
+                    "with nobody in deep space a derelict came down: " + SwarmDerelicts.waiting(space) + ", " + alone);
+            player = TestPlayers.survivalInDeepSpace(helper, 822_000.5, 100, 0.5);
+            DysonSphereData worn = Dyson.wearOut(server, secondAt + life);
+            helper.assertTrue(worn.worn() == 10, "the second launch did not wear out: " + worn);
         } finally {
             Dyson.set(server, saved);
         }
@@ -90,15 +97,10 @@ public final class SwarmDerelictGameTests {
             helper.assertTrue(built != null && built.entry().id().equals(VoidReclaimer.id("derelict_satellite")), "not built as the derelict satellite");
             BlockPos locker = built.blocks().stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).map(Relics.Placed::at).findFirst().orElse(null);
             helper.assertTrue(locker != null, "the derelict has no locker");
-            // Any of its blocks but the locker: damage can take the whole frame bus of a derelict this small.
-            BlockPos blocked = built.blocks().stream().filter(block -> !block.state().isAir() && !block.state().is(ModBlocks.RELIC_LOCKER.get()))
-                    .map(Relics.Placed::at).findFirst().orElseThrow();
-            space.setBlock(blocked, Blocks.STONE.defaultBlockState(), 3);
             space.setData(ModAttachments.SWARM_DERELICTS, DerelictsWaiting.NONE.with(here));
             int set = SwarmDerelicts.setLoaded(space);
             helper.assertTrue(set == 1 && SwarmDerelicts.waiting(space).waiting().isEmpty(), "set " + set + ", still waiting " + SwarmDerelicts.waiting(space));
-            helper.assertTrue(space.getBlockState(blocked).is(Blocks.STONE), "the derelict was set over the stone in its way");
-            List<Relics.Placed> unset = built.blocks().stream().filter(block -> !block.at().equals(blocked) && !block.state().isAir()
+            List<Relics.Placed> unset = built.blocks().stream().filter(block -> !block.state().isAir()
                     && !space.getBlockState(block.at()).is(block.state().getBlock())).toList();
             helper.assertTrue(unset.isEmpty(), unset.size() + " of the derelict's blocks were not set, the first " + (unset.isEmpty() ? null : unset.getFirst()));
             helper.assertTrue(space.getBlockEntity(locker) instanceof RelicLockerBlockEntity box && BuiltinRelics.DERELICT_SATELLITE_LOOT.equals(box.getLootTable()),
@@ -119,6 +121,47 @@ public final class SwarmDerelictGameTests {
                     && given.keySet().size() == 3, "40 derelicts gave " + given + ", not a cell and a plate each and now and then a frame");
             built.blocks().forEach(block -> space.setBlock(block.at(), Blocks.AIR.defaultBlockState(), 3));
             TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A derelict comes down only where its whole box and a margin round it are clear, so never into a build, a ship or a contraption: a
+     * stone two blocks off its box, or an armor stand inside it, keeps it waiting (the other spots it tries lie in chunks not loaded), and
+     * once they are gone it is set. A vessel in the box is refused by the same check as a jump's landing ({@code JumpClear.clear}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDerelictWaitsWhileSomethingIsInItsBox(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, CLEAR_AT, 15, () -> {
+            DerelictsWaiting.Waiting here = new DerelictsWaiting.Waiting(CLEAR_AT, 77L);
+            SwarmDerelicts.Built built = SwarmDerelicts.build(space, here, Relics.derelicts(space));
+            helper.assertTrue(built != null && !built.blocks().isEmpty(), "the derelict was not built");
+            int maxX = built.blocks().stream().mapToInt(block -> block.at().getX()).max().orElseThrow();
+            BlockPos locker = built.blocks().stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).map(Relics.Placed::at).findFirst().orElseThrow();
+            BlockPos inMargin = new BlockPos(maxX + SwarmDerelicts.MARGIN, locker.getY(), locker.getZ());
+            space.setBlock(inMargin, Blocks.STONE.defaultBlockState(), 3);
+            DerelictsWaiting list = DerelictsWaiting.NONE.with(here);
+            space.setData(ModAttachments.SWARM_DERELICTS, list);
+            try {
+                int set = SwarmDerelicts.setLoaded(space);
+                helper.assertTrue(set == 0 && SwarmDerelicts.waiting(space).equals(list) && space.getBlockState(locker).isAir(),
+                        "a stone in the margin did not keep it waiting: set " + set + ", " + space.getBlockState(locker));
+                space.setBlock(inMargin, Blocks.AIR.defaultBlockState(), 3);
+                net.minecraft.world.entity.decoration.ArmorStand stand = new net.minecraft.world.entity.decoration.ArmorStand(space,
+                        locker.getX() + 0.5, locker.getY(), locker.getZ() + 0.5);
+                space.addFreshEntity(stand);
+                set = SwarmDerelicts.setLoaded(space);
+                stand.discard();
+                helper.assertTrue(set == 0 && SwarmDerelicts.waiting(space).equals(list) && space.getBlockState(locker).isAir(),
+                        "an entity in its box did not keep it waiting: set " + set + ", " + space.getBlockState(locker));
+                set = SwarmDerelicts.setLoaded(space);
+                helper.assertTrue(set == 1 && SwarmDerelicts.waiting(space).waiting().isEmpty() && space.getBlockState(locker).is(ModBlocks.RELIC_LOCKER.get()),
+                        "with its box clear it was not set: set " + set + ", " + space.getBlockState(locker));
+            } finally {
+                space.setData(ModAttachments.SWARM_DERELICTS, DerelictsWaiting.NONE);
+                built.blocks().forEach(block -> space.setBlock(block.at(), Blocks.AIR.defaultBlockState(), 3));
+            }
             helper.succeed();
         });
     }
