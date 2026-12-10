@@ -137,11 +137,11 @@ class ControlLayoutTest {
     }
 
     private static ControlRowsPayload.Row sent(FarScreenRow row, ResourceLocation kind) {
-        return new ControlRowsPayload.Row(row.place(), row.kind(), kind, row.distance(), row.status(), row.strength(), Optional.empty(), List.of(), Optional.empty());
+        return ControlRowsPayload.Row.of(row).withKind(kind);
     }
 
     private static ControlRowsPayload.Row sent(FarScreenRow row, Optional<UUID> id) {
-        return new ControlRowsPayload.Row(row.place(), row.kind(), GridRow.BLOCK, row.distance(), row.status(), row.strength(), Optional.empty(), List.of(), id);
+        return ControlRowsPayload.Row.of(row).withId(id);
     }
 
     /** The far list with rows {@code numbers}, each {@code number} blocks away at x {@code number}, none with an id. */
@@ -380,8 +380,8 @@ class ControlLayoutTest {
         ControlLayout.Item away = new ControlLayout.Item(row(SPACE, 2, -1, FarScreenRow.NOT_LOADED), GridRow.BLOCK, false, Optional.empty(), List.of());
         assertEquals(List.of("screen.void_reclaimer.far_screens.not_loaded"), ControlLayout.state(away).stream().map(ControlLayoutTest::key).toList());
         List<ControlLayout.Line> lines = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
-                new ControlRowsPayload.Row(ready.place(), ready.kind(), GridRow.BLOCK, 10, FarScreenRow.READY, 0.5f, Optional.of("Deck Gravity"),
-                        List.of("On"), Optional.empty())), 0)), Set.of());
+                ControlRowsPayload.Row.of(ready.place(), ready.kind(), 10, FarScreenRow.READY, 0.5f).withName("Deck Gravity")
+                        .withLines(List.of("On"))), 0)), Set.of());
         ControlLayout.Item sentItem = (ControlLayout.Item) lines.get(2);
         assertEquals(Optional.of("Deck Gravity"), sentItem.name(), "the list keeps the row's name");
         assertEquals(List.of("On"), sentItem.state(), "the list keeps the row's lines");
@@ -516,8 +516,7 @@ class ControlLayoutTest {
         FarScreenRow far = row(SPACE, 1, 10, FarScreenRow.READY);
         List<ControlRowsPayload.Setting> settings = List.of(setting("gravity_generator/on", new ControlRowsPayload.Kind.Toggle(true), true),
                 setting("gravity_generator/radius", new ControlRowsPayload.Kind.Slider(1, 32, 1, 8, 6), true));
-        ControlRowsPayload.Row sent = new ControlRowsPayload.Row(far.place(), far.kind(), GridRow.BLOCK, far.distance(), far.status(),
-                far.strength(), Optional.empty(), List.of(), Optional.empty(), settings);
+        ControlRowsPayload.Row sent = ControlRowsPayload.Row.of(far).withSettings(settings);
         List<ControlLayout.Line> lines = ControlLayout.lines(List.of(new ControlRowsPayload.Section(GridInfo.SHIP, Optional.empty(),
                 List.of(sent), 0)), Set.of());
         ControlLayout.Item item = (ControlLayout.Item) lines.get(ControlLayout.find(lines, far.place()));

@@ -363,4 +363,62 @@ public final class HelperShipGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * The same, with the drone picked up as an item (saved and read back, as in a chest) and placed again between its ship going and the new
+     * one taking the plot (the owner's answer {@code n1210n-q-drone-ship-ids-on-item}; known issue drone-ship-item-reused-plot): the item's
+     * links carry the link's ship. A batch of its own, for the plot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "helper_reused_plot_item")
+    public static void aDronePickedUpAndPlacedAgainKeepsItsLinksShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(322_800, 230, 3_600);
+        BlockPos second = pos.north(14);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck deck = deckWithChest(space, pos, 8);
+            BlockPos onShip = chestOn(deck);
+            BlockPos dest = pos.east(7);
+            worldChest(space, dest);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(dest.above(2)), HelperLinks.EMPTY, null);
+            drone.assign(new HelperLinks(Optional.of(onShip), Optional.of(dest)));
+            java.util.UUID ship = com.voidreclaimer.ship.Ships.idAt(space, onShip);
+            HeldDecks.Deck[] next = new HeldDecks.Deck[1];
+            HelperDrone[] again = new HelperDrone[1];
+            Vec3[] held = new Vec3[1];
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WORKING, "the drone never set off for its ship: " + drone.mark()))
+                    .thenExecute(() -> {
+                        Vec3 at = drone.position();
+                        net.minecraft.nbt.Tag saved = drone.toItem().save(space.registryAccess());
+                        drone.discard();
+                        ItemStack item = ItemStack.parse(space.registryAccess(), saved).orElseThrow();
+                        HelperLinks carried = item.getOrDefault(com.voidreclaimer.registry.ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY);
+                        deck.remove(space);
+                        next[0] = deckWithChest(space, second, 8);
+                        if (!chestOn(next[0]).equals(onShip)) {
+                            clean(space, pos, next[0]);
+                            helper.fail("the second deck did not take the first one's plot, so this checks nothing: " + chestOn(next[0]) + " for " + onShip);
+                        }
+                        if (ship == null || !carried.ships().equals(java.util.Map.of(onShip, ship))) {
+                            clean(space, pos, next[0]);
+                            helper.fail("the item did not carry the link's ship: " + carried.ships() + " for " + ship);
+                        }
+                        again[0] = HelperDrone.spawn(space, at, carried, null);
+                        held[0] = again[0].position();
+                    })
+                    .thenIdle(20)
+                    .thenExecute(() -> {
+                        HelperStatus mark = again[0].mark();
+                        Optional<java.util.UUID> kept = again[0].linkShip(onShip);
+                        Vec3 now = again[0].position();
+                        int left = stones(space, onShip);
+                        clean(space, pos, next[0]);
+                        helper.assertTrue(kept.equals(Optional.ofNullable(ship)), "the placed drone took another ship for its link: " + kept + " for " + ship);
+                        helper.assertTrue(mark == HelperStatus.SHIP_GONE, "the mark of a placed drone whose ship's plot holds a new ship: " + mark);
+                        helper.assertTrue(now.distanceTo(held[0]) < 0.5, "it flew for the new ship: " + held[0] + " to " + now);
+                        helper.assertTrue(left == 8, "it took from the new ship's chest: " + left + " stones left");
+                    })
+                    .thenSucceed();
+        });
+    }
 }

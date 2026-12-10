@@ -1,6 +1,8 @@
 package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.control.GridRow;
+import com.voidreclaimer.link.FarScreenRow;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -120,10 +122,37 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
             settings = List.copyOf(settings);
         }
 
-        /** A row with no settings: a row whose block has none, or is not read. */
-        public Row(GlobalPos place, Optional<ResourceLocation> block, ResourceLocation kind, double distance, String status, float strength,
-                Optional<String> name, List<String> lines, Optional<UUID> id) {
-            this(place, block, kind, distance, status, strength, name, lines, id, List.of());
+        /**
+         * A block row ({@code GridRow.BLOCK}) as the far list knows it, with no name, lines, id or settings; the {@code with} methods
+         * add the rest. A new field gets a default here and a {@code with} method, so a caller that never sets it does not change.
+         */
+        public static Row of(GlobalPos place, Optional<ResourceLocation> block, double distance, String status, float strength) {
+            return new Row(place, block, GridRow.BLOCK, distance, status, strength, Optional.empty(), List.of(), Optional.empty(), List.of());
+        }
+
+        /** {@link #of(GlobalPos, Optional, double, String, float)} from a far list row. */
+        public static Row of(FarScreenRow far) {
+            return of(far.place(), far.kind(), far.distance(), far.status(), far.strength());
+        }
+
+        public Row withKind(ResourceLocation kind) {
+            return new Row(place, block, kind, distance, status, strength, name, lines, id, settings);
+        }
+
+        public Row withName(String name) {
+            return new Row(place, block, kind, distance, status, strength, Optional.of(name), lines, id, settings);
+        }
+
+        public Row withLines(List<String> lines) {
+            return new Row(place, block, kind, distance, status, strength, name, lines, id, settings);
+        }
+
+        public Row withId(Optional<UUID> id) {
+            return new Row(place, block, kind, distance, status, strength, name, lines, id, settings);
+        }
+
+        public Row withSettings(List<Setting> settings) {
+            return new Row(place, block, kind, distance, status, strength, name, lines, id, settings);
         }
     }
 
