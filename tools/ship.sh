@@ -82,6 +82,8 @@ ship() {
     fi
     before=$(git hash-object tools/ship.sh)
     git fetch -q origin || { echo "could not fetch origin: nothing was merged or pushed" >&2; exit 4; }
+    # The merge driver .gitattributes names for the debug-tools backlog (n1209m-idea-backlog-merge-union); git falls back to its own merge without it.
+    git config merge.lines.driver "python3 tools/merge_lines.py %O %A %B"
     local strangers
     strangers=$(git log --format='%h %ae %ce' origin/main..HEAD | awk -v me="$me" '$2 != me || $3 != me')
     if [ -n "$strangers" ]; then
