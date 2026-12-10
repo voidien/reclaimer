@@ -352,36 +352,25 @@ public final class CCDataDiskGameTests {
             try {
                 folder = dan200.computercraft.api.ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + DISK_COMPUTER, 1_000_000L);
                 CCRealComputerGameTests.forgetWhole(folder, "out.txt");
-                String startup = CCRealComputerGameTests.WRITE_WHOLE + """
-                        local window = window.create(term.current(), 1, 1, 100, 40, false)
-                        local previous = term.redirect(window)
-                        local ok, result = pcall(function()
-                          local side
-                          for _ = 1, 100 do
-                            for _, name in ipairs(peripheral.getNames()) do
-                              if peripheral.getType(name) == "drive" then side = name end
-                            end
-                            if side then break end
-                            sleep(0.1)
+                String startup = CCRealComputerGameTests.wrapped("""
+                        local side
+                        for _ = 1, 100 do
+                          for _, name in ipairs(peripheral.getNames()) do
+                            if peripheral.getType(name) == "drive" then side = name end
                           end
-                          assert(side, "no disk drive on the network")
-                          local path
-                          for _ = 1, 50 do
-                            path = disk.getMountPath(side)
-                            if path then break end
-                            sleep(0.1)
-                          end
-                          assert(path, "the drive mounted nothing")
-                          shell.run(path .. "/probe")
-                        end)
-                        term.redirect(previous)
-                        local lines = { tostring(ok) .. " " .. tostring(result) }
-                        for y = 1, 40 do
-                          lines[#lines + 1] = (window.getLine(y):gsub("%s+$", ""))
+                          if side then break end
+                          sleep(0.1)
                         end
-                        lines[#lines + 1] = "END"
-                        writeWhole("out.txt", table.concat(lines, "\\n") .. "\\n")
-                        """;
+                        assert(side, "no disk drive on the network")
+                        local path
+                        for _ = 1, 50 do
+                          path = disk.getMountPath(side)
+                          if path then break end
+                          sleep(0.1)
+                        end
+                        assert(path, "the drive mounted nothing")
+                        shell.run(path .. "/probe")
+                        """);
                 try (SeekableByteChannel out = folder.openFile("startup.lua", java.util.Set.of(java.nio.file.StandardOpenOption.WRITE,
                         java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING))) {
                     out.write(ByteBuffer.wrap(startup.getBytes(StandardCharsets.UTF_8)));
@@ -407,12 +396,8 @@ public final class CCDataDiskGameTests {
                     helper.fail("looking in the computer's folder: " + e);
                     return;
                 }
-                try (SeekableByteChannel channel = folder.openForRead("out.txt")) {
-                    ByteBuffer into = ByteBuffer.allocate((int) channel.size());
-                    while (into.hasRemaining() && channel.read(into) >= 0) {
-                        // until the file is read
-                    }
-                    text = new String(into.array(), StandardCharsets.UTF_8);
+                try {
+                    text = CCRealComputerGameTests.read(folder, "out.txt");
                 } catch (IOException e) {
                     helper.fail("reading the computer's folder: " + e);
                     return;

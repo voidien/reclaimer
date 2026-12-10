@@ -58,4 +58,12 @@ class HoldReadoutRestTest {
         assertEquals("Tess at 1.0 230.5 -3.3 in vr_test_709008: at rest: its sweep answered from its rest 37 times in a row, a safety sweep after 63 more (one in 100)",
                 HoldReadout.restsLine("Tess", new net.minecraft.world.phys.Vec3(1.0, 230.5, -3.25), "vr_test_709008", HoldReadout.rest(37, null, null, 0L)));
     }
+
+    @Test
+    void theGroundLookAndThePushSayTheirOwnRests() {
+        assertEquals("  its look for the ground: no rest kept, made anew each time", HoldReadout.otherRest(HoldReadout.PROBE, -1));
+        assertEquals("  its push out of the world's blocks: at rest, the next answered from it", HoldReadout.otherRest(HoldReadout.PUSH, 0));
+        assertEquals("  its look for the ground: answered from its rest 1 time in a row", HoldReadout.otherRest(HoldReadout.PROBE, 1));
+        assertEquals("  its push out of the world's blocks: answered from its rest 42 times in a row", HoldReadout.otherRest(HoldReadout.PUSH, 42));
+    }
 }

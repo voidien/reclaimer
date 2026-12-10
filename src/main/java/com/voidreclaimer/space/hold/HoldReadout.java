@@ -84,6 +84,8 @@ public final class HoldReadout {
                 : "  walks: a body of one box, not parked");
         if (hold.big()) {
             out.add(rest(entity, hold));
+            out.add(otherRest(PROBE, hold.restProbe == null ? -1 : hold.restProbe.answers()));
+            out.add(otherRest(PUSH, hold.restPush == null ? -1 : hold.restPush.answers()));
             out.addAll(sections(hold.rest == null ? null : hold.rest.sections(entity.level()), hold.restWoke));
         }
         return out;
@@ -150,6 +152,22 @@ public final class HoldReadout {
                 : Holds.isWorld(hold.ship) ? "held to the world's own frame, whose other blocks are ships that move on their own"
                 : Holds.ship(entity.level(), hold.ship) == null ? "its ship is not loaded here" : hold.noRest;
         return rest(hold.rest == null ? -1 : hold.rest.answers(), none, hold.restEnded, entity.level().getGameTime() - hold.restEndedAt);
+    }
+
+    /** The parked body's look for the ground under it, for {@link #otherRest}. */
+    static final String PROBE = "its look for the ground";
+    /** The parked body's push out of the world's blocks, for {@link #otherRest}. */
+    static final String PUSH = "its push out of the world's blocks";
+
+    /**
+     * Whether a parked big body's other sweeps ({@code what}: {@link #PROBE}, {@code Hold.restProbe}, or {@link #PUSH}, {@code Hold.restPush})
+     * are answered at rest as its move's is (idea n1201g-held-rest-probe-push): {@code answers} in a row, or {@code -1} for none kept, so
+     * one that sweeps every tick while the move rests shows. Read only.
+     */
+    static String otherRest(String what, int answers) {
+        return answers < 0 ? "  " + what + ": no rest kept, made anew each time"
+                : answers == 0 ? "  " + what + ": at rest, the next answered from it"
+                : String.format(Locale.ROOT, "  %s: answered from its rest %d %s in a row", what, answers, answers == 1 ? "time" : "times");
     }
 
     /**

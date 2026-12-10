@@ -148,9 +148,11 @@ public final class Outboxes {
      * @param settled       whether the shell needs no look this session
      * @param entitiesLoaded whether its chunk's entities have been read, so a look could tell if the shell is there
      * @param shellEpoch    the epoch of the shell found in the world, or -1 when no loaded entity is that shell
+     * @param oldDrift      how the last old copy seen going moved, in blocks a tick, which a wreck rebuilt for it takes ({@link #OLD_DRIFT});
+     *                      zero for a still one, null when none is remembered
      */
     public record Row(UUID shell, long epoch, boolean saved, boolean made, String dimension, Vec3 at, boolean settled,
-            boolean entitiesLoaded, long shellEpoch) {}
+            boolean entitiesLoaded, long shellEpoch, @javax.annotation.Nullable Vec3 oldDrift) {}
 
     public static java.util.List<Row> rows(ServerPlayer player) {
         java.util.List<Row> rows = new java.util.ArrayList<>();
@@ -160,7 +162,7 @@ public final class Outboxes {
             long found = level == null ? -1 : level.getEntity(outbox.shell()) instanceof BodyHost shell ? shell.epoch()
                     : level.getEntity(outbox.shell()) instanceof HelperDrone drone ? drone.linkEpoch() : -1;
             rows.add(new Row(outbox.shell(), outbox.epoch(), outbox.saved(), outbox.made(), outbox.at().dimension().location().toString(),
-                    outbox.at().position(), SETTLED.contains(outbox.shell()), loaded, found));
+                    outbox.at().position(), SETTLED.contains(outbox.shell()), loaded, found, OLD_DRIFT.get(outbox.shell())));
         }
         return rows;
     }
