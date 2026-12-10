@@ -79,8 +79,7 @@ public class HelmSeat extends Entity {
         if (ship == null) {
             return true;
         }
-        dev.ryanhcode.sable.sublevel.SubLevel now = Ships.shipAt(level(), helmPos());
-        return now != null && ship.equals(now.getUniqueId());
+        return Ships.sameShipAt(level(), helmPos(), ship);
     }
 
     /** The Helm has moved to {@code helm} on {@code to}, by docking or being released: the pilot stays in the chair. */
