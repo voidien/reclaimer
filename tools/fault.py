@@ -61,7 +61,8 @@ cold, without --warm. A warm fault can only change what a method does, in a file
 
 Each failure line it prints is cut to its first 200 characters. `--full` as a first argument prints each one whole, so two faults whose
 messages differ only near their end can be told apart (n1201d-fault-full-line); `--warm`, `--no-baseline` and `--full` may come in any
-order. It changes only what is printed, not a verdict.
+order. It changes only what is printed, not a verdict. In a chain without it, a caught fault whose cut lines are the same as an earlier
+caught fault's prints both faults' lines whole under them, so no rerun with `--full` is needed (n1201g-fault-full-on-differ).
 
 `--lane` as the first argument runs nothing: it reads the rest as a run would (the flags, the faults, each target) and prints `light` when
 every fault is a "unit" or "tool" one, else `heavy` ("main", "aero", "restart" and "datagen" start a game, and a unit filter that may
@@ -98,6 +99,10 @@ CHAIN_LOGS = ROOT / "build"
 # How much of each failure line is shown; `--full` shows them whole (n1201d-fault-full-line).
 LINE = 200
 FULL = False
+# In a chain, the cut lines each caught fault printed, with its number and the lines whole; and the number of the fault running now
+# (None outside a chain). Two caught faults with the same cut lines are then printed whole, with no rerun (n1201g-fault-full-on-differ).
+CAUGHT_CUT = {}
+CHAIN_AT = None
 # Set from VR_LIGHT_LANE in main(), never at import: a tool test run under tools/light.sh must not see it (n1201c-heavy-light-lane).
 LIGHT = False
 # The kinds of fault that start no game: tools/light.sh may run a chain made only of these.
@@ -118,6 +123,26 @@ WIDE = "100000"
 def cut(line):
     """A failure line as it is printed: its first LINE characters, or the whole of it under `--full`."""
     return line if FULL else line[:LINE]
+
+
+def same_cut(whole):
+    """A caught fault of a chain, with its failure lines `whole`: when an earlier caught fault printed the same cut lines, prints both
+    faults' lines whole, as `--full` would have (n1201g-fault-full-on-differ); else remembers them. Nothing under `--full`, outside a
+    chain, or when no line was cut."""
+    if FULL or CHAIN_AT is None or not whole:
+        return
+    shown = tuple(cut(line) for line in whole)
+    if shown == tuple(whole):
+        return
+    earlier = CAUGHT_CUT.get(shown)
+    if earlier is None:
+        CAUGHT_CUT[shown] = (CHAIN_AT, list(whole))
+        return
+    number, lines = earlier
+    print(f"Same cut lines as fault {number}; both whole:")
+    for at, said in ((number, lines), (CHAIN_AT, whole)):
+        for line in said:
+            print(f"  fault {at}: {line}")
 
 
 def fail(message, code):
@@ -483,7 +508,7 @@ TOOL_NO_TESTS = re.compile(r"\bRan 0 tests\b|\bno tests ran\b")
 TOOL_NOT_RUN = re.compile(r"can't open file")
 
 
-def tool_verdict(output, code):
+def tool_verdict(output, code, whole=False):
     """What a tool's run says of its fault: ("caught", the failure lines), ("passed", []) for a fault nothing noticed, or ("nothing", why)
     for a run that proved nothing: Python that didn't compile, no test run, a command that could not start or ran out of time (code None)."""
     if code is None:
@@ -500,8 +525,9 @@ def tool_verdict(output, code):
         return "nothing", ["the command could not be run"]
     if code == 0:
         return "passed", []
-    found = [cut(line.strip()) for line in TOOL_FAILURE.findall(output)]
-    return "caught", found or [cut(line.strip()) for line in output.splitlines()[-3:] if line.strip()]
+    shown = (lambda line: line) if whole else cut  # `whole`: the lines uncut, for same_cut
+    found = [shown(line.strip()) for line in TOOL_FAILURE.findall(output)]
+    return "caught", found or [shown(line.strip()) for line in output.splitlines()[-3:] if line.strip()]
 
 
 def read(output):
@@ -657,6 +683,7 @@ def one_tool(run, changes, backup, keep=None):
         print(line)
     if verdict == "caught":
         print(f"Caught: {len(lines)} failed.", flush=True)
+        same_cut(tool_verdict(output, code, whole=True)[1])
         return 0
     return say("NOT caught: the tool's test passed with the fault in.", 1)
 
@@ -682,10 +709,10 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
     if suite and "cannot be swapped in" in output:
         return say("Proved nothing: this fault cannot be swapped into a running server. Run it without --warm.", 3)
     failures, passed, compiled, ran = read(output)
-    shown = []
+    whole = []
     for line in failures:
         message = line.split("] ", 2)[-1] if "] " in line else line
-        shown.append(cut(message.split(": ", 1)[-1]))
+        whole.append(message.split(": ", 1)[-1])
     if target[0] == "unit" and compiled:
         count, found = unit_results(started)
         if LIGHT and not count:
@@ -697,13 +724,14 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
         ran = ran or count > 0
         passed = passed or (count > 0 and not found and code == 0)
         failures = failures or found
-        shown = shown if shown else [cut(line) for line in found]
-    for line in shown:
-        print(line)
+        whole = whole if whole else list(found)
+    for line in whole:
+        print(cut(line))
     if not compiled:
         return say("Proved nothing: the code didn't compile with this fault.", 3)
     if failures:
         print(f"Caught: {len(failures)} failed.", flush=True)
+        same_cut(whole)
         return 0
     if passed:
         if LIGHT and target[0] == "unit":
@@ -721,6 +749,15 @@ VERDICTS = {0: "caught", 1: "NOT caught", 3: "proved nothing"}
 def chained(number, target, edits, warm=False, run_one=None, logs=None):
     """One fault of a chain: run once with its whole output kept, and once more if it was not caught or proved nothing (known issue
     L211), the second run being its verdict. Returns that verdict's exit status."""
+    global CHAIN_AT
+    CHAIN_AT = number
+    try:
+        return chained_run(number, target, edits, warm, run_one, logs)
+    finally:
+        CHAIN_AT = None
+
+
+def chained_run(number, target, edits, warm, run_one, logs):
     run_one = run_one or one
     log = (logs or CHAIN_LOGS) / f"fault-chain-{number}.log"
     first = run_one(target, edits, warm, keep=log)

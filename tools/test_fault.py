@@ -326,6 +326,59 @@ with tempfile.TemporaryDirectory() as root:
     finally:
         fault.FULL = False
 
+# n1201g-fault-full-on-differ: in a chain, two caught faults whose cut lines are the same are printed whole, both, with no --full rerun;
+# faults that differ within the cut, or a fault run alone, are not.
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    code = root / 'Code.java'
+    code.write_text('a = 1;\n')
+
+    def chain_of(*saids, kind='main'):
+        fault.CAUGHT_CUT.clear()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            for number, said in enumerate(saids, 1):
+                if kind == 'main':
+                    red = f'[12:00:00] [Server thread/ERROR] [GameTestServer/]: void_reclaimer:a_test failed at 1,2,3: {said}\n'
+                    run_one = (lambda t, e, w=False, keep=None, red=red: fault.one(t, e, w, backup=root / 'b.json', keep=keep,
+                                                                                   faulted=lambda run, changes, backup: (red, 1)))
+                else:
+                    def run_one(t, e, w=False, keep=None, said=said):
+                        real = fault.run_faulted
+                        fault.run_faulted = lambda *args, **kwargs: (f'AssertionError: {said}\n', 1)
+                        try:
+                            return fault.one_tool(['true'], [], root / 'b.json', keep)
+                        finally:
+                            fault.run_faulted = real
+                assert fault.chained(number, [kind, 'aTest'], [(code, 'a = 1', 'a = 2')], run_one=run_one, logs=root) == 0
+        return out.getvalue()
+    EIGHT, NINE = LONG.replace('at 7', 'at 8'), LONG.replace('at 7', 'at 9')
+    alike = chain_of(LONG, EIGHT)
+    assert 'Same cut lines as fault 1; both whole:' in alike, alike
+    assert LONG + '\n  fault 2: ' in alike and alike.endswith(EIGHT + '\n'), 'fault 1 whole, then fault 2 whole: ' + alike
+    assert 'ended at' not in alike.split('Same cut lines')[0], 'the cut lines come first, cut: ' + alike
+    told = chain_of(LONG, EIGHT, NINE)
+    assert told.count('Same cut lines as fault 1') == 2, 'each later alike fault is set beside the first: ' + told
+    assert 'Same cut' not in chain_of(LONG, 'the rock ' + LONG), 'faults that differ within the cut are told apart already'
+    assert 'Same cut' not in chain_of(LONG), 'one fault has nothing to match'
+    assert 'Same cut' not in chain_of('short', 'short'), 'a line not cut is whole already'
+    tools = chain_of(LONG, EIGHT, kind='tool')
+    assert 'Same cut lines as fault 1; both whole:' in tools and 'fault 2: AssertionError: ' + EIGHT in tools, 'a tool fault too: ' + tools
+    assert fault.CHAIN_AT is None, 'a chain leaves no fault number behind'
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        fault.CAUGHT_CUT.clear()
+        for _ in range(2):
+            fault.one(['main', 'aTest'], [(code, 'a = 1', 'a = 2')], backup=root / 'b.json', faulted=lambda run, changes, backup: (
+                f'[1] [Server thread/ERROR] [GameTestServer/]: void_reclaimer:a_test failed at 1,2,3: {LONG}\n', 1))
+    assert 'Same cut' not in out.getvalue() and 'ended at 7' not in out.getvalue(), 'a fault run alone is not a chain'
+    fault.FULL = True
+    try:
+        full = chain_of(LONG, EIGHT)
+        assert 'Same cut' not in full and 'ended at 8' in full, '--full prints them whole already'
+    finally:
+        fault.FULL = False
+
 assert fault.distinct([(['main', 'a'], []), (['unit', 'B'], []), (['main', 'a'], [])]) == [['main', 'a'], ['unit', 'B']], 'a test runs once'
 
 
