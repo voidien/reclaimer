@@ -126,14 +126,14 @@ public final class FrameCostClient {
                 mc.getWindow().getHeight(), options.getEffectiveRenderDistance(), options.framerateLimit().get(), options.enableVsync().get(),
                 options.graphicsMode().get()));
         List<String> loaded = PERFORMANCE_MODS.stream().filter(ModList.get()::isLoaded).toList();
-        out.addAll(FrameCost.drawnBy(loaded, flywheelAtStart, flywheelBackend()));
+        out.addAll(FrameCost.drawnBy(PERFORMANCE_MODS, loaded, flywheelAtStart, flywheelBackend()));
         return out;
     }
 
     /**
      * Flywheel's backend as its own API gives it ({@code BackendManager}, {@code Backend.REGISTRY}). "Not loaded" is told by its API's
-     * classes being absent rather than by the mod list, whose answer for Sodium in the line above is wrong in dev runs for a
-     * reason not yet found (idea n1201f-framecost-sodium-line).
+     * classes being absent rather than by the mod list (the mod list's answer is right too: a dev run's Sodium is not loaded, see
+     * docs/toolchain.md).
      */
     private static FrameCost.FlywheelBackend flywheelBackend() {
         try {

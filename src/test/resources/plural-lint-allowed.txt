@@ -1,0 +1,69 @@
+# PluralLintTest's allow list: lang keys with a count before a plural noun and no one-item line (<key>_one), each with its reason
+# (measure, limit or count) and why. A "count" line can read "1 blocks": fix it (add <key>_one and use it) and take it off.
+body.void_reclaimer.click_queue_kit count  # can be 1: to fix
+body.void_reclaimer.missing count  # can be 1: to fix
+commands.void_reclaimer.asteroid.locate measure  # a distance in blocks
+commands.void_reclaimer.asteroid.locate.geode.none measure  # a distance in blocks
+commands.void_reclaimer.asteroid.locate.hollow.found measure  # a distance in blocks
+commands.void_reclaimer.asteroid.locate.hollow.none measure  # a distance in blocks
+commands.void_reclaimer.asteroid.locate.ice_cave.none measure  # a distance in blocks
+commands.void_reclaimer.asteroid.locate.none measure  # a distance in blocks
+commands.void_reclaimer.core.list.admit measure  # a time
+commands.void_reclaimer.core.list.core count  # a debug command's count, not player text
+commands.void_reclaimer.dust.locate measure  # a distance in blocks
+commands.void_reclaimer.dust.locate.none measure  # a distance in blocks
+commands.void_reclaimer.dust.locate.none_kind measure  # a distance in blocks
+commands.void_reclaimer.dyson.get count  # a debug command's count, not player text
+commands.void_reclaimer.dyson.set count  # a debug command's count, not player text
+commands.void_reclaimer.link.census count  # a debug command's count, not player text
+goggles.void_reclaimer.matter_extractor.waiting count  # can be 1: to fix
+goggles.void_reclaimer.relay.reach measure  # a distance in blocks
+goggles.void_reclaimer.station.not_assembled limit  # a set limit or capacity
+goggles.void_reclaimer.station.not_its_station count  # can be 1: to fix
+goggles.void_reclaimer.station.replicator measure  # a distance in blocks
+jei.void_reclaimer.cost_found count  # can be 1: to fix
+jei.void_reclaimer.cost_found.most count  # can be 1: to fix
+message.void_reclaimer.control.name_too_long limit  # a set limit or capacity
+message.void_reclaimer.control.pins_full limit  # a set limit or capacity
+message.void_reclaimer.fabricator.queued_many limit  # the "many" line, used for more than one only
+message.void_reclaimer.helper.repair_set measure  # a distance in blocks
+message.void_reclaimer.jump.jumped measure  # a distance in blocks
+message.void_reclaimer.jump.marks_full limit  # a set limit or capacity
+message.void_reclaimer.jump.spool_started measure  # a distance in blocks
+message.void_reclaimer.match_speed_lost measure  # a distance in blocks
+message.void_reclaimer.match_speed_none measure  # a distance in blocks
+message.void_reclaimer.monolith.logs limit  # a set limit or capacity
+message.void_reclaimer.portal.frame.too_big limit  # a set limit or capacity
+message.void_reclaimer.portal.frame.too_small limit  # a set limit or capacity
+message.void_reclaimer.probe.landed measure  # a time
+message.void_reclaimer.probe.lost measure  # a distance in blocks
+message.void_reclaimer.railgun.relay_failing measure  # a time
+message.void_reclaimer.relay.dark measure  # a distance in blocks
+message.void_reclaimer.relay.online measure  # a distance in blocks
+message.void_reclaimer.sensor_card.linked measure  # a distance in blocks
+message.void_reclaimer.sensor_card.too_far measure  # a distance in blocks
+message.void_reclaimer.station.preview.blocks count  # can be 1: to fix
+message.void_reclaimer.station_anchor.status_assembled limit  # a set limit or capacity
+message.void_reclaimer.station_anchor.status_not_its_station limit  # a set limit or capacity
+message.void_reclaimer.station_anchor.status_unassembled limit  # a set limit or capacity
+message.void_reclaimer.survey_probe.none measure  # a distance in blocks
+message.void_reclaimer.swarm_dish.state count  # can be 1: to fix
+narrator.void_reclaimer.recipe.time measure  # a time
+screen.void_reclaimer.core.full limit  # a set limit or capacity
+screen.void_reclaimer.far_screens.blocks measure  # a distance in blocks
+screen.void_reclaimer.gravity_generator.blocks measure  # a distance in blocks
+screen.void_reclaimer.jump_list.blocks measure  # a distance in blocks
+screen.void_reclaimer.monolith.houses count  # can be 1: to fix
+screen.void_reclaimer.probe.range measure  # a distance in blocks
+screen.void_reclaimer.station_anchor.slots limit  # a set limit or capacity
+screen.void_reclaimer.station_anchor.slots_paged limit  # a set limit or capacity
+screen.void_reclaimer.station_core.slots limit  # a set limit or capacity
+screen.void_reclaimer.station_core.slots_paged limit  # a set limit or capacity
+screen.void_reclaimer.uplink.drone_here measure  # a distance in blocks
+screen.void_reclaimer.uplink.here measure  # a distance in blocks
+status.void_reclaimer.blueprint_printer.far measure  # a distance in blocks
+toast.void_reclaimer.logs count  # can be 1: to fix
+tooltip.void_reclaimer.archive.shard limit  # a set limit or capacity
+tooltip.void_reclaimer.module.air_filter measure  # a time
+tooltip.void_reclaimer.module.lander measure  # a distance in blocks
+tooltip.void_reclaimer.section.rows count  # can be 1: to fix
