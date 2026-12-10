@@ -5,7 +5,7 @@ import com.voidreclaimer.debug.EnergyCacheReadout;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
-import com.voidreclaimer.machine.ChargingPadBlockEntity;
+import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.machine.SolarPanelBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
