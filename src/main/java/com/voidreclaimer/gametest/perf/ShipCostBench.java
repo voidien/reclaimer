@@ -49,13 +49,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The ship-cost spike's measurements: each of {@link HeavyShips}'s worst cases alone, nothing at all, and every case at once, each in a
  * batch of its own so they run one after another. Each settles for {@link #SETTLE} ticks, then fills the readout's window and logs it as
- * {@code BENCH <name>: ...}. Benchmarks run only when asked: {@code tools/gametest.sh main bench}.
+ * {@code BENCH <name>: ...}, with {@code debug tickcost}'s report over the same ticks, so each case says what each handler cost and not
+ * only the whole tick ({@link TickCostBench#window}; {@code tools/bench_report.py} names the costliest three). Benchmarks run only when asked: {@code tools/gametest.sh main bench}.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ShipCostBench {
     private static final int SETTLE = 60;
-    private static final int TIMEOUT = SETTLE + ShipCost.Window.SIZE + 400;
+    private static final int TIMEOUT = SETTLE + ShipCost.Window.SIZE + 2 + 400;
 
     private ShipCostBench() {}
 
@@ -362,18 +363,18 @@ public final class ShipCostBench {
         measure(helper, space, name, held, () -> {});
     }
 
-    /** Settles, logs the readout as {@code BENCH name:} lines, runs {@code tidy}, takes away every heavy ship and drifting rock, lets go of {@code held}. */
+    /**
+     * Settles, logs {@code debug tickcost}'s report and the ship-cost readout over the same window as {@code BENCH name:} lines
+     * ({@link TickCostBench#window}), runs {@code tidy}, takes away every heavy ship and drifting rock, lets go of {@code held}.
+     */
     private static void measure(GameTestHelper helper, ServerLevel space, String name, List<ChunkPos> held, Runnable tidy) {
-        helper.runAfterDelay(SETTLE + ShipCost.Window.SIZE, () -> {
-            for (String line : ShipCost.lines(space.getServer())) {
-                VoidReclaimer.LOGGER.info("BENCH {}: {}", name, line);
-            }
+        helper.runAfterDelay(SETTLE, () -> TickCostBench.window(helper, space, name, () -> {
             tidy.run();
             HeavyShips.removeAll(space);
             DriftingRocks.drifting(space).forEach(ship -> DriftingRockGameTests.remove(space, ship));
             held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
             helper.succeed();
-        });
+        }));
     }
 
     private static void run(GameTestHelper helper, String name, BlockPos origin, List<HeavyShips.Case> cases) {
@@ -400,14 +401,11 @@ public final class ShipCostBench {
                 }
                 HeavyShips.build(space, at, which);
             }
-            helper.runAfterDelay(SETTLE + ShipCost.Window.SIZE, () -> {
-                for (String line : ShipCost.lines(space.getServer())) {
-                    VoidReclaimer.LOGGER.info("BENCH {}: {}", name, line);
-                }
+            helper.runAfterDelay(SETTLE, () -> TickCostBench.window(helper, space, name, () -> {
                 HeavyShips.removeAll(space);
                 held.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
                 helper.succeed();
-            });
+            }));
         });
     }
 }
