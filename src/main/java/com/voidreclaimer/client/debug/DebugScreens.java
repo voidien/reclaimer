@@ -125,7 +125,7 @@ public final class DebugScreens {
                             new State("unpicked", "nothing picked: the list fills the pane, past what fits, with a scroll bar", mc -> control(mc, -1)),
 new State("empty", "not aboard a grid and no machine on the list: the not-aboard line, then the line that says how one joins it",
                                     mc -> new ControlScreen(List.of(remoteSection(List.of())), java.util.Set.of())),
-                            new State("relay_grids", "not aboard, two grids your relays reach: \"VIA RELAY: Ore Barge\" with three rows and a cut line, a ship not loaded named by its relay's place with \"Ship not loaded\", then REMOTE",
+                            new State("relay_grids", "not aboard, two grids your relays reach: \"VIA RELAY: Ore Barge\" with three rows and a cut line, a ship not loaded named by its relay's place with \"Vessel not loaded\", then REMOTE",
                                     DebugScreens::relayGrids),
                             new State("spectator", "a spectator's tab: no section, the spectator line",
                                     mc -> new ControlScreen(List.of(), java.util.Set.of())),

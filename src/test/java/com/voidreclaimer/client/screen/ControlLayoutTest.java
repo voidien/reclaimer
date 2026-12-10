@@ -233,7 +233,7 @@ class ControlLayoutTest {
 
     /**
      * grid-relays: a far grid a relay reaches is a "VIA RELAY" section of at most 64 rows, its far screens machine lit only off the far
-     * list, and one whose ship is not loaded is its header and a "Ship not loaded" line, named by its relay's place.
+     * list, and one whose ship is not loaded is its header and a "Vessel not loaded" line, named by its relay's place.
      */
     @Test
     void aRelaysGridIsItsOwnSectionAndOneNotLoadedSaysSo() {
