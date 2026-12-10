@@ -2952,6 +2952,7 @@ public final class Holds {
                 // Only noted, for debug held (HoldReadout): why the rest ended.
                 hold.restEnded = missed;
                 hold.restEndedAt = entity.level().getGameTime();
+                hold.restWoke = hold.rest.woke();
             }
             Vec3 feetBefore = hold.feet;
             List<BodyBoxes.Box> moving = body;
