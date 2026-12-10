@@ -2726,12 +2726,18 @@ public final class ModCommands {
                 .map(mount -> mount.kind().getSerializedName()).distinct().toList();
     }
 
-    private static int getBody(CommandSourceStack source, ServerPlayer player) {
+    /** {@code body get}'s first line: the player's size class, mass of its budget, inventory slots and top speed. */
+    public static Component bodyLine(ServerPlayer player) {
         BodyStats stats = Bodies.stats(player);
-        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.body.get", player.getDisplayName(),
+        return Component.translatable("commands.void_reclaimer.body.get", player.getDisplayName(),
                 Component.translatable("body." + stats.size().location().getNamespace() + ".size." + stats.size().location().getPath()),
                 format(stats.mass()), format(stats.massBudget()), stats.inventorySlots(),
-                format((float) (stats.flight().maxSpeed() * 20))), false);
+                format((float) (stats.flight().maxSpeed() * 20)));
+    }
+
+    private static int getBody(CommandSourceStack source, ServerPlayer player) {
+        Component line = bodyLine(player);
+        source.sendSuccess(() -> line, false);
         String unread = com.voidreclaimer.debug.UnreadReadout.body(Bodies.data(player).unread());
         source.sendSuccess(() -> Component.literal(unread), false);
         java.util.List<com.voidreclaimer.body.BodyData> bodies = Bodies.data(player).bodies();
@@ -2739,7 +2745,7 @@ public final class ModCommands {
             String docked = com.voidreclaimer.debug.UnreadReadout.docked(depth, bodies.get(depth));
             source.sendSuccess(() -> Component.literal(docked), false);
         }
-        return stats.inventorySlots();
+        return Bodies.stats(player).inventorySlots();
     }
 
     /** The player's Backup Core list as the server keeps it: listed cores, the waiting line and any admit pending. Returns the listed count. */
