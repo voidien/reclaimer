@@ -5,6 +5,10 @@ import com.voidreclaimer.earth.PortalPanes;
 import com.voidreclaimer.mixin.DistanceManagerAccessor;
 import com.voidreclaimer.registry.ModAttachments;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -12,8 +16,11 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -39,6 +46,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   each by name and game tick: what an autosave falling then would meet ({@code ship/ShipSaveGuard} takes them off before a save; without
  *   it the server ended, 2026-12-01). The throwaway check that found that cause in one run, kept (idea n1201h-marked-ships-check): a debug
  *   aid, never a failure. It looks at every tick's start ({@link #onServerTick}), not at the batch's ends, as such a ship lasts one tick.</li>
+ *   <li>{@code VR_LEFT_SAVED_VESSELS}: test vessels (named {@code vr_test_*}) Sable unloaded and keeps, to load again with their chunk
+ *   (idea n1201c-left-vessels-check): one comes back in whatever later batch loads its chunk. A loaded one is on the ships line. Sable lists
+ *   no unloaded ship, so {@link #watchVessels} notes each as it unloads, and forgets it as it loads again or is removed.</li>
  * </ul>
  * Each line names a few of them, and the total; {@code tools/gametest.sh} prints the first lines at the end of a run. It only logs, and
  * never fails a batch. It reads each level's ticket map, ship list and pane list twice a batch, which costs next to nothing.
@@ -59,10 +69,16 @@ public final class LeftBehind {
     /** A ship listed while marked removed at a server tick's start: its name (null: none), id's first eight characters, level and game tick. */
     public record Marked(String name, String id, String dimension, long tick) {}
 
-    /** What every level held at one moment: its chunks held past a batch, its loaded ships and its listed panes. */
-    public record Held(List<Chunk> chunks, List<Ship> ships, List<Pane> panes) {}
+    /** A test vessel Sable unloaded and keeps: its name, the first eight characters of its id, its level, where it was and when it unloaded. */
+    public record Vessel(String name, String id, String dimension, double x, double y, double z, long tick) {}
 
-    private static final Held NOTHING = new Held(List.of(), List.of(), List.of());
+    /** What every level held at one moment: its chunks held past a batch, its loaded ships, its listed panes and the test vessels kept unloaded. */
+    public record Held(List<Chunk> chunks, List<Ship> ships, List<Pane> panes, List<Vessel> vessels) {}
+
+    private static final Held NOTHING = new Held(List.of(), List.of(), List.of(), List.of());
+
+    /** The test vessels unloaded and not loaded again or removed since, by id, in the order they unloaded. On the server thread only. */
+    private static final Map<UUID, Vessel> UNLOADED = new LinkedHashMap<>();
 
     /** What every level held at the start of the batch now running. */
     private static Held atStart = NOTHING;
@@ -172,7 +188,8 @@ public final class LeftBehind {
         for (String line : new String[] {
                 chunksLine(batch, added(before.chunks(), now.chunks(), Function.identity())),
                 shipsLine(batch, added(before.ships(), now.ships(), Ship::id), now.ships().size()),
-                panesLine(batch, added(before.panes(), now.panes(), Function.identity()), now.panes().size())}) {
+                panesLine(batch, added(before.panes(), now.panes(), Function.identity()), now.panes().size()),
+                vesselsLine(batch, added(before.vessels(), now.vessels(), Vessel::id), now.vessels().size())}) {
             if (line != null) {
                 lines.add(line);
             }
@@ -242,6 +259,56 @@ public final class LeftBehind {
                 + named(each);
     }
 
+    /**
+     * The saved vessels line, or null with none new; {@code all} counts every test vessel kept unloaded. The words tools grep for:
+     * "VR_LEFT_SAVED_VESSELS after batch".
+     */
+    static String vesselsLine(String batch, List<Vessel> vessels, int all) {
+        if (vessels.isEmpty()) {
+            return null;
+        }
+        List<String> each = new ArrayList<>();
+        for (Vessel one : vessels) {
+            each.add(String.format(Locale.ROOT, "%s (%s) in %s at %.0f %.0f %.0f, unloaded in game tick %d", one.name(), one.id(), one.dimension(),
+                    one.x(), one.y(), one.z(), one.tick()));
+        }
+        return "VR_LEFT_SAVED_VESSELS after batch " + batch + ": " + vessels.size() + " new test vessels unloaded and kept, to load again with"
+                + " their chunk (" + all + " in all): " + named(each);
+    }
+
+    /** Whether a ship of this name (null: none) is a test vessel ({@code AeronauticsGameTests.nameShip} names them {@code vr_test_<X>}). */
+    static boolean isTestVessel(String name) {
+        return name != null && name.startsWith("vr_test_");
+    }
+
+    /**
+     * On the GameTest server only ({@code GameTestPack} calls it at common setup, before any level has a ship): watches every server level's
+     * ships, noting a test vessel as Sable unloads it and forgetting it as it loads again or is removed for good.
+     */
+    public static void watchVessels() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                String dimension = server.dimension().location().toString();
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelAdded(SubLevel ship) {
+                        UNLOADED.remove(ship.getUniqueId());
+                    }
+
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
+                        UNLOADED.remove(ship.getUniqueId());
+                        if (reason == SubLevelRemovalReason.UNLOADED && isTestVessel(ship.getName())) {
+                            var at = ship.logicalPose().position();
+                            UNLOADED.put(ship.getUniqueId(), new Vessel(ship.getName(), ship.getUniqueId().toString().substring(0, 8), dimension,
+                                    at.x(), at.y(), at.z(), server.getGameTime()));
+                        }
+                    }
+                });
+            }
+        });
+    }
+
     /** The first {@link #NAMED}, and how many more. */
     private static String named(List<String> each) {
         String named = String.join("; ", each.subList(0, Math.min(NAMED, each.size())));
@@ -283,6 +350,6 @@ public final class LeftBehind {
             }
         }
         chunks.sort(Comparator.comparing(Chunk::dimension).thenComparingInt(Chunk::x).thenComparingInt(Chunk::z));
-        return new Held(chunks, ships, panes);
+        return new Held(chunks, ships, panes, List.copyOf(UNLOADED.values()));
     }
 }

@@ -57,7 +57,15 @@ class GameTestSpotsTest {
         }
     }
 
-    private static final Pattern CALL = Pattern.compile("\\b(inLoadedArea|inEntityTickingArea|clearArea|anchorStation)\\s*\\(");
+    private static final Pattern CALL = Pattern.compile("\\b(inLoadedArea|inEntityTickingArea|clearArea|anchorStation|farShell)\\s*\\(");
+    /**
+     * {@code LinkReachGameTests.farShell(helper, origin, far, test)} holds the chunks round {@code origin} as
+     * {@code inEntityTickingArea(helper, origin, 1)} does, and fails at once when the chunk of {@code far} is loaded already: so {@code far}
+     * is a spot no other test of the batch may load. A forced 3 x 3 loads two more chunks round it, so another test's area within about
+     * four chunks loads the far one; this many blocks each way round {@code far} stand for that (spots-far-shells, 2026-12-10).
+     */
+    static final long FAR_RADIUS = 64;
+    private static final long FAR_ORIGIN_RADIUS = 1;
     /**
      * What {@code AeronauticsGameTests.clearArea(server, level, pos)} empties: the cube of this many blocks each way round {@code pos}.
      * {@code StationRigs.anchorStation(server, level, pos, ...)} clears the same cube first, so it reads as one (station-rig-helper).
@@ -70,7 +78,7 @@ class GameTestSpotsTest {
     private static final Pattern CONSTANT =
             Pattern.compile("static\\s+final\\s+(?:int|long|(?:net\\.minecraft\\.core\\.)?BlockPos)\\s+(\\w+)\\s*=\\s*([^;]+);");
     private static final Pattern LOCAL =
-            Pattern.compile("\\b(?:int|long|var|(?:net\\.minecraft\\.core\\.)?BlockPos)\\s+(\\w+)\\s*=\\s*([^;]+);");
+            Pattern.compile("\\b(?:int|long|double|var|(?:net\\.minecraft\\.core\\.)?BlockPos|(?:net\\.minecraft\\.world\\.phys\\.)?Vec3)\\s+(\\w+)\\s*=\\s*([^;]+);");
     private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|//[^\\n]*");
     private static final Pattern LEVEL_LOCAL =
             Pattern.compile("\\b(?:(?:net\\.minecraft\\.server\\.level\\.)?ServerLevel|var)\\s+(\\w+)\\s*=\\s*([^;]+);");
@@ -121,6 +129,12 @@ class GameTestSpotsTest {
                 continue;
             }
             List<String> arguments = arguments(code, call.end());
+            if (call.group(1).equals("farShell")) {
+                Scan far = farShell(new Source(code, methods, names, batches, tests, constants), in, call.start(), arguments, name);
+                spots.addAll(far.spots());
+                leftOut += far.leftOut();
+                continue;
+            }
             boolean clear = call.group(1).equals("clearArea") || call.group(1).equals("anchorStation");
             boolean ownLevel = !clear && arguments.size() >= 5;
             if (arguments.size() < 3) {
@@ -151,6 +165,90 @@ class GameTestSpotsTest {
             }
         }
         return new Scan(spots, leftOut);
+    }
+
+    /**
+     * The two spots of a {@code farShell} call: its origin's cube, and the far spot, worked out from the test's locals (the seat's range
+     * from {@code Config} is the config's default, as every GameTest run uses) or, in a helper, from the tests that call it.
+     */
+    private static Scan farShell(Source source, int in, int callAt, List<String> arguments, String name) {
+        if (arguments.size() < 3) {
+            return new Scan(List.of(), 1);
+        }
+        List<Map<String, String>> ways = new ArrayList<>();
+        List<Integer> testsOf = new ArrayList<>();
+        int leftOut = 0;
+        if (source.tests().get(in)) {
+            ways.add(new HashMap<>(source.constants()));
+            testsOf.add(in);
+        } else {
+            Reached reached = reached(source, in, 0);
+            leftOut += reached.leftOut();
+            for (Reach reach : reached.ways()) {
+                Map<String, String> known = new HashMap<>(source.constants());
+                known.putAll(reach.held());
+                ways.add(known);
+                testsOf.add(reach.test());
+            }
+        }
+        List<Spot> spots = new ArrayList<>();
+        for (int i = 0; i < ways.size(); i++) {
+            Map<String, String> known = ways.get(i);
+            Matcher local = LOCAL.matcher(source.code()).region(source.methods().get(in)[1], callAt);
+            while (local.find()) {
+                declare(known, local.group(1), local.group(2));
+            }
+            int test = testsOf.get(i);
+            String testName = name + "." + source.names().get(test);
+            for (int argument = 1; argument <= 2; argument++) {
+                try {
+                    long[] at = new Expression(arguments.get(argument), known, 0).wholePosition();
+                    spots.add(new Spot(testName, source.batches().get(test), "deep space", at[0], at[1], at[2], argument == 1 ? FAR_ORIGIN_RADIUS : FAR_RADIUS));
+                } catch (Unresolved e) {
+                    leftOut++;
+                }
+            }
+        }
+        return new Scan(spots, leftOut);
+    }
+
+    /**
+     * Each config value's default as {@code Config.java} writes it, by its field's name: a GameTest run deletes the config file, so a test
+     * that reads {@code Config.X.get()} reads this. A default that is not a plain number (another class's constant) is left out.
+     */
+    static Map<String, String> configDefaults(String config) {
+        Map<String, String> defaults = new HashMap<>();
+        Matcher field = Pattern.compile("\\b([A-Z][A-Z0-9_]*)\\s*=\\s*BUILDER\\b").matcher(config);
+        Pattern define = Pattern.compile("\\.define\\w*\\(\\s*\"[^\"]*\"\\s*,\\s*(-?[\\d_]+(?:\\.\\d+)?)[dDfFL]?\\s*[,)]");
+        // Each field's define lies before the next field's: a ';' in a comment ends nothing.
+        List<int[]> fields = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        while (field.find()) {
+            fields.add(new int[] {field.start(), field.end()});
+            names.add(field.group(1));
+        }
+        for (int i = 0; i < fields.size(); i++) {
+            int end = i + 1 < fields.size() ? fields.get(i + 1)[0] : config.length();
+            Matcher value = define.matcher(config).region(fields.get(i)[1], end);
+            if (value.find()) {
+                defaults.put(names.get(i), value.group(1));
+            }
+        }
+        return defaults;
+    }
+
+    private static Map<String, String> configDefaults;
+
+    /** {@link #configDefaults(String)} of the repository's own {@code Config.java}, read once. */
+    private static synchronized Map<String, String> configDefaults() {
+        if (configDefaults == null) {
+            try {
+                configDefaults = configDefaults(Files.readString(GameTestSources.root().resolve("src/main/java/com/voidreclaimer/Config.java")));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return configDefaults;
     }
 
     /** One class's source, cut into its methods: where each begins and ends at its opening bracket, its name, batch and whether it is a test. */
@@ -400,9 +498,14 @@ class GameTestSpotsTest {
         }
 
         long wholeNumber() {
-            long number = sum();
+            long number = whole(sum());
             end();
             return number;
+        }
+
+        /** A block's number: the block a position in it (a {@code Vec3}'s {@code 0.5}) lies in, as {@code BlockPos.containing} does. */
+        private static long whole(double number) {
+            return (long) Math.floor(number);
         }
 
         private void end() {
@@ -451,13 +554,16 @@ class GameTestSpotsTest {
             if (text.startsWith("new ", at)) {
                 at += 4;
                 take("net.minecraft.core.");
-                need("BlockPos");
+                take("net.minecraft.world.phys.");
+                if (!take("BlockPos")) {
+                    need("Vec3");
+                }
                 need("(");
-                long x = sum();
+                long x = whole(sum());
                 need(",");
-                long y = sum();
+                long y = whole(sum());
                 need(",");
-                long z = sum();
+                long z = whole(sum());
                 need(")");
                 position = new long[] {x, y, z};
             } else {
@@ -472,15 +578,15 @@ class GameTestSpotsTest {
                 String step = word();
                 need("(");
                 if (step.equals("offset")) {
-                    position[0] += sum();
+                    position[0] += whole(sum());
                     need(",");
-                    position[1] += sum();
+                    position[1] += whole(sum());
                     need(",");
-                    position[2] += sum();
+                    position[2] += whole(sum());
                     need(")");
                     continue;
                 }
-                long by = take(")") ? 1 : sum();
+                long by = take(")") ? 1 : whole(sum());
                 if (by != 1 || text.charAt(at - 1) != ')') {
                     need(")");
                 }
@@ -497,8 +603,8 @@ class GameTestSpotsTest {
             return position;
         }
 
-        private long sum() {
-            long total = product();
+        private double sum() {
+            double total = product();
             while (true) {
                 if (take("+")) {
                     total += product();
@@ -510,37 +616,71 @@ class GameTestSpotsTest {
             }
         }
 
-        private long product() {
-            long total = factor();
+        private double product() {
+            double total = factor();
             while (take("*")) {
                 total *= factor();
             }
             return total;
         }
 
-        private long factor() {
+        private double factor() {
             if (take("-")) {
                 return -factor();
             }
             if (take("(")) {
-                long inner = sum();
+                double inner = sum();
                 need(")");
                 return inner;
             }
             space();
             if (at < text.length() && Character.isDigit(text.charAt(at))) {
                 int start = at;
-                while (at < text.length() && (Character.isDigit(text.charAt(at)) || text.charAt(at) == '_')) {
+                while (at < text.length() && (Character.isDigit(text.charAt(at)) || text.charAt(at) == '_'
+                        || text.charAt(at) == '.' && at + 1 < text.length() && Character.isDigit(text.charAt(at + 1)))) {
                     at++;
                 }
-                return Long.parseLong(text.substring(start, at).replace("_", ""));
+                double number = Double.parseDouble(text.substring(start, at).replace("_", ""));
+                if (at < text.length() && "dDfFL".indexOf(text.charAt(at)) >= 0) {
+                    at++;
+                }
+                return number;
             }
+            take("com.voidreclaimer.");
             String name = word();
+            if (name.equals("Config") && take(".")) {
+                // A config value: its default, which every GameTest run uses (tools/gametest.sh deletes the config file).
+                String field = word();
+                need(".");
+                need("get");
+                need("(");
+                need(")");
+                String value = configDefaults().get(field);
+                if (value == null) {
+                    throw new Unresolved(field);
+                }
+                return Double.parseDouble(value.replace("_", ""));
+            }
             String value = known.get(name);
-            if (value == null || take(".") || take("(") || take("[")) {
+            if (value != null && take(".")) {
+                // A position's own number: pos.getX().
+                int axis = List.of("getX", "getY", "getZ").indexOf(word());
+                if (axis < 0 || !take("(") || !take(")")) {
+                    throw new Unresolved(name);
+                }
+                return new Expression(value, known, depth + 1).wholePosition()[axis];
+            }
+            if (value == null || take("(") || take("[")) {
                 throw new Unresolved(name);
             }
-            return new Expression(value, known, depth + 1).wholeNumber();
+            return new Expression(value, known, depth + 1).sumWhole();
+        }
+
+        /** The whole text as a number, not cut to a block: {@code beyond = range + 200.5} keeps its half. */
+        private double sumWhole() {
+            double number = sum();
+            end();
+            return number;
         }
     }
 
@@ -793,6 +933,53 @@ class GameTestSpotsTest {
         // test's spot, not withDeck's parameter of the same name. The helper nothing calls leaves out its one cube, and outer's caller that
         // nothing calls is one more left out for each of withDeck's two cubes.
         assertEquals(3, scan.leftOut());
+    }
+
+    private static final String FAR_SHELLS = """
+            public final class Tests {
+                @GameTest(template = "empty")
+                public static void farAway(GameTestHelper helper) {
+                    BlockPos pos = new BlockPos(148_000, 80, 0);
+                    double beyond = Config.LINK_SEAT_RANGE.get() + 200.0;
+                    LinkReachGameTests.farShell(helper, pos, new Vec3(pos.getX() + beyond, 80, 0.5), (player, id) -> {
+                        helper.succeed();
+                    });
+                }
+
+                @GameTest(template = "empty")
+                public static void nearTheFarShell(GameTestHelper helper) {
+                    NaniteGameTests.inEntityTickingArea(helper, new BlockPos(%d, 80, 0), 1, () -> {});
+                }
+            }
+            """;
+
+    @Test
+    void aFarShellsSpotIsWorkedOutFromTheConfigsDefault() {
+        // The far shell tests put their shell at the seat's range plus 200, read from Config: a test placed by it failed only at run time.
+        long far = 148_000 + (long) Math.floor(Double.parseDouble(configDefaults().get("LINK_SEAT_RANGE"))) + 200;
+        // The far spot stands for the four chunks round it another test must not load: 64 blocks, plus the other cube's 1.
+        long clear = far + 66;
+        Scan scan = scan("Tests", FAR_SHELLS.formatted(clear));
+        assertEquals(List.of(
+                new Spot("Tests.farAway", "", "deep space", 148_000, 80, 0, 1),
+                new Spot("Tests.farAway", "", "deep space", far, 80, 0, FAR_RADIUS),
+                new Spot("Tests.nearTheFarShell", "", "deep space", clear, 80, 0, 1)), scan.spots());
+        assertEquals(0, scan.leftOut());
+        assertEquals(Set.of(), clashes(scan.spots()));
+        assertEquals(Set.of("Tests.farAway (" + far + ", 80, 0) radius " + FAR_RADIUS + " and Tests.nearTheFarShell (" + (clear - 1)
+                + ", 80, 0) radius 1"), clashes(scan("Tests", FAR_SHELLS.formatted(clear - 1)).spots()));
+    }
+
+    @Test
+    void aConfigDefaultIsReadAsWritten() {
+        String config = """
+                LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches; a note.").defineInRange("seatRange", 1_024.0, 1.0, 9.0);
+                FOLLOW = BUILDER
+                        .comment("Blocks.")
+                        .define("follow", 24);
+                TURN = BUILDER.defineInRange("turn", com.voidreclaimer.body.BodyHeading.TURN_FACTOR, 1.0, 9.0);
+                """;
+        assertEquals(Map.of("LINK_SEAT_RANGE", "1_024.0", "FOLLOW", "24"), configDefaults(config));
     }
 
     @Test
