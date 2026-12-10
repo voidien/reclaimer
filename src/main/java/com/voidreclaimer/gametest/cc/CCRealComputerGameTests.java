@@ -204,7 +204,12 @@ public final class CCRealComputerGameTests {
         }
     }
 
-    private static String wrapped(String run) {
+    /**
+     * Runs the Lua {@code run} with the terminal redirected into a window, then writes {@code out.txt} whole: a first line
+     * {@code "<ok> <result>"} of the {@code pcall}, the window's 40 lines with trailing spaces cut, and {@code END}, the form {@link #printed}
+     * and the other CC tests' readers expect. The one copy of this wrapper: every CC GameTest's startup goes through it.
+     */
+    public static String wrapped(String run) {
         return WRITE_WHOLE + """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
                 local previous = term.redirect(window)
