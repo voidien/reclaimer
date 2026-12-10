@@ -21,6 +21,8 @@ public final class ModRelicTagsProvider extends TagsProvider<RelicDesign> {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         // relic-stories-minds: the watch post holds its bearing on the dark place it was set to watch.
+        // swarm-derelicts: what a worn satellite of the AI's own swarm comes down as; never in a relic region.
+        tag(ModTags.DERELICTS).add(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id("derelict_satellite")));
         tag(ModTags.FACES_BLACK_HOLE).add(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id("watch_post")));
     }
 }

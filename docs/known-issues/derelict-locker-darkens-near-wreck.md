@@ -1,0 +1,3 @@
+area: Machines and materials
+
+A derelict satellite (swarm-derelicts) set within 190 blocks of a relic region's spot shares that spot's wreck for `RelicBeacons.lockerOpened`: opening the derelict's locker darkens the region's wreck when that wreck has no core (a skiff, a probe, a small template), though it was never touched. Derelicts come down 48 to 160 blocks from a player, so it happens only to a player already at a small wreck. Derelicts have no beacon of their own, and the Relic Scanner does not mark them. A fix: the derelict's locker marks itself (a flag on `RelicLockerBlockEntity`, saved) and `lockerOpened` skips it, or derelict spots are kept clear of region spots. (`swarm-derelicts`, 2026-12-10)

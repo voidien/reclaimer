@@ -234,6 +234,12 @@ public final class ModTags {
     public static final TagKey<com.voidreclaimer.api.relic.RelicDesign> FACES_BLACK_HOLE =
             TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC, VoidReclaimer.id("faces_black_hole"));
     /**
+     * Relic designs a worn swarm satellite comes down as (swarm-derelicts, {@code dyson/SwarmDerelicts}), picked by weight among those of
+     * deep space. No relic region ever holds one of them: they lie only where a derelict drifted down. The derelict satellite by default.
+     */
+    public static final TagKey<com.voidreclaimer.api.relic.RelicDesign> DERELICTS =
+            TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.RELIC, VoidReclaimer.id("derelicts"));
+    /**
      * Space weather the Dyson swarm watches for: its warning runs {@code weather.flareWarningPerTier} seconds longer for each Dyson tier
      * reached ({@code weather/SpaceWeatherTicker}). The solar flare by default; a pack adds its own.
      */

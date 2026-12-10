@@ -71,6 +71,11 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
                 .withPool(part(com.voidreclaimer.registry.ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get(), 1f, 1f, 2f))
                 .withPool(part(com.voidreclaimer.registry.ModMaterials.CARBON_COMPOSITE_PLATE.get(), 0.5f, 1f, 1f))
                 .withPool(part(com.voidreclaimer.registry.ModMaterials.HIGH_OUTPUT_SOLAR_SAIL.get(), 0.25f, 1f, 1f)));
+        // swarm-derelicts: part of a payload's parts (2 cells, 2 plates and a frame go into one), never the payload itself.
+        output.accept(BuiltinRelics.DERELICT_SATELLITE_LOOT, LootTable.lootTable()
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get(), 1f, 1f, 1f))
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.CARBON_COMPOSITE_PLATE.get(), 1f, 1f, 1f))
+                .withPool(part(com.voidreclaimer.registry.ModMaterials.ZERO_G_PRECISION_FRAME.get(), 0.25f, 1f, 1f)));
         output.accept(BuiltinRelics.DYSON_TRUSS_PRIZE, LootTable.lootTable()
                 .withPool(part(com.voidreclaimer.registry.ModMaterials.MICRO_ALLOY_SHEET.get(), 1f, 1f, 2f))
                 .withPool(part(com.voidreclaimer.registry.ModMaterials.THERMAL_SHIELDING_TILE.get(), 0.5f, 1f, 1f))

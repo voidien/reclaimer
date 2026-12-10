@@ -1190,6 +1190,9 @@ public final class TestEventListeners {
             // And rocks drift by themselves only in their own tests (DriftingRockGameTests), for the same reason and because test players fly
             // about them: a rock lifted beside another test would be a ship it never made.
             com.voidreclaimer.asteroid.DriftingRocks.pause(true);
+            // Worn satellites come down as derelicts only in their own tests (SwarmDerelictGameTests): one set beside another test would be
+            // blocks it never made.
+            com.voidreclaimer.Config.DYSON_DERELICT_SHARE.set(0.0);
             // No clear of an earlier run's ships here: tools/gametest.sh deletes Sable's saved ships before every run on a kept world, CI starts
             // with none, and a restart test's second half needs the ships its first half saved (the full CI on 8cc1c9c97, 2026-12-02).
         }
