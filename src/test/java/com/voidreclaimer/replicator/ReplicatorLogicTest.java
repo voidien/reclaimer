@@ -132,6 +132,17 @@ class ReplicatorLogicTest {
     }
 
     @Test
+    void theLoadSaysEachJobGivenANewIdAndNothingForAQueueLeftAsItIs() {
+        List<ReplicatorJob> saved = List.of(job("a").withId(7), job("a").withId(7), job("b").withId(1), job("c").withId(1), job("d"), job("d"));
+        assertEquals(List.of(
+                "job 2 (void_reclaimer:replicator/a) was saved with id 7, which job 1 has too: now 2",
+                "job 4 (void_reclaimer:replicator/c) was saved with id 1, which job 3 has too: now 3"),
+                ReplicatorLogic.mendedLines(saved, ReplicatorLogic.distinctIds(saved)));
+        List<ReplicatorJob> apart = List.of(job("a").withId(5), job("b").withId(6), job("c"), job("c"));
+        assertEquals(List.of(), ReplicatorLogic.mendedLines(apart, ReplicatorLogic.distinctIds(apart)), "ids of its own, or none, say nothing");
+    }
+
+    @Test
     void aDragThatSpansASyncCountsTheQueueMovingOnce() {
         ReplicatorJob a = job("a").withId(1), b = job("b").withId(2), c = job("c").withId(3), d = job("d").withId(4), e = job("e").withId(5);
         // The player grabs C at 2 in [A,B,C,D,E]; A finishes during the drag, so the screen holds [B,C,D,E] when C is dropped below E (3).

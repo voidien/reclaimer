@@ -404,6 +404,28 @@ class SectionTag(unittest.TestCase):
         self.write("- (n1204q-i-x) **An idea.** Words. (section: nowhere)")
         self.assertEqual(0, self.run_main([], [self.note])[0])
 
+    def test_an_idea_with_no_short_id_in_a_note_the_branch_adds_fails_the_check(self):
+        self.write("- **An idea.** Words.\n  More words.\n- (n1204q-i-y) **One with an id.** Words.")
+        status, said = self.run_main(["--check", str(self.note)], [self.note])
+        self.assertEqual(1, status)
+        self.assertIn("a.md", said)
+        self.assertIn("no short id", said)
+        self.assertIn("**An idea.**", said)
+        self.assertNotIn("One with an id", said)
+        self.assertIn("refuses", said)
+
+    def test_an_idea_with_no_short_id_in_a_note_already_on_main_only_warns(self):
+        self.write("- **An idea.** Words.")
+        status, said = self.run_main(["--check", str(self.note)], [])
+        self.assertEqual(0, status)
+        self.assertIn("no short id", said)
+        self.assertIn("said only", said)
+
+    def test_ids_bare_or_in_backticks_pass_the_check(self):
+        for idea in ("- `n1204q-i-x`: **An idea.**", "- n1204q-i-x: **An idea.**", "- (n1204q-i-x, i113) **An idea.**"):
+            self.write(idea)
+            self.assertEqual((0, ""), self.run_main(["--check", str(self.note)], [self.note]), idea)
+
     def test_a_tag_that_is_not_at_the_end_or_not_on_an_idea_is_not_read(self):
         self.note.write_text("## A: done (2026-12-04, a)\n- A (section: nowhere) here.\n\n## Ideas for the owner\n"
                              "- (n1204q-i-x) **An idea** (section: nowhere) with words after.\n")

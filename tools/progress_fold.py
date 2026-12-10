@@ -9,6 +9,9 @@ An idea may end with "(section: ID)", the Mission Control section it belongs to 
 origin/main, the file on disk the fallback; n1204q-da-fold-idea-section-1). --check refuses an unknown one only in a note the branch
 adds (git diff --diff-filter=A origin/main...HEAD -- docs/progress/); in any other note, and at the fold, it only warns, so the
 session-end fold never stops on an old note. --prune-ideas moves an idea word for word, so the tag goes with it to the approved list.
+--check also refuses, in a note the branch adds, an idea with no short id (n1201c-idea-needs-id): "- (n1210x-slug) ..." or the id
+bare or in backticks first, as idea_id() reads it; one with none can leave "Ideas for the owner" only by hand. In any other note it
+only warns.
 
 python3 tools/progress_fold.py --move-answered [ANSWERS_DIR] folds nothing: it moves out of "Decisions pending (for the owner)"
 each bullet whose row ids are all answered, or that starts by saying it was answered ("- Answered ...", "- (ROW) Answered ..."), word for word, to the top of docs/history/decisions-pending-answered.md under a dated
@@ -1133,6 +1136,31 @@ def idea_sections(text):
     return found
 
 
+def ideas_without_id(text):
+    """The first line of each idea in the note's "Ideas for the owner" with no short id (idea_id()): one the prune can never take
+    out, so it leaves the list only by hand (n1201c-idea-needs-id)."""
+    found = []
+    for heading, body in sections(text):
+        if heading != IDEAS:
+            continue
+        at = 0
+        while at < len(body):
+            if not body[at].startswith(BULLETS):
+                at += 1
+                continue
+            if idea_id(body[at]) is None:
+                found.append(body[at])
+            at = bullet_end(body, at, len(body))
+    return found
+
+
+def id_warning(note, line, refused):
+    """What is said of an idea with no short id: it is refused in a note the branch adds, else only said."""
+    return (f"progress_fold: {note}: the idea \"{line[:70]}\" has no short id: start it \"- (n1210x-slug) ...\" (the machine's mark, "
+            f"the month and day, a batch letter and a slug), or it leaves \"Ideas for the owner\" only by hand"
+            + (". The check refuses it: this branch adds the note." if refused else ", said only."))
+
+
 def unknown_sections(text, known):
     """[(the idea's first line, its tag)] whose tag is not a known section (none when known is None: the map could not be read)."""
     if known is None:
@@ -1162,7 +1190,8 @@ def check(paths, root=None):
     """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
     no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
     (unread()), and not refused. An idea ending with a "(section: ID)" that is no section is refused in a note this branch adds
-    (branch_added(): the notes git diff --diff-filter=A origin/main...HEAD names) and only said in any other."""
+    (branch_added(): the notes git diff --diff-filter=A origin/main...HEAD names) and only said in any other; so is an idea with no
+    short id (ideas_without_id(), n1201c-idea-needs-id)."""
     if not paths:
         print("progress_fold.py --check takes the notes to read", file=sys.stderr)
         return 2
@@ -1186,6 +1215,13 @@ def check(paths, root=None):
             for line, tag in unknown:
                 refused = path.resolve() in added
                 print(section_warning(path.name, line, tag, refused), file=sys.stderr)
+                bad = bad or int(refused)
+            unnamed = ideas_without_id(text)
+            if unnamed and added is None:
+                added = branch_added(root) or set()
+            for line in unnamed:
+                refused = path.resolve() in added
+                print(id_warning(path.name, line, refused), file=sys.stderr)
                 bad = bad or int(refused)
         warning = unread(path, text)
         if warning:
