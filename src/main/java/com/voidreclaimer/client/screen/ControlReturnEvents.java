@@ -68,7 +68,8 @@ public final class ControlReturnEvents {
             if (minecraft.screen == null && minecraft.player != null && minecraft.player.isAlive()) {
                 minecraft.setScreen(new ControlScreen());
             }
-        } else if ((ModKeyMappings.TERMINAL.matches(key, scan) || ModKeyMappings.CONTROL_TAB.matches(key, scan)) && !typing(screen)) {
+        } else if ((ModKeyMappings.TERMINAL.matches(key, scan) || ModKeyMappings.CONTROL_TAB.matches(key, scan)
+                || ModKeyMappings.FAR_SCREENS.matches(key, scan)) && !typing(screen)) {
             event.setCanceled(true);
             ControlReturn.clear();
             screen.onClose();

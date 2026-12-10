@@ -40,11 +40,9 @@ public final class ClientLinkController {
             }
         }
         while (ModKeyMappings.FAR_SCREENS.consumeClick()) {
-            if (player != null) {
-                // This ask's answer opens the list, even one the server gives with a closed Control tab's waiting ask (far-ask-limit):
-                // the tab's claim on it ends here.
-                com.voidreclaimer.client.screen.ControlScreen.settle();
-                PacketDistributor.sendToServer(new com.voidreclaimer.network.AskFarScreensPayload());
+            // The far screens are the Control tab's rows now (far-screens-retire, the owner's cp-far-key): the key opens the terminal there.
+            if (player != null && Minecraft.getInstance().screen == null) {
+                Minecraft.getInstance().setScreen(com.voidreclaimer.client.screen.AiTabs.screen(com.voidreclaimer.client.screen.AiTabs.Target.CONTROL));
             }
         }
         while (ModKeyMappings.JUMP_LIST.consumeClick()) {
