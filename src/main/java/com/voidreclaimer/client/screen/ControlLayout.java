@@ -215,19 +215,28 @@ public record ControlLayout(int left, int top) {
     }
 
     /**
-     * The index of the row that is {@code anchor}'s block in {@code lines}, or -1 when none is (or {@code anchor} is null): the row with
-     * its id when it has one and a row carries it, else the first row at its place that carries no other id.
+     * The index of the row that is {@code anchor}'s block in {@code lines}, or -1 when none is (or {@code anchor} is null). With an id: the
+     * row with that id at its place, else the only row with that id (a block that went aboard a ship); two rows can carry one id (a
+     * {@code /clone} copies it), and then neither away from the place is taken. Else, or with no id: the first row at its place that
+     * carries no other id.
      */
     public static int findBlock(List<Line> lines, @Nullable Anchor anchor) {
         if (anchor == null) {
             return -1;
         }
-        if (anchor.id().isPresent()) {
-            for (int i = 0; i < lines.size(); i++) {
-                if (lines.get(i) instanceof Item item && item.id().equals(anchor.id())) {
+        int same = -1;
+        int carrying = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            if (anchor.id().isPresent() && lines.get(i) instanceof Item item && item.id().equals(anchor.id())) {
+                if (item.row().place().equals(anchor.place())) {
                     return i;
                 }
+                same = i;
+                carrying++;
             }
+        }
+        if (carrying == 1) {
+            return same;
         }
         for (int i = 0; i < lines.size(); i++) {
             if (lines.get(i) instanceof Item item && item.row().place().equals(anchor.place())

@@ -165,6 +165,11 @@ class ControlLayoutTest {
         assertEquals(2, ControlLayout.findBlock(gone, new ControlLayout.Anchor(Optional.empty(), pos(SPACE, 1))), "a pick with no id goes by place");
         assertEquals(3, ControlLayout.findBlock(after, new ControlLayout.Anchor(Optional.empty(), pos(SPACE, 2))));
         assertEquals(-1, ControlLayout.findBlock(after, null));
+        // A /clone copied the chest's id: the row at its place is the chest; away from it, two rows with the id are no answer.
+        List<ControlLayout.Line> cloned = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
+                sent(row(SPACE, 8, 5, FarScreenRow.READY), Optional.of(chest)), sent(row(SPACE, 1, 10, FarScreenRow.READY), Optional.of(chest))), 0)), Set.of());
+        assertEquals(3, ControlLayout.findBlock(cloned, picked), "the row with its id at its place");
+        assertEquals(-1, ControlLayout.findBlock(cloned, new ControlLayout.Anchor(Optional.of(chest), pos(SPACE, 99))));
     }
 
     @Test
