@@ -2,6 +2,7 @@
 
 Moved word for word from `docs/testing.md`, "CI", on 2026-11-30 (the owner's answer `n1201a-t-tool-gaps`): the record there keeps the last five runs, and `tools/ci_reset.py` moves the run that falls off its end to the front of this list, so the runs here stay newest first. Each bullet is one run as the record said it, after "the run before, on". The oldest bullet ends with the paragraph that followed the record in `HANDOFF.md` when it moved to `docs/testing.md` (2026-11-16); the rules it states have changed since: `CLAUDE.md`, workflow rule 8. The same runs, with their times and results, are in the run log since 2026-11-27 (`python3 tools/run_log.py read`).
 
+- 6585a39e8, green in 906 s (2026-12-09, on GitHub Actions, batch order seed 1703256990; run 48394883709)
 - 6c3936f64, green in 1072 s (2026-12-09, on GitHub Actions, the default batch order (it ran before gh-ci-seed); run 48344115553)
 - 57dd88bb6, green in 1550 s (2026-12-09, on omen, batch order seed 750354543; the run owed after cargo-relay-payload (6238064d3, saved data))
 - b620cb5b9, green in 1588 s (2026-12-09, on omen, batch order seed 623592797; the run owed after swarm-hud-module (839d89eb7, saved data) and the red fix scene-grace-not-cut)
