@@ -1,5 +1,7 @@
 package com.voidreclaimer.energy;
 
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -100,6 +102,48 @@ public final class NeighbourEnergy {
     /** The game time at or after which the next ask builds the caches afresh. For tests. */
     public long rebuildAt() {
         return rebuildAt;
+    }
+
+    /** The game time the caches were last built at. For {@code debug energycache}. */
+    public long builtAt() {
+        return builtAt;
+    }
+
+    /** Whether the caches were built for {@code level}: one built for another level is built afresh at the next ask. For {@code debug energycache}. */
+    public boolean builtFor(Level level) {
+        return builtFor == level;
+    }
+
+    /** A side the owner holds a cache for, with the handle that cache gives now (null for none), or refused when its listener let go. */
+    public record CachedSide(Direction side, @Nullable IEnergyStorage handle, boolean refused) {}
+
+    /**
+     * Each side the owner holds a cache for, with the handle it gives, for {@code debug energycache}: a side never asked, or asked only
+     * straight ({@code bare}), has none. Reading a cache asks it as the owner would, so a cache told of a change looks its side up again.
+     */
+    public List<CachedSide> cachedSides() {
+        List<CachedSide> out = new ArrayList<>();
+        var mine = caches;
+        if (mine == null) {
+            return out;
+        }
+        for (Direction side : Direction.values()) {
+            var cache = mine[side.ordinal()];
+            if (cache == null) {
+                continue;
+            }
+            try {
+                out.add(new CachedSide(side, cache.getCapability(), false));
+            } catch (IllegalStateException refused) {
+                out.add(new CachedSide(side, null, true));
+            }
+        }
+        return out;
+    }
+
+    /** A block entity that keeps a {@link NeighbourEnergy}, so {@code debug energycache} can find it. */
+    public interface Owner {
+        NeighbourEnergy neighbourEnergy();
     }
 
     /** Throws the caches away; the next ask builds them afresh. */

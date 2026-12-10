@@ -20,7 +20,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * buffer. Touching panels share what they hold, so a layer of them is one source. Each tick it pushes what it holds into every
  * touching block that takes Forge Energy, and cables can also pull from it. Nothing from outside can be put in.
  */
-public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
+public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, com.voidreclaimer.energy.NeighbourEnergy.Owner {
     private static final String ENERGY = "energy";
     private final IEnergyStorage energy = new Energy();
     /** Where {@link #share}'s bits for the sides with no block entity start, above its six for the sides with a panel. */
@@ -45,6 +45,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     }
 
     /** Its neighbours' energy handles, kept between ticks; tests read when they are built afresh. */
+    @Override
     public com.voidreclaimer.energy.NeighbourEnergy neighbourEnergy() {
         return neighbours;
     }
