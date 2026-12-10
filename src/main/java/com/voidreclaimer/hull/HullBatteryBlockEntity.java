@@ -24,7 +24,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * ({@link SharedCharge}), so a battery on a run of plates is charged from the run while the run is fuller and feeds it once it is emptier,
  * and never trades the same power back. Cables can pull from it too. It drops empty.
  */
-public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, SharedCharge {
+public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, SharedCharge, com.voidreclaimer.energy.NeighbourEnergy.Owner {
     private static final String ENERGY = "energy";
     /** Ticks between checks of what the client's goggles show. */
     private static final int REFRESH_TICKS = 20;
@@ -46,6 +46,7 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
     }
 
     /** Its neighbours' energy handles, kept between ticks; tests read when they are built afresh. */
+    @Override
     public NeighbourEnergy neighbourEnergy() {
         return neighbours;
     }
