@@ -51,7 +51,7 @@ public final class SwarmDerelictGameTests {
     /**
      * A worn launch comes down as a derelict: with a share of 1 and at most one a wear, 5 worn satellites make one, which waits near the
      * only player in deep space while its chunks are not loaded. Set where its chunks are loaded, it is the derelict satellite of
-     * {@code #void_reclaimer:derelicts}, its frame bus whole round one locker, set only into air (a stone in its way stays stone), and its
+     * {@code #void_reclaimer:derelicts}, every block of it set but where something stood (a stone in its way stays stone); its
      * locker holds part of a payload's parts: a cell and a plate every time, now and then a frame, never a payload. No relic region
      * holds one. The sphere is put back in the same tick, so no other test sees it changed.
      */
@@ -90,7 +90,9 @@ public final class SwarmDerelictGameTests {
             helper.assertTrue(built != null && built.entry().id().equals(VoidReclaimer.id("derelict_satellite")), "not built as the derelict satellite");
             BlockPos locker = built.blocks().stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).map(Relics.Placed::at).findFirst().orElse(null);
             helper.assertTrue(locker != null, "the derelict has no locker");
-            BlockPos blocked = built.blocks().stream().filter(block -> block.state().is(ModBlocks.HULL_FRAME.get())).map(Relics.Placed::at).findFirst().orElseThrow();
+            // Any of its blocks but the locker: damage can take the whole frame bus of a derelict this small.
+            BlockPos blocked = built.blocks().stream().filter(block -> !block.state().isAir() && !block.state().is(ModBlocks.RELIC_LOCKER.get()))
+                    .map(Relics.Placed::at).findFirst().orElseThrow();
             space.setBlock(blocked, Blocks.STONE.defaultBlockState(), 3);
             space.setData(ModAttachments.SWARM_DERELICTS, DerelictsWaiting.NONE.with(here));
             int set = SwarmDerelicts.setLoaded(space);
