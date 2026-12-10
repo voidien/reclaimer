@@ -222,6 +222,7 @@ jobs:
           - anAnchoredStationOutlivesACrash
           - anAnchorsMissedLineOutlivesACrash
           - aDroneRowOutlivesACrash
+          - aDroneIndexRowOutlivesACrash
           - aDroneOutboxOutlivesACrash
           - aFlownDroneOutlivesACrash
           - aHopFromADroneOutlivesACrash
