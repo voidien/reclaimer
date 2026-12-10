@@ -648,6 +648,16 @@ rm -f build/ship-verify.log "$FAULT_RECORD"
 out=$(bash tools/ship.sh --faults ../faults-same.txt "s" "S" ../body.md 2>&1) || fail "a ship with a same-test header: $out"
 [ "$(paste -sd'|' "$FAULT_RECORD")" = "--same-test|main aTest|A.java|old text|new|--|B.java|x||before the verify" ] \
     || fail "a same-test header reaches fault.py as --same-test TARGET: $(paste -sd'|' "$FAULT_RECORD")"
+grep -q "several fault lines" <<< "$out" && fail "faults joined with -- were warned about: $out"
+# Fault lines with no "--" between them run as one fault: ship.sh says so, and still ships.
+printf '%s\n' "same-test: main aTest" "A.java 'old text' 'new'" "B.java 'x' ''" > ../faults-joined.txt
+git checkout -q -b faults-joined origin/main
+cp ../fault-stand-in.py tools/fault.py
+echo j > j.txt
+rm -f build/ship-verify.log "$FAULT_RECORD"
+out=$(bash tools/ship.sh --faults ../faults-joined.txt "j" "J" ../body.md 2>&1) || fail "a ship with joined faults: $out"
+grep -q "several fault lines and no \"--\"" <<< "$out" || fail "fault lines with no -- between are warned about: $out"
+grep -q "landed faults-joined" <<< "$out" || fail "a warned faults file still ships: $out"
 # The target in quotes, as a fault line writes its own, is the same target (a lane quoted it and lost a heavy-queue wait to "Run what?").
 printf '%s\n' "same-test: 'main aTest'" "A.java 'old text' 'new'" > ../faults-quoted.txt
 git checkout -q -b faults-quoted origin/main

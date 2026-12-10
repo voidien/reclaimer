@@ -889,6 +889,19 @@ public final class ModCommands {
         return 1;
     }
 
+    /** Every entity in the plot of the ship named {@code name} in this level, or of the nearest ship when it is null. */
+    private static int plotEntities(CommandSourceStack source, @javax.annotation.Nullable String name) {
+        var ship = debugShip(source, name);
+        if (ship.isEmpty()) {
+            return 0;
+        }
+        java.util.List<String> lines = com.voidreclaimer.debug.PlotEntitiesReadout.lines(source.getLevel(), ship.get());
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return lines.size() - 1;
+    }
+
     private static java.util.stream.Stream<dev.ryanhcode.sable.sublevel.ServerSubLevel> sweepShips(net.minecraft.server.level.ServerLevel level) {
         var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
         return container == null ? java.util.stream.Stream.empty() : container.getAllSubLevels().stream()
@@ -1914,6 +1927,14 @@ public final class ModCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
                                         .executes(ctx -> crash(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                        // Every entity standing in a vessel's plot, which no box search reaches (row n1128o-debug-plot-entities; read only).
+                        .then(Commands.literal("plot")
+                                .then(Commands.literal("entities")
+                                        .executes(ctx -> plotEntities(ctx.getSource(), null))
+                                        .then(Commands.argument("ship", StringArgumentType.greedyString())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
+                                                .executes(ctx -> plotEntities(ctx.getSource(), StringArgumentType.getString(ctx, "ship"))))))
                         // A test spot's blocks, vessels and players saved to the world's folder and put back (plan n1207a-physics-tools; dev runs only).
                         .then(Commands.literal("snapshot")
                                 .then(Commands.literal("save")

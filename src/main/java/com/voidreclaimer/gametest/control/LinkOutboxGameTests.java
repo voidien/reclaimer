@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
@@ -112,6 +113,7 @@ public final class LinkOutboxGameTests {
             ServerLevel level = player.serverLevel();
             UUID id = new UUID(79_500L, 1L);
             Vec3 far = new Vec3(79_900.5, 80, 800.5);
+            WaitSpots.waitsOn(helper, level, far, "far shell");
             helper.assertFalse(level.isLoaded(BlockPos.containing(far)), "the test's far chunk is loaded already");
             CompoundTag body = BodySnapshot.take(player).save(player.registryAccess());
             LinkState.Place at = new LinkState.Place(level.dimension(), far, 0f, 0f);
