@@ -20,7 +20,10 @@ Fault checks (`tools/fault.py`, run in the ship's hold from `faults-grid-relays.
 
 Client look: `/vrphoto screen control relay_grids` (`tools/client-test/look.sh control:relay_grids`, GUI scale 2 and 3, JEI on): the not-aboard line, "VIA RELAY: ORE BARGE" 3/64 with three rows and "41 more not shown", "VIA RELAY: 1840, 96, -1215" 0/64 with "Vessel not loaded" under it, then REMOTE; nothing overlaps. Not looked at with JEI off. The line read "Ship not loaded" in the look; `ShipWordsTest` (a ship is a vessel to the player) made it "Vessel not loaded" after, the same place and about the same width.
 
+Merged with `control-tab-drones`: the grid's HELPER DRONES come right after its own blocks, before the far grids (they came before Remote).
+
 ## Decisions pending (for the owner)
+- Your grid's drones are listed before the far grids, not after them (kind: screen layout, decided alone).
 - The far grids share what the answer's 512 rows leave after your own grid and the far list, so with both full no far grid row is sent (only cut counts); `MOST_ROWS` stays 512 because the packet holds no more at the caps (kind: implementation detail at the edge a player can see; reversible).
 - Far grids ordered by their strongest relay's signal, strongest first, then ship id; past 8 they are left out with no line saying so (kind: screen layout, decided alone).
 - A ship not loaded is named by its relay's block place, "x, y, z", with no dimension (kind: wording, decided alone).
