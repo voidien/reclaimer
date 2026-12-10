@@ -2745,7 +2745,7 @@ public final class ModCommands {
             String docked = com.voidreclaimer.debug.UnreadReadout.docked(depth, bodies.get(depth));
             source.sendSuccess(() -> Component.literal(docked), false);
         }
-        return stats.inventorySlots();
+        return Bodies.stats(player).inventorySlots();
     }
 
     /** The player's Backup Core list as the server keeps it: listed cores, the waiting line and any admit pending. Returns the listed count. */
