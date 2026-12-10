@@ -161,4 +161,18 @@ class HelperLinksTest {
         assertEquals(java.util.Map.of(), links.withRepair(A).ships());
         assertEquals(links.ships(), links.madeIn(Level.NETHER).ships(), "the dimension lost the ships");
     }
+
+    @Test
+    void aSavedShipOfAPlaceNoLinkNamesIsDroppedAsTheSyncedCopyDropsIt() {
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).withDestination(B).withShips(java.util.Map.of(A, SHIP, B, SHIP));
+        JsonObject saved = HelperLinks.CODEC.encodeStart(JsonOps.INSTANCE, links).getOrThrow().getAsJsonObject();
+        assertTrue(saved.remove("destination") != null, "the save had no destination to take out");
+        HelperLinks loaded = HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(java.util.Map.of(A, SHIP), loaded.ships(), "a saved ship of a place no link names was kept");
+        ByteBuf buffer = Unpooled.buffer();
+        HelperLinks.STREAM_CODEC.encode(buffer, loaded);
+        assertEquals(loaded, HelperLinks.STREAM_CODEC.decode(buffer), "the synced copy differs from the saved item");
+        assertEquals(java.util.Map.of(), new HelperLinks(Optional.of(A), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), java.util.Map.of(B, SHIP)).ships(), "the full constructor kept a ship of a place no link names");
+    }
 }

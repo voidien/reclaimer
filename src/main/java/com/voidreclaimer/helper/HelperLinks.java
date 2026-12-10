@@ -81,8 +81,20 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
     public static final StreamCodec<ByteBuf, HelperLinks> STREAM_CODEC = StreamCodec.composite(
             PLACES_STREAM, HelperLinks::withoutShips, SHIPS_STREAM, HelperLinks::ships, HelperLinks::withShips);
 
+    /** Keeps only the ships of the places these links name, so a saved item and its synced copy hold the same ships. */
     public HelperLinks {
-        ships = Map.copyOf(ships);
+        Map<BlockPos, UUID> kept = new HashMap<>();
+        for (Map.Entry<BlockPos, UUID> entry : ships.entrySet()) {
+            BlockPos pos = entry.getKey();
+            if (names(pos, source) || names(pos, destination) || names(pos, mine) || names(pos, collect) || names(pos, repair) || names(pos, watch)) {
+                kept.put(pos.immutable(), entry.getValue());
+            }
+        }
+        ships = Map.copyOf(kept);
+    }
+
+    private static boolean names(BlockPos pos, Optional<BlockPos> link) {
+        return link.isPresent() && link.get().equals(pos);
     }
 
     /** Links with no ships kept. */
@@ -93,14 +105,7 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
 
     /** These links with {@code ships} as their ships, only of the places they name. */
     public HelperLinks withShips(Map<BlockPos, UUID> ships) {
-        java.util.List<BlockPos> places = places();
-        Map<BlockPos, UUID> kept = new HashMap<>();
-        ships.forEach((pos, ship) -> {
-            if (places.contains(pos)) {
-                kept.put(pos.immutable(), ship);
-            }
-        });
-        return new HelperLinks(source, destination, mine, collect, dimension, repair, watch, kept);
+        return new HelperLinks(source, destination, mine, collect, dimension, repair, watch, ships);
     }
 
     /** These links with no ships kept. */
