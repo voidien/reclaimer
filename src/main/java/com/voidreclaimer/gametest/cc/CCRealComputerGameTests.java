@@ -1040,7 +1040,11 @@ public final class CCRealComputerGameTests {
             helper.succeedWhen(() -> {
                 pace();
                 List<String> lines = printed(helper, folder);
-                helper.assertTrue(lines.get(0).equals("types void_reclaimer:station_anchor inventory energy_storage"), "the Anchor's types: " + lines);
+                // Its own type first; CC's additional ones in no set order, the settings functions' among them (control-cc-settings).
+                List<String> types = List.of(lines.get(0).split(" "));
+                helper.assertTrue(types.size() == 5 && types.subList(0, 2).equals(List.of("types", "void_reclaimer:station_anchor"))
+                                && java.util.Set.copyOf(types.subList(2, 5)).equals(java.util.Set.of("inventory", "energy_storage", "void_reclaimer:control_settings")),
+                        "the Anchor's types: " + lines);
                 helper.assertTrue(lines.get(1).equals("methods named list 1"), "the methods named list: " + lines);
                 helper.assertTrue(lines.get(2).equals("chest " + open), "getChestSize is the slots open now, " + open + ": " + lines);
                 helper.assertTrue(lines.get(3).equals("size " + com.voidreclaimer.station.StationAnchorBlockEntity.CHEST_LIMIT), "CC's size() is every slot the chest can have: " + lines);
