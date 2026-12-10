@@ -326,6 +326,7 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 

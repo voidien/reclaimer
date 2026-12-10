@@ -714,6 +714,7 @@
   "goggles.void_reclaimer.matter_extractor.unread": "Formed: it reads where it stands within a second",
   "goggles.void_reclaimer.matter_extractor.waiting": "%s items wait for room in its output",
   "goggles.void_reclaimer.matter_extractor.working": "At %1$s%% of full output, %2$s; %3$s working this black hole",
+  "goggles.void_reclaimer.name": "Name: %s",
   "goggles.void_reclaimer.oxygen": "Oxygen",
   "goggles.void_reclaimer.probe.blind": "Fires blind, the way it faces",
   "goggles.void_reclaimer.probe.casings": "%s casings",

@@ -28,6 +28,18 @@ class ShipLinkTest {
     }
 
     @Test
+    void aNewShipGivenTheOldOnesPlotIsNotTheDronesShip() {
+        java.util.UUID first = new java.util.UUID(1, 1);
+        java.util.UUID second = new java.util.UUID(2, 2);
+        assertTrue(ShipLink.sameShip(null, second), "a link with no ship found there yet takes the first it finds");
+        assertTrue(ShipLink.sameShip(first, new java.util.UUID(1, 1)));
+        assertFalse(ShipLink.sameShip(first, second));
+        assertEquals(ShipLink.Reach.GONE, ShipLink.reach(true, true, false, 0.0, LIMIT), "another ship in the plot: the drone's ship has gone");
+        assertEquals(ShipLink.Reach.FOLLOW, ShipLink.reach(true, true, true, 0.0, LIMIT));
+        assertEquals(ShipLink.Reach.WORLD, ShipLink.reach(false, true, false, 0.0, LIMIT), "a block in the world has no ship to lose");
+    }
+
+    @Test
     void aShipFasterThanTheLimitIsWaitedFor() {
         assertEquals(ShipLink.Reach.TOO_FAST, ShipLink.reach(true, true, LIMIT + 0.01, LIMIT));
         assertEquals(ShipLink.Reach.TOO_FAST, ShipLink.reach(true, true, 0.01, 0.0), "a limit of nothing keeps drones off every moving ship");

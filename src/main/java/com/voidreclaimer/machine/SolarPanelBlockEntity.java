@@ -191,6 +191,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         for (Component line : goggleLines()) {
             tooltip.add(Component.literal("    ").append(line));
         }

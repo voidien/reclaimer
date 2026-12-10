@@ -206,6 +206,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ASTEROID_TUG.get(), "Asteroid Tug");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
         add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
+        add(com.voidreclaimer.compat.create.GoggleNames.KEY, "Name: %s");
         add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
         add("goggles.void_reclaimer.artificial_mass.gravity", "Gravity here %s%%");
         add("goggles.void_reclaimer.artificial_mass.gravity_toward", "Gravity here %s%%, pulling %s");
