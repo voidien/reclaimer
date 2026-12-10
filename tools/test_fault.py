@@ -368,8 +368,15 @@ with tempfile.TemporaryDirectory() as root:
     assert fault.baseline(['tool', sys.executable, str(root / 'missing.py')]) == 3, 'a script that is not there proves nothing'
     # The whole command: a red test stops it with 3 before any fault goes in, and says why.
     here = os.path.dirname(os.path.abspath(__file__))
+    # Its own backup (n1201g-fault-self-test-backup): under an outer fault check of this test, the repository's backup is in.
+    own = {**os.environ, 'VR_FAULT_BACKUP': str(root / 'backup.json')}
+    moved = subprocess.run([sys.executable, '-c', 'import fault; print(fault.BACKUP)'], capture_output=True, text=True, env=own, cwd=here)
+    assert moved.stdout.strip() == str(root / 'backup.json'), ('VR_FAULT_BACKUP moves the backup', moved.stdout, moved.stderr)
+    plain_backup = {k: v for k, v in os.environ.items() if k != 'VR_FAULT_BACKUP'}
+    kept = subprocess.run([sys.executable, '-c', 'import fault; print(fault.BACKUP)'], capture_output=True, text=True, env=plain_backup, cwd=here)
+    assert kept.stdout.strip() == str(pathlib.Path(here).parent / '.fault-backup.json'), ('the backup is the repository\'s by default', kept.stdout)
     stopped = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), f'tool {sys.executable} {red}', str(mod), 'a + b', 'a - b'],
-                             capture_output=True, text=True)
+                             capture_output=True, text=True, env=own)
     assert stopped.returncode == 3, (stopped.returncode, stopped.stdout, stopped.stderr)
     assert 'fails before any fault' in stopped.stderr, stopped.stderr
     assert mod.read_text() == 'def add(a, b):\n    return a + b\n', 'a red baseline left a fault in'
@@ -377,7 +384,7 @@ with tempfile.TemporaryDirectory() as root:
     # is green only with VR_GAMETEST_SCRATCH=1 passes its baseline, and the fault, which it does not read, is not caught (1, not 3).
     scratch = root / 'scratch.py'
     scratch.write_text('import os\nassert os.environ.get("VR_GAMETEST_SCRATCH") == "1", "not a scratch run"\nprint("OK")\n')
-    plain = {k: v for k, v in os.environ.items() if k != 'VR_GAMETEST_SCRATCH'}
+    plain = {k: v for k, v in own.items() if k != 'VR_GAMETEST_SCRATCH'}
     marked = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), f'tool {sys.executable} {scratch}', str(mod), 'a + b', 'a - b'],
                             capture_output=True, text=True, env=plain)
     assert marked.returncode == 1, ('fault.py runs its tests as scratch runs', marked.returncode, marked.stdout, marked.stderr)
