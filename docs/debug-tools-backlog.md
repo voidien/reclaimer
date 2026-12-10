@@ -27,7 +27,7 @@ From "Next", under the owner's standing yes for read-only debug tools: `debug fa
 - n1201g-restart-hint-from-game (line 336): VR_FILTER_RESTART from the filter-check mixin; small, but gametest.sh's source grep already works
 - n1201c-ship-tool-writes (line 224): ship.sh accepts the progress_fold history-writing modes; it loosens a ship.sh guard, so say so first
 - n1201c-ci-jar-commit (308): guards rather than speed-ups
-- n1120z-spots-far-shells + n1130y-catchup-spots (278, 306): spot clash checks; medium
+- n1130y-catchup-spots (306): spot clash check for the catch-up batch; medium (n1120z-spots-far-shells built 2026-12-10, spots-far-shells)
 
 ## The rest, by size and risk
 
