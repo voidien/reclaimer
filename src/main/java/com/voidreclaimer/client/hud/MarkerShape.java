@@ -48,8 +48,11 @@ public final class MarkerShape {
     /** A black hole found (black holes Phase 3): a disc in a ring, as it looks from far off. */
     public static final MarkerShape BLACK_HOLE = of("black_hole", ".###.", "#...#", "#.#.#", "#...#", ".###.");
 
+    /** A block the player pinned to the HUD from the Control tab: a map pin, its head over its point (placeholder art). */
+    public static final MarkerShape PIN = of("pin", ".###.", "##.##", ".###.", "..#..", "..#..");
+
     /** Every kind of mark, each of which must have a shape of its own. */
-    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE);
+    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE, PIN);
 
     private final String name;
     private final List<String> rows;
