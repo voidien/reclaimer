@@ -5,7 +5,8 @@
     python3 tools/bench_report.py --history [N] [--machine NAME]
 
 Reads the "BENCH <case>:" lines the bench logs (TickCostBench's parked big bodies as the case "parked", with its bodies' held ticks,
-ms a tick for all of them, as "held"), and tools/bench-baseline.json, which holds one baseline for each machine, under the
+ms a tick for all of them, as "held"; and debug tickcost's report, which every case logs, as a line under each case naming its three
+costliest handlers), and tools/bench-baseline.json, which holds one baseline for each machine, under the
 machine's host name as the run log names it (tools/run_log.py): the T14's numbers say nothing about the Omen's. A machine with no baseline
 gets its numbers printed alone, and a line saying so. A mean that is more than a third above the baseline's (and by more than a floor, so a
 tiny number's noise does not count) is marked "look": that is the rule the baseline's note gives for a second look. A maximum is one tick
@@ -42,6 +43,12 @@ COST = re.compile(
 LOADED = re.compile(CASE + r" Ships loaded: (?P<ships>\d+), (?P<blocks>\d+) blocks in all")
 # The parked bench's own number: its bodies' held ticks (Holds.travel), ms a tick for all of them, the cost the bench is there for.
 HELD = re.compile(CASE + r" held ticks: .*?; (?P<held_mean>[\d.]+) ms a tick for all")
+# debug tickcost's rows, as every case logs them since n1201c-bench-reads-tickcost: its header starts a case's rows afresh (a case
+# logged twice keeps its last run), and each handler's row gives its mean. The rows by block entity or entity type are left out (a handler
+# run inside one is in both): their names are ids, whose colon the handler's name may not hold.
+TICK_COST = re.compile(CASE + r" Tick cost over \d+ ticks:")
+HANDLER = re.compile(CASE + r"   (?P<handler>[^:]+): (?P<mean>[\d.]+) ms mean, [\d.]+ ms worst, [\d.]+ calls a tick")
+COSTLIEST = 3
 MEANS = ("tick_mean", "physics_mean", "layer_mean", "held_mean")
 NUMBERS = ("ships", "blocks", "tick_mean", "tick_max", "physics_mean", "physics_max", "layer_mean", "held_mean")
 
@@ -62,6 +69,28 @@ def parse(text):
             if found:
                 cases.setdefault(NAMED.get(found["case"], found["case"]), {}).update(ships=int(found["ships"]), blocks=int(found["blocks"]))
     return cases
+
+
+def handlers(text):
+    """Each case's handlers from debug tickcost's report: {case: {handler: ms a tick, the mean}}. A case logged twice keeps its last run."""
+    out = {}
+    for line in text.splitlines():
+        found = TICK_COST.search(line)
+        if found:
+            out[NAMED.get(found["case"], found["case"])] = {}
+            continue
+        found = HANDLER.search(line)
+        if found:
+            out.setdefault(NAMED.get(found["case"], found["case"]), {})[found["handler"]] = float(found["mean"])
+    return out
+
+
+def costliest(rows):
+    """The line under a case naming its costliest handlers, the largest mean first, or None when it timed none."""
+    if not rows:
+        return None
+    top = sorted(rows.items(), key=lambda row: (-row[1], row[0]))[:COSTLIEST]
+    return "  costliest handlers, ms a tick: {} (of {} timed)".format(", ".join(f"{name} {mean:.3f}" for name, mean in top), len(rows))
 
 
 def held(now, base=None):
@@ -89,8 +118,9 @@ def looks(now, base):
     return [key for key in MEANS if key in now and key in base and now[key] - base[key] > FLOOR_MS and now[key] > base[key] * (1 + RISE)]
 
 
-def lines(cases, baseline):
-    """One line a case, in the baseline's order, then any case the baseline lacks. An empty baseline prints the numbers alone."""
+def lines(cases, baseline, costs=None):
+    """One line a case, in the baseline's order, then any case the baseline lacks. An empty baseline prints the numbers alone. A case
+    with handlers in costs (handlers()) gets a line under it naming its costliest."""
     out = []
     for name in list(baseline) + [name for name in cases if name not in baseline]:
         now, base = cases.get(name), baseline.get(name)
@@ -101,12 +131,15 @@ def lines(cases, baseline):
             out.append("bench {:9} {:>2} ships {:>5} blocks | tick {:.2f} | physics {:.2f} | layer {:.3f}{}  (no baseline)".format(
                 name, int(now.get("ships", 0)), int(now.get("blocks", 0)), now.get("tick_mean", 0), now.get("physics_mean", 0),
                 now.get("layer_mean", 0), held(now)))
-            continue
-        flagged = looks(now, base)
-        out.append("bench {:9} {:>2} ships {:>5} blocks | tick {:.2f} ({:.2f}) | physics {:.2f} ({:.2f}) | layer {:.3f} ({:.3f}){}{}".format(
-            name, int(now.get("ships", 0)), int(now.get("blocks", 0)), now.get("tick_mean", 0), base["tick_mean"], now.get("physics_mean", 0),
-            base["physics_mean"], now.get("layer_mean", 0), base["layer_mean"], held(now, base),
-            "  look: " + ", ".join(flagged) if flagged else ""))
+        else:
+            flagged = looks(now, base)
+            out.append("bench {:9} {:>2} ships {:>5} blocks | tick {:.2f} ({:.2f}) | physics {:.2f} ({:.2f}) | layer {:.3f} ({:.3f}){}{}".format(
+                name, int(now.get("ships", 0)), int(now.get("blocks", 0)), now.get("tick_mean", 0), base["tick_mean"], now.get("physics_mean", 0),
+                base["physics_mean"], now.get("layer_mean", 0), base["layer_mean"], held(now, base),
+                "  look: " + ", ".join(flagged) if flagged else ""))
+        under = costliest((costs or {}).get(name))
+        if under:
+            out.append(under)
     return out
 
 
@@ -205,7 +238,8 @@ def main(argv):
     args = [arg for arg in argv[1:] if arg != "--record"]
     log = args[0] if args else os.path.join(ROOT, "build", "gametest-main.log")
     with open(log, errors="replace") as handle:
-        cases = parse(handle.read())
+        text = handle.read()
+    cases = parse(text)
     if not cases:
         print("bench: no BENCH lines in " + log)
         return 2
@@ -218,7 +252,7 @@ def main(argv):
               "The numbers are printed alone, and nothing is marked")
         baseline = {}
     print("bench: ship cost over the last 200 ticks, ms a tick, now" + (f" ({name}'s baseline)" if baseline else ""))
-    print("\n".join(lines(cases, baseline)))
+    print("\n".join(lines(cases, baseline, handlers(text))))
     if "--record" in argv:
         record(cases)
     return 0

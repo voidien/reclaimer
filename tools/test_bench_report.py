@@ -28,6 +28,19 @@ PARKED = """[17:52:14] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH parked
 [17:52:15] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH parked big bodies:   a titan, parked: 19 boxes, a build 8.07 us mean, 46.49 us worst; the hold rule's look 4.03 us mean, 12.47 us worst; its held tick 5.9 us mean, 6.1 us worst; its rest 100 answers in a row
 [17:52:15] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH twenty ghosted: Ship cost over the last 200 ticks: tick 9.00 ms mean, 9.00 max; Sable physics 1.00 ms mean, 1.00 max, 10% of the tick, 10.0 steps a tick; the ship layer 0.100 ms mean, 0.100 max
 """
+# debug tickcost's report as ShipCostBench's cases log it (n1201c-bench-reads-tickcost): handler rows, a held line, the rows by type.
+COSTS = """[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose: Tick cost over 200 ticks: the whole tick 1.200 ms mean, 3.000 ms worst; the 4 handlers timed 0.500 ms mean
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose:   space/ZeroGravity: 0.320 ms mean, 1.100 ms worst, 1.0 calls a tick
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose:   energy/EnergyTicker: 0.010 ms mean, 0.050 ms worst, 1.0 calls a tick
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose:   blackhole/BlackHoleGravity.pullLoose (inside space/ZeroGravity): 0.150 ms mean, 0.400 ms worst, 300.0 calls a tick
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose:   link/Relays: 0.020 ms mean, 0.090 ms worst, 1.0 calls a tick
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose:     held bodies: 0.0 mobs and shells a tick, 0.0 of them parked big bodies; 0.0 players a tick, 0.0 of them parked big bodies
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose: Not run in these ticks: ship/HelmBlockEntity
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose: Entities by type, with their passengers, 1 types, 2.000 ms mean (a handler above run inside one is in both):
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose:   entity minecraft:item: 2.000 ms mean, 4.000 ms worst, 300.0 calls a tick
+[11:36:10] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose:   block entity void_reclaimer:helm: 0.900 ms mean, 1.000 ms worst, 1.0 calls a tick
+[11:36:11] [Server thread/INFO] [co.vo.VoidReclaimer/]: BENCH loose: Ship cost over the last 200 ticks: tick 1.20 ms mean, 3.00 max; Sable physics 0.10 ms mean, 0.20 max, 8% of the tick, 10.0 steps a tick; the ship layer 0.010 ms mean, 0.020 max
+"""
 BASE = {
     "station": {"tick_mean": 0.61, "physics_mean": 0.12, "layer_mean": 0.022},
     "rocks": {"tick_mean": 1.97, "physics_mean": 0.99, "layer_mean": 0.253},
@@ -65,6 +78,45 @@ class BenchReport(unittest.TestCase):
         self.assertTrue(out[0].startswith("bench station"))
         self.assertIn("look: tick_mean", out[1])
         self.assertIn("not run", out[2])
+
+    def test_it_reads_each_handler_of_a_case_and_leaves_out_the_rows_by_type(self):
+        self.assertEqual(bench_report.handlers(COSTS), {"loose": {
+            "space/ZeroGravity": 0.320, "energy/EnergyTicker": 0.010, "link/Relays": 0.020,
+            "blackhole/BlackHoleGravity.pullLoose (inside space/ZeroGravity)": 0.150}})
+
+    def test_a_case_whose_tick_cost_is_logged_twice_keeps_only_its_last_run(self):
+        again = COSTS.splitlines()[0] + "\n" + COSTS.splitlines()[4] + "\n"
+        self.assertEqual(bench_report.handlers(COSTS + again), {"loose": {"link/Relays": 0.020}})
+
+    def test_the_line_under_a_case_names_its_three_costliest_handlers_largest_first(self):
+        self.assertEqual(bench_report.costliest(bench_report.handlers(COSTS)["loose"]),
+                         "  costliest handlers, ms a tick: space/ZeroGravity 0.320, blackhole/BlackHoleGravity.pullLoose (inside space/ZeroGravity) "
+                         "0.150, link/Relays 0.020 (of 4 timed)")
+        self.assertIsNone(bench_report.costliest({}))
+
+    def test_the_report_puts_the_costliest_line_under_its_own_case_and_none_under_a_case_with_no_tick_cost(self):
+        text = COSTS + SAMPLE
+        out = bench_report.lines(bench_report.parse(text), {"loose": BASE["quiet"], "station": BASE["station"]}, bench_report.handlers(text))
+        self.assertTrue(out[0].startswith("bench loose"))
+        self.assertTrue(out[1].startswith("  costliest handlers, ms a tick: space/ZeroGravity 0.320"))
+        self.assertTrue(out[2].startswith("bench station"))
+        self.assertTrue(out[3].startswith("bench rocks"))
+        self.assertEqual(len(out), 4)
+
+    def test_every_ship_cost_case_logs_its_tick_cost_through_the_shared_window(self):
+        # ShipCostBench's two waits (measure, for the scaled and audit cases, and run, for the heavy-ship cases) go through
+        # TickCostBench.window, which logs debug tickcost's report and the ship-cost readout over the same ticks; none logs the readout alone.
+        path = os.path.join(bench_report.ROOT, "src", "main", "java", "com", "voidreclaimer", "gametest", "perf", "ShipCostBench.java")
+        with open(path) as handle:
+            source = handle.read()
+        self.assertEqual(source.count("TickCostBench.window(helper, space, name, "), 2)
+        self.assertNotIn("ShipCost.lines(", source)
+
+    def test_the_backlog_no_longer_lists_the_tick_cost_ideas_as_planned(self):
+        with open(os.path.join(bench_report.HERE, "..", "docs", "debug-tools-backlog.md")) as handle:
+            text = handle.read()
+        self.assertNotIn("(n1201c-bench-reads-tickcost)", text)
+        self.assertNotIn("n1201c-bench-tickcost-preset (line", text)
 
     def test_the_shipped_baseline_has_the_six_cases_for_each_machine_and_the_omen_the_parked_one(self):
         with open(bench_report.BASELINE) as handle:
