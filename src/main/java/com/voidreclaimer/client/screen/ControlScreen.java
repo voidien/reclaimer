@@ -5,6 +5,7 @@ import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.control.BlockNames;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.link.FarScreenRow;
+import com.voidreclaimer.marks.HudMarks;
 import com.voidreclaimer.network.AskControlRowsPayload;
 import com.voidreclaimer.network.AskFarScreensPayload;
 import com.voidreclaimer.network.ControlRowsPayload;
@@ -13,7 +14,9 @@ import com.voidreclaimer.network.ControlSettingPayload;
 import com.voidreclaimer.network.GridDronesPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
 import com.voidreclaimer.network.OpenInventoryPayload;
+import com.voidreclaimer.network.PinBlockPayload;
 import com.voidreclaimer.network.RenameBlockPayload;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,6 +35,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -82,6 +86,18 @@ public final class ControlScreen extends Screen {
     /** The picked row's name, typed over in place; shown only for a row {@link ControlLayout#renamable}. */
     @Nullable
     private KitTextBox nameBox;
+    /** The picked row's "Show on HUD" switch, lit while the synced list holds its block (control-tab-pin-switch). */
+    private KitButton pinButton;
+    /** Ticks this tab has been open, for the switch's wait. */
+    private int ticksShown;
+    /** The synced list when the switch last sent, while it waits for the server's change (at most {@link #PIN_WAIT} ticks); else null. */
+    @Nullable
+    private HudMarks pinSent;
+    private int pinSentAt;
+    private static final int PIN_WAIT = 40;
+    /** The row whose pin the cap refused: its refusal shows until the pick changes or the cap no longer refuses it. */
+    @Nullable
+    private ControlLayout.Anchor pinRefusedFor;
     private ControlLayout layout = ControlLayout.centred(0, 0);
     private int margin;
     private int scroll;
@@ -261,6 +277,60 @@ public final class ControlScreen extends Screen {
         showSettings();
     }
 
+    /** The player's synced "show on HUD" list ({@code hud_marks}); none with no game, as in a unit test. */
+    private static HudMarks marks() {
+        Minecraft game = Minecraft.getInstance();
+        return game == null || game.player == null ? HudMarks.NONE : game.player.getData(ModAttachments.HUD_MARKS);
+    }
+
+    /**
+     * The switch shows on a picked row that may be pinned, lit by the synced list, never by what a click assumed: after a click it waits
+     * for the list to change, at most {@link #PIN_WAIT} ticks. Each frame, as the list may change under it.
+     */
+    private void showPin(HudMarks marks) {
+        if (pinButton == null) {
+            return;
+        }
+        ControlLayout.Item item = ControlLayout.message(sections) == null ? pickedItem() : null;
+        pinButton.visible = item != null && ControlLayout.pinnable(item, marks);
+        if (pinSent != null && (!pinSent.equals(marks) || ticksShown - pinSentAt > PIN_WAIT)) {
+            pinSent = null;
+        }
+        pinButton.active = pinSent == null;
+        // The refusal stays while the cap still refuses this row: the list is re-sent as its pins settle, with no pin freed.
+        if (pinRefusedFor != null && (item == null || !pinRefusedFor.equals(picked) || !ControlLayout.capRefuses(item, marks))) {
+            pinRefusedFor = null;
+        }
+    }
+
+    /**
+     * A click on the switch: pins the picked row's block, or unpins it, through the server ({@link PinBlockPayload}), which checks it as
+     * every write from afar and refuses a 17th. When the synced list is full the cap's refusal shows in the pin line at once.
+     */
+    private void pressPin() {
+        ControlLayout.Item item = pickedItem();
+        HudMarks marks = marks();
+        if (item == null || !ControlLayout.pinnable(item, marks) || pinSent != null) {
+            return;
+        }
+        boolean shown = !ControlLayout.pinned(item, marks);
+        Optional<ResourceLocation> block = item.row().kind();
+        if (shown && block.isEmpty()) {
+            return;
+        }
+        if (shown && ControlLayout.capRefuses(item, marks)) {
+            pinRefusedFor = picked;
+        } else {
+            pinSent = marks;
+            pinSentAt = ticksShown;
+        }
+        if (asks) {
+            // An unpin names no block the server reads; the row's kind stands in when its block is unknown.
+            PacketDistributor.sendToServer(new PinBlockPayload(item.row().place(), block.orElse(item.kind()), shown));
+        }
+        showPin(marks);
+    }
+
     /** The picked row's settings, none with nothing picked. */
     private List<ControlRowsPayload.Setting> settings() {
         ControlLayout.Item item = pickedItem();
@@ -391,6 +461,16 @@ public final class ControlScreen extends Screen {
                 ControlLayout.nameBoxWidth(false), ControlLayout.TITLE_HEIGHT, rename));
         nameBox.setMaxLength(BlockNames.MAX_LENGTH);
         nameBox.setTooltip(Tooltip.create(rename));
+        pinButton = addRenderableWidget(new KitButton(layout.left() + ControlLayout.PIN_X, layout.top() + ControlLayout.PIN_Y,
+                ControlLayout.PIN_WIDTH, ControlLayout.PIN_LINE, Component.translatable(ControlLayout.SHOW_ON_HUD), button -> pressPin(),
+                this::pickedPinned) {
+            @Override
+            protected MutableComponent createNarrationMessage() {
+                return Component.translatable("gui.narrate.button", CommonComponents.optionNameValue(getMessage(),
+                        pickedPinned() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
+            }
+        }.thin());
+        pinButton.visible = false;
         settingLines.clear();
         Tooltip step = Tooltip.create(Component.translatable("screen.void_reclaimer.control.step"));
         for (int i = 0; i < ControlLayout.settingsThatFit(); i++) {
@@ -421,6 +501,12 @@ public final class ControlScreen extends Screen {
         }
     }
 
+    /** Whether the synced list holds the picked row's block: the switch is lit. */
+    private boolean pickedPinned() {
+        ControlLayout.Item item = pickedItem();
+        return item != null && ControlLayout.pinned(item, marks());
+    }
+
     private static void ask() {
         PacketDistributor.sendToServer(new AskControlRowsPayload());
         PacketDistributor.sendToServer(new AskFarScreensPayload());
@@ -435,6 +521,7 @@ public final class ControlScreen extends Screen {
     public void tick() {
         long started = com.voidreclaimer.debug.FrameCost.start();
         super.tick();
+        ticksShown++;
         if (asks && asked && ControlLayout.asksAgain(++ticksOpen)) {
             ask();
         }
@@ -588,6 +675,8 @@ public final class ControlScreen extends Screen {
     }
 
     private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        HudMarks marks = marks();
+        showPin(marks);
         super.render(graphics, mouseX, mouseY, partialTick);
         int x0 = layout.left() + ControlLayout.ROW_LEFT;
         int x1 = layout.left() + ControlLayout.PANE_RIGHT - ControlLayout.INSIDE;
@@ -615,7 +704,7 @@ public final class ControlScreen extends Screen {
                     int top = font.split(note.text(), room).size() > 1 ? y + 1 : y + 6;
                     graphics.drawWordWrap(font, note.text(), x0 + 2, top, room, Kit.DIM);
                 }
-                case ControlLayout.Item item -> drawRow(graphics, item, index == hovered, index == pickedIndex, y, tooltip);
+                case ControlLayout.Item item -> drawRow(graphics, item, index == hovered, index == pickedIndex, y, tooltip, marks);
                 case ControlLayout.DroneLine drone -> drawDrone(graphics, drone, index == hovered, y, tooltip);
             }
         }
@@ -624,6 +713,7 @@ public final class ControlScreen extends Screen {
         if (item != null) {
             drawDetail(graphics, item);
             drawSettings(graphics, item, mouseX, mouseY, tooltip);
+            drawPin(graphics, item, marks);
         }
         if (!tooltip.isEmpty()) {
             graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
@@ -684,7 +774,31 @@ public final class ControlScreen extends Screen {
         }
     }
 
-    private void drawRow(GuiGraphics graphics, ControlLayout.Item item, boolean hovered, boolean chosen, int y, List<Component> tooltip) {
+    /**
+     * The pin line's words beside the switch: "n / 16 on HUD", or the cap's refusal in caution after a click it refused; and the pin mark
+     * at the switch's left while the row's block shows on the HUD.
+     */
+    private void drawPin(GuiGraphics graphics, ControlLayout.Item item, HudMarks marks) {
+        if (pinButton == null || !pinButton.visible) {
+            return;
+        }
+        boolean refused = pinRefusedFor != null;
+        Component text = refused ? ControlLayout.pinsFull() : ControlLayout.onHud(marks);
+        graphics.drawString(font, CutLines.fit(font::width, text.getString(), ControlLayout.PIN_TEXT_ROOM), layout.left() + ControlLayout.PIN_TEXT_X,
+                layout.top() + ControlLayout.PIN_Y + 1, refused ? Kit.CAUTION : Kit.DIM, false);
+        if (ControlLayout.pinned(item, marks)) {
+            pinMark(graphics, layout.left() + ControlLayout.PIN_X + 3, layout.top() + ControlLayout.PIN_Y + (ControlLayout.PIN_LINE - Kit.DOT) / 2);
+        }
+    }
+
+    /** The mark of a block that shows on the HUD: a cyan dot in an outline, {@link Kit#DOT} px across, its top left at {@code x, y}. */
+    private static void pinMark(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x, y, x + Kit.DOT, y + Kit.DOT, Kit.OUTLINE);
+        graphics.fill(x + 1, y + 1, x + Kit.DOT - 1, y + Kit.DOT - 1, Kit.CYAN);
+    }
+
+    private void drawRow(GuiGraphics graphics, ControlLayout.Item item, boolean hovered, boolean chosen, int y, List<Component> tooltip,
+            HudMarks marks) {
         FarScreenRow row = item.row();
         int x0 = layout.left() + ControlLayout.ROW_LEFT;
         int x1 = layout.left() + ControlLayout.ROW_RIGHT;
@@ -698,8 +812,12 @@ public final class ControlScreen extends Screen {
         }
         Component dimension = FarRowText.dimensionName(row.place().dimension().location());
         String whole = FarRowText.label(row, Optional.of(ControlLayout.name(item, FarRowText.block(row).map(Block::getName))), dimension).getString();
-        String shownText = CutLines.fit(font::width, whole, ControlLayout.TEXT_ROOM);
+        boolean pinned = ControlLayout.pinned(item, marks);
+        String shownText = CutLines.fit(font::width, whole, ControlLayout.textRoom(pinned));
         graphics.drawString(font, shownText, layout.left() + ControlLayout.TEXT_X, y + 6, row.ready() ? Kit.TEXT : Kit.DIM, false);
+        if (pinned) {
+            pinMark(graphics, layout.left() + ControlLayout.PIN_MARK_X, y + (ControlLayout.ROW_HEIGHT - Kit.DOT) / 2);
+        }
         if (hovered) {
             // A cut label is read whole under the mouse; the place tells two machines of one kind apart.
             if (!shownText.equals(whole)) {
