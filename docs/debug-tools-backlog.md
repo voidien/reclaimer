@@ -26,7 +26,7 @@ From "Next", under the owner's standing yes for read-only debug tools: `debug fa
 - n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands
 - n1201g-restart-hint-from-game (line 336): VR_FILTER_RESTART from the filter-check mixin; small, but gametest.sh's source grep already works
 - n1201c-ship-tool-writes (line 224): ship.sh accepts the progress_fold history-writing modes; it loosens a ship.sh guard, so say so first
-- n1201c-ci-jar-commit (308), n1201c-no-new-redirects (312), n1201c-deserialize-scan (310), n1201c-attach-lists-test (316), n1201d-alias-targets-check (394), n1201d-pack-shadow-check (330): guards rather than speed-ups
+- n1201c-ci-jar-commit (308), n1201c-no-new-redirects (312), n1201c-deserialize-scan (310), n1201c-attach-lists-test (316), n1201d-pack-shadow-check (330): guards rather than speed-ups
 - n1120z-spots-far-shells + n1130y-catchup-spots (278, 306): spot clash checks; medium
 
 ## The rest, by size and risk

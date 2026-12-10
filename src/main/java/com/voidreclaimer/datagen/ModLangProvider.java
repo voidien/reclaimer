@@ -1472,6 +1472,8 @@ public final class ModLangProvider extends LanguageProvider {
         // A picked row's detail pane (control-tab-state): its open button, and the line for a block with no readout.
         add("screen.void_reclaimer.control.open", "Open screen");
         add("screen.void_reclaimer.control.rename", "Rename");
+        add("screen.void_reclaimer.control.show_on_hud", "Show on HUD");
+        add("screen.void_reclaimer.control.on_hud", "%s / %s on HUD");
         add("screen.void_reclaimer.control.no_readout", "no readout");
         add("screen.void_reclaimer.control.step", "Shift-click: a bigger step");
         add("screen.void_reclaimer.control.cycle", "Click: the next one. Shift-click: the one before");
