@@ -76,6 +76,48 @@ export const refusals: Refusal[] = [
   "deny": "another heavy job is running"
  },
  {
+  "id": "ship-precheck-after-a-chain",
+  "world": {
+   "isLockHeld": true
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cd /home/void/Projects/reclaimer-w3 && true && tools/ship.sh x --precheck"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "ship-precheck-in-a-quoted-title",
+  "world": {
+   "isLockHeld": true
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cd /home/void/Projects/reclaimer-w3 && tools/ship.sh \"A --precheck\" \"A\" body.md"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "ship-precheck-as-the-subject",
+  "world": {
+   "isLockHeld": true
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cd /home/void/Projects/reclaimer-w3 && tools/ship.sh --precheck \"A\" body.md"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "ship-precheck-in-the-primary",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "tools/ship.sh --precheck \"A\" \"A\" body.md"
+  },
+  "deny": "primary checkout"
+ },
+ {
   "id": "heavy-job-outside-the-lock",
   "world": {
    "procs": "4242 /usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain build\n",
