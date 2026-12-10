@@ -618,8 +618,9 @@ class ControlLayoutTest {
         assertEquals(ControlLayout.PANE_BOTTOM - ControlLayout.INSIDE, ControlLayout.PIN_Y + ControlLayout.PIN_LINE, "the switch leaves the pane's foot");
         assertTrue(ControlLayout.PIN_X >= ControlLayout.PANE_LEFT + ControlLayout.INSIDE, "the switch leaves the pane's left");
         assertTrue(ControlLayout.PIN_X + ControlLayout.PIN_WIDTH < ControlLayout.PIN_TEXT_X, "the count runs into the switch");
-        // "Show on HUD" is 11 characters, at most 6 px each in the default font, with the mark's room at the switch's left.
-        assertTrue(ControlLayout.PIN_WIDTH - 2 * 9 >= 11 * 6 - 6, "the switch's words have no room beside its mark");
+        // "Show on HUD" is 61 px in the default font (seen in the client), centred; the mark stands 3 px in at its left, and 2 px clear of
+        // the words (at 80 px wide they touched it).
+        assertTrue((ControlLayout.PIN_WIDTH - 66) / 2 >= 3 + Kit.DOT + 2, "the switch's words run into its mark");
         // "At most 16 blocks show on the HUD": 33 characters, about 5 px each.
         assertTrue(ControlLayout.PIN_TEXT_ROOM >= 33 * 5 + 10, "the cap's refusal has no room: " + ControlLayout.PIN_TEXT_ROOM);
         assertTrue(ControlLayout.PIN_MARK_X + Kit.DOT <= ControlLayout.ROW_RIGHT, "a pinned row's mark leaves its row");

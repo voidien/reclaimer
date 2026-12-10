@@ -95,11 +95,9 @@ public final class ControlScreen extends Screen {
     private HudMarks pinSent;
     private int pinSentAt;
     private static final int PIN_WAIT = 40;
-    /** The row whose pin the cap refused, and the list then: its refusal shows until the pick or the list changes. */
+    /** The row whose pin the cap refused: its refusal shows until the pick changes or the cap no longer refuses it. */
     @Nullable
     private ControlLayout.Anchor pinRefusedFor;
-    @Nullable
-    private HudMarks pinRefusedAt;
     private ControlLayout layout = ControlLayout.centred(0, 0);
     private int margin;
     private int scroll;
@@ -299,9 +297,9 @@ public final class ControlScreen extends Screen {
             pinSent = null;
         }
         pinButton.active = pinSent == null;
-        if (pinRefusedFor != null && (!pinRefusedFor.equals(picked) || !marks.equals(pinRefusedAt))) {
+        // The refusal stays while the cap still refuses this row: the list is re-sent as its pins settle, with no pin freed.
+        if (pinRefusedFor != null && (item == null || !pinRefusedFor.equals(picked) || !ControlLayout.capRefuses(item, marks))) {
             pinRefusedFor = null;
-            pinRefusedAt = null;
         }
     }
 
@@ -322,7 +320,6 @@ public final class ControlScreen extends Screen {
         }
         if (shown && ControlLayout.capRefuses(item, marks)) {
             pinRefusedFor = picked;
-            pinRefusedAt = marks;
         } else {
             pinSent = marks;
             pinSentAt = ticksShown;

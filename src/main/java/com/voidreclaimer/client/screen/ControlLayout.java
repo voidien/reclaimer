@@ -160,7 +160,7 @@ public record ControlLayout(int left, int top) {
      */
     static final int PIN_Y = PANE_BOTTOM - INSIDE - PIN_LINE;
     static final int PIN_X = PANE_LEFT + INSIDE;
-    static final int PIN_WIDTH = 80;
+    static final int PIN_WIDTH = 88;
     /** The count's or the refusal's start, and its room up to where the rows end. */
     static final int PIN_TEXT_X = PIN_X + PIN_WIDTH + 6;
     static final int PIN_TEXT_ROOM = ROW_RIGHT - PIN_TEXT_X;
