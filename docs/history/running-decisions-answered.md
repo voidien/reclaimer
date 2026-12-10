@@ -2,6 +2,16 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 7 answers
+
+- `n1210n-idea-ring-lit-arrays` Idea: a few faintly lit array blocks on each piece of the earlier minds' broken ring: **Later (recommended)** Later; the idea waits in its note until the fold.
+- `n1210n-idea-sodium-ship-sweep` Idea: one <code>perf-sweep.sh</code> run of the ship and big-body scenes under Sodium: **Later (recommended)** Later; the idea waits in its note until the fold.
+- `n1210n-idea-codec-roundtrip-guard` Idea: ship.sh warns when a data component's codec changes and no unit test round-trips it with and without the new field: **Later (recommended)** Later; the idea waits in its note until the fold.
+- `n1210n-idea-record-field-faults` Idea: <code>fault.py</code> makes the "drops a field" faults of a record's <code>with</code> methods itself: **Later (recommended)** Later; the idea waits in its note until the fold.
+- `n1210n-idea-pending-bullet-ids` Idea: a note's "Decisions pending" bullet carries its Running page row id, and the check refuses one without: **Later (recommended)** Later; the idea waits in its note until the fold.
+- `n1210n-da-dev-sodium-client-only` Tools: Sodium loads only in <code>runClient</code>; server, GameTest and data runs carry none: **Keep (recommended)** Kept (1b41d87ff).
+- `n1210n-q-drone-ships-field` Saved data: the drone item's new field is <code>ships</code>, and the drone keeps its own <code>link_ships</code>: **Keep as built (recommended)** Kept as built: the entity keeps link_ships, the item carries the ships (2737b8322, a2b980002).
+
 ## Moved 2026-12-10: 155 answers
 
 - `n1210n-da-fuzz-every-menu` Tests: MenuFuzz runs on the Fabricator's and Matter Extractor's output menus; the Probe Launcher and Data Monolith are left out: **Keep (recommended)** Kept as built.
