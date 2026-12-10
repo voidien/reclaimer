@@ -726,8 +726,8 @@ public final class ControlSettingGameTests {
                 helper.assertTrue(lines.stream().anyMatch(line -> line.contains(" " + on + " (toggle): " + (generator.isOn() ? "on" : "off") + ", shows ")),
                         "the switch reads:\n" + all);
                 // A player with no grid and no far screens list passes every gate before the listed one.
-                helper.assertTrue(lines.get(lines.size() - 1).startsWith("  write gate: stops at gate " + ControlReach.LISTED + ", "
-                                + ControlReach.GATES.get(ControlReach.LISTED) + " (says "),
+                helper.assertTrue(lines.get(lines.size() - 1).startsWith("  write gate: stopped at gate " + (ControlReach.LISTED + 1) + " of "
+                                + ControlReach.GATES.size() + ": " + ControlReach.GATES.get(ControlReach.LISTED) + " (says "),
                         "the gate reads " + lines.get(lines.size() - 1));
 
                 helper.assertTrue(!level.hasChunk(UNLOADED_SPOT.getX() >> 4, UNLOADED_SPOT.getZ() >> 4), "the far spot's chunk is loaded before");

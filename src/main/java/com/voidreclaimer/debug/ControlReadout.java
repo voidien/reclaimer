@@ -8,6 +8,7 @@ import com.voidreclaimer.control.BlockNames;
 import com.voidreclaimer.control.BlockReadouts;
 import com.voidreclaimer.control.ControlReach;
 import com.voidreclaimer.control.Controls;
+import com.voidreclaimer.control.LoadedNow;
 import com.voidreclaimer.registry.ModDataMaps;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +16,6 @@ import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -31,7 +31,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * {@code /void_reclaimer debug control [pos]} (Control Panel plan PR 44): everything the Control tab knows of one block, in one command.
  * Where its name comes from, which readout kind reads it and why no other does, the lines its row shows, each setting with its value,
  * range or options and whether it is shown and active, and the {@link ControlReach} gate a write from the one who asks would stop at.
- * Read-only: the chunk is taken with {@code getChunkNow} before anything else is read, so an unloaded block loads nothing, and the block's
+ * Read-only: the chunk is taken with {@link LoadedNow#chunk} before anything else is read, so an unloaded block loads nothing, and the block's
  * stable id is read with {@link BlockIdentity#existing}, never given. The gate line runs {@link ControlReach#check} as a write would, which
  * reads the far screens list as checked (dropping rows a loaded chunk shows gone, as opening the list does) and writes nothing to the block.
  */
@@ -41,8 +41,7 @@ public final class ControlReadout {
     /** What {@code player} (null for a source that is no player) sees of the block at {@code pos} in {@code level}. Loads no chunk. */
     public static List<String> lines(ServerLevel level, BlockPos pos, @Nullable ServerPlayer player) {
         String at = pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
-        LevelChunk chunk = level.isOutsideBuildHeight(pos) ? null
-                : level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+        LevelChunk chunk = LoadedNow.chunk(level, pos);
         if (chunk == null) {
             return List.of(at + " in " + level.dimension().location() + ": its chunk is not loaded, so nothing was read (and nothing loaded)");
         }
@@ -123,14 +122,14 @@ public final class ControlReadout {
         return value == Math.rint(value) && Math.abs(value) < 1e15 ? Long.toString((long) value) : Double.toString(value);
     }
 
-    /** The gate of {@link ControlReach#GATES} a write from {@code player} to the block would stop at, or "reached". */
+    /** The gate of {@link ControlReach#GATES} a write from {@code player} to the block would stop at, in {@code debug control write}'s words. */
     static String gate(@Nullable ServerPlayer player, ServerLevel level, BlockPos pos, ResourceLocation block) {
         if (player == null) {
             return "not checked (run it as a player: the gates read the player's body, grid and network)";
         }
         ControlReach.Reached reached = ControlReach.check(player, GlobalPos.of(level.dimension(), pos), block);
-        return reached.reached() ? "reached (every gate passed: a write from you would act)"
-                : "stops at gate " + reached.stoppedAt() + ", " + reached.gate() + " (says " + reached.refusal().getString() + ")";
+        return ControlWriteDebug.gateLine(reached.stoppedAt(), reached.gate())
+                + (reached.reached() ? " (a write from you would act)" : " (says " + reached.refusal().getString() + ")");
     }
 
     public static int command(CommandSourceStack source, BlockPos pos) {

@@ -62,7 +62,7 @@ public final class GhostSync {
         Map<UUID, Integer> marks = new HashMap<>();
         for (UUID vessel : Ghosts.counts(level).keySet()) {
             BlockPos place = Ghosts.anyPlace(level, vessel);
-            if (place != null && level.isLoaded(place) && vessel.equals(Ships.idAt(level, place))) {
+            if (place != null && level.isLoaded(place) && Ships.sameShipAt(level, place, vessel)) {
                 where.put(vessel, Ships.worldCentre(level, place));
                 marks.put(vessel, Ghosts.signature(level, vessel));
             }

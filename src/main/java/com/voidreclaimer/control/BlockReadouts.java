@@ -52,7 +52,7 @@ public final class BlockReadouts {
     @Nullable
     private static HoloReadout<?> reader(Level level, BlockPos pos) {
         // Never loads a chunk: a row's block may be far off (control/CLAUDE.md), and isLoaded counts a chunk still loading.
-        if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+        if (!LoadedNow.loaded(level, pos)) {
             return null;
         }
         HoloReadout<?> kind = kind(level, pos);
