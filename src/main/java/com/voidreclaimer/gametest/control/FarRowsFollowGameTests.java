@@ -10,6 +10,8 @@ import com.voidreclaimer.gametest.ships.StationGameTests;
 import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.link.FarScreenPlaces;
 import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.link.RelayList;
+import com.voidreclaimer.link.Relays;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
@@ -44,6 +46,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class FarRowsFollowGameTests {
     private FarRowsFollowGameTests() {}
 
+    /** The relay row {@link #aListedFabricatorFollowsItsShipAndBack} lights round its body, taken off as it ends. */
+    private static final UUID RELAY_ROW = new UUID(880_000L, 1L);
+
     /**
      * A renamed Fabricator on a station's deck joins the list with its id and name; assembled, its row is at its place in the plot, aboard
      * the ship, with the same id and name, and it opens from afar there; set down, the row is back in the world, with no ship.
@@ -63,6 +68,8 @@ public final class FarRowsFollowGameTests {
             space.setBlock(fabricator, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 3.5, y + 1, z + 2.5);
             player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            // A lit relay round the body and the deck, its block in a chunk never loaded (a loaded one's row is swept when its block is gone).
+            Relays.note(space, new RelayList.Entry(RELAY_ROW, new BlockPos(x, y, 900_000), player.position(), true, Optional.empty()));
             BlockNames.rename(space.getBlockEntity(fabricator), "Ore line", player);
             GlobalPos place = GlobalPos.of(space.dimension(), fabricator);
             FarScreenPlaces.note(player, place);
@@ -80,6 +87,7 @@ public final class FarRowsFollowGameTests {
                 if (moved == null || moved.ship() == null) {
                     AeronauticsGameTests.clearArea(server, space, pos);
                     end(player);
+                    space.setData(ModAttachments.RELAYS, Relays.of(space).without(RELAY_ROW));
                     helper.fail("no assembled core named Far Rows Hull");
                     return;
                 }
@@ -112,6 +120,7 @@ public final class FarRowsFollowGameTests {
                     }
                     AeronauticsGameTests.clearArea(server, space, pos);
                     end(player);
+                    space.setData(ModAttachments.RELAYS, Relays.of(space).without(RELAY_ROW));
                     helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
                     helper.succeed();
                 });
