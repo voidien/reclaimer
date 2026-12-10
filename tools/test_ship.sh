@@ -639,6 +639,15 @@ grep -q "landed faults-run" <<< "$out" || fail "a ship with faults all caught la
 grep -q "^faults: == 2 of 2 faults caught. (log: build/ship-faults.log)" <<< "$out" || fail "it says how the faults went: $out"
 [ "$(paste -sd'|' "$FAULT_RECORD")" = "main aTest|A.java|old text|new|--|unit *B|B.java|x y||before the verify" ] \
     || fail "fault.py gets the file's words as a shell splits them, comment dropped, before the verify: $(paste -sd'|' "$FAULT_RECORD")"
+# A first line "same-test: TARGET" becomes fault.py's --same-test, so the faults below name only their edits.
+printf '%s\n' "# one test for both" "same-test: main aTest" "A.java 'old text' 'new' --" "B.java 'x' ''" > ../faults-same.txt
+git checkout -q -b faults-same origin/main
+cp ../fault-stand-in.py tools/fault.py
+echo s > s.txt
+rm -f build/ship-verify.log "$FAULT_RECORD"
+out=$(bash tools/ship.sh --faults ../faults-same.txt "s" "S" ../body.md 2>&1) || fail "a ship with a same-test header: $out"
+[ "$(paste -sd'|' "$FAULT_RECORD")" = "--same-test|main aTest|A.java|old text|new|--|B.java|x||before the verify" ] \
+    || fail "a same-test header reaches fault.py as --same-test TARGET: $(paste -sd'|' "$FAULT_RECORD")"
 git checkout -q -b faults-missed origin/main
 cp ../fault-stand-in.py tools/fault.py
 echo m > m.txt
