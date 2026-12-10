@@ -12,6 +12,7 @@ Control Panel plan PR 62, 2026-12-09. Networking, server side only; no screen re
 ## Tests
 - `ControlRowsGameTests.aRowCarriesItsBlocksIdOnlyWhenItHasOne` (aero): the deck's chest, given an id through `BlockIdentity.idOf` (as a pin does), carries it in its row; the Relay, with none, carries none and still has none after the ask.
 - `EveryPayloadRoundTripsTest`: the at-the-caps sample carries an id on every row but one (17 more bytes a row, still far under 1 MB).
+- `tools/fault.py`, 3 of 3 caught: the read giving an id (`idOf` for `existing`: "the Relay's row carries an id"); no id filled ("the chest's row does not carry its id"); the codec dropping the id on decode (the round trip fails).
 
 ## Where the plan differed
 - The plan's file `gametest/ControlRowsGameTests.java` is now `gametest/control/ControlRowsGameTests.java`.
