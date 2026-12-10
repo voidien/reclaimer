@@ -1,0 +1,3 @@
+## Docs: the Control Panel paragraph of ui.md in sub-bullets (2026-12-09, `ui-cp-line-split`)
+- `docs/design/ui.md`'s Control Panel paragraph was one line of about 18,000 characters: every Control Panel lane conflicted on it, `tools/verify.sh` warned on it, and a range read pulled in all of it. It is now the paragraph's first part plus 14 sub-bullets, one before each bold-labelled PR entry and before "The owner's answers", word for word (only a space became a line break and an indent). The longest is the owner's answers, at 4,664 characters, still over the 3,000 warning.
+- Not seen in a client: docs only.
