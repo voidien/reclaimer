@@ -83,6 +83,7 @@ src/main/java/com/voidreclaimer/
 ├── compat/jei/                   @JeiPlugin + categories (only loaded when JEI present)
 ├── compat/cc/                    CC: Tweaked generic peripherals (only loaded when CC present)
 ├── compat/create/                Create hooks that are not machines: the Holo Projector as a Display Link target
+├── compat/createaddition/        Create Crafts & Additions hooks that are not machines: its wires as a Control Panel grid join
 ├── compat/act/                   the `holo` module for CogScript (docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md)
 ├── compat/jade/                  Jade tooltips: machine lines, a worn block's condition, hidden finds (only loaded when Jade present)
 ├── compat/hypertube/             Create: Hypertubes, soft: its trip flag read by name, so a body on a trip is carried (api CarriedEntities)
