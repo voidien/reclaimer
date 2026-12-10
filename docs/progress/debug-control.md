@@ -1,0 +1,10 @@
+## Control Panel PR 44: `/void_reclaimer debug control [pos]` (2026-12-10, `debug-control`)
+- A read-only debug command (`debug/ControlReadout`): everything the Control tab knows of one block (the looked-at one without a position): its block id and stable block id (read with `BlockIdentity.existing`, never given), where its name comes from (`NamedBlock`, a `Nameable` custom name, the unconsumed `minecraft:custom_name`, or none) and whether it takes a rename, which readout kind reads it and why no other does, its row lines, each setting with its value, range or options, what it shows and whether it is hidden or greyed, and the `ControlReach` gate a write from you would stop at, in `debug control write`'s words (`ControlWriteDebug.gateLine`). `debug control` is one literal with `write` beside the position.
+- It loads nothing: the chunk is taken with `LoadedNow.chunk` before anything is read, and an unloaded block says so. The gate line runs `ControlReach.check` as a write would (so the far screens list is read as checked, dropping rows a loaded chunk shows gone, as opening the list does); nothing is written to the block.
+- Where the plan differed from the code: `debug name`, `debug readout` and `debug settings` already existed, each one part of this; the new command puts them side by side with the values, ranges and the gate. The plan's test file is `gametest/control/ControlSettingGameTests.java`.
+- Test: `ControlSettingGameTests.theControlReadoutReadsAGeneratorsNameReadoutSettingsAndGate` (a Gravity Generator: name, readout entry, 8 settings, the radius's range and value, the switch's value, no id given, the listed gate for a player with no grid; a far block's chunk is not loaded before or after).
+- Not seen in a client: a debug command's chat lines, read whole by its GameTest.
+
+## Decisions pending (for the owner)
+- (Decided alone: debug aid.) The command itself, under the standing yes for read-only debug commands.
+- (Decided alone: debug aid.) With no position it reads the block you look at, as `debug section` does; run from a source that is no player it reads everything but the gate.

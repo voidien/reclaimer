@@ -128,8 +128,7 @@ public final class Relays {
         if (entry.ship().isEmpty()) {
             return true;
         }
-        ServerSubLevel ship = Ships.shipAt(level, entry.block());
-        return ship != null && ship.getUniqueId().equals(entry.ship().get());
+        return Ships.sameShipAt(level, entry.block(), entry.ship().get());
     }
 
     private static boolean isThere(ServerLevel level, RelayList.Entry entry) {
