@@ -598,8 +598,9 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         // The speed is the server's: a client has the ship's pose but only draws, so it takes a loaded ship as followable.
         double speed = ship instanceof ServerSubLevel server ? ShipLink.speed(server) : 0.0;
         boolean same = true;
-        if (ship instanceof ServerSubLevel server) {
+        if (ship instanceof ServerSubLevel server && linkPlaces(links).contains(pos)) {
             // The first ship found at a link is its ship: a new one given the plot after it has gone is not (Sable hands plots out again).
+            // Only a link's place: a rock or a repair job's block is not kept, so the saved list stays one entry a link.
             UUID seen = linkShips.putIfAbsent(pos.immutable(), server.getUniqueId());
             same = ShipLink.sameShip(seen, server.getUniqueId());
         }
@@ -1339,9 +1340,13 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         if (linkEpoch > 0L) {
             tag.putLong("link_epoch", linkEpoch);
         }
+        java.util.List<BlockPos> places = linkPlaces(links);
         if (!linkShips.isEmpty()) {
             ListTag ships = new ListTag();
             linkShips.forEach((pos, ship) -> {
+                if (!places.contains(pos)) {
+                    return;
+                }
                 CompoundTag entry = new CompoundTag();
                 entry.put("pos", NbtUtils.writeBlockPos(pos));
                 entry.putUUID("ship", ship);
