@@ -853,7 +853,7 @@ public final class GridGameTests {
             long hidden = entities.stream().filter(entity -> entity.getBlockState().is(ModBlocks.CONTROL_PANEL_HIDDEN)).count();
             helper.assertTrue(hidden >= 10, "the deck carries " + hidden + " hidden block entities, not its 7 plates, conduit, lamp and Jukebox");
             List<String> lines = debugGrid(player);
-            helper.assertTrue(lines.size() == 5, "debug grid on the deck wrote " + lines);
+            helper.assertTrue(lines.size() >= 6 && lines.get(5).startsWith("Drones: 0 linked here"), "debug grid on the deck wrote " + lines);
             String name = player.getGameProfile().getName();
             helper.assertTrue(lines.get(0).startsWith(name + "'s grid: ship " + ship.getUniqueId().toString().substring(0, 8))
                     && lines.get(0).endsWith(", held in its frame"), "the grid line does not name the deck held in its frame: " + lines.get(0));
@@ -1095,7 +1095,7 @@ public final class GridGameTests {
                                 "the grid is not the world station Waystone: " + gathered.grid());
                         String name = near.getGameProfile().getName();
                         List<String> lines = debugGrid(near);
-                        helper.assertTrue(lines.size() == 5 && lines.get(0).equals(name + "'s grid: station \"Waystone\" standing in the world, its heart a "
+                        helper.assertTrue(lines.size() >= 6 && lines.get(5).startsWith("Drones: 0 linked here") && lines.get(0).equals(name + "'s grid: station \"Waystone\" standing in the world, its heart a "
                                 + id(ModBlocks.STATION_ANCHOR.get()) + " at 750000 230 3000, 6.0 blocks off (a station's range is 8.0)"),
                                 "debug grid's heart line is wrong: " + lines);
                         helper.assertTrue(lines.get(1).matches("Walked now in [0-9.]+ ms: 4 block entities seen \\(in 4 blocks reached from its heart, at most "

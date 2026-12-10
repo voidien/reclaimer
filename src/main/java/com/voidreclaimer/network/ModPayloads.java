@@ -5,7 +5,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
 
     private ModPayloads() {}
 
@@ -49,6 +49,7 @@ public final class ModPayloads {
         registrar.playToServer(PickShellPayload.TYPE, PickShellPayload.STREAM_CODEC, PickShellPayload::handle);
         registrar.playToServer(OpenFarScreenPayload.TYPE, OpenFarScreenPayload.STREAM_CODEC, OpenFarScreenPayload::handle);
         registrar.playToServer(RenameBlockPayload.TYPE, RenameBlockPayload.STREAM_CODEC, RenameBlockPayload::handle);
+        registrar.playToServer(PinBlockPayload.TYPE, PinBlockPayload.STREAM_CODEC, PinBlockPayload::handle);
         registrar.playToServer(ControlSettingPayload.TYPE, ControlSettingPayload.STREAM_CODEC, ControlSettingPayload::handle);
         registrar.playToServer(AskFarScreensPayload.TYPE, AskFarScreensPayload.STREAM_CODEC, AskFarScreensPayload::handle);
         registrar.playToServer(AskControlRowsPayload.TYPE, AskControlRowsPayload.STREAM_CODEC, AskControlRowsPayload::handle);
@@ -87,6 +88,7 @@ public final class ModPayloads {
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(FarScreenListPayload.TYPE, FarScreenListPayload.STREAM_CODEC, FarScreenListPayload::handle);
         registrar.playToClient(ControlRowsPayload.TYPE, ControlRowsPayload.STREAM_CODEC, ControlRowsPayload::handle);
+        registrar.playToClient(GridDronesPayload.TYPE, GridDronesPayload.STREAM_CODEC, GridDronesPayload::handle);
         registrar.playToClient(ControlSettingAnswerPayload.TYPE, ControlSettingAnswerPayload.STREAM_CODEC, ControlSettingAnswerPayload::handle);
         registrar.playToClient(BlockNamePayload.TYPE, BlockNamePayload.STREAM_CODEC, BlockNamePayload::handle);
         registrar.playToClient(JumpListPayload.TYPE, JumpListPayload.STREAM_CODEC, JumpListPayload::handle);
