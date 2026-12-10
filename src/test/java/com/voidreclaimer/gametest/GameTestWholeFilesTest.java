@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
  * to read. Append ({@code "a"}) and the shipped programs' own files are not looked at.
  */
 class GameTestWholeFilesTest {
-    /** {@code fs.open(ARGS, "w")} or {@code 'wb'}, either quote, then whatever follows on the line. */
-    private static final Pattern WRITE_OPEN = Pattern.compile("fs\\.open\\(([^()]*?),\\s*([\"'])wb?\\2\\)(.*)");
+    /** {@code fs.open(ARGS, "w")} or {@code 'wb'}, either quote, then (looked ahead, so two on a line are both found) whatever follows on the line. */
+    private static final Pattern WRITE_OPEN = Pattern.compile("fs\\.open\\(([^()]*?),\\s*([\"'])wb?\\2\\)(?=(.*))");
     /** The open inside {@code WRITE_WHOLE}: the {@code .part} of the path it is given. */
     private static final String SHARED_WRITER = "path .. \".part\"";
 
@@ -33,6 +33,10 @@ class GameTestWholeFilesTest {
         for (Map.Entry<String, String> source : sources.entrySet()) {
             String[] lines = source.getValue().split("\n", -1);
             for (int line = 0; line < lines.length; line++) {
+                String code = lines[line].strip();
+                if (code.startsWith("*") || code.startsWith("/*") || code.startsWith("//")) {
+                    continue; // a comment naming the call, not a program
+                }
                 Matcher open = WRITE_OPEN.matcher(lines[line]);
                 while (open.find()) {
                     if (source.getKey().equals("CCRealComputerGameTests") && open.group(1).strip().equals(SHARED_WRITER)) {
