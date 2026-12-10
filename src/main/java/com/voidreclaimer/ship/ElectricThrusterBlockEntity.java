@@ -182,6 +182,7 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
     }
 

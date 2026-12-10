@@ -114,6 +114,7 @@ public class PayloadChamberBlockEntity extends BlockEntity
     /** Create's goggles: that it is inert, what it holds and that only breaking it takes that out, in the lines of {@link #addMachineLines}. */
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
     }
 
