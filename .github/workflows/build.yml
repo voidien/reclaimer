@@ -216,6 +216,7 @@ jobs:
           - aRenamedOtherModsBlockKeepsItsNameOverARestart
           - aBlockIdOutlivesARestart
           - aPinListOutlivesARestart
+          - aFarRowsIdAndNameOutliveARestart
           - aKeptItemThatCantBeReadOutlivesARestart
           - aBrokenAnchorsFreedClipsOutliveARestart
           - anEffectItCantReadOutlivesACrash

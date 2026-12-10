@@ -61,9 +61,11 @@ import net.neoforged.neoforge.common.NeoForge;
  * {@link #MAX_AGE} ticks as a ship's is. A fill that stopped at the heart's limit goes on along the station's carriers (Grid part 2a, the
  * owner's answer {@code n1203g-cp2-joins-scope}, {@link CarrierWalk}): the blocks in {@code #void_reclaimer:grid_carriers} that touch its
  * cells on a face, the carriers those touch, at most {@link CarrierWalk#LIMIT}, through loaded chunks only, and the blocks the carriers touch
- * on a face, whose block entities join the grid. A fill under its limit took every block touching the station already, carriers and what
- * they touch included, so the walk would find nothing new and is not taken. A ship's grid is its plot, which holds everything touching
- * it, so carriers change nothing there.
+ * on a face, whose block entities join the grid. The walk also follows joins across a gap (Grid part 2b, {@link GridJoins}, the registered
+ * {@code api.control.GridJoin}s: a Create chain conveyor's chains): a place a block entity on the station or the walk is joined to, if its
+ * chunk is loaded now, is walked as a carrier is. A fill under its limit took every block touching the station already, so there the walk
+ * finds only what joins across a gap reach. A ship's grid is its plot, which holds everything touching it, so carriers and joins change
+ * nothing there.
  */
 public final class GridCensus {
     /** The oldest look an ask is given, in ticks. */
@@ -79,7 +81,7 @@ public final class GridCensus {
      * heart reached ({@code 0} for a ship, whose block entities are read from its plot without walking its blocks), and the count of joins
      * made or dropped ({@link RockJoints#changes}) when it was taken: a ship's look lists what its tugs and clamps hold, so a join or a
      * let-go since retakes it at once, however young it is; then how many carriers a world station's walk followed past its fill
-     * ({@link CarrierWalk}; {@code 0} for a ship, and for a fill under its heart's limit, where no walk is taken), and whether the walk
+     * and the places joined across a gap it took ({@link CarrierWalk}; {@code 0} for a ship), and whether the walk
      * stopped at {@link CarrierWalk#LIMIT} with more beyond.
      */
     public record Look(long tick, int seen, GridRows.Rows rows, List<GridRow> listed, int reached, int changes, int carriers, boolean carriersCut) {
@@ -123,7 +125,7 @@ public final class GridCensus {
         if (look == null || now - look.tick() >= maxAge || now < look.tick()) {
             int max = heart.maxBlocks();
             Set<BlockPos> cells = worldCells(level, heart.getBlockPos(), max);
-            CarrierWalk.Walk walk = cells.size() < max ? CarrierWalk.Walk.NONE : carriers(level, cells);
+            CarrierWalk.Walk walk = carriers(level, cells);
             List<BlockEntity> entities = new ArrayList<>();
             Set<BlockPos> places = new LinkedHashSet<>(cells);
             places.addAll(walk.carriers());
@@ -143,15 +145,16 @@ public final class GridCensus {
     }
 
     /**
-     * The carriers ({@code #void_reclaimer:grid_carriers}) a world station's {@code cells} lead to, and what they touch ({@link CarrierWalk}),
-     * through loaded chunks only: a place whose chunk is not loaded now ({@code getChunkNow}) carries nothing, so the walk stops at the
-     * loaded area's edge and loads nothing. Server thread only.
+     * The carriers ({@code #void_reclaimer:grid_carriers}) a world station's {@code cells} lead to, the places their block entities are joined
+     * to across a gap ({@link GridJoins}), and what those touch ({@link CarrierWalk}), through loaded chunks only: a place whose chunk is not
+     * loaded now ({@code getChunkNow}) carries nothing and is never joined to, and a block entity is read without being made, so the walk
+     * stops at the loaded area's edge and loads nothing. Server thread only.
      */
     static CarrierWalk.Walk carriers(ServerLevel level, Set<BlockPos> cells) {
         Long2ObjectOpenHashMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
-        return CarrierWalk.walk(cells, at -> {
+        java.util.function.Function<BlockPos, LevelChunk> chunkAt = at -> {
             if (level.isOutsideBuildHeight(at)) {
-                return false;
+                return null;
             }
             int x = SectionPos.blockToSectionCoord(at.getX());
             int z = SectionPos.blockToSectionCoord(at.getZ());
@@ -161,7 +164,18 @@ public final class GridCensus {
                 chunk = level.getChunkSource().getChunkNow(x, z);
                 chunks.put(key, chunk);
             }
+            return chunk;
+        };
+        return CarrierWalk.walk(cells, at -> {
+            LevelChunk chunk = chunkAt.apply(at);
             return chunk != null && chunk.getBlockState(at).is(ModBlocks.GRID_CARRIERS);
+        }, at -> {
+            LevelChunk chunk = chunkAt.apply(at);
+            BlockEntity entity = chunk == null ? null : chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK);
+            if (entity == null || entity.isRemoved()) {
+                return List.of();
+            }
+            return GridJoins.of(entity).stream().filter(joined -> chunkAt.apply(joined) != null).toList();
         }, CarrierWalk.LIMIT);
     }
 

@@ -104,6 +104,14 @@ public final class GameTestPack {
     public static final double BARREL_LEVEL_MAX = 10;
     public static final Map<net.minecraft.core.BlockPos, Double> BARREL_LEVELS = new ConcurrentHashMap<>();
 
+    /**
+     * A join across a gap an addon might register ({@code void_reclaimer:grid_join}): a barrel is joined to the places a test put in
+     * {@link #BARREL_JOINS} at its position, and to none when there are none.
+     */
+    public static final ResourceKey<com.voidreclaimer.api.control.GridJoin> BARREL_JOIN = ResourceKey.create(VoidReclaimerRegistries.GRID_JOIN,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "barrel_join"));
+    public static final Map<net.minecraft.core.BlockPos, java.util.List<net.minecraft.core.BlockPos>> BARREL_JOINS = new ConcurrentHashMap<>();
+
     private GameTestPack() {}
 
     @SubscribeEvent
@@ -172,6 +180,9 @@ public final class GameTestPack {
                         },
                         barrel -> Component.literal("level " + BARREL_LEVELS.getOrDefault(barrel.getBlockPos(), 0.0))));
             });
+            event.register(VoidReclaimerRegistries.GRID_JOIN, helper -> helper.register(BARREL_JOIN, com.voidreclaimer.api.control.GridJoin.of(
+                    net.minecraft.world.level.block.entity.BarrelBlockEntity.class,
+                    barrel -> BARREL_JOINS.getOrDefault(barrel.getBlockPos(), java.util.List.of()))));
             event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
                     projector -> projector.showLines(java.util.List.of("tally " + TALLIES.merge(projector.getBlockPos(), 1, Integer::sum))), () -> 5, false)));
         }
