@@ -203,9 +203,20 @@ class FrameCostTest {
     void theHeadSaysWhatDrawsTheFrameBesidesUs() {
         FrameCost.FlywheelBackend indirect = new FrameCost.FlywheelBackend("flywheel:indirect", true);
         FrameCost.FlywheelBackend off = new FrameCost.FlywheelBackend("flywheel:off", false);
-        List<String> head = FrameCost.drawnBy(List.of("modernfix", "ferritecore"), indirect, off);
+        List<String> both = List.of("modernfix", "ferritecore");
+        List<String> head = FrameCost.drawnBy(both, both, indirect, off);
         assertEquals(List.of("Performance mods loaded: modernfix, ferritecore", FrameCost.flywheelLine(indirect, off)), head,
                 "the mods, then Flywheel's backend at the start and the end, in that order");
-        assertEquals("Performance mods loaded: none", FrameCost.drawnBy(List.of(), off, off).get(0));
+        assertEquals("Performance mods loaded: none; not loaded: modernfix, ferritecore", FrameCost.drawnBy(both, List.of(), off, off).get(0));
+    }
+
+    @Test
+    void anAbsentPerformanceModIsNamedWithWhy() {
+        List<String> expected = List.of("sodium", "modernfix", "ferritecore", "immediatelyfast");
+        assertEquals("Performance mods loaded: modernfix, ferritecore, immediatelyfast; not loaded: sodium (a dev run's Sodium jar is its"
+                + " launch service only: docs/toolchain.md)",
+                FrameCost.drawnBy(expected, List.of("modernfix", "ferritecore", "immediatelyfast"), FrameCost.FlywheelBackend.ABSENT,
+                        FrameCost.FlywheelBackend.ABSENT).get(0),
+                "a missing mod is said, not only left out of the list");
     }
 }
