@@ -2,6 +2,39 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-09: 30 answers from before 12-10
+
+- `n1209n-q-cc-settings-lingering` Computers: may setSetting write in a removed ship's lingering plot?: **Refuse it with "gone" (recommended)** Built in control-cc-settings (CP 45): setSetting gives false, "gone" in a lingering plot.
+- `n1209n-q-cc-settings-fields` Computers: the fields of each getSettings() entry: **Keep: these fields (recommended)** Kept as built.
+- `n1209n-q-cc-settings-answer` Computers: what setSetting(id, value) gives back: **Keep: true, value / false, reason (recommended)** Kept as built.
+- `n1209n-q-cc-settings-hidden` Computers: does getSettings() list the settings a row hides?: **Keep: only what the row shows (recommended)** Kept as built.
+- `n1209n-da-drone-index-flown` Drone index (saved): a drone being flown keeps its row where it was taken from: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-format` Saved data: a block's id is saved as a UUID on its block entity: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-reach` Block ids: a block is looked for within 16 blocks of where it last was: **Keep (recommended)** Kept as built.
+- `n1209n-q-drone-ship-id-saved` Saved data: should a drone keep the id of the ship its link is on?: **Save the ship's id on the link (recommended)** To build this stretch: the link saves its ship id (closes docs/known-issues/drone-ship-gone-flaky.md).
+- `n1209n-da-drone-index-follows` Drone index: a working drone's row follows it chunk to chunk, checked once a second: **Keep (recommended)** Kept as built.
+- `n1209n-da-drone-index-knocked-down` Drone index: a drone knocked down to its item leaves the index, like a pick-up: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-tie-by-place` Code: two copies of a block id at the same distance: the lower place wins: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-unsaved-log` Code: a block entity that cannot keep an id is logged once and remembered: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-tests-folder` Tests: the block id tests and their restart pairs live in gametest/control/: **Keep (recommended)** Kept as built.
+- `n1209n-da-goggle-name-hook` Code: the goggle name line reads the client's name cache through a hook set at client start: **Keep (recommended)** Kept as built.
+- `n1209n-da-goggle-name-line` Wording: a named block's goggle tooltip starts with "Name: …": **Keep (recommended)** Kept as built.
+- `n1209n-da-drone-first-ship` Helper drones: the first ship found at a link counts as the drone's ship: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-option-cap` Network: an option id in a setting write is at most 64 characters: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-step-kinds` Network: a step (+ or -) works on numbers and choices; a switch is only set on or off: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-budget` Network: at most 4 setting writes a player a tick; a write past that is dropped: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-refusal-words` Wording: the two refusals of a setting written from afar: **Keep (recommended)** Kept as built.
+- `n1209n-da-save-check` Tests: a restart pair's save is read back from the disk before the crash: **Keep (recommended)** Kept as built.
+- `n1209n-idea-cc-settings-event` Idea: computers hear when a block's setting changes: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-cc-type-order-test` Idea: a unit test that no CC source renames a block's peripheral: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-ship-issues-rebuild` Idea: tools/ship.sh builds docs/known-issues.md again after it merges main: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-debug-drones` Idea: debug drones prints the drone index: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-debug-blockid` Idea: debug blockid shows a block's id and what the finder returns: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-same-ship-at` Idea: one checked helper for "the same ship is still at this place", and a lint for the bare lookup: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-debug-control-write` Idea: debug control write runs a setting write as you and names the gate that stopped it: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-relay-spacing-check` Idea: a check that two tests in one batch sit out of each other's relay reach: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-bare-save-check` Idea: a check that fails a crashing restart half that saves without the helper: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+
 ## Moved 2026-12-09: 33 answers
 
 - `n1209n-da-carrier-touched-one-step` Station grid: a block a cable or belt touches joins; what touches that block does not: **Keep (recommended)** Kept as built.

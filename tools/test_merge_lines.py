@@ -72,9 +72,15 @@ class MergeLinesTest(unittest.TestCase):
             with open(os.path.join(repo, "list.md"), encoding="utf-8") as handle:
                 self.assertEqual(BASE.replace("- b\n- c\n", ""), handle.read())
 
-    def test_the_backlog_is_marked_merge_lines(self):
-        result = subprocess.run(["git", "check-attr", "merge", "docs/debug-tools-backlog.md"], cwd=os.path.dirname(HERE), capture_output=True, text=True)
-        self.assertEqual("docs/debug-tools-backlog.md: merge: lines", result.stdout.strip())
+    LISTS = ("docs/debug-tools-backlog.md", "src/test/resources/config_defaults.txt", "tools/restart-batch.txt")
+
+    def test_the_lists_are_marked_merge_lines(self):
+        root = os.path.dirname(HERE)
+        for path in self.LISTS:
+            with self.subTest(path=path):
+                self.assertTrue(os.path.isfile(os.path.join(root, path)), path + " is gone: move its .gitattributes line with it")
+                result = subprocess.run(["git", "check-attr", "merge", path], cwd=root, capture_output=True, text=True)
+                self.assertEqual(path + ": merge: lines", result.stdout.strip())
 
 
 if __name__ == "__main__":

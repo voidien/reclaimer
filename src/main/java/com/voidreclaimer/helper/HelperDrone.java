@@ -258,6 +258,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         repairLookIn = 0;
         repairSkipped.clear();
         startJob();
+        DroneIndex.note(this);
     }
 
     @Override
@@ -673,6 +674,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             oldCopy = DroneRows.stale(this);
             if (!oldCopy) {
                 DroneRows.moved(this);
+                DroneIndex.moved(this);
             }
         }
         if (oldCopy) {
@@ -1174,6 +1176,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
                 player.drop(item, false);
             }
             dropCarried();
+            DroneIndex.forget(this);
             discard();
             player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.picked_up"), true);
             return InteractionResult.CONSUME;
@@ -1233,6 +1236,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         if (!level().isClientSide && !isRemoved()) {
             level().addFreshEntity(new ItemEntity(level(), getX(), getY(), getZ(), toItem()));
             dropCarried();
+            DroneIndex.forget(this);
             discard();
         }
         return true;
