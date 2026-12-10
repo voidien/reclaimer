@@ -707,6 +707,18 @@ grep -q "^precheck passed" <<< "$out" || fail "and the branch is still checked: 
 [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && fail "a precheck left a merge going"
 grep -q branch "$lang" || fail "a precheck kept the branch's words"
 git checkout -q main && git merge -q --ff-only origin/main
+# The note checks run before the precheck stops, so a lane learns of a slip in its note before it queues for the heavy lock
+# (the owner's "Build it" on n1209n-idea-precheck-note-lines, 2026-12-09): a screen change whose note has no "Client look:" stops it.
+git checkout -q -b pre-unseen origin/main
+cp ../light-stand-in.sh tools/light.sh && cp ../progression-stand-in.py tools/progression.py && chmod +x tools/light.sh
+mkdir -p src/main/java/com/x/client/screen docs/progress
+echo 'class C {}' > src/main/java/com/x/client/screen/C.java
+printf '## Screen\n- Not seen in a client: a word.\n' > docs/progress/pre-unseen.md
+rm -f "$LIGHT_RECORD"
+out=$(bash tools/ship.sh --precheck "u" "U" ../body.md 2>&1) && fail "a precheck passed a screen change with no client look: $out"
+grep -q "has no 'Client look:' line" <<< "$out" || fail "the precheck says why: $out"
+[ -e "$LIGHT_RECORD" ] && fail "a precheck ran fastTest after a note check stopped it"
+git checkout -q main && git merge -q --ff-only origin/main
 unset LIGHT_RECORD
 
 git checkout -q -b old origin/main
