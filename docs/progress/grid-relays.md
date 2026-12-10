@@ -16,9 +16,9 @@ Tests:
 - `ControlLayoutTest.aRelaysGridIsItsOwnSectionAndOneNotLoadedSaysSo` (unit): the far grid's header against 64, its machine lit only off the far list, the not-loaded header and its line.
 - `GridRelayGameTests` (aero, batch `grid_relays`): the test deck's Relay lit and a player 20 blocks off on no grid: the deck's grid is a far grid listing its chest, a write to the chest passes every gate, `debug grid` names the far grid; carried 100,000 blocks off, the far grid is gone and the write stops at the network's gate. Nine lit relays on ships not loaded and a dark one: 8 headers alone named by their relays' places, nearest first, the dark one never, no chunk loaded.
 
-Fault checks: see the PR body.
+Fault checks (`tools/fault.py`, run in the ship's hold from `faults-grid-relays.txt`): a relay out of reach counted; a dark relay counted; a ship not loaded sent as loaded; no cap of 8 grids; a far grid's write refused at the listed gate; no 64-row cap (unit); a far grid's machine lit from the tag (unit). Not covered by a test: the network gate's `RelayGrids.lists` check on its own (a block reached while its relay is not), which needs two relay chains.
 
-Client look: see the PR body.
+Client look: `/vrphoto screen control relay_grids` (`tools/client-test/look.sh control:relay_grids`, GUI scale 2 and 3, JEI on): the not-aboard line, "VIA RELAY: ORE BARGE" 3/64 with three rows and "41 more not shown", "VIA RELAY: 1840, 96, -1215" 0/64 with "Ship not loaded" under it, then REMOTE; nothing overlaps. Not looked at with JEI off.
 
 ## Decisions pending (for the owner)
 - The far grids share what the answer's 512 rows leave after your own grid and the far list, so with both full no far grid row is sent (only cut counts); `MOST_ROWS` stays 512 because the packet holds no more at the caps (kind: implementation detail at the edge a player can see; reversible).
