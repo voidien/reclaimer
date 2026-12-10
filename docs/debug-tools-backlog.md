@@ -21,7 +21,7 @@ From "Next", under the owner's standing yes for read-only debug tools: `debug fa
 - n1201h-marked-ships-check (line 332): GameTest-only VR_LEFT_SHIPS-style log of ships marked removed over a tick edge; good for red-CI hunts, next in line (touches LeftBehind, collides with n1201c-left-vessels-check)
 - n1201c-left-vessels-check (line 314): saved-but-unloaded vr_test_* vessels in VR_LEFT_SHIPS; same LeftBehind class as the marked-ships check
 - n1130y-heavy-chain (line 386): one ticket for chained steps; same heavy.sh as the job-log pick
-- n1201g-held-rest-all + n1201g-held-rest-sections (lines 483, 493), n1127d-debug-held-outside-push (416), n1128f-debug-held-ships-near (425): same HoldReadout as the held-readout pick; stack after it
+- n1127d-debug-held-outside-push (416), n1128f-debug-held-ships-near (425): same HoldReadout as the held-readout pick; stack after it
 - n1201c-bench-tickcost-preset (line 449): a bench reading TickCost per handler; same TickCost.java as the per-type pick
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
 - n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands

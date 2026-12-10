@@ -385,6 +385,7 @@ public final class ParkedRestGameTests {
                     String facts = String.format(Locale.ROOT, "taken: %s | falling: %s | after its safety sweep: %s | its twin: %s | after the block: %s | "
                             + "after the push: %s | %d answering lines, wrong: %s", lines[0], lines[1], lines[2], lines[3], lines[4], lines[5], counted[0], wrong);
                     VoidReclaimer.LOGGER.info("HOLD parked rest readout: {}", facts);
+                    VoidReclaimer.LOGGER.info("HOLD parked rest sections: {}", String.join(" | ", sections));
                     gone.tidy(space, deck);
                     helper.assertTrue("  not at rest, swept anew each move: no sweep yet since it was taken".equals(lines[0]),
                             "a body just taken did not say it has had no sweep yet: " + facts);
@@ -417,6 +418,9 @@ public final class ParkedRestGameTests {
                     helper.assertTrue(sections.stream().anyMatch(said -> said.startsWith(woke) && said.endsWith(" <- woke its last rest"))
                             && sections.stream().filter(said -> said.endsWith(" <- woke its last rest")).count() == 1,
                             "debug held did not mark the section the block was set in, " + woke.strip() + ", as the one that woke its rest: " + sectionsSaid);
+                    // Its rest began on that tick: each section it reads is loaded, the one it read, with the count it kept (so each is placed right).
+                    helper.assertTrue(sections.stream().filter(said -> said.startsWith("    ")).allMatch(said -> said.matches("    (ship's|world's) -?\\d+ -?\\d+ -?\\d+: kept (\\d+) sets, now \\2( <- woke its last rest)?")),
+                            "debug held said a section its rest just read has changed or is not loaded: " + sectionsSaid);
                     helper.assertTrue(sections.stream().anyMatch(said -> said.startsWith("  its last rest woken by the ship's section " + set.x() + " " + set.y() + " " + set.z()
                             + ": kept ") && !said.matches(".*kept (\\d+) sets, \\1 when it woke")),
                             "debug held did not say the section's count changed as the block was set: " + sectionsSaid);
