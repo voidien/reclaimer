@@ -524,6 +524,9 @@ public final class ControlSettingGameTests {
                             GravityGeneratorMenu.SWITCH, GravityGeneratorBlockEntity::isOn);
                     ControlSettingChecks.matchesButton(helper, "the mode, click " + (click + 1), player, mode, written, clicked, menu,
                             GravityGeneratorMenu.MODE, generator -> generator.mode().id());
+                }
+                // The shape after the mode is back to plane: in point mode it is greyed (below).
+                for (int click = 0; click < 2; click++) {
                     ControlSettingChecks.matchesButton(helper, "the shape, click " + (click + 1), player, shape, written, clicked, menu,
                             GravityGeneratorMenu.SHAPE, generator -> generator.boxShape() ? "box" : "sphere");
                 }
