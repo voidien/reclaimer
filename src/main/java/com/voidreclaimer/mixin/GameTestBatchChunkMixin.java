@@ -26,6 +26,8 @@ abstract class GameTestBatchChunkMixin {
 
     @Inject(method = "runBatch", at = @At("HEAD"))
     private void void_reclaimer$release(int index, CallbackInfo ci) {
+        // The batch before has ended: none of its spots are held or waited on now (wait-spot-marks).
+        com.voidreclaimer.gametest.WaitSpots.batchStarts();
         if (GameTestFilter.releasesChunks()) {
             for (ServerLevel each : level.getServer().getAllLevels()) {
                 for (long chunk : new LongArrayList(each.getForcedChunks())) {

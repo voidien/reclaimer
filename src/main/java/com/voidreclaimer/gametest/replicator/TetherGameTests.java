@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.replicator;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.flight.FlightInput;
@@ -234,6 +235,7 @@ public final class TetherGameTests {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, here.getX() + 0.5, here.getY(), here.getZ() + 0.5);
             try {
+                WaitSpots.waitsOn(helper, space, gone, "gone anchor");
                 helper.assertFalse(space.isLoaded(gone), "the gone anchor's chunk is loaded, so this test does not show the unloaded case");
                 player.setData(ModAttachments.TETHER, TetherData.NONE.withClip(GlobalPos.of(space.dimension(), gone)).withClipped(false).withTeleportReadyAt(77L));
                 Tether.setRecallHeld(player, true);
