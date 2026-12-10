@@ -67,7 +67,8 @@ for i, line in enumerate(lines):
     if line.strip() and not line.lstrip().startswith("#"):
         head = re.match(r"\s*same-test:\s*(.*\S)\s*$", line)
         if head:
-            lines[i] = "--same-test " + shlex.quote(head.group(1))
+            # A target written in quotes, as a fault line names its own, is read as one: its quotes are not part of it.
+            lines[i] = "--same-test " + shlex.quote(" ".join(shlex.split(head.group(1))))
         break
 sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comments=True)))' "$faults" > "$split_to" 2>/dev/null; then
             rm -f "$split_to"
