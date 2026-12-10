@@ -1,6 +1,9 @@
 package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.control.BlockIdentity;
+import com.voidreclaimer.debug.PinsReadout;
+import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.marks.HudMarks;
 import com.voidreclaimer.registry.ModAttachments;
@@ -21,8 +24,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -101,5 +106,41 @@ public final class HudMarksGameTests {
         helper.assertTrue(read.equals(marks), "a rejoin left " + read + " of " + marks);
         helper.assertTrue(sent != null && sent.unread().isEmpty() && sent.pins().equals(marks.pins()), "the client was sent " + sent);
         helper.succeed();
+    }
+
+    static final BlockPos PINS_SPOT = new BlockPos(652_500, 120, 0);
+
+    /**
+     * {@code debug pins} says what the resolve would make of each pin (a chest found where it stands, an empty place dropped, a gone mod's
+     * dimension not read) and changes nothing: the pins stay as saved and the chest is given no id.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugPinsSaysWhatEachPinWouldDo(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, PINS_SPOT, 4, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, PINS_SPOT.getX() + 0.5, PINS_SPOT.getY(), PINS_SPOT.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BlockPos chest = PINS_SPOT.offset(2, 0, 0);
+            BlockPos empty = PINS_SPOT.offset(-2, 0, 0);
+            level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            HudMarks marks = HudMarks.NONE.with(HudMarks.Pin.at(GlobalPos.of(level.dimension(), chest)))
+                    .flatMap(m -> m.with(HudMarks.Pin.at(GlobalPos.of(level.dimension(), empty))))
+                    .flatMap(m -> m.with(HudMarks.Pin.at(GONE_PLACE))).orElseThrow();
+            player.setData(ModAttachments.HUD_MARKS, marks);
+            List<String> lines = PinsReadout.lines(player);
+            String text = String.join("\n", lines);
+            HudMarks after = player.getData(ModAttachments.HUD_MARKS);
+            boolean chestGotId = BlockIdentity.existing(level.getBlockEntity(chest)).isPresent();
+            TestPlayers.remove(player);
+            level.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(lines.size() == 7 && lines.get(0).contains("HUD pins: 3"), "the readout was:\n" + text);
+            helper.assertTrue(lines.get(2).equals("     now: found at " + chest.getX() + " " + chest.getY() + " " + chest.getZ()
+                    + ", world point " + chest.getX() + ".5 " + chest.getY() + ".5 " + chest.getZ() + ".5, no id (none given here; the resolve gives one if its block can hold one)"),
+                    "the chest's pin read: " + lines.get(2));
+            helper.assertTrue(lines.get(4).equals("     now: would drop: no block entity at its place"), "the empty place's pin read: " + lines.get(4));
+            helper.assertTrue(lines.get(6).equals("     now: not read now: its dimension is not here"), "the gone mod's pin read: " + lines.get(6));
+            helper.assertTrue(after.equals(marks), "the readout changed the pins: " + after);
+            helper.assertTrue(!chestGotId, "the readout gave the chest an id");
+            helper.succeed();
+        });
     }
 }
