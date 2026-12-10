@@ -2,6 +2,42 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-09: 33 answers
+
+- `n1209n-da-carrier-touched-one-step` Station grid: a block a cable or belt touches joins; what touches that block does not: **Keep (recommended)** Kept as built.
+- `n1209n-da-carrier-tag-contents` Station grid: which blocks carry a grid (the grid_carriers tag): **Keep (recommended)** Kept as built.
+- `n1209n-da-carrier-cap` Station grid: at most 4,096 cables and belts followed in one walk: **Keep (recommended)** Kept as built.
+- `n1209n-da-carriers-past-limit` Station grid: cables and belts are followed only once the station's fill reaches its heart's limit: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-ask-playercache` Debug: the waiting name asks are a PlayerCache: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-client-cache` Client: a name is asked once a place every half second, kept 3 seconds, 64 places at most: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-ask-limit` Network: the server answers a player's name asks once every 5 ticks, within reach plus 1 block: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-plain-string` Network: a block's name is sent as plain text of at most 32 characters: **Keep (recommended)** Kept as built.
+- `n1209n-da-carrier-test-chain` Tests: the grid_carriers extension-point test uses the vanilla chain: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-protocol-kept` Network: no protocol bump for the old screen's removal: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-answer-drop` Client: a far-list answer reaches only an open Control tab; otherwise it is dropped: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-key-toggle` Keys: the Far Screens key also closes the Control tab and a machine screen opened from a row: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-key-label` Keys: the key's name is "Far Screens (opens the control tab)": **Keep (recommended)** Kept as built.
+- `n1209n-da-unload-only-waits` Tests: the unload-only restart helper waits for both background writes, and frees forced chunks out to 12: **Keep (recommended)** Kept as built.
+- `n1209n-da-gen-value-words` Control: the generator's setting values use the screen's own words: **Keep (recommended)** Kept as built.
+- `n1209n-da-gen-radius-shown` Control: the generator's Radius row stays shown while the field is a box: **Keep (recommended)** Kept as built.
+- `n1209n-da-gen-shape-choice` Control: the generator's Shape setting is a choice, Sphere or Box: **Keep (recommended)** Kept as built.
+- `n1209m-da-merge-lines-backlog-only` Tooling: the line merge covers only the debug-tools backlog: **Keep (recommended)** Kept as built.
+- `n1209n-da-guard-precheck` Mods: the guard lets tools/ship.sh --precheck run beside a heavy job: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-new-literal` Debug: the word new hides an experiment named new: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-unnamed-player` Debug: a saved player the server cannot name is left out of a starter: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-zero-push-spin` Debug: a starter's zero push sets no spin: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-open-range` Debug: a starter experiment's open expectation is moved 0 to 1,000,000: **Keep (recommended)** Kept as built.
+- `n1209n-da-fault-own-test` Tooling: under fault.py --same-test, a fault that names its own test runs that test: **Keep (recommended)** Kept as built.
+- `n1209n-idea-long-line-merge` Idea: settle a conflict on one long docs line word by word: **Later (recommended)** Later.
+- `n1209n-idea-loaded-chunk-now` Idea: one helper for reading a place only if its chunk is loaded now: **Build it (recommended)** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-precheck-note-lines` Idea: ship.sh --precheck checks the note's lines before the heavy queue: **Build it (recommended)** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-debug-settings-set` Idea: debug settings set writes a Control setting on the block looked at: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-merge-lines-more-lists` Idea: the line merge for other one-item-a-line lists: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-light-gradle-not-heavy` Idea: the guard passes a Gradle run that only does light tasks: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-exp-new-run` Idea: debug experiment new --run writes the starter and runs it at once: **Later (recommended)** Later.
+- `n1209n-idea-one-command-source` Idea: a unit test refuses a copied command listener in a GameTest: **Later (recommended)** Later.
+- `n1209n-idea-faults-file-same-test` Idea: a lane's fault file names its test once: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+
 ## Moved 2026-12-09: 55 answers
 
 - `n1209m-idea-backlog-merge-union` Idea: debug-tools-backlog.md merges by line union: **Build it** Build it: on the approved list.
