@@ -339,19 +339,19 @@ public final class ControlScreen extends Screen {
             int slot = i;
             SettingLine line = new SettingLine();
             int y = layout.settingY(i);
-            line.value = addRenderableWidget(Button.builder(Component.empty(), button -> pressSetting(slot, false))
+            line.value = addRenderableWidget(new KitButton(Button.builder(Component.empty(), button -> pressSetting(slot, false))
                     .bounds(layout.left() + ControlLayout.CONTROL_X, y, ControlLayout.CONTROL_WIDTH, ControlLayout.SETTING_BUTTON)
                     .createNarration(said -> Component.translatable("gui.narrate.button", CommonComponents.optionNameValue(line.name, line.shown)))
-                    .build(KitButton::new).thin());
-            line.less = addRenderableWidget(Button.builder(Component.literal("-"), button -> pressSetting(slot, true))
+                    ).thin());
+            line.less = addRenderableWidget(new KitButton(Button.builder(Component.literal("-"), button -> pressSetting(slot, true))
                     .bounds(layout.left() + ControlLayout.CONTROL_X, y, ControlLayout.STEP_WIDTH, ControlLayout.SETTING_BUTTON).tooltip(step)
                     .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.less", line.name))
-                    .build(KitButton::new).thin());
-            line.more = addRenderableWidget(Button.builder(Component.literal("+"), button -> pressSetting(slot, false))
+                    ).thin());
+            line.more = addRenderableWidget(new KitButton(Button.builder(Component.literal("+"), button -> pressSetting(slot, false))
                     .bounds(layout.left() + ControlLayout.CONTROL_X + ControlLayout.CONTROL_WIDTH - ControlLayout.STEP_WIDTH, y,
                             ControlLayout.STEP_WIDTH, ControlLayout.SETTING_BUTTON).tooltip(step)
                     .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.more", line.name))
-                    .build(KitButton::new).thin());
+                    ).thin());
             settingLines.add(line);
         }
         showOpen();
