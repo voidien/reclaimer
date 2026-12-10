@@ -15,6 +15,6 @@
 
 ## Decisions pending (for the owner)
 - (decided alone, tests) The source check is the allow-by-shape kind (shared writer or `.close()` marker) rather than the name match, for the reason above.
-- (decided alone, tests) Shipped programs' own files (`count.log`, `ledger.log`) and append-mode writes (`boots.log`, read only by the Lua) are out of the check's scope.
+- (decided alone, tests) Shipped programs' own files (`count.log`, `ledger.log`) and append-mode writes are out of the check's scope: `boots.log` is read only by the Lua, and `done.log` of `AeronauticsGameTests.aRealComputerDockedHearsOfTheDockAfterItsRestart` is appended a line at a time and read as lines, so a half-written read only shows fewer lines and the wait goes on.
 
 Not seen in a client: test code only.
