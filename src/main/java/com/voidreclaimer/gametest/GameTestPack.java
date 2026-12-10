@@ -315,13 +315,17 @@ public final class GameTestPack {
         };
     }
 
-    /** The stand-in addon's listeners ({@link TestEventListeners}) go on the game bus on the GameTest server only. */
+    /**
+     * The stand-in addon's listeners ({@link TestEventListeners}), the failure tick reporter and {@link LeftBehind}'s look at each tick's
+     * start go on the game bus on the GameTest server only.
+     */
     @SubscribeEvent
     static void onCommonSetup(FMLCommonSetupEvent event) {
         if (GameTestHooks.isGametestServer()) {
             GameTestWatchdog.start();
             NeoForge.EVENT_BUS.register(TestEventListeners.class);
             NeoForge.EVENT_BUS.register(TickReporter.class);
+            NeoForge.EVENT_BUS.register(LeftBehind.class);
             // A stand-in addon's carried-entity tests: one by tag, and one that throws, which must cost only itself.
             com.voidreclaimer.api.CarriedEntities.register(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tagged"),
                     entity -> entity.getTags().contains(TestEventListeners.CARRIED));

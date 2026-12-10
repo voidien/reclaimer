@@ -18,7 +18,6 @@ From "Next", under the owner's standing yes for read-only debug tools: `debug fa
 - (n1124e-debug-held-jammed) **debug held says "jammed (no face)".** Left out of held-readout-lines on 2026-12-02: `TurnedSweep.Swept` does not say a jam was its answer, so it needs the jam bit first (idea n1202i-held-jam-bit, a space/hold change: set where the sweep gives up), then the line is one more in `HoldReadout`.
 - n1201g-framecost-mining-events (line 365): the BreakSpeed, HarvestCheck and five tooltip probes; touches FrameCost.java like the screen-ticks pick and gameplay classes (Modules, ZeroGMining), so a follow-up PR after it lands
 - n1202b-framecost-ab-swap-script (line 402): a medium A/B hot-swap tool for perf PRs; best built on the perf sweep's tables once that lands, and it needs the one test client
-- n1201h-marked-ships-check (line 332): GameTest-only VR_LEFT_SHIPS-style log of ships marked removed over a tick edge; good for red-CI hunts, next in line (touches LeftBehind, collides with n1201c-left-vessels-check)
 - n1201c-left-vessels-check (line 314): saved-but-unloaded vr_test_* vessels in VR_LEFT_SHIPS; same LeftBehind class as the marked-ships check
 - n1130y-heavy-chain (line 386): one ticket for chained steps; same heavy.sh as the job-log pick
 - n1201g-held-rest-all + n1201g-held-rest-sections (lines 483, 493), n1127d-debug-held-outside-push (416), n1128f-debug-held-ships-near (425): same HoldReadout as the held-readout pick; stack after it

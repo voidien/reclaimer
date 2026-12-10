@@ -22,6 +22,8 @@ import net.minecraft.server.level.Ticket;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.SortedArraySet;
 import net.minecraft.world.level.ChunkPos;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Test infrastructure only: after every GameTest batch, a line for each kind of thing the batch left behind that slows or disturbs every
@@ -33,6 +35,10 @@ import net.minecraft.world.level.ChunkPos;
  *   <li>{@code VR_LEFT_SHIPS}: Sable ships still loaded in their levels.</li>
  *   <li>{@code VR_LEFT_PORTAL_PANES}: panes on a level's lit portal list ({@code ModAttachments.PORTAL_PANES}). A ship's look reads that
  *   list every 2 ticks while any ship exists: the 144 panes a scene test left on it on 2026-11-29 slowed every later batch (portal-scan).</li>
+ *   <li>{@code VR_LEFT_MARKED_SHIPS}: Sable ships found still on their level's list while marked removed at the start of a server tick,
+ *   each by name and game tick: what an autosave falling then would meet ({@code ship/ShipSaveGuard} takes them off before a save; without
+ *   it the server ended, 2026-12-01). The throwaway check that found that cause in one run, kept (idea n1201h-marked-ships-check): a debug
+ *   aid, never a failure. It looks at every tick's start ({@link #onServerTick}), not at the batch's ends, as such a ship lasts one tick.</li>
  * </ul>
  * Each line names a few of them, and the total; {@code tools/gametest.sh} prints the first lines at the end of a run. It only logs, and
  * never fails a batch. It reads each level's ticket map, ship list and pane list twice a batch, which costs next to nothing.
@@ -50,6 +56,9 @@ public final class LeftBehind {
     /** A pane on a level's lit portal list. */
     record Pane(String dimension, int x, int y, int z) {}
 
+    /** A ship listed while marked removed at a server tick's start: its name (null: none), id's first eight characters, level and game tick. */
+    public record Marked(String name, String id, String dimension, long tick) {}
+
     /** What every level held at one moment: its chunks held past a batch, its loaded ships and its listed panes. */
     public record Held(List<Chunk> chunks, List<Ship> ships, List<Pane> panes) {}
 
@@ -58,14 +67,21 @@ public final class LeftBehind {
     /** What every level held at the start of the batch now running. */
     private static Held atStart = NOTHING;
 
+    /** The ships seen listed while marked removed since the batch now running started, each once, as first seen. */
+    private static final List<Marked> MARKED = new ArrayList<>();
+
     static {
-        WarmRuns.onBegin(() -> atStart = NOTHING);
+        WarmRuns.onBegin(() -> {
+            atStart = NOTHING;
+            MARKED.clear();
+        });
     }
 
     private LeftBehind() {}
 
     /** Runs before each batch's own before-batch step (the batch check mixin wraps every batch): notes what is there already. */
     public static void beforeBatch(ServerLevel level) {
+        MARKED.clear();
         try {
             atStart = held(level.getServer());
         } catch (RuntimeException e) {
@@ -83,6 +99,71 @@ public final class LeftBehind {
         } catch (RuntimeException e) {
             VoidReclaimer.LOGGER.error("What batch {} left behind could not be read", batch, e);
         }
+        String marked = markedLine(batch, MARKED);
+        if (marked != null) {
+            VoidReclaimer.LOGGER.warn(marked);
+        }
+        MARKED.clear();
+    }
+
+    /**
+     * At the start of every server tick of the GameTest server ({@code GameTestPack} puts this class on the game bus there), notes each ship
+     * listed while marked removed: after every level's tick, where an autosave falls, and before the next level tick's head takes it off.
+     */
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Pre event) {
+        try {
+            note(MARKED, markedNow(event.getServer()));
+        } catch (RuntimeException e) {
+            VoidReclaimer.LOGGER.error("The ships marked removed could not be read", e);
+        }
+    }
+
+    /** Adds to {@code seen} each of {@code found} whose ship it does not hold yet, so a ship is named once, at the tick it was first seen. */
+    static void note(List<Marked> seen, List<Marked> found) {
+        for (Marked each : added(seen, found, Marked::id)) {
+            seen.add(each);
+        }
+    }
+
+    /** The ships seen listed while marked removed since the batch now running started (a copy). */
+    public static List<Marked> seen() {
+        return List.copyOf(MARKED);
+    }
+
+    /** Every ship of {@code server} on its level's list now while marked removed, with the level's game tick. */
+    public static List<Marked> markedNow(MinecraftServer server) {
+        List<Marked> marked = new ArrayList<>();
+        for (ServerLevel level : server.getAllLevels()) {
+            var container = SubLevelContainer.getContainer(level);
+            if (container == null) {
+                continue;
+            }
+            for (var ship : container.getAllSubLevels()) {
+                if (ship.isRemoved()) {
+                    marked.add(new Marked(ship.getName(), ship.getUniqueId().toString().substring(0, 8), level.dimension().location().toString(),
+                            level.getGameTime()));
+                }
+            }
+        }
+        return marked;
+    }
+
+    /**
+     * The marked ships line, or null with none. The words tools grep for: "VR_LEFT_MARKED_SHIPS after batch". A ship read here is one an
+     * autosave in that tick would have met.
+     */
+    public static String markedLine(String batch, List<Marked> marked) {
+        if (marked.isEmpty()) {
+            return null;
+        }
+        List<String> each = new ArrayList<>();
+        for (Marked one : marked) {
+            each.add(String.format(Locale.ROOT, "%s (%s) in %s at game tick %d", one.name() == null ? "unnamed" : one.name(), one.id(),
+                    one.dimension(), one.tick()));
+        }
+        return "VR_LEFT_MARKED_SHIPS after batch " + batch + ": " + marked.size()
+                + " listed while marked removed at a tick's start, as an autosave then would meet them: " + named(each);
     }
 
     /** A line for each kind {@code now} has more of than {@code before}: chunks, ships, then panes. */
