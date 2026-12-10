@@ -253,12 +253,14 @@ public final class Signal {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % EVERY_TICKS == 0) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 check(player);
             }
         }
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.LINK_SIGNAL, started);
     }
 
     private static void check(ServerPlayer player) {
