@@ -109,4 +109,30 @@ class AskLimitTest {
     void aWindowUnderOneTickIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new AskLimit(0));
     }
+
+    @Test
+    void aBudgetTakesItsWritesEachTickAndRefusesTheRest() {
+        AskLimit.Budget budget = new AskLimit.Budget(3);
+        for (int i = 0; i < 3; i++) {
+            assertTrue(budget.take(A, 40), "write " + i + " of 3 in one tick was refused");
+        }
+        assertFalse(budget.take(A, 40), "a fourth write in one tick was taken");
+        assertTrue(budget.take(B, 40), "one player's spent budget refused another's write");
+        assertTrue(budget.take(A, 41), "a new tick did not give the budget back");
+        assertTrue(budget.take(A, 2), "a tick count that went back (another world) kept the spent count");
+    }
+
+    @Test
+    void aBudgetForgetsAPlayerAndClears() {
+        AskLimit.Budget budget = new AskLimit.Budget(1);
+        assertTrue(budget.take(A, 7));
+        assertTrue(budget.holds(A));
+        budget.forget(A);
+        assertFalse(budget.holds(A));
+        assertTrue(budget.take(A, 7), "a forgotten player's spent write still counted");
+        budget.take(B, 7);
+        budget.clear();
+        assertFalse(budget.holds(A) || budget.holds(B));
+        assertThrows(IllegalArgumentException.class, () -> new AskLimit.Budget(0));
+    }
 }
