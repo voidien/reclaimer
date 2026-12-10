@@ -96,16 +96,18 @@ public final class SwarmDerelictGameTests {
             int set = SwarmDerelicts.setLoaded(space);
             helper.assertTrue(set == 1 && SwarmDerelicts.waiting(space).waiting().isEmpty(), "set " + set + ", still waiting " + SwarmDerelicts.waiting(space));
             helper.assertTrue(space.getBlockState(blocked).is(Blocks.STONE), "the derelict was set over the stone in its way");
-            long frames = built.blocks().stream().filter(block -> space.getBlockState(block.at()).is(ModBlocks.HULL_FRAME.get())).count();
-            helper.assertTrue(frames >= 10, "only " + frames + " of the derelict's frame blocks were set");
+            List<Relics.Placed> unset = built.blocks().stream().filter(block -> !block.at().equals(blocked) && !block.state().isAir()
+                    && !space.getBlockState(block.at()).is(block.state().getBlock())).toList();
+            helper.assertTrue(unset.isEmpty(), unset.size() + " of the derelict's blocks were not set, the first " + (unset.isEmpty() ? null : unset.getFirst()));
             helper.assertTrue(space.getBlockEntity(locker) instanceof RelicLockerBlockEntity box && BuiltinRelics.DERELICT_SATELLITE_LOOT.equals(box.getLootTable()),
                     "the locker does not hold the derelict's loot: " + space.getBlockEntity(locker));
             Map<Item, Integer> given = new HashMap<>();
             for (int seed = 0; seed < 40; seed++) {
+                // Seeds far apart: a legacy random's first draws from seeds 0 to 39 are nearly alike, so a 25% chance never came up.
                 for (ItemStack stack : server.reloadableRegistries().getLootTable(BuiltinRelics.DERELICT_SATELLITE_LOOT).getRandomItems(
                         new net.minecraft.world.level.storage.loot.LootParams.Builder(space)
                                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
-                                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST), seed)) {
+                                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST), seed * 0x9E3779B97F4A7C15L)) {
                     given.merge(stack.getItem(), stack.getCount(), Integer::sum);
                 }
             }
@@ -114,6 +116,7 @@ public final class SwarmDerelictGameTests {
                     && given.getOrDefault(ModMaterials.ZERO_G_PRECISION_FRAME.get(), 0) > 0
                     && given.keySet().size() == 3, "40 derelicts gave " + given + ", not a cell and a plate each and now and then a frame");
             built.blocks().forEach(block -> space.setBlock(block.at(), Blocks.AIR.defaultBlockState(), 3));
+            TestPlayers.remove(player);
             helper.succeed();
         });
     }
