@@ -292,7 +292,6 @@ public final class BlackHoleGameTests {
     }
 
     private static Vec3 speed(ServerSubLevel ship) {
-        Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
-        return new Vec3(v.x, v.y, v.z);
+        return com.voidreclaimer.gametest.HeldDecks.speedOf(ship);
     }
 }

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.Entity;
@@ -50,6 +51,40 @@ public final class HeldDecks {
         public void remove(ServerLevel level) {
             SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         }
+
+        /** The deck's speed, as Sable gives it; fails saying the deck was driven away when it is gone ({@link #speedOf}). */
+        public Vec3 speed() {
+            return speedOf(ship);
+        }
+
+        /** How fast the deck turns, in radians a second; fails as {@link #speed} does. */
+        public double turning() {
+            return RigidBodyHandle.of(alive(ship)).getAngularVelocity(new Vector3d()).length();
+        }
+    }
+
+    /**
+     * {@code ship}'s linear velocity, as Sable gives it. When the ship is gone (a broken build drove it out of its chunks, and Sable removed it), the
+     * test fails with {@link #goneLine} instead of Sable's bare "Body has been removed", so the failure says what happened
+     * (n1116z-speed-helper-gone).
+     */
+    public static Vec3 speedOf(ServerSubLevel ship) {
+        Vector3d v = RigidBodyHandle.of(alive(ship)).getLinearVelocity(new Vector3d());
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    /** {@code ship}, or a failed test saying it was driven away when Sable has removed it. */
+    public static ServerSubLevel alive(ServerSubLevel ship) {
+        if (ship.isRemoved()) {
+            throw new GameTestAssertException(goneLine(ship.getName(), ship.logicalPose().position()));
+        }
+        return ship;
+    }
+
+    /** The failure for a removed deck: its name and where Sable last had it. */
+    public static String goneLine(String name, org.joml.Vector3dc at) {
+        return String.format(java.util.Locale.ROOT, "the deck was driven away: %s is gone (removed by Sable, last at %.1f %.1f %.1f), so its speed can't be read",
+                name == null ? "the vessel" : "\"" + name + "\"", at.x(), at.y(), at.z());
     }
 
     private HeldDecks() {}

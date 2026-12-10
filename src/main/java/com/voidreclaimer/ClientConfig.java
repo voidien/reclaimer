@@ -105,12 +105,10 @@ public final class ClientConfig {
                         + " items, the text and the selection stay solid. Screens move to the see-through panels one at a time; the Replicator is the first.")
                 .defineInRange("screenOpacityPercent", com.voidreclaimer.client.screen.ScreenOpacity.DEFAULT_PERCENT, 0, 100);
         HIDDEN_LAYERS = BUILDER
-                .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter (the dust meter alone), toggle_icons (the body's toggles alone), pinned_objective, top_centre (the Dust Sensor's lines, the"
-                        + " Ore Prospector's ore and the weather), bottom_left (the flight readout, the tool module, the dust meter and the toggles), right_of_hotbar (the tether and the Helm's rows),"
-                        + " pilot (the Helm's attitude box), prograde (the Helm's prograde marker), docking (the Helm's way in to a Docking Clamp), held_down (which way is down while a vessel's frame holds you), hint, link_static, g_force_edge (the screen's edge near a G-force limit), flight (the falling and hover warnings), planetary_grid, rock_markers,"
-                        + " signal_bars, signal_mapper, swarm_status (the Swarm Uplink's lines), wreck_finder, black_hole_marks (the found black holes' marks), gravimeter (the nearest black hole's bearing or mark), relic_scanner, ore_prospector (the veins' marks), death_marker, way_home (the return gate on Earth), station_markers,"
-                        + " pinned_blocks (the blocks shown on the HUD from the Control tab), dust_sensor (the cloud's marks), boot (the \"systems online\" second at a new frame or sensor)."
-                        + " Any other mod's or vanilla's by its full id, such as minecraft:experience_bar.")
+                .comment("HUD layers to hide, by id; a bare name is ours: dust_meter, toggle_icons, pinned_objective, top_centre, bottom_left, right_of_hotbar,"
+                        + " pilot, prograde, docking, held_down, hint, link_static, g_force_edge, flight, planetary_grid, rock_markers, signal_bars, signal_mapper,"
+                        + " swarm_status, wreck_finder, black_hole_marks, gravimeter, relic_scanner, ore_prospector, death_marker, way_home, station_markers,"
+                        + " pinned_blocks, dust_sensor, boot. Others by full id, such as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
         GOGGLES_AT_HELM = BUILDER
                 .comment("Show Create's goggles readout for the block looked at while seated at a Helm. Off hides it there, since its panel"

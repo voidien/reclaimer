@@ -1,6 +1,7 @@
 package com.voidreclaimer.datagen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -33,6 +34,23 @@ class ConfigNamesTest {
                 .map(Map.Entry::getKey)
                 .toList();
         assertEquals(List.of(), stale, "config names or tooltips missing or out of date in en_us.json: run runData");
+    }
+
+    /** The most a tooltip's own text (its comment, the default line aside) may hold, so it fits the config screen at 720p (row n1130q-config-tooltip-length). */
+    static final int MOST_TOOLTIP = 400;
+
+    /** Options whose comment is a list of ids, one word each, and may run longer: the cap they keep instead. */
+    static final Map<String, Integer> LISTS = Map.of(ConfigNames.PREFIX + "hiddenLayers.tooltip", 560);
+
+    @Test
+    void everyTooltipFitsTheConfigScreen() {
+        List<String> long_ = ConfigNames.entries(List.of(ClientConfig.SPEC, Config.SPEC)).entrySet().stream()
+                .filter(entry -> entry.getKey().endsWith(".tooltip"))
+                .filter(entry -> entry.getValue().split("\n")[0].length() > LISTS.getOrDefault(entry.getKey(), MOST_TOOLTIP))
+                .map(entry -> entry.getKey() + " (" + entry.getValue().split("\n")[0].length() + ")")
+                .toList();
+        assertEquals(List.of(), long_, "config comments over " + MOST_TOOLTIP + " characters: shorten them, then run runData");
+        LISTS.keySet().forEach(key -> assertTrue(ConfigNames.entries(List.of(ClientConfig.SPEC, Config.SPEC)).containsKey(key), key + " is gone: take it off LISTS"));
     }
 
     @Test
