@@ -4,3 +4,7 @@ PROGRESS.md merge=union
 # Lanes each delete the line of the tool they built: a line-set merge keeps every deletion and every added line (tools/merge_lines.py;
 # tools/ship.sh sets merge.lines.driver, and without it git merges as usual). Not plain union, which brings back neighbouring deleted lines.
 docs/debug-tools-backlog.md merge=lines
+# The same for two more lists whose lines a branch only adds or deletes whole (n1209n-idea-merge-lines-more-lists, checked one by one:
+# a config default changed in place is one line both sides rarely touch; a list of restart tests gains and loses names).
+src/test/resources/config_defaults.txt merge=lines
+tools/restart-batch.txt merge=lines
