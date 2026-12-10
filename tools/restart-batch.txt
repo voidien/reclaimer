@@ -24,6 +24,7 @@ main aVesselLostWhileItsCrewWasAwayOutlivesARestart
 main aWornHullOutlivesARestart
 main aMatterExtractorsOutputOutlivesARestart
 main aNamedBlockKeepsItsNameOverARestart
+main aBlockIdOutlivesARestart
 main aRenamedOtherModsBlockKeepsItsNameOverARestart
 main aSwitchedOffGeneratorOutlivesARestart
 main aDysonTierReachedOutlivesARestart
@@ -32,3 +33,4 @@ aero aDriftingShipKeepsItsSpeed
 aero aWornVesselOutlivesARestart
 aero aShipSavedUnderAScriptIsHeld
 aero aVesselSavedMidFlightIsHeldOnItsPropulsion
+aero aBlockIdOutlivesAssemblyAndARestart
