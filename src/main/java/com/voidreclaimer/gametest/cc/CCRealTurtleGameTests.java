@@ -329,17 +329,20 @@ public final class CCRealTurtleGameTests {
             WritableMount folder;
             try {
                 folder = ComputerCraftAPI.createSaveDirMount(space.getServer(), "computer/" + TOW_TURTLE, 1_000_000L);
-                for (String old : List.of("held.txt", "free.txt", "go")) {
+                for (String old : List.of("held.txt", "free.txt", "held.txt.part", "free.txt.part", "go")) {
                     if (folder.exists(old)) {
                         folder.delete(old);
                     }
                 }
-                // Each dig's answer goes to a file of its own; the second waits for the test to say the tug has let go.
+                // Each dig's answer goes to a file of its own, written whole under another name and then moved in: the test waits on the
+                // file being there, and once read one that fs.open had made but not yet written (a red main, 2026-12-10). The second dig
+                // waits for the test to say the tug has let go.
                 folder = startWith(helper, space, at, Direction.WEST, TOW_TURTLE, """
                         local function note(path, ok, why)
-                          local file = fs.open(path, "w")
+                          local file = fs.open(path .. ".part", "w")
                           file.write(tostring(ok) .. " " .. tostring(why))
                           file.close()
+                          fs.move(path .. ".part", path)
                         end
                         note("held.txt", turtle.dig())
                         repeat sleep(0.05) until fs.exists("go")
