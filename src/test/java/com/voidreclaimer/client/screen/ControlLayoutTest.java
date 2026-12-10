@@ -12,6 +12,7 @@ import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.control.RelayGrids;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.marks.HudMarks;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
 import com.voidreclaimer.network.GridDronesPayload;
@@ -600,6 +601,80 @@ class ControlLayoutTest {
         assertEquals("destination9", ControlLayout.droneRoute(drone(4, me, "working", link("destination", 9)), ControlLayoutTest::linkName)
                 .orElseThrow().getString());
         assertEquals("some new word", ((TranslatableContents) ControlLayout.droneStatus("some_new_word").getContents()).getFallback());
+    }
+
+    /**
+     * The "Show on HUD" line fits the detail pane's foot (control-tab-pin-switch): under the eighth state line and the settings column,
+     * its count or the cap's refusal beside the switch inside the pane, and the list still shows its 4 rows over the pane at GUI scale 3.
+     */
+    @Test
+    void theSwitchFitsUnderTheStateLinesAndTheSettingsAndTheListKeepsItsRows() {
+        assertTrue(ControlLayout.rowsThatFit(true) >= 4, "the pin line cost the list a row: " + ControlLayout.rowsThatFit(true));
+        assertTrue(ControlLayout.settingsThatFit() >= 8, "the pin line cost the settings a line: " + ControlLayout.settingsThatFit());
+        int lastState = ControlLayout.detailLineY(ControlRowsPayload.MOST_LINES) + 8;
+        assertTrue(lastState <= ControlLayout.PIN_Y, "the eighth state line runs into the switch");
+        assertTrue(ControlLayout.SETTINGS_TOP + ControlLayout.settingsThatFit() * ControlLayout.SETTING_LINE <= ControlLayout.PIN_Y,
+                "the last setting runs into the switch");
+        assertEquals(ControlLayout.PANE_BOTTOM - ControlLayout.INSIDE, ControlLayout.PIN_Y + ControlLayout.PIN_LINE, "the switch leaves the pane's foot");
+        assertTrue(ControlLayout.PIN_X >= ControlLayout.PANE_LEFT + ControlLayout.INSIDE, "the switch leaves the pane's left");
+        assertTrue(ControlLayout.PIN_X + ControlLayout.PIN_WIDTH < ControlLayout.PIN_TEXT_X, "the count runs into the switch");
+        // "Show on HUD" is 11 characters, at most 6 px each in the default font, with the mark's room at the switch's left.
+        assertTrue(ControlLayout.PIN_WIDTH - 2 * 9 >= 11 * 6 - 6, "the switch's words have no room beside its mark");
+        // "At most 16 blocks show on the HUD": 33 characters, about 5 px each.
+        assertTrue(ControlLayout.PIN_TEXT_ROOM >= 33 * 5 + 10, "the cap's refusal has no room: " + ControlLayout.PIN_TEXT_ROOM);
+        assertTrue(ControlLayout.PIN_MARK_X + Kit.DOT <= ControlLayout.ROW_RIGHT, "a pinned row's mark leaves its row");
+        assertTrue(ControlLayout.TEXT_X + ControlLayout.textRoom(true) < ControlLayout.PIN_MARK_X, "a pinned row's words run into its mark");
+        assertEquals(ControlLayout.TEXT_ROOM, ControlLayout.textRoom(false));
+    }
+
+    /**
+     * The switch's rules, read off the synced list (control-tab-pin-switch): a pin is the row's block by its id when both have one, else
+     * by its place; "n / 16 on HUD" counts the list against its cap of 16; the cap refuses a 17th block, never one already pinned; and the
+     * switch shows on a block row whose block is known, or on any row the list holds, so a pin can always be taken off.
+     */
+    @Test
+    void theSwitchIsLitByTheSyncedListAndTheCapRefusesASeventeenthBlock() {
+        UUID id = new UUID(7, 7);
+        FarScreenRow here = row(SPACE, 1, 10, FarScreenRow.READY);
+        ControlLayout.Item withId = new ControlLayout.Item(here, GridRow.BLOCK, true, Optional.empty(), List.of(), Optional.of(id));
+        HudMarks.Pin moved = new HudMarks.Pin(GlobalPos.of(SPACE, new BlockPos(500, 80, 0)), Optional.of(id), Optional.empty(), Optional.empty());
+        HudMarks one = HudMarks.NONE.with(moved).orElseThrow();
+        assertTrue(ControlLayout.pinned(withId, one), "a block that moved with its ship reads as pinned by its id");
+        ControlLayout.Item noId = new ControlLayout.Item(here, GridRow.BLOCK, true, Optional.empty(), List.of());
+        assertFalse(ControlLayout.pinned(noId, one), "a row with no id is pinned by a pin elsewhere");
+        HudMarks atPlace = HudMarks.NONE.with(HudMarks.Pin.at(here.place())).orElseThrow();
+        assertTrue(ControlLayout.pinned(noId, atPlace), "a row with no id reads its pin by place");
+        assertTrue(ControlLayout.pinned(withId, HudMarks.NONE.with(new HudMarks.Pin(here.place(), Optional.of(id), Optional.empty(),
+                Optional.empty())).orElseThrow()));
+        assertFalse(ControlLayout.pinned(withId, HudMarks.NONE));
+
+        assertEquals(16, HudMarks.MOST_PINS);
+        Component count = ControlLayout.onHud(one);
+        assertEquals(ControlLayout.ON_HUD, key(count));
+        assertEquals(List.of(1, 16), List.of(((TranslatableContents) count.getContents()).getArgs()));
+        HudMarks full = HudMarks.NONE;
+        for (int i = 0; i < HudMarks.MOST_PINS; i++) {
+            full = full.with(HudMarks.Pin.at(GlobalPos.of(EARTH, new BlockPos(i, 70, 0)))).orElseThrow();
+        }
+        assertEquals(List.of(16, 16), List.of(((TranslatableContents) ControlLayout.onHud(full).getContents()).getArgs()));
+        assertTrue(ControlLayout.capRefuses(noId, full), "a 17th block is not refused");
+        assertFalse(ControlLayout.capRefuses(noId, full.without(HudMarks.Pin.at(GlobalPos.of(EARTH, new BlockPos(0, 70, 0))))),
+                "the 16th block is refused");
+        HudMarks fullWithIt = full.without(HudMarks.Pin.at(GlobalPos.of(EARTH, new BlockPos(0, 70, 0)))).with(HudMarks.Pin.at(here.place()))
+                .orElseThrow();
+        assertFalse(ControlLayout.capRefuses(noId, fullWithIt), "a block already pinned is refused at the cap");
+        assertEquals(List.of(16), List.of(((TranslatableContents) ControlLayout.pinsFull().getContents()).getArgs()));
+        assertEquals("message.void_reclaimer.control.pins_full", key(ControlLayout.pinsFull()));
+
+        assertTrue(ControlLayout.pinnable(noId, HudMarks.NONE));
+        assertTrue(ControlLayout.pinnable(new ControlLayout.Item(row(SPACE, 3, -1, FarScreenRow.NOT_LOADED), GridRow.BLOCK, false,
+                Optional.empty(), List.of()), HudMarks.NONE), "a row not loaded has no switch: the server says why it refuses");
+        ControlLayout.Item addon = new ControlLayout.Item(here, ResourceLocation.fromNamespaceAndPath("addon", "drone"), false, Optional.empty(), List.of());
+        assertFalse(ControlLayout.pinnable(addon, HudMarks.NONE), "an addon's own row has the switch");
+        FarScreenRow unknown = new FarScreenRow(here.place(), Optional.empty(), 10, FarScreenRow.READY, 0.5f);
+        ControlLayout.Item unknownBlock = new ControlLayout.Item(unknown, GridRow.BLOCK, false, Optional.empty(), List.of());
+        assertFalse(ControlLayout.pinnable(unknownBlock, HudMarks.NONE), "a row whose block is not known has the switch");
+        assertTrue(ControlLayout.pinnable(unknownBlock, atPlace), "a pinned row whose block is not known can't be unpinned");
     }
 
     private static String key(Component text) {

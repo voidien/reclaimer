@@ -5,6 +5,8 @@ import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.control.RelayGrids;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.marks.HudMarks;
+import com.voidreclaimer.marks.HudPins;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
 import com.voidreclaimer.network.GridDronesPayload;
@@ -80,8 +82,13 @@ public record ControlLayout(int left, int top) {
     /** The detail pane's title line: the row's name, and the open button at its right. */
     static final int TITLE_HEIGHT = 14;
     static final int OPEN_WIDTH = 72;
-    /** The detail pane while a row is picked: the title line, the place and up to 8 state lines, 3 px inside its edges. */
-    static final int DETAIL_HEIGHT = INSIDE + TITLE_HEIGHT + DETAIL_LINE * (1 + ControlRowsPayload.MOST_LINES) + INSIDE;
+    /** The detail pane's "Show on HUD" line at its foot (control-tab-pin-switch): the switch, then how many blocks show of the cap. */
+    static final int PIN_LINE = 10;
+    /**
+     * The detail pane while a row is picked: the title line, the place and up to 8 state lines, then the pin line, 3 px inside its edges.
+     * The pin line takes what was left over the list's last row, so the list still shows {@link #rowsThatFit(boolean) 4} rows over it.
+     */
+    static final int DETAIL_HEIGHT = INSIDE + TITLE_HEIGHT + DETAIL_LINE * (1 + ControlRowsPayload.MOST_LINES) + PIN_LINE + INSIDE;
     static final int DETAIL_TOP = PANE_BOTTOM - DETAIL_HEIGHT;
     /** The list's pane ends this far above the detail pane, as the Inventory's panes stand apart. */
     static final int PANE_GAP = 4;
@@ -142,9 +149,66 @@ public record ControlLayout(int left, int top) {
     static final int SETTINGS_X = CONTROL_X - 3 - SETTING_NAME_ROOM;
     /** The settings' top, right under the title line, beside the place line. */
     static final int SETTINGS_TOP = OPEN_Y + TITLE_HEIGHT;
-    static final int SETTINGS_BOTTOM = PANE_BOTTOM - INSIDE;
+    static final int SETTINGS_BOTTOM = PANE_BOTTOM - INSIDE - PIN_LINE;
     /** The place and state lines' room on a row with settings, before the settings column. */
     static final int STATE_ROOM = SETTINGS_X - 6 - DETAIL_TEXT_X;
+
+    /*
+     * The pin line (control-tab-pin-switch): the "Show on HUD" switch at the pane's inside edge, lit while the synced list
+     * (`marks/HudMarks`, the hud_marks attachment) holds the row's block; then "n / 16 on HUD", or, after a click the list's cap refuses,
+     * the server's refusal words in caution. A pinned row in the list has a cyan mark at its right end.
+     */
+    static final int PIN_Y = PANE_BOTTOM - INSIDE - PIN_LINE;
+    static final int PIN_X = PANE_LEFT + INSIDE;
+    static final int PIN_WIDTH = 80;
+    /** The count's or the refusal's start, and its room up to where the rows end. */
+    static final int PIN_TEXT_X = PIN_X + PIN_WIDTH + 6;
+    static final int PIN_TEXT_ROOM = ROW_RIGHT - PIN_TEXT_X;
+    /** The mark on a pinned row, {@link Kit#DOT} px across, at the row's right end; the row's words give up its room. */
+    static final int PIN_MARK_X = ROW_RIGHT - 3 - Kit.DOT;
+    /** What the switch says. */
+    public static final String SHOW_ON_HUD = "screen.void_reclaimer.control.show_on_hud";
+    /** How many blocks show on the HUD, of the cap: "%s / %s on HUD". */
+    public static final String ON_HUD = "screen.void_reclaimer.control.on_hud";
+
+    /**
+     * Whether the picked row has the switch: a block row ({@link GridRow#BLOCK}) whose block is known, as the server pins one (its block
+     * id is the payload's), loaded or not (a pin of an unloaded block is refused by the server, which says why); and any row the list holds
+     * already, so a pin can always be taken off.
+     */
+    public static boolean pinnable(Item item, HudMarks marks) {
+        return item.kind().equals(GridRow.BLOCK) && item.row().kind().isPresent() || pinned(item, marks);
+    }
+
+    /** The pin the row names: its place and, when its row carries one, its block's stable id, as the server's list matches a block. */
+    public static HudMarks.Pin pinOf(Item item) {
+        return new HudMarks.Pin(item.row().place(), item.id(), Optional.empty(), item.row().kind());
+    }
+
+    /** Whether the synced list shows the row's block on the HUD ({@link HudMarks#has}: by its id when both have one, else its place). */
+    public static boolean pinned(Item item, HudMarks marks) {
+        return marks.has(pinOf(item));
+    }
+
+    /** Whether the list's cap refuses pinning the row's block now: {@link HudMarks#MOST_PINS} show and this is none of them. */
+    public static boolean capRefuses(Item item, HudMarks marks) {
+        return marks.with(pinOf(item)).isEmpty();
+    }
+
+    /** "n / 16 on HUD": the pins the synced list shows, of {@link HudMarks#MOST_PINS}. */
+    public static Component onHud(HudMarks marks) {
+        return Component.translatable(ON_HUD, Math.min(marks.pins().size(), HudMarks.MOST_PINS), HudMarks.MOST_PINS);
+    }
+
+    /** What the cap's refusal says, as the server says it ({@code marks/HudPins#FULL}). */
+    public static Component pinsFull() {
+        return Component.translatable(HudPins.FULL, HudMarks.MOST_PINS);
+    }
+
+    /** A list row's words' room: less on a pinned row, whose mark stands at its right end. */
+    static int textRoom(boolean pinned) {
+        return pinned ? PIN_MARK_X - 3 - TEXT_X : TEXT_ROOM;
+    }
 
     /** The place and state lines' room: the pane's width inside, or up to the settings column on a row that has {@code settings}. */
     static int detailRoom(boolean settings) {
