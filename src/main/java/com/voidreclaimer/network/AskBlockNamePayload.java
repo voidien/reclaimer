@@ -3,8 +3,6 @@ package com.voidreclaimer.network;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.BlockNames;
 import io.netty.buffer.ByteBuf;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -33,7 +31,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  *
  * <p>At most one answer per player in any {@link #ANSWER_TICKS} ticks ({@link AskLimit}): an ask inside the window is answered as it ends,
  * for the last place asked, with reach and loading checked again then; places asked between are dropped, and the client asks again for a
- * place it still looks at. The limit and the waiting places forget a player who logs out, and everyone when the server stops.
+ * place it still looks at. The limit and the waiting places ({@link PlayerCache}) forget a player who logs out, and everyone when the server stops.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public record AskBlockNamePayload(BlockPos pos) implements CustomPacketPayload {
@@ -46,7 +44,7 @@ public record AskBlockNamePayload(BlockPos pos) implements CustomPacketPayload {
     public static final double SLACK = 1.0;
     private static final AskLimit LIMIT = new AskLimit(ANSWER_TICKS);
     /** The last place each player asked for inside its window, answered as the window ends. */
-    private static final Map<UUID, BlockPos> WAITING = new HashMap<>();
+    private static final PlayerCache<BlockPos> WAITING = PlayerCache.create("block name ask");
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -72,7 +70,7 @@ public record AskBlockNamePayload(BlockPos pos) implements CustomPacketPayload {
 
     /** Whether the limit holds anything for {@code player}: an open window or a waiting ask. */
     public static boolean held(UUID player) {
-        return LIMIT.holds(player) || WAITING.containsKey(player);
+        return LIMIT.holds(player) || WAITING.get(player) != null;
     }
 
     /**
@@ -117,12 +115,10 @@ public record AskBlockNamePayload(BlockPos pos) implements CustomPacketPayload {
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         LIMIT.forget(event.getEntity().getUUID());
-        WAITING.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         LIMIT.clear();
-        WAITING.clear();
     }
 }

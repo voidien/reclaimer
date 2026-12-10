@@ -63,6 +63,12 @@ public final class PlayerCache<T> {
         return told.put(player, value);
     }
 
+    /** Forgets what {@code player} was told, and gives it, or null. */
+    @Nullable
+    public T remove(UUID player) {
+        return told.remove(player);
+    }
+
     /** How many players have something recorded. */
     public int size() {
         return told.size();
