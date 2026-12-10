@@ -688,4 +688,56 @@ public final class ControlSettingGameTests {
             }
         });
     }
+
+    // debug control [pos] (debug-control, Control Panel plan PR 44).
+
+    private static final BlockPos READOUT_SPOT = new BlockPos(872_000, 80, 0);
+    /** Far from every test spot: no test holds its chunk, so it is not loaded. */
+    private static final BlockPos UNLOADED_SPOT = new BlockPos(872_000, 80, 640_000);
+
+    /**
+     * {@code debug control} on a Gravity Generator says it has no name of its own, is read by its readout entry, lists its settings with
+     * their values and ranges, gives the block no id, and names the gate a write from a player with no grid stops at; on a block in a chunk
+     * that is not loaded it says so and loads nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theControlReadoutReadsAGeneratorsNameReadoutSettingsAndGate(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, READOUT_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos pos = READOUT_SPOT.offset(2, 0, 2);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, READOUT_SPOT.getX() + 4.5, READOUT_SPOT.getY() + 1, READOUT_SPOT.getZ() + 2.5);
+            try {
+                GravityGeneratorBlockEntity generator = generatorAt(level, pos);
+                generator.removeData(ModAttachments.BLOCK_ID.get());
+                List<String> lines = com.voidreclaimer.debug.ControlReadout.lines(level, pos, player);
+                String all = String.join("\n", lines);
+                helper.assertTrue(lines.get(0).startsWith("void_reclaimer:gravity_generator at ") && lines.get(0).contains("block id none yet"),
+                        "the first line reads " + lines.get(0));
+                helper.assertTrue(com.voidreclaimer.control.BlockIdentity.existing(generator).isEmpty(), "the readout gave the generator an id");
+                helper.assertTrue(lines.contains("  name: none of its own (the row shows the block's name)"), "the name reads:\n" + all);
+                helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("  readout: void_reclaimer:gravity_generator, by its void_reclaimer:readout entry")),
+                        "the readout reads:\n" + all);
+                helper.assertTrue(lines.contains("  settings: 8"), "the settings count reads:\n" + all);
+                String radius = ControlSettings.GRAVITY_GENERATOR_RADIUS.getId().toString();
+                helper.assertTrue(lines.stream().anyMatch(line -> line.contains(" " + radius + " (slider 1 to ")
+                                && line.contains("): " + generator.radius() + ", shows ")),
+                        "the radius reads:\n" + all);
+                String on = ControlSettings.GRAVITY_GENERATOR_ON.getId().toString();
+                helper.assertTrue(lines.stream().anyMatch(line -> line.contains(" " + on + " (toggle): " + (generator.isOn() ? "on" : "off") + ", shows ")),
+                        "the switch reads:\n" + all);
+                // A player with no grid and no far screens list passes every gate before the listed one.
+                helper.assertTrue(lines.get(lines.size() - 1).startsWith("  write gate: stopped at gate " + (ControlReach.LISTED + 1) + " of "
+                                + ControlReach.GATES.size() + ": " + ControlReach.GATES.get(ControlReach.LISTED) + " (says "),
+                        "the gate reads " + lines.get(lines.size() - 1));
+
+                helper.assertTrue(!level.hasChunk(UNLOADED_SPOT.getX() >> 4, UNLOADED_SPOT.getZ() >> 4), "the far spot's chunk is loaded before");
+                List<String> far = com.voidreclaimer.debug.ControlReadout.lines(level, UNLOADED_SPOT, player);
+                helper.assertTrue(far.size() == 1 && far.get(0).contains("its chunk is not loaded"), "the far spot reads " + far);
+                helper.assertTrue(!level.hasChunk(UNLOADED_SPOT.getX() >> 4, UNLOADED_SPOT.getZ() >> 4), "the readout loaded the far spot's chunk");
+                helper.succeed();
+            } finally {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
 }
