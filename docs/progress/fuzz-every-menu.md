@@ -15,6 +15,6 @@
 - Faults (`tools/fault.py`, run by `tools/ship.sh --faults` in its hold, which stops the ship on one not caught), 2 of 2 caught: in each menu a shift-click that empties an output slot puts the stack back (items made).
 
 ## Decisions pending (for the owner)
-- Decided alone (tools, tests and debug aids): the Probe Launcher's and the Data Monolith's menus are not fuzzed (their buttons spend items by design); fuzzing them would need the fuzzer to know a button's cost, a later change if wanted.
+- (Decided alone: tests; row `n1210n-da-fuzz-every-menu`.) The Probe Launcher's and the Data Monolith's menus are not fuzzed (their buttons spend items by design); fuzzing them would need the fuzzer to know a button's cost, a later change if wanted.
 
 Not seen in a client: test-only.

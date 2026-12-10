@@ -10,6 +10,6 @@
 - Left: the leftover drones themselves (unowned, not loaded, at StationGameTests' spot) are not taken down by the test that made them; the GameTest isolation reports do not list drone-index rows.
 
 ## Decisions pending (for the owner)
-- Decided alone (tools, tests and debug aids): the fix is the readout's order (loaded first), not a wider cap or a test-only filter, since a player near their deck also wants the drones by them named first.
+- (Decided alone: tools; row `n1210n-da-grid-out-loaded-first`.) The fix is the readout's order (loaded first), not a wider cap or a test-only filter, since a player near their deck also wants the drones by them named first.
 
 Not seen in a client: chat lines of a debug command only.
