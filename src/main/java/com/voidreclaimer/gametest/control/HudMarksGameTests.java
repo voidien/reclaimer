@@ -97,7 +97,7 @@ public final class HudMarksGameTests {
         HudMarks read = back.getData(ModAttachments.HUD_MARKS);
         TestPlayers.remove(back);
         helper.assertTrue(marks.unread().size() == 1, "the odd pin was read: " + marks);
-        helper.assertTrue(read.has(GONE_PLACE), "the gone mod's pin went: " + read);
+        helper.assertTrue(read.has(HudMarks.Pin.at(GONE_PLACE)), "the gone mod's pin went: " + read);
         helper.assertTrue(read.equals(marks), "a rejoin left " + read + " of " + marks);
         helper.assertTrue(sent != null && sent.unread().isEmpty() && sent.pins().equals(marks.pins()), "the client was sent " + sent);
         helper.succeed();

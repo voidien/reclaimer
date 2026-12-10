@@ -1527,6 +1527,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.control.setting_inactive", "That setting does nothing now");
         add("message.void_reclaimer.control.bad_value", "That value does not fit this setting");
         add("message.void_reclaimer.control.name_too_long", "A name holds at most %s characters");
+        add("message.void_reclaimer.control.pins_full", "At most %s blocks show on the HUD");
         add("message.void_reclaimer.control.no_rename", "That block keeps its own name");
         add("message.void_reclaimer.control.not_listed", "That block is not on my grid or my list of far screens");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
