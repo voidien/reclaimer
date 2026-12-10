@@ -2,6 +2,75 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-09: 30 answers from before 12-10
+
+- `n1209n-q-cc-settings-lingering` Computers: may setSetting write in a removed ship's lingering plot?: **Refuse it with "gone" (recommended)** Built in control-cc-settings (CP 45): setSetting gives false, "gone" in a lingering plot.
+- `n1209n-q-cc-settings-fields` Computers: the fields of each getSettings() entry: **Keep: these fields (recommended)** Kept as built.
+- `n1209n-q-cc-settings-answer` Computers: what setSetting(id, value) gives back: **Keep: true, value / false, reason (recommended)** Kept as built.
+- `n1209n-q-cc-settings-hidden` Computers: does getSettings() list the settings a row hides?: **Keep: only what the row shows (recommended)** Kept as built.
+- `n1209n-da-drone-index-flown` Drone index (saved): a drone being flown keeps its row where it was taken from: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-format` Saved data: a block's id is saved as a UUID on its block entity: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-reach` Block ids: a block is looked for within 16 blocks of where it last was: **Keep (recommended)** Kept as built.
+- `n1209n-q-drone-ship-id-saved` Saved data: should a drone keep the id of the ship its link is on?: **Save the ship's id on the link (recommended)** To build this stretch: the link saves its ship id (closes docs/known-issues/drone-ship-gone-flaky.md).
+- `n1209n-da-drone-index-follows` Drone index: a working drone's row follows it chunk to chunk, checked once a second: **Keep (recommended)** Kept as built.
+- `n1209n-da-drone-index-knocked-down` Drone index: a drone knocked down to its item leaves the index, like a pick-up: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-tie-by-place` Code: two copies of a block id at the same distance: the lower place wins: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-unsaved-log` Code: a block entity that cannot keep an id is logged once and remembered: **Keep (recommended)** Kept as built.
+- `n1209n-da-blockid-tests-folder` Tests: the block id tests and their restart pairs live in gametest/control/: **Keep (recommended)** Kept as built.
+- `n1209n-da-goggle-name-hook` Code: the goggle name line reads the client's name cache through a hook set at client start: **Keep (recommended)** Kept as built.
+- `n1209n-da-goggle-name-line` Wording: a named block's goggle tooltip starts with "Name: …": **Keep (recommended)** Kept as built.
+- `n1209n-da-drone-first-ship` Helper drones: the first ship found at a link counts as the drone's ship: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-option-cap` Network: an option id in a setting write is at most 64 characters: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-step-kinds` Network: a step (+ or -) works on numbers and choices; a switch is only set on or off: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-budget` Network: at most 4 setting writes a player a tick; a write past that is dropped: **Keep (recommended)** Kept as built.
+- `n1209n-da-setting-write-refusal-words` Wording: the two refusals of a setting written from afar: **Keep (recommended)** Kept as built.
+- `n1209n-da-save-check` Tests: a restart pair's save is read back from the disk before the crash: **Keep (recommended)** Kept as built.
+- `n1209n-idea-cc-settings-event` Idea: computers hear when a block's setting changes: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-cc-type-order-test` Idea: a unit test that no CC source renames a block's peripheral: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-ship-issues-rebuild` Idea: tools/ship.sh builds docs/known-issues.md again after it merges main: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-debug-drones` Idea: debug drones prints the drone index: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-debug-blockid` Idea: debug blockid shows a block's id and what the finder returns: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-same-ship-at` Idea: one checked helper for "the same ship is still at this place", and a lint for the bare lookup: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-debug-control-write` Idea: debug control write runs a setting write as you and names the gate that stopped it: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+- `n1209n-idea-relay-spacing-check` Idea: a check that two tests in one batch sit out of each other's relay reach: **Later (recommended)** Later: kept as an idea.
+- `n1209n-idea-bare-save-check` Idea: a check that fails a crashing restart half that saves without the helper: **Build it (recommended)** A go: to build this stretch (after the Control Panel PRs, with the other Build-its).
+
+## Moved 2026-12-09: 33 answers
+
+- `n1209n-da-carrier-touched-one-step` Station grid: a block a cable or belt touches joins; what touches that block does not: **Keep (recommended)** Kept as built.
+- `n1209n-da-carrier-tag-contents` Station grid: which blocks carry a grid (the grid_carriers tag): **Keep (recommended)** Kept as built.
+- `n1209n-da-carrier-cap` Station grid: at most 4,096 cables and belts followed in one walk: **Keep (recommended)** Kept as built.
+- `n1209n-da-carriers-past-limit` Station grid: cables and belts are followed only once the station's fill reaches its heart's limit: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-ask-playercache` Debug: the waiting name asks are a PlayerCache: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-client-cache` Client: a name is asked once a place every half second, kept 3 seconds, 64 places at most: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-ask-limit` Network: the server answers a player's name asks once every 5 ticks, within reach plus 1 block: **Keep (recommended)** Kept as built.
+- `n1209n-da-name-plain-string` Network: a block's name is sent as plain text of at most 32 characters: **Keep (recommended)** Kept as built.
+- `n1209n-da-carrier-test-chain` Tests: the grid_carriers extension-point test uses the vanilla chain: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-protocol-kept` Network: no protocol bump for the old screen's removal: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-answer-drop` Client: a far-list answer reaches only an open Control tab; otherwise it is dropped: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-key-toggle` Keys: the Far Screens key also closes the Control tab and a machine screen opened from a row: **Keep (recommended)** Kept as built.
+- `n1209n-da-far-key-label` Keys: the key's name is "Far Screens (opens the control tab)": **Keep (recommended)** Kept as built.
+- `n1209n-da-unload-only-waits` Tests: the unload-only restart helper waits for both background writes, and frees forced chunks out to 12: **Keep (recommended)** Kept as built.
+- `n1209n-da-gen-value-words` Control: the generator's setting values use the screen's own words: **Keep (recommended)** Kept as built.
+- `n1209n-da-gen-radius-shown` Control: the generator's Radius row stays shown while the field is a box: **Keep (recommended)** Kept as built.
+- `n1209n-da-gen-shape-choice` Control: the generator's Shape setting is a choice, Sphere or Box: **Keep (recommended)** Kept as built.
+- `n1209m-da-merge-lines-backlog-only` Tooling: the line merge covers only the debug-tools backlog: **Keep (recommended)** Kept as built.
+- `n1209n-da-guard-precheck` Mods: the guard lets tools/ship.sh --precheck run beside a heavy job: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-new-literal` Debug: the word new hides an experiment named new: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-unnamed-player` Debug: a saved player the server cannot name is left out of a starter: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-zero-push-spin` Debug: a starter's zero push sets no spin: **Keep (recommended)** Kept as built.
+- `n1209n-da-exp-open-range` Debug: a starter experiment's open expectation is moved 0 to 1,000,000: **Keep (recommended)** Kept as built.
+- `n1209n-da-fault-own-test` Tooling: under fault.py --same-test, a fault that names its own test runs that test: **Keep (recommended)** Kept as built.
+- `n1209n-idea-long-line-merge` Idea: settle a conflict on one long docs line word by word: **Later (recommended)** Later.
+- `n1209n-idea-loaded-chunk-now` Idea: one helper for reading a place only if its chunk is loaded now: **Build it (recommended)** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-precheck-note-lines` Idea: ship.sh --precheck checks the note's lines before the heavy queue: **Build it (recommended)** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-debug-settings-set` Idea: debug settings set writes a Control setting on the block looked at: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-merge-lines-more-lists` Idea: the line merge for other one-item-a-line lists: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-light-gradle-not-heavy` Idea: the guard passes a Gradle run that only does light tasks: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+- `n1209n-idea-exp-new-run` Idea: debug experiment new --run writes the starter and runs it at once: **Later (recommended)** Later.
+- `n1209n-idea-one-command-source` Idea: a unit test refuses a copied command listener in a GameTest: **Later (recommended)** Later.
+- `n1209n-idea-faults-file-same-test` Idea: a lane's fault file names its test once: **Build it** A go: to build next stretch (HANDOFF.md, to-build line).
+
 ## Moved 2026-12-09: 55 answers
 
 - `n1209m-idea-backlog-merge-union` Idea: debug-tools-backlog.md merges by line union: **Build it** Build it: on the approved list.

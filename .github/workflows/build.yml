@@ -214,6 +214,7 @@ jobs:
           - aMatterExtractorsOutputOutlivesARestart
           - aNamedBlockKeepsItsNameOverARestart
           - aRenamedOtherModsBlockKeepsItsNameOverARestart
+          - aBlockIdOutlivesARestart
           - aKeptItemThatCantBeReadOutlivesARestart
           - aBrokenAnchorsFreedClipsOutliveARestart
           - anEffectItCantReadOutlivesACrash
@@ -318,6 +319,9 @@ jobs:
 
       - name: A vessel saved mid-flight is held on its Propulsion thrusters
         run: tools/restart-test.sh aero aVesselSavedMidFlightIsHeldOnItsPropulsion
+
+      - name: A block's id outlives its ship's assembly and a restart
+        run: tools/restart-test.sh aero aBlockIdOutlivesAssemblyAndARestart
 
       - name: Upload run logs
         if: failure()

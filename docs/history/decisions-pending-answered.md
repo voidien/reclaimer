@@ -7,6 +7,27 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-09: 16 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1209m-da-merge-lines-backlog-only) The driver is registered for `docs/debug-tools-backlog.md` only, not `docs/debug-commands.md`: that file is tables and prose, where a row both sides change would come out in both forms with no conflict shown, so it keeps git's own merge.
+- `n1209n-da-gen-shape-choice`: the shape is a Choice of `sphere`/`box` ("Sphere"/"Box"), not a "Box" toggle, so the row reads as the screen's Shape button does (layout and wording; the plan named no shape options).
+- `n1209n-da-gen-radius-shown`: the radius row stays shown while the field is a box, as the owner's `cp-settings-shown` lists it without a condition (the screen hides its radius stepper then); a write to it keeps the sphere's radius for when the shape goes back.
+- `n1209n-da-gen-value-words`: the rows' values reuse the screen's words ("16 blocks", "30%", "On"/"Off", the shape the field is now), the mode's the new option names "Point"/"Plane" (wording).
+- (still a question, saved data) The drone's memory of its link's ship is not saved, so a drone whose chunk unloads and loads again after its ship was removed and the plot reused takes the new ship as its own. Closing that needs the ship's id kept on the link (`HelperLinks`, an optional field read as none in old items, as the far-list row does, n1203s-creach-ship-on-row) or in the drone's save: not built, as it changes saved data.
+- Decided alone (a debug aid's details, n1209m-idea-experiment-template): the open expectation is `"moved": [0, 1000000]` (the format needs a range); the zero push gives no `spin`, so a vessel keeps its saved spin while its speed is zeroed; a saved player whose name the server cannot find (offline and not in the profile cache) is left out and counted in the chat line; the literal `new` takes the place of an experiment called "new" (`debug experiment new` with no more words asks for a name).
+- (n1209n-da-far-key-label) The key's name text is "Far Screens (opens the control tab)", as the plan proposed (wording).
+- (n1209n-da-far-key-toggle) The Far Screens key also closes the Control tab, and a machine's screen opened from a row, as K and Control's key do, so it toggles like the other tab keys (input layout).
+- (n1209n-da-far-answer-drop) With the list screen gone, a far list answer reaches an open Control tab only and is otherwise dropped; the `ControlLayout.Answer` routing enum and the tab's "owed" flag are removed rather than kept unused (implementation, no effect a player sees beyond the retired screen).
+- (n1209n-da-far-protocol-kept) `PROTOCOL_VERSION` is not bumped: no payload type is removed, as the Control tab still asks for both far list payloads (implementation).
+- QUESTION (row `n1209n-da-carriers-past-limit`): carriers are walked only once a world station's fill meets its heart's limit, and what they reach joins the grid past that limit. Under the limit the fill already takes every touching block (18 neighbours through any block that is not air), so the plan's "takes in what its carriers reach" changes nothing there; the alternative, a fill that stops at carriers and leaves them out of the station's count, would change what a station's grid lists today. Proposed: keep it so.
+- QUESTION (row `n1209n-da-carrier-cap`): at most 4,096 carriers a walk (`CarrierWalk.LIMIT`, a constant, not config). Proposed: keep, or make it a config value.
+- QUESTION (row `n1209n-da-carrier-tag-contents`): the tag holds the Wired Hull Plate too (the plan names it), so a hull of wired plates past the limit carries the grid on; Create's smart chute and belt funnels are in beside the plan's "chutes, funnels and depots"; the weighted ejector, mechanical arm and Create's other logistics are not.
+- QUESTION (row `n1209n-da-carrier-touched-one-step`): a block a carrier touches joins the grid by itself; what touches it in turn does not (no fill from it). Proposed: keep, so a belt to a machine cluster lists the machine it reaches, not the cluster.
+- (row `n1209n-da-carrier-test-chain`): the extension-point test uses the vanilla chain in the GameTest pack's copy of the tag.
+- (n1209n-da-guard-precheck) Decided alone, yours to undo: the guard passes `tools/ship.sh --precheck` (and a running precheck with its fastTest) through the "one heavy job" rule, reading the flag only where ship.sh does and counting any word it cannot read, or a precheck in the primary checkout, as heavy.
+
 ## Moved 2026-12-09: 106 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

@@ -152,6 +152,8 @@ class EveryPayloadRoundTripsTest {
         s.put("RenameBlockPayload", () -> new RenameBlockPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"), "x".repeat(RenameBlockPayload.WIRE_LENGTH)));
         s.put("AskFarScreensPayload", AskFarScreensPayload::new);
         s.put("AskControlRowsPayload", AskControlRowsPayload::new);
+        s.put("ControlSettingPayload", () -> new ControlSettingPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"),
+                VoidReclaimer.id("gravity_generator/radius"), new ControlSettingPayload.Value.Step((byte) -1, true)));
         s.put("AskBlockNamePayload", () -> new AskBlockNamePayload(THERE));
         s.put("BlockNamePayload", () -> new BlockNamePayload(AT, Optional.of("\u2604".repeat(BlockNamePayload.NAME_CHARS))));
         s.put("AskJumpListPayload", () -> new AskJumpListPayload(Optional.of(AT)));
@@ -279,6 +281,8 @@ class EveryPayloadRoundTripsTest {
      */
     private static Map<String, Supplier<Object>> gameSamples() {
         Map<String, Supplier<Object>> s = new LinkedHashMap<>();
+        s.put("ControlSettingAnswerPayload", () -> new ControlSettingAnswerPayload(SPACE, VoidReclaimer.id("gravity_generator/strength"), true,
+                Component.translatable("screen.void_reclaimer.gravity_generator.percent", 40)));
         s.put("NoticePayload", () -> new NoticePayload(Component.literal("Hull breach"), Component.literal("Two blocks gone"), true));
         s.put("ObjectivesPayload", () -> new ObjectivesPayload(List.of(
                 new ObjectivesPayload.Entry(Component.literal("Gather dust"), Component.literal("Fly into a cloud"), 0.25f, Component.literal("3 of 12")),
@@ -341,6 +345,21 @@ class EveryPayloadRoundTripsTest {
         Set<String> both = new TreeSet<>(samples.keySet());
         both.retainAll(game.keySet());
         assertTrue(both.isEmpty(), "a sample in both lists: " + both);
+    }
+
+    /** A setting write's every value kind comes back as sent, NaN included (the server refuses it, not the codec), and a kind that is none is refused. */
+    @Test
+    void everyKindOfSettingValueComesBack() {
+        for (ControlSettingPayload.Value value : List.of(new ControlSettingPayload.Value.Step((byte) 1, false), new ControlSettingPayload.Value.Step((byte) -1, true),
+                new ControlSettingPayload.Value.On(true), new ControlSettingPayload.Value.On(false), new ControlSettingPayload.Value.Option("x".repeat(ControlSettingPayload.OPTION_CHARS)),
+                new ControlSettingPayload.Value.Number(-0.35), new ControlSettingPayload.Value.Number(Double.NaN))) {
+            io.netty.buffer.ByteBuf buf = Unpooled.buffer();
+            ControlSettingPayload.Value.STREAM_CODEC.encode(buf, value);
+            assertEquals(value, ControlSettingPayload.Value.STREAM_CODEC.decode(buf), "a setting value changed on the way");
+            assertEquals(0, buf.readableBytes(), value + " left bytes over");
+        }
+        io.netty.buffer.ByteBuf none = Unpooled.buffer().writeByte(9);
+        org.junit.jupiter.api.Assertions.assertThrows(io.netty.handler.codec.DecoderException.class, () -> ControlSettingPayload.Value.STREAM_CODEC.decode(none));
     }
 
     @Test
