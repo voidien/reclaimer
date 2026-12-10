@@ -158,6 +158,7 @@ jobs:
       matrix:
         test:
           - aCrashKeepsOnlyWhatWasSaved
+          - anUnloadWritesItsChunkAndNotTheLevelData
           - aLinkOutlivesACrash
           - aFarScreenListOutlivesACrash
           - aFarFabricatorReachesTheEndOfItsCableRun
