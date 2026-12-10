@@ -15,6 +15,8 @@
 #                                     arguments as a shell would quote them, over any number of lines, faults joined with "--" and "#"
 #                                     starting a comment; a fault not caught, or one that proves nothing, stops the ship before the verify.
 #                                     FILE is read before the commit, so a file that cannot be read or lists nothing stops it at once.
+#                                     A first line "same-test: main aTest" names the test once (fault.py's --same-test): each fault
+#                                     after it gives only its edits (n1209n-idea-faults-file-same-test).
 #   tools/ship.sh --precheck "commit subject" "merge title" body.md
 #                                     the checks that need no heavy lock, run outside tools/heavy.sh before a ship queues (n1209e-idea-
 #                                     lane-precheck-light): commits, the note and branch checks, merges main (a conflict in en_us.json,
@@ -56,7 +58,18 @@ ship() {
         # fault.py's arguments, split as a shell would, through a file: a NUL cannot sit in a shell variable.
         local split_to
         split_to=$(mktemp) || exit 2
-        if ! python3 -c 'import shlex, sys; sys.stdout.write("".join(w + "\0" for w in shlex.split(open(sys.argv[1]).read(), comments=True)))' "$faults" > "$split_to" 2>/dev/null; then
+        # A first line "same-test: TARGET" names the test once for every fault below it (fault.py's --same-test; the owner's "Build it"
+        # on n1209n-idea-faults-file-same-test), so each fault line holds only its edits.
+        if ! python3 -c '
+import re, shlex, sys
+lines = open(sys.argv[1]).read().split("\n")
+for i, line in enumerate(lines):
+    if line.strip() and not line.lstrip().startswith("#"):
+        head = re.match(r"\s*same-test:\s*(.*\S)\s*$", line)
+        if head:
+            lines[i] = "--same-test " + shlex.quote(head.group(1))
+        break
+sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comments=True)))' "$faults" > "$split_to" 2>/dev/null; then
             rm -f "$split_to"
             echo "tools/ship.sh: cannot read the faults in '$faults' (no such file, or a quote left open). Nothing was committed." >&2
             exit 2
