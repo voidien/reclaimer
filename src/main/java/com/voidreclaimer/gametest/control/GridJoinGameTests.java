@@ -74,6 +74,9 @@ public final class GridJoinGameTests {
             set(space, placed, alone, Blocks.CHEST.defaultBlockState());
             ChainConveyorBlockEntity nearConveyor = (ChainConveyorBlockEntity) space.getBlockEntity(near);
             ChainConveyorBlockEntity farConveyor = (ChainConveyorBlockEntity) space.getBlockEntity(far);
+            // Create makes a conveyor's chain stats as it first ticks; a chain added before that needs them made.
+            nearConveyor.prepareStats();
+            farConveyor.prepareStats();
             nearConveyor.addConnectionTo(far);
             farConveyor.addConnectionTo(near);
             Runnable tidy = () -> {

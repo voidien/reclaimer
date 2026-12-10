@@ -6,6 +6,7 @@
 - Where the plan differed: the chain-conveyor test places the two conveyors and chains them with Create's own `addConnectionTo`, not `Rigs.place` (no Ponder structure holds a chain conveyor pair); `GameTestPack`'s stand-in join is on barrels (`void_reclaimer_test:barrel_join`, places from `BARREL_JOINS`), as its Control settings are; the unloaded-chunk test uses the stand-in, since Create's own tick may look at a chain's far end.
 - Docs: `docs/design/extension-points.md` (the `grid_join` row), `docs/design/ships-and-stations.md` (Create's chain conveyors).
 - Tests: `GridJoinGameTests` (aero suite, as `GridCarrierGameTests`): `aChainConveyorJoinsAMachineAcrossAGap` (a chest beside the far conveyor is listed, a chest in the gap is not, one place walked), `anAddonsRegisteredJoinIsFollowed` (the joined chest and the chest beside it listed), `aJoinIntoAnUnloadedChunkLoadsNothing` (the chunk stays unloaded, nothing walked). `CarrierWalkTest`: a join across a gap, joins followed from a joined place and its carriers, a join past the cap.
+- Fault checks (`tools/fault.py`, 6 of 6 caught): the chain's ends left relative (the chain test), the loaded-now filter dropped (the unloaded test: one place walked), the filter loading the chunk with `getChunk` (the unloaded test: the chunk loaded), no registered joins asked (the chain and addon tests), joins not asked of walked places and the cap not reported for a join (`CarrierWalkTest`).
 - Not seen in a client: no player text; the Control tab lists the rows as before.
 
 ## Decisions pending (for the owner)
