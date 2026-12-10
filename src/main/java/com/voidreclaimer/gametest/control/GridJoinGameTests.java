@@ -285,4 +285,53 @@ public final class GridJoinGameTests {
             }
         });
     }
+
+    /**
+     * Two Crafts &amp; Additions small connectors wired across a five-block gap, one beside an Anchor, a chest beside the other: the
+     * chest is on the Anchor's grid (Grid part 2c), and a chest standing alone in the gap is not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWireJoinsAMachineAcrossAGap(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(816_000, 230, 44_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = space(helper);
+            List<BlockPos> placed = new ArrayList<>();
+            StationAnchorBlockEntity anchor = worldAnchor(space, pos);
+            placed.add(pos);
+            BlockPos near = pos.east();
+            BlockPos far = pos.east(7);
+            BlockPos chest = far.east();
+            BlockPos alone = pos.east(4).north(2);
+            set(space, placed, near, com.mrh0.createaddition.index.CABlocks.SMALL_CONNECTOR.getDefaultState());
+            set(space, placed, far, com.mrh0.createaddition.index.CABlocks.SMALL_CONNECTOR.getDefaultState());
+            set(space, placed, chest, Blocks.CHEST.defaultBlockState());
+            set(space, placed, alone, Blocks.CHEST.defaultBlockState());
+            com.mrh0.createaddition.energy.IWireNode nearNode = (com.mrh0.createaddition.energy.IWireNode) space.getBlockEntity(near);
+            com.mrh0.createaddition.energy.IWireNode farNode = (com.mrh0.createaddition.energy.IWireNode) space.getBlockEntity(far);
+            // As a wire spool does: each end's node 0 holds the other end.
+            nearNode.setNode(0, 0, far, com.mrh0.createaddition.energy.WireType.COPPER);
+            farNode.setNode(0, 0, near, com.mrh0.createaddition.energy.WireType.COPPER);
+            Runnable tidy = () -> {
+                for (BlockPos at : placed) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                // A connector taken away drops its wire.
+                for (net.minecraft.world.entity.item.ItemEntity dropped : space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(pos).inflate(12))) {
+                    dropped.discard();
+                }
+            };
+            helper.runAfterDelay(2, () -> {
+                try {
+                    helper.assertTrue(far.equals(nearNode.getNodePos(0)), "the near connector lost its wire: " + nearNode.getNodePos(0));
+                    GridCensus.Look look = GridCensus.of(space, anchor, 0);
+                    helper.assertTrue(lists(look, chest), "the chest beside the far end of the wire is not listed: " + look);
+                    helper.assertFalse(lists(look, alone), "a chest standing alone in the gap is listed: " + look);
+                    helper.succeed();
+                } finally {
+                    tidy.run();
+                }
+            });
+        });
+    }
 }
