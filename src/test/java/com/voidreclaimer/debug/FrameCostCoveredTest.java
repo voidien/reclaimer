@@ -373,13 +373,34 @@ class FrameCostCoveredTest {
         assertTrue(FrameCost.REPLICATOR_BACKDROP.contains("backdrop"), "the backdrop row says which it is");
     }
 
+    /**
+     * The deep-space sky times the Dyson swarm and shell apart, inside its own row, as Ruined Earth's sky does (n1202b-dyson-sky-own-line):
+     * the call alone, between a probe's start and its end as {@code DYSON_SKY}, a covered row of its own named for the sky it is in.
+     */
+    @Test
+    void theDeepSpaceSkyTimesTheDysonSkyApart() throws IOException {
+        String source = classSource(sources(), "DeepSpaceEffects");
+        int at = source.indexOf("private boolean renderSkyTimed(");
+        assertTrue(at >= 0, "DeepSpaceEffects draws its sky in renderSkyTimed");
+        assertCallProbed("DeepSpaceEffects.renderSkyTimed", block(source, source.indexOf('{', at)),
+                "DysonSky.render(sun, view, camera.getPosition(), dyson, ticks + partialTick);", "DYSON_SKY");
+        assertTrue(FrameCost.COVERED.contains(FrameCost.DYSON_SKY) && !FrameCost.DYSON_SKY.equals(FrameCost.DEEP_SPACE_SKY)
+                && !FrameCost.DYSON_SKY.equals(FrameCost.DYSON_EARTH_SKY) && FrameCost.DYSON_SKY.contains("DeepSpaceEffects"),
+                "a covered row of its own, named for the deep-space sky: " + FrameCost.DYSON_SKY);
+    }
+
     /** {@code method}, overridden in {@code source}, calls {@code call} with a probe started right before it and ended as {@code row} right after. */
     private static void assertProbedAlone(String source, String method, String call, String row) {
         String body = overridden(source, method);
         assertTrue(body != null, "ReplicatorScreen overrides " + method);
+        assertCallProbed("ReplicatorScreen." + method, body, call, row);
+    }
+
+    /** {@code body} calls {@code call} with a probe started right before it and ended as {@code row} right after. */
+    private static void assertCallProbed(String where, String body, String call, String row) {
         List<String> lines = body.lines().map(String::trim).filter(line -> !line.isEmpty() && !line.startsWith("//")).toList();
         int at = lines.indexOf(call);
-        assertTrue(at > 0 && at + 1 < lines.size(), "the vanilla call is in ReplicatorScreen." + method + ": " + lines);
+        assertTrue(at > 0 && at + 1 < lines.size(), "the call is in " + where + ": " + lines);
         Matcher started = FRAME_START.matcher(lines.get(at - 1));
         assertTrue(started.matches(), "the line before " + call + " starts a probe: " + lines.get(at - 1));
         assertEquals("FrameCost.end(FrameCost." + row + ", " + started.group(1) + ");", lines.get(at + 1),

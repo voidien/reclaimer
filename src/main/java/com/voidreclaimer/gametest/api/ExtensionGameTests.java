@@ -394,7 +394,7 @@ public final class ExtensionGameTests {
     }
 
     /**
-     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the four ids the test pack
+     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the five ids the test pack
      * leaves dangling on purpose and nothing else: every id our own data names exists, so a typo in a recipe's milestone or a
      * chassis's size class fails here and not in a player's game.
      */
@@ -409,7 +409,9 @@ public final class ExtensionGameTests {
                 "Black hole kind void_reclaimer_test:test_hole_dangling names the loot table"
                         + " void_reclaimer_test:black_hole/test_hole_dangling in \"extractor\", which does not exist",
                 "Black hole kind void_reclaimer_test:test_hole_dangling names the dust kind void_reclaimer_test:no_such_dust in"
-                        + " \"extractor.dust_per_minute\", which does not exist");
+                        + " \"extractor.dust_per_minute\", which does not exist",
+                "rock_dust entry for block minecraft:honeycomb_block names the dust kind void_reclaimer_test:no_such_dust in \"kind\","
+                        + " which does not exist");
         if (!java.util.Set.copyOf(problems).equals(java.util.Set.copyOf(meant)) || problems.size() != meant.size()) {
             helper.fail("the ids that name nothing: " + String.join("; ", problems));
         }
@@ -417,8 +419,24 @@ public final class ExtensionGameTests {
     }
 
     /**
+     * The start-up check's other rock_dust line: the blocks that are ground to dust with no entry (n1201d-rockdust-startup-log) are the
+     * test pack's two left without one on purpose, and none of ours, so every rock of ours that is ground gives its dust.
+     */
+    @GameTest(template = "empty")
+    public static void onlyTheTestPacksGroundBlocksWithNoRockDustAreFound(GameTestHelper helper) {
+        java.util.List<String> gaps = com.voidreclaimer.registry.DatapackChecks.rockDustGaps();
+        java.util.List<String> meant = java.util.List.of(
+                "Block minecraft:packed_mud is ground to dust (#void_reclaimer:asteroid_blocks) but has no rock_dust entry, so grinding it gives no dust",
+                "Block minecraft:mud_bricks is ground to dust (#void_reclaimer:asteroid_blocks) but has no rock_dust entry, so grinding it gives no dust");
+        if (!java.util.Set.copyOf(gaps).equals(java.util.Set.copyOf(meant)) || gaps.size() != meant.size()) {
+            helper.fail("the ground blocks with no rock_dust: " + String.join("; ", gaps));
+        }
+        helper.succeed();
+    }
+
+    /**
      * {@code debug datapack} runs the same check again from the chat ({@link com.voidreclaimer.debug.DatapackReadout}): through the
-     * command itself, it counts the test pack's four dangling ids, says each as the check does, and returns the count.
+     * command itself, it counts the test pack's five dangling ids, says each as the check does, and returns the count.
      */
     @GameTest(template = "empty")
     public static void debugDatapackSaysTheIdsTheStartUpCheckFinds(GameTestHelper helper) {
@@ -453,12 +471,12 @@ public final class ExtensionGameTests {
             throw new IllegalStateException("debug datapack did not run: " + e.getMessage());
         }
         java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(server);
-        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("4 ids in the loaded data name nothing (the recipes and"
+        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("5 ids in the loaded data name nothing (the recipes and"
                 + " loot tables as of the last /reload, the other data as the world loaded):"));
         problems.forEach(problem -> meant.add("  " + problem));
-        helper.assertTrue(problems.size() == 4, "the check found " + problems.size() + " ids, not the test pack's four");
+        helper.assertTrue(problems.size() == 5, "the check found " + problems.size() + " ids, not the test pack's five");
         helper.assertTrue(said.equals(meant), "debug datapack said: " + String.join(" | ", said));
-        helper.assertTrue(count == 4, "debug datapack returned " + count + ", not 4");
+        helper.assertTrue(count == 5, "debug datapack returned " + count + ", not 5");
         helper.succeed();
     }
 
