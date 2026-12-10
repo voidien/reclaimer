@@ -672,6 +672,29 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID PINS_PLAYER = new UUID(0x7E57L, 0x9195L);
+    private static final BlockPos PINS_SPOT = new BlockPos(76_100, 80, 0);
+
+    /** A player's "show on HUD" pins are saved with the player file: a stop and start brings back every one, every field of it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPinListOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.joinAs(helper, PINS_PLAYER);
+        player.setData(ModAttachments.HUD_MARKS, HudMarksGameTests.twoPins(helper, PINS_SPOT));
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPinListOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.joinAs(helper, PINS_PLAYER);
+        var marks = player.getData(ModAttachments.HUD_MARKS);
+        player.setData(ModAttachments.HUD_MARKS, com.voidreclaimer.marks.HudMarks.NONE);
+        TestPlayers.remove(player);
+        var expected = HudMarksGameTests.twoPins(helper, PINS_SPOT);
+        helper.assertTrue(marks.equals(expected), "a restart left " + marks + " of " + expected);
+        helper.succeed();
+    }
+
     private static final UUID HOP_PLAYER = new UUID(0x7E57L, 0x4097L);
     private static final BlockPos HOP_SPOT = new BlockPos(389_400, 80, 0);
 
