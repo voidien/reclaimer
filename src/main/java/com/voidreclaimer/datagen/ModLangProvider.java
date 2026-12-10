@@ -825,6 +825,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station_anchor.status_not_its_station", "Station Anchor of %1$s: built into a vessel that was not assembled as a station (a Helm's vessel, say), so it can't hold it. Set the Anchor in the world and %3$s + %4$s it to assemble a station of its own, up to %2$s blocks.");
         add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %1$s: assembled (up to %2$s blocks). %3$s + %4$s shows where it would land; %3$s + %4$s again sets it down.");
         add("hud.void_reclaimer.station_marker", "%s %s b");
+        add("hud.void_reclaimer.pinned_block", "%s %s b");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
         add("commands.void_reclaimer.holo.pin_out_of_reach", "Pin a block other than the projector, within the readout range.");

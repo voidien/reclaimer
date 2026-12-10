@@ -50,6 +50,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(OrientationProbe.command()));
         // /vrclient gravity: the gravity overlay, the pull on the body as an arrow, its sources and a graph (GravityOverlay).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.GravityOverlay.command()));
+        // /vrclient pins: the HUD pins and where each is drawn; pins add <radius> and pins clear (PinsClient).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PinsClient.command()));
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("statics").executes(c -> {
             List<String> lines = ClientResets.lines();
             c.getSource().sendSuccess(() -> Component.literal(ClientResets.heading(lines.size())), false);

@@ -93,7 +93,7 @@ public final class HiddenLayers {
     static final Set<ResourceLocation> MARKS = Set.of(VoidReclaimer.id("rock_markers"), VoidReclaimer.id("wreck_finder"),
             VoidReclaimer.id("black_hole_marks"), VoidReclaimer.id("gravimeter"), VoidReclaimer.id("relic_scanner"),
             VoidReclaimer.id("ore_prospector"), VoidReclaimer.id("death_marker"), VoidReclaimer.id("way_home"),
-            VoidReclaimer.id("station_markers"), DebugMarkers.ID, VoidReclaimer.id("dust_sensor"));
+            VoidReclaimer.id("station_markers"), PinnedBlockSource.ID, DebugMarkers.ID, VoidReclaimer.id("dust_sensor"));
 
     /**
      * The "Systems online" boot lines ({@link BootLayer}): "SYSTEMS ONLINE" and the frame's name showed through the death screen and

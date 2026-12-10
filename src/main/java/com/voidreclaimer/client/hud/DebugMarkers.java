@@ -50,7 +50,10 @@ public final class DebugMarkers {
             new Spot(MarkerShape.WRECK, "home", -150, -20, true, 12000),
             new Spot(MarkerShape.GATE, "", 0, -62, true, 700),
             new Spot(MarkerShape.BLACK_HOLE, "", -36, 16, false, 12_400),
-            new Spot(MarkerShape.BLACK_HOLE, "", 120, -40, true, 26_000));
+            new Spot(MarkerShape.BLACK_HOLE, "", 120, -40, true, 26_000),
+            // A pinned block in view and one far off at the edge (the Control tab's "show on HUD"; one on a moving ship needs a real ship).
+            new Spot(MarkerShape.PIN, "", -20, 18, false, 18),
+            new Spot(MarkerShape.PIN, "", -110, -30, true, 2400));
 
     private static volatile boolean on;
 
@@ -102,6 +105,9 @@ public final class DebugMarkers {
                 default -> WreckFinderLayer.WRECK;
             };
             return new Look(colour, Component.translatable("hud.void_reclaimer.wreck_finder." + spot.variant(), blocks));
+        }
+        if (shape == MarkerShape.PIN) {
+            return new Look(PinnedBlockSource.COLOUR, Component.translatable("hud.void_reclaimer.pinned_block", Blocks.BARREL.getName(), blocks));
         }
         if (shape == MarkerShape.BLACK_HOLE) {
             return new Look(BlackHoleMarkLayer.COLOUR, Component.translatable("hud.void_reclaimer.black_hole_mark", blocks));
