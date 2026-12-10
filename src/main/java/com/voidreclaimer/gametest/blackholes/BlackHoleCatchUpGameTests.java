@@ -1186,8 +1186,7 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     private static Vec3 speed(HeldDecks.Deck deck) {
-        Vector3d v = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
-        return new Vec3(v.x, v.y, v.z);
+        return deck.speed();
     }
 
     /**
