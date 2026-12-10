@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Counts NeoForge's syncs of one attachment ({@code AttachmentSync.syncUpdate}, which every {@code setData} and {@code removeData} of a
  * synced attachment comes through) for {@code /void_reclaimer debug syncs} ({@link SyncCount}): each encoding, once it has players to go
- * to, and each packet sent to a player, with the bytes NeoForge already encoded. It hands those bytes over as they are and changes nothing
+ * to, and each packet sent to a player, with the bytes NeoForge already encoded and the holder they came from. It hands those bytes over as they are and changes nothing
  * sent; with no window open, each hook reads one field and returns. A first sync ({@code syncInitialAttachments}: joining, a respawn,
  * starting to track a holder, a chunk coming into view) is counted apart, as one packet of all the holder's attachments, when it has any.
  */
@@ -33,7 +33,7 @@ abstract class AttachmentSyncCountMixin {
             target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;send(Lnet/minecraft/network/protocol/Packet;)V"))
     private static void void_reclaimer$countSend(AttachmentHolder holder, AttachmentType<?> type, List<ServerPlayer> players, CallbackInfo ci,
             @Local byte[] data) {
-        SyncCount.sent(type, data);
+        SyncCount.sent(type, holder, data);
     }
 
     @Inject(method = "syncInitialAttachments", at = @At("RETURN"))

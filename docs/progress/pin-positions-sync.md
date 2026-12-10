@@ -20,7 +20,7 @@ Control Panel plan PR 49 of 64 (`cp-plan-final.json`, `pin-positions-sync`; the 
   - `docs/design/ui.md`'s long Control-tab line is split: pins far away are a line of their own.
 
 ## Decisions pending (for the owner)
-- `n1210-da-pin-places-moved` (implementation detail, decided alone): a pin's point is sent again once it moved a quarter block (`PinPlaces.MOVED`); the far point is only used for a ship the client cannot see, so finer steps would show nothing.
-- `n1210-da-pin-places-settle` (implementation detail, decided alone): the saved pin takes a new world point only when it moved 8 blocks (`HudPins.SETTLE`, half `BlockFinder.REACH`) or the pin is not read now; the HUD gets the fresh point from the payload, and nothing a save keeps changes beyond a point at most 8 blocks old.
-- `n1210-da-pin-places-client-noop` (implementation detail, decided alone): the payload's client handler stays a no-op until the HUD's pin layer (plan PR 52) installs one, so this PR adds no client class.
-- `n1210-da-pin-places-tests-aero` (tools and tests, decided alone): the GameTests are an Aeronautics class beside `HudPinsGameTests`, through `doTick`.
+- `n1210n-da-pin-places-moved` (implementation detail, decided alone): a pin's point is sent again once it moved a quarter block (`PinPlaces.MOVED`); the far point is only used for a ship the client cannot see, so finer steps would show nothing.
+- `n1210n-da-pin-places-settle` (implementation detail, decided alone): the saved pin takes a new world point only when it moved 8 blocks (`HudPins.SETTLE`, half `BlockFinder.REACH`) or the pin is not read now; the HUD gets the fresh point from the payload, and nothing a save keeps changes beyond a point at most 8 blocks old.
+- `n1210n-da-pin-places-client-noop` (implementation detail, decided alone): the payload's client handler stays a no-op until the HUD's pin layer (plan PR 52) installs one, so this PR adds no client class.
+- `n1210n-da-pin-places-tests-aero` (tools and tests, decided alone): the GameTests are an Aeronautics class beside `HudPinsGameTests`, through `doTick`.

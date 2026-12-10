@@ -8,4 +8,4 @@
 
 ## Decisions pending (for the owner)
 - (Decided alone: implementation detail.) Every `IWireNode` counts, not only the connectors: an accumulator or any wire node Crafts & Additions adds is a wire's end as well.
-- QUESTION `n1210-q-wire-join-id` (an id addons can name): the join is registered as `void_reclaimer:createaddition/wire_node`, in the form of `create/chain_conveyor` (the other mod's namespace, then what it joins). Recommended as built.
+- QUESTION `n1210n-q-wire-join-id` (an id addons can name): the join is registered as `void_reclaimer:createaddition/wire_node`, in the form of `create/chain_conveyor` (the other mod's namespace, then what it joins). Recommended as built.
