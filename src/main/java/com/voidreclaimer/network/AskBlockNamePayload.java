@@ -6,12 +6,14 @@ import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -25,9 +27,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * plan's PR 24, the owner's answer {@code cp-names-row-label}). The answer is a {@link BlockNamePayload} with {@link BlockNames#name}, or
  * none when the block has no name of its own.
  *
- * <p>A client can send any place, so the server reads only a block the player could see: the reach check comes first ({@code
- * Player.canInteractWithBlock}, which Sable makes work for a block aboard a ship), then the chunk must be loaded already, and only then is
- * the block entity read. A place out of reach, in a chunk not loaded or with no block entity is answered nothing, and nothing is loaded.
+ * <p>A client can send any place, so the server reads only a block in the player's reach (distance only, as vanilla's click checks):
+ * the reach check comes first ({@code Player.canInteractWithBlock}, which Sable makes work for a block aboard a ship), then the chunk must
+ * be loaded now ({@code getChunkNow}, never one still loading), and only then is the block entity read, without creating one. A place out
+ * of reach, in a chunk not loaded or with no block entity is answered nothing, and nothing is loaded.
  *
  * <p>At most one answer per player in any {@link #ANSWER_TICKS} ticks ({@link AskLimit}): an ask inside the window is answered as it ends,
  * for the last place asked, with reach and loading checked again then; places asked between are dropped, and the client asks again for a
@@ -82,11 +85,17 @@ public record AskBlockNamePayload(BlockPos pos) implements CustomPacketPayload {
             return Optional.empty();
         }
         Level level = player.level();
-        // isLoaded reads only the chunks loaded now; getBlockEntity would load one.
-        if (!level.isLoaded(pos)) {
+        if (level.isOutsideBuildHeight(pos)) {
             return Optional.empty();
         }
-        BlockEntity blockEntity = level.getBlockEntity(pos);
+        // Only a chunk loaded now (getChunkNow): isLoaded counts a chunk still loading, and getBlockEntity would then finish it here.
+        LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()),
+                SectionPos.blockToSectionCoord(pos.getZ()));
+        if (chunk == null) {
+            return Optional.empty();
+        }
+        // CHECK: a read never creates a block entity.
+        BlockEntity blockEntity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
         if (blockEntity == null) {
             return Optional.empty();
         }
