@@ -114,6 +114,12 @@ public final class VoidReclaimerClient {
                 control.sections(payload);
             }
         };
+        // The grid's helper drones, sent after each rows answer, likewise go to an open tab only.
+        com.voidreclaimer.network.GridDronesPayload.clientHandler = payload -> {
+            if (Minecraft.getInstance().screen instanceof com.voidreclaimer.client.screen.ControlScreen control) {
+                control.drones(payload);
+            }
+        };
         // An answer to a setting written from the Control tab goes to an open tab only; one that comes after it closed is dropped.
         com.voidreclaimer.network.ControlSettingAnswerPayload.clientHandler = payload -> {
             if (Minecraft.getInstance().screen instanceof com.voidreclaimer.client.screen.ControlScreen control) {

@@ -10,6 +10,7 @@ import com.voidreclaimer.network.AskFarScreensPayload;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.ControlSettingAnswerPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
+import com.voidreclaimer.network.GridDronesPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
 import com.voidreclaimer.network.OpenInventoryPayload;
 import com.voidreclaimer.network.RenameBlockPayload;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -51,7 +53,9 @@ import org.lwjgl.glfw.GLFW;
  * (control-tab-settings): each click sends one write ({@link ControlSettingPayload}, a step or a toggle's other value, {@link
  * ControlLayout#press}) and shows nothing changed until the server answers ({@link #answer}): what the block set, or why it refused,
  * kept until the next rows come. A toggle waits for those rows before it takes another click, so it never sends a value read before its
- * own write. Holds no items, so JEI keeps away from it.
+ * own write. The helper drones linked to the grid ({@link GridDronesPayload}, sent after each rows answer) stand under HELPER DRONES, after
+ * the grid's sections (control-tab-drones): who, route and mark, a not-loaded one dim, its place under the mouse; they are not picked.
+ * Holds no items, so JEI keeps away from it.
  */
 public final class ControlScreen extends Screen {
     /** Whether this tab asks the server for its rows: {@code /vrphoto screen control} shows made-up ones and asks nothing. */
@@ -62,6 +66,8 @@ public final class ControlScreen extends Screen {
     /** The server's sections, or null until the answer comes; none for a spectator. */
     @Nullable
     private List<ControlRowsPayload.Section> sections;
+    /** The helper drones linked to the grid the player is on, as the server last sent them. */
+    private GridDronesPayload drones;
     /** The far screens list's ready places: the rows a click opens. */
     private Set<GlobalPos> openable;
     /** The list the sections make ({@link ControlLayout#lines}); empty until they come. */
@@ -118,16 +124,35 @@ public final class ControlScreen extends Screen {
 
     /** {@link #ControlScreen(List, Set)} with the row at {@code picked} picked, its detail pane open. */
     public ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, @Nullable GlobalPos picked) {
-        this(sections, openable, false);
+        this(sections, openable, picked, GridDronesPayload.NONE);
+    }
+
+    /** {@link #ControlScreen(List, Set, GlobalPos)} with {@code drones} under HELPER DRONES. */
+    public ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, @Nullable GlobalPos picked,
+            GridDronesPayload drones) {
+        this(sections, openable, false, drones);
         pick(ControlLayout.find(lines, picked));
     }
 
     private ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, boolean asks) {
+        this(sections, openable, asks, GridDronesPayload.NONE);
+    }
+
+    private ControlScreen(@Nullable List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, boolean asks, GridDronesPayload drones) {
         super(Component.translatable("replicator.void_reclaimer.tab.control"));
         this.asks = asks;
         this.sections = sections;
         this.openable = Set.copyOf(openable);
+        this.drones = drones;
         relist();
+    }
+
+    /** The grid's helper drones, sent right after each rows answer. A tab that asked nothing keeps its own. */
+    public void drones(GridDronesPayload answer) {
+        if (asks) {
+            drones = answer;
+            relist();
+        }
     }
 
     /** The far screens list's answer: which rows open from here now. A tab that asked nothing keeps its own. */
@@ -153,8 +178,10 @@ public final class ControlScreen extends Screen {
     private void relist() {
         // A grid's machine in #void_reclaimer:far_screens opens from its row, listed or not (far-open-grid); the tag is the client's copy.
         List<ControlLayout.Line> before = lines;
+        Optional<String> self = Optional.ofNullable(Minecraft.getInstance().player).map(player -> player.getGameProfile().getName());
         lines = sections == null ? List.of() : ControlLayout.lines(sections, openable,
-                block -> BuiltInRegistries.BLOCK.get(block).defaultBlockState().is(ModBlocks.FAR_SCREENS));
+                block -> BuiltInRegistries.BLOCK.get(block).defaultBlockState().is(ModBlocks.FAR_SCREENS), drones, self,
+                this::linkName);
         pickedIndex = ControlLayout.findBlock(lines, picked);
         if (pickedIndex < 0) {
             picked = null;
@@ -169,6 +196,29 @@ public final class ControlScreen extends Screen {
         if (nameBox != null && !nameBox.isFocused()) {
             fillName();
         }
+    }
+
+    /**
+     * The name of the block a drone's link names: the grid's row there (the name a player gave it, else the block's), else the block
+     * the client sees there, else its place.
+     */
+    private Component linkName(GridDronesPayload.Link link) {
+        for (ControlRowsPayload.Section section : sections == null ? List.<ControlRowsPayload.Section>of() : sections) {
+            if (section.kind().equals(ControlRowsPayload.REMOTE)) {
+                continue;
+            }
+            for (ControlRowsPayload.Row row : section.rows()) {
+                if (row.place().pos().equals(link.pos())) {
+                    FarScreenRow far = ControlLayout.farRow(row);
+                    return row.name().<Component>map(Component::literal).orElseGet(() -> FarRowText.name(far, FarRowText.block(far).map(Block::getName)));
+                }
+            }
+        }
+        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.isLoaded(link.pos()) && !level.getBlockState(link.pos()).isAir()) {
+            return level.getBlockState(link.pos()).getBlock().getName();
+        }
+        return Component.translatable("screen.void_reclaimer.control.drone.at", link.pos().getX(), link.pos().getY(), link.pos().getZ());
     }
 
     private boolean picking() {
@@ -563,6 +613,7 @@ public final class ControlScreen extends Screen {
                     graphics.drawWordWrap(font, note.text(), x0 + 2, top, room, Kit.DIM);
                 }
                 case ControlLayout.Item item -> drawRow(graphics, item, index == hovered, index == pickedIndex, y, tooltip);
+                case ControlLayout.DroneLine drone -> drawDrone(graphics, drone, index == hovered, y, tooltip);
             }
         }
         Kit.scrollBar(graphics, layout.left() + ControlLayout.BAR_X, layout.bar(total, picking), scroll, draggingBar);
@@ -652,6 +703,24 @@ public final class ControlScreen extends Screen {
                 tooltip.add(Component.literal(whole));
             }
             tooltip.add(FarRowText.where(row));
+        }
+    }
+
+    /** A helper drone's row: its icon and words, dim when not loaded; under the mouse, the words whole if cut and its place (its last, not loaded). */
+    private void drawDrone(GuiGraphics graphics, ControlLayout.DroneLine line, boolean hovered, int y, List<Component> tooltip) {
+        GridDronesPayload.Drone drone = line.drone();
+        graphics.fill(layout.left() + ControlLayout.ROW_LEFT, y + 1, layout.left() + ControlLayout.ROW_RIGHT, y + ControlLayout.ROW_HEIGHT - 1, Kit.ROW);
+        graphics.renderItem(new ItemStack(com.voidreclaimer.registry.ModItems.HELPER_DRONE.get()), layout.left() + ControlLayout.ICON_X, y + 2);
+        String whole = line.text().getString();
+        String shownText = CutLines.fit(font::width, whole, ControlLayout.TEXT_ROOM);
+        graphics.drawString(font, shownText, layout.left() + ControlLayout.TEXT_X, y + 6, drone.loaded() ? Kit.TEXT : Kit.DIM, false);
+        if (hovered) {
+            if (!shownText.equals(whole)) {
+                tooltip.add(line.text());
+            }
+            var pos = drone.place().pos();
+            tooltip.add(Component.translatable(FarRowText.KEY + "where", pos.getX(), pos.getY(), pos.getZ(),
+                    FarRowText.dimensionName(drone.place().dimension().location())));
         }
     }
 
