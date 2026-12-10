@@ -209,6 +209,7 @@ class EveryPayloadRoundTripsTest {
                 new ShellRow(SHELL, 2, "void_reclaimer:deep_space", 140.5, ShellRow.READY, 0.75f, true, 0.5f)), true));
         s.put("FarScreenListPayload", () -> new FarScreenListPayload(List.of(
                 new FarScreenRow(SPACE, Optional.of(VoidReclaimer.id("fabricator")), 64.5, FarScreenRow.READY, 0.25f))));
+        s.put("GridDronesPayload", EveryPayloadRoundTripsTest::gridDronesAtTheCaps);
         s.put("JumpListPayload", () -> new JumpListPayload(List.of(new JumpList.Row("Home rock", "mark", 2500.5, 12_000L, "")), true,
                 new JumpDrives.Pool(2, 6_000L, 20_000L), "Ice field", 80, Optional.of(AT)));
         s.put("DeathShellsPayload", () -> new DeathShellsPayload(List.of(
@@ -297,6 +298,38 @@ class EveryPayloadRoundTripsTest {
         int bytes = buf.readableBytes();
         assertTrue(bytes < 1_048_576, "the Control rows at their caps take " + bytes + " bytes, over the 1 MB a clientbound payload may take");
         assertTrue(bytes > 512 * 1_000, "the sample at the caps is only " + bytes + " bytes: it is not at the caps");
+    }
+
+    /**
+     * The drones a grid lists at their caps (256 drones, each with an owner's name of 32 characters, 3 bytes each in UTF-8, a status and a
+     * next stop of 32, and all six links), one in two not loaded.
+     */
+    private static GridDronesPayload gridDronesAtTheCaps() {
+        List<GridDronesPayload.Drone> drones = new ArrayList<>();
+        for (int d = 0; d < GridDronesPayload.MOST; d++) {
+            List<GridDronesPayload.Link> links = new ArrayList<>();
+            for (int l = 0; l < GridDronesPayload.MOST_LINKS; l++) {
+                links.add(new GridDronesPayload.Link(com.voidreclaimer.control.GridDrones.KINDS.get(l), new BlockPos(20_480_000 + d, -64 + l, -29_999_999),
+                        (d + l) % 2 == 0));
+            }
+            boolean loaded = d % 2 == 0;
+            drones.add(new GridDronesPayload.Drone(new java.util.UUID(d, -d), d % 7 == 0 ? Optional.empty() : Optional.of("\u2604".repeat(GridDronesPayload.OWNER_CHARS)),
+                    GlobalPos.of(SPACE.dimension(), new BlockPos(30_000_000 - d, 319, -29_999_999)), loaded ? d + 0.5 : -1.0,
+                    loaded ? "w".repeat(GridDronesPayload.WORD_CHARS) : GridDronesPayload.NOT_LOADED, loaded ? "f".repeat(GridDronesPayload.WORD_CHARS) : "",
+                    loaded ? d / 256f : -1f, links));
+        }
+        return new GridDronesPayload(drones, 3);
+    }
+
+    /** The drones answer at its caps fits one packet, and its cap holds a grid's. */
+    @Test
+    void theGridDronesAtTheirCapsFitOnePacket() {
+        assertTrue(GridDronesPayload.MOST >= com.voidreclaimer.control.GridRows.CAP, "the drones' cap is under a grid's");
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        GridDronesPayload.STREAM_CODEC.encode(buf, gridDronesAtTheCaps());
+        int bytes = buf.readableBytes();
+        assertTrue(bytes < 1_048_576, "the drones at their caps take " + bytes + " bytes, over the 1 MB a clientbound payload may take");
+        assertTrue(bytes > 256 * 100, "the sample at the caps is only " + bytes + " bytes: it is not at the caps");
     }
 
     /** A name over its cap is cut, never between the halves of a character outside the Basic Multilingual Plane. */

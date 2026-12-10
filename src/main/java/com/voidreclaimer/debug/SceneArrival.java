@@ -54,6 +54,18 @@ public final class SceneArrival {
     public static final int MOST_TICKS = 200;
 
     /**
+     * The longest wait now: {@link #MOST_TICKS}, but for a GameTest that checks the arrival itself ({@link #longestWaitForTests}). On
+     * GitHub's runner the 49 chunks round the ring took over 200 ticks to load (run 48487999907), so the scene gave up and built anyway, as
+     * it should, and the arrival test raced the runner's speed instead of checking the arrival. Back to {@link #MOST_TICKS} at {@link #clear}.
+     */
+    private static int longestWait = MOST_TICKS;
+
+    /** Sets the longest wait for a GameTest of the arrival; {@link #clear} sets it back. */
+    public static void longestWaitForTests(int ticks) {
+        longestWait = ticks;
+    }
+
+    /**
      * How many ticks after the chunks are loaded a scene built for a player who had to be moved waits for the ships already there to load too:
      * a ship that nobody was near is stored, and comes back about 55 ticks after the player arrives (the ring's own look at it, {@code RingScene}),
      * later than its chunks. A scene built the tick they were loaded found none of them to take away, and the old ones came back beside the new
@@ -106,7 +118,7 @@ public final class SceneArrival {
 
     /** Build once loaded; give up waiting (and build anyway) after {@link #MOST_TICKS} ticks of waiting for the chunks (a grace's ticks are not counted). */
     static int verdict(boolean loaded, int waited) {
-        return loaded ? BUILD : waited >= MOST_TICKS ? GIVE_UP : WAIT;
+        return loaded ? BUILD : waited >= longestWait ? GIVE_UP : WAIT;
     }
 
     /** One scene waiting to be built: how it is known to be loaded, what builds it, and what is said when it is built after the wait ran out. */
@@ -148,6 +160,7 @@ public final class SceneArrival {
     /** Forgets every scene waiting: the server is going away, or a test is done with them. */
     public static void clear() {
         PENDING.clear();
+        longestWait = MOST_TICKS;
     }
 
     /** Whether every chunk within {@code radius} chunks of {@code origin} is loaded in {@code level}. */
