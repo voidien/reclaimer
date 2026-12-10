@@ -51,7 +51,7 @@ public final class CCCompat {
 
         /** Every generic source we register; tests check against it. */
         public static List<dan200.computercraft.api.lua.GenericSource> all() {
-            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new AsteroidTugPeripheral(), new MagClampPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new WiredPlatePeripheral(), new HullBatteryPeripheral(), new JumpDrivePeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral(), new SwarmDishPeripheral(), new GreenhousePeripheral(), new DustTankPeripheral(), new BlueprintPrinterPeripheral(), new MatterExtractorPeripheral(), new BlockLabelPeripheral());
+            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new AsteroidTugPeripheral(), new MagClampPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new WiredPlatePeripheral(), new HullBatteryPeripheral(), new JumpDrivePeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral(), new SwarmDishPeripheral(), new GreenhousePeripheral(), new DustTankPeripheral(), new BlueprintPrinterPeripheral(), new MatterExtractorPeripheral(), new BlockLabelPeripheral(), new ControlSettingsPeripheral());
         }
 
         static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -77,6 +77,8 @@ public final class CCCompat {
             // A data core and a log shard are disks to a disk drive (CC track, item 5): the logs the world has decoded of their kind, as files.
             event.registerItem(dan200.computercraft.api.media.MediaCapability.get(), (stack, context) -> ArchiveMedia.INSTANCE,
                     com.voidreclaimer.registry.ModItems.DATA_CORE.get(), com.voidreclaimer.registry.ModItems.DATA_SHARD.get());
+            // A block with a registered Control Panel setting, for ControlSettingsPeripheral (control-cc-settings).
+            ControlSettingsPeripheral.registerCapability(event);
         }
 
         static void registerUpgradeTypes(RegisterEvent event) {
@@ -92,6 +94,7 @@ public final class CCCompat {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(CCEventBridge.class);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(VesselSensorWatch.class);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(RelayModems.class);
+            dan200.computercraft.api.ForgeComputerCraftAPI.registerGenericCapability(ControlSettingsPeripheral.CAPABILITY);
             for (var source : all()) {
                 dan200.computercraft.api.ComputerCraftAPI.registerGenericSource(source);
             }
