@@ -1720,7 +1720,22 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.ReadoutReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("control")
+                                .then(Commands.literal("write")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .then(Commands.argument("setting", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                                        .then(Commands.argument("value", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                                                .executes(ctx -> com.voidreclaimer.debug.ControlWriteDebug.write(ctx.getSource(),
+                                                                        ctx.getSource().getPlayerOrException(), net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "setting"), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "value"))))))))
                         .then(Commands.literal("settings")
+                                .then(Commands.literal("set")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .then(Commands.argument("setting", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                                        .then(Commands.argument("value", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                                                .executes(ctx -> com.voidreclaimer.debug.ControlWriteDebug.set(ctx.getSource(),
+                                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "setting"), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "value")))))))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.SettingsReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
