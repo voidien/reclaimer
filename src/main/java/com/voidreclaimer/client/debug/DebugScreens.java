@@ -347,16 +347,13 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
         var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
         java.util.List<com.voidreclaimer.network.ControlRowsPayload.Row> ship = new java.util.ArrayList<>();
         var generator = farRow(space, 101, "gravity_generator", 4, com.voidreclaimer.link.FarScreenRow.READY, 1f);
-        ship.add(new com.voidreclaimer.network.ControlRowsPayload.Row(generator.place(), generator.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
-                generator.distance(), generator.status(), generator.strength(), Optional.of("Deck Gravity"),
-                List.of("Field: box, 9 x 9 x 6", "Pull: 0.80 g down", "Energy: 12,400 / 20,000 FE", "Use: 64 FE/t", "Switch: On"), Optional.empty(),
-                generatorSettings(point)));
+        ship.add(com.voidreclaimer.network.ControlRowsPayload.Row.of(generator).withName("Deck Gravity")
+                .withLines(List.of("Field: box, 9 x 9 x 6", "Pull: 0.80 g down", "Energy: 12,400 / 20,000 FE", "Use: 64 FE/t", "Switch: On"))
+                .withSettings(generatorSettings(point)));
         ship.add(controlRow(farRow(space, 102, "artificial_mass", 7, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
         var anchor = farRow(space, 103, "station_anchor", 12, com.voidreclaimer.link.FarScreenRow.READY, 1f);
-        ship.add(new com.voidreclaimer.network.ControlRowsPayload.Row(anchor.place(), anchor.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
-                anchor.distance(), anchor.status(), anchor.strength(), Optional.empty(),
-                List.of("Holding", "Reserve: 2,400 / 3,000", "Cost: 2 a minute"), Optional.empty(),
-                List.of(setting("station_anchor/hold", new com.voidreclaimer.network.ControlRowsPayload.Kind.Toggle(true),
+        ship.add(com.voidreclaimer.network.ControlRowsPayload.Row.of(anchor).withLines(List.of("Holding", "Reserve: 2,400 / 3,000", "Cost: 2 a minute"))
+                .withSettings(List.of(setting("station_anchor/hold", new com.voidreclaimer.network.ControlRowsPayload.Kind.Toggle(true),
                         Component.translatable("screen.void_reclaimer.gravity_generator.switch_on"), true))));
         ship.add(controlRow(farRow(space, 104, "probe_launcher", -1, com.voidreclaimer.link.FarScreenRow.NOT_LOADED, 0f)));
         ship.add(controlRow(farRow(space, 105, "fabricator", 9, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f)));
@@ -391,12 +388,11 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
         BlockPos chest = new BlockPos(10, 80, 4);
         BlockPos barrel = new BlockPos(14, 80, 4);
         java.util.List<com.voidreclaimer.network.ControlRowsPayload.Row> deck = new java.util.ArrayList<>();
-        deck.add(new com.voidreclaimer.network.ControlRowsPayload.Row(net.minecraft.core.GlobalPos.of(space, chest),
-                Optional.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest")), com.voidreclaimer.api.control.GridRow.BLOCK,
-                5, com.voidreclaimer.link.FarScreenRow.READY, 1f, Optional.of("Ore In"), List.of(), Optional.empty()));
-        deck.add(new com.voidreclaimer.network.ControlRowsPayload.Row(net.minecraft.core.GlobalPos.of(space, barrel),
-                Optional.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("barrel")), com.voidreclaimer.api.control.GridRow.BLOCK,
-                7, com.voidreclaimer.link.FarScreenRow.READY, 1f, Optional.empty(), List.of(), Optional.empty()));
+        deck.add(com.voidreclaimer.network.ControlRowsPayload.Row.of(net.minecraft.core.GlobalPos.of(space, chest),
+                Optional.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest")), 5, com.voidreclaimer.link.FarScreenRow.READY, 1f)
+                .withName("Ore In"));
+        deck.add(com.voidreclaimer.network.ControlRowsPayload.Row.of(net.minecraft.core.GlobalPos.of(space, barrel),
+                Optional.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("barrel")), 7, com.voidreclaimer.link.FarScreenRow.READY, 1f));
         deck.add(controlRow(farRow(space, 102, "artificial_mass", 7, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
         Optional<String> self = Optional.ofNullable(mc.player).map(player -> player.getGameProfile().getName());
         var drones = new com.voidreclaimer.network.GridDronesPayload(List.of(
@@ -421,8 +417,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
     }
 
     private static com.voidreclaimer.network.ControlRowsPayload.Row controlRow(com.voidreclaimer.link.FarScreenRow row) {
-        return new com.voidreclaimer.network.ControlRowsPayload.Row(row.place(), row.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
-                row.distance(), row.status(), row.strength(), Optional.empty(), List.of(), Optional.empty());
+        return com.voidreclaimer.network.ControlRowsPayload.Row.of(row);
     }
 
     private static Screen jumpList(Minecraft mc, boolean spooling) {
