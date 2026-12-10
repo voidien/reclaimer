@@ -49,8 +49,10 @@ public final class ModPayloads {
         registrar.playToServer(PickShellPayload.TYPE, PickShellPayload.STREAM_CODEC, PickShellPayload::handle);
         registrar.playToServer(OpenFarScreenPayload.TYPE, OpenFarScreenPayload.STREAM_CODEC, OpenFarScreenPayload::handle);
         registrar.playToServer(RenameBlockPayload.TYPE, RenameBlockPayload.STREAM_CODEC, RenameBlockPayload::handle);
+        registrar.playToServer(ControlSettingPayload.TYPE, ControlSettingPayload.STREAM_CODEC, ControlSettingPayload::handle);
         registrar.playToServer(AskFarScreensPayload.TYPE, AskFarScreensPayload.STREAM_CODEC, AskFarScreensPayload::handle);
         registrar.playToServer(AskControlRowsPayload.TYPE, AskControlRowsPayload.STREAM_CODEC, AskControlRowsPayload::handle);
+        registrar.playToServer(AskBlockNamePayload.TYPE, AskBlockNamePayload.STREAM_CODEC, AskBlockNamePayload::handle);
         registrar.playToServer(AskJumpListPayload.TYPE, AskJumpListPayload.STREAM_CODEC, AskJumpListPayload::handle);
         registrar.playToServer(ChooseJumpPayload.TYPE, ChooseJumpPayload.STREAM_CODEC, ChooseJumpPayload::handle);
         registrar.playToServer(MarkJumpPayload.TYPE, MarkJumpPayload.STREAM_CODEC, MarkJumpPayload::handle);
@@ -85,6 +87,8 @@ public final class ModPayloads {
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(FarScreenListPayload.TYPE, FarScreenListPayload.STREAM_CODEC, FarScreenListPayload::handle);
         registrar.playToClient(ControlRowsPayload.TYPE, ControlRowsPayload.STREAM_CODEC, ControlRowsPayload::handle);
+        registrar.playToClient(ControlSettingAnswerPayload.TYPE, ControlSettingAnswerPayload.STREAM_CODEC, ControlSettingAnswerPayload::handle);
+        registrar.playToClient(BlockNamePayload.TYPE, BlockNamePayload.STREAM_CODEC, BlockNamePayload::handle);
         registrar.playToClient(JumpListPayload.TYPE, JumpListPayload.STREAM_CODEC, JumpListPayload::handle);
         registrar.playToClient(DeathShellsPayload.TYPE, DeathShellsPayload.STREAM_CODEC, DeathShellsPayload::handle);
         registrar.playToClient(DeathCoresPayload.TYPE, DeathCoresPayload.STREAM_CODEC, DeathCoresPayload::handle);

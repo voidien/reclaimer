@@ -23,6 +23,7 @@
     "GameTestChunkDelayMixin",
     "GameTestPlotDelayMixin",
     "ChunkMapAccessor",
+    "DimensionDataStorageAccessor",
     "DistanceManagerAccessor",
     "TickingTrackerAccessor",
     "EntitySectionManagerAccessor",

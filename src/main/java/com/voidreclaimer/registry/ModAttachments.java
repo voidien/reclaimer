@@ -447,6 +447,17 @@ public final class ModAttachments {
                     .build());
 
     /**
+     * A block entity's stable id ({@code control/BlockIdentity}): given only the first time something keeps a reference to the block (a pin,
+     * a far-list row), so that reference finds the block again after a ship is assembled or taken apart ({@code control/BlockFinder}).
+     * Saved with the block entity, not synced. Ours and not api: addons should not rely on it. The default is never read (absent means
+     * no id).
+     */
+    public static final Supplier<AttachmentType<java.util.UUID>> BLOCK_ID = ATTACHMENT_TYPES.register("block_id",
+            () -> AttachmentType.<java.util.UUID>builder(() -> com.voidreclaimer.control.BlockIdentity.NONE)
+                    .serialize(net.minecraft.core.UUIDUtil.CODEC)
+                    .build());
+
+    /**
      * The effects of the body the player wears that no mod can read now (a gone mod's), as saved: put on from a snapshot
      * ({@code BodySnapshot.applyTo}), they wait here and go with the body into its next snapshot, as a shell keeps them (extensibility rule
      * 9; the owner's answer of 2026-11-28, {@code n1128p-snapshot-unread-effects}). Saved, not kept on death: a death ends a body's effects,

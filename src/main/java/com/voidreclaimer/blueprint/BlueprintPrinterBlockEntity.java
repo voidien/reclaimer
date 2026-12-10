@@ -592,6 +592,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     /** Create's goggles: power, status and blocks printed, in the lines {@link #goggleLines} gives. */
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         for (Component line : goggleLines()) {
             tooltip.add(Component.literal("    ").append(line));
         }

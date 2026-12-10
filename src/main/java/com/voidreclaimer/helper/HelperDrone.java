@@ -131,6 +131,11 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     private int repairLookIn;
     /** Places a repair drone could not work on (refused, or no way to them), each with until when and why; not saved. */
     private final java.util.Map<BlockPos, Skip> repairSkipped = new java.util.HashMap<>();
+    /**
+     * The id of the ship first found at each link in a ship's plot, server side, not saved: a link whose plot holds another ship now has lost
+     * its ship. A drone loaded again takes the ship it finds there as its own.
+     */
+    private final java.util.Map<BlockPos, UUID> linkShips = new java.util.HashMap<>();
     @Nullable
     private UUID owner;
     /** What the watch job last told ({@link WatchWarnings}); not saved. */
@@ -287,6 +292,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     /** Sets the links and syncs them, so the client can show them and animate the right job. */
     private void setLinks(HelperLinks links) {
         this.links = links;
+        linkShips.clear();
         entityData.set(LINK_SOURCE, links.source());
         entityData.set(LINK_DESTINATION, links.destination());
         entityData.set(LINK_MINE, links.mine());
@@ -559,7 +565,13 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         var ship = Ships.shipAt(level, pos);
         // The speed is the server's: a client has the ship's pose but only draws, so it takes a loaded ship as followable.
         double speed = ship instanceof ServerSubLevel server ? ShipLink.speed(server) : 0.0;
-        return ShipLink.reach(true, ship != null, speed, Config.HELPER_SHIP_SPEED.get());
+        boolean same = true;
+        if (ship instanceof ServerSubLevel server) {
+            // The first ship found at a link is its ship: a new one given the plot after it has gone is not (Sable hands plots out again).
+            UUID seen = linkShips.putIfAbsent(pos.immutable(), server.getUniqueId());
+            same = ShipLink.sameShip(seen, server.getUniqueId());
+        }
+        return ShipLink.reach(true, ship != null, same, speed, Config.HELPER_SHIP_SPEED.get());
     }
 
     /** Where to hover to work on {@code pos}: beside the block, or beside where a ship has it, which moves with the ship. */

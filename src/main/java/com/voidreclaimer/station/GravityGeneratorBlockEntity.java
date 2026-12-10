@@ -313,6 +313,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     /** Create's goggles. */
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         for (Component line : goggleLines()) {
             tooltip.add(Component.literal("    ").append(line));
         }

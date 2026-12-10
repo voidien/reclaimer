@@ -131,6 +131,7 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
     }
 

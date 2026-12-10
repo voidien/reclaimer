@@ -206,6 +206,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ASTEROID_TUG.get(), "Asteroid Tug");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
         add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
+        add(com.voidreclaimer.compat.create.GoggleNames.KEY, "Name: %s");
         add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
         add("goggles.void_reclaimer.artificial_mass.gravity", "Gravity here %s%%");
         add("goggles.void_reclaimer.artificial_mass.gravity_toward", "Gravity here %s%%, pulling %s");
@@ -1521,6 +1522,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.control.not_loaded", "That block is not there to reach: its vessel or its world is not loaded");
         add("message.void_reclaimer.control.rename_refused", "That block's name was not changed");
         add("message.void_reclaimer.control.gone", "That block is gone");
+        add("message.void_reclaimer.control.setting_inactive", "That setting does nothing now");
+        add("message.void_reclaimer.control.bad_value", "That value does not fit this setting");
         add("message.void_reclaimer.control.name_too_long", "A name holds at most %s characters");
         add("message.void_reclaimer.control.no_rename", "That block keeps its own name");
         add("message.void_reclaimer.control.not_listed", "That block is not on my grid or my list of far screens");

@@ -271,6 +271,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
