@@ -1456,6 +1456,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.control.ship", "VESSEL");
         add("screen.void_reclaimer.control.station", "STATION");
         add("screen.void_reclaimer.control.world_station", "STATION");
+        add("screen.void_reclaimer.control.relay_grid", "VIA RELAY");
+        add("screen.void_reclaimer.control.relay_grid_unloaded", "VIA RELAY");
+        add("screen.void_reclaimer.control.relay_grid.not_loaded", "Vessel not loaded");
         add("screen.void_reclaimer.control.named", "%s: %s");
         add("screen.void_reclaimer.control.no_grid", "Not aboard a vessel or at a station");
         add("screen.void_reclaimer.control.cut", "%s more not shown");

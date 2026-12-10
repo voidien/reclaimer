@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.control.GridRows;
+import com.voidreclaimer.control.RelayGrids;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.network.ControlRowsPayload;
@@ -484,22 +485,30 @@ public record ControlLayout(int left, int top) {
     public static List<Line> lines(List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, Predicate<ResourceLocation> farScreen,
             GridDronesPayload drones, Optional<String> self, Function<GridDronesPayload.Link, Component> linkName) {
         List<Line> lines = new ArrayList<>();
-        boolean onGrid = !sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE));
+        // Not aboard: no section is the player's own grid (a far grid a relay reaches is not one).
+        boolean onGrid = !sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE) || farGrid(section.kind()));
         if (!onGrid) {
             lines.add(new Note(Component.translatable("screen.void_reclaimer.control.no_grid")));
         }
         boolean dronesListed = !onGrid || drones.drones().isEmpty() && drones.cut() == 0;
         for (ControlRowsPayload.Section section : sections) {
             boolean remote = section.kind().equals(ControlRowsPayload.REMOTE);
-            if (remote && !dronesListed) {
+            boolean far = farGrid(section.kind());
+            // The grid's drones come right after its own blocks, before the far grids and Remote.
+            if ((remote || far) && !dronesListed) {
                 addDrones(lines, drones, self, linkName);
                 dronesListed = true;
             }
-            lines.add(new Header(title(section.kind(), section.name()), section.rows().size(), remote ? FarScreens.MOST : GridRows.CAP));
+            lines.add(new Header(title(section.kind(), section.name()), section.rows().size(),
+                    remote ? FarScreens.MOST : far ? RelayGrids.MOST_ROWS : GridRows.CAP));
+            if (section.kind().equals(ControlRowsPayload.RELAY_GRID_UNLOADED)) {
+                lines.add(new Note(Component.translatable("screen.void_reclaimer.control.relay_grid.not_loaded")));
+            }
             List<ControlRowsPayload.Row> rows = section.rows();
             for (ControlRowsPayload.Row sent : order(rows, ControlLayout::farRow)) {
                 FarScreenRow row = farRow(sent);
-                boolean opens = openable.contains(row.place()) || !remote && sent.block().filter(farScreen).isPresent();
+                // A far grid's row opens only from the far screens list: a far open reads the player's own grid, never a relay's.
+                boolean opens = openable.contains(row.place()) || !remote && !far && sent.block().filter(farScreen).isPresent();
                 lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && opens, sent.name(), sent.lines(),
                         sent.id(), sent.settings()));
             }
@@ -568,7 +577,8 @@ public record ControlLayout(int left, int top) {
     }
 
     /**
-     * A section's title: REMOTE for the far list; else the kind's own words ({@code screen.<namespace>.control.<path>}, an addon's kind
+     * A section's title: REMOTE for the far list; a far grid's "VIA RELAY" (its kind's words, either kind) with its ship's name or its
+     * relay's place after them; else the kind's own words ({@code screen.<namespace>.control.<path>}, an addon's kind
      * its path in capitals when it has none), with the grid's name after them when it has one.
      */
     public static Component title(ResourceLocation kind, Optional<String> name) {
@@ -578,6 +588,11 @@ public record ControlLayout(int left, int top) {
         Component what = Component.translatableWithFallback("screen." + kind.getNamespace() + ".control." + kind.getPath(),
                 kind.getPath().replace('_', ' ').toUpperCase(Locale.ROOT));
         return name.<Component>map(named -> Component.translatable("screen.void_reclaimer.control.named", what, named)).orElse(what);
+    }
+
+    /** Whether {@code kind} is a far grid's section, one of the player's relays reaches, loaded or not (grid-relays). */
+    static boolean farGrid(ResourceLocation kind) {
+        return kind.equals(ControlRowsPayload.RELAY_GRID) || kind.equals(ControlRowsPayload.RELAY_GRID_UNLOADED);
     }
 
     /** A Control row read as a far list row, for {@link #order} and the far list's words ({@link FarRowText}). */
