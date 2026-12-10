@@ -57,6 +57,12 @@ public final class SignalMapper {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
+        serverTick(event);
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.SIGNAL_MAPPER, started);
+    }
+
+    private static void serverTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % EVERY_TICKS == 0) {
             for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
                 if (has(player)) {

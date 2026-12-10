@@ -92,11 +92,18 @@ public final class TickCost {
     /** The jump spools' server tick ({@code ship/jump/Jumps}): each spool's look every few ticks, and a near nothing when none spools. */
     public static final String JUMPS = "ship/jump/Jumps";
 
+    /** The link's signal check each second ({@code link/Signal}): each linked player's signal read through the graph of every Relay. */
+    public static final String LINK_SIGNAL = "link/Signal";
+    /** The Signal Mapper's server tick ({@code link/SignalMapper}): its map of every Relay drawn and sent, and the swarm marks. */
+    public static final String SIGNAL_MAPPER = "link/SignalMapper";
+    /** The links' queued moves into and out of a body ({@code link/Links}), run on the server tick: near nothing when none is queued. */
+    public static final String LINK_MOVES = "link/Links";
+
     /** Every handler that is timed, as the report names it. */
     public static final List<String> COVERED = List.of(ENERGY, ZERO_GRAVITY, RELAYS, RELAY_MODEMS, GHOSTS, GHOST_SYNC, JUMP_VISITS,
             BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
             CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM,
-            HELD_TRAVEL, JUMPS);
+            HELD_TRAVEL, JUMPS, LINK_SIGNAL, SIGNAL_MAPPER, LINK_MOVES);
 
     /** What a row of one of our block entity types' ticks starts with, before the type's id. */
     public static final String BLOCK_ENTITY_ROW = "block entity ";
