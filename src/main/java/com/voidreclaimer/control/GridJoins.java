@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.control.GridJoin;
 import com.voidreclaimer.compat.create.ChainConveyorJoin;
+import com.voidreclaimer.compat.createaddition.WireNodeJoin;
 import com.voidreclaimer.registry.ModRegistries;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,13 +22,17 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The built-in joins across a gap ({@link GridJoin}, Grid part 2b, the owner's answer {@code n1203g-cp2-joins-scope}): Create's chain
- * conveyors first. Mechanical Arms keep their points to themselves, and TFMG waits for a look at its code.
+ * conveyors first, then Create Crafts &amp; Additions' wires. Mechanical Arms keep their points to themselves, and TFMG waits for a look at
+ * its code.
  */
 public final class GridJoins {
     public static final DeferredRegister<GridJoin> JOINS = DeferredRegister.create(VoidReclaimerRegistries.GRID_JOIN, VoidReclaimer.MOD_ID);
 
     /** A Create chain conveyor's chains: the conveyors at their other ends. */
     public static final DeferredHolder<GridJoin, GridJoin> CHAIN_CONVEYOR = JOINS.register("create/chain_conveyor", ChainConveyorJoin::create);
+
+    /** Create Crafts & Additions' wires: the wire nodes at their other ends. */
+    public static final DeferredHolder<GridJoin, GridJoin> WIRE_NODE = JOINS.register("createaddition/wire_node", WireNodeJoin::create);
 
     private GridJoins() {}
 
