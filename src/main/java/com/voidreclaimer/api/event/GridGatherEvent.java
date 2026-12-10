@@ -30,6 +30,11 @@ import net.neoforged.bus.api.Event;
  * listener that adds such a row makes that block a target of the player's writes and, for a far-screens machine, of their far opens. An
  * addon's row of its own kind is shown, never written to or opened through. The event fires for every such check too, not only when the
  * Control tab asks, so a listener should not count its calls as the tab's.
+ *
+ * <p>It fires for far grids too (Grid part 4, {@code control/RelayGrids}): for each of the at most 8 ships the player's relays reach, once
+ * an answer and once a write to a block on one (a write runs the whole answer's plan). {@link #getGrid()} does not tell a far grid from the
+ * player's own. A far grid keeps at most 64 rows: the 256 cap cuts first, after the listeners, then the far grid's 64. A listener's
+ * {@link GridRow#BLOCK} row on a far grid is a write key as on the player's own (the far grid's screens are not opened through it).
  */
 public class GridGatherEvent extends Event {
     private final ServerPlayer player;
