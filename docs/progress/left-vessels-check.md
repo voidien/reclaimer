@@ -1,0 +1,19 @@
+## GameTest batches name the test vessels they leave unloaded and kept (left-vessels-check)
+
+2026-12-10, test harness only, built under the owner's standing yes for test helpers that touch no saves, networking or gameplay (the idea was answered Later; it was next in `docs/debug-tools-backlog.md`).
+
+Closes: n1201c-left-vessels-check
+
+## What was built
+- The loaded half was built already: `VR_LEFT_SHIPS` (`gametest/LeftBehind`) names every ship a batch leaves loaded, test vessels included. This adds the half left: test vessels (ships named `vr_test_*`) a batch leaves unloaded and kept by Sable, which loads one again in whatever later batch loads its chunk. Sable lists no unloaded ship, so `LeftBehind.watchVessels` (a Sable observer on every server level, the GameTest server only, started by `GameTestPack`) notes a test vessel as Sable unloads it and forgets it as it loads again or is removed for good. After each batch a `VR_LEFT_SAVED_VESSELS after batch B: N new test vessels unloaded and kept, to load again with their chunk (M in all): NAME (ID) in LEVEL at X Y Z, unloaded in game tick T; ...` line names five and counts the rest, counting only what the batch added, as the other kinds do.
+- `tools/gametest.sh` counts the new lines and prints the first three at the end of a run; `docs/testing.md` and `docs/debug-commands.md` list it; the idea's two lines leave `docs/debug-tools-backlog.md`.
+
+## Tests
+- `LeftBehindTest.theSavedVesselsLineNamesEachTestVesselKeptUnloaded` (unit): no line with none; only `vr_test_` names are test vessels; the line's words.
+- `LeftBehindGameTests.aTestVesselUnloadedAndKeptGetsTheSavedVesselsLine` (main suite): a test vessel and a ship of another name are unloaded; the line names the test vessel alone, where it was; once Sable loads them again (their chunk is forced) the watch no longer lists it, nor after the test removes it.
+
+## Decisions pending (for the owner)
+- (Decided alone: test tool.) A line of its own, `VR_LEFT_SAVED_VESSELS`, for the unloaded ones; the loaded ones stay on `VR_LEFT_SHIPS`, so a test vessel is never named twice.
+- (Decided alone: test tool.) "Saved" is read as unloaded and kept by Sable (its removal reason `UNLOADED`), noted as it happens; the save files on disk are not read, since Sable gives no public list of them.
+
+Not seen in a client: a GameTest log line, no player text.

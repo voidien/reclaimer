@@ -71,4 +71,69 @@ public final class LeftBehindGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A test vessel Sable unloads gets the saved vessels line, naming it, where it was and the tick (idea n1201c-left-vessels-check); a ship
+     * with another name does not. Its forced chunk stays loaded, so Sable loads it again, and from then the watch forgets it; the test then
+     * removes it for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTestVesselUnloadedAndKeptGetsTheSavedVesselsLine(GameTestHelper helper) {
+        BlockPos at = new BlockPos(620_000, 80, 0);
+        BlockPos other = at.east(4);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            String name = "vr_test_" + at.getX();
+            LeftBehind.Held before = LeftBehind.held(space.getServer());
+            ServerSubLevel ship = shipOf(space, at, name);
+            ServerSubLevel unnamed = shipOf(space, other, "left_behind_other");
+            helper.assertTrue(ship != null && unnamed != null, "the ships were not made");
+            String id = ship.getUniqueId().toString().substring(0, 8);
+            var ships = SubLevelContainer.getContainer(space);
+            ships.removeSubLevel(ship, SubLevelRemovalReason.UNLOADED);
+            ships.removeSubLevel(unnamed, SubLevelRemovalReason.UNLOADED);
+            List<String> lines = LeftBehind.lines("left_behind", before, LeftBehind.held(space.getServer()));
+            String all = String.join(" / ", lines);
+            helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("VR_LEFT_SAVED_VESSELS after batch left_behind: 1 new test vessels")
+                    && line.contains(name + " (" + id + ") in void_reclaimer:deep_space at " + at.getX() + " ")),
+                    "no saved vessels line names the unloaded test vessel alone: " + all);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(back(space, name) != null && back(space, "left_behind_other") != null,
+                            "Sable did not load the unloaded ships again"))
+                    .thenExecute(() -> {
+                        boolean forgot = LeftBehind.held(space.getServer()).vessels().stream().noneMatch(one -> one.id().equals(id));
+                        for (String each : new String[] {name, "left_behind_other"}) {
+                            ServerSubLevel again = back(space, each);
+                            if (again != null) {
+                                SubLevelContainer.getContainer(space).removeSubLevel(again, SubLevelRemovalReason.REMOVED);
+                            }
+                        }
+                        helper.assertTrue(forgot, "the watch still lists the vessel Sable loaded again");
+                        helper.assertTrue(LeftBehind.held(space.getServer()).vessels().stream().noneMatch(one -> one.id().equals(id)),
+                                "the watch lists the vessel removed for good");
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A one-block ship of iron at {@code at}, named {@code name}, or null. */
+    private static ServerSubLevel shipOf(ServerLevel space, BlockPos at, String name) {
+        space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 10, null);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+        if (ship != null) {
+            ship.setName(name);
+        }
+        return ship;
+    }
+
+    /** The loaded ship of this name in {@code space}, or null. */
+    private static ServerSubLevel back(ServerLevel space, String name) {
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            if (!ship.isRemoved() && name.equals(ship.getName())) {
+                return ship;
+            }
+        }
+        return null;
+    }
 }
