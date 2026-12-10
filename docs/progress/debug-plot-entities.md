@@ -10,7 +10,7 @@
 
 ## Tests
 - `PlotEntitiesReadoutGameTests.debugPlotEntitiesListsTheSeatInTheDecksPlotAndWhatRidesIt` (main suite): a cow sat on a Create seat aboard a deck; the command's head line names the deck, the seat's row is there with its world place and ends "carries minecraft:cow #id".
-- FAULTS_LINE
+- Faults (`tools/fault.py`), 3 of 3 caught: the plot's sections not read (the seat not listed), the riders left out (the seat's row names no cow), the world place given as the plot's (the row lacks the world place).
 
 ## Decisions pending (for the owner)
 - Decided alone (tools, tests and debug aids): the command sits under `debug plot entities` (room for other plot readouts beside it), finds its ship as `debug sweep` and `debug crash` do, and lists at most 40 entities.
