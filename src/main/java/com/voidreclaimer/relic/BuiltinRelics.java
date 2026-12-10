@@ -46,6 +46,8 @@ public final class BuiltinRelics {
     public static final ResourceKey<LootTable> DYSON_SATELLITE_PRIZE = loot("prize/dyson_satellite");
     public static final ResourceKey<LootTable> DYSON_TRUSS_PRIZE = loot("prize/dyson_truss");
     public static final ResourceKey<LootTable> DYSON_SHELL_PRIZE = loot("prize/dyson_shell");
+    /** A derelict of the AI's own swarm (swarm-derelicts): part of the parts a worn satellite was built from. */
+    public static final ResourceKey<LootTable> DERELICT_SATELLITE_LOOT = loot("derelict_satellite");
     /** Where the earlier minds' unfinished swarm lies, in blocks from spawn: a band nearer home. Their failed shell's plates drift from {@link #SHELL_FROM} out. */
     public static final double SWARM_FROM = 6_000;
     public static final double SWARM_TO = 14_000;
@@ -103,6 +105,11 @@ public final class BuiltinRelics {
         templateIn(designs, "dead_satellite", 4, SWARM_FROM, SWARM_TO, SMALL_LOOT, DYSON_SATELLITE_PRIZE, 11);
         templateIn(designs, "truss_piece", 3, SWARM_FROM, SWARM_TO, SMALL_LOOT, DYSON_TRUSS_PRIZE, 15);
         templateIn(designs, "shell_plate", 3, SHELL_FROM, RelicDesign.ANY_DISTANCE, MEDIUM_LOOT, DYSON_SHELL_PRIZE, 15);
+        // A worn satellite of the AI's own swarm come down (swarm-derelicts). In #void_reclaimer:derelicts, so no relic region holds one:
+        // dyson/SwarmDerelicts sets it where it drifts down. Its one locker is the prize, which falls back to the design's loot.
+        designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id("derelict_satellite")), new RelicDesign(RelicDesign.DEEP_SPACE, Relics.MIND, 1,
+                SMALL, RelicDesign.ANY_DISTANCE, SCARRED, DERELICT_SATELLITE_LOOT, Optional.empty(), Map.of(),
+                RelicDesign.Shape.ofTemplate(VoidReclaimer.id("relic/derelict_satellite"), 13)));
         designs.replaceAll((key, design) -> design.withSignal(signalOf(key.location().getPath(), design.kind())));
         heavy(designs, "transport", ModBlocks.ENGINE_ASSEMBLY.get());
         heavy(designs, "ark", ModBlocks.ENGINE_ASSEMBLY.get(), ModBlocks.REACTOR_HOUSING.get());

@@ -89,9 +89,23 @@ public final class Relics {
                 .sorted(Comparator.comparing(Entry::id)).toList();
     }
 
-    /** The designs that lie in {@code level}. */
+    /** The designs that lie in {@code level}'s relic regions: those of its dimension, but for the derelicts ({@link #derelicts}). */
     public static List<Entry> designs(ServerLevel level) {
-        return designs(level.registryAccess()).stream().filter(entry -> entry.design().dimension().equals(level.dimension())).toList();
+        return designs(level.registryAccess()).stream().filter(entry -> entry.design().dimension().equals(level.dimension())
+                && !isDerelict(level.registryAccess(), entry)).toList();
+    }
+
+    /** The designs of {@code level} that a worn swarm satellite comes down as (tag {@code #void_reclaimer:derelicts}), in id order. */
+    public static List<Entry> derelicts(ServerLevel level) {
+        return designs(level.registryAccess()).stream().filter(entry -> entry.design().dimension().equals(level.dimension())
+                && isDerelict(level.registryAccess(), entry)).toList();
+    }
+
+    /** Whether {@code entry} is in {@code #void_reclaimer:derelicts}, and so lies only where a derelict drifted down. */
+    public static boolean isDerelict(RegistryAccess access, Entry entry) {
+        return access.registryOrThrow(VoidReclaimerRegistries.RELIC)
+                .getHolder(net.minecraft.resources.ResourceKey.create(VoidReclaimerRegistries.RELIC, entry.id()))
+                .map(holder -> holder.is(com.voidreclaimer.registry.ModTags.DERELICTS)).orElse(false);
     }
 
     /** The design that lies at {@code spot}, {@code distance} blocks from spawn, or null if none can. */

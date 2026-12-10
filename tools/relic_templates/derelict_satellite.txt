@@ -1,0 +1,32 @@
+# A derelict of the AI's own swarm (swarm-derelicts): a worn satellite come down out of its band. A frame bus with a locker of what is left
+# of its parts, truss struts, one wing of dark cells whole and the other torn, and a bent antenna. Placeholder art: the owner's to redraw.
+f = void_reclaimer:hull_frame
+t = void_reclaimer:hull_truss
+a = void_reclaimer:relic_array
+g = void_reclaimer:deck_grating
+l = void_reclaimer:relic_locker
+
+layer
+|             |
+|             |
+|     fff     |
+|     fff     |
+|     fff     |
+|             |
+|             |
+layer
+|             |
+|aaaa      a  |
+|aaaatffftaa  |
+|aaaatflft a  |
+|aaaatffft    |
+|aaaa         |
+|      t      |
+layer
+|             |
+|             |
+|     fgf     |
+|     ggg     |
+|     fgf     |
+|             |
+|      t      |
