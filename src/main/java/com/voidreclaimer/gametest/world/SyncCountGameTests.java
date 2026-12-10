@@ -86,17 +86,29 @@ public final class SyncCountGameTests {
         }
         long sent = sends;
         long carried = bytes;
-        untilReported(helper, player, reports, sent, carried, 0);
+        // A first sync of the player itself, as when a player starts to track it (n1201g-syncs-initial): kept here, not sent.
+        List<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> firsts = new ArrayList<>();
+        net.neoforged.neoforge.attachment.AttachmentSync.syncInitialEntityAttachments(player, player, firsts::add);
+        long first = 0;
+        for (var packet : firsts) {
+            if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket custom
+                    && custom.payload() instanceof SyncAttachmentsPayload sync) {
+                first += sync.syncPayload().length;
+            }
+        }
+        long firstBytes = first;
+        untilReported(helper, player, reports, sent, carried, firstBytes, 0);
     }
 
-    private static void untilReported(GameTestHelper helper, ServerPlayer player, List<SyncCount.Result> reports, long sends, long bytes, int waited) {
+    private static void untilReported(GameTestHelper helper, ServerPlayer player, List<SyncCount.Result> reports, long sends, long bytes, long first,
+                                      int waited) {
         if (reports.isEmpty()) {
             if (waited > 40) {
                 TestPlayers.remove(player);
                 helper.fail("no report after " + waited + " ticks");
                 return;
             }
-            helper.runAfterDelay(1, () -> untilReported(helper, player, reports, sends, bytes, waited + 1));
+            helper.runAfterDelay(1, () -> untilReported(helper, player, reports, sends, bytes, first, waited + 1));
             return;
         }
         SyncCount.Result result = reports.get(0);
@@ -110,6 +122,13 @@ public final class SyncCountGameTests {
         if (energy == null || energy.syncs() != sends || energy.sends() != sends || energy.bytes() != bytes) {
             TestPlayers.remove(player);
             helper.fail("the player was sent " + sends + " energies of " + bytes + " bytes, the window counted " + energy + ":\n" + all);
+            return;
+        }
+        // Other first syncs may fall in the window too (chunks still coming into the new player's view), so at least the player's own.
+        if (first <= 0 || result.firstSends() < 1 || result.firstBytes() < first || all.indexOf("First syncs (") < 0) {
+            TestPlayers.remove(player);
+            helper.fail("the player's own first sync of " + first + " bytes was not counted (" + result.firstSends() + " first syncs, "
+                    + result.firstBytes() + " bytes):\n" + all);
             return;
         }
         if (result.ticks() != 20 || result.nanos() <= 0 || !result.lines().get(0).startsWith("Attachment syncs over 20 ticks, ")) {

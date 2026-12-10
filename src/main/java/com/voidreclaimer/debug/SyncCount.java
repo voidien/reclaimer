@@ -28,9 +28,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *
  * <p>The counting is a mixin in NeoForge's {@code AttachmentSync.syncUpdate} ({@code mixin/AttachmentSyncCountMixin}), which hands over
  * the bytes NeoForge has already encoded: nothing is encoded again. With no window open, each hook reads one field and returns. Only what
- * {@code syncUpdate} sends is counted, every holder alike (entities, block entities, chunks, levels) and every mod's attachments: not a
- * player's first sync of a holder (joining, a respawn, starting to track an entity, a chunk coming into view), which goes by another path
- * with all its attachments in one packet. A byte is one of the attachment's own encoding (with the one byte that says it is there), not
+ * {@code syncUpdate} sends is counted by attachment, every holder alike (entities, block entities, chunks, levels) and every mod's
+ * attachments. A player's first sync of a holder (joining, a respawn, starting to track an entity, a chunk coming into view) goes by
+ * another path with all its attachments in one packet, so it is counted apart as one line of first syncs (idea n1201g-syncs-initial), from
+ * the same mixin's hook on {@code syncInitialAttachments}. A byte is one of the attachment's own encoding (with the one byte that says it is there), not
  * the packet's few bytes of header. Only the server's own thread is counted.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -75,7 +76,7 @@ public final class SyncCount {
     }
 
     /** The report of a window: its ticks, the real time they took, its rows (the most bytes first) and the lines that say them. */
-    public record Result(int ticks, long nanos, List<Row> rows, List<String> lines) {
+    public record Result(int ticks, long nanos, List<Row> rows, long firstSends, long firstBytes, List<String> lines) {
         /** The row of the attachment named {@code name}, or null when it was not sent. */
         public Row row(String name) {
             for (Row row : rows) {
@@ -92,7 +93,7 @@ public final class SyncCount {
      * sums. The rates are a real second's, so a lagging server, whose ticks take more than 50 ms, does not show them high; a window with
      * no time measured falls back to 20 ticks a second.
      */
-    public static List<String> lines(int ticks, long nanos, List<Row> rows) {
+    public static List<String> lines(int ticks, long nanos, List<Row> rows, long firstSends, long firstBytes) {
         double seconds = nanos > 0 ? nanos / NANOS_A_SECOND : Math.max(1, ticks) / (double) TICKS_A_SECOND;
         long syncs = 0;
         long sends = 0;
@@ -104,18 +105,25 @@ public final class SyncCount {
         }
         List<String> out = new ArrayList<>();
         String over = String.format(Locale.ROOT, "%d ticks, %s", ticks, time(seconds));
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() && firstSends == 0) {
             out.add("Attachment syncs over " + over + ": none sent");
             return out;
         }
-        out.add(String.format(Locale.ROOT, "Attachment syncs over %s: %d sends to players carrying %s, from %d syncs of %d attachments; the most bytes first:",
-                over, sends, bytes(bytes), syncs, rows.size()));
+        if (rows.isEmpty()) {
+            out.add("Attachment syncs over " + over + ": none sent by a change");
+        } else {
+            out.add(String.format(Locale.ROOT, "Attachment syncs over %s: %d sends to players carrying %s, from %d syncs of %d attachments; the most bytes first:",
+                    over, sends, bytes(bytes), syncs, rows.size()));
+        }
         for (Row row : rows) {
             out.add(String.format(Locale.ROOT, "  %s: %s sends a second, %s a second; %d sends from %d syncs, %s, %s a send", row.name(),
                     number(row.sends() / seconds), bytes(Math.round(row.bytes() / seconds)), row.sends(), row.syncs(), bytes(row.bytes()),
                     row.sends() == 0 ? "0 B" : bytes(Math.round(row.bytes() / (double) row.sends()))));
         }
-        out.add("A first sync (joining, respawning, starting to track a holder) is not counted; bytes are the attachment's own, without the packet's header");
+        out.add(firstSends == 0 ? "No first syncs (joining, respawning, starting to track a holder)"
+                : String.format(Locale.ROOT, "First syncs (joining, respawning, starting to track a holder): %s sends a second, %s a second; %d sends, %s, %s a send, all of a holder's attachments in each",
+                        number(firstSends / seconds), bytes(Math.round(firstBytes / seconds)), firstSends, bytes(firstBytes), bytes(Math.round(firstBytes / (double) firstSends))));
+        out.add("Bytes are the attachments' own, without the packet's header");
         return out;
     }
 
@@ -148,6 +156,9 @@ public final class SyncCount {
         final Consumer<Result> report;
         final Tally<AttachmentType<?>> tally = new Tally<>();
         int ticked;
+        /** First syncs sent in the window, and the bytes they carried. */
+        long firstSends;
+        long firstBytes;
         /** {@link System#nanoTime()} when it opened. */
         long opened;
 
@@ -188,6 +199,17 @@ public final class SyncCount {
         counted++;
     }
 
+    /** From the mixin: a player's first sync of a holder, all its attachments in {@code data}, is to be sent. */
+    public static void firstSync(byte[] data) {
+        Window window = current;
+        if (window == null || Thread.currentThread() != window.thread) {
+            return;
+        }
+        window.firstSends++;
+        window.firstBytes += data.length;
+        counted++;
+    }
+
     /**
      * Opens a window of {@code seconds} seconds (clamped to 1 to {@link #MAX_SECONDS}) from the next tick; {@code report} gets its result
      * when it closes. Returns null, or why it can't open: only one is open at a time.
@@ -224,7 +246,8 @@ public final class SyncCount {
             current = null;
             long nanos = System.nanoTime() - window.opened;
             List<Row> rows = window.tally.rows(SyncCount::name);
-            Result result = new Result(window.ticks, nanos, rows, lines(window.ticks, nanos, rows));
+            Result result = new Result(window.ticks, nanos, rows, window.firstSends, window.firstBytes,
+                    lines(window.ticks, nanos, rows, window.firstSends, window.firstBytes));
             result.lines().forEach(VoidReclaimer.LOGGER::info);
             window.report.accept(result);
         }
