@@ -130,7 +130,9 @@ public final class DeepSpaceEffects extends DimensionSpecialEffects {
         BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        long dysonStarted = FrameCost.start();
         DysonSky.render(sun, view, camera.getPosition(), dyson, ticks + partialTick);
+        FrameCost.end(FrameCost.DYSON_SKY, dysonStarted);
         pose.popPose();
 
         setupFog.run();

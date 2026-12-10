@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -106,6 +107,8 @@ public final class DatapackChecks {
                             extractor.lootTable(entry.getKey().location()).location(), "loot table", lootTables);
                     extractor.dustPerMinute().keySet().forEach(dust -> found.need(owner, "extractor.dust_per_minute", dust, "dust kind", dustKinds));
                 })));
+        BuiltInRegistries.BLOCK.getDataMap(ModDataMaps.ROCK_DUST).forEach((block, rock) ->
+                found.need("rock_dust entry for block " + block.location(), "kind", rock.kind(), "dust kind", dustKinds));
         Set<ResourceLocation> relicSignals = ids(access, VoidReclaimerRegistries.RELIC_SIGNAL);
         access.registry(VoidReclaimerRegistries.RELIC).ifPresent(registry -> registry.entrySet().forEach(entry -> {
             String owner = "Relic " + entry.getKey().location();
@@ -116,8 +119,26 @@ public final class DatapackChecks {
         return found.lines();
     }
 
+    /**
+     * One line for each block that is ground to dust ({@code #void_reclaimer:asteroid_blocks}, which takes in the ores and rich rock) but
+     * has no {@code rock_dust} entry, so grinding it gives no dust (n1201d-rockdust-startup-log). That is allowed ({@link
+     * com.voidreclaimer.api.dust.RockDust}), but in a pack it is more often a forgotten entry, so it is said at start-up beside the
+     * dangling ids; {@code debug rockdust} reads one block's whole case.
+     */
+    public static List<String> rockDustGaps() {
+        List<String> lines = new ArrayList<>();
+        BuiltInRegistries.BLOCK.getTagOrEmpty(ModBlocks.ASTEROID_BLOCKS).forEach(holder -> {
+            if (holder.getData(ModDataMaps.ROCK_DUST) == null) {
+                lines.add("Block " + holder.unwrapKey().map(key -> key.location().toString()).orElse("?")
+                        + " is ground to dust (#void_reclaimer:asteroid_blocks) but has no rock_dust entry, so grinding it gives no dust");
+            }
+        });
+        return lines;
+    }
+
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         problems(event.getServer()).forEach(VoidReclaimer.LOGGER::warn);
+        rockDustGaps().forEach(VoidReclaimer.LOGGER::warn);
     }
 }

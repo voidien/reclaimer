@@ -164,6 +164,61 @@ class KnownIssuesTest(unittest.TestCase):
         self.write('_layout.md', '## World\n\n<!-- issues -->\n\n<!-- issues -->\n')
         self.assertIn('two "<!-- issues -->" lines under "World"', self.run_tool()[1])
 
+    def test_fields_under_the_area_line_stay_out_of_the_text_and_make_a_tail(self):
+        # n1130y-ki-waits-line: status, waits and checked, in any order, shown after the text; a file without them is unchanged.
+        self.write('L1.md', 'area: World\nchecked: 2026-12-01\nwaits: n1210-q-x\nstatus: blocked\n\nStuck. (a, 2026-11-01)\n')
+        self.write('L2.md', 'area: World\nwaits: a Sable update\n\nWaits. (b, 2026-11-02)\n')
+        self.write('L3.md', 'area: World\n\nPlain. (c, 2026-11-03)\n')
+        self.assertEqual((0, ''), self.run_tool())
+        listed = self.listed()
+        self.assertIn('\n- Stuck. (a, 2026-11-01) (blocked; waits: n1210-q-x; checked 2026-12-01) ([L1](known-issues/L1.md))\n', listed)
+        self.assertIn('\n- Waits. (b, 2026-11-02) (waits: a Sable update) ([L2](known-issues/L2.md))\n', listed)
+        self.assertIn('\n- Plain. (c, 2026-11-03) ([L3](known-issues/L3.md))\n', listed)
+        self.assertNotIn('status:', listed)
+
+    def test_a_bad_field_is_refused_by_name(self):
+        cases = [
+            ('area: World\nstatus: stuck\n\nX.\n', 'L1.md: "status: stuck" is not one of open, narrowing, blocked, answered'),
+            ('area: World\nchecked: 2026-13-01\n\nX.\n', 'L1.md: "checked: 2026-13-01" is not a day as YYYY-MM-DD'),
+            ('area: World\nchecked: 12-10\n\nX.\n', 'L1.md: "checked: 12-10" is not a day'),
+            ('area: World\nwaits:\n\nX.\n', 'L1.md: the field "waits:" is empty'),
+            ('area: World\nstatus: open\nstatus: blocked\n\nX.\n', 'L1.md: the field "status:" is there twice'),
+            ('area: World\nstatus: open\nNo blank line.\n', 'L1.md: "No blank line." is no field'),
+            ('area: World\nowner: me\n\nX.\n', 'L1.md: no blank line after the area line'),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.write('L1.md', text)
+                code, said = self.run_tool()
+                self.assertEqual(1, code, said)
+                self.assertIn(expected, said)
+
+    def run_sweep(self, *args):
+        done = subprocess.run([sys.executable, '-I', os.path.join(self.root, 'tools', 'known_issues.py'), '--sweep', *args],
+                              capture_output=True, text=True, env=dict(os.environ, VR_TODAY='2026-12-10'))
+        return done.returncode, done.stdout, done.stderr
+
+    def test_sweep_lists_never_checked_then_oldest_checked_and_skips_blocked_and_answered(self):
+        self.write('L1.md', 'area: World\nchecked: 2026-12-08\n\nRecent. (a, 2026-11-01)\n')
+        self.write('L2.md', 'area: World\nchecked: 2026-11-30\nstatus: narrowing\nwaits: L1\n\nOlder. (b, 2026-11-02)\n')
+        self.write('L3.md', 'area: World\n\nNever, newer. (c, 2026-11-20)\n')
+        self.write('L4.md', 'area: Held bodies\n\nNever, older. (d, 2026-11-04)\n')
+        self.write('L5.md', 'area: World\nstatus: blocked\n\nBlocked. (e, 2026-11-01)\n')
+        self.write('L6.md', 'area: World\nstatus: answered\nchecked: 2026-11-01\n\nAnswered. (f, 2026-11-01)\n')
+        self.write('L7.md', 'area: Ships, fixed\n\nA record. (g, 2026-11-01)\n')
+        code, out, err = self.run_sweep()
+        self.assertEqual((0, ''), (code, err))
+        lines = out.strip().split('\n')
+        self.assertEqual('known issues to sweep: 4 open, 2 never checked; skipped: 1 blocked, 1 answered', lines[0])
+        self.assertEqual(['L4', 'L3', 'L2', 'L1'], [line.split()[2] for line in lines[2:]])
+        self.assertEqual(['never', 'never', '10', '2'], [line.split()[0] for line in lines[2:]])
+        self.assertIn('narrowing  L2 (World, 2026-11-02): waits: L1', lines[4])
+        code, out, _ = self.run_sweep('held')
+        self.assertEqual(0, code)
+        self.assertEqual(['L4'], [line.split()[2] for line in out.strip().split('\n')[2:]])
+        self.assertEqual(2, self.run_sweep('nowhere')[0])
+        self.assertEqual(2, self.run_sweep('a', 'b')[0])
+
     def run_new(self, *args):
         done = subprocess.run([sys.executable, '-I', os.path.join(self.root, 'tools', 'known_issues.py'), '--new', *args],
                               capture_output=True, text=True, env=dict(os.environ, VR_TODAY='2026-11-30'))

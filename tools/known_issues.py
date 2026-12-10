@@ -9,6 +9,15 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
     python3 tools/known_issues.py --stale [--names-only] [AREA]
                                              read-only: the names an issue gives that are gone, and the commits since its date
                                              that touched the files it names, most-moved first (n1201c, n1130g, t1123b)
+    python3 tools/known_issues.py --sweep [AREA]
+                                             read-only: the open issues to work next, never-checked first, then oldest-checked,
+                                             with an age in days; status blocked or answered is skipped (n1130y-ki-waits-line)
+
+An issue's file may carry three optional fields, each a line right under the area line, in any order: "status: " and one of open,
+narrowing, blocked, answered (open when left out); "waits: " and what it waits on (an owner's row id, a mod update, another issue);
+"checked: " and the day it was last checked, YYYY-MM-DD. A bad status word or day, an empty or doubled field is refused with the file
+named. They are not part of the issue's text: the build puts them after it as a short tail, "(blocked; waits: X; checked DAY)", and a
+file without them builds the line it always did. --stale reads a "checked:" day as the issue's date when it is the newest.
 
 --new writes docs/known-issues/SLUG.md (SLUG-2.md and on when that is taken): the area line, a blank line and TEXT ending with
 (`SLUG`, today's date), then builds the list. SLUG is the PR's slug; AREA must be one of the open headings of _layout.md with a
@@ -63,29 +72,69 @@ class Bad(Exception):
     """A file the list can't be built from, with what is wrong with it."""
 
 
+# Optional fields, each a line right under the area line (n1130y-ki-waits-line, n1201c-ki-status-line, n1130y-ki-checked-age): what an
+# issue waits on, its triage status and the day it was last checked. They stay out of the issue's text; the build shows them as a tail.
+FIELDS = ('status', 'waits', 'checked')
+# The status words: open (the default: work it), narrowing (part fixed or being cut down; work it), blocked (it waits on something
+# outside the code: an owner's row, another mod, a repeat) and answered (the owner gave it an answer such as Later or Keep). A sweep
+# (--sweep) skips the last two.
+STATUSES = ('open', 'narrowing', 'blocked', 'answered')
+SKIPPED = ('blocked', 'answered')
+FIELD = re.compile(r'^([a-z]+): ?(.*)$')
+
+
 def read_issue(path):
-    """(area, text) of one issue's file."""
+    """(area, text, fields) of one issue's file; fields is {name: value} of the optional lines under the area line."""
+    where = os.path.relpath(path, ROOT)
     with open(path, encoding='utf-8-sig') as f:
         lines = f.read().replace('\r\n', '\n').split('\n')
     if not lines or not lines[0].startswith('area: '):
-        raise Bad(f'{os.path.relpath(path, ROOT)}: the first line is not "area: " and its area')
+        raise Bad(f'{where}: the first line is not "area: " and its area')
     area = lines[0][len('area: '):].strip()
     rest = lines[1:]
-    if rest and rest[0].strip():
-        raise Bad(f'{os.path.relpath(path, ROOT)}: no blank line after the area line')
+    fields = {}
+    while rest and rest[0].strip():
+        field = FIELD.match(rest[0].strip())
+        if not field or field.group(1) not in FIELDS:
+            if fields:
+                raise Bad(f'{where}: "{rest[0].strip()[:40]}" is no field ({", ".join(FIELDS)}) and no blank line ends them')
+            raise Bad(f'{where}: no blank line after the area line')
+        key, value = field.group(1), field.group(2).strip()
+        if key in fields:
+            raise Bad(f'{where}: the field "{key}:" is there twice')
+        if not value:
+            raise Bad(f'{where}: the field "{key}:" is empty')
+        if key == 'status' and value not in STATUSES:
+            raise Bad(f'{where}: "status: {value}" is not one of {", ".join(STATUSES)}')
+        if key == 'checked':
+            try:
+                if not re.match(r'^\d{4}-\d\d-\d\d$', value):
+                    raise ValueError
+                datetime.date.fromisoformat(value)
+            except ValueError:
+                raise Bad(f'{where}: "checked: {value}" is not a day as YYYY-MM-DD') from None
+        fields[key] = value
+        rest = rest[1:]
     body = [line.strip() for line in rest]
     while body and not body[-1]:
         body.pop()
     while body and not body[0]:
         body.pop(0)
     if '' in body:
-        raise Bad(f'{os.path.relpath(path, ROOT)}: a second paragraph; an issue is one paragraph, one line of the list')
+        raise Bad(f'{where}: a second paragraph; an issue is one paragraph, one line of the list')
     text = ' '.join(body)
     if not text:
-        raise Bad(f'{os.path.relpath(path, ROOT)}: no issue after the area line')
+        raise Bad(f'{where}: no issue after the area line')
     if text.startswith('- '):
-        raise Bad(f'{os.path.relpath(path, ROOT)}: the issue starts with "- "; the list adds that')
-    return area, text
+        raise Bad(f'{where}: the issue starts with "- "; the list adds that')
+    return area, text, fields
+
+
+def tail(fields):
+    """The short tail the built list puts after an issue's text: "(blocked; waits: X; checked 2026-12-10)", or "" with no fields."""
+    parts = ([fields['status']] if 'status' in fields else []) + ([f'waits: {fields["waits"]}'] if 'waits' in fields else []) \
+        + ([f'checked {fields["checked"]}'] if 'checked' in fields else [])
+    return f' ({"; ".join(parts)})' if parts else ''
 
 
 def order(name):
@@ -95,7 +144,7 @@ def order(name):
 
 
 def issues():
-    """{area: [(name, text)]} from the folder, each area in its order."""
+    """{area: [(name, text, fields)]} from the folder, each area in its order."""
     out = {}
     for name in sorted(os.listdir(FOLDER), key=order):
         # _layout.md and other notes start with "_"; a dotfile or an editor's backup is no one's issue. Any other name must be NAME, so
@@ -104,8 +153,8 @@ def issues():
             continue
         if not NAME.match(name):
             raise Bad(f'docs/known-issues/{name}: an issue\'s file is NAME.md, the name only letters, digits, "-", "_" and "."')
-        area, text = read_issue(os.path.join(FOLDER, name))
-        out.setdefault(area, []).append((name[:-3], text))
+        area, text, fields = read_issue(os.path.join(FOLDER, name))
+        out.setdefault(area, []).append((name[:-3], text, fields))
     return out
 
 
@@ -144,16 +193,16 @@ def build():
             marked.add(area)
             listed = found.pop(area, [])
             counted['fixed' if fixed else 'look' if area.startswith('Still to look at') else 'open'] += len(listed)
-            for name, text in listed:
+            for name, text, fields in listed:
                 # What was fixed by the split's day is kept as it was; a fix since deletes its issue's file, so nothing new goes there.
                 if fixed and not re.match(r'^L\d+$', name):
                     raise Bad(f'docs/known-issues/{name}.md: its area "{area}" is under "Fixed since", the record kept from the split; '
                               'a fix deletes its issue\'s file instead, and a new issue goes under an open area')
-                out.append(f'- {text} ([{name}](known-issues/{name}.md))')
+                out.append(f'- {text}{tail(fields)} ([{name}](known-issues/{name}.md))')
             continue
         out.append(line)
     if found:
-        names = ', '.join(f'{name} ("{area}")' for area, listed in found.items() for name, _ in listed)
+        names = ', '.join(f'{name} ("{area}")' for area, listed in found.items() for name, _, _ in listed)
         raise Bad(f'no heading of docs/known-issues/_layout.md with a "{MARK}" line is the area of: {names}. The areas are: '
                   + '; '.join(areas))
     if count_at is not None:
@@ -444,8 +493,9 @@ def stale(argv):
     for area, listed in issues().items():
         if kinds.get(area, False) or (rest and area not in wanted_areas):
             continue
-        for name, text in listed:
-            read.append((name, area, issue_date(text), names_of(text)))
+        for name, text, fields in listed:
+            # A "checked:" field is a later check like a "Checked DATE" in the text.
+            read.append((name, area, issue_date(text + ' ' + fields.get('checked', '')), names_of(text)))
     tree = Tree(set().union(*(wanted_words(n) for _, _, _, n in read)) if read else set())
     rows = []
     for name, area, date, names in read:
@@ -523,6 +573,46 @@ def stale(argv):
         print(f'no date ({len(undated)}): ' + (', '.join(undated) or '-'))
     return 0
 
+
+def sweep(argv):
+    """--sweep [AREA]: the open issues to work next, never-checked first (oldest issue date first among them), then oldest-checked
+    first, with an age column in days; those with status blocked or answered are skipped and counted. Returns 0, or 2 for a wrong
+    argument."""
+    if len(argv) > 1 or any(a.startswith('-') for a in argv):
+        print('known_issues: --sweep takes one AREA at most', file=sys.stderr)
+        return 2
+    kinds = area_kinds()
+    if argv:
+        wanted_areas = {a for a in open_areas() if argv[0].lower() in a.lower()}
+        if not wanted_areas:
+            print(f'known_issues: no open area has "{argv[0]}" in its heading. The open ones: ' + '; '.join(open_areas()),
+                  file=sys.stderr)
+            return 2
+    today = datetime.date.fromisoformat(os.environ.get('VR_TODAY') or datetime.date.today().isoformat())
+    rows = []
+    skipped = {word: [] for word in SKIPPED}
+    for area, listed in issues().items():
+        if kinds.get(area, False) or (argv and area not in wanted_areas):
+            continue
+        for name, text, fields in listed:
+            status = fields.get('status', 'open')
+            if status in SKIPPED:
+                skipped[status].append(name)
+                continue
+            checked = fields.get('checked')
+            rows.append((checked or '', issue_date(text) or '', order(name + '.md'), name, area, status, checked, fields.get('waits')))
+    # A never-checked one ('' sorts first) before any checked one; among those, the oldest issue date first, then by name.
+    rows.sort(key=lambda r: (r[0], r[1], r[2]))
+    where = f' under "{argv[0]}"' if argv else ''
+    never = sum(1 for r in rows if not r[6])
+    print(f'known issues to sweep{where}: {len(rows)} open, {never} never checked; skipped: '
+          + ', '.join(f'{len(skipped[w])} {w}' for w in SKIPPED))
+    print(f'{"age":>5}  {"status":<9}  issue (area, its date): waits')
+    for _, dated, _, name, area, status, checked, waits in rows:
+        age = str((today - datetime.date.fromisoformat(checked)).days) if checked else 'never'
+        print(f'{age:>5}  {status:<9}  {name} ({area}, {dated or "no date"})' + (f': waits: {waits}' if waits else ''))
+    return 0
+
 def main(argv):
     if len(argv) > 1 and argv[1] in ('-h', '--help'):
         print((__doc__ or "").strip())
@@ -532,6 +622,12 @@ def main(argv):
             print('known_issues: --new takes SLUG "AREA" "TEXT"', file=sys.stderr)
             return 2
         return new(argv[2], argv[3], argv[4])
+    if len(argv) > 1 and argv[1] == '--sweep':
+        try:
+            return sweep(argv[2:])
+        except Bad as bad:
+            print(f'known_issues: {bad}', file=sys.stderr)
+            return 1
     if len(argv) > 1 and argv[1] == '--stale':
         try:
             return stale(argv[2:])
@@ -539,7 +635,7 @@ def main(argv):
             print(f'known_issues: {bad}', file=sys.stderr)
             return 1
     if len(argv) > 2 or (len(argv) == 2 and argv[1] != '--check'):
-        print('known_issues: takes no argument but --check, --new or --stale (-h says how it works)', file=sys.stderr)
+        print('known_issues: takes no argument but --check, --new, --stale or --sweep (-h says how it works)', file=sys.stderr)
         return 2
     try:
         text = build()

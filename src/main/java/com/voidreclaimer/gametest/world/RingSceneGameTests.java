@@ -159,7 +159,7 @@ public final class RingSceneGameTests {
      * tick the chunks round it are all loaded (not before), the player is moved to its view, and it docks and turns as a ring built in view
      * does. Its own batch, for the ring's size.
      */
-    @GameTest(template = "empty", timeoutTicks = 1300, batch = "scene_arrival")
+    @GameTest(template = "empty", timeoutTicks = 1600, batch = "scene_arrival")
     public static void theSceneCommandMovesThePlayerFirstAndBuildsOnceTheChunksAreLoaded(GameTestHelper helper) {
         BlockPos origin = TestScenes.origin(TestScenes.Scene.RING);
         MinecraftServer server = helper.getLevel().getServer();
@@ -171,7 +171,7 @@ public final class RingSceneGameTests {
             NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ServerTickEvent.Post.class, clock);
             // The arrival is what is checked, not how fast this machine loads 49 chunks: the scene waits up to 600 ticks here, not 200
             // (GitHub's runner took over 200; run 48487999907). Set back at SceneArrival.clear and below.
-            SceneArrival.longestWaitForTests(600);
+            SceneArrival.longestWaitForTests(ARRIVAL_WAIT);
             server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "void_reclaimer scene ring");
             helper.assertTrue(player.level() == space, "the player was not moved to deep space: " + player.level().dimension().location());
             helper.assertTrue(player.position().distanceTo(Vec3.atCenterOf(origin)) < 8, "the player was not moved to the scene first: " + player.position());
@@ -283,6 +283,20 @@ public final class RingSceneGameTests {
      * {@link SceneArrival#GRACE_TICKS} server ticks (the scene waited for them and for the ships already there to come back: a scene built without
      * the wait is built with chunks missing, or before the old ring is loaded to be taken away), and the scene no longer waits.
      */
+    /** The longest the arrival test lets the scene wait for its chunks, in ticks; the watch gives it that, the grace and a little more. */
+    private static final int ARRIVAL_WAIT = 600;
+
+    /** Real milliseconds each tick of the arrival's wait is held to, at the least: 780 ticks are then over 15 seconds. */
+    private static final long ARRIVAL_PACE_MILLIS = 20;
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private static void watchArrival(GameTestHelper helper, ServerPlayer player, ArrivalClock clock, Runnable then) {
         clock.polls++;
         if (clock.builtAt >= 0) {
@@ -293,11 +307,17 @@ public final class RingSceneGameTests {
                     "the ring was built " + after + " server ticks after its chunks loaded, not " + SceneArrival.GRACE_TICKS + ": the ships already there had no time to come back (" + clock.clocks() + ")");
             helper.assertTrue(!SceneArrival.waiting(player.getUUID()), "the ring is built and the scene still waits for it");
             then.run();
-        } else if (clock.polls >= 3 * SceneArrival.GRACE_TICKS) {
+        } else if (clock.polls >= ARRIVAL_WAIT + SceneArrival.GRACE_TICKS + 20) {
             clock.stop();
-            helper.fail("the ring was not built in " + clock.clocks() + " of the player standing there; waiting " + SceneArrival.waiting(player.getUUID())
+            boolean waiting = SceneArrival.waiting(player.getUUID());
+            // A scene still waiting would build the ring later, in another batch's time (the ring test after it found nine ships).
+            SceneArrival.clear();
+            helper.fail("the ring was not built in " + clock.clocks() + " of the player standing there; waiting " + waiting
                     + ", chunks loaded since server tick " + clock.loadedAt);
         } else {
+            // Held to real time while it waits: the GameTest server ticks unthrottled, and chunks load in real time, not in ticks (239
+            // ticks went by in 130 ms on GitHub's runner with none of the ring's chunks loaded; run 48579318908).
+            pause(ARRIVAL_PACE_MILLIS);
             helper.runAfterDelay(1, () -> watchArrival(helper, player, clock, then));
         }
     }
