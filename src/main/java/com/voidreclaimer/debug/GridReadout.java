@@ -3,11 +3,17 @@ package com.voidreclaimer.debug;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.control.CarrierWalk;
+import com.voidreclaimer.control.ControlRows;
 import com.voidreclaimer.control.GridCensus;
 import com.voidreclaimer.control.GridDrones;
 import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.control.Grids;
+import com.voidreclaimer.control.RelayGrids;
+import com.voidreclaimer.link.RelayList;
+import com.voidreclaimer.link.Relays;
+import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.network.GridDronesPayload;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.space.hold.Hold;
@@ -37,7 +43,8 @@ import net.minecraft.world.phys.Vec3;
  * {@code station.range}, and the walk line says how many blocks the fill from its heart reached against the heart's limit, and how many
  * carriers ({@code #void_reclaimer:grid_carriers}) the walk followed past them (Grid part 2a: none unless the fill met its limit). Then the
  * helper drones (Grid part 3, {@link GridDrones}): those the drone index holds that are linked to the grid, loaded or not, with the links
- * that put them there, and the others, with theirs. Later grid parts (relays) add their lines here. Reads only: the walk reads loaded chunks, as every ask does, and loads nothing.
+ * that put them there, and the others, with theirs. Then the relays (Grid part 4, {@link RelayGrids}): the lit ones aboard a ship, reached
+ * or not, and the far grids the Control tab lists. Shown with no grid too. Reads only: the walk reads loaded chunks, as every ask does, and loads nothing.
  */
 public final class GridReadout {
     /** The most block ids the "Kept, by block" line names; the rest are counted. */
@@ -52,6 +59,7 @@ public final class GridReadout {
         Grids.GridRef grid = Grids.of(player);
         if (grid == null) {
             lines.add(name + "'s grid: none, " + whyNone(player));
+            lines.addAll(relays(player, null));
             return lines;
         }
         StationHeart heart = grid.heart();
@@ -74,6 +82,47 @@ public final class GridReadout {
             lines.add("Kept, by block: " + byBlock(rows));
         }
         lines.addAll(drones(player.server, GridDrones.walk(grid)));
+        lines.addAll(relays(player, grid.ship() == null ? null : grid.ship().getUniqueId()));
+        return lines;
+    }
+
+    /**
+     * The relay lines (Grid part 4, {@link RelayGrids}): every lit relay aboard a ship, in every level, and whether the body's signal
+     * reaches it (with its strength), then the far grids the Control tab lists, each with its ship, loaded or not, and its rows kept and
+     * cut. The signal is read once.
+     */
+    static List<String> relays(ServerPlayer player, @javax.annotation.Nullable java.util.UUID own) {
+        Signal.FromBody signal = Signal.fromBody(player);
+        List<String> lines = new ArrayList<>();
+        List<String> relays = new ArrayList<>();
+        int lit = 0;
+        for (net.minecraft.server.level.ServerLevel level : player.server.getAllLevels()) {
+            if (!level.hasData(ModAttachments.RELAYS)) {
+                continue;
+            }
+            for (RelayList.Entry entry : Relays.of(level).relays()) {
+                if (!entry.lit() || entry.ship().isEmpty()) {
+                    continue;
+                }
+                lit++;
+                if (relays.size() < NAMED) {
+                    var reading = signal.at(level.dimension(), entry.position());
+                    relays.add("  relay " + entry.id().toString().substring(0, 8) + " on ship " + entry.ship().get().toString().substring(0, 8)
+                            + " at " + RelayGrids.place(entry) + " in " + level.dimension().location()
+                            + (reading.reachable() ? String.format(Locale.ROOT, ", reached at %.0f%%", reading.strength() * 100) : ", not reached")
+                            + (entry.ship().get().equals(own) ? ", the player's own grid" : ""));
+                }
+            }
+        }
+        lines.add("Relays: " + lit + " lit aboard a ship" + (lit > NAMED ? ", the first " + NAMED + " named" : ""));
+        lines.addAll(relays);
+        List<RelayGrids.Listed> far = ControlRows.relayRows(player, signal);
+        lines.add("Far grids listed: " + far.size() + " (at most " + RelayGrids.MOST_GRIDS + ", " + RelayGrids.MOST_ROWS + " rows each)");
+        for (RelayGrids.Listed grid : far) {
+            lines.add("  " + (grid.grid().loaded() ? "ship " : "ship not loaded ") + grid.grid().via().ship().toString().substring(0, 8)
+                    + " \"" + grid.grid().name() + "\" by relay " + grid.grid().via().relay().id().toString().substring(0, 8)
+                    + (grid.grid().loaded() ? ": " + grid.rows().size() + " rows kept, " + grid.cut() + " cut" : ": a header alone, nothing loaded"));
+        }
         return lines;
     }
 

@@ -880,8 +880,9 @@ public final class GridGameTests {
                     + " cut: " + flooded);
             Holds.release(player);
             List<String> none = debugGrid(player);
-            helper.assertTrue(none.equals(List.of(name + "'s grid: none, held in no frame, at no Helm, Sable counts it as on no ship, and no station stands"
-                    + " in the world within 8.0 blocks")),
+            // The relay lines (grid-relays) follow with no grid too.
+            helper.assertTrue(none.get(0).equals(name + "'s grid: none, held in no frame, at no Helm, Sable counts it as on no ship, and no station stands"
+                    + " in the world within 8.0 blocks") && none.stream().anyMatch(line -> line.startsWith("Relays: ")),
                     "a player let go and on no ship is not told why it has no grid: " + none);
         });
     }
