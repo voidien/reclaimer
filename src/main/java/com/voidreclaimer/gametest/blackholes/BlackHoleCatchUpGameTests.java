@@ -13,6 +13,7 @@ import com.voidreclaimer.gametest.ships.JumpGoGameTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.gametest.WarmRuns;
 import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.network.AddSpeedPayload;
@@ -1186,8 +1187,7 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     private static Vec3 speed(HeldDecks.Deck deck) {
-        Vector3d v = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
-        return new Vec3(v.x, v.y, v.z);
+        return deck.speed();
     }
 
     /**
@@ -1222,20 +1222,27 @@ public final class BlackHoleCatchUpGameTests {
     /**
      * Wakes {@code flight}'s deck as if back after {@code away} ticks ({@link ShipCatchUp#wokeAfter}), first writing down where its
      * catch-up is planned to land ({@link #plannedLanding}), which fails the test at once when another test of its batch starts or lands
-     * near there ({@link CatchUpSpots}); {@code waits} if the test needs its landing to wait to load, which keeps every other spot four
-     * chunks off. A resume cancelled from the start plans no landing, nor does a path the black hole takes, so neither is written down.
+     * near there ({@link CatchUpSpots}); {@code waits} if the test needs its landing to wait to load, which keeps every other test's spot
+     * four chunks off ({@link WaitSpots#waitsOn}); else the landing is one the catch-up holds loaded ({@link WaitSpots#holds}). A resume cancelled from the start plans no landing, nor does a path the black hole takes, so neither is written down.
      */
     private static void wake(GameTestHelper helper, Flight flight, long away, boolean cancelled, boolean waits) {
         if (!cancelled) {
-            plannedLanding(flight, away).ifPresent(landing -> mark(helper, "planned landing", landing, waits));
+            plannedLanding(flight, away).ifPresent(landing -> {
+                mark(helper, "planned landing", landing);
+                if (waits) {
+                    WaitSpots.waitsOn(helper, flight.space, landing, "planned landing");
+                } else {
+                    WaitSpots.holds(helper, flight.space, BlockPos.containing(landing), "planned landing");
+                }
+            });
         }
         ShipCatchUp.wokeAfter(flight.space, flight.deck.ship(), away, cancelled);
     }
 
     /** Writes down one of the test's spots in its batch's {@link #SPOTS}, and fails the test, naming both, if it lies near another's. */
-    private static void mark(GameTestHelper helper, String what, Vec3 at, boolean waits) {
+    private static void mark(GameTestHelper helper, String what, Vec3 at) {
         String test = helper.testInfo.getTestName();
-        SPOTS.mark(helper.testInfo.getTestFunction().batchName(), new CatchUpSpots.Mark(test, what, at.x, at.y, at.z, waits))
+        SPOTS.mark(helper.testInfo.getTestFunction().batchName(), new CatchUpSpots.Mark(test, what, at.x, at.y, at.z))
                 .ifPresent(clash -> helper.fail("a spot clash in the catch-up batch: " + clash));
     }
 
@@ -1347,7 +1354,8 @@ public final class BlackHoleCatchUpGameTests {
         BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
         helper.assertTrue(hole != null, "no black hole within three regions of spawn");
         BlockPos pos = BlockPos.containing(hole.centre().add(from.scale(out * hole.edge())));
-        mark(helper, "start", Vec3.atCenterOf(pos), false);
+        // Its area (TestAreas, below) is written down as held in WaitSpots too.
+        mark(helper, "start", Vec3.atCenterOf(pos));
         Flight flight = new Flight(space, hole, out);
         FLIGHTS.add(flight);
         helper.onEachTick(flight::follow);
