@@ -149,6 +149,11 @@ public final class GridDrones {
 
     /** {@code player}'s drones answer: the drones linked to its grid, or {@link GridDronesPayload#NONE} off any grid or spectating. */
     public static GridDronesPayload payload(ServerPlayer player) {
+        return player.isSpectator() ? GridDronesPayload.NONE : payload(player, Signal.fromBody(player));
+    }
+
+    /** As {@link #payload(ServerPlayer)}, read with {@code signal}, the body's signal the whole ask shares. */
+    public static GridDronesPayload payload(ServerPlayer player, Signal.FromBody signal) {
         if (player.isSpectator()) {
             return GridDronesPayload.NONE;
         }
@@ -157,7 +162,6 @@ public final class GridDrones {
             return GridDronesPayload.NONE;
         }
         Listed listed = of(grid);
-        Signal.FromBody signal = Signal.fromBody(player);
         List<GridDronesPayload.Drone> drones = new ArrayList<>();
         for (Found found : listed.drones()) {
             drones.add(drone(player, signal, found));

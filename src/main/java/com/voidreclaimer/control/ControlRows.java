@@ -38,10 +38,14 @@ public final class ControlRows {
 
     /** {@code player}'s rows now. */
     public static ControlRowsPayload of(ServerPlayer player) {
+        return player.isSpectator() ? ControlRowsPayload.EMPTY : of(player, Signal.fromBody(player));
+    }
+
+    /** {@code player}'s rows now, read with {@code signal}, the body's signal the whole ask shares ({@link GridDrones#payload} too). */
+    public static ControlRowsPayload of(ServerPlayer player, Signal.FromBody signal) {
         if (player.isSpectator()) {
             return ControlRowsPayload.EMPTY;
         }
-        Signal.FromBody signal = Signal.fromBody(player);
         List<ControlRowsPayload.Section> sections = new ArrayList<>();
         Set<GlobalPos> onGrid = new HashSet<>();
         Grids.GridRef grid = Grids.of(player);

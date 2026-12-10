@@ -3,6 +3,7 @@ package com.voidreclaimer.network;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.ControlRows;
 import com.voidreclaimer.control.GridDrones;
+import com.voidreclaimer.link.Signal;
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
 import net.minecraft.network.codec.StreamCodec;
@@ -58,8 +59,15 @@ public record AskControlRowsPayload() implements CustomPacketPayload {
     }
 
     private static void answer(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, ControlRows.of(player));
-        PacketDistributor.sendToPlayer(player, GridDrones.payload(player));
+        if (player.isSpectator()) {
+            PacketDistributor.sendToPlayer(player, ControlRowsPayload.EMPTY);
+            PacketDistributor.sendToPlayer(player, GridDronesPayload.NONE);
+            return;
+        }
+        // One read of the body's signal serves the rows and the drones.
+        Signal.FromBody signal = Signal.fromBody(player);
+        PacketDistributor.sendToPlayer(player, ControlRows.of(player, signal));
+        PacketDistributor.sendToPlayer(player, GridDrones.payload(player, signal));
     }
 
     @SubscribeEvent
