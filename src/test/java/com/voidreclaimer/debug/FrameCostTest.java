@@ -213,8 +213,8 @@ class FrameCostTest {
     @Test
     void anAbsentPerformanceModIsNamedWithWhy() {
         List<String> expected = List.of("sodium", "modernfix", "ferritecore", "immediatelyfast");
-        assertEquals("Performance mods loaded: modernfix, ferritecore, immediatelyfast; not loaded: sodium (a dev run's Sodium jar is its"
-                + " launch service only: docs/toolchain.md)",
+        assertEquals("Performance mods loaded: modernfix, ferritecore, immediatelyfast; not loaded: sodium (the client run unpacks it"
+                + " from its wrapper jar: unpackSodium, docs/toolchain.md)",
                 FrameCost.drawnBy(expected, List.of("modernfix", "ferritecore", "immediatelyfast"), FrameCost.FlywheelBackend.ABSENT,
                         FrameCost.FlywheelBackend.ABSENT).get(0),
                 "a missing mod is said, not only left out of the list");
