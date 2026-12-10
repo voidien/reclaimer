@@ -1,6 +1,6 @@
 ## debug pins: each HUD pin as the server holds it, and what the resolve would make of it (debug-pins)
 
-Control Panel plan PR 50, 2026-12-10. Debug aid, server, read-only; under the standing yes for read-only debug commands. Stacked on PR 49 (pin-positions-sync).
+Control Panel plan PR 50, 2026-12-10. Debug aid, server, read-only; under the standing yes for read-only debug commands.
 
 ## What was built
 - `/void_reclaimer debug pins [player]` (`debug/PinsReadout`, you without a name): a header with the count (and the pins that can't be read, kept and never sent), then two lines a pin: in the world or a ship's plot (the ship loaded, not loaded or removed), its dimension and place, stable id, kind, last world point, the point last sent to the client (`PinPlaces.sentAt`) and whether it is past the 16 that show; then "now:", what the once-a-second resolve would make of it: "found at" (its world point and id, and "moved from" when a ship took it), "would drop" and why (its ship was removed; no holder of its id on loaded ground at its place or last world point; no block entity, or another block, at its place) or "not read now" and why (its dimension is not here; its chunk, or its id's search ground, not loaded).
