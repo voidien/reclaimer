@@ -99,4 +99,30 @@ class CarrierWalkTest {
         assertTrue(walk.touched().contains(p(2, 0, 0)), "what the station's own carrier touches is not reached: " + walk.touched());
         assertFalse(walk.touched().contains(p(-1, 0, 0)), "a block beside a station block that carries nothing is reached");
     }
+
+    @Test
+    void aJoinAcrossAGapIsWalkedAndWhatItsEndTouchesIsReached() {
+        Map<BlockPos, List<BlockPos>> joins = Map.of(p(0, 0, 0), List.of(p(6, 0, 0)));
+        CarrierWalk.Walk walk = CarrierWalk.walk(Set.of(p(0, 0, 0)), at -> false, at -> joins.getOrDefault(at, List.of()), 32);
+        assertEquals(List.of(p(6, 0, 0)), walk.carriers());
+        assertTrue(walk.touched().contains(p(7, 0, 0)), "the machine beside the join's far end is not reached: " + walk.touched());
+        assertFalse(walk.touched().contains(p(3, 0, 0)), "a place in the gap is reached");
+    }
+
+    @Test
+    void joinsFromAJoinedPlaceAndItsCarriersAreFollowed() {
+        Set<BlockPos> carriers = Set.of(p(11, 0, 0));
+        Map<BlockPos, List<BlockPos>> joins = Map.of(p(0, 0, 0), List.of(p(10, 0, 0)), p(11, 0, 0), List.of(p(20, 0, 0)), p(20, 0, 0), List.of(p(0, 0, 0)));
+        CarrierWalk.Walk walk = CarrierWalk.walk(Set.of(p(0, 0, 0)), carriers::contains, at -> joins.getOrDefault(at, List.of()), 32);
+        assertEquals(List.of(p(10, 0, 0), p(11, 0, 0), p(20, 0, 0)), walk.carriers());
+        assertTrue(walk.touched().contains(p(21, 0, 0)), "the end of the second join is not reached: " + walk.touched());
+    }
+
+    @Test
+    void aJoinPastTheCapIsLeftOutAndSaysSo() {
+        Map<BlockPos, List<BlockPos>> joins = Map.of(p(0, 0, 0), List.of(p(5, 0, 0), p(9, 0, 0)));
+        CarrierWalk.Walk walk = CarrierWalk.walk(Set.of(p(0, 0, 0)), at -> false, at -> joins.getOrDefault(at, List.of()), 1);
+        assertEquals(List.of(p(5, 0, 0)), walk.carriers());
+        assertTrue(walk.truncated(), "a join cut at the cap does not say so");
+    }
 }

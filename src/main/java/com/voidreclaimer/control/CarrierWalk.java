@@ -2,11 +2,13 @@ package com.voidreclaimer.control;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,7 +18,8 @@ import net.minecraft.core.Direction;
  * blocks in {@code #void_reclaimer:grid_carriers} (cables, conduit, Create's belts, chutes, funnels and depots) that touch the station on a
  * face, every carrier that touches one of those on a face, and the blocks those carriers touch on a face. Pure, as
  * {@code fabricator/CableNetwork} is: whether a place holds a carrier is the caller's answer, which also says no for a place whose chunk is
- * not loaded, so the walk stops at the loaded area's edge and is tested without a world. Each place is asked about once.
+ * not loaded, so the walk stops at the loaded area's edge and is tested without a world. Each place is asked about once. Joins across a
+ * gap ({@code api.control.GridJoin}, Grid part 2b) are followed too, the same way.
  */
 public final class CarrierWalk {
     /** The most carriers one walk follows past a station's own blocks. */
@@ -40,9 +43,20 @@ public final class CarrierWalk {
 
     /**
      * Walks out from {@code station} (the cells of the station's own fill) over carriers that touch on a face, keeping at most
-     * {@code limit} carriers; if the run goes on past them, {@code truncated} is true.
+     * {@code limit} carriers; if the run goes on past them, {@code truncated} is true. No joins across a gap.
      */
     public static Walk walk(Set<BlockPos> station, Predicate<BlockPos> isCarrier, int limit) {
+        return walk(station, isCarrier, at -> List.of(), limit);
+    }
+
+    /**
+     * Walks out from {@code station} over carriers that touch on a face and over joins across a gap (Grid part 2b, {@code api.control.GridJoin}):
+     * {@code joins} gives the places a place is joined to (a chain conveyor's other ends), asked once of every station cell and every place
+     * walked; a place joined to is walked as a carrier is, whether it is one or not, so the blocks it touches on a face are reached and the
+     * carriers and joins it has are followed. It counts toward {@code limit} and stands in {@code carriers}. Whether a joined place's chunk
+     * is loaded is the caller's answer: {@code joins} leaves out a place it may not read.
+     */
+    public static Walk walk(Set<BlockPos> station, Predicate<BlockPos> isCarrier, Function<BlockPos, ? extends Collection<BlockPos>> joins, int limit) {
         Map<BlockPos, Boolean> asked = new HashMap<>();
         Predicate<BlockPos> carrier = at -> asked.computeIfAbsent(at, isCarrier::test);
         List<BlockPos> found = new ArrayList<>();
@@ -72,6 +86,9 @@ public final class CarrierWalk {
                     touched.add(next);
                 }
             }
+            for (BlockPos next : joins.apply(cell)) {
+                truncated |= join(next.immutable(), station, walked, found, queue, limit);
+            }
         }
         while (!queue.isEmpty()) {
             BlockPos from = queue.poll();
@@ -90,8 +107,25 @@ public final class CarrierWalk {
                     truncated = true;
                 }
             }
+            for (BlockPos next : joins.apply(from)) {
+                truncated |= join(next.immutable(), station, walked, found, queue, limit);
+            }
         }
         touched.removeAll(walked);
         return found.isEmpty() && touched.isEmpty() && !truncated ? Walk.NONE : new Walk(found, touched, truncated);
+    }
+
+    /** Takes {@code next}, a place joined across a gap, onto the walk; true if the limit left it out. */
+    private static boolean join(BlockPos next, Set<BlockPos> station, Set<BlockPos> walked, List<BlockPos> found, ArrayDeque<BlockPos> queue, int limit) {
+        if (station.contains(next) || walked.contains(next)) {
+            return false;
+        }
+        if (found.size() >= limit) {
+            return true;
+        }
+        walked.add(next);
+        found.add(next);
+        queue.add(next);
+        return false;
     }
 }

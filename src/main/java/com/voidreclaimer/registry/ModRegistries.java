@@ -49,6 +49,10 @@ public final class ModRegistries {
     public static final Registry<com.voidreclaimer.api.control.ControlSetting<?>> CONTROL_SETTINGS =
             new RegistryBuilder<>(VoidReclaimerRegistries.CONTROL_SETTING).create();
 
+    /** Not synced: the server takes a grid's census. */
+    public static final Registry<com.voidreclaimer.api.control.GridJoin> GRID_JOINS =
+            new RegistryBuilder<>(VoidReclaimerRegistries.GRID_JOIN).create();
+
     private ModRegistries() {}
 
     public static void register(IEventBus modBus) {
@@ -65,6 +69,7 @@ public final class ModRegistries {
         com.voidreclaimer.weather.BuiltinWeather.EFFECTS.register(modBus);
         com.voidreclaimer.hint.HintConditions.CONDITIONS.register(modBus);
         com.voidreclaimer.control.ControlSettings.SETTINGS.register(modBus);
+        com.voidreclaimer.control.GridJoins.JOINS.register(modBus);
     }
 
     private static void onNewRegistries(NewRegistryEvent event) {
@@ -77,6 +82,7 @@ public final class ModRegistries {
         event.register(WEATHER_EFFECT_TYPES);
         event.register(HINT_CONDITIONS);
         event.register(CONTROL_SETTINGS);
+        event.register(GRID_JOINS);
     }
 
     private static void onNewDatapackRegistries(DataPackRegistryEvent.NewRegistry event) {

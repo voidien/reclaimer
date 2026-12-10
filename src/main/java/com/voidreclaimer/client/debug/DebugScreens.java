@@ -114,11 +114,14 @@ public final class DebugScreens {
                     DebugScreens::hopPicker),
             new Entry("far_screens", "an alias of control: the far screens list's machines are the Control tab's REMOTE rows, where the Far Screens key opens",
                     mc -> control(mc, 0)),
-            new Entry("control", "the terminal's Control tab: a named vessel's five blocks with a cut line (one named by its player, one ready but not on the far list), then eleven machines under REMOTE (ready, out of reach, not loaded, an unknown kind and another dimension); the named Gravity Generator picked, its detail pane with five state lines and the open button",
+            new Entry("control", "the terminal's Control tab: a named vessel's five blocks with a cut line (one named by its player, one ready but not on the far list), then eleven machines under REMOTE (ready, out of reach, not loaded, an unknown kind and another dimension); the named Gravity Generator picked, its detail pane with five state lines, the open button and its eight settings (a box in plane mode: a toggle, two choices and five numbers)",
                     mc -> control(mc, 0),
                     List.of(new State("no_readout", "the Artificial Mass picked: a block with no readout, its pane says so and has no open button",
                                     mc -> control(mc, 1)),
                             new State("not_loaded", "the Probe Launcher picked: not loaded, its pane says so", mc -> control(mc, 3)),
+                            new State("point", "the generator in point mode: five settings, the shape greyed (a point's field is a sphere)",
+                                    mc -> control(mc, 0, true)),
+                            new State("anchor", "the Station Anchor picked: three state lines and its one setting, the Hold toggle", mc -> control(mc, 2)),
                             new State("unpicked", "nothing picked: the list fills the pane, past what fits, with a scroll bar", mc -> control(mc, -1)),
 new State("empty", "not aboard a grid and no machine on the list: the not-aboard line, then the line that says how one joins it",
                                     mc -> new ControlScreen(List.of(remoteSection(List.of())), java.util.Set.of())),
@@ -304,17 +307,55 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
      * ship's {@code picked}th row is picked (-1 none): the generator, named and with five state lines; the Artificial Mass with none.
      */
     private static Screen control(Minecraft mc, int picked) {
+        return control(mc, picked, false);
+    }
+
+    /** A setting as a row carries it, its value's words already built. */
+    private static com.voidreclaimer.network.ControlRowsPayload.Setting setting(String id, com.voidreclaimer.network.ControlRowsPayload.Kind kind,
+            Component display, boolean active) {
+        return new com.voidreclaimer.network.ControlRowsPayload.Setting(com.voidreclaimer.VoidReclaimer.id(id), kind, display, active);
+    }
+
+    /** The generator's settings as the server sends them: a box in plane mode (eight), or in point mode (five, the shape greyed). */
+    private static List<com.voidreclaimer.network.ControlRowsPayload.Setting> generatorSettings(boolean point) {
+        String key = "screen.void_reclaimer.gravity_generator.";
+        java.util.List<com.voidreclaimer.network.ControlRowsPayload.Setting> settings = new java.util.ArrayList<>();
+        settings.add(setting("gravity_generator/on", new com.voidreclaimer.network.ControlRowsPayload.Kind.Toggle(true),
+                Component.translatable(key + "switch_on"), true));
+        settings.add(setting("gravity_generator/mode", new com.voidreclaimer.network.ControlRowsPayload.Kind.Choice(List.of("point", "plane"), point ? 0 : 1),
+                Component.translatable("control_setting.void_reclaimer.gravity_generator.mode." + (point ? "point" : "plane")), true));
+        settings.add(setting("gravity_generator/shape", new com.voidreclaimer.network.ControlRowsPayload.Kind.Choice(List.of("sphere", "box"), 1),
+                Component.translatable(key + "shape." + (point ? "sphere" : "box")), !point));
+        settings.add(setting("gravity_generator/radius", new com.voidreclaimer.network.ControlRowsPayload.Kind.Slider(1, 32, 1, 8, 6),
+                Component.translatable(key + "blocks", 6), true));
+        settings.add(setting("gravity_generator/strength", new com.voidreclaimer.network.ControlRowsPayload.Kind.Slider(-1, 1, 0.1, 0.5, 0.8),
+                Component.translatable(key + "percent", 80), true));
+        if (!point) {
+            int[] sides = {9, 9, 6};
+            String[] names = {"width", "height", "depth"};
+            for (int i = 0; i < 3; i++) {
+                settings.add(setting("gravity_generator/" + names[i], new com.voidreclaimer.network.ControlRowsPayload.Kind.Slider(1, 32, 1, 8, sides[i]),
+                        Component.translatable(key + "blocks", sides[i]), true));
+            }
+        }
+        return settings;
+    }
+
+    private static Screen control(Minecraft mc, int picked, boolean point) {
         var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
         java.util.List<com.voidreclaimer.network.ControlRowsPayload.Row> ship = new java.util.ArrayList<>();
         var generator = farRow(space, 101, "gravity_generator", 4, com.voidreclaimer.link.FarScreenRow.READY, 1f);
         ship.add(new com.voidreclaimer.network.ControlRowsPayload.Row(generator.place(), generator.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
                 generator.distance(), generator.status(), generator.strength(), Optional.of("Deck Gravity"),
-                List.of("Field: box, 9 x 9 x 6", "Pull: 0.80 g down", "Energy: 12,400 / 20,000 FE", "Use: 64 FE/t", "Switch: On"), Optional.empty()));
+                List.of("Field: box, 9 x 9 x 6", "Pull: 0.80 g down", "Energy: 12,400 / 20,000 FE", "Use: 64 FE/t", "Switch: On"), Optional.empty(),
+                generatorSettings(point)));
         ship.add(controlRow(farRow(space, 102, "artificial_mass", 7, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
         var anchor = farRow(space, 103, "station_anchor", 12, com.voidreclaimer.link.FarScreenRow.READY, 1f);
         ship.add(new com.voidreclaimer.network.ControlRowsPayload.Row(anchor.place(), anchor.kind(), com.voidreclaimer.api.control.GridRow.BLOCK,
                 anchor.distance(), anchor.status(), anchor.strength(), Optional.empty(),
-                List.of("Holding", "Reserve: 2,400 / 3,000", "Cost: 2 a minute"), Optional.empty()));
+                List.of("Holding", "Reserve: 2,400 / 3,000", "Cost: 2 a minute"), Optional.empty(),
+                List.of(setting("station_anchor/hold", new com.voidreclaimer.network.ControlRowsPayload.Kind.Toggle(true),
+                        Component.translatable("screen.void_reclaimer.gravity_generator.switch_on"), true))));
         ship.add(controlRow(farRow(space, 104, "probe_launcher", -1, com.voidreclaimer.link.FarScreenRow.NOT_LOADED, 0f)));
         ship.add(controlRow(farRow(space, 105, "fabricator", 9, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f)));
         var sections = List.of(new com.voidreclaimer.network.ControlRowsPayload.Section(com.voidreclaimer.api.control.GridInfo.SHIP,

@@ -6,6 +6,7 @@ import com.voidreclaimer.control.RelayGrids;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.network.ControlRowsPayload;
+import com.voidreclaimer.network.ControlSettingPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -119,6 +120,87 @@ public record ControlLayout(int left, int top) {
     public static Optional<String> renameTo(String value, Optional<String> current) {
         String name = value.strip();
         return name.equals(current.orElse("")) ? Optional.empty() : Optional.of(name);
+    }
+
+    /*
+     * The settings column (control-tab-settings): a picked row whose block has settings shows them on the detail pane's right, one line
+     * each under the title line, its name at the left and its control at the right: a toggle's or a choice's button holding its value, or
+     * a number's - and + with its value between; the place and state lines keep the pane's left, cut shorter. A column longer than fits
+     * scrolls under the mouse wheel, with a scroll bar where the list's stands.
+     */
+    /** A setting's line, and its controls' height inside it. */
+    static final int SETTING_LINE = 11;
+    static final int SETTING_BUTTON = SETTING_LINE - 1;
+    /** A number's - and + button's width. */
+    static final int STEP_WIDTH = 12;
+    /** The controls' column: they end where the list's rows end, the scroll bar beside them. */
+    static final int CONTROL_WIDTH = 84;
+    static final int CONTROL_X = ROW_RIGHT - CONTROL_WIDTH;
+    /** A setting's name's room, before its control. */
+    static final int SETTING_NAME_ROOM = 62;
+    static final int SETTINGS_X = CONTROL_X - 3 - SETTING_NAME_ROOM;
+    /** The settings' top, right under the title line, beside the place line. */
+    static final int SETTINGS_TOP = OPEN_Y + TITLE_HEIGHT;
+    static final int SETTINGS_BOTTOM = PANE_BOTTOM - INSIDE;
+    /** The place and state lines' room on a row with settings, before the settings column. */
+    static final int STATE_ROOM = SETTINGS_X - 6 - DETAIL_TEXT_X;
+
+    /** The place and state lines' room: the pane's width inside, or up to the settings column on a row that has {@code settings}. */
+    static int detailRoom(boolean settings) {
+        return settings ? STATE_ROOM : DETAIL_ROOM;
+    }
+
+    /** How many settings the column shows at once. */
+    public static int settingsThatFit() {
+        return (SETTINGS_BOTTOM - SETTINGS_TOP) / SETTING_LINE;
+    }
+
+    /** {@code scroll} held between the first setting and the furthest offset that still fills the column, for {@code total} settings. */
+    public static int clampSettingScroll(int scroll, int total) {
+        return Mth.clamp(scroll, 0, Math.max(0, total - settingsThatFit()));
+    }
+
+    /** The top of the {@code shown}th setting line in view, on the screen. */
+    public int settingY(int shown) {
+        return top + SETTINGS_TOP + shown * SETTING_LINE;
+    }
+
+    /** The settings column's scroll bar, for {@code total} settings. */
+    public ScrollBar settingBar(int total) {
+        return new ScrollBar(top + SETTINGS_TOP, settingsThatFit() * SETTING_LINE, settingsThatFit(), total);
+    }
+
+    /** Whether the mouse is over the settings column, its scroll bar included. */
+    public boolean onSettings(double mouseX, double mouseY) {
+        return mouseX >= left + SETTINGS_X && mouseX < left + BAR_X + Kit.SCROLL_BAR && mouseY >= top + SETTINGS_TOP
+                && mouseY < top + SETTINGS_TOP + settingsThatFit() * SETTING_LINE;
+    }
+
+    /**
+     * A setting's name: the lang key {@code control_setting.<namespace>.<path>}, a {@code /} in the path a {@code .}
+     * ({@code api/control/ControlSetting}); an addon's setting with none shows the path's last part.
+     */
+    public static Component settingName(ResourceLocation id) {
+        String path = id.getPath();
+        return Component.translatableWithFallback("control_setting." + id.getNamespace() + "." + path.replace('/', '.'),
+                path.substring(path.lastIndexOf('/') + 1).replace('_', ' '));
+    }
+
+    /**
+     * What one click on {@code setting}'s control asks the server for, or empty when it asks nothing (a setting not active): a toggle the
+     * other of what it is now; a choice the next option, Shift ({@code shift}) the one before; a number a step down ({@code less}) or
+     * up, Shift a big step, as the machine screens' - and + step. A step is taken by the server from what the block holds then, so a
+     * click never sends a value read a while ago.
+     */
+    public static Optional<ControlSettingPayload.Value> press(ControlRowsPayload.Setting setting, boolean less, boolean shift) {
+        if (!setting.active()) {
+            return Optional.empty();
+        }
+        return Optional.of(switch (setting.kind()) {
+            case ControlRowsPayload.Kind.Toggle toggle -> new ControlSettingPayload.Value.On(!toggle.on());
+            case ControlRowsPayload.Kind.Choice choice -> new ControlSettingPayload.Value.Step((byte) (shift ? -1 : 1), false);
+            case ControlRowsPayload.Kind.Slider slider -> new ControlSettingPayload.Value.Step((byte) (less ? -1 : 1), shift);
+        });
     }
 
     /** The list's pane's bottom: the panel's pane, or above the detail pane while a row is picked. */
@@ -338,10 +420,20 @@ public record ControlLayout(int left, int top) {
      * @param name     the name a player gave the block, if any
      * @param state    its state lines as the server read them; empty for a block with no readout or not loaded
      * @param id       the block's stable id when its row carries one (control-rows-ids): a pick and the scroll follow it (control-live-rows)
+     * @param settings the settings its block shows now, in row order ({@code control-setting-rows}); the detail pane's controls
      */
-    public record Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state, Optional<UUID> id)
-            implements Line {
-        /** A row with no id. */
+    public record Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state, Optional<UUID> id,
+            List<ControlRowsPayload.Setting> settings) implements Line {
+        public Item {
+            settings = List.copyOf(settings);
+        }
+
+        /** A row with no settings. */
+        public Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state, Optional<UUID> id) {
+            this(row, kind, openable, name, state, id, List.of());
+        }
+
+        /** A row with no id and no settings. */
         public Item(FarScreenRow row, ResourceLocation kind, boolean openable, Optional<String> name, List<String> state) {
             this(row, kind, openable, name, state, Optional.empty());
         }
@@ -391,7 +483,7 @@ public record ControlLayout(int left, int top) {
                 // A far grid's row opens only from the far screens list: a far open reads the player's own grid, never a relay's.
                 boolean opens = openable.contains(row.place()) || !remote && !far && sent.block().filter(farScreen).isPresent();
                 lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && opens, sent.name(), sent.lines(),
-                        sent.id()));
+                        sent.id(), sent.settings()));
             }
             if (remote && rows.isEmpty()) {
                 lines.add(new Note(FarRowText.empty()));

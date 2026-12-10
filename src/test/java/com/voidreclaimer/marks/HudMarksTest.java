@@ -47,7 +47,7 @@ class HudMarksTest {
         }
         assertTrue(marks.full());
         assertTrue(marks.with(HudMarks.Pin.at(at(HudMarks.MOST_PINS))).isEmpty(), "a 17th block is refused");
-        assertTrue(marks.has(at(0)), "the oldest is never dropped for it");
+        assertTrue(marks.has(HudMarks.Pin.at(at(0))), "the oldest is never dropped for it");
         HudMarks.Pin seen = new HudMarks.Pin(at(3), Optional.of(new UUID(1, 2)), Optional.empty(), Optional.empty());
         HudMarks updated = marks.with(seen).orElseThrow(() -> new AssertionError("a pinned block is refused at the cap"));
         assertEquals(seen, updated.pins().get(3), "a pinned block keeps its spot");
@@ -59,9 +59,9 @@ class HudMarksTest {
         HudMarks marks = pinned(pinned(HudMarks.NONE, HudMarks.Pin.at(at(1))), HudMarks.Pin.at(at(2)));
         assertSame(marks, marks.with(HudMarks.Pin.at(at(1))).orElseThrow(), "the same pin changes nothing");
         assertEquals(List.of(at(1), at(2)), marks.pins().stream().map(HudMarks.Pin::place).toList());
-        assertFalse(marks.without(at(1)).has(at(1)));
-        assertTrue(marks.without(at(1)).has(at(2)));
-        assertSame(marks, marks.without(at(3)), "a place not pinned changes nothing");
+        assertFalse(marks.without(HudMarks.Pin.at(at(1))).has(HudMarks.Pin.at(at(1))));
+        assertTrue(marks.without(HudMarks.Pin.at(at(1))).has(HudMarks.Pin.at(at(2))));
+        assertSame(marks, marks.without(HudMarks.Pin.at(at(3))), "a place not pinned changes nothing");
 
         UUID id = new UUID(5, 6);
         HudMarks withId = pinned(HudMarks.NONE, new HudMarks.Pin(at(1), Optional.of(id), Optional.empty(), Optional.empty()));
@@ -70,6 +70,24 @@ class HudMarksTest {
         assertEquals(at(9), moved.pins().get(0).place());
         HudMarks other = pinned(withId, new HudMarks.Pin(at(1), Optional.of(new UUID(7, 8)), Optional.empty(), Optional.empty()));
         assertEquals(2, other.pins().size(), "another id at the same place is another block (a copy)");
+    }
+
+    @Test
+    void hasAndWithoutFindABlockByItsIdAsWithDoes() {
+        UUID id = new UUID(11, 12);
+        UUID copy = new UUID(13, 14);
+        HudMarks.Pin aboard = new HudMarks.Pin(at(1), Optional.of(id), Optional.empty(), Optional.empty());
+        HudMarks.Pin itsCopy = new HudMarks.Pin(at(1), Optional.of(copy), Optional.empty(), Optional.empty());
+        HudMarks marks = pinned(pinned(HudMarks.NONE, aboard), itsCopy);
+        HudMarks.Pin setDown = new HudMarks.Pin(at(40), Optional.of(id), Optional.empty(), Optional.empty());
+        assertTrue(marks.has(setDown), "a block found at a new place by its id still reads as pinned");
+        HudMarks unpinned = marks.without(setDown);
+        assertEquals(List.of(itsCopy), unpinned.pins(), "unpinned by its id from its new place, the copy at its old place kept");
+        assertFalse(marks.has(new HudMarks.Pin(at(1), Optional.of(new UUID(15, 16)), Optional.empty(), Optional.empty())),
+                "another id at a pinned place is another block");
+        assertTrue(marks.has(HudMarks.Pin.at(at(1))), "a pin known by its place alone matches by place");
+        HudMarks withUnread = new HudMarks(marks.pins(), List.of(new CompoundTag()));
+        assertEquals(1, withUnread.without(setDown).unread().size(), "the unread pins stay");
     }
 
     @Test
@@ -89,7 +107,7 @@ class HudMarksTest {
         assertEquals(1, read.unread().size(), "the pin it couldn't read is kept");
         HudMarks again = saveAndLoad(pinned(read, HudMarks.Pin.at(at(7))));
         assertEquals(1, again.unread().size(), "and written back with the rest");
-        assertTrue(again.has(at(7)));
+        assertTrue(again.has(HudMarks.Pin.at(at(7))));
         assertEquals(odd, again.unread().get(0), "as it was saved");
 
         HudMarks unreadOnly = new HudMarks(List.of(), List.of(odd, odd));
