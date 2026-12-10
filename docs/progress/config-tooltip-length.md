@@ -2,6 +2,8 @@
 
 2026-12-10, wording and a unit test, under the standing yes (backlog row n1130q-config-tooltip-length).
 
+- Closes: n1130q-config-tooltip-length
+
 ## What was built
 - Five config comments over 400 characters shortened, their rules kept: `gLimit`, `bodyDustRange`, `catchUpOrbits`, `rockTearChance` and the client's `hiddenLayers` (1,235 characters, now the bare list of layer ids; what each layer is stays in `docs/design/ui.md`). No option, default or range changed. `en_us.json` generated again.
 - `ConfigNamesTest.everyTooltipFitsTheConfigScreen`: a tooltip's own text (its comment, the default line aside) is at most 400 characters; `hiddenLayers`, a list of one-word ids, keeps a cap of 560 of its own.
