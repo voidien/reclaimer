@@ -68,18 +68,17 @@ public final class CCRelayModemGameTests {
     }
 
     private static String wrapped(String run) {
-        return """
+        return CCRealComputerGameTests.WRITE_WHOLE + """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
                 local previous = term.redirect(window)
                 local ok, result = pcall(function() %s end)
                 term.redirect(previous)
-                local file = fs.open("out.txt", "w")
-                file.writeLine(tostring(ok) .. " " .. tostring(result))
+                local lines = { tostring(ok) .. " " .. tostring(result) }
                 for y = 1, 40 do
-                  file.writeLine((window.getLine(y):gsub("%%s+$", "")))
+                  lines[#lines + 1] = (window.getLine(y):gsub("%%s+$", ""))
                 end
-                file.writeLine("END")
-                file.close()
+                lines[#lines + 1] = "END"
+                writeWhole("out.txt", table.concat(lines, "\\n") .. "\\n")
                 """.formatted(run);
     }
 
@@ -417,7 +416,7 @@ public final class CCRelayModemGameTests {
                 // Stopped by what they have done, not by seconds: the ticks of the GameTest server run faster than a computer's own thread.
                 ping = CCRealComputerGameTests.startComputerWith(helper, level, pingAt, PING_COMPUTER, wrapped("""
                         peripheral.find("modem", rednet.open)
-                        local found = fs.open("found.txt", "w") found.write(tostring(rednet.isOpen())) found.close()
+                        writeWhole("found.txt", tostring(rednet.isOpen()))
                         local heard
                         while not heard do
                           rednet.send(%d, "ping")
@@ -427,7 +426,7 @@ public final class CCRelayModemGameTests {
                         print("ping heard " .. heard)""".formatted(PONG_COMPUTER, PONG_COMPUTER)));
                 pong = CCRealComputerGameTests.startComputerWith(helper, level, pongAt, PONG_COMPUTER, wrapped("""
                         peripheral.find("modem", rednet.open)
-                        local found = fs.open("found.txt", "w") found.write(tostring(rednet.isOpen())) found.close()
+                        writeWhole("found.txt", tostring(rednet.isOpen()))
                         local from, message = rednet.receive()
                         rednet.send(from, "pong " .. message)
                         print("pong heard " .. message .. " from " .. from)"""));
@@ -476,7 +475,7 @@ public final class CCRelayModemGameTests {
                 folder = CCRealComputerGameTests.startComputerWith(helper, level, computerAt, BUSY_COMPUTER, wrapped("""
                         local modem = peripheral.find("modem")
                         modem.open(7)
-                        local open = fs.open("open.txt", "w") open.close()
+                        fs.open("open.txt", "w").close()
                         local heard = {}
                         local timer = os.startTimer(10)
                         while #heard < 10 do
