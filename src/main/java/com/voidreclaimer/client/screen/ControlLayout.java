@@ -373,12 +373,13 @@ public record ControlLayout(int left, int top) {
     /** {@link #lines(List, Set)}, where a grid's block passing {@code farScreen} opens too, listed or not. */
     public static List<Line> lines(List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, Predicate<ResourceLocation> farScreen) {
         List<Line> lines = new ArrayList<>();
-        if (sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE))) {
+        // Not aboard: no section is the player's own grid (a far grid a relay reaches is not one).
+        if (sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE) || farGrid(section.kind()))) {
             lines.add(new Note(Component.translatable("screen.void_reclaimer.control.no_grid")));
         }
         for (ControlRowsPayload.Section section : sections) {
             boolean remote = section.kind().equals(ControlRowsPayload.REMOTE);
-            boolean far = section.kind().equals(ControlRowsPayload.RELAY_GRID) || section.kind().equals(ControlRowsPayload.RELAY_GRID_UNLOADED);
+            boolean far = farGrid(section.kind());
             lines.add(new Header(title(section.kind(), section.name()), section.rows().size(),
                     remote ? FarScreens.MOST : far ? RelayGrids.MOST_ROWS : GridRows.CAP));
             if (section.kind().equals(ControlRowsPayload.RELAY_GRID_UNLOADED)) {
@@ -414,6 +415,11 @@ public record ControlLayout(int left, int top) {
         Component what = Component.translatableWithFallback("screen." + kind.getNamespace() + ".control." + kind.getPath(),
                 kind.getPath().replace('_', ' ').toUpperCase(Locale.ROOT));
         return name.<Component>map(named -> Component.translatable("screen.void_reclaimer.control.named", what, named)).orElse(what);
+    }
+
+    /** Whether {@code kind} is a far grid's section, one of the player's relays reaches, loaded or not (grid-relays). */
+    static boolean farGrid(ResourceLocation kind) {
+        return kind.equals(ControlRowsPayload.RELAY_GRID) || kind.equals(ControlRowsPayload.RELAY_GRID_UNLOADED);
     }
 
     /** A Control row read as a far list row, for {@link #order} and the far list's words ({@link FarRowText}). */

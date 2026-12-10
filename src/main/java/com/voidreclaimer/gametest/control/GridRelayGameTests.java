@@ -139,9 +139,10 @@ public final class GridRelayGameTests {
             List<UUID> placed = new ArrayList<>();
             List<ChunkPos> chunks = new ArrayList<>();
             try {
-                // The nearer, the stronger: relay 0 is nearest, relay 8 farthest, so relay 8 is the one past the cap.
+                // The nearer, the stronger: relay 0 is nearest, relay 8 farthest, so relay 8 is the one past the cap; a dark relay
+                // (number 9) stands nearer than them all, and would come first if it counted.
                 for (int i = 0; i < 10; i++) {
-                    Vec3 at = new Vec3(pos.getX() + 900 + i * 40 + 0.5, pos.getY(), pos.getZ() + 0.5);
+                    Vec3 at = new Vec3(pos.getX() + (i == 9 ? 860 : 900 + i * 40) + 0.5, pos.getY(), pos.getZ() + 0.5);
                     UUID id = new UUID(922_000L, i);
                     space.setData(ModAttachments.RELAYS, Relays.of(space).with(new RelayList.Entry(id, BlockPos.containing(at), at, i != 9,
                             Optional.of(new UUID(922_001L, i)))));

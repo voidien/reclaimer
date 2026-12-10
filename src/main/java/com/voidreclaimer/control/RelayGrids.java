@@ -125,7 +125,7 @@ public final class RelayGrids {
     }
 
     /** A relay's place as a header names a ship it cannot read: its block in the world, {@code "x, y, z"}. */
-    static String place(RelayList.Entry relay) {
+    public static String place(RelayList.Entry relay) {
         BlockPos at = BlockPos.containing(relay.position());
         return String.format(Locale.ROOT, "%d, %d, %d", at.getX(), at.getY(), at.getZ());
     }
