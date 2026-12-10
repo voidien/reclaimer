@@ -79,6 +79,12 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
         mapfile -d '' -t fault_args < "$split_to"
         rm -f "$split_to"
         [ "${#fault_args[@]}" -gt 0 ] || { echo "tools/ship.sh: '$faults' lists no faults. Nothing was committed." >&2; exit 2; }
+        # Fault lines with no "--" between them are one fault with every edit at once: two fault checks of a stretch proved half of
+        # what they meant to that way (2026-12-10). A warning only, for one fault may well span lines.
+        if ! grep -Eq '(^|[[:space:]])--([[:space:]]|$)' "$faults" \
+            && [ "$(grep -Ev '^[[:space:]]*(#|same-test:|$)' "$faults" | wc -l)" -gt 1 ]; then
+            echo "tools/ship.sh: warning: '$faults' has several fault lines and no \"--\", so fault.py runs them as one fault with every edit at once; put \"--\" between faults." >&2
+        fi
     fi
     # git add -A below would commit a tools/fault.py fault that a kill left in.
     [ ! -e .fault-backup.json ] && [ ! -e .fault-generated ] || { echo "a tools/fault.py fault may still be in this checkout: run python3 tools/fault.py --restore" >&2; exit 2; }
