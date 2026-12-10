@@ -58,7 +58,7 @@ public final class GridDrones {
 
         /** Whether a link of it points into the grid. */
         public boolean linked() {
-            return linked(links);
+            return GridDrones.linked(links);
         }
 
         /** Where it is: now when loaded, else its last place. */
