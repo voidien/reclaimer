@@ -334,6 +334,10 @@ public final class ParkedRestGameTests {
                 int[] counted = {0, 0};
                 int[] last = {-1};
                 java.util.List<String> wrong = new java.util.ArrayList<>();
+                java.util.List<String> rests = new java.util.ArrayList<>();
+                java.util.List<String> sections = new java.util.ArrayList<>();
+                net.minecraft.core.SectionPos set = net.minecraft.core.SectionPos.of(BlockPos.containing(deck.local(twins.restsX(), 0.5, 0.0)).offset(-4, 1, 5));
+                String woke = "    ship's " + set.x() + " " + set.y() + " " + set.z() + ": kept ";
                 twins.run(170, at -> {
                     if (at == 0) {
                         lines[0] = restLine(twins.rests);
@@ -366,9 +370,12 @@ public final class ParkedRestGameTests {
                     last[0] = answers;
                     if (at == 60) {
                         lines[3] = restLine(twins.never);
+                        rests.addAll(com.voidreclaimer.space.hold.HoldReadout.rests(space));
                     }
                     if (at == 150) {
                         lines[4] = line;
+                        sections.addAll(com.voidreclaimer.space.hold.HoldReadout.lines(twins.rests).stream()
+                                .filter(said -> said.startsWith("    ") || said.startsWith("  sections") || said.startsWith("  its last rest woken")).toList());
                     }
                     if (at == 160) {
                         lines[5] = line;
@@ -395,6 +402,24 @@ public final class ParkedRestGameTests {
                     helper.assertTrue(lines[5] != null && lines[5].startsWith("  not at rest, swept anew each move: its last sweep moved it (moving)")
                             && lines[5].endsWith("; its last rest ended 0 ticks ago: the speed it asks changed (a knock, a push, another pull)"),
                             "a push did not say the speed it asks ended its rest: " + facts);
+                    // debug held rests (n1201g-held-rest-all): the one at rest and its twin, each with its rest line; other tests' bodies may be listed too.
+                    String restsSaid = String.join(" | ", rests);
+                    String name = twins.rests.getName().getString(), twin = twins.never.getName().getString();
+                    helper.assertTrue(!rests.isEmpty() && rests.get(0).matches("\\d+ parked big bodies held in void_reclaimer:deep_space: \\d+ at rest, \\d+ not"),
+                            "debug held rests did not start with its count: " + restsSaid);
+                    helper.assertTrue(rests.stream().anyMatch(said -> said.startsWith(name + " at ") && said.contains(": at rest: ")),
+                            "debug held rests did not say the Shuttle rests: " + restsSaid);
+                    helper.assertTrue(rests.stream().anyMatch(said -> said.startsWith(twin + " at ") && said.endsWith(": not at rest, swept anew each move: a test's twin that never rests")),
+                            "debug held rests did not say why its twin never rests: " + restsSaid);
+                    // The rest's sections (n1201g-held-rest-sections): the section the block was set in is read and marked as the one that woke it.
+                    String sectionsSaid = String.join(" | ", sections);
+                    helper.assertTrue(!sections.isEmpty() && sections.get(0).startsWith("  sections its rest reads: "), "debug held listed no sections its rest reads: " + sectionsSaid);
+                    helper.assertTrue(sections.stream().anyMatch(said -> said.startsWith(woke) && said.endsWith(" <- woke its last rest"))
+                            && sections.stream().filter(said -> said.endsWith(" <- woke its last rest")).count() == 1,
+                            "debug held did not mark the section the block was set in, " + woke.strip() + ", as the one that woke its rest: " + sectionsSaid);
+                    helper.assertTrue(sections.stream().anyMatch(said -> said.startsWith("  its last rest woken by the ship's section " + set.x() + " " + set.y() + " " + set.z()
+                            + ": kept ") && !said.matches(".*kept (\\d+) sets, \\1 when it woke")),
+                            "debug held did not say the section's count changed as the block was set: " + sectionsSaid);
                     helper.succeed();
                 });
             });

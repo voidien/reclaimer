@@ -119,6 +119,9 @@ public final class Hold {
     @javax.annotation.Nullable
     String restEnded;
     long restEndedAt;
+    /** For {@code debug held} only, like {@link #restEnded}: the section whose change ended its last rest, null where none did. */
+    @javax.annotation.Nullable
+    RestSweep.Woke restWoke;
     /** A parked big body's boxes as last built, given back while nothing they are built from changes ({@link KeptBoxes}). Not saved. */
     final KeptBoxes boxes = new KeptBoxes();
     /**
