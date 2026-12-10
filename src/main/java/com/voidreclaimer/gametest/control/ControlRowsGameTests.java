@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.control;
 import com.voidreclaimer.api.control.GridInfo;
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.api.event.GridGatherEvent;
+import com.voidreclaimer.control.BlockIdentity;
 import com.voidreclaimer.control.BlockNames;
 import com.voidreclaimer.control.BlockReadouts;
 import com.voidreclaimer.control.ControlRows;
@@ -30,6 +31,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -276,6 +278,26 @@ public final class ControlRowsGameTests {
             helper.assertTrue(named != null && named.name().equals(Optional.of("Ore bin")), "the chest's row does not carry its name: " + named);
             ControlRowsPayload.Row plain = rowAt(deck, relay);
             helper.assertTrue(plain != null && plain.name().isEmpty(), "the Relay's row carries a name: " + plain);
+        });
+    }
+
+    /**
+     * A block whose block entity already has a stable id ({@link BlockIdentity#idOf}, as a pin gives it; the deck's chest) carries it; a
+     * block with none (the deck's Relay) carries none, and the answer gives it none ({@code control-rows-ids}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRowCarriesItsBlocksIdOnlyWhenItHasOne(GameTestHelper helper) {
+        heldOnTheDeck(helper, new BlockPos(807_000, 230, 3_000), (space, grid, player) -> {
+            GlobalPos chest = censusPlace(helper, player, Blocks.CHEST);
+            GlobalPos relay = censusPlace(helper, player, ModBlocks.RELAY.get());
+            Optional<UUID> given = BlockIdentity.idOf(space.getBlockEntity(chest.pos()));
+            helper.assertTrue(given.isPresent(), "the chest took no id");
+            ControlRowsPayload.Section deck = asked(helper, player).sections().get(0);
+            ControlRowsPayload.Row held = rowAt(deck, chest);
+            helper.assertTrue(held != null && held.id().equals(given), "the chest's row does not carry its id " + given + ": " + held);
+            ControlRowsPayload.Row plain = rowAt(deck, relay);
+            helper.assertTrue(plain != null && plain.id().isEmpty(), "the Relay's row carries an id: " + plain);
+            helper.assertTrue(BlockIdentity.existing(space.getBlockEntity(relay.pos())).isEmpty(), "asking for the rows gave the Relay an id");
         });
     }
 
