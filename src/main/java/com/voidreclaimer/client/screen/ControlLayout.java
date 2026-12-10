@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.control.GridRows;
+import com.voidreclaimer.control.RelayGrids;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.network.ControlRowsPayload;
@@ -377,11 +378,17 @@ public record ControlLayout(int left, int top) {
         }
         for (ControlRowsPayload.Section section : sections) {
             boolean remote = section.kind().equals(ControlRowsPayload.REMOTE);
-            lines.add(new Header(title(section.kind(), section.name()), section.rows().size(), remote ? FarScreens.MOST : GridRows.CAP));
+            boolean far = section.kind().equals(ControlRowsPayload.RELAY_GRID) || section.kind().equals(ControlRowsPayload.RELAY_GRID_UNLOADED);
+            lines.add(new Header(title(section.kind(), section.name()), section.rows().size(),
+                    remote ? FarScreens.MOST : far ? RelayGrids.MOST_ROWS : GridRows.CAP));
+            if (section.kind().equals(ControlRowsPayload.RELAY_GRID_UNLOADED)) {
+                lines.add(new Note(Component.translatable("screen.void_reclaimer.control.relay_grid.not_loaded")));
+            }
             List<ControlRowsPayload.Row> rows = section.rows();
             for (ControlRowsPayload.Row sent : order(rows, ControlLayout::farRow)) {
                 FarScreenRow row = farRow(sent);
-                boolean opens = openable.contains(row.place()) || !remote && sent.block().filter(farScreen).isPresent();
+                // A far grid's row opens only from the far screens list: a far open reads the player's own grid, never a relay's.
+                boolean opens = openable.contains(row.place()) || !remote && !far && sent.block().filter(farScreen).isPresent();
                 lines.add(new Item(row, sent.kind(), sent.kind().equals(GridRow.BLOCK) && row.ready() && opens, sent.name(), sent.lines(),
                         sent.id()));
             }
@@ -396,7 +403,8 @@ public record ControlLayout(int left, int top) {
     }
 
     /**
-     * A section's title: REMOTE for the far list; else the kind's own words ({@code screen.<namespace>.control.<path>}, an addon's kind
+     * A section's title: REMOTE for the far list; a far grid's "VIA RELAY" (its kind's words, either kind) with its ship's name or its
+     * relay's place after them; else the kind's own words ({@code screen.<namespace>.control.<path>}, an addon's kind
      * its path in capitals when it has none), with the grid's name after them when it has one.
      */
     public static Component title(ResourceLocation kind, Optional<String> name) {

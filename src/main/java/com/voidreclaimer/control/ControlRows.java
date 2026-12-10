@@ -25,11 +25,13 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * The Control tab's rows for one player, as {@link ControlRowsPayload} sends them: the grid the player is on ({@link Grids#of}), its rows
- * as {@link GridCensus#gather} lists them for that player (after {@code GridGatherEvent} and the cap), then the player's far screens list
+ * as {@link GridCensus#gather} lists them for that player (after {@code GridGatherEvent} and the cap), then the grids the player's relays
+ * reach ({@link RelayGrids}, Grid part 4: a {@link ControlRowsPayload#RELAY_GRID} section each, or a {@link
+ * ControlRowsPayload#RELAY_GRID_UNLOADED} header alone for a ship not loaded), then the player's far screens list
  * ({@link FarScreenPlaces#checked}) as the {@link ControlRowsPayload#REMOTE} section. Every row is read the far list's way ({@link
  * FarMenus#row}), with the body's signal read once for the whole answer ({@link Signal#fromBody(ServerPlayer)}), and keeps its kind ({@link
  * GridRow#kind}; a far list row is a {@link GridRow#BLOCK} one). A place both on the grid, as a block row of ours, and on the far list is
- * listed in the grid's section only; an addon's row of its own kind at a far machine's place leaves that machine in Remote. A spectator gets no section ({@link ControlRowsPayload#EMPTY}). A block row
+ * listed in the grid's section only, and so is one on a far grid; an addon's row of its own kind at a far machine's place leaves that machine in Remote. A spectator gets no section ({@link ControlRowsPayload#EMPTY}). A block row
  * whose chunk is loaded carries its block's own name ({@link BlockNames#name}) and lines of state ({@link BlockReadouts#rowLines}, read
  * for that block, never a nearest scan); a {@code not_loaded} row, a row whose chunk is not loaded and an addon's row of its own kind carry
  * neither. Such a row also carries its block's stable id when its block entity already has one ({@link BlockIdentity#existing}); reading
@@ -54,31 +56,70 @@ public final class ControlRows {
         if (player.isSpectator()) {
             return ControlRowsPayload.EMPTY;
         }
+        Plan plan = plan(player, signal);
         List<ControlRowsPayload.Section> sections = new ArrayList<>();
         int[] settingsLeft = {ControlRowsPayload.MOST_SETTINGS};
-        Set<GlobalPos> onGrid = new HashSet<>();
-        Grids.GridRef grid = Grids.of(player);
-        if (grid != null) {
-            GridCensus.Gathered gathered = GridCensus.gather(player, grid);
-            List<ControlRowsPayload.Row> rows = new ArrayList<>();
-            for (GridRow row : gathered.rows()) {
-                // Only a block row of ours stands for its place: an addon's row of its own kind there leaves a far machine in Remote.
-                if (row.kind().equals(GridRow.BLOCK)) {
-                    onGrid.add(row.place());
-                }
-                rows.add(row(player, FarMenus.row(player, signal, row.place(), Optional.of(row.block())), row.kind(), settingsLeft));
-            }
-            Optional<String> name = gathered.grid().name().map(text -> ControlRowsPayload.cap(text, ControlRowsPayload.TITLE_CHARS));
-            sections.add(new ControlRowsPayload.Section(gathered.grid().kind(), name, rows, gathered.cut()));
+        if (plan.own() != null) {
+            sections.add(section(player, signal, plan.own().grid().kind(), plan.own().grid().name(), plan.own().rows(), plan.own().cut(), settingsLeft));
+        }
+        Set<GlobalPos> onRelayGrids = new HashSet<>();
+        for (RelayGrids.Listed far : plan.relays()) {
+            ResourceLocation kind = far.grid().loaded() ? ControlRowsPayload.RELAY_GRID : ControlRowsPayload.RELAY_GRID_UNLOADED;
+            sections.add(section(player, signal, kind, Optional.of(far.grid().name()), far.rows(), far.cut(), settingsLeft));
+            far.rows().stream().filter(row -> row.kind().equals(GridRow.BLOCK)).forEach(row -> onRelayGrids.add(row.place()));
         }
         List<ControlRowsPayload.Row> remote = new ArrayList<>();
-        for (FarScreens.Row row : FarScreenPlaces.checked(player).rows()) {
-            if (!onGrid.contains(row.place())) {
+        for (FarScreens.Row row : plan.far()) {
+            if (!onRelayGrids.contains(row.place())) {
                 remote.add(row(player, FarMenus.row(player, signal, row.place(), row.kind()), GridRow.BLOCK, settingsLeft));
             }
         }
         sections.add(new ControlRowsPayload.Section(ControlRowsPayload.REMOTE, Optional.empty(), remote, 0));
         return new ControlRowsPayload(sections);
+    }
+
+    /** A grid's section: {@code rows} read the far list's way, each keeping its kind, under a header of {@code kind} and {@code name}. */
+    private static ControlRowsPayload.Section section(ServerPlayer player, Signal.FromBody signal, ResourceLocation kind, Optional<String> name,
+            List<GridRow> rows, int cut, int[] settingsLeft) {
+        List<ControlRowsPayload.Row> sent = new ArrayList<>(rows.size());
+        for (GridRow row : rows) {
+            sent.add(row(player, FarMenus.row(player, signal, row.place(), Optional.of(row.block())), row.kind(), settingsLeft));
+        }
+        return new ControlRowsPayload.Section(kind, name.map(text -> ControlRowsPayload.cap(text, ControlRowsPayload.TITLE_CHARS)), sent, cut);
+    }
+
+    /**
+     * What an answer lists, before any row is read: the player's own grid as gathered ({@code null} with none), the far screens list's
+     * rows not on it, and the far grids the player's relays reach (Grid part 4, {@link RelayGrids}), each less the rows above it, at
+     * most what {@link ControlRowsPayload#MOST_ROWS} leaves after the own grid and the far list. A far list row a far grid lists is
+     * left out of Remote by {@link #of}, not here, so a far grid's room never hangs on it.
+     */
+    record Plan(@javax.annotation.Nullable GridCensus.Gathered own, List<FarScreens.Row> far, List<RelayGrids.Listed> relays) {}
+
+    static Plan plan(ServerPlayer player, Signal.FromBody signal) {
+        Set<GlobalPos> onGrid = new HashSet<>();
+        Set<GlobalPos> listed = new HashSet<>();
+        Grids.GridRef grid = Grids.of(player);
+        GridCensus.Gathered own = grid == null ? null : GridCensus.gather(player, grid);
+        if (own != null) {
+            for (GridRow row : own.rows()) {
+                // Only a block row of ours stands for its place: an addon's row of its own kind there leaves a far machine in Remote.
+                if (row.kind().equals(GridRow.BLOCK)) {
+                    onGrid.add(row.place());
+                }
+                listed.add(row.place());
+            }
+        }
+        List<FarScreens.Row> far = FarScreenPlaces.checked(player).rows().stream().filter(row -> !onGrid.contains(row.place())).toList();
+        UUID ownShip = grid == null || grid.ship() == null ? null : grid.ship().getUniqueId();
+        int budget = ControlRowsPayload.MOST_ROWS - (own == null ? 0 : own.rows().size()) - far.size();
+        List<RelayGrids.Listed> relays = RelayGrids.listed(RelayGrids.grids(player, RelayGrids.reached(player, signal, ownShip)), listed, budget);
+        return new Plan(own, far, relays);
+    }
+
+    /** The far grids {@code player}'s answer lists now, read with {@code signal}: a write's last gate reads them ({@link RelayGrids#lists}). */
+    public static List<RelayGrids.Listed> relayRows(ServerPlayer player, Signal.FromBody signal) {
+        return plan(player, signal).relays();
     }
 
     /**
