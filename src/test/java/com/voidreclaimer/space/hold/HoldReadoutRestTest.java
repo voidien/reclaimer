@@ -61,7 +61,7 @@ class HoldReadoutRestTest {
 
     @Test
     void theGroundLookAndThePushSayTheirOwnRests() {
-        assertEquals("  its look for the ground: no rest kept, made anew each time", HoldReadout.otherRest(HoldReadout.PROBE, -1));
+        assertEquals("  its look for the ground: no rest kept (swept anew at each move its client sends)", HoldReadout.otherRest(HoldReadout.PROBE, -1));
         assertEquals("  its push out of the world's blocks: at rest, the next answered from it", HoldReadout.otherRest(HoldReadout.PUSH, 0));
         assertEquals("  its look for the ground: answered from its rest 1 time in a row", HoldReadout.otherRest(HoldReadout.PROBE, 1));
         assertEquals("  its push out of the world's blocks: answered from its rest 42 times in a row", HoldReadout.otherRest(HoldReadout.PUSH, 42));
