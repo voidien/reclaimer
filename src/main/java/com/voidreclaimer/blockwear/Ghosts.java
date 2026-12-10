@@ -156,7 +156,7 @@ public final class Ghosts {
         UUID vessel = state.isAir() || state.canBeReplaced() || state.is(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST) ? null : Ships.idAt(level, pos);
         level.destroyBlock(pos, drop, by);
         // A vessel the break emptied may be gone now: its ghost would outlive it.
-        if (vessel != null && level.getBlockState(pos).isAir() && vessel.equals(Ships.idAt(level, pos))) {
+        if (level.getBlockState(pos).isAir() && Ships.sameShipAt(level, pos, vessel)) {
             leave(level, vessel, pos, BlockWear.whole(state));
         }
     }
@@ -344,7 +344,7 @@ public final class Ghosts {
         boolean beside = false;
         for (Direction side : Direction.values()) {
             BlockPos next = pos.relative(side);
-            if (level.isLoaded(next) && !level.getBlockState(next).isAir() && vessel.equals(Ships.idAt(level, next))) {
+            if (level.isLoaded(next) && !level.getBlockState(next).isAir() && Ships.sameShipAt(level, next, vessel)) {
                 beside = true;
                 break;
             }

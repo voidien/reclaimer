@@ -64,6 +64,20 @@ public final class Ships {
         return inPlots(level, pos) && shipAt(level, pos) == null;
     }
 
+    /**
+     * Whether ship {@code ship} is still the one at {@code pos}, on either side (the owner's answer {@code n1209n-idea-same-ship-at}). A
+     * removed ship's plot is reused by the next ship made, so a place kept with a ship's id names another ship's block once that one is
+     * gone: the Helm seat, the far-list row and the drone's link each read the bare lookup and met that. False for a null {@code ship}, a
+     * place in the normal world and a removed ship's lingering plot. {@code SameShipAtLintTest} refuses the bare comparison elsewhere.
+     */
+    public static boolean sameShipAt(Level level, BlockPos pos, @Nullable java.util.UUID ship) {
+        if (ship == null) {
+            return false;
+        }
+        SubLevel now = shipAt(level, pos);
+        return now != null && ship.equals(now.getUniqueId());
+    }
+
     /** The ship the block at {@code pos} is part of on either side, or null in the normal world. */
     @Nullable
     public static SubLevel shipAt(Level level, BlockPos pos) {

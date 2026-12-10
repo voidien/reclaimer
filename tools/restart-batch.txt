@@ -25,6 +25,7 @@ main aWornHullOutlivesARestart
 main aMatterExtractorsOutputOutlivesARestart
 main aNamedBlockKeepsItsNameOverARestart
 main aBlockIdOutlivesARestart
+main aPinListOutlivesARestart
 main aRenamedOtherModsBlockKeepsItsNameOverARestart
 main aSwitchedOffGeneratorOutlivesARestart
 main aDysonTierReachedOutlivesARestart

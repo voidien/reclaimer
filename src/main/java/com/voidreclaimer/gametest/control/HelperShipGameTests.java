@@ -308,4 +308,59 @@ public final class HelperShipGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * The same as {@link #aDroneDoesNotTakeANewShipInItsGoneShipsPlotForItsOwn}, with the drone saved and loaded again between its ship going
+     * and the new one taking the plot, as when its chunk unloads (the owner's answer {@code n1209n-q-drone-ship-id-saved}; known issue
+     * drone-ship-gone-flaky): the link's ship is saved with it. Also: the ship is kept the moment the link is made ({@code assign}), before
+     * the drone has looked. A batch of its own, for the plot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "helper_reused_plot_saved")
+    public static void aDroneLoadedAgainKeepsItsLinksShipAndTakesNoNewShipInItsPlot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(322_800, 230, 3_500);
+        BlockPos second = pos.north(14);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck deck = deckWithChest(space, pos, 8);
+            BlockPos onShip = chestOn(deck);
+            BlockPos dest = pos.east(7);
+            worldChest(space, dest);
+            HelperLinks links = new HelperLinks(Optional.of(onShip), Optional.of(dest));
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(dest.above(2)), HelperLinks.EMPTY, null);
+            drone.assign(links);
+            java.util.UUID ship = com.voidreclaimer.ship.Ships.idAt(space, onShip);
+            helper.assertTrue(ship != null && drone.linkShip(onShip).equals(Optional.of(ship)),
+                    "the link's ship was not kept when the link was made: " + drone.linkShip(onShip) + " for " + ship);
+            HeldDecks.Deck[] next = new HeldDecks.Deck[1];
+            HelperDrone[] again = new HelperDrone[1];
+            Vec3[] held = new Vec3[1];
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WORKING, "the drone never set off for its ship: " + drone.mark()))
+                    .thenExecute(() -> {
+                        net.minecraft.nbt.CompoundTag saved = drone.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                        drone.discard();
+                        deck.remove(space);
+                        next[0] = deckWithChest(space, second, 8);
+                        if (!chestOn(next[0]).equals(onShip)) {
+                            clean(space, pos, next[0]);
+                            helper.fail("the second deck did not take the first one's plot, so this checks nothing: " + chestOn(next[0]) + " for " + onShip);
+                        }
+                        again[0] = new HelperDrone(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), space);
+                        again[0].load(saved);
+                        space.addFreshEntity(again[0]);
+                        held[0] = again[0].position();
+                    })
+                    .thenIdle(20)
+                    .thenExecute(() -> {
+                        HelperStatus mark = again[0].mark();
+                        Vec3 now = again[0].position();
+                        int left = stones(space, onShip);
+                        clean(space, pos, next[0]);
+                        helper.assertTrue(mark == HelperStatus.SHIP_GONE, "the mark of a drone loaded again whose ship's plot holds a new ship: " + mark);
+                        helper.assertTrue(now.distanceTo(held[0]) < 0.5, "it flew for the new ship: " + held[0] + " to " + now);
+                        helper.assertTrue(left == 8, "it took from the new ship's chest: " + left + " stones left");
+                    })
+                    .thenSucceed();
+        });
+    }
 }

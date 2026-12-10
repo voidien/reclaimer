@@ -431,6 +431,17 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, DeathMarker.STREAM_CODEC)
                     .build());
 
+    /**
+     * Per-player "show on HUD" pins, the Control Panel's ({@code marks/HudMarks}): at most 16 that show, a pin that can't be read kept as
+     * saved. Persisted, kept on death, synced to the owner (the pins that show, never the unread ones).
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.marks.HudMarks>> HUD_MARKS = ATTACHMENT_TYPES.register("hud_marks",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.marks.HudMarks.NONE)
+                    .serialize(com.voidreclaimer.marks.HudMarks.CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, com.voidreclaimer.marks.HudMarks.STREAM_CODEC)
+                    .build());
+
     /** Per-player modular body. Persisted, kept on death, synced to the owner and to players who see them. Defaults to the starter drone. */
     /** Where the player's mind is: holds the main body while it is in a shell, so it must outlive a death. Server only. */
     public static final Supplier<AttachmentType<com.voidreclaimer.link.LinkState>> LINK = ATTACHMENT_TYPES.register("link",
