@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.control.ControlSetting;
 import com.voidreclaimer.control.ControlReach;
@@ -15,9 +16,13 @@ import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.GravityFields;
+import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.ArtificialMassMenu;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.GravityGeneratorMenu;
 import com.voidreclaimer.station.MassRules;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAnchorMenu;
@@ -34,8 +39,10 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -390,8 +397,8 @@ public final class ControlSettingGameTests {
     }
 
     /**
-     * An Artificial Mass and an Anchor aboard a ship take their settings; the moment the ship is removed their plot lingers, and a write
-     * from afar to either is refused at the reach check's lingering gate ({@link ControlReach#LINGERING}, "not loaded"), as the Anchor's own
+     * An Artificial Mass, an Anchor and a Gravity Generator aboard a ship take their settings; the moment the ship is removed their plot
+     * lingers, and a write from afar to any of them is refused (so the generator's write sends no block update there) at the reach check's lingering gate ({@link ControlReach#LINGERING}, "not loaded"), as the Anchor's own
      * screen is refused there from afar ({@link FarMenus#attempt}, "not loaded"): the settings ask no gate of their own.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = MASS_HOLD_SHIPS)
@@ -401,20 +408,27 @@ public final class ControlSettingGameTests {
             HeldDecks.Deck deck = HeldDecks.build(space, LINGERING_SPOT, 1, new Quaterniond(), (level, top) -> {
                 level.setBlock(top, ModBlocks.ARTIFICIAL_MASS.get().defaultBlockState(), 3);
                 level.setBlock(top.east(), ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+                level.setBlock(top.west(), ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
             });
             boolean removed = false;
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, LINGERING_SPOT.getX() + 0.5, LINGERING_SPOT.getY() + 3, LINGERING_SPOT.getZ() + 20.5);
             try {
                 ArtificialMassBlockEntity mass = null;
                 StationAnchorBlockEntity anchor = null;
+                GravityGeneratorBlockEntity generator = null;
                 for (BlockEntity entity : Ships.entitiesOf(space, deck.ship())) {
                     if (entity instanceof ArtificialMassBlockEntity found) {
                         mass = found;
                     } else if (entity instanceof StationAnchorBlockEntity found) {
                         anchor = found;
+                    } else if (entity instanceof GravityGeneratorBlockEntity found) {
+                        generator = found;
                     }
                 }
-                helper.assertTrue(mass != null && anchor != null, "the deck carries " + mass + " and " + anchor);
+                helper.assertTrue(mass != null && anchor != null && generator != null, "the deck carries " + mass + ", " + anchor + " and " + generator);
+                Controls.Result radiusAboard = Controls.apply(generator, ControlSettings.GRAVITY_GENERATOR_RADIUS.getId(), 9.0, null);
+                helper.assertTrue(radiusAboard.applied() && generator.radius() == 9, "aboard a ship the radius write gave " + radiusAboard);
+                GlobalPos generatorPlace = GlobalPos.of(space.dimension(), generator.getBlockPos());
                 ResourceLocation massId = ControlSettings.ARTIFICIAL_MASS_MASS.getId();
                 ResourceLocation holdId = ControlSettings.STATION_ANCHOR_HOLD.getId();
                 Controls.Result massAboard = Controls.apply(mass, massId, 0.5, null);
@@ -432,7 +446,9 @@ public final class ControlSettingGameTests {
                         "the removed deck's plot is not lingering at " + massPlace.pos());
                 ResourceLocation massBlock = BuiltInRegistries.BLOCK.getKey(ModBlocks.ARTIFICIAL_MASS.get());
                 ResourceLocation anchorBlock = BuiltInRegistries.BLOCK.getKey(ModBlocks.STATION_ANCHOR.get());
-                for (var row : List.of(java.util.Map.entry(massPlace, massBlock), java.util.Map.entry(anchorPlace, anchorBlock))) {
+                ResourceLocation generatorBlock = BuiltInRegistries.BLOCK.getKey(ModBlocks.GRAVITY_GENERATOR.get());
+                for (var row : List.of(java.util.Map.entry(massPlace, massBlock), java.util.Map.entry(anchorPlace, anchorBlock),
+                        java.util.Map.entry(generatorPlace, generatorBlock))) {
                     ResourceLocation block = row.getValue();
                     ControlReach.Reached reached = ControlReach.check(player, row.getKey(), block);
                     helper.assertTrue(reached.stoppedAt() == ControlReach.LINGERING && reached.block() == null
@@ -449,6 +465,223 @@ public final class ControlSettingGameTests {
                 }
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
                 TestPlayers.remove(player);
+            }
+        });
+    }
+
+    // The Gravity Generator's settings (control-settings-gravity).
+
+    private static final BlockPos GENERATOR_SPOT = new BlockPos(864_000, 80, 0);
+    private static final BlockPos FIELD_SPOT = new BlockPos(865_008, 80, 0);
+    private static final BlockPos SIGNAL_SPOT = new BlockPos(866_000, 80, 0);
+    private static final BlockPos RANGE_SPOT = new BlockPos(867_008, 80, 0);
+    private static final String CONFIG = "control_setting_config";
+
+    @AfterBatch(batch = CONFIG)
+    public static void afterConfig(ServerLevel level) {
+        Config.GRAVITY_MAX_RADIUS.set(Config.GRAVITY_MAX_RADIUS.getDefault());
+    }
+
+    private static GravityGeneratorBlockEntity generatorAt(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+        return (GravityGeneratorBlockEntity) place(level, pos, ModBlocks.GRAVITY_GENERATOR.get());
+    }
+
+    /** The generator's field in {@code level} standing at {@code pos}, or null. */
+    private static GravityFields.Field fieldAt(ServerLevel level, BlockPos pos) {
+        Vec3 middle = Vec3.atCenterOf(pos);
+        return GravityFields.fields(level).stream().filter(field -> field.centre().distanceTo(middle) < 1.0).findFirst().orElse(null);
+    }
+
+    /**
+     * The generator lists its switch, mode, shape, radius, strength and box sides, in that order; each of its screen's buttons (the switch,
+     * mode, shape, and every size's and the strength's - and +, Shift too) is matched by a write of what it set on a twin generator; the
+     * steps are the screen's. The shape is greyed and refused in point mode; the box sides are hidden and refused unless the field is a box.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theGeneratorsSettingsSetWhatItsScreensButtonsSet(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, GENERATOR_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos writtenPos = GENERATOR_SPOT.offset(2, 0, 2);
+            BlockPos clickedPos = GENERATOR_SPOT.offset(6, 0, 2);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, GENERATOR_SPOT.getX() + 4.5, GENERATOR_SPOT.getY() + 1, GENERATOR_SPOT.getZ() + 2.5);
+            try {
+                GravityGeneratorBlockEntity written = generatorAt(level, writtenPos);
+                GravityGeneratorBlockEntity clicked = generatorAt(level, clickedPos);
+                ResourceLocation on = ControlSettings.GRAVITY_GENERATOR_ON.getId();
+                ResourceLocation mode = ControlSettings.GRAVITY_GENERATOR_MODE.getId();
+                ResourceLocation shape = ControlSettings.GRAVITY_GENERATOR_SHAPE.getId();
+                ResourceLocation radius = ControlSettings.GRAVITY_GENERATOR_RADIUS.getId();
+                ResourceLocation strength = ControlSettings.GRAVITY_GENERATOR_STRENGTH.getId();
+                ResourceLocation width = ControlSettings.GRAVITY_GENERATOR_WIDTH.getId();
+                ResourceLocation height = ControlSettings.GRAVITY_GENERATOR_HEIGHT.getId();
+                ResourceLocation depth = ControlSettings.GRAVITY_GENERATOR_DEPTH.getId();
+                helper.assertTrue(ours(written).equals(List.of(on, mode, shape, radius, strength, width, height, depth)), "the generator lists " + ours(written));
+                java.util.function.Function<GravityGeneratorBlockEntity, AbstractContainerMenu> menu = block -> new GravityGeneratorMenu(1, player.getInventory(), block);
+
+                for (int click = 0; click < 2; click++) {
+                    ControlSettingChecks.matchesButton(helper, "the switch, click " + (click + 1), player, on, written, clicked, menu,
+                            GravityGeneratorMenu.SWITCH, GravityGeneratorBlockEntity::isOn);
+                    ControlSettingChecks.matchesButton(helper, "the mode, click " + (click + 1), player, mode, written, clicked, menu,
+                            GravityGeneratorMenu.MODE, generator -> generator.mode().id());
+                    ControlSettingChecks.matchesButton(helper, "the shape, click " + (click + 1), player, shape, written, clicked, menu,
+                            GravityGeneratorMenu.SHAPE, generator -> generator.boxShape() ? "box" : "sphere");
+                }
+                helper.assertTrue(written.isOn() && written.mode() == GravityMode.PLANE && !written.boxShape(), "two clicks of each did not come back round");
+
+                // A sphere: the box sides are hidden, and a write to one is refused.
+                for (ResourceLocation side : List.of(width, height, depth)) {
+                    Controls.Result hidden = Controls.apply(written, side, 5.0, player);
+                    helper.assertTrue(hidden.refusal() == Controls.Refusal.HIDDEN, "a sphere's " + side + " gave " + hidden);
+                }
+                java.util.Map<ResourceLocation, Integer> steppers = java.util.Map.of(radius, GravityGeneratorMenu.RADIUS, width, GravityGeneratorMenu.WIDTH,
+                        height, GravityGeneratorMenu.HEIGHT, depth, GravityGeneratorMenu.DEPTH, strength, GravityGeneratorMenu.STRENGTH);
+                java.util.Map<ResourceLocation, java.util.function.Function<GravityGeneratorBlockEntity, Double>> reads = java.util.Map.of(
+                        radius, generator -> (double) generator.radius(), width, generator -> (double) generator.width(),
+                        height, generator -> (double) generator.height(), depth, generator -> (double) generator.depth(),
+                        strength, GravityGeneratorBlockEntity::strength);
+                written.setStrength(0.3);
+                clicked.setStrength(0.3);
+                ControlSettingChecks.matchesButton(helper, "the shape to a box", player, shape, written, clicked, menu, GravityGeneratorMenu.SHAPE,
+                        generator -> generator.boxShape() ? "box" : "sphere");
+                for (ResourceLocation id : List.of(radius, width, height, depth, strength)) {
+                    @SuppressWarnings("unchecked")
+                    ControlSetting.Slider<GravityGeneratorBlockEntity> slider = (ControlSetting.Slider<GravityGeneratorBlockEntity>) Controls.settingsOf(written).stream()
+                            .filter(entry -> entry.id().equals(id)).findFirst().orElseThrow().setting();
+                    int setting = steppers.get(id);
+                    double unit = setting == GravityGeneratorMenu.STRENGTH ? 10.0 : 1.0;
+                    double click = GravityGeneratorMenu.step(GravityGeneratorMenu.button(setting, true, false)) / unit;
+                    double shiftClick = GravityGeneratorMenu.step(GravityGeneratorMenu.button(setting, true, true)) / unit;
+                    helper.assertTrue(slider.step() == click && slider.bigStep() == shiftClick,
+                            id + " steps by " + slider.step() + " and " + slider.bigStep() + ", the screen by " + click + " and " + shiftClick);
+                    helper.assertTrue(slider.shown(written), id + " is hidden on a box");
+                    for (boolean up : new boolean[] {true, false}) {
+                        for (boolean big : new boolean[] {false, true}) {
+                            ControlSettingChecks.matchesButton(helper, id + (big ? " Shift-" : " ") + (up ? "+" : "-"), player, id, written, clicked, menu,
+                                    GravityGeneratorMenu.button(setting, up, big), reads.get(id));
+                        }
+                    }
+                }
+
+                // Point mode: always a sphere, so the shape is greyed and refused, and the box sides hidden again.
+                Controls.apply(written, mode, "point", player);
+                helper.assertTrue(written.mode() == GravityMode.POINT, "a write of point set " + written.mode());
+                @SuppressWarnings("unchecked")
+                ControlSetting<GravityGeneratorBlockEntity> shapeSetting = (ControlSetting<GravityGeneratorBlockEntity>) ControlSettings.GRAVITY_GENERATOR_SHAPE.get();
+                helper.assertTrue(shapeSetting.shown(written) && !shapeSetting.active(written), "the shape in point mode is not shown greyed");
+                Controls.Result greyed = Controls.apply(written, shape, "sphere", player);
+                helper.assertTrue(greyed.refusal() == Controls.Refusal.INACTIVE && written.boxShape(), "a shape write in point mode gave " + greyed);
+                String shown = key(shapeSetting.display(written));
+                helper.assertTrue(shown.equals("screen.void_reclaimer.gravity_generator.shape.sphere"), "the point field's shape shows " + shown);
+                Controls.Result sideInPoint = Controls.apply(written, width, 5.0, player);
+                helper.assertTrue(sideInPoint.refusal() == Controls.Refusal.HIDDEN, "a point field's width gave " + sideInPoint);
+                helper.assertTrue(Controls.apply(written, mode, "nowhere", player).refusal() == Controls.Refusal.NOT_OFFERED && written.mode() == GravityMode.POINT,
+                        "a mode not offered was written");
+                helper.succeed();
+            } finally {
+                level.setBlock(writtenPos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(clickedPos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * A write works the fields out again at once, as the screen's button does ({@code GravityFields.changed}): in the same tick, a lit
+     * generator's field has the radius just written, and a write of the switch off takes it dark and its field away.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGeneratorWriteChangesItsFieldInTheSameTick(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, FIELD_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos pos = FIELD_SPOT.offset(2, 0, 2);
+            GravityGeneratorBlockEntity generator = generatorAt(level, pos);
+            generator.setRadius(6);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                try {
+                    GravityFields.Field before = fieldAt(level, pos);
+                    helper.assertTrue(generator.isLit() && before != null && before.radius() == 6, "the generator did not light with a field of 6: " + before);
+                    Controls.Result written = Controls.apply(generator, ControlSettings.GRAVITY_GENERATOR_RADIUS.getId(), 9.0, null);
+                    GravityFields.Field after = fieldAt(level, pos);
+                    helper.assertTrue(written.applied() && after != null && after.radius() == 9, "in the same tick the field is " + after + " after " + written);
+                    Controls.Result off = Controls.apply(generator, ControlSettings.GRAVITY_GENERATOR_ON.getId(), false, null);
+                    helper.assertTrue(off.applied() && !generator.isLit() && fieldAt(level, pos) == null, "the switch written off left it lit or its field up: " + off);
+                    helper.succeed();
+                } finally {
+                    level.removeBlock(pos, false);
+                }
+            });
+        });
+    }
+
+    /**
+     * A generator switched off and under a redstone signal, switched on by a write as the screen's switch would: it is on, yet stays dark,
+     * uses nothing and has no field; once the signal goes it lights.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theOnSettingNeverOverridesRedstone(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, SIGNAL_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos pos = SIGNAL_SPOT.offset(2, 0, 2);
+            GravityGeneratorBlockEntity generator = generatorAt(level, pos);
+            generator.setOn(false);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+            level.setBlock(pos.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(generator.isPowered(), "the redstone block gives no signal");
+                Controls.Result on = Controls.apply(generator, ControlSettings.GRAVITY_GENERATOR_ON.getId(), true, null);
+                int held = generator.storedEnergy();
+                helper.runAfterDelay(10, () -> {
+                    boolean dark = !generator.isLit() && fieldAt(level, pos) == null;
+                    int left = generator.storedEnergy();
+                    level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                    helper.runAfterDelay(5, () -> {
+                        boolean litAfter = generator.isLit();
+                        level.removeBlock(pos, false);
+                        helper.assertTrue(on.applied() && Boolean.TRUE.equals(on.value()) && generator.isOn(), "the write of on gave " + on);
+                        helper.assertTrue(dark, "switched on by a write under a redstone signal, it lit");
+                        helper.assertTrue(left == held, "switched on under a signal, it used energy: " + held + " then " + left);
+                        helper.assertTrue(litAfter, "with the signal gone it stayed dark");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * The sizes' range follows {@code gravityMaxRadius}, read at each call: at 20 the radius and the box sides run to 20 and a write of 50
+     * sets 20; raised to 40, the same setting runs to 40 and takes 35.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = CONFIG)
+    public static void theGeneratorsSizesFollowTheConfiguredLargestRadius(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, RANGE_SPOT, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos pos = RANGE_SPOT.offset(2, 0, 2);
+            GravityGeneratorBlockEntity generator = generatorAt(level, pos);
+            try {
+                generator.setMode(GravityMode.PLANE);
+                generator.setBoxShape(true);
+                Config.GRAVITY_MAX_RADIUS.set(20);
+                for (var holder : List.of(ControlSettings.GRAVITY_GENERATOR_RADIUS, ControlSettings.GRAVITY_GENERATOR_WIDTH,
+                        ControlSettings.GRAVITY_GENERATOR_HEIGHT, ControlSettings.GRAVITY_GENERATOR_DEPTH)) {
+                    @SuppressWarnings("unchecked")
+                    ControlSetting.Slider<GravityGeneratorBlockEntity> slider = (ControlSetting.Slider<GravityGeneratorBlockEntity>) holder.get();
+                    helper.assertTrue(slider.min(generator) == 1 && slider.max(generator) == 20, holder.getId() + " runs " + slider.min(generator) + " to " + slider.max(generator) + " at 20");
+                    Controls.Result past = Controls.apply(generator, holder.getId(), 50.0, null);
+                    helper.assertTrue(past.applied() && Double.valueOf(20).equals(past.value()) && slider.read(generator) == 20, holder.getId() + ": 50 at 20 gave " + past);
+                }
+                Config.GRAVITY_MAX_RADIUS.set(40);
+                @SuppressWarnings("unchecked")
+                ControlSetting.Slider<GravityGeneratorBlockEntity> radius = (ControlSetting.Slider<GravityGeneratorBlockEntity>) ControlSettings.GRAVITY_GENERATOR_RADIUS.get();
+                helper.assertTrue(radius.max(generator) == 40, "raised to 40, the radius runs to " + radius.max(generator));
+                Controls.Result raised = Controls.apply(generator, ControlSettings.GRAVITY_GENERATOR_RADIUS.getId(), 35.0, null);
+                helper.assertTrue(raised.applied() && generator.radius() == 35, "35 at 40 gave " + raised + ", the radius " + generator.radius());
+                helper.succeed();
+            } finally {
+                Config.GRAVITY_MAX_RADIUS.set(Config.GRAVITY_MAX_RADIUS.getDefault());
+                level.removeBlock(pos, false);
             }
         });
     }
