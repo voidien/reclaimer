@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest.debug;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.LookupTrap;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.mixin.ServerChunkCacheInvoker;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -159,27 +160,7 @@ public final class LookupTrapGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ChunkPos spot = unheldPlotChunk(helper, space);
         List<String> lines = new ArrayList<>();
-        CommandSource capture = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component message) {
-                lines.add(message.getString());
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
+        CommandSource capture = TestCommands.hearing(message -> lines.add(message.getString()));
         CommandSourceStack source = space.getServer().createCommandSourceStack().withSource(capture).withPermission(Commands.LEVEL_GAMEMASTERS);
         Commands commands = space.getServer().getCommands();
         try {

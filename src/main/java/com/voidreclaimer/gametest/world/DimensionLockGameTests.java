@@ -1,11 +1,10 @@
 package com.voidreclaimer.gametest.world;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.commands.CommandSource;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -63,32 +62,8 @@ public final class DimensionLockGameTests {
 
     /** Runs a command as the player, as a game master, and gives the lang keys of every line it sent back, success and failure. */
     private static List<String> run(ServerPlayer player, String command) {
-        List<Component> lines = new ArrayList<>();
-        CommandSource heard = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component line) {
-                lines.add(line);
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
-        CommandSourceStack source = player.createCommandSourceStack().withPermission(Commands.LEVEL_GAMEMASTERS).withSource(heard);
-        player.server.getCommands().performPrefixedCommand(source, command);
         List<String> keys = new ArrayList<>();
-        lines.forEach(line -> keys(line, keys));
+        TestCommands.heard(player.createCommandSourceStack().withPermission(Commands.LEVEL_GAMEMASTERS), command).forEach(line -> keys(line, keys));
         return keys;
     }
 
