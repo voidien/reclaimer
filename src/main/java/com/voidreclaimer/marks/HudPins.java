@@ -136,7 +136,11 @@ public final class HudPins {
             }
             changed |= !kept.equals(pin);
             next.add(kept);
-            fresh.ifPresent(world -> places.add(new PinPlacesPayload.Place(kept.place(), world)));
+            if (next.size() <= HudMarks.MOST_PINS) {
+                // Only the pins that show (the first MOST_PINS, as the hud_marks sync sends them): the payload holds no more, and a longer
+                // list would fail to encode and drop the player's connection (review M2).
+                fresh.ifPresent(world -> places.add(new PinPlacesPayload.Place(kept.place(), world)));
+            }
         }
         if (changed) {
             player.setData(ModAttachments.HUD_MARKS, new HudMarks(next, marks.unread()));
@@ -146,9 +150,9 @@ public final class HudPins {
 
     /**
      * The pin as its block is now, or empty when the block is shown gone. A pin in a dimension not loaded stays as it is. A pin with an id
-     * is looked for through {@link BlockFinder} and, found, takes its place, world point and block id; not found, it is dropped when its
+     * is looked for through {@link BlockFinder}, round the point last sent for it this session (else its saved one) and, found, takes its place, world point and block id; not found, it is dropped when its
      * place is in a removed ship's plot ({@link Ships#removedPlot}; an unloaded ship's plot keeps it), or when the chunk at its place and
-     * the one at its last world point are both loaded now (the search ran over loaded ground and met no holder of its id). A pin with no id
+     * the one at that point are both loaded now (the search ran over loaded ground and met no holder of its id). A pin with no id
      * is dropped when its ship was removed, or when its chunk is loaded now and holds no block entity there or another block; else it takes
      * an id, if the block can hold one, and its world point. Anything in a chunk not loaded now, an unloaded ship's included, stays as it
      * was, to be read again once it loads.
@@ -160,7 +164,9 @@ public final class HudPins {
         }
         BlockPos pos = pin.place().pos();
         if (pin.id().isPresent()) {
-            Optional<BlockFinder.Found> found = BlockFinder.find(level, pin.id().get(), pos, pin.lastWorld().orElse(null));
+            // From the freshest point: the one last sent this session, which the saved one trails by up to SETTLE (review M1).
+            Vec3 from = PinPlaces.sentAt(player, pin.place()).or(pin::lastWorld).orElse(null);
+            Optional<BlockFinder.Found> found = BlockFinder.find(level, pin.id().get(), pos, from);
             if (found.isPresent()) {
                 BlockFinder.Found at = found.get();
                 return Optional.of(new HudMarks.Pin(GlobalPos.of(level.dimension(), at.place()), pin.id(), Optional.of(at.world()),
@@ -170,7 +176,7 @@ public final class HudPins {
                 return Optional.empty();
             }
             boolean searched = LoadedNow.loaded(level, pos)
-                    && (pin.lastWorld().isEmpty() || LoadedNow.loaded(level, BlockPos.containing(pin.lastWorld().get())));
+                    && (from == null || LoadedNow.loaded(level, BlockPos.containing(from)));
             return searched ? Optional.empty() : Optional.of(pin);
         }
         if (Ships.removedPlot(level, pos)) {

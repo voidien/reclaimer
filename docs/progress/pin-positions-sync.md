@@ -10,6 +10,14 @@ Control Panel plan PR 49 of 64 (`cp-plan-final.json`, `pin-positions-sync`; the 
 - Faults (`tools/fault.py`, 7 of 7 caught): the settle rule off (every drift saved; both GameTests), every offer sent (both), an unread pin not given the point last sent (the unloaded test), the moved pin's fresh point replaced by the saved one (both), the tick subscriber resolving without offering (both), the send step widened to a block (`PinPlacesTest`), the settle bound made inclusive (`HudMarksTest`).
 - Found while testing: `doTick` does not count a player's `tickCount` (the level does, in `tickNonPassenger`), so the GameTests' second counts its own ticks; a first version passed its first check by luck of the tick.
 - Not seen in a client: no player text, and nothing on the client reads the payload until the HUD's pin layer.
+- Review (networking and saved data, one independent review: 2 must-fix, 2 should, 3 nit; the musts fixed in this branch, by the main session):
+  - M1, fixed: a moved block was looked for round the saved point, which the settle rule lets trail by up to 8 blocks, so a station set down past `BlockFinder.REACH` from it (a quarter-turn snap far from the heart) dropped its pin. `HudPins.resolved` now searches round the point last sent this session (`PinPlaces.sentAt`), else the saved one, and reads that point's chunk for the drop. `HudMarksGameTests.aPinIsLookedForRoundThePointLastSent`.
+  - M2, fixed: more than 16 pins that can be read (a save from a higher cap, a hand edit) gave more than 16 places, which the payload's codec refuses, dropping the player's connection at every join. Only the first 16 pins' points are sent, the ones that show. `HudMarksGameTests.seventeenPinsSendOnlyTheSixteenThatShow`.
+  - S1, not fixed: the server's sent-points cache survives a respawn and a change of dimension; the client copy the HUD's pin layer (PR 52) keeps must live as long (cleared on leaving the world only), or a still block's pin shows no far point until a relog.
+  - S2, not fixed: no test that a player whose last pin goes is sent an empty list once.
+  - N1: a ship moving 8 blocks a second or faster still saves and re-syncs the whole `hud_marks` list every second. N2: two pins at one place share one sent point. N3 fixed: `PlayerCache`'s javadoc names `PinPlaces`.
+  - Faults for the fixes (`tools/fault.py`): the search from the saved point again; the 16 cap off.
+  - `docs/design/ui.md`'s long Control-tab line is split: pins far away are a line of their own.
 
 ## Decisions pending (for the owner)
 - `n1210-da-pin-places-moved` (implementation detail, decided alone): a pin's point is sent again once it moved a quarter block (`PinPlaces.MOVED`); the far point is only used for a ship the client cannot see, so finer steps would show nothing.
