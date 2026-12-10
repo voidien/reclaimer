@@ -2,11 +2,14 @@ package com.voidreclaimer.gametest.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.ControlSettingsPeripheral;
+import com.voidreclaimer.control.ControlSettings;
 import com.voidreclaimer.gametest.GameTestPack;
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
@@ -24,6 +27,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * A computer's {@code getSettings} and {@code setSetting} ({@link ControlSettingsPeripheral}, control-cc-settings): CC offers them on a block
@@ -222,5 +226,48 @@ public final class CCControlSettingsGameTests {
         GameTestPack.BARREL_MODES.remove(pos);
         GameTestPack.BARREL_LEVELS.remove(pos);
         TestEventListeners.SETTINGS_POSTED.remove(pos);
+    }
+
+    private static final BlockPos LINGERING_SPOT = new BlockPos(871_008, 80, 0);
+
+    /**
+     * A computer's {@code setSetting} on a Gravity Generator aboard a ship writes; the moment the ship is removed its plot lingers, and the
+     * same write gives {@code false, "gone"} and leaves the radius as it was (the owner, n1209n-q-cc-settings-lingering), as the Control
+     * Panel's write from afar is refused there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_settings_lingering")
+    public static void aComputersWriteIsRefusedInARemovedShipsLingeringPlot(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, LINGERING_SPOT, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, LINGERING_SPOT, 1, new Quaterniond(),
+                    (level, top) -> level.setBlock(top, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3));
+            boolean removed = false;
+            try {
+                GravityGeneratorBlockEntity generator = null;
+                for (BlockEntity entity : Ships.entitiesOf(space, deck.ship())) {
+                    if (entity instanceof GravityGeneratorBlockEntity found) {
+                        generator = found;
+                    }
+                }
+                helper.assertTrue(generator != null, "the deck carries no gravity generator");
+                var lua = new ControlSettingsPeripheral();
+                String radius = ControlSettings.GRAVITY_GENERATOR_RADIUS.getId().toString();
+                List<Object> aboard = set(lua, generator, radius, 9.0);
+                helper.assertTrue(Boolean.TRUE.equals(aboard.get(0)) && generator.radius() == 9, "aboard a ship the write gave " + aboard);
+                BlockPos place = generator.getBlockPos();
+                deck.remove(space);
+                removed = true;
+                // In the same tick: another test's new ship could take the freed plot a few ticks later.
+                helper.assertTrue(Ships.lingering(space, place), "the removed deck's plot is not lingering at " + place);
+                List<Object> lingering = set(lua, generator, radius, 12.0);
+                helper.assertTrue(List.of(false, "gone").equals(lingering), "a write in a lingering plot gave " + lingering);
+                helper.assertTrue(generator.radius() == 9, "a write in a lingering plot changed the radius to " + generator.radius());
+                helper.succeed();
+            } finally {
+                if (!removed) {
+                    deck.remove(space);
+                }
+            }
+        });
     }
 }

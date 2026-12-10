@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.control.ControlSetting;
 import com.voidreclaimer.control.Controls;
 import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.ship.Ships;
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
@@ -20,6 +21,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.capabilities.BlockCapability;
@@ -84,7 +86,7 @@ public final class ControlSettingsPeripheral implements GenericPeripheral {
     /**
      * Sets the setting {@code id} (a bare id is ours) to {@code value}: a boolean for a toggle, an option for a choice, a number for a slider,
      * which is snapped to its step and kept in its range. Returns {@code true} and the value set, or {@code false} and why nothing was
-     * written (a {@link Controls.Refusal} in lower case).
+     * written (a {@link Controls.Refusal} in lower case; {@code "gone"} in a removed ship's lingering plot).
      */
     @LuaFunction(mainThread = true)
     public final MethodResult setSetting(SettingsBlock block, IArguments arguments) throws LuaException {
@@ -93,6 +95,11 @@ public final class ControlSettingsPeripheral implements GenericPeripheral {
         ResourceLocation id = ModCodecs.ID.parse(JavaOps.INSTANCE, asked).result().orElse(null);
         if (id == null) {
             return MethodResult.of(false, reason(Controls.Refusal.UNKNOWN));
+        }
+        // A removed ship's plot lingers a moment with its block entities in place, but its blocks are nowhere and Sable refuses a change
+        // there: a computer's write is refused as the Control Panel's is (the owner, n1209n-q-cc-settings-lingering).
+        if (block.blockEntity().getLevel() instanceof ServerLevel level && Ships.lingering(level, block.blockEntity().getBlockPos())) {
+            return MethodResult.of(false, reason(Controls.Refusal.GONE));
         }
         Controls.Result result = Controls.apply(block.blockEntity(), id, value == null ? NIL : value, null);
         return result.applied() ? MethodResult.of(true, result.value()) : MethodResult.of(false, reason(result.refusal()));
