@@ -77,6 +77,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.void
     /** Create's goggles: its name, charges and sunlight, which the client already has for its screen. */
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         for (net.minecraft.network.chat.Component line : goggleLines()) {
             tooltip.add(net.minecraft.network.chat.Component.literal("    ").append(line));
         }
