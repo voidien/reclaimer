@@ -87,6 +87,7 @@ public final class ModPayloads {
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(FarScreenListPayload.TYPE, FarScreenListPayload.STREAM_CODEC, FarScreenListPayload::handle);
         registrar.playToClient(ControlRowsPayload.TYPE, ControlRowsPayload.STREAM_CODEC, ControlRowsPayload::handle);
+        registrar.playToClient(GridDronesPayload.TYPE, GridDronesPayload.STREAM_CODEC, GridDronesPayload::handle);
         registrar.playToClient(ControlSettingAnswerPayload.TYPE, ControlSettingAnswerPayload.STREAM_CODEC, ControlSettingAnswerPayload::handle);
         registrar.playToClient(BlockNamePayload.TYPE, BlockNamePayload.STREAM_CODEC, BlockNamePayload::handle);
         registrar.playToClient(JumpListPayload.TYPE, JumpListPayload.STREAM_CODEC, JumpListPayload::handle);
