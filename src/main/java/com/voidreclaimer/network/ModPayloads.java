@@ -5,7 +5,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
 
     private ModPayloads() {}
 
@@ -50,6 +50,7 @@ public final class ModPayloads {
         registrar.playToServer(OpenFarScreenPayload.TYPE, OpenFarScreenPayload.STREAM_CODEC, OpenFarScreenPayload::handle);
         registrar.playToServer(RenameBlockPayload.TYPE, RenameBlockPayload.STREAM_CODEC, RenameBlockPayload::handle);
         registrar.playToServer(PinBlockPayload.TYPE, PinBlockPayload.STREAM_CODEC, PinBlockPayload::handle);
+        registrar.playToClient(PinPlacesPayload.TYPE, PinPlacesPayload.STREAM_CODEC, PinPlacesPayload::handle);
         registrar.playToServer(ControlSettingPayload.TYPE, ControlSettingPayload.STREAM_CODEC, ControlSettingPayload::handle);
         registrar.playToServer(AskFarScreensPayload.TYPE, AskFarScreensPayload.STREAM_CODEC, AskFarScreensPayload::handle);
         registrar.playToServer(AskControlRowsPayload.TYPE, AskControlRowsPayload.STREAM_CODEC, AskControlRowsPayload::handle);
