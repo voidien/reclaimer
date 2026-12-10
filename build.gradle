@@ -225,7 +225,7 @@ configurations {
     }
     sodiumDev {
         canBeConsumed = false
-        canBeResolved = false
+        canBeResolved = true
     }
 }
 
@@ -332,31 +332,40 @@ dependencies {
 
 // Sodium in dev runs (owner's answer n1210n-q-dev-sodium). Sodium's NeoForge jar is a LIBRARY launch service that nests the real
 // mod and four Forgified Fabric API jars in META-INF/jarjar; on a dev classpath FML's JarSelector keeps the outer jar and drops the
-// nested mod, so Sodium never ran. These tasks unpack the nested jars, and rebuild the service jar without them (and without its
-// mod locator, which would add the nested mod a second time); Sodium's own window mixin still needs the service's launch checks.
-// Client run only: Sodium is client-side, and the server, GameTest and data runs stay as they were. Nothing goes into the repo.
+// nested mod, so Sodium never ran. unpackSodium unpacks the nested jars; sodiumModJar joins the mod with the wrapper's classes
+// (its mixins call the wrapper's launch checks and workarounds, which must sit in the game's layer beside them) but not its mod
+// locator, which would add the nested mod a second time; the early-window workarounds still run from the same jar.
+// runClient only: Sodium is client-side, and the server, GameTest and data runs stay as they were. Nothing goes into the repo.
 def sodiumWrapperJar = { configurations.sodiumWrapper.singleFile }
 def unpackSodium = tasks.register('unpackSodium', Sync) {
     from({ zipTree(sodiumWrapperJar()) }) {
         include 'META-INF/jarjar/*.jar'
-        eachFile { it.path = it.name }
+        // The mod under a fixed name, for sodiumModJar; the Fabric API jars keep theirs.
+        eachFile { it.path = it.name.endsWith('-mod.jar') && it.name.contains('sodium') ? 'sodium-mod.jar' : it.name }
     }
     includeEmptyDirs = false
-    into layout.buildDirectory.dir('sodium-dev/mods')
+    into layout.buildDirectory.dir('sodium-dev/nested')
 }
-def sodiumServiceJar = tasks.register('sodiumServiceJar', Jar) {
-    from({ zipTree(sodiumWrapperJar()) }) {
-        exclude 'META-INF/jarjar/**', 'META-INF/MANIFEST.MF', 'META-INF/services/net.neoforged.neoforgespi.locating.IModFileCandidateLocator'
+def sodiumModJar = tasks.register('sodiumModJar', Jar) {
+    dependsOn unpackSodium
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(zipTree(layout.buildDirectory.file('sodium-dev/nested/sodium-mod.jar'))) {
+        exclude 'META-INF/MANIFEST.MF'
     }
-    manifest.attributes('FMLModType': 'LIBRARY', 'Automatic-Module-Name': 'sodium_service')
-    archiveFileName = 'sodium-service.jar'
-    destinationDirectory = layout.buildDirectory.dir('sodium-dev/service')
+    from({ zipTree(sodiumWrapperJar()) }) {
+        include 'net/**', 'META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper'
+    }
+    archiveFileName = 'sodium-dev.jar'
+    destinationDirectory = layout.buildDirectory.dir('sodium-dev/mod')
 }
 dependencies {
-    sodiumDev files(unpackSodium).asFileTree.matching { include '*.jar' }
-    sodiumDev files(sodiumServiceJar)
+    sodiumDev files(unpackSodium).asFileTree.matching { include 'fabric-*.jar' }
+    sodiumDev files(sodiumModJar)
 }
-neoForge.runs.client.additionalRuntimeClasspathConfiguration.extendsFrom(configurations.sodiumDev)
+// Onto runClient's own classpath (where FML finds dev mods), not the run's additional classpath, which holds plain libraries only.
+tasks.named('runClient') {
+    classpathProvider.from(configurations.sodiumDev)
+}
 
 tasks.named('test', Test) {
     useJUnitPlatform()
