@@ -186,14 +186,19 @@ public final class DroneIndex extends SavedData {
         }
     }
 
-    /** An unload writes the drone's exact last place; a kill takes the row off. Picking up and knocking down are done in the drone. */
+    /**
+     * An unload writes the drone's exact last place; a kill takes the row off. Picking up and knocking down are done in the drone. A real
+     * chunk unload says so with no removal reason: the chunk stops being visible first, and the entity leaves the level then, still whole
+     * (the {@code UNLOADED_TO_CHUNK} removal comes after, when it no longer counts as in the level), so both are an unload here.
+     */
     @SubscribeEvent
     static void onEntityLeave(EntityLeaveLevelEvent event) {
         Entity entity = event.getEntity();
-        if (!event.getLevel().isClientSide() && entity instanceof HelperDrone drone && entity.getRemovalReason() != null) {
-            if (entity.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+        if (!event.getLevel().isClientSide() && entity instanceof HelperDrone drone) {
+            Entity.RemovalReason reason = entity.getRemovalReason();
+            if (reason == null || reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
                 note(drone);
-            } else if (entity.getRemovalReason() == Entity.RemovalReason.KILLED) {
+            } else if (reason == Entity.RemovalReason.KILLED) {
                 forget(drone);
             }
         }
