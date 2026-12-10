@@ -81,6 +81,11 @@ public final class VoidReclaimerRegistries {
      * entities of one class. Not synced: the server reads and writes them, and a row is sent what they show.
      */
     public static final ResourceKey<Registry<com.voidreclaimer.api.control.ControlSetting<?>>> CONTROL_SETTING = key("control_setting");
+    /**
+     * Code registry: joins across a gap that a world-standing station's grid follows ({@code api.control.GridJoin}), such as Create's chain
+     * conveyors. Not synced: the server takes the grid's census.
+     */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.control.GridJoin>> GRID_JOIN = key("grid_join");
     /** Code registry: the codecs of milestone criterion types, by the {@code type} name used in JSON. */
     public static final ResourceKey<Registry<MapCodec<? extends MilestoneCriterion>>> MILESTONE_CRITERION_TYPE =
             key("milestone_criterion_type");
