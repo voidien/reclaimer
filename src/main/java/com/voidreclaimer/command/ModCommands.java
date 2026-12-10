@@ -1635,6 +1635,12 @@ public final class ModCommands {
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")
                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.clearGhosts(ctx.getSource()))))
+                        .then(Commands.literal("blockid")
+                                .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.looked(ctx.getSource())
+                                        .map(pos -> com.voidreclaimer.debug.BlockIdReadout.show(ctx.getSource(), pos)).orElse(0))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.BlockIdReadout.show(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("drone")
                                 .executes(ctx -> com.voidreclaimer.debug.DroneDebug.show(ctx.getSource())))
                         .then(Commands.literal("gravsync")
