@@ -56,7 +56,12 @@ public final class HoldReadout {
                 vec(hold.ground), degrees(hold.ground, hold.exactUp))));
         if (Holds.isWorld(hold.ship)) {
             out.add(deck(entity, hold));
+            // The ships' blocks its hold meets, as its sweep gathers them round its box (n1128f-debug-held-ships-near).
+            int[] met = Holds.shipsMet(entity.level(), entity.getBoundingBox().inflate(com.voidreclaimer.body.BodyBoxes.MOST_PUSH));
+            out.add(shipsNear(met[0], met[1]));
         }
+        out.add(knocks(hold.knocks, hold.lastKnock, entity.level().getGameTime() - hold.lastKnockAt, hold.largestKnock,
+                entity.level().getGameTime() - hold.largestKnockAt));
         String ladder = ladder(entity, hold);
         if (ladder != null) {
             out.add(ladder);
@@ -79,6 +84,7 @@ public final class HoldReadout {
                 : "  walks: a body of one box, not parked");
         if (hold.big()) {
             out.add(rest(entity, hold));
+            out.addAll(sections(hold.rest == null ? null : hold.rest.sections(entity.level()), hold.restWoke));
         }
         return out;
     }
@@ -158,6 +164,95 @@ public final class HoldReadout {
                 : String.format(Locale.ROOT, "  at rest: its sweep answered from its rest %d %s in a row, %s (one in %d)", answers, answers == 1 ? "time" : "times",
                         left <= 0 ? "its next sweep is a safety sweep" : String.format(Locale.ROOT, "a safety sweep after %d more", left), RestSweep.RECHECK);
         return ended == null ? line : String.format(Locale.ROOT, "%s; its last rest ended %d %s ago: %s", line, endedAgo, endedAgo == 1L ? "tick" : "ticks", ended);
+    }
+
+    /**
+     * How many blocks of ships a body held to the world's blocks meets ({@code parts}, of {@code ships} ships): a ship's blocks are not
+     * the world's, so a body passing through a hull is told from one with no ship near.
+     */
+    static String shipsNear(int parts, int ships) {
+        return parts == 0 ? String.format(Locale.ROOT, "  ships near: none (no ship's block within %.2f of its box)", com.voidreclaimer.body.BodyBoxes.MOST_PUSH)
+                : String.format(Locale.ROOT, "  ships near: %d %s of %d %s", parts, parts == 1 ? "part" : "parts", ships, ships == 1 ? "ship" : "ships");
+    }
+
+    /**
+     * What pushed a held body from outside its own walk (n1127d-debug-held-outside-push), as {@code debug flight}'s outside-push line does
+     * for a flying body: {@code count} knocks folded into its frame since it was taken, the last {@code lastAgo} ticks ago and the largest
+     * {@code largestAgo} ago, each in its frame's coordinates.
+     */
+    static String knocks(int count, Vec3 last, long lastAgo, Vec3 largest, long largestAgo) {
+        if (count == 0) {
+            return "  pushed from outside its walk: never since it was taken";
+        }
+        return String.format(Locale.ROOT, "  pushed from outside its walk: %d %s since it was taken; the last %s (%.4f b/t) in its frame %d %s ago%s", count,
+                count == 1 ? "time" : "times", vec(last), last.length(), lastAgo, lastAgo == 1L ? "tick" : "ticks",
+                count == 1 ? "" : String.format(Locale.ROOT, ", the largest %s (%.4f b/t) %d %s ago", vec(largest), largest.length(), largestAgo,
+                        largestAgo == 1L ? "tick" : "ticks"));
+    }
+
+    /**
+     * The sections a parked big body's rest reads (n1201g-held-rest-sections), {@code read}, null where it has no rest: each of its ship's
+     * blocks or the world's, at section coordinates, with its count of sets as the rest kept it and now, the one at the place of the
+     * section that ended its last rest marked; then that section, {@code woke}, as it was when it did, where one did.
+     */
+    static List<String> sections(@javax.annotation.Nullable List<RestSweep.Woke> read, @javax.annotation.Nullable RestSweep.Woke woke) {
+        List<String> out = new ArrayList<>();
+        if (read != null) {
+            long ship = read.stream().filter(RestSweep.Woke::ship).count();
+            out.add(String.format(Locale.ROOT, "  sections its rest reads: %d of its ship's blocks, %d of the world's", ship, read.size() - ship));
+            for (RestSweep.Woke section : read) {
+                boolean marked = woke != null && woke.at(section.ship(), section.x(), section.y(), section.z());
+                out.add(String.format(Locale.ROOT, "    %s %s: kept %d sets, now %s%s", section.ship() ? "ship's" : "world's", place(section), section.kept(),
+                        now(section), marked ? " <- woke its last rest" : ""));
+            }
+        }
+        if (woke != null) {
+            out.add(String.format(Locale.ROOT, "  its last rest woken by the %s section %s: kept %d sets, %s when it woke", woke.ship() ? "ship's" : "world's",
+                    place(woke), woke.kept(), now(woke)));
+        }
+        return out;
+    }
+
+    private static String place(RestSweep.Woke section) {
+        return section.x() + " " + section.y() + " " + section.z();
+    }
+
+    private static String now(RestSweep.Woke section) {
+        return section.now() == RestSweep.NOT_LOADED ? "not loaded" : section.now() == RestSweep.REPLACED ? "loaded anew" : String.valueOf(section.now());
+    }
+
+    /**
+     * {@code debug held rests} (n1201g-held-rest-all): one line for each parked big body held in {@code level}, at rest or not and why
+     * (its {@link #rest} line), after a count. The side that asks.
+     */
+    public static List<String> rests(net.minecraft.world.level.Level level) {
+        List<String> bodies = new ArrayList<>();
+        int resting = 0;
+        List<Entity> held = new ArrayList<>(Holds.held(level));
+        held.sort(java.util.Comparator.comparing(entity -> entity.getName().getString()));
+        for (Entity entity : held) {
+            Hold hold = Holds.of(entity);
+            if (hold == null || !hold.big()) {
+                continue;
+            }
+            resting += hold.rest == null ? 0 : 1;
+            bodies.add(restsLine(entity.getName().getString(), entity.position(), frame(entity, hold.ship), rest(entity, hold)));
+        }
+        List<String> out = new ArrayList<>();
+        out.add(restsHead(level.dimension().location().toString(), bodies.size(), resting));
+        out.addAll(bodies);
+        return out;
+    }
+
+    /** The count {@code debug held rests} starts with: {@code bodies} parked big bodies in {@code dimension}, {@code resting} of them at rest. */
+    static String restsHead(String dimension, int bodies, int resting) {
+        return bodies == 0 ? "No parked big body is held in " + dimension
+                : String.format(Locale.ROOT, "%d parked big %s held in %s: %d at rest, %d not", bodies, bodies == 1 ? "body" : "bodies", dimension, resting, bodies - resting);
+    }
+
+    /** One body's line of {@code debug held rests}: its name, place, frame, and its {@link #rest} line. */
+    static String restsLine(String name, Vec3 at, String frame, String rest) {
+        return String.format(Locale.ROOT, "%s at %.1f %.1f %.1f in %s: %s", name, at.x, at.y, at.z, frame, rest.strip());
     }
 
     /**

@@ -19,14 +19,13 @@ From "Next", under the owner's standing yes for read-only debug tools: `debug fa
 - n1201g-framecost-mining-events (line 365): the BreakSpeed, HarvestCheck and five tooltip probes; touches FrameCost.java like the screen-ticks pick and gameplay classes (Modules, ZeroGMining), so a follow-up PR after it lands
 - n1202b-framecost-ab-swap-script (line 402): a medium A/B hot-swap tool for perf PRs; best built on the perf sweep's tables once that lands, and it needs the one test client
 - n1130y-heavy-chain (line 386): one ticket for chained steps; same heavy.sh as the job-log pick
-- n1201g-held-rest-all + n1201g-held-rest-sections (lines 483, 493), n1127d-debug-held-outside-push (416), n1128f-debug-held-ships-near (425): same HoldReadout as the held-readout pick; stack after it
 - n1201c-bench-tickcost-preset (line 449): a bench reading TickCost per handler; same TickCost.java as the per-type pick
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
 - n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands
 - n1201g-restart-hint-from-game (line 336): VR_FILTER_RESTART from the filter-check mixin; small, but gametest.sh's source grep already works
 - n1201c-ship-tool-writes (line 224): ship.sh accepts the progress_fold history-writing modes; it loosens a ship.sh guard, so say so first
-- n1201c-ci-jar-commit (308), n1201c-deserialize-scan (310), n1201c-attach-lists-test (316), n1201d-pack-shadow-check (330): guards rather than speed-ups
-- n1120z-spots-far-shells + n1130y-catchup-spots (278, 306): spot clash checks; medium
+- n1201c-ci-jar-commit (308): guards rather than speed-ups
+- n1130y-catchup-spots (306): spot clash check for the catch-up batch; medium (n1120z-spots-far-shells built 2026-12-10, spots-far-shells)
 
 ## The rest, by size and risk
 

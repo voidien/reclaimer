@@ -527,7 +527,7 @@ public final class UplinkSeatGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aTallBodyOrdersRecoversAndPicksAtASeatBesideItsEyes(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(149_200, 80, 0);
+        BlockPos pos = new BlockPos(155_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, pos, 16, () -> {
             ServerPlayer player = player(helper, pos);
             ServerLevel level = player.serverLevel();

@@ -62,6 +62,9 @@ final class RestSweep {
     @Nullable
     final TurnedSweep.Swept swept;
     private int answers;
+    /** For {@code debug held} only: the section whose change ended this rest, set by {@link #miss} as it ends; null before, or for another reason. */
+    @Nullable
+    private Woke woke;
 
     private RestSweep(List<BodyBoxes.Box> body, Vec3 asked, boolean claim, Pose3d pose, Stamps frame, AABB worldReach, Stamps world,
             @Nullable TurnedSweep.Swept swept) {
@@ -115,11 +118,15 @@ final class RestSweep {
         if (!body.equals(this.body)) {
             return ENDED_BOXES;
         }
-        if (!frame.same(level)) {
+        int at = frame.differs(level);
+        if (at >= 0) {
+            woke = frame.woke(level, true, at);
             return ENDED_FRAME_BLOCKS;
         }
         if (same(pose, this.pose)) {
-            if (!world.same(level)) {
+            at = world.differs(level);
+            if (at >= 0) {
+                woke = world.woke(level, false, at);
                 return ENDED_WORLD_BLOCKS;
             }
         } else if (!world.air || !Stamps.air(level, Holds.worldAround(pose, worldReach))) {
@@ -132,6 +139,36 @@ final class RestSweep {
     /** How many times in a row this rest answered for the sweep. */
     int answers() {
         return answers;
+    }
+
+    /** The section whose change ended this rest ({@link #miss}), or null: none did, or it has not ended. Read by {@code debug held} only. */
+    @Nullable
+    Woke woke() {
+        return woke;
+    }
+
+    /**
+     * A section a rest read, for {@code debug held} (n1201g-held-rest-sections): of its ship's blocks or the world's ({@code ship}), at
+     * section coordinates {@code x y z}, its count of sets as the rest kept it and now ({@link #NOT_LOADED} where its chunk is not loaded
+     * here, {@link #REPLACED} where the section was loaded anew).
+     */
+    record Woke(boolean ship, int x, int y, int z, int kept, int now) {
+        boolean at(boolean ship, int x, int y, int z) {
+            return this.ship == ship && this.x == x && this.y == y && this.z == z;
+        }
+    }
+
+    /** {@link Woke#now} for a section whose chunk is not loaded here. */
+    static final int NOT_LOADED = -1;
+    /** {@link Woke#now} for a section loaded anew since the rest read it. */
+    static final int REPLACED = -2;
+
+    /** Each section this rest reads, its ship's first, then the world's where it stood, with its kept and current counts. Read only. */
+    List<Woke> sections(Level level) {
+        List<Woke> out = new ArrayList<>();
+        frame.each(level, true, out);
+        world.each(level, false, out);
+        return out;
     }
 
     private static boolean same(Pose3dc a, Pose3dc b) {
@@ -155,7 +192,7 @@ final class RestSweep {
         @Nullable
         static Stamps of(Level level, AABB box) {
             List<LevelChunkSection> sections = new ArrayList<>();
-            if (!walk(level, box, (index, section) -> sections.add(section))) {
+            if (walk(level, box, (index, section) -> sections.add(section)) >= 0) {
                 return null;
             }
             int[] changes = new int[sections.size()];
@@ -167,15 +204,38 @@ final class RestSweep {
             return new Stamps(box, sections.toArray(LevelChunkSection[]::new), changes, air);
         }
 
-        /** Whether each section is still the one it was, loaded here, with the same count of sets. */
-        boolean same(Level level) {
+        /**
+         * The index of the first section that is not the one it was, loaded here, with the same count of sets, or -1 where each still is.
+         */
+        int differs(Level level) {
             return walk(level, box, (index, section) -> index < sections.length && section == sections[index]
                     && ((SectionChanges) section).void_reclaimer$changes() == changes[index]);
         }
 
+        /** The section at {@code index}, its count as kept and as it is now. Called only as a rest ends, or by {@code debug held}. */
+        Woke woke(Level level, boolean ship, int index) {
+            SectionPos at = sectionAt(level, box, index);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(at.x(), at.z());
+            int kept = index < changes.length ? changes[index] : 0;
+            int now;
+            if (chunk == null) {
+                now = NOT_LOADED;
+            } else {
+                LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(at.y()));
+                now = index < sections.length && section == sections[index] ? ((SectionChanges) section).void_reclaimer$changes() : REPLACED;
+            }
+            return new Woke(ship, at.x(), at.y(), at.z(), kept, now);
+        }
+
+        void each(Level level, boolean ship, List<Woke> out) {
+            for (int i = 0; i < sections.length; i++) {
+                out.add(woke(level, ship, i));
+            }
+        }
+
         /** Whether every section {@code box}'s blocks lie in is loaded here and holds only air: none of its blocks is met. */
         static boolean air(Level level, AABB box) {
-            return walk(level, box, (index, section) -> section.hasOnlyAir());
+            return walk(level, box, (index, section) -> section.hasOnlyAir()) < 0;
         }
     }
 
@@ -184,14 +244,15 @@ final class RestSweep {
     }
 
     /**
-     * Visits each section the blocks {@link Holds#parts} would read in {@code box} lie in, in a fixed order; false where a visit says stop
-     * or a chunk there is not loaded on this side (looked up without loading it).
+     * Visits each section the blocks {@link Holds#parts} would read in {@code box} lie in, in a fixed order (along x, then z, then y
+     * innermost; {@link #sectionAt}); -1 where every visit went on, else the index where a visit said stop, or of the first section of a
+     * chunk there not loaded on this side (looked up without loading it).
      */
-    private static boolean walk(Level level, AABB box, Visit visit) {
+    private static int walk(Level level, AABB box, Visit visit) {
         int y0 = Math.max(level.getMinBuildHeight(), Mth.floor(box.minY));
         int y1 = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(box.maxY));
         if (y0 > y1) {
-            return true;
+            return -1;
         }
         int x0 = SectionPos.blockToSectionCoord(Mth.floor(box.minX)), x1 = SectionPos.blockToSectionCoord(Mth.floor(box.maxX));
         int z0 = SectionPos.blockToSectionCoord(Mth.floor(box.minZ)), z1 = SectionPos.blockToSectionCoord(Mth.floor(box.maxZ));
@@ -201,15 +262,26 @@ final class RestSweep {
             for (int z = z0; z <= z1; z++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null) {
-                    return false;
+                    return index;
                 }
                 for (int y = sy0; y <= sy1; y++) {
-                    if (!visit.at(index++, chunk.getSection(chunk.getSectionIndexFromSectionY(y)))) {
-                        return false;
+                    if (!visit.at(index, chunk.getSection(chunk.getSectionIndexFromSectionY(y)))) {
+                        return index;
                     }
+                    index++;
                 }
             }
         }
-        return true;
+        return -1;
+    }
+
+    /** The section {@link #walk} visits at {@code index} in {@code box}. */
+    private static SectionPos sectionAt(Level level, AABB box, int index) {
+        int y0 = Math.max(level.getMinBuildHeight(), Mth.floor(box.minY));
+        int y1 = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(box.maxY));
+        int z0 = SectionPos.blockToSectionCoord(Mth.floor(box.minZ)), z1 = SectionPos.blockToSectionCoord(Mth.floor(box.maxZ));
+        int sy0 = SectionPos.blockToSectionCoord(y0), sy1 = SectionPos.blockToSectionCoord(y1);
+        int ny = sy1 - sy0 + 1, nz = z1 - z0 + 1;
+        return SectionPos.of(SectionPos.blockToSectionCoord(Mth.floor(box.minX)) + index / ny / nz, sy0 + index % ny, z0 + index / ny % nz);
     }
 }
