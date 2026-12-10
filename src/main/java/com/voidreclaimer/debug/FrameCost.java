@@ -48,6 +48,11 @@ public final class FrameCost {
 
     // The skies (DimensionSpecialEffects).
     public static final String DEEP_SPACE_SKY = "render/DeepSpaceEffects sky";
+    /**
+     * The Dyson swarm and shell inside the deep-space sky, timed apart (inside {@link #DEEP_SPACE_SKY}), so their cost is one number in one
+     * run rather than the sky line less the same line at tier 0 (n1202b-dyson-sky-own-line).
+     */
+    public static final String DYSON_SKY = "render/DysonSky in DeepSpaceEffects sky";
     public static final String RUINED_EARTH_SKY = "render/RuinedEarthEffects sky";
     /** The Dyson swarm and shell inside Ruined Earth's sky, timed apart to set against the deep-space sky (inside {@link #RUINED_EARTH_SKY}). */
     public static final String DYSON_EARTH_SKY = "render/DysonSky in RuinedEarthEffects sky";
@@ -238,7 +243,7 @@ public final class FrameCost {
     public static final List<String> COVERED = List.of(
             BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
-            DEEP_SPACE_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
+            DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER,
             BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE, TEST_STARSHIP,

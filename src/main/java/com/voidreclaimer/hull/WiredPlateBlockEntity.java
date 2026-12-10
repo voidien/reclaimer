@@ -28,7 +28,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * on, so a conduit touching one is a wire with no cable. A neighbour that both gives and takes is never pulled from, only handed power as
  * above, or the same power would be traded back and forth.
  */
-public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, SharedCharge {
+public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, SharedCharge, com.voidreclaimer.energy.NeighbourEnergy.Owner {
     private static final String ENERGY = "energy";
     /** How often a plate may tell the clients near it its charge, for the goggles, in ticks. */
     private static final int REFRESH_TICKS = 20;
@@ -52,6 +52,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
     }
 
     /** Its neighbours' energy handles, kept between ticks; tests read when they are built afresh. */
+    @Override
     public com.voidreclaimer.energy.NeighbourEnergy neighbourEnergy() {
         return neighbours;
     }

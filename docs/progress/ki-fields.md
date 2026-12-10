@@ -1,0 +1,12 @@
+## Tools: known-issue fields waits, status, checked and a sweep listing (2026-12-10, `ki-fields`)
+- An issue's file in `docs/known-issues/` may now carry three optional lines right under its `area:` line: `status:` (one of `open`, the default, `narrowing`, `blocked`, `answered`), `waits:` (what it waits on) and `checked:` (`YYYY-MM-DD`). `tools/known_issues.py` keeps them out of the issue's text and puts them after it in the built `docs/known-issues.md` as a short tail, "(blocked; waits: X; checked 2026-12-09)"; a bad status word or day, an empty field or a doubled one is refused with the file named. A file with no fields builds the line it always did: on this branch only the two touched files' lines changed in the built list.
+- `python3 tools/known_issues.py --sweep [AREA]` (read-only) lists the open issues to work next: never-checked first (oldest issue date first among them), then oldest `checked:` first, with an age in days; `blocked` and `answered` ones are skipped and counted in its head line. `--stale` reads a `checked:` day as the issue's date when it is the newest.
+- Fields added to 2 of 318 files, the two that say plainly what they wait on: `guard-gh-reads` (blocked, waits on an owner row under rule 11) and `anchor-set-down-holds` (blocked, waits on a repeat). The other files are not backfilled by guess; the 94 with a "Checked 2026-11-23"-style sentence could get a `checked:` line in a sweep.
+- Documented in `docs/known-issues/_layout.md` (the list's head), `docs/debug-commands.md` and the tool's help; the backlog line moved to "Built on 2026-12-10".
+- Tests: 3 new in `tools/test_known_issues.py` (the fields and their tail, each refusal by name, the sweep's order, skips, ages and area filter). `tools/fault.py`, 5 of 5 caught: no status check, no tail, sweep order without the checked day, `answered` not skipped, fields dropped.
+- Closes: n1130y-ki-waits-line, n1201c-ki-status-line, n1130y-ki-checked-age
+- Not seen in a client: a docs tool, no player text.
+
+## Decisions pending (for the owner)
+- (Decided alone: tools.) The status words are `open`, `narrowing`, `blocked` and `answered`, and the sweep skips the last two; a `waits:` line alone does not skip an issue (n1130y-ki-waits-line).
+- (Decided alone: tools.) The tail shows the full day ("checked 2026-12-09"), not "12-10", so a later year reads right; the listing is `--sweep`, a flag like `--stale` (n1130y-ki-waits-line).

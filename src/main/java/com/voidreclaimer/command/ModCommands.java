@@ -1927,6 +1927,15 @@ public final class ModCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
                                         .executes(ctx -> crash(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                        // A power block's neighbour energy cache: built or not, its next rebuild, each side's handle (row n1202a-energy-cache-readout; read only).
+                        .then(Commands.literal("energycache")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> {
+                                            java.util.List<String> lines = com.voidreclaimer.debug.EnergyCacheReadout.lines(ctx.getSource().getLevel(),
+                                                    net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"));
+                                            lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                            return lines.size();
+                                        })))
                         // Every entity standing in a vessel's plot, which no box search reaches (row n1128o-debug-plot-entities; read only).
                         .then(Commands.literal("plot")
                                 .then(Commands.literal("entities")
