@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -25,8 +26,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Grid part 2a ({@code control/CarrierWalk}, the owner's answer {@code n1203g-cp2-joins-scope}): a world-standing station's grid follows its
  * carriers ({@code #void_reclaimer:grid_carriers}) past the blocks its heart's fill takes, through loaded chunks only, and a ship's grid
- * does not change. A fill under the heart's limit already takes every block touching the station, so each world test sets
- * {@code station.anchorMaxBlocks} to 1, the Anchor alone: their own batch, which puts the value back.
+ * does not change. A fill under the heart's limit already takes every block touching the station, so the batch sets
+ * {@code station.anchorMaxBlocks} to 1, the Anchor alone, before its tests and puts it back after them (the tests run side by side, so
+ * none sets it itself).
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
@@ -34,6 +36,11 @@ public final class GridCarrierGameTests {
     private GridCarrierGameTests() {}
 
     private static final String BATCH = "grid_carriers";
+
+    @BeforeBatch(batch = BATCH)
+    public static void beforeCarriers(ServerLevel level) {
+        Config.ANCHOR_MAX_BLOCKS.set(1);
+    }
 
     @AfterBatch(batch = BATCH)
     public static void afterCarriers(ServerLevel level) {
@@ -58,7 +65,7 @@ public final class GridCarrierGameTests {
 
     /**
      * A line of {@code length} {@code carrier} blocks east of an Anchor holding only itself, a chest at its end: the chest is listed, as
-     * many carriers walked as the line holds; with the limit back, the fill takes them all and the walk is not taken.
+     * many carriers walked as the line holds.
      */
     private static void aLineLeadsTheGridToItsChest(GameTestHelper helper, BlockPos pos, BlockState carrier, int length) {
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
@@ -76,7 +83,6 @@ public final class GridCarrierGameTests {
             BlockPos apart = pos.east(length + 1).north();
             space.setBlock(apart, Blocks.CHEST.defaultBlockState(), 3);
             placed.add(apart);
-            Config.ANCHOR_MAX_BLOCKS.set(1);
             helper.runAfterDelay(2, () -> {
                 try {
                     GridCensus.Look look = GridCensus.of(space, anchor, 0);
@@ -85,13 +91,8 @@ public final class GridCarrierGameTests {
                     helper.assertFalse(lists(look, apart), "a chest touching only the first chest, not a carrier, is listed: " + look);
                     helper.assertTrue(look.carriers() == length && !look.carriersCut(),
                             "the walk followed " + look.carriers() + " carriers, not the line's " + length + ": " + look);
-                    Config.ANCHOR_MAX_BLOCKS.set(Config.ANCHOR_MAX_BLOCKS.getDefault());
-                    GridCensus.Look whole = GridCensus.of(space, anchor, 0);
-                    helper.assertTrue(lists(whole, chest) && whole.carriers() == 0,
-                            "under its limit, the fill does not take the line and its chests alone: " + whole);
                     helper.succeed();
                 } finally {
-                    Config.ANCHOR_MAX_BLOCKS.set(Config.ANCHOR_MAX_BLOCKS.getDefault());
                     for (BlockPos at : placed) {
                         space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                     }
@@ -138,9 +139,7 @@ public final class GridCarrierGameTests {
                 space.setBlock(at, Blocks.AIR.defaultBlockState(), quiet);
                 space.setBlock(at, ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), quiet);
             }
-            Config.ANCHOR_MAX_BLOCKS.set(1);
             Runnable tidy = () -> {
-                Config.ANCHOR_MAX_BLOCKS.set(Config.ANCHOR_MAX_BLOCKS.getDefault());
                 for (int x = pos.getX() + 1; x <= endX; x++) {
                     space.setBlock(new BlockPos(x, pos.getY(), pos.getZ()), Blocks.AIR.defaultBlockState(), quiet);
                 }
@@ -175,7 +174,7 @@ public final class GridCarrierGameTests {
 
     /**
      * A ship's grid is its plot, which holds everything touching it already: a cable line in the world from beside the deck to a chest
-     * changes nothing, no carriers walked and the world's chest not listed, with the heart's limit at 1 too.
+     * changes nothing, no carriers walked and the world's chest not listed, with the heart's limit at 1 too (the batch's).
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aShipsGridIsUnchangedByCarriers(GameTestHelper helper) {
@@ -191,7 +190,6 @@ public final class GridCarrierGameTests {
                 space.setBlock(at, i < 3 ? ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState() : Blocks.CHEST.defaultBlockState(), 3);
                 placed.add(at);
             }
-            Config.ANCHOR_MAX_BLOCKS.set(1);
             helper.runAfterDelay(5, () -> {
                 try {
                     GridCensus.Look look = GridCensus.of(space, grid.deck().ship(), 0);
@@ -200,7 +198,6 @@ public final class GridCarrierGameTests {
                     helper.assertTrue(look.rows().rows().size() > 0, "the deck's grid lists nothing: " + look);
                     helper.succeed();
                 } finally {
-                    Config.ANCHOR_MAX_BLOCKS.set(Config.ANCHOR_MAX_BLOCKS.getDefault());
                     for (BlockPos at : placed) {
                         space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                     }
