@@ -639,6 +639,15 @@ grep -q "landed faults-run" <<< "$out" || fail "a ship with faults all caught la
 grep -q "^faults: == 2 of 2 faults caught. (log: build/ship-faults.log)" <<< "$out" || fail "it says how the faults went: $out"
 [ "$(paste -sd'|' "$FAULT_RECORD")" = "main aTest|A.java|old text|new|--|unit *B|B.java|x y||before the verify" ] \
     || fail "fault.py gets the file's words as a shell splits them, comment dropped, before the verify: $(paste -sd'|' "$FAULT_RECORD")"
+# A first line "same-test: TARGET" becomes fault.py's --same-test, so the faults below name only their edits.
+printf '%s\n' "# one test for both" "same-test: main aTest" "A.java 'old text' 'new' --" "B.java 'x' ''" > ../faults-same.txt
+git checkout -q -b faults-same origin/main
+cp ../fault-stand-in.py tools/fault.py
+echo s > s.txt
+rm -f build/ship-verify.log "$FAULT_RECORD"
+out=$(bash tools/ship.sh --faults ../faults-same.txt "s" "S" ../body.md 2>&1) || fail "a ship with a same-test header: $out"
+[ "$(paste -sd'|' "$FAULT_RECORD")" = "--same-test|main aTest|A.java|old text|new|--|B.java|x||before the verify" ] \
+    || fail "a same-test header reaches fault.py as --same-test TARGET: $(paste -sd'|' "$FAULT_RECORD")"
 git checkout -q -b faults-missed origin/main
 cp ../fault-stand-in.py tools/fault.py
 echo m > m.txt
@@ -706,6 +715,18 @@ grep -q "conflicts with main, which the heavy ship settles" <<< "$out" || fail "
 grep -q "^precheck passed" <<< "$out" || fail "and the branch is still checked: $out"
 [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && fail "a precheck left a merge going"
 grep -q branch "$lang" || fail "a precheck kept the branch's words"
+git checkout -q main && git merge -q --ff-only origin/main
+# The note checks run before the precheck stops, so a lane learns of a slip in its note before it queues for the heavy lock
+# (the owner's "Build it" on n1209n-idea-precheck-note-lines, 2026-12-09): a screen change whose note has no "Client look:" stops it.
+git checkout -q -b pre-unseen origin/main
+cp ../light-stand-in.sh tools/light.sh && cp ../progression-stand-in.py tools/progression.py && chmod +x tools/light.sh
+mkdir -p src/main/java/com/x/client/screen docs/progress
+echo 'class C {}' > src/main/java/com/x/client/screen/C.java
+printf '## Screen\n- Not seen in a client: a word.\n' > docs/progress/pre-unseen.md
+rm -f "$LIGHT_RECORD"
+out=$(bash tools/ship.sh --precheck "u" "U" ../body.md 2>&1) && fail "a precheck passed a screen change with no client look: $out"
+grep -q "has no 'Client look:' line" <<< "$out" || fail "the precheck says why: $out"
+[ -e "$LIGHT_RECORD" ] && fail "a precheck ran fastTest after a note check stopped it"
 git checkout -q main && git merge -q --ff-only origin/main
 unset LIGHT_RECORD
 
