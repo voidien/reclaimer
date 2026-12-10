@@ -336,6 +336,7 @@ public final class ParkedRestGameTests {
                 java.util.List<String> wrong = new java.util.ArrayList<>();
                 java.util.List<String> rests = new java.util.ArrayList<>();
                 java.util.List<String> sections = new java.util.ArrayList<>();
+                java.util.List<String> others = new java.util.ArrayList<>();
                 net.minecraft.core.SectionPos set = net.minecraft.core.SectionPos.of(BlockPos.containing(deck.local(twins.restsX(), 0.5, 0.0)).offset(-4, 1, 5));
                 String woke = "    ship's " + set.x() + " " + set.y() + " " + set.z() + ": kept ";
                 twins.run(170, at -> {
@@ -370,6 +371,9 @@ public final class ParkedRestGameTests {
                     last[0] = answers;
                     if (at == 60) {
                         lines[3] = restLine(twins.never);
+                        // Its look for the ground and its push, each with a rest line of its own (n1201g-held-rest-probe-push).
+                        others.addAll(com.voidreclaimer.space.hold.HoldReadout.lines(twins.rests).stream()
+                                .filter(said -> said.startsWith("  its look for the ground: ") || said.startsWith("  its push out of the world's blocks: ")).toList());
                         rests.addAll(com.voidreclaimer.space.hold.HoldReadout.rests(space));
                     }
                     if (at == 150) {
@@ -403,6 +407,11 @@ public final class ParkedRestGameTests {
                     helper.assertTrue(lines[5] != null && lines[5].startsWith("  not at rest, swept anew each move: its last sweep moved it (moving)")
                             && lines[5].endsWith("; its last rest ended 0 ticks ago: the speed it asks changed (a knock, a push, another pull)"),
                             "a push did not say the speed it asks ended its rest: " + facts);
+                    VoidReclaimer.LOGGER.info("HOLD parked rest probe and push: {}", String.join(" | ", others));
+                    helper.assertTrue(others.size() == 2 && others.get(0).startsWith("  its look for the ground: ")
+                            && others.get(1).startsWith("  its push out of the world's blocks: ")
+                            && others.stream().allMatch(said -> said.matches(".*: (no rest kept, made anew each time|at rest, the next answered from it|answered from its rest \\d+ times? in a row)")),
+                            "debug held did not give the look for the ground and the push a rest line each: " + others);
                     // debug held rests (n1201g-held-rest-all): the one at rest and its twin, each with its rest line; other tests' bodies may be listed too.
                     String restsSaid = String.join(" | ", rests);
                     String name = twins.rests.getName().getString(), twin = twins.never.getName().getString();
