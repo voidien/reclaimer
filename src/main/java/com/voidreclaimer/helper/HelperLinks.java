@@ -4,7 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.registry.ModCodecs;
 import io.netty.buffer.ByteBuf;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -23,11 +29,35 @@ import net.minecraft.world.level.Level;
  * a drone with links in another dimension is not released). Positions are plain block positions, so without it the same numbers in another
  * dimension would name other blocks. Empty for links saved before it, which a drone takes as its own wherever it is released, and for a
  * drone with no links.
+ *
+ * <p>{@code ships} is the id of the ship at each link in a ship's plot (the owner's answer {@code n1210n-q-drone-ship-ids-on-item}): the drone
+ * keeps it while it flies, and its item and wreck carry it, so a drone picked up and placed again does not take a new ship that took the plot
+ * for its own. Optional, saved as a list of {@code {pos, ship}}: links saved before it have none, and a list that can't be read loads as none.
+ * Only places these links name are kept: a {@code with...} drops the ship of the place it sets and of every place it drops.
  */
 public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect,
-                          Optional<ResourceKey<Level>> dimension, Optional<BlockPos> repair, Optional<BlockPos> watch) {
+                          Optional<ResourceKey<Level>> dimension, Optional<BlockPos> repair, Optional<BlockPos> watch, Map<BlockPos, UUID> ships) {
     /** A dimension's id, ours when bare (extensibility rule 9: a hand-written component says {@code "deep_space"}). */
     private static final Codec<ResourceKey<Level>> DIMENSION = ModCodecs.ID.xmap(id -> ResourceKey.create(Registries.DIMENSION, id), ResourceKey::location);
+    /** One link's ship, as saved. */
+    private record ShipAt(BlockPos pos, UUID ship) {
+        static final Codec<ShipAt> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BlockPos.CODEC.fieldOf("pos").forGetter(ShipAt::pos),
+                UUIDUtil.CODEC.fieldOf("ship").forGetter(ShipAt::ship)
+        ).apply(instance, ShipAt::new));
+    }
+
+    /** The ships as a list sorted by place, so the same links always save the same; a place listed twice keeps its first ship. */
+    private static final Codec<Map<BlockPos, UUID>> SHIPS = ShipAt.CODEC.listOf().xmap(
+            list -> {
+                Map<BlockPos, UUID> ships = new LinkedHashMap<>();
+                list.forEach(at -> ships.putIfAbsent(at.pos().immutable(), at.ship()));
+                return Map.copyOf(ships);
+            },
+            ships -> ships.entrySet().stream().sorted(Comparator.comparingLong(entry -> entry.getKey().asLong()))
+                    .map(entry -> new ShipAt(entry.getKey(), entry.getValue())).toList());
+    private static final StreamCodec<ByteBuf, Map<BlockPos, UUID>> SHIPS_STREAM = ByteBufCodecs.<ByteBuf, BlockPos, UUID, HashMap<BlockPos, UUID>>map(
+            HashMap::new, BlockPos.STREAM_CODEC, UUIDUtil.STREAM_CODEC).map(Map::copyOf, HashMap::new);
     public static final HelperLinks EMPTY = new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     public static final Codec<HelperLinks> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BlockPos.CODEC.optionalFieldOf("source").forGetter(HelperLinks::source),
@@ -36,9 +66,10 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
             BlockPos.CODEC.optionalFieldOf("collect").forGetter(HelperLinks::collect),
             DIMENSION.optionalFieldOf("dimension").forGetter(HelperLinks::dimension),
             BlockPos.CODEC.optionalFieldOf("repair").forGetter(HelperLinks::repair),
-            BlockPos.CODEC.optionalFieldOf("watch").forGetter(HelperLinks::watch)
+            BlockPos.CODEC.optionalFieldOf("watch").forGetter(HelperLinks::watch),
+            SHIPS.lenientOptionalFieldOf("ships", Map.of()).forGetter(HelperLinks::ships)
     ).apply(instance, HelperLinks::new));
-    public static final StreamCodec<ByteBuf, HelperLinks> STREAM_CODEC = net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.composite(
+    private static final StreamCodec<ByteBuf, HelperLinks> PLACES_STREAM = net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.composite(
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::source,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::destination,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::mine,
@@ -47,6 +78,54 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::repair,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::watch,
             HelperLinks::new);
+    public static final StreamCodec<ByteBuf, HelperLinks> STREAM_CODEC = StreamCodec.composite(
+            PLACES_STREAM, HelperLinks::withoutShips, SHIPS_STREAM, HelperLinks::ships, HelperLinks::withShips);
+
+    public HelperLinks {
+        ships = Map.copyOf(ships);
+    }
+
+    /** Links with no ships kept. */
+    public HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect,
+                       Optional<ResourceKey<Level>> dimension, Optional<BlockPos> repair, Optional<BlockPos> watch) {
+        this(source, destination, mine, collect, dimension, repair, watch, Map.of());
+    }
+
+    /** These links with {@code ships} as their ships, only of the places they name. */
+    public HelperLinks withShips(Map<BlockPos, UUID> ships) {
+        java.util.List<BlockPos> places = places();
+        Map<BlockPos, UUID> kept = new HashMap<>();
+        ships.forEach((pos, ship) -> {
+            if (places.contains(pos)) {
+                kept.put(pos.immutable(), ship);
+            }
+        });
+        return new HelperLinks(source, destination, mine, collect, dimension, repair, watch, kept);
+    }
+
+    /** These links with no ships kept. */
+    public HelperLinks withoutShips() {
+        return ships.isEmpty() ? this : new HelperLinks(source, destination, mine, collect, dimension, repair, watch);
+    }
+
+    /** Every place these links name. */
+    public java.util.List<BlockPos> places() {
+        java.util.List<BlockPos> places = new java.util.ArrayList<>();
+        source.ifPresent(places::add);
+        destination.ifPresent(places::add);
+        mine.ifPresent(places::add);
+        collect.ifPresent(places::add);
+        repair.ifPresent(places::add);
+        watch.ifPresent(places::add);
+        return places;
+    }
+
+    /** {@code next} keeping these links' ships of the places it still names, but for {@code set}, which is a new link. */
+    private HelperLinks keepShips(HelperLinks next, BlockPos set) {
+        Map<BlockPos, UUID> kept = new HashMap<>(ships);
+        kept.remove(set);
+        return next.withShips(kept);
+    }
 
     /** Links with no watch pad. */
     public HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect,
@@ -77,36 +156,36 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
 
     /** A source makes a ferry: it replaces any mine point. */
     public HelperLinks withSource(BlockPos pos) {
-        return new HelperLinks(Optional.of(pos.immutable()), destination, Optional.empty(), Optional.empty(), dimension, Optional.empty(), Optional.empty());
+        return keepShips(new HelperLinks(Optional.of(pos.immutable()), destination, Optional.empty(), Optional.empty(), dimension, Optional.empty(), Optional.empty()), pos);
     }
 
     public HelperLinks withDestination(BlockPos pos) {
-        return new HelperLinks(source, Optional.of(pos.immutable()), mine, collect, dimension, repair, watch);
+        return keepShips(new HelperLinks(source, Optional.of(pos.immutable()), mine, collect, dimension, repair, watch), pos);
     }
 
     /** A mine point makes a miner: it replaces any source. */
     public HelperLinks withMine(BlockPos pos) {
-        return new HelperLinks(Optional.empty(), destination, Optional.of(pos.immutable()), Optional.empty(), dimension, Optional.empty(), Optional.empty());
+        return keepShips(new HelperLinks(Optional.empty(), destination, Optional.of(pos.immutable()), Optional.empty(), dimension, Optional.empty(), Optional.empty()), pos);
     }
 
     /** A collect point makes a dust collector that brings its dust to its owner: it replaces a source or mine point. */
     public HelperLinks withCollect(BlockPos pos) {
-        return new HelperLinks(Optional.empty(), destination, Optional.empty(), Optional.of(pos.immutable()), dimension, Optional.empty(), Optional.empty());
+        return keepShips(new HelperLinks(Optional.empty(), destination, Optional.empty(), Optional.of(pos.immutable()), dimension, Optional.empty(), Optional.empty()), pos);
     }
 
     /** A Charging Pad to repair round makes a repair drone: it replaces every other link, as the job needs nothing else. */
     public HelperLinks withRepair(BlockPos pad) {
-        return new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), dimension, Optional.of(pad.immutable()), Optional.empty());
+        return keepShips(new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), dimension, Optional.of(pad.immutable()), Optional.empty()), pad);
     }
 
     /** A Charging Pad to watch from makes a watch drone (2026-11-19): it replaces every other link, as the job needs nothing else. */
     public HelperLinks withWatch(BlockPos pad) {
-        return new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), dimension, Optional.empty(), Optional.of(pad.immutable()));
+        return keepShips(new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), dimension, Optional.empty(), Optional.of(pad.immutable())), pad);
     }
 
     /** These links, made in {@code in}. */
     public HelperLinks madeIn(ResourceKey<Level> in) {
-        return new HelperLinks(source, destination, mine, collect, Optional.of(in), repair, watch);
+        return new HelperLinks(source, destination, mine, collect, Optional.of(in), repair, watch, ships);
     }
 
     /** Whether links made here are one more of these: no dimension is known, or it is {@code here}. Links in another dimension name other blocks. */
