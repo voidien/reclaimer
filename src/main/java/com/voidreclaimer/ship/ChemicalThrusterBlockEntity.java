@@ -184,6 +184,7 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 

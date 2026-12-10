@@ -133,6 +133,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     /** Create's goggles: power, drones and reach, in the lines {@link #goggleLines} gives. */
     @Override
     public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         for (Component line : goggleLines()) {
             tooltip.add(Component.literal("    ").append(line));
         }
