@@ -10,9 +10,9 @@
 
 Tests: `EarthNightMathTest` (6 unit tests: the band by time of day, none at Earth's own fixed morning; the band by swarm and air; brightest opposite the sun; a restored sector lit, eased over its edge, dark with no mirrors; the lift equals vanilla's lightmap with the lighter sky, never darker by day; the dome by night and lit ground). No GameTest: nothing runs on the server.
 
-FAULTS_LINE
+- `tools/fault.py` (five faults, `/home/void/Projects/reclaimer-audit/solo-1210/faults-swarm-earth-night.txt`, run by `tools/ship.sh --faults`, which stops the ship on one not caught): the band by day; the band with no swarm; lit with no mirrors; the lift without vanilla's 4% grey lerp; a hard edge at a sector line (one sample).
 
-CLIENT_LINE
+Client look: in the headless client with a world datapack giving Earth a day cycle (removed with the save afterwards; script `/home/void/Projects/reclaimer-audit/solo-1210/swarm-earth-night/look.sh`), 500 satellites, sector 0 restored, at midnight: over the restored sector the ground and sky stay at a dusky brown, much as by day; over the unrestored sector next to it the dome and fog are a dark night blue; looking up, the band shows as a soft pale-blue strip in both, brightest overhead; with no satellites the band is gone and the restored sector is as dark as the rest. The first look showed the far ground still bright tan in the unrestored dark (the fog kept its day colour), so the fog now darkens with the dome.
 
 Known issues: none new (the planet's fixed morning is the plan's premise, asked below, not a fault of this PR).
 
