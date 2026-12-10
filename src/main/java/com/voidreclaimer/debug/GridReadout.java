@@ -63,7 +63,7 @@ public final class GridReadout {
         int kept = rows.rows().size();
         String what = heart == null ? "its own, those of the rocks it holds and of the ships its Mag Clamps hold, loaded chunks only"
                 : "in " + look.reached() + " blocks reached from its heart, at most " + heart.maxBlocks() + ", and " + look.carriers()
-                        + " carriers walked past them" + (look.carriersCut() ? ", cut at " + CarrierWalk.LIMIT : "") + ", loaded chunks only";
+                        + " carriers and joined places walked past them" + (look.carriersCut() ? ", cut at " + CarrierWalk.LIMIT : "") + ", loaded chunks only";
         lines.add(String.format(Locale.ROOT, "Walked now in %.2f ms: %d block entities seen (%s), %d hidden", ms, look.seen(), what,
                 look.seen() - kept - rows.cut()));
         lines.add("Rows: " + kept + " kept, " + rows.cut() + " cut (at most " + GridRows.CAP + ")");

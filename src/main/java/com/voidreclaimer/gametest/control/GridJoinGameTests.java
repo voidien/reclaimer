@@ -192,4 +192,97 @@ public final class GridJoinGameTests {
             tidy.run();
         }
     }
+
+    /**
+     * Two chain conveyors chained across a gap, one beside an Anchor; a frogport on the far conveyor's loop and a chest beside the
+     * frogport, not beside the conveyor: packages get off a chain only at its frogports, so that chest is on the Anchor's grid.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aChainsFrogportJoinsTheChestBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(814_000, 230, 44_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = space(helper);
+            List<BlockPos> placed = new ArrayList<>();
+            StationAnchorBlockEntity anchor = worldAnchor(space, pos);
+            placed.add(pos);
+            BlockPos near = pos.east();
+            BlockPos far = pos.east(7);
+            BlockPos port = far.south(2);
+            BlockPos chest = port.south();
+            set(space, placed, near, AllBlocks.CHAIN_CONVEYOR.getDefaultState());
+            set(space, placed, far, AllBlocks.CHAIN_CONVEYOR.getDefaultState());
+            set(space, placed, port, AllBlocks.PACKAGE_FROGPORT.getDefaultState());
+            set(space, placed, chest, Blocks.CHEST.defaultBlockState());
+            ChainConveyorBlockEntity nearConveyor = (ChainConveyorBlockEntity) space.getBlockEntity(near);
+            ChainConveyorBlockEntity farConveyor = (ChainConveyorBlockEntity) space.getBlockEntity(far);
+            nearConveyor.prepareStats();
+            farConveyor.prepareStats();
+            nearConveyor.addConnectionTo(far);
+            farConveyor.addConnectionTo(near);
+            // As Create's frogport target keeps it: the port's place relative to the conveyor keys the loop's ports.
+            farConveyor.loopPorts.put(port.subtract(far), new ChainConveyorBlockEntity.ConnectedPort(0, null, ""));
+            Runnable tidy = () -> {
+                for (BlockPos at : List.of(near, far)) {
+                    if (space.getBlockEntity(at) instanceof ChainConveyorBlockEntity conveyor) {
+                        conveyor.cancelDrops = true;
+                        conveyor.loopPorts.clear();
+                    }
+                }
+                for (BlockPos at : placed) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            };
+            try {
+                GridCensus.Look look = GridCensus.of(space, anchor, 0);
+                helper.assertTrue(lists(look, chest), "the chest beside the chain's frogport is not listed: " + look);
+                helper.succeed();
+            } finally {
+                tidy.run();
+            }
+        });
+    }
+
+    /**
+     * An addon's join that throws, and one that names a null place: the census goes on, the throwing join joins nothing, and the
+     * other join's real place is still followed (the review of grid-gap-joins: a broken join must not stop the server tick).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenJoinCostsOnlyItself(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(815_000, 230, 44_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = space(helper);
+            List<BlockPos> placed = new ArrayList<>();
+            StationAnchorBlockEntity anchor = worldAnchor(space, pos);
+            placed.add(pos);
+            BlockPos throwing = pos.east();
+            BlockPos nulls = pos.west();
+            BlockPos joined = pos.east(8);
+            set(space, placed, throwing, Blocks.BARREL.defaultBlockState());
+            set(space, placed, nulls, Blocks.BARREL.defaultBlockState());
+            set(space, placed, joined, Blocks.CHEST.defaultBlockState());
+            GameTestPack.BARREL_JOINS.put(throwing, new java.util.AbstractList<BlockPos>() {
+                @Override
+                public BlockPos get(int index) {
+                    throw new IllegalStateException("a broken addon join (test)");
+                }
+
+                @Override
+                public int size() {
+                    return 1;
+                }
+            });
+            GameTestPack.BARREL_JOINS.put(nulls, java.util.Arrays.asList(null, joined));
+            try {
+                GridCensus.Look look = GridCensus.of(space, anchor, 0);
+                helper.assertTrue(lists(look, joined), "the chest the null-naming join also names is not listed: " + look);
+                helper.succeed();
+            } finally {
+                GameTestPack.BARREL_JOINS.remove(throwing);
+                GameTestPack.BARREL_JOINS.remove(nulls);
+                for (BlockPos at : placed) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        });
+    }
 }
