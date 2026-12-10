@@ -4,17 +4,11 @@ import com.voidreclaimer.control.ControlReach;
 import com.voidreclaimer.control.ControlRows;
 import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.control.RelayGrids;
+import com.voidreclaimer.debug.ControlWriteDebug;
 import com.voidreclaimer.debug.GridReadout;
 import com.voidreclaimer.gametest.HeldDecks;
-import com.voidreclaimer.gametest.TestEventListeners;
-import com.voidreclaimer.registry.ModBlocks;
-import com.voidreclaimer.ship.MagClampBlock;
-import com.voidreclaimer.ship.MagClampBlockEntity;
-import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.Blocks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestGrids;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
@@ -23,9 +17,16 @@ import com.voidreclaimer.link.RelayList;
 import com.voidreclaimer.link.Relays;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Aboard;
+import com.voidreclaimer.ship.MagClampBlock;
+import com.voidreclaimer.ship.MagClampBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayList;
 import java.util.List;
@@ -132,6 +133,9 @@ public final class GridRelayGameTests {
                                 ControlReach.Reached unlisted = ControlReach.check(player, chestPlace, CHEST);
                                 helper.assertTrue(unlisted.stoppedAt() == ControlReach.NETWORK,
                                         "a write to a chest in reach that no far grid lists stopped at: " + unlisted.gate());
+                                List<String> why = ControlWriteDebug.networkLines(player, space, chestPlace, CHEST);
+                                helper.assertTrue(why.size() == 2 && why.get(0).startsWith("  the network from the body: reached,")
+                                        && why.get(1).startsWith("  listed on a far grid: no"), "debug control write's network lines: " + why);
                             } finally {
                                 player.removeTag(TestEventListeners.GRID_EDIT);
                             }
@@ -140,6 +144,8 @@ public final class GridRelayGameTests {
                             helper.assertTrue(sections(player, ControlRowsPayload.RELAY_GRID).isEmpty(), "a relay out of reach still lists its ship's grid");
                             ControlReach.Reached far2 = ControlReach.check(player, chestPlace, CHEST);
                             helper.assertTrue(far2.stoppedAt() == ControlReach.NETWORK, "a write to an unreached far grid stopped at: " + far2.gate());
+                            List<String> farWhy = ControlWriteDebug.networkLines(player, space, chestPlace, CHEST);
+                            helper.assertTrue(farWhy.get(0).startsWith("  the network from the body: not reached"), "out of reach, the network lines: " + farWhy);
                         } finally {
                             tidy.run();
                         }
