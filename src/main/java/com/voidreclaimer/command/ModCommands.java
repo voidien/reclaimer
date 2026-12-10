@@ -1732,6 +1732,10 @@ public final class ModCommands {
                                         .executes(ctx -> com.voidreclaimer.debug.ReadoutReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("control")
+                                .executes(ctx -> com.voidreclaimer.debug.ControlReadout.looked(ctx.getSource()))
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.ControlReadout.command(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))))
                                 .then(Commands.literal("write")
                                         .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                                 .then(Commands.argument("setting", net.minecraft.commands.arguments.ResourceLocationArgument.id())

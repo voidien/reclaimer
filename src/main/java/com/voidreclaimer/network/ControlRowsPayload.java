@@ -2,11 +2,16 @@ package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +28,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  *
  * <p>Every list and string has a cap its codec holds, so an answer at the caps stays far under the 1 MB a clientbound payload may take
  * ({@code EveryPayloadRoundTripsTest}). A section's rows are at most {@link #MOST_SECTION_ROWS}, and all sections together at most {@link
- * #MOST_ROWS}: a later section (a relay's grid, the drones) fits in that or raises it with the size test.
+ * #MOST_ROWS}: a later section (a relay's grid, the drones) fits in that or raises it with the size test. A row carries at most {@link
+ * #MOST_ROW_SETTINGS} settings and an answer at most {@link #MOST_SETTINGS} ({@code control-setting-rows}), each value's text at most
+ * {@link #VALUE_BYTES} bytes ({@link #fit}).
  *
  * @param sections the sections, in the order the tab shows them
  */
@@ -47,6 +54,18 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
     public static final int LINE_CHARS = 48;
     /** The most characters of a row's status ({@code ready}, {@code out_of_reach}, {@code not_loaded}). */
     public static final int STATUS_CHARS = 32;
+    /** The most settings one row carries. */
+    public static final int MOST_ROW_SETTINGS = 16;
+    /** The most settings one answer carries, all rows together: rows past it are sent with none. */
+    public static final int MOST_SETTINGS = 256;
+    /** The most options a choice a row carries offers: a choice with more is left off the row. */
+    public static final int MOST_OPTIONS = 8;
+    /** The most characters of an option's id a row carries: a choice with a longer one is left off the row. */
+    public static final int OPTION_CHARS = 32;
+    /** The most bytes a setting's value text takes on the wire: a longer one is sent as {@link #VALUE_CHARS} characters of its plain text. */
+    public static final int VALUE_BYTES = 128;
+    /** The most characters of a value text sent plain, when the text as built took over {@link #VALUE_BYTES}. */
+    public static final int VALUE_CHARS = 32;
     /** The answer a spectator gets: no section. */
     public static final ControlRowsPayload EMPTY = new ControlRowsPayload(List.of());
 
@@ -66,16 +85,18 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
      * @param lines    its state, at most {@link #MOST_LINES} of {@link #LINE_CHARS} characters; empty until the rows carry state
      * @param id       the block's stable id ({@code control/BlockIdentity}), only when its block entity already has one: reading the rows
      *                 never gives one ({@code control-rows-ids})
+     * @param settings its settings a row may show now, in row order ({@code control/Controls#settingsOf}), at most {@link #MOST_ROW_SETTINGS}
      */
     public record Row(GlobalPos place, Optional<ResourceLocation> block, ResourceLocation kind, double distance, String status, float strength,
-            Optional<String> name, List<String> lines, Optional<UUID> id) {
+            Optional<String> name, List<String> lines, Optional<UUID> id, List<Setting> settings) {
         private static final StreamCodec<ByteBuf, Optional<ResourceLocation>> BLOCK_CODEC = ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC);
         private static final StreamCodec<ByteBuf, String> STATUS_CODEC = ByteBufCodecs.stringUtf8(STATUS_CHARS);
         private static final StreamCodec<ByteBuf, Optional<String>> NAME_CODEC = ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(NAME_CHARS));
         private static final StreamCodec<ByteBuf, List<String>> LINES_CODEC = ByteBufCodecs.stringUtf8(LINE_CHARS).apply(ByteBufCodecs.list(MOST_LINES));
         private static final StreamCodec<ByteBuf, Optional<UUID>> ID_CODEC = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
-        /** Written by hand: nine fields, more than a composite codec takes. */
-        public static final StreamCodec<ByteBuf, Row> STREAM_CODEC = StreamCodec.of((buf, row) -> {
+        private static final StreamCodec<RegistryFriendlyByteBuf, List<Setting>> SETTINGS_CODEC = Setting.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROW_SETTINGS));
+        /** Written by hand: ten fields, more than a composite codec takes. */
+        public static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC = StreamCodec.of((buf, row) -> {
             GlobalPos.STREAM_CODEC.encode(buf, row.place());
             BLOCK_CODEC.encode(buf, row.block());
             ResourceLocation.STREAM_CODEC.encode(buf, row.kind());
@@ -85,13 +106,109 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
             NAME_CODEC.encode(buf, row.name());
             LINES_CODEC.encode(buf, row.lines());
             ID_CODEC.encode(buf, row.id());
+            SETTINGS_CODEC.encode(buf, row.settings());
         }, buf -> new Row(GlobalPos.STREAM_CODEC.decode(buf), BLOCK_CODEC.decode(buf), ResourceLocation.STREAM_CODEC.decode(buf),
                 ByteBufCodecs.DOUBLE.decode(buf), STATUS_CODEC.decode(buf), ByteBufCodecs.FLOAT.decode(buf), NAME_CODEC.decode(buf),
-                LINES_CODEC.decode(buf), ID_CODEC.decode(buf)));
+                LINES_CODEC.decode(buf), ID_CODEC.decode(buf), SETTINGS_CODEC.decode(buf)));
 
         public Row {
             lines = List.copyOf(lines);
+            settings = List.copyOf(settings);
         }
+
+        /** A row with no settings: a row whose block has none, or is not read. */
+        public Row(GlobalPos place, Optional<ResourceLocation> block, ResourceLocation kind, double distance, String status, float strength,
+                Optional<String> name, List<String> lines, Optional<UUID> id) {
+            this(place, block, kind, distance, status, strength, name, lines, id, List.of());
+        }
+    }
+
+    /**
+     * One setting on a row ({@code api/control/ControlSetting}), one the block shows now: a setting not shown is left off the row.
+     *
+     * @param id      the setting's id in {@code void_reclaimer:control_setting}, which a write names
+     * @param kind    what it is, with what it is now
+     * @param display what the row shows as its value, built on the server ({@link #fit}: at most {@link #VALUE_BYTES} bytes)
+     * @param active  whether it can be changed now; one not active is greyed and a write to it refused
+     */
+    public record Setting(ResourceLocation id, Kind kind, Component display, boolean active) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Setting> STREAM_CODEC = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC, Setting::id,
+                Kind.STREAM_CODEC, Setting::kind,
+                ComponentSerialization.TRUSTED_STREAM_CODEC, Setting::display,
+                ByteBufCodecs.BOOL, Setting::active,
+                Setting::new);
+    }
+
+    /** A setting's kind and what it is now; the kinds are {@code ControlSetting}'s, fixed by design. */
+    public sealed interface Kind {
+        byte TOGGLE = 0;
+        byte CHOICE = 1;
+        byte SLIDER = 2;
+        StreamCodec<ByteBuf, List<String>> OPTIONS_CODEC = ByteBufCodecs.stringUtf8(OPTION_CHARS).apply(ByteBufCodecs.list(MOST_OPTIONS));
+        StreamCodec<ByteBuf, Kind> STREAM_CODEC = StreamCodec.of((buf, kind) -> {
+            switch (kind) {
+                case Toggle toggle -> {
+                    buf.writeByte(TOGGLE);
+                    buf.writeBoolean(toggle.on());
+                }
+                case Choice choice -> {
+                    buf.writeByte(CHOICE);
+                    OPTIONS_CODEC.encode(buf, choice.options());
+                    ByteBufCodecs.VAR_INT.encode(buf, choice.chosen());
+                }
+                case Slider slider -> {
+                    buf.writeByte(SLIDER);
+                    buf.writeDouble(slider.min());
+                    buf.writeDouble(slider.max());
+                    buf.writeDouble(slider.step());
+                    buf.writeDouble(slider.bigStep());
+                    buf.writeDouble(slider.value());
+                }
+            }
+        }, buf -> {
+            byte tag = buf.readByte();
+            return switch (tag) {
+                case TOGGLE -> new Toggle(buf.readBoolean());
+                case CHOICE -> new Choice(OPTIONS_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
+                case SLIDER -> new Slider(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble());
+                default -> throw new io.netty.handler.codec.DecoderException("no setting kind " + tag);
+            };
+        });
+
+        /** On or off. */
+        record Toggle(boolean on) implements Kind {}
+
+        /**
+         * One of {@code options}, in the order a row steps through them.
+         *
+         * @param chosen the index of the option it is now, or -1 when it is none of them (a block that has none)
+         */
+        record Choice(List<String> options, int chosen) implements Kind {
+            public Choice {
+                options = List.copyOf(options);
+            }
+        }
+
+        /** A number between {@code min} and {@code max} for this block now, stepped by {@code step}, a Shift-click by {@code bigStep}. */
+        record Slider(double min, double max, double step, double bigStep, double value) implements Kind {}
+    }
+
+    /**
+     * {@code display} as a row sends it: itself when it takes at most {@link #VALUE_BYTES} bytes on the wire, otherwise its plain text cut to
+     * {@link #VALUE_CHARS} characters, so an addon's long value text never makes the answer too big for one packet.
+     */
+    public static Component fit(Component display, RegistryAccess registries) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+        try {
+            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, display);
+            if (buf.readableBytes() <= VALUE_BYTES) {
+                return display;
+            }
+        } finally {
+            buf.release();
+        }
+        return Component.literal(cap(display.getString(), VALUE_CHARS));
     }
 
     /**
@@ -99,7 +216,7 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
      * one, its rows in the server's order, and how many rows a cap cut from it.
      */
     public record Section(ResourceLocation kind, Optional<String> name, List<Row> rows, int cut) {
-        public static final StreamCodec<ByteBuf, Section> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<RegistryFriendlyByteBuf, Section> STREAM_CODEC = StreamCodec.composite(
                 ResourceLocation.STREAM_CODEC, Section::kind,
                 ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(TITLE_CHARS)), Section::name,
                 Row.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_SECTION_ROWS)), Section::rows,
@@ -114,7 +231,7 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
         }
     }
 
-    public static final StreamCodec<ByteBuf, ControlRowsPayload> STREAM_CODEC = Section.STREAM_CODEC
+    public static final StreamCodec<RegistryFriendlyByteBuf, ControlRowsPayload> STREAM_CODEC = Section.STREAM_CODEC
             .apply(ByteBufCodecs.list(MOST_SECTIONS)).map(ControlRowsPayload::new, ControlRowsPayload::sections);
 
     public ControlRowsPayload {
@@ -122,6 +239,10 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
         int rows = sections.stream().mapToInt(section -> section.rows().size()).sum();
         if (rows > MOST_ROWS) {
             throw new IllegalArgumentException(rows + " rows in one answer, over " + MOST_ROWS);
+        }
+        int settings = sections.stream().flatMap(section -> section.rows().stream()).mapToInt(row -> row.settings().size()).sum();
+        if (settings > MOST_SETTINGS) {
+            throw new IllegalArgumentException(settings + " settings in one answer, over " + MOST_SETTINGS);
         }
     }
 

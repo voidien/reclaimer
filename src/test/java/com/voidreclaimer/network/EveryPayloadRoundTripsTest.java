@@ -208,7 +208,6 @@ class EveryPayloadRoundTripsTest {
                 new ShellRow(SHELL, 2, "void_reclaimer:deep_space", 140.5, ShellRow.READY, 0.75f, true, 0.5f)), true));
         s.put("FarScreenListPayload", () -> new FarScreenListPayload(List.of(
                 new FarScreenRow(SPACE, Optional.of(VoidReclaimer.id("fabricator")), 64.5, FarScreenRow.READY, 0.25f))));
-        s.put("ControlRowsPayload", EveryPayloadRoundTripsTest::controlRowsAtTheCaps);
         s.put("GridDronesPayload", EveryPayloadRoundTripsTest::gridDronesAtTheCaps);
         s.put("JumpListPayload", () -> new JumpListPayload(List.of(new JumpList.Row("Home rock", "mark", 2500.5, 12_000L, "")), true,
                 new JumpDrives.Pool(2, 6_000L, 20_000L), "Ice field", 80, Optional.of(AT)));
@@ -237,10 +236,15 @@ class EveryPayloadRoundTripsTest {
                     lines.add(String.valueOf((char) ('\u2600' + l)).repeat(ControlRowsPayload.LINE_CHARS - String.valueOf(r).length()) + r);
                 }
                 GlobalPos place = GlobalPos.of(SPACE.dimension(), new BlockPos(30_000_000 - r, -64 + s, -29_999_999 + r));
+                List<ControlRowsPayload.Setting> settings = new ArrayList<>();
+                // The answer's settings all on the first section's first rows, each row full: every kind on the first, choices at their caps after.
+                for (int i = 0; s == 0 && r * ControlRowsPayload.MOST_ROW_SETTINGS < ControlRowsPayload.MOST_SETTINGS && i < ControlRowsPayload.MOST_ROW_SETTINGS; i++) {
+                    settings.add(settingAtTheCaps(r, i));
+                }
                 rows.add(new ControlRowsPayload.Row(place, r % 2 == 0 ? Optional.empty() : Optional.of(VoidReclaimer.id("gravity_generator_" + r)),
                         r % 5 == 0 ? ResourceLocation.fromNamespaceAndPath("an_addon", "pipe_row_" + r) : VoidReclaimer.id("block"),
                         r == 0 ? -1.0 : r + 0.5, r % 3 == 0 ? "out_of_reach" : "ready", r / 256f, Optional.of(name), lines,
-                        r == 1 ? Optional.empty() : Optional.of(new java.util.UUID(-1L - r, Long.MIN_VALUE + s))));
+                        r == 1 ? Optional.empty() : Optional.of(new java.util.UUID(-1L - r, Long.MIN_VALUE + s)), settings));
             }
             sections.add(new ControlRowsPayload.Section(s == 0 ? VoidReclaimer.id("station") : ControlRowsPayload.REMOTE,
                     s == 0 ? Optional.of("\u2604".repeat(ControlRowsPayload.TITLE_CHARS)) : Optional.empty(), rows, s == 0 ? 7 : 0));
@@ -249,17 +253,47 @@ class EveryPayloadRoundTripsTest {
     }
 
     /**
+     * Row {@code r}'s setting {@code i}: on row 0 a toggle and a number first, then choices of the most options of the most characters, one
+     * UTF-8 takes three bytes for, each with a value text of the most bytes {@link ControlRowsPayload#fit} keeps.
+     */
+    private static ControlRowsPayload.Setting settingAtTheCaps(int r, int i) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("an_addon", "machine_" + r + "/setting_" + i);
+        Component display = Component.literal("\u2604".repeat(38) + r % 10);
+        ControlRowsPayload.Kind kind;
+        if (r == 0 && i == 0) {
+            kind = new ControlRowsPayload.Kind.Toggle(true);
+        } else if (r == 0 && i == 1) {
+            kind = new ControlRowsPayload.Kind.Slider(-1, 64, 0.05, 0.5, 0.35);
+        } else {
+            List<String> options = new ArrayList<>();
+            for (int o = 0; o < ControlRowsPayload.MOST_OPTIONS; o++) {
+                options.add(String.valueOf((char) ('\u2600' + o)).repeat(ControlRowsPayload.OPTION_CHARS));
+            }
+            kind = new ControlRowsPayload.Kind.Choice(options, i == 2 ? -1 : i % ControlRowsPayload.MOST_OPTIONS);
+        }
+        return new ControlRowsPayload.Setting(id, kind, display, i % 2 == 0);
+    }
+
+    /**
      * The Control tab's largest answer stays under the 1 MB a clientbound custom payload may take (vanilla's {@code
      * ClientboundCustomPayloadPacket}), and its caps hold a full grid and a full far list.
      */
     @Test
-    void theControlRowsAtTheirCapsFitOnePacket() {
+    void theControlRowsAtTheirCapsFitOnePacket() throws ReflectiveOperationException {
+        assumeTrue(gameStarted(), "the rows' settings carry text, which needs the game: ./gradlew test runs this, fastTest does not");
         assertTrue(ControlRowsPayload.MOST_SECTION_ROWS >= com.voidreclaimer.control.GridRows.CAP
                 && ControlRowsPayload.MOST_SECTION_ROWS >= com.voidreclaimer.link.FarScreens.MOST
                 && ControlRowsPayload.MOST_ROWS >= com.voidreclaimer.control.GridRows.CAP + com.voidreclaimer.link.FarScreens.MOST,
                 "a section's cap is under a grid's or the far list's");
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
-        ControlRowsPayload.STREAM_CODEC.encode(buf, controlRowsAtTheCaps());
+        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        ControlRowsPayload sample = controlRowsAtTheCaps();
+        ControlRowsPayload.Setting full = sample.sections().get(0).rows().get(1).settings().get(0);
+        assertTrue(full.display() == ControlRowsPayload.fit(full.display(), registries), "the sample's value text is over the cap fit keeps");
+        Component longer = Component.literal(full.display().getString() + "\u2604".repeat(4));
+        assertEquals(Component.literal("\u2604".repeat(ControlRowsPayload.VALUE_CHARS)), ControlRowsPayload.fit(longer, registries),
+                "a value text over the cap is not sent cut to its plain text");
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+        ControlRowsPayload.STREAM_CODEC.encode(buf, sample);
         int bytes = buf.readableBytes();
         assertTrue(bytes < 1_048_576, "the Control rows at their caps take " + bytes + " bytes, over the 1 MB a clientbound payload may take");
         assertTrue(bytes > 512 * 1_000, "the sample at the caps is only " + bytes + " bytes: it is not at the caps");
@@ -315,6 +349,7 @@ class EveryPayloadRoundTripsTest {
      */
     private static Map<String, Supplier<Object>> gameSamples() {
         Map<String, Supplier<Object>> s = new LinkedHashMap<>();
+        s.put("ControlRowsPayload", EveryPayloadRoundTripsTest::controlRowsAtTheCaps);
         s.put("ControlSettingAnswerPayload", () -> new ControlSettingAnswerPayload(SPACE, VoidReclaimer.id("gravity_generator/strength"), true,
                 Component.translatable("screen.void_reclaimer.gravity_generator.percent", 40)));
         s.put("NoticePayload", () -> new NoticePayload(Component.literal("Hull breach"), Component.literal("Two blocks gone"), true));
