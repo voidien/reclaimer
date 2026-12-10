@@ -1,0 +1,162 @@
+package com.voidreclaimer.marks;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.control.BlockFinder;
+import com.voidreclaimer.control.BlockIdentity;
+import com.voidreclaimer.control.ControlReach;
+import com.voidreclaimer.control.LoadedNow;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.Ships;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * The server side of the "show on HUD" pins ({@link HudMarks}, the Control Panel plan's PR 48): pinning a block from a Control tab row
+ * and unpinning it, and keeping each pin on its block as it moves.
+ *
+ * <p>A pin is set only through {@link ControlReach#check} (control/CLAUDE.md: every write from afar), so a client can pin no place its
+ * player was not shown; the block is given a stable id there ({@link BlockIdentity#idOf}) so the pin follows it into a ship and back. A
+ * 17th is refused, saying at most {@link HudMarks#MOST_PINS} show (the owner's answer {@code n1203g-cp2-pin-17}). Unpinning touches only
+ * the player's own list and passes no gate: it reads the block's id where its chunk is loaded now, to name the same block as the pin did.
+ *
+ * <p>About once a second ({@link #EVERY}) each player's pins are resolved ({@link #resolve}): a pin with an id is found through
+ * {@link BlockFinder} and its place, world point and block id rewritten; a pin is dropped only when its block is shown gone (see
+ * {@link #resolved}). Loads nothing. Server thread only.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class HudPins {
+    /** What a 17th pin is told: the cap is its argument. */
+    public static final String FULL = "message.void_reclaimer.control.pins_full";
+    /** Ticks between resolutions of a player's pins. */
+    public static final int EVERY = 20;
+
+    private HudPins() {}
+
+    @SubscribeEvent
+    static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % EVERY == 0
+                && !player.getData(ModAttachments.HUD_MARKS).pins().isEmpty()) {
+            resolve(player);
+        }
+    }
+
+    /**
+     * Pins ({@code shown}) or unpins the block at {@code place}, which the player's row named as {@code block}; why not, or null when done.
+     * Server thread only.
+     */
+    @Nullable
+    public static Component toggle(ServerPlayer player, GlobalPos place, ResourceLocation block, boolean shown) {
+        HudMarks marks = player.getData(ModAttachments.HUD_MARKS);
+        if (!shown) {
+            HudMarks next = marks.without(named(player, place));
+            if (next != marks) {
+                player.setData(ModAttachments.HUD_MARKS, next);
+            }
+            return null;
+        }
+        ControlReach.Reached reached = ControlReach.check(player, place, block);
+        if (reached.refusal() != null) {
+            return reached.refusal();
+        }
+        BlockEntity found = reached.block();
+        Vec3 world = Ships.worldCentre(reached.level(), place.pos());
+        HudMarks.Pin pin = new HudMarks.Pin(place, BlockIdentity.idOf(found),
+                Optional.of(world == null ? Vec3.atCenterOf(place.pos()) : world), Optional.of(block));
+        Optional<HudMarks> next = marks.with(pin);
+        if (next.isEmpty()) {
+            return Component.translatable(FULL, HudMarks.MOST_PINS);
+        }
+        if (next.get() != marks) {
+            player.setData(ModAttachments.HUD_MARKS, next.get());
+        }
+        return null;
+    }
+
+    /** The block at {@code place} as a pin names it: with the id it holds, where its chunk is loaded now and not a lingering plot. */
+    private static HudMarks.Pin named(ServerPlayer player, GlobalPos place) {
+        ServerLevel level = player.server.getLevel(place.dimension());
+        if (level == null || Ships.lingering(level, place.pos())) {
+            return HudMarks.Pin.at(place);
+        }
+        BlockEntity at = LoadedNow.blockEntity(level, place.pos());
+        Optional<UUID> id = at == null ? Optional.empty() : BlockIdentity.existing(at);
+        return new HudMarks.Pin(place, id, Optional.empty(), Optional.empty());
+    }
+
+    /** Resolves each of the player's pins ({@link #resolved}), saving and sending the list only when one changed. */
+    public static void resolve(ServerPlayer player) {
+        HudMarks marks = player.getData(ModAttachments.HUD_MARKS);
+        List<HudMarks.Pin> next = new ArrayList<>(marks.pins().size());
+        boolean changed = false;
+        for (HudMarks.Pin pin : marks.pins()) {
+            Optional<HudMarks.Pin> now = resolved(player, pin);
+            changed |= now.isEmpty() || !now.get().equals(pin);
+            now.ifPresent(next::add);
+        }
+        if (changed) {
+            player.setData(ModAttachments.HUD_MARKS, new HudMarks(next, marks.unread()));
+        }
+    }
+
+    /**
+     * The pin as its block is now, or empty when the block is shown gone. A pin in a dimension not loaded stays as it is. A pin with an id
+     * is looked for through {@link BlockFinder} and, found, takes its place, world point and block id; not found, it is dropped when its
+     * place is a removed ship's lingering plot, or when the chunk at its place and the one at its last world point are both loaded now (the
+     * search ran over loaded ground and met no holder of its id). A pin with no id is dropped when its plot lingers, or when its chunk is
+     * loaded now and holds no block entity there or another block; else it takes an id, if the block can hold one, and its world point.
+     * Anything in a chunk not loaded now stays as it was, to be read again once it loads.
+     */
+    static Optional<HudMarks.Pin> resolved(ServerPlayer player, HudMarks.Pin pin) {
+        ServerLevel level = player.server.getLevel(pin.place().dimension());
+        if (level == null) {
+            return Optional.of(pin);
+        }
+        BlockPos pos = pin.place().pos();
+        if (pin.id().isPresent()) {
+            Optional<BlockFinder.Found> found = BlockFinder.find(level, pin.id().get(), pos, pin.lastWorld().orElse(null));
+            if (found.isPresent()) {
+                BlockFinder.Found at = found.get();
+                return Optional.of(new HudMarks.Pin(GlobalPos.of(level.dimension(), at.place()), pin.id(), Optional.of(at.world()),
+                        Optional.of(kindOf(at.blockEntity()))));
+            }
+            if (Ships.lingering(level, pos)) {
+                return Optional.empty();
+            }
+            boolean searched = LoadedNow.loaded(level, pos)
+                    && (pin.lastWorld().isEmpty() || LoadedNow.loaded(level, BlockPos.containing(pin.lastWorld().get())));
+            return searched ? Optional.empty() : Optional.of(pin);
+        }
+        if (Ships.lingering(level, pos)) {
+            return Optional.empty();
+        }
+        if (!LoadedNow.loaded(level, pos)) {
+            return Optional.of(pin);
+        }
+        BlockEntity at = LoadedNow.blockEntity(level, pos);
+        if (at == null || at.isRemoved() || pin.kind().isPresent() && !pin.kind().get().equals(kindOf(at))) {
+            return Optional.empty();
+        }
+        Vec3 world = Ships.worldCentre(level, pos);
+        return Optional.of(new HudMarks.Pin(pin.place(), BlockIdentity.idOf(at), world == null ? pin.lastWorld() : Optional.of(world),
+                Optional.of(kindOf(at))));
+    }
+
+    private static ResourceLocation kindOf(BlockEntity blockEntity) {
+        return BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock());
+    }
+}
