@@ -1,4 +1,4 @@
-# Control rows carry a block's id (control-rows-ids)
+## Control rows carry a block's id (control-rows-ids)
 
 Control Panel plan PR 62, 2026-12-09. Networking, server side only; no screen reads the id yet.
 
