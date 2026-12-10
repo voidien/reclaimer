@@ -26,6 +26,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Fills a player's {@link FarScreens}: a {@code #void_reclaimer:far_screens} machine joins when the player places it or opens it by
@@ -41,6 +42,23 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class FarScreenPlaces {
     private FarScreenPlaces() {
+    }
+
+    /** Ticks between resolutions of a player's far rows ({@link #onPlayerTick}). */
+    public static final int EVERY = 20;
+
+    /**
+     * About once a second each player's rows are {@linkplain #checked resolved}, as {@code marks/HudPins} does its pins, so a row keeps up
+     * with its machine while a ship carries it: a ship assembled round a listed machine and flown off before anything read the list, or
+     * set down far from where the list last saw it, would leave the row behind ({@code BlockFinder} looks within {@code REACH} of the last
+     * point seen; the review of far-rows-follow). Loads nothing.
+     */
+    @SubscribeEvent
+    static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % EVERY == 0
+                && !player.getData(ModAttachments.FAR_SCREENS).rows().isEmpty()) {
+            checked(player);
+        }
     }
 
     /**
@@ -138,7 +156,10 @@ public final class FarScreenPlaces {
     @Nullable
     private static FarScreens.Row resolved(ServerLevel level, FarScreens.Row row) {
         BlockPos pos = row.place().pos();
-        if (row.id().isPresent()) {
+        // The search reads loaded chunks only: with neither the place's chunk nor the last world point's loaded it could find nothing,
+        // and a list of far rows is mostly such rows, read once a second ({@link #onPlayerTick}) and on every write from afar.
+        BlockPos near = row.lastWorld().map(BlockPos::containing).orElse(pos);
+        if (row.id().isPresent() && (loadedNow(level, pos) || loadedNow(level, near))) {
             Optional<BlockFinder.Found> found = BlockFinder.find(level, row.id().get(), pos, row.lastWorld().orElse(null));
             if (found.isPresent() && found.get().blockEntity().getBlockState().is(ModBlocks.FAR_SCREENS)) {
                 return seen(level, found.get().blockEntity(), found.get().place(), found.get().world());
