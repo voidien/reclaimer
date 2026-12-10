@@ -239,7 +239,8 @@ class EveryPayloadRoundTripsTest {
                 GlobalPos place = GlobalPos.of(SPACE.dimension(), new BlockPos(30_000_000 - r, -64 + s, -29_999_999 + r));
                 rows.add(new ControlRowsPayload.Row(place, r % 2 == 0 ? Optional.empty() : Optional.of(VoidReclaimer.id("gravity_generator_" + r)),
                         r % 5 == 0 ? ResourceLocation.fromNamespaceAndPath("an_addon", "pipe_row_" + r) : VoidReclaimer.id("block"),
-                        r == 0 ? -1.0 : r + 0.5, r % 3 == 0 ? "out_of_reach" : "ready", r / 256f, Optional.of(name), lines));
+                        r == 0 ? -1.0 : r + 0.5, r % 3 == 0 ? "out_of_reach" : "ready", r / 256f, Optional.of(name), lines,
+                        r == 1 ? Optional.empty() : Optional.of(new java.util.UUID(-1L - r, Long.MIN_VALUE + s))));
             }
             sections.add(new ControlRowsPayload.Section(s == 0 ? VoidReclaimer.id("station") : ControlRowsPayload.REMOTE,
                     s == 0 ? Optional.of("\u2604".repeat(ControlRowsPayload.TITLE_CHARS)) : Optional.empty(), rows, s == 0 ? 7 : 0));
