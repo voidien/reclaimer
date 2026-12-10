@@ -127,6 +127,8 @@ public final class DebugScreens {
                                     DebugScreens::controlDrones),
 new State("empty", "not aboard a grid and no machine on the list: the not-aboard line, then the line that says how one joins it",
                                     mc -> new ControlScreen(List.of(remoteSection(List.of())), java.util.Set.of())),
+                            new State("relay_grids", "not aboard, two grids your relays reach: \"VIA RELAY: Ore Barge\" with three rows and a cut line, a vessel not loaded named by its relay's place with \"Vessel not loaded\", then REMOTE",
+                                    DebugScreens::relayGrids),
                             new State("spectator", "a spectator's tab: no section, the spectator line",
                                     mc -> new ControlScreen(List.of(), java.util.Set.of())),
                             new State("reading", "before the server's answer: \"Reading your network...\"", mc -> new ControlScreen(null, java.util.Set.of())))),
@@ -366,6 +368,21 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
         openable.add(ship.get(0).place());
         openable.add(ship.get(2).place());
         return new ControlScreen(sections, openable, picked < 0 ? null : ship.get(picked).place());
+    }
+
+    /** The Control tab off any grid with two far grids (grid-relays): a loaded ship's, cut, and one whose ship is not loaded. */
+    private static Screen relayGrids(Minecraft mc) {
+        var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
+        java.util.List<com.voidreclaimer.network.ControlRowsPayload.Row> barge = List.of(
+                controlRow(farRow(space, 201, "fabricator", 620, com.voidreclaimer.link.FarScreenRow.READY, 0.6f)),
+                controlRow(farRow(space, 202, "gravity_generator", 624, com.voidreclaimer.link.FarScreenRow.READY, 0.6f)),
+                controlRow(farRow(space, 203, "artificial_mass", 631, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f)));
+        var sections = List.of(
+                new com.voidreclaimer.network.ControlRowsPayload.Section(com.voidreclaimer.network.ControlRowsPayload.RELAY_GRID, Optional.of("Ore Barge"), barge, 41),
+                new com.voidreclaimer.network.ControlRowsPayload.Section(com.voidreclaimer.network.ControlRowsPayload.RELAY_GRID_UNLOADED,
+                        Optional.of("1840, 96, -1215"), List.of(), 0),
+                remoteSection(farRows().subList(0, 3)));
+        return new ControlScreen(sections, java.util.Set.of());
     }
 
     /** The Control tab on a deck with three blocks and four drones linked to it, one cut ({@code /vrphoto screen control drones}). */

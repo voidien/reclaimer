@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * What the server last told each player, kept for as long as the player is there (the owner's ideas {@code n1119i-near-sender} and
  * {@code i112}, taken as "a helper and the two senders", 2026-11-21). A sender that sends a player only what changed keeps one of these:
  * {@code GravitySync}, {@code SpinSync}, and the black-hole senders ({@code BlackHoleSight}, {@code BlackHoleWatch}, {@code Gravimeter},
- * {@code BlackHoleEdge}). Every cache made with {@link #create} forgets a player who logs out, so that a player who comes back is told
+ * {@code BlackHoleEdge}), and the HUD pins' points ({@code PinPlaces}). Every cache made with {@link #create} forgets a player who logs out, so that a player who comes back is told
  * everything again (its game forgot it all as it left), and is emptied when the server stops, so a cache never carries one world's
  * players into the next in a game that opens another.
  *

@@ -9,6 +9,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.control.GridInfo;
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.control.GridRows;
+import com.voidreclaimer.control.RelayGrids;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.network.ControlRowsPayload;
@@ -230,6 +231,33 @@ class ControlLayoutTest {
         assertEquals("screen.void_reclaimer.control.ship", key((Component) named[0]));
         assertEquals("Test Deck", named[1]);
         assertEquals(VoidReclaimer.id("addon_pipe"), ((ControlLayout.Item) lines.get(1)).kind(), "a row keeps its kind");
+    }
+
+    /**
+     * grid-relays: a far grid a relay reaches is a "VIA RELAY" section of at most 64 rows, its far screens machine lit only off the far
+     * list, and one whose ship is not loaded is its header and a "Vessel not loaded" line, named by its relay's place.
+     */
+    @Test
+    void aRelaysGridIsItsOwnSectionAndOneNotLoadedSaysSo() {
+        List<ControlRowsPayload.Section> sections = List.of(
+                section(ControlRowsPayload.RELAY_GRID, Optional.of("Tug"), List.of(
+                        sent(row(SPACE, 1, 30, FarScreenRow.READY), GridRow.BLOCK),
+                        sent(row(SPACE, 2, 40, FarScreenRow.READY), GridRow.BLOCK)), 3),
+                section(ControlRowsPayload.RELAY_GRID_UNLOADED, Optional.of("10, 64, -4"), List.of(), 0),
+                section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(), 0));
+        List<ControlLayout.Line> lines = ControlLayout.lines(sections, Set.of(pos(SPACE, 2)), block -> true);
+        assertEquals(List.of(
+                "N screen.void_reclaimer.control.no_grid []",
+                "H screen.void_reclaimer.control.named 2/" + RelayGrids.MOST_ROWS,
+                "R1", "R2 lit",
+                "N screen.void_reclaimer.control.cut [3]",
+                "H screen.void_reclaimer.control.named 0/" + RelayGrids.MOST_ROWS,
+                "N screen.void_reclaimer.control.relay_grid.not_loaded []",
+                "H screen.void_reclaimer.control.remote 0/" + FarScreens.MOST,
+                "N screen.void_reclaimer.far_screens.empty []"), describe(lines));
+        Object[] named = ((TranslatableContents) ((ControlLayout.Header) lines.get(5)).title().getContents()).getArgs();
+        assertEquals("screen.void_reclaimer.control.relay_grid_unloaded", key((Component) named[0]));
+        assertEquals("10, 64, -4", named[1]);
     }
 
     /**
