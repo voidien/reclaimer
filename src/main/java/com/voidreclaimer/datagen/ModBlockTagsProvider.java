@@ -25,6 +25,10 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
             "brass_encased_cogwheel", "andesite_encased_large_cogwheel", "brass_encased_large_cogwheel", "gearbox", "belt",
             "encased_chain_drive");
 
+    /** Create's item transport a world station's grid follows ({@code #void_reclaimer:grid_carriers}). */
+    public static final java.util.List<String> CREATE_ITEM_CARRIERS = java.util.List.of("belt", "chute", "smart_chute", "andesite_funnel",
+            "brass_funnel", "andesite_belt_funnel", "brass_belt_funnel", "depot");
+
     public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, @Nullable ExistingFileHelper helper) {
         super(output, registries, VoidReclaimer.MOD_ID, helper);
     }
@@ -141,6 +145,13 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
         for (String carrier : CREATE_POWER_CARRIERS) {
             hidden.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", carrier));
+        }
+        // What a world station's grid follows past its own blocks (control/CarrierWalk, n1203g-cp2-joins-scope): our cables and conduit,
+        // and Create's item transport, optional so the tag loads without Create (it has no tags of its own for these).
+        var carriers = tag(ModBlocks.GRID_CARRIERS).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(),
+                ModBlocks.HULL_BATTERY.get(), ModBlocks.STORAGE_LINK_CABLE.get());
+        for (String carrier : CREATE_ITEM_CARRIERS) {
+            carriers.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", carrier));
         }
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());

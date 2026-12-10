@@ -41,7 +41,8 @@ public final class Grids {
 
     /**
      * A grid: the level it is in, and either the ship (a station is a ship too) whose blocks it lists or, for a station still standing
-     * in the world, its heart, from which {@link GridCensus} walks its blocks. Exactly one of the two is set.
+     * in the world, its heart, from which {@link GridCensus} walks its blocks, and past them, when the walk met the heart's limit, the
+     * carriers they touch and what those carriers reach ({@link CarrierWalk}, Grid part 2a). Exactly one of the two is set.
      */
     public record GridRef(ServerLevel level, @Nullable ServerSubLevel ship, @Nullable StationHeart heart) {
         public GridRef {

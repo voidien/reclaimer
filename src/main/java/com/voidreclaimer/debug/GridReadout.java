@@ -2,6 +2,7 @@ package com.voidreclaimer.debug;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.asteroid.RockJoints;
+import com.voidreclaimer.control.CarrierWalk;
 import com.voidreclaimer.control.GridCensus;
 import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.control.Grids;
@@ -31,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * the rows kept and cut at {@link GridRows#CAP}, what the player is listed once {@code GridGatherEvent}'s listeners have had the rows
  * ({@link GridCensus#gather}, which reads the walk just taken), and the kept rows counted by block. Off any ship, the grid is a station
  * still standing in the world (Grid part 1b): the heart line names it, its heart's block and how far off it is against
- * {@code station.range}, and the walk line says how many blocks the fill from its heart reached against the heart's limit. Later grid
+ * {@code station.range}, and the walk line says how many blocks the fill from its heart reached against the heart's limit, and how many
+ * carriers ({@code #void_reclaimer:grid_carriers}) the walk followed past them (Grid part 2a: none unless the fill met its limit). Later grid
  * parts (carriers, drones, relays) add their lines here. Reads only: the walk reads loaded chunks, as every ask does, and loads nothing.
  */
 public final class GridReadout {
@@ -57,7 +59,8 @@ public final class GridReadout {
         GridRows.Rows rows = look.rows();
         int kept = rows.rows().size();
         String what = heart == null ? "its own, those of the rocks it holds and of the ships its Mag Clamps hold, loaded chunks only"
-                : "in " + look.reached() + " blocks reached from its heart, at most " + heart.maxBlocks() + ", loaded chunks only";
+                : "in " + look.reached() + " blocks reached from its heart, at most " + heart.maxBlocks() + ", and " + look.carriers()
+                        + " carriers walked past them" + (look.carriersCut() ? ", cut at " + CarrierWalk.LIMIT : "") + ", loaded chunks only";
         lines.add(String.format(Locale.ROOT, "Walked now in %.2f ms: %d block entities seen (%s), %d hidden", ms, look.seen(), what,
                 look.seen() - kept - rows.cut()));
         lines.add("Rows: " + kept + " kept, " + rows.cut() + " cut (at most " + GridRows.CAP + ")");

@@ -1099,7 +1099,7 @@ public final class GridGameTests {
                                 + id(ModBlocks.STATION_ANCHOR.get()) + " at 750000 230 3000, 6.0 blocks off (a station's range is 8.0)"),
                                 "debug grid's heart line is wrong: " + lines);
                         helper.assertTrue(lines.get(1).matches("Walked now in [0-9.]+ ms: 4 block entities seen \\(in 4 blocks reached from its heart, at most "
-                                + anchor.maxBlocks() + ", loaded chunks only\\), 1 hidden"), "debug grid's walk line is wrong: " + lines.get(1));
+                                + anchor.maxBlocks() + ", and 0 carriers walked past them, loaded chunks only\\), 1 hidden"), "debug grid's walk line is wrong: " + lines.get(1));
                     }));
                     helper.succeed();
                 } finally {
