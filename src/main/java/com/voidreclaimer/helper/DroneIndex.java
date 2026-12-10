@@ -160,6 +160,18 @@ public final class DroneIndex extends SavedData {
         }
     }
 
+    /**
+     * Takes drone {@code id}'s row off for a copy with link number {@code epoch}: a drone ended for good with no entity to leave the level,
+     * as a flown drone whose body is lost (its wreck holds it as an item, and a drone released from that is a new one). A newer copy's row
+     * stays.
+     */
+    public static void forget(MinecraftServer server, UUID id, long epoch) {
+        DroneIndex index = of(server);
+        if (remove(index.rows, id, epoch)) {
+            index.setDirty();
+        }
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ROWS.encodeStart(NbtOps.INSTANCE, new ModCodecs.Kept<>(List.copyOf(rows.values()), unread)).result().ifPresent(list -> tag.put("drones", list));

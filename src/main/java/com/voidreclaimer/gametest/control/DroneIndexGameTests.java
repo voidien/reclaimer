@@ -8,10 +8,13 @@ import com.voidreclaimer.helper.DroneIndex;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.ShellReach;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -135,6 +138,38 @@ public final class DroneIndexGameTests {
             helper.assertTrue(row.place().distanceTo(last) < 1.0e-6, "the index has the unloaded drone at " + row.place() + ", not where it unloaded, " + last);
             space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(origin).inflate(8.0)).forEach(Entity::discard);
             done(helper, List.of(player));
+        });
+    }
+
+    /**
+     * A drone taken over keeps its row while flown; its body lost, the drone ends for good (its wreck holds it as an item, and no entity
+     * with its id comes back), so the wake takes its row off.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFlownDroneWhoseBodyIsLostLeavesTheIndex(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(509_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            ServerLevel space = player.serverLevel();
+            MinecraftServer server = space.getServer();
+            HelperDrone drone = HelperDrone.spawn(space, player.position().add(0.0, 0.0, 4.0), HelperLinks.EMPTY, player.getUUID());
+            UUID id = drone.getUUID();
+            AtomicReference<Links.Result> result = new AtomicReference<>();
+            ShellReach.request(player, id, 100, result::set);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the takeover has not ended"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(result.get() == Links.Result.LINKED, "the takeover ended " + result.get());
+                        helper.assertTrue(row(server, id).isPresent(), "a drone taken over left the index while flown");
+                        player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+                    })
+                    .thenWaitUntil(() -> helper.assertFalse(Links.state(player).linked(), "still in the drone body"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(row(server, id).isEmpty(), "a flown drone whose body was lost stayed in the index: " + row(server, id));
+                        space.getEntitiesOfClass(Entity.class, new AABB(origin).inflate(32.0), entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
+                        done(helper, List.of(player));
+                    });
         });
     }
 
