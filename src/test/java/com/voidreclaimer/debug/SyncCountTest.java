@@ -115,4 +115,49 @@ class SyncCountTest {
         assertEquals("2.5", SyncCount.number(2.5));
         assertEquals("3", SyncCount.number(3.0));
     }
+
+    /** Seven shells' bodies: shell 1 sends the most, two tie on bytes and part on sends, the rest by name; an energy from one player. */
+    private static SyncCount.Tally<String> byHolder() {
+        SyncCount.Tally<String> tally = new SyncCount.Tally<>();
+        tally.sent("body", "shell 1", 900);
+        tally.sent("body", "shell 1", 900);
+        tally.sent("body", "shell 2", 600);
+        tally.sent("body", "shell 3", 300);
+        tally.sent("body", "shell 3", 300);
+        for (String quiet : List.of("shell 7", "shell 6", "shell 5", "shell 4")) {
+            tally.sent("body", quiet, 100);
+        }
+        tally.sent("energy", "Dev", 10);
+        return tally;
+    }
+
+    @Test
+    void eachAttachmentsHoldersAreCountedTheMostBytesFirstThenSendsThenName() {
+        List<SyncCount.Holders> holders = byHolder().holders(Function.identity(), String::valueOf, SyncCount.MOST_HOLDERS);
+        assertEquals(List.of(
+                new SyncCount.Holders("body", 7, List.of(new SyncCount.Holder("shell 1", 2, 1_800), new SyncCount.Holder("shell 3", 2, 600),
+                        new SyncCount.Holder("shell 2", 1, 600), new SyncCount.Holder("shell 4", 1, 100), new SyncCount.Holder("shell 5", 1, 100))),
+                new SyncCount.Holders("energy", 1, List.of(new SyncCount.Holder("Dev", 1, 10)))), holders);
+        assertEquals(new SyncCount.Row("body", 0, 9, 3_400), byHolder().rows(Function.identity()).get(0));
+    }
+
+    @Test
+    void theReportNamesWhoSentTheBusiestAttachmentAfterTheRows() {
+        SyncCount.Tally<String> tally = byHolder();
+        List<String> lines = SyncCount.lines(20, 1_000_000_000L, tally.rows(Function.identity()),
+                tally.holders(Function.identity(), String::valueOf, SyncCount.MOST_HOLDERS).get(0), 0, 0);
+        assertEquals(List.of(
+                "Who sent body the most: 5 of its 7 holders, the most bytes first",
+                "  shell 1: 2 sends, 1.8 kB",
+                "  shell 3: 2 sends, 600 B",
+                "  shell 2: 1 send, 600 B",
+                "  shell 4: 1 send, 100 B",
+                "  shell 5: 1 send, 100 B",
+                "No first syncs (joining, respawning, starting to track a holder)"), lines.subList(3, 10));
+        SyncCount.Tally<String> one = new SyncCount.Tally<>();
+        one.sent("energy", "Dev", 10);
+        List<String> alone = SyncCount.lines(20, 1_000_000_000L, one.rows(Function.identity()),
+                one.holders(Function.identity(), String::valueOf, SyncCount.MOST_HOLDERS).get(0), 0, 0);
+        assertEquals(List.of("Who sent energy: one holder", "  Dev: 1 send, 10 B"), alone.subList(2, 4));
+    }
 }
