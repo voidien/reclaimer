@@ -162,10 +162,11 @@ public final class HoldReadout {
     /**
      * Whether a parked big body's other sweeps ({@code what}: {@link #PROBE}, {@code Hold.restProbe}, or {@link #PUSH}, {@code Hold.restPush})
      * are answered at rest as its move's is (idea n1201g-held-rest-probe-push): {@code answers} in a row, or {@code -1} for none kept, so
-     * one that sweeps every tick while the move rests shows. Read only.
+     * one that sweeps every tick while the move rests shows. Both run only on a move its client sends ({@code Holds.acceptMove}), so a body
+     * that sends none (a test's player) keeps no rest of either. Read only.
      */
     static String otherRest(String what, int answers) {
-        return answers < 0 ? "  " + what + ": no rest kept, made anew each time"
+        return answers < 0 ? "  " + what + ": no rest kept (swept anew at each move its client sends)"
                 : answers == 0 ? "  " + what + ": at rest, the next answered from it"
                 : String.format(Locale.ROOT, "  %s: answered from its rest %d %s in a row", what, answers, answers == 1 ? "time" : "times");
     }
