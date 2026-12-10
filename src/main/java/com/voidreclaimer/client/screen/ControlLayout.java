@@ -6,6 +6,7 @@ import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
+import com.voidreclaimer.network.GridDronesPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -396,7 +397,7 @@ public record ControlLayout(int left, int top) {
         return sections.isEmpty() ? Component.translatable("screen.void_reclaimer.control.spectator") : null;
     }
 
-    /** One line of the tab's list: a section's {@link Header}, one of its {@link Item}s, or a {@link Note}. */
+    /** One line of the tab's list: a section's {@link Header}, one of its {@link Item}s, a helper drone's {@link DroneLine}, or a {@link Note}. */
     public sealed interface Line {}
 
     /**
@@ -448,6 +449,14 @@ public record ControlLayout(int left, int top) {
         }
     }
 
+    /**
+     * A helper drone linked to the grid (control-tab-drones): shown, never picked; its place under the mouse.
+     *
+     * @param drone the drone as the server sent it
+     * @param text  its row's words ({@link #droneLabel})
+     */
+    public record DroneLine(GridDronesPayload.Drone drone, Component text) implements Line {}
+
     /** A dim line of words in the list: no grid, an empty far list, or how many rows a cap cut. */
     public record Note(Component text) implements Line {}
 
@@ -463,12 +472,29 @@ public record ControlLayout(int left, int top) {
 
     /** {@link #lines(List, Set)}, where a grid's block passing {@code farScreen} opens too, listed or not. */
     public static List<Line> lines(List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, Predicate<ResourceLocation> farScreen) {
+        return lines(sections, openable, farScreen, GridDronesPayload.NONE, Optional.empty(), link -> Component.empty());
+    }
+
+    /**
+     * {@link #lines(List, Set, Predicate)} with the grid's helper drones (control-tab-drones; {@link GridDronesPayload}): a HELPER DRONES
+     * header after the grid's sections and before REMOTE, then one {@link DroneLine} a drone in the server's order (loaded ones first),
+     * and a cut line when the cap cut some. Listed only on a grid that has any; each drone's words by {@link #droneLabel}, {@code self}
+     * the player's own name and {@code linkName} the name of the block a link names.
+     */
+    public static List<Line> lines(List<ControlRowsPayload.Section> sections, Set<GlobalPos> openable, Predicate<ResourceLocation> farScreen,
+            GridDronesPayload drones, Optional<String> self, Function<GridDronesPayload.Link, Component> linkName) {
         List<Line> lines = new ArrayList<>();
-        if (sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE))) {
+        boolean onGrid = !sections.stream().allMatch(section -> section.kind().equals(ControlRowsPayload.REMOTE));
+        if (!onGrid) {
             lines.add(new Note(Component.translatable("screen.void_reclaimer.control.no_grid")));
         }
+        boolean dronesListed = !onGrid || drones.drones().isEmpty() && drones.cut() == 0;
         for (ControlRowsPayload.Section section : sections) {
             boolean remote = section.kind().equals(ControlRowsPayload.REMOTE);
+            if (remote && !dronesListed) {
+                addDrones(lines, drones, self, linkName);
+                dronesListed = true;
+            }
             lines.add(new Header(title(section.kind(), section.name()), section.rows().size(), remote ? FarScreens.MOST : GridRows.CAP));
             List<ControlRowsPayload.Row> rows = section.rows();
             for (ControlRowsPayload.Row sent : order(rows, ControlLayout::farRow)) {
@@ -484,7 +510,61 @@ public record ControlLayout(int left, int top) {
                 lines.add(new Note(Component.translatable("screen.void_reclaimer.control.cut", section.cut())));
             }
         }
+        if (!dronesListed) {
+            addDrones(lines, drones, self, linkName);
+        }
         return lines;
+    }
+
+    private static void addDrones(List<Line> lines, GridDronesPayload drones, Optional<String> self, Function<GridDronesPayload.Link, Component> linkName) {
+        lines.add(new Header(Component.translatable("screen.void_reclaimer.control.drones"), drones.drones().size(), GridDronesPayload.MOST));
+        for (GridDronesPayload.Drone drone : drones.drones()) {
+            lines.add(new DroneLine(drone, droneLabel(drone, self, linkName)));
+        }
+        if (drones.cut() > 0) {
+            lines.add(new Note(Component.translatable("screen.void_reclaimer.control.cut", drones.cut())));
+        }
+    }
+
+    /** The link kinds a drone's route starts at, in the order one is taken: a ferry's source, a miner's rock, a collect point, a pad. */
+    private static final List<String> ROUTE_FROM = List.of("source", "mine", "collect", "repair", "watch");
+    private static final String ROUTE_TO = "destination";
+
+    /**
+     * A drone's row: who it is, its route and its mark, "Helper Drone, Chest to Furnace: Working". Who: "Helper Drone" for the player's
+     * own (or one with no owner), else "Name's drone" (a LAN guest's). The route: its start ({@link #ROUTE_FROM}, the first it has) "to"
+     * its destination, or the one of them it has, or nothing for a drone with no links; each named by {@code linkName}.
+     */
+    public static Component droneLabel(GridDronesPayload.Drone drone, Optional<String> self, Function<GridDronesPayload.Link, Component> linkName) {
+        Component who = drone.owner().filter(owner -> !self.equals(Optional.of(owner)))
+                .<Component>map(owner -> Component.translatable("screen.void_reclaimer.control.drone.owner", owner))
+                .orElseGet(() -> Component.translatable("entity.void_reclaimer.helper_drone"));
+        Component status = droneStatus(drone.status());
+        return droneRoute(drone, linkName)
+                .map(route -> Component.translatable("screen.void_reclaimer.control.drone.line", who, route, status))
+                .orElseGet(() -> Component.translatable("screen.void_reclaimer.control.named", who, status));
+    }
+
+    /** A drone's route, "Chest to Furnace", as {@link #droneLabel} says it; empty for a drone with neither end. */
+    static Optional<Component> droneRoute(GridDronesPayload.Drone drone, Function<GridDronesPayload.Link, Component> linkName) {
+        Optional<GridDronesPayload.Link> from = ROUTE_FROM.stream()
+                .flatMap(kind -> drone.links().stream().filter(link -> link.kind().equals(kind))).findFirst();
+        Optional<GridDronesPayload.Link> to = drone.links().stream().filter(link -> link.kind().equals(ROUTE_TO)).findFirst();
+        if (from.isPresent() && to.isPresent()) {
+            return Optional.of(Component.translatable("screen.void_reclaimer.control.drone.route", linkName.apply(from.get()), linkName.apply(to.get())));
+        }
+        return from.or(() -> to).map(linkName);
+    }
+
+    /**
+     * A drone's status word (the payload's contract, {@link GridDronesPayload.Drone#status}): the far list's "not loaded" for one not
+     * loaded, else the word its mark says over it ({@code helper/HelperStatus#key}); a word this client does not know, spaced out.
+     */
+    public static Component droneStatus(String status) {
+        if (status.equals(GridDronesPayload.NOT_LOADED)) {
+            return Component.translatable(FarRowText.KEY + FarScreenRow.NOT_LOADED);
+        }
+        return Component.translatableWithFallback("hud.void_reclaimer.helper.mark." + status, status.replace('_', ' '));
     }
 
     /**
