@@ -356,15 +356,19 @@ tasks.register('fastTest', Test) {
 // Mods are constructed in parallel, and Registrate has a race: an addon's callback that arrives between two steps of Create registering
 // the same entry is orphaned. In a dev run that throws "Found unused register callbacks" and the start dies. In
 // production it only logs, so players never see this. One thread leaves nothing to race. CI starts with no run folder, so this writes it.
+// Every dev run, the GameTest servers included: GitHub's run on 86ee0f894 lost an Aeronautics restart test's second half to the same
+// race ("Found unused register callbacks", then neoforge:swim_speed unbound), so run-aero's fml.toml gets the line too.
 tasks.register('oneStartThread') {
-    def config = file('run/config/fml.toml')
+    def configs = [file('run/config/fml.toml'), file('run-aero/config/fml.toml')]
     doLast {
-        config.parentFile.mkdirs()
-        def text = config.exists() ? config.text : ''
-        config.text = text =~ /(?m)^maxThreads = / ? text.replaceAll(/(?m)^maxThreads = .*$/, 'maxThreads = 1') : text + 'maxThreads = 1\n'
+        configs.each { config ->
+            config.parentFile.mkdirs()
+            def text = config.exists() ? config.text : ''
+            config.text = text =~ /(?m)^maxThreads = / ? text.replaceAll(/(?m)^maxThreads = .*$/, 'maxThreads = 1') : text + 'maxThreads = 1\n'
+        }
     }
 }
-tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn 'oneStartThread' }
+tasks.matching { it.name in ['runData', 'runClient', 'runServer', 'runGameTestServer', 'runGameTestAeronautics'] }.configureEach { dependsOn 'oneStartThread' }
 
 // The rule tests (ContextSizeTest, TestHooksStayInTestsTest) read the instructions every session loads: a change to one alone must run them
 // again, or a docs-only branch's fastTest is up to date and checks nothing. RequiredMixinBoundsTest reads the dependency ranges, so a
