@@ -152,6 +152,8 @@ class EveryPayloadRoundTripsTest {
         s.put("RenameBlockPayload", () -> new RenameBlockPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"), "x".repeat(RenameBlockPayload.WIRE_LENGTH)));
         s.put("AskFarScreensPayload", AskFarScreensPayload::new);
         s.put("AskControlRowsPayload", AskControlRowsPayload::new);
+        s.put("AskBlockNamePayload", () -> new AskBlockNamePayload(THERE));
+        s.put("BlockNamePayload", () -> new BlockNamePayload(AT, Optional.of("\u2604".repeat(BlockNamePayload.NAME_CHARS))));
         s.put("AskJumpListPayload", () -> new AskJumpListPayload(Optional.of(AT)));
         s.put("ChooseJumpPayload", () -> new ChooseJumpPayload("Home rock", true));
         s.put("MarkJumpPayload", () -> new MarkJumpPayload("Ice field", true, Optional.of(THERE)));
