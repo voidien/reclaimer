@@ -6,3 +6,5 @@ A mod change that removes or weakens a refusal waits for the owner's Keep on the
 
 - n1209l-da-guard-gh-workflow-run: reclaimer-guard/github-gh-workflow-run
   (The owner asked for it in the session of 2026-12-09, moving the full CI to the GitHub mirror: `gh workflow run build.yml` on main, at most `-f seed=N`; no listed refusal was removed, and three new entries hold what stays refused.)
+
+n1209m-guard-precheck (no line above: `tools/mods_refusals.py` named no refusal, so none is approved here, and a later change to one still waits for its own Keep): the owner's Keep of 2026-12-09 lets `tools/ship.sh --precheck` with its three arguments, and a running precheck with the fastTest it starts, pass the "one heavy job" rule. Four new entries in `refusals.ts` hold what stays refused: the flag after a chain, in a quoted title, as the subject of a three-argument ship, and the precheck in the primary checkout.

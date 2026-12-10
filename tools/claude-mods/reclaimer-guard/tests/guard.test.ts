@@ -18,6 +18,8 @@ type World = {
   cwds: Record<string, string>
   isLockHeld: boolean
   heldLocks?: string[]
+  /** /proc/PID/cmdline (arguments joined with NUL) and the parent's pid, by pid. */
+  proc?: Record<string, { argv: string[]; parent: number }>
   ran: string[]
   /** Files an earlier call wrote. */
   files: Record<string, string>
@@ -57,6 +59,13 @@ function engine(on: On, given: Partial<World> = {}): World {
     if (command === 'bash' && args.join(' ').includes('ci_due.py --status')) return out(`${world.due}\n`)
     if (command === 'git') return out(world.branch)
     if (command === 'readlink') return out(world.cwds[(args[0] ?? '').split('/')[2] ?? ''] ?? '')
+    if (command === 'cat' && /^\/proc\/\d+\/(?:cmdline|stat)$/.test(args[0] ?? '')) {
+      const [, , pid, what] = (args[0] ?? '').split('/')
+      const known = world.proc?.[pid ?? '']
+      if (known === undefined) return out('', 1)
+
+      return out(what === 'cmdline' ? known.argv.map(word => `${word}\0`).join('') : `${pid} (a) b) S ${known.parent} 1 1 0`)
+    }
 
     return out('')
   })
@@ -127,6 +136,74 @@ test('a heavy job outside heavy.sh is refused while another runs, and allowed th
   world.cwds = { '777': `${P}-ci` }
   expect(await bash($, `cd ${P}-main && Q=tools/client-test/quick.sh; $Q start`)).toMatch(/pid 777 `bash tools\/ci-local\.sh` in \/home\/void\/Projects\/reclaimer-ci/)
   expect(await bash($, `cd ${P}-main && ./gradlew --stop`)).toBeUndefined()
+})
+
+test('tools/ship.sh --precheck runs beside a heavy job, and a plain ship, or one only mentioning the flag, does not', async ($, on) => {
+  // n1209m-guard-precheck: the precheck runs only light steps (fastTest through tools/light.sh) before a branch queues.
+  const world = engine(on, { isLockHeld: true })
+  const at = `cd ${P}-w5 && `
+
+  for (const light of [
+    'tools/ship.sh --precheck "Tooling: x" "Tooling: x" body.md',
+    "bash tools/ship.sh --precheck 'A' 'A' /home/void/Projects/reclaimer-audit/b.md",
+    'tools/ship.sh --faults faults.txt --precheck "A" "A" body.md',
+    'tools/ship.sh --precheck --faults faults.txt "A" "A" body.md 2>&1 | tail -5',
+    'SHIP_FOLD=1 tools/ship.sh --precheck A A body.md > /tmp/precheck.log',
+    'git fetch -q && tools/ship.sh --precheck A A body.md',
+  ]) {
+    expect(`${light}: ${await bash($, at + light)}`).toBe(`${light}: undefined`)
+  }
+  for (const heavy of [
+    'tools/ship.sh "A" "A" body.md',
+    // After the three arguments, or as one of only three, ship.sh reads --precheck as a subject, and the ship runs whole.
+    'tools/ship.sh "A" "A" body.md --precheck',
+    'tools/ship.sh --precheck "A" body.md',
+    // Four words past the flags: ship.sh stops at its usage line, and the guard, reading no ship it knows, counts it heavy.
+    'tools/ship.sh --precheck A B C body.md',
+    'true && tools/ship.sh x --precheck',
+    'tools/ship.sh "A --precheck" "A" body.md',
+    'tools/ship.sh "A" "--precheck" body.md',
+    'echo --precheck; tools/ship.sh A A body.md',
+    // What the guard cannot count is heavy: an unquoted variable, a glob, a substitution.
+    'tools/ship.sh --precheck $ARGS',
+    'tools/ship.sh --precheck A A *.md',
+    'tools/ship.sh --precheck A $(cat t) body.md',
+    'tools/ship.sh --precheck A "$(cat t)" body.md',
+    'tools/ship.sh --precheck A A body.md 2>&1 >"$LOG"',
+    'tools/ship.sh $FLAG A A body.md',
+  ]) {
+    expect(`${heavy}: ${await bash($, at + heavy)}`).toMatch(/another heavy job is running/)
+  }
+  // It commits and merges main, so the primary checkout still refuses it.
+  world.isLockHeld = false
+  expect(await bash($, 'tools/ship.sh --precheck A A body.md')).toMatch(/primary checkout/)
+})
+
+test('a running precheck and the fastTest it starts are no clash for heavy.sh, and a running ship is', async ($, on) => {
+  const fast = '/usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain fastTest -q'
+  const world = engine(on, {
+    procs: `700 bash tools/ship.sh --precheck A B C body.md\n4242 ${fast}\n`,
+    cwds: { '700': `${P}-w5`, '4242': `${P}-w5` },
+    proc: {
+      '700': { argv: ['bash', 'tools/ship.sh', '--precheck', 'A B', 'C', 'body.md'], parent: 50 },
+      '4242': { argv: fast.split(' '), parent: 701 },
+      '701': { argv: ['flock', '-o', '/tmp/void-reclaimer-light.lock', './gradlew', 'fastTest', '-q'], parent: 702 },
+      '702': { argv: ['bash', 'tools/light.sh', './gradlew', 'fastTest', '-q'], parent: 700 },
+      '50': { argv: ['zsh'], parent: 1 },
+    },
+  })
+  const start = `cd ${P}-w6 && tools/heavy.sh tools/verify.sh`
+
+  expect(await bash($, start)).toBeUndefined()
+  // Read as /proc gives it, "--precheck" as one of only three arguments is a full ship's subject.
+  world.proc = { ...world.proc, '700': { argv: ['bash', 'tools/ship.sh', '--precheck', 'C', 'body.md'], parent: 50 } }
+  expect(await bash($, start)).toMatch(/a heavy job is running outside tools\/heavy\.sh \(pid 700/)
+  // A process whose line cannot be read counts as heavy.
+  world.proc = {}
+  expect(await bash($, start)).toMatch(/a heavy job is running outside tools\/heavy\.sh/)
+  // A git checkout under the precheck, in its own worktree, is still refused.
+  world.proc = { '700': { argv: ['bash', 'tools/ship.sh', '--precheck', 'A', 'B', 'body.md'], parent: 50 } }
+  expect(await bash($, `cd ${P}-w5 && git checkout main`)).toMatch(/a build is running in/)
 })
 
 test('builds in the primary checkout are refused, and showcase.sh may not sit inside heavy.sh', async ($, on) => {

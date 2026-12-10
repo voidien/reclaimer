@@ -75,6 +75,9 @@ STRUCTURES = {
     # The mixer_heated rig with our Heater where the Blaze Burner stands: the scene lights it as it explains.
     'heater': {(1, 5, 2): MOTOR_DOWN, (1, 4, 2): COG_UP, (2, 4, 2): MIXER, (2, 2, 2): BASIN,
                (2, 1, 2): {'Name': 'void_reclaimer:heater', 'Properties': {'blaze': 'none'}}},
+    # A Swarm Dish feeding the Charging Pad it touches, and a block the scene puts over it to show it in the dark.
+    'swarm_dish': {(2, 1, 2): {'Name': 'void_reclaimer:swarm_dish'}, (3, 1, 2): {'Name': 'void_reclaimer:charging_pad'},
+                   (2, 3, 2): BASE},
     # A Receiver turning an Encased Fan down a shaft: the fan faces the camera, so its blades show the rotation.
     'quantum_receiver': {(3, 1, 2): machine('quantum_receiver'), (2, 1, 2): SHAFT,
                          (1, 1, 2): {'Name': 'create:encased_fan', 'Properties': {'facing': 'west', 'waterlogged': 'false'}}},

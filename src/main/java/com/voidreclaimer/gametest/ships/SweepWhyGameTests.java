@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.debug.SweepTrace;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.ship.motion.ShipSweeper;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -68,27 +69,7 @@ public final class SweepWhyGameTests {
     /** What {@code debug sweep NAME} says, run as a game master. */
     private static List<String> said(ServerLevel space, String name) {
         List<String> lines = new ArrayList<>();
-        CommandSource sink = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component message) {
-                lines.add(message.getString());
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
+        CommandSource sink = TestCommands.hearing(message -> lines.add(message.getString()));
         var source = space.getServer().createCommandSourceStack().withLevel(space).withPermission(Commands.LEVEL_GAMEMASTERS).withSource(sink);
         try {
             space.getServer().getCommands().getDispatcher().execute("void_reclaimer debug sweep " + name, source);

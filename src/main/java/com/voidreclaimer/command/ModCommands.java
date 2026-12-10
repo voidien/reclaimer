@@ -1191,6 +1191,37 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * {@code debug experiment new NAME SNAPSHOT}: writes {@code void_reclaimer/experiments/NAME.json} naming the snapshot's vessels (each with
+     * a zero push) and players, each with an open expectation ({@link com.voidreclaimer.debug.ExperimentTemplate}); never over a file.
+     */
+    private static int experimentNew(CommandSourceStack source, String name, String snapshot) {
+        for (String one : java.util.List.of(name, snapshot)) {
+            String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(one, 1);
+            if (refused != null) {
+                source.sendFailure(Component.literal("An experiment starts from a snapshot, so its rules hold: " + refused));
+                return 0;
+            }
+        }
+        com.voidreclaimer.debug.ExperimentTemplate.Written written;
+        try {
+            written = com.voidreclaimer.debug.ExperimentTemplate.write(source.getServer(), name, snapshot);
+        } catch (java.io.IOException e) {
+            VoidReclaimer.LOGGER.warn("Couldn't write experiment {}", name, e);
+            source.sendFailure(Component.literal("Couldn't write experiment " + name + ": " + e.getMessage()));
+            return 0;
+        }
+        if (written.refused() != null) {
+            source.sendFailure(Component.literal(written.refused()));
+            return 0;
+        }
+        String unnamed = written.unnamed() == 0 ? "" : "; " + written.unnamed() + " saved vessels or players have no name to write";
+        source.sendSuccess(() -> Component.literal("Wrote experiment " + name + " from snapshot " + snapshot + " to void_reclaimer/experiments/" + name
+                + ".json: vessels " + written.vessels() + " (each pushed at 0), players " + written.players() + ", each expected to move 0 to "
+                + (int) com.voidreclaimer.debug.ExperimentTemplate.OPEN_MOST + " blocks" + unnamed + ". Edit it, then debug experiment " + name), true);
+        return 1;
+    }
+
     /** {@code debug snapshot restore NAME}: puts the snapshot back, in its own dimension. */
     private static int snapshotRestore(CommandSourceStack source, String name) {
         String refused = com.voidreclaimer.debug.WorldSnapshot.refusal(name, 1);
@@ -1857,6 +1888,13 @@ public final class ModCommands {
                                                 .executes(ctx -> snapshotRestore(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))))
                         // A named hypothesis run from a snapshot, watched and reported in numbers (plan n1207a-physics-tools; dev runs only).
                         .then(Commands.literal("experiment")
+                                // A starter file naming the snapshot's vessels and players (n1209m-idea-experiment-template).
+                                .then(Commands.literal("new")
+                                        .then(Commands.argument("name", StringArgumentType.word())
+                                                .then(Commands.argument("snapshot", StringArgumentType.word())
+                                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.WorldSnapshot.names(ctx.getSource().getServer()), builder))
+                                                        .executes(ctx -> experimentNew(ctx.getSource(), StringArgumentType.getString(ctx, "name"),
+                                                                StringArgumentType.getString(ctx, "snapshot"))))))
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.ExperimentRun.names(ctx.getSource().getServer()), builder))
                                         .executes(ctx -> experiment(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))

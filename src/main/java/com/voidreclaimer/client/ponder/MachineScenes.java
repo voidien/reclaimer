@@ -558,6 +558,51 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /**
+     * Structure {@code ponder/swarm_dish.nbt}: a Swarm Dish with a Charging Pad touching it to the east, and a block two above the dish
+     * that the scene shows and takes away to put the dish in the dark (swarm-dish-ponder).
+     */
+    static void swarmDish(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("swarm_dish", "Taking Power from the Dyson Swarm");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos dish = util.grid().at(2, 1, 2);
+        BlockPos pad = util.grid().at(3, 1, 2);
+        BlockPos roof = util.grid().at(2, 3, 2);
+        scene.world().showSection(util.select().position(dish), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("The Swarm Dish takes Forge Energy from the Dyson swarm's light satellites while it sees the sun, in any dimension").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(dish));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(pad), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("Each tick it pushes into every touching block that takes Forge Energy, such as a Charging Pad, and cables can pull from it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(pad));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(roof), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("A solid block above it, or a vessel's hull straight overhead, puts it in the dark, and it takes nothing").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(roof));
+        scene.idle(100);
+        scene.world().hideSection(util.select().position(roof), Direction.UP);
+        scene.idle(15);
+
+        scene.overlay().showText(100).text("Every loaded dish that sees the sun takes an even share of the swarm's power: more light satellites and a higher tier give more")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(dish));
+        scene.idle(110);
+        scene.overlay().showText(100).text("A computer at any dish sets the share of the swarm that maps signals instead of beaming light: one split for the whole swarm")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(dish));
+        scene.idle(110);
+        scene.overlay().showText(80).text("Right-click a dish to read what it takes and how many dishes share it").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(dish));
+        scene.idle(90);
+    }
+
     /** Structure {@code ponder/charging_pad.nbt}: one Charging Pad. */
     static void chargingPad(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
