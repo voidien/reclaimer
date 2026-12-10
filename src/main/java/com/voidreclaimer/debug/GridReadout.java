@@ -128,11 +128,14 @@ public final class GridReadout {
 
     /**
      * The drone lines (Grid part 3, {@link GridDrones}): how many drones of the world's index are linked to the grid, loaded or not, and how
-     * many are not; then each, at most {@link #NAMED} of each kind, in (with the links that put it there) and out (with its links).
+     * many are not; then each, at most {@link #NAMED} of each kind, in (with the links that put it there) and out (with its links, the loaded
+     * ones first).
      */
     static List<String> drones(net.minecraft.server.MinecraftServer server, List<GridDrones.Found> walked) {
         List<GridDrones.Found> in = walked.stream().filter(GridDrones.Found::linked).toList();
-        List<GridDrones.Found> out = walked.stream().filter(found -> !found.linked()).toList();
+        // The loaded ones first: drones left unloaded far off (another test's, an old save's) must not push the ones here past the names.
+        List<GridDrones.Found> out = walked.stream().filter(found -> !found.linked())
+                .sorted(java.util.Comparator.comparing((GridDrones.Found found) -> !found.loaded())).toList();
         long loaded = in.stream().filter(GridDrones.Found::loaded).count();
         List<String> lines = new ArrayList<>();
         lines.add("Drones: " + in.size() + " linked here (" + loaded + " loaded, " + (in.size() - loaded) + " not loaded), " + out.size()
