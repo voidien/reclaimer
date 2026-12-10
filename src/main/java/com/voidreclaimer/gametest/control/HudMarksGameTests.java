@@ -1,0 +1,105 @@
+package com.voidreclaimer.gametest.control;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.marks.HudMarks;
+import com.voidreclaimer.registry.ModAttachments;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
+
+/** The "show on HUD" pins ({@code marks/HudMarks}, the {@code hud_marks} attachment): saved with the player, kept and sent to them. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class HudMarksGameTests {
+    private HudMarksGameTests() {}
+
+    /** A pin in a dimension of a mod that is not here. */
+    static final GlobalPos GONE_PLACE = GlobalPos.of(
+            ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("gone_mod", "elsewhere")), new BlockPos(4, 70, -9));
+
+    /** Two pins with every field, one in deep space and one in a gone mod's dimension. */
+    static HudMarks twoPins(GameTestHelper helper, BlockPos near) {
+        HudMarks.Pin here = new HudMarks.Pin(GlobalPos.of(TestPlayers.deepSpace(helper).dimension(), near), Optional.of(new UUID(0x4D, 1)),
+                Optional.of(Vec3.atCenterOf(near)), Optional.of(ResourceLocation.withDefaultNamespace("chest")));
+        HudMarks.Pin gone = new HudMarks.Pin(GONE_PLACE, Optional.empty(), Optional.empty(),
+                Optional.of(ResourceLocation.fromNamespaceAndPath("gone_mod", "machine")));
+        return HudMarks.NONE.with(here).flatMap(marks -> marks.with(gone)).orElseThrow();
+    }
+
+    /** The pins a player is told of last, from the attachment syncs recorded, or null when none was sent. */
+    private static HudMarks lastSent(ServerPlayer player, List<CustomPacketPayload> got) {
+        for (int i = got.size() - 1; i >= 0; i--) {
+            if (got.get(i) instanceof SyncAttachmentsPayload sync && sync.types().equals(List.of(ModAttachments.HUD_MARKS.get()))) {
+                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(sync.syncPayload()), player.registryAccess());
+                return buf.readBoolean() ? HudMarks.STREAM_CODEC.decode(buf) : null;
+            }
+        }
+        return null;
+    }
+
+    /** Pins set are sent to their owner, and come back the same after a death and after a rejoin through the player file. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void pinsAreSentAndSurviveADeathAndARejoin(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 652_100.5, 120, 0.5);
+        HudMarks marks = twoPins(helper, new BlockPos(652_100, 118, 3));
+        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        player.setData(ModAttachments.HUD_MARKS, marks);
+        HudMarks sent = lastSent(player, got);
+        TestPlayers.stopRecording(player);
+        ServerPlayer back = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+        HudMarks afterDeath = back.getData(ModAttachments.HUD_MARKS);
+        ServerPlayer rejoined = TestPlayers.rejoin(helper, back);
+        HudMarks afterRejoin = rejoined.getData(ModAttachments.HUD_MARKS);
+        TestPlayers.remove(rejoined);
+        helper.assertTrue(marks.equals(sent), "the owner was sent " + sent + ", not " + marks);
+        helper.assertTrue(marks.equals(afterDeath), "a death left " + afterDeath + " of " + marks);
+        helper.assertTrue(marks.equals(afterRejoin), "a rejoin left " + afterRejoin + " of " + marks);
+        helper.succeed();
+    }
+
+    /**
+     * A pin in a gone mod's dimension and a pin that can't be read are both kept through a rejoin (extensibility rule 9), and the one that
+     * can't be read is never sent to the client.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPinInAGoneModsDimensionAndAnUnreadPinAreKept(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 652_300.5, 120, 0.5);
+        CompoundTag saved = (CompoundTag) HudMarks.CODEC.encodeStart(NbtOps.INSTANCE, twoPins(helper, new BlockPos(652_300, 118, 3))).getOrThrow();
+        CompoundTag odd = new CompoundTag();
+        odd.put("dimension", StringTag.valueOf("not a dimension!"));
+        ((ListTag) saved.get("pins")).add(odd);
+        HudMarks marks = HudMarks.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        player.setData(ModAttachments.HUD_MARKS, marks);
+        HudMarks sent = lastSent(player, got);
+        ServerPlayer back = TestPlayers.rejoin(helper, player);
+        HudMarks read = back.getData(ModAttachments.HUD_MARKS);
+        TestPlayers.remove(back);
+        helper.assertTrue(marks.unread().size() == 1, "the odd pin was read: " + marks);
+        helper.assertTrue(read.has(GONE_PLACE), "the gone mod's pin went: " + read);
+        helper.assertTrue(read.equals(marks), "a rejoin left " + read + " of " + marks);
+        helper.assertTrue(sent != null && sent.unread().isEmpty() && sent.pins().equals(marks.pins()), "the client was sent " + sent);
+        helper.succeed();
+    }
+}
