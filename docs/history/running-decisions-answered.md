@@ -2,6 +2,164 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 155 answers
+
+- `n1210n-da-fuzz-every-menu` Tests: MenuFuzz runs on the Fabricator's and Matter Extractor's output menus; the Probe Launcher and Data Monolith are left out: **Keep (recommended)** Kept as built.
+- `n1210n-da-grid-out-loaded-first` Tools: <code>debug grid</code> lists the drones "out" loaded ones first: **Keep (recommended)** Kept as built.
+- `n1210n-da-replicator-save-check` Tools: the log line for a loaded Replicator queue with a job id twice names the jobs, not the player: **Keep (recommended)** Kept as built.
+- `n1210n-da-idea-needs-id` Tools: <code>progress_fold.py --check</code> refuses a new idea with no short id only in a note the branch adds: **Keep (recommended)** Kept as built.
+- `n1210n-da-syncs-holder` Tools: <code>debug syncs</code> names the top 5 holders of the busiest attachment, always: **Keep (recommended)** Kept as built.
+- `n1210n-da-optional-hook-bounds` Tests: optional compat hooks on mods with no upper version bound are logged, not failed: **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-places-tests-aero` Tests: the pin places GameTests are an Aeronautics class beside <code>HudPinsGameTests</code>, through <code>doTick</code>: **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-places-client-noop` Implementation: the pin places payload's client handler stays a no-op until the HUD's pin layer: **Keep (recommended)** Kept as built.
+- `n1210n-da-pins-tests-aero` Tests: the HUD pins payload's GameTests are a new Aeronautics class, <code>HudPinsGameTests</code>: **Keep (recommended)** Kept as built.
+- `n1210n-da-held-rest-probe-wording` Wording: <code>debug held</code>'s ground-look and push lines say "no rest kept (swept anew at each move its client sends)": **Keep (recommended)** Kept as built.
+- `n1210n-da-cc-wrapped-lint` Tests: a fastTest scan fails a copy of the wrapped CC startup (<code>window.create(term.current()</code>) outside <code>CCRealComputerGameTests</code>: **Keep (recommended)** Kept as built.
+- `n1210n-da-cc-wrapped-one` Tests: one public <code>CCRealComputerGameTests.wrapped</code> runs a CC GameTest's program in a window and writes out.txt, replacing its copies: **Keep (recommended)** Kept as built.
+- `n1210n-da-held-rest-probe-push` Tools: <code>debug held</code> gives a parked body's look for the ground and its push out of the world's blocks a rest line each: **Keep (recommended)** Kept as built.
+- `n1210n-da-region-stats-tool` Tools: <code>tools/region_stats.py SAVE [DIMENSION]</code> counts a save's chunks by status, with sections, bytes and 4 KiB sectors: **Keep (recommended)** Kept as built.
+- `n1210n-da-scene-body-check` Wording: <code>scene orbit aboard</code> says first "Standing aboard: " and <code>body get</code>'s line for the body it stood, held or not: **Keep (recommended)** Kept as built.
+- `n1210n-da-outbox-drift-readout` Tools: <code>link outboxes</code> ends a row with how the old copy moved (drifting X Y Z blocks a tick, or still), when the server remembers it: **Keep (recommended)** Kept as built.
+- `n1210n-da-syncs-initial` Tools: <code>debug syncs</code> counts first syncs (joining, respawning, starting to track a holder) as one line of their own: **Keep (recommended)** Kept as built.
+- `n1210n-da-photo-band-arg` Tools: <code>/vrphoto blackhole &lt;out&gt; &lt;edge&gt; [band]</code> takes an optional inner band, 0 for a server that wears nothing: **Keep (recommended)** Kept as built.
+- `n1210n-da-vrclient-held` Tools: <code>/vrclient held</code> prints the client's copy of the hold, then sends <code>debug held</code> so the server's prints under it: **Keep (recommended)** Kept as built.
+- `n1210n-da-energy-cache-readout` Tools: <code>debug energycache &lt;pos&gt;</code> reads a power block's neighbour energy cache, marking a cached handle that differs from the level's as STALE: **Keep (recommended)** Kept as built.
+- `n1210n-da-debug-plot-entities` Tools: <code>debug plot entities [ship]</code> lists every entity in a vessel's plot (type, id, plot and world place, rides and riders), at most 40 rows: **Keep (recommended)** Kept as built.
+- `n1210n-da-dyson-sky-own-line` Tools: <code>/vrclient framecost</code> times the Dyson sky in deep space on its own row, "render/DysonSky in DeepSpaceEffects sky": **Keep (recommended)** Kept as built.
+- `n1210n-da-rockdust-startup-log` Tools: a <code>rock_dust</code> entry naming no dust kind is said at start-up and counted by <code>debug datapack</code>; a ground block with no entry is warned at start-up only: **Keep (recommended)** Kept as built.
+- `n1210n-da-speed-helper-gone` Tests: a deck's speed read after Sable removed it fails with "the deck was driven away: NAME is gone (last at X Y Z)", from one shared helper: **Keep (recommended)** Kept as built.
+- `n1210n-da-no-plain-handler-load` Tests: a fastTest scan fails any block that loads its items with a plain <code>deserializeNBT</code> or <code>ContainerHelper.loadAllItems</code> (both drop a gone mod's stack): **Keep (recommended)** Kept as built.
+- `n1210n-da-cc-whole-files` Tests: every file a CC GameTest waits on and reads is written whole (one shared Lua writer), held by a source check: **Keep (recommended)** Kept as built.
+- `n1210n-da-ki-new-fields` Tools: <code>known_issues.py --new</code> takes <code>--status</code>, <code>--waits</code> and <code>--checked</code>: **Keep (recommended)** Kept as built.
+- `n1210n-da-ki-fields` Tools: known-issue files may carry <code>status:</code>, <code>waits:</code> and <code>checked:</code> lines; <code>known_issues.py --sweep</code> lists the open ones oldest-checked first: **Keep (recommended)** Kept as built.
+- `n1210n-da-red-main-1210-tests` Tests: three red-main flakes fixed at the root (a turtle's half-written file, a chunk wait counted in flat-out ticks, a sign placed before its chunk ticked): **Keep (recommended)** Kept as built.
+- `n1210n-da-wait-spot-marks` Tests: a GameTest that waits on a chunk loading marks the spot, and two such spots of one batch within 64 blocks fail at once: **Keep (recommended)** Kept as built.
+- `n1210n-da-faults-file-joined-warn` Tools: <code>ship.sh</code> warns when a faults file has several fault lines and no <code>--</code>: **Keep (recommended)** Kept as built.
+- `n1210n-da-config-tooltip-length` Wording: five config tooltips over 400 characters shortened, capped by a test: **Keep (recommended)** Kept as built.
+- `n1210n-da-bench-time-warmup` Tests: a bench warms its work as many runs as it times, and on to 200 ms (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-blueprint-gone-give` Debug: <code>docs/debug-commands.md</code> lists a <code>/give</code> line for a Body Blueprint naming a gone mod's parts (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-fault-full-on-differ` Tools: <code>fault.py</code> prints two caught faults whole when their cut lines match: **Keep (recommended)** Kept as built.
+- `n1210n-da-gametest-prev-ring` Tools: <code>tools/gametest.sh</code> keeps three older logs (.prev, .prev2, .prev3): **Keep (recommended)** Kept as built.
+- `n1210n-da-static-entity-maps` Tests: a static map keyed by an entity must say its side (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-plural-lint` Tests: a count before a plural noun with no one-item line fails unless listed (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-framecost-sodium-line` Debug: the framecost report names the performance mods not loaded, and why Sodium is not: **Keep (recommended)** Kept as built.
+- `n1210n-da-tickcost-rest-line` Debug: <code>debug tickcost</code> ends with the rest of the tick no row names (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-catchup-spots` Tests: the black-hole catch-up batch fails at once on two flights too near (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-spots-far-shells` Tests: the GameTest spot check reads far shells' spots from the config's default (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-tickcost-link-signal` Debug: <code>debug tickcost</code> times <code>link/Signal</code>, <code>SignalMapper</code> and <code>Links</code> (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-bench-reads-tickcost` Tests: every ship-cost bench case logs <code>debug tickcost</code>'s handlers (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-ship-verify-limit` Tools: <code>tools/ship.sh</code> gives verify 900 s, not 400: **Keep (recommended)** Kept as built.
+- `n1210n-da-left-vessels-check` Tests: <code>VR_LEFT_SAVED_VESSELS</code> names test vessels a batch leaves unloaded (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-marked-ships-check` Tests: <code>VR_LEFT_MARKED_SHIPS</code> names ships left marked removed over a tick (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-held-outside-push` Debug: <code>debug held</code> says what pushed a held body from outside, and the ship parts it meets (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-held-rests` Debug: <code>debug held rests</code>, and a rest's sections in <code>debug held</code> (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-pack-shadow-check` Tests: each GameTest-pack copy of a built-in entry is pinned to the real one (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-attach-lists-test` Tests: a strict list or map in a saved attachment fails unless listed (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-deserialize-scan` Tests: <code>.deserializeNBT(</code> anywhere fails unless listed (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-no-new-redirects` Tests: a new <code>@Redirect</code> in our mixins fails unless listed (standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-alias-targets-check` Tests: every registry alias points at a registered id (built from your "Later", standing yes): **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-switch-unloaded` Screen layout: a row whose block is not loaded keeps its switch: **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-switch-refusal` Wording: the cap's refusal shows in the pane, "At most 16 blocks show on the HUD": **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-switch-look` Screen layout: a lit switch with a cyan mark, and the same mark on each pinned row: **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-switch-place` Screen layout: "Show on HUD" sits at the detail pane's foot, "n / 16 on HUD" beside it: **Keep (recommended)** Kept as built.
+- `n1210n-da-vrclient-pins` Debug: <code>/vrclient pins</code>, <code>pins add RADIUS</code>, <code>pins clear</code>: **Keep (recommended)** Kept as built.
+- `n1210n-da-pinned-other-dimension` Implementation: a pin in another dimension is not drawn; sent points kept over a respawn: **Keep (recommended)** Kept as built.
+- `n1210n-da-pinned-world-centre` Implementation: a world block's pin sits at its own centre, read on the client: **Keep (recommended)** Kept as built.
+- `n1210n-da-pinned-layer-id` Wording: the layer id <code>pinned_blocks</code>, under <code>hud.hiddenLayers</code>: **Keep (recommended)** Kept as built.
+- `n1210n-da-pinned-label` Wording: a pin's label reads "Barrel 11 b", the nearest 3 only: **Keep (recommended)** Kept as built.
+- `n1210n-da-pinned-colour` Screen layout: pinned blocks are drawn in the kit's green, a colour no other mark uses: **Keep (recommended)** Kept as built.
+- `n1210n-da-fault-backup-env` Tools: <code>VR_FAULT_BACKUP</code> moves <code>fault.py</code>'s backup: **Keep (recommended)** Kept as built.
+- `n1210n-da-derelicts-test-share` Tests: the GameTest server runs with the derelict share at 0: **Keep (recommended)** Kept as built.
+- `n1210n-da-derelicts-empty-tag` Implementation: with the derelicts tag emptied, waiting derelicts stay waiting: **Keep (recommended)** Kept as built.
+- `n1210n-da-debug-write-relay-gate` Debug: <code>debug control write</code> names the network gate's two reads: **Keep (recommended)** Kept as built.
+- `n1210n-da-drone-place-commas` Wording: a drone row's place reads "9, 90, 0": **Keep (recommended)** Kept as built.
+- `n1210n-da-relay-write-gate` Implementation: a far grid's write is decided by what the answer lists: **Keep (recommended)** Kept as built.
+- `n1210n-da-debug-pins` Debug: <code>debug pins [player]</code>, and a read-only resolve beside the real one: **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-places-tests` Tests: the pin-places GameTests are an Aeronautics class: **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-places-settle` Implementation: a saved pin takes a new point only past 8 blocks: **Keep (recommended)** Kept as built.
+- `n1210n-da-pin-places-moved` Implementation: a pin's far point is sent again once it moved a quarter block: **Keep (recommended)** Kept as built.
+- `n1210n-da-ship-same-test-quoted` Tools: ship.sh reads a quoted same-test target: **Keep (recommended)** Kept as built.
+- `n1210n-da-earth-night-band` Look: the swarm's night band across Earth's sky: **Keep (recommended)** Kept as built.
+- `n1210n-da-earth-night-how-lit` Look: how lit a restored sector is at night: **Keep (recommended)** Kept as built.
+- `n1210n-da-earth-night-client-only` The swarm's lit-at-night rule on Earth is a look only: **Keep (recommended)** Kept as built.
+- `n1210n-da-relay-grids-layout` Screen layout: far grids sit between your drones and Remote: **Keep (recommended)** Kept as built.
+- `n1210n-da-relay-grids-words` Wording: "VIA RELAY: name" and "Vessel not loaded": **Keep (recommended)** Kept as built.
+- `n1210n-da-relay-grids-rows` Implementation: far grids share the rows your own grid and the far list leave: **Keep (recommended)** Kept as built.
+- `n1210n-da-caps-all-or-none` Implementation: a row's settings are sent all or none: **Keep (recommended)** Kept as built.
+- `n1210n-da-loaded-now-scope` Implementation: <code>LoadedNow</code>'s lint covers control/ and network/, not link/ yet: **Keep (recommended)** Kept as built.
+- `n1210n-da-pins-tests` Tests: where the pins' GameTests live: **Keep (recommended)** Kept as built.
+- `n1210n-da-pins-full-words` Wording: "At most %s blocks show on the HUD": **Keep (recommended)** Kept as built.
+- `n1210n-da-pins-resolve-rate` Implementation: HUD pins are resolved once a second: **Keep (recommended)** Kept as built.
+- `n1210n-da-pins-same-block` Implementation: a pin is "the same block" by its stable id, else its place: **Keep (recommended)** Kept as built.
+- `n1210n-da-pins-unread-no-room` Implementation: a HUD pin that can't be read takes no room against the 16: **Keep (recommended)** Kept as built.
+- `n1210n-da-wire-every-node` Implementation: every Crafts & Additions wire node is a join's end: **Keep (recommended)** Kept as built.
+- `n1210n-da-joins-walk-always` Implementation: the carrier walk runs for every world station's look: **Keep (recommended)** Kept as built.
+- `n1210n-da-grid-drones-payload` Implementation: the grid's drones ride in their own payload: **Keep (recommended)** Kept as built.
+- `n1210n-da-faults-same-test` Tools: a faults file's <code>same-test:</code> header is only its first real line: **Keep (recommended)** Kept as built.
+- `n1210n-da-far-name-cut` Implementation: a far row's kept name is cut at 32 characters: **Keep (recommended)** Kept as built.
+- `n1210n-da-debug-control` Debug: <code>debug control</code> reads the block you look at with no position: **Keep (recommended)** Kept as built.
+- `n1210n-da-settings-words` Wording: the settings' tooltips and refusals: **Keep (recommended)** Kept as built.
+- `n1210n-da-settings-column` Screen layout: the Control tab's settings stand in a column on the detail pane's right: **Keep (recommended)** Kept as built.
+- `n1210n-da-drone-rows-layout` Screen layout: drone rows are shown, not picked: **Keep (recommended)** Kept as built.
+- `n1210n-da-drone-rows-words` Wording: the Control tab's drone rows: **Keep (recommended)** Kept as built.
+- `n1210n-da-setting-not-shown` Implementation: a setting not shown now is left off its row: **Keep (recommended)** Kept as built.
+- `n1210n-da-row-id-last` Implementation: a Control row's stable id is its last field: **Keep (recommended)** Kept as built.
+- `n1210n-da-live-rows-pick` Screen layout: a picked block that leaves the Control list drops the pick: **Keep (recommended)** Kept as built.
+- `n1210n-da-bare-save-check` Tests: the bare-save check follows only a first half's own file: **Keep (recommended)** Kept as built.
+- `n1210n-sw-light-gradle-not-heavy` Still waits: the guard passes a Gradle run that only does light tasks: **Drop it (recommended)** Dropped: not built, and it leaves the list.
+- `n1210n-q-dev-sodium` Tools: dev runs never loaded Sodium; make them load it?: **Load it: unpack the nested mod and its Fabric API jars into localRuntime, then one round of client looks (recommended)** Being built: branch dev-sodium.
+- `n1210n-q-derelicts-saved` Saved data: the <code>swarm_derelicts</code> attachment on deep space: **Keep (recommended)** Kept as built.
+- `n1210n-q-derelicts-tag` Tags: <code>#void_reclaimer:derelicts</code> picks a derelict's design and keeps it out of relic regions: **Keep one tag (recommended)** Kept as built.
+- `n1210n-q-derelict-look` Art: the derelict satellite's placeholder shape: **Keep as a placeholder for now (recommended)** Kept as built.
+- `n1210n-q-derelict-loot` Numbers: what a derelict's locker holds: **Keep (recommended)** Kept as built.
+- `n1210n-q-derelict-where` Gameplay: where does a derelict come down?: **Keep (recommended)** Kept as built.
+- `n1210n-q-derelict-share` Numbers: how many worn satellites come down as derelicts?: **Keep 2%, at most 1 a launch (recommended)** Kept as built.
+- `n1210n-q-grid-gather-far` API: should far grids fire <code>GridGatherEvent</code>?: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-earth-day-cycle` Gameplay rule: should Ruined Earth get a day and night?: **Keep the fixed morning (recommended)** Kept as built.
+- `n1210n-q-relay-grid-open-far` Gameplay rule: a far grid's machine opens only if it is on your far screens list: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-far-swapped-machine` Saved data: a machine swapped at a listed place keeps the row: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-far-fast-ship` Gameplay rule: a far row left behind by a ship moved over 16 blocks in a second: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-far-last-world` Saved data: far rows keep <code>last_world</code>: **Keep as built (recommended)** Kept as built.
+- `n1210n-da-pins-drop-rule` Gameplay rule: when a HUD pin drops: **Keep as built (recommended)** Kept as built.
+- `n1210n-da-pins-unpin-ungated` Gameplay rule: unpinning passes no reach gate: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-wire-join-id` Id: the Crafts & Additions wire join is <code>void_reclaimer:createaddition/wire_node</code>: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-grid-join-api` API: <code>GridJoin</code>'s shape: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-drone-link-into-grid` Gameplay rule: which drone links count as "into this grid": **Keep as built (recommended)** Kept as built.
+- `n1210n-q-drone-cap` Numbers: at most 256 drones a grid on the Control tab: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-setting-caps` Numbers: the Control answer's caps: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-stale-pending-bullets` PROGRESS.md: 46 old "Decisions pending" bullets name rows never put on a page: **Move them as kept (recommended)** Moved as kept defaults to docs/history/decisions-pending-answered.md (branch running-answers-1210).
+- `n1209n-da-pins-format` Saved data: the HUD pins' save form: **Keep as built (recommended)** Kept as built.
+- `n1210n-q-drone-ship-ids-on-item` Saved data: should the drone item carry its links' ship ids too?: **Follow-up on the item (recommended)** Being built: branch drone-ship-ids-on-item.
+- `n1210n-idea-fuzz-button-cost` Idea: MenuFuzz is told which buttons may spend items, to fuzz the Probe Launcher and Data Monolith: **Later (recommended)** Left for later.
+- `n1210n-idea-note-backlog-closes-check` Idea: ship.sh warns when a note names a backlog row it does not close: **Later (recommended)** Left for later.
+- `n1210n-idea-ship-unit-faults-light` Idea: ship.sh runs an all-unit faults file in the light lane before the heavy hold: **Later (recommended)** Left for later.
+- `n1210n-idea-test-player-move-claim` Idea: a GameTest helper that sends a test player's move as its client would: **Later (recommended)** Left for later.
+- `n1210n-idea-held-rests-photo` Idea: the photo facts' debug layer gets a <code>debug held rests</code> line: **Later (recommended)** Left for later.
+- `n1210n-idea-strict-lists-move` Idea: move the 19 strict saved-attachment lists to lenient ones, a few per PR: **Later (recommended)** Left for later.
+- `n1210n-idea-debug-pin-ungated` Idea: <code>debug pin</code> pins blocks without the signal gate (writes saved data): **Later (recommended)** Left for later.
+- `n1210n-idea-derelict-beacon` Idea: a fallen satellite's derelict gets a beacon like other wrecks: **Later (recommended)** Left for later.
+- `n1210n-idea-grid-relays` Idea: a far grid's machines open from afar like your own grid's: **Later (recommended)** Left for later.
+- `n1210n-idea-test-players-second` Idea: <code>TestPlayers.second</code> runs a player's second of ticks as the level does: **Later (recommended)** Left for later.
+- `n1210n-idea-drone-row-detail` Idea: a drone row in the Control tab can be picked for a detail pane: **Later (recommended)** Left for later.
+- `n1210n-idea-far-write-gate-one-row` Idea: a Control write's gate resolves only the row written, not the whole far list: **Later (recommended)** Left for later.
+- `n1210n-idea-debug-far-rows` Idea: <code>debug far</code> also shows each row's id, kept name, ship and how its last check went: **Later (recommended)** Left for later.
+- `n1210n-idea-far-rows-on-set-down` Idea: check the far lists for rows aboard a ship when it is set down: **Later (recommended)** Left for later.
+- `n1210n-idea-control-setup-debug` Idea: a ready-made <code>debug control setup</code> (a powered generator on the far list and a lit Relay): **Later (recommended)** Left for later.
+- `n1210n-idea-debug-grid-why` Idea: <code>debug grid why &lt;pos&gt;</code>, how a block got onto the grid or why not: **Later (recommended)** Left for later.
+- `n1210n-idea-debug-grid-joins` Idea: <code>debug grid joins</code>, the places each join reports for a looked-at block: **Later (recommended)** Left for later.
+- `n1210n-idea-ships-removed-vs-unloaded-plot` Idea: split <code>Ships.lingering</code> into a removed plot and an unloaded one: **Later (recommended)** Left for later.
+- `n1210n-idea-behaviour-only-note-line` Idea: ship.sh takes a "Behaviour only:" note line in place of a client look: **Later (recommended)** Left for later.
+- `n1210n-idea-drone-index-ship-ids` Idea: the drone index keeps each link's ship id, so a reused plot shows for drones not loaded: **Later (recommended)** Left for later.
+- `n1210n-idea-grid-drones-readout-by-prefix` Idea: a GameTest helper that finds a readout line by its prefix, not by its place: **Later (recommended)** Left for later.
+- `n1210n-idea-debug-control-rows` Idea: debug control-rows: the answer the server would send now: **Later (recommended)** Left for later.
+- `n1210n-idea-ship-recheck-merge-before-lock` Idea: ship.sh merges main again just before it takes the heavy lock: **Later (recommended)** Left for later.
+- `n1210n-idea-setting-type-table` Idea: send each setting's type once per answer, values per row: **Later (recommended)** Left for later.
+- `n1210n-idea-drone-not-its-ship-mark` Idea: a drone mark "Not its ship: link it again": **Later (recommended)** Left for later.
+- `n1210n-idea-far-reads-loaded-now` Idea: far opens read a place only once its chunk is loaded: **Later (recommended)** Left for later.
+- `n1210n-idea-fault-serialize-copyondeath` Idea: fault.py warns about a fault NeoForge refuses at load: **Later (recommended)** Left for later.
+- `n1210n-idea-payload-wire-fingerprint` Idea: a test that fails a codec change made without a protocol bump: **Later (recommended)** Left for later.
+- `n1210n-idea-row-of-factory` Idea: one factory for a Control row, so a new row field is one edit: **Build it** Being built: branch control-row-of.
+
 ## Moved 2026-12-09: 30 answers from before 12-10
 
 - `n1209n-q-cc-settings-lingering` Computers: may setSetting write in a removed ship's lingering plot?: **Refuse it with "gone" (recommended)** Built in control-cc-settings (CP 45): setSetting gives false, "gone" in a lingering plot.
