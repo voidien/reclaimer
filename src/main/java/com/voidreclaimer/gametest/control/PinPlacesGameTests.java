@@ -45,9 +45,13 @@ import org.joml.Vector3d;
 public final class PinPlacesGameTests {
     private PinPlacesGameTests() {}
 
-    /** A second of the player's own ticks: the pins are resolved and their points offered once in it. */
+    /**
+     * A second of the player's own ticks: the pins are resolved and their points offered once in it. The level, not {@code doTick}, counts
+     * an entity's {@code tickCount} ({@code tickNonPassenger}), so each tick here counts its own, as a second of the server's would.
+     */
     private static void aSecond(ServerPlayer player) {
         for (int i = 0; i < HudPins.EVERY; i++) {
+            player.tickCount++;
             player.doTick();
         }
     }
