@@ -1,5 +1,4 @@
-# control-tab-settings
-
+## Control Panel: the Control tab's setting controls (`control-tab-settings`, 2026-12-10)
 Control Panel plan PR 43, on `control-setting-rows` (72524b15c). Client only: the Control tab's picked row shows its block's settings and writes them.
 
 - `client/screen/ControlLayout`: the settings column on the detail pane's right, under the title line: 11 px lines, the name (`settingName`, the setting's lang key `control_setting.<ns>.<path>`, `/` as `.`; an addon's with none shows its path's last part) and the control at the right (a toggle's or a choice's thin button holding the value, a number's - and + with the value between). Eight fit (the generator as a box in plane mode shows eight: switch, mode, shape, radius, strength, three sides); more scroll under the mouse wheel over the column, with a scroll bar where the list's stands. The place and state lines keep the pane's left, cut at `STATE_ROOM` on a row with settings. `press`: what one click asks for (a toggle the other of what it is, a choice the next option or a Shift-click the one before, a number a step or a Shift-click's big step; a setting not active nothing). `Item` carries the row's settings.
