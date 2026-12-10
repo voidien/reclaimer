@@ -118,22 +118,14 @@ public final class PhotoScript {
                         }))))
                 // A made-up black hole for the pilot's black hole row (black holes Phase 2), as if the server had told it: its edge "edge"
                 // blocks round, its edge "out" blocks east of the player, with the usual inner band (twice the edge), so "out" under "edge"
-                // shows the band's row. It holds until the server tells a change; "blackhole 0 0" clears it.
+                // shows the band's row; "band" sets the band's outer side instead, in blocks from the middle, 0 for a server that wears
+                // nothing. It holds until the server tells a change; "blackhole 0 0" clears it.
                 .then(Commands.literal("blackhole").then(Commands.argument("out", FloatArgumentType.floatArg(0f, 100_000f))
-                        .then(Commands.argument("edge", FloatArgumentType.floatArg(0f, 1_000f)).executes(c -> {
-                            float out = FloatArgumentType.getFloat(c, "out");
-                            float edge = FloatArgumentType.getFloat(c, "edge");
-                            var player = net.minecraft.client.Minecraft.getInstance().player;
-                            if (edge <= 0f || player == null) {
-                                com.voidreclaimer.client.hud.ClientBlackHole.onMadeUp(com.voidreclaimer.network.BlackHoleNearPayload.NONE);
-                                return 1;
-                            }
-                            com.voidreclaimer.client.hud.ClientBlackHole.onMadeUp(new com.voidreclaimer.network.BlackHoleNearPayload(
-                                    player.getX() + edge + out, player.getY(), player.getZ(), edge,
-                                    com.voidreclaimer.space.OrbitMath.strength(edge), com.voidreclaimer.space.OrbitMath.REACH * edge,
-                                    com.voidreclaimer.api.blackhole.BlackHoleKind.DEFAULT_INNER_BAND * edge));
-                            return 1;
-                        }))))
+                        .then(Commands.argument("edge", FloatArgumentType.floatArg(0f, 1_000f))
+                                .executes(c -> madeUpBlackHole(FloatArgumentType.getFloat(c, "out"), FloatArgumentType.getFloat(c, "edge"), -1f))
+                                .then(Commands.argument("band", FloatArgumentType.floatArg(0f, 100_000f))
+                                        .executes(c -> madeUpBlackHole(FloatArgumentType.getFloat(c, "out"), FloatArgumentType.getFloat(c, "edge"),
+                                                FloatArgumentType.getFloat(c, "band")))))))
                 // One of our screens with made-up numbers, or the list of them (client/debug/DebugScreens): no raised Monolith or seat to build first.
                 .then(Commands.literal("screen").executes(c -> {
                     com.voidreclaimer.client.debug.DebugScreens.list();
@@ -452,5 +444,22 @@ public final class PhotoScript {
         if (!SHOTS.isEmpty()) {
             place(SHOTS.peek());
         }
+    }
+
+    /**
+     * {@code /vrphoto blackhole}: a made-up black hole "edge" blocks round with its edge "out" blocks east of the player; {@code band} is its
+     * inner band's outer side in blocks from the middle, 0 for none, or below 0 for the usual (twice the edge). An edge of 0 clears it.
+     */
+    private static int madeUpBlackHole(float out, float edge, float band) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (edge <= 0f || player == null) {
+            com.voidreclaimer.client.hud.ClientBlackHole.onMadeUp(com.voidreclaimer.network.BlackHoleNearPayload.NONE);
+            return 1;
+        }
+        double inner = band < 0f ? com.voidreclaimer.api.blackhole.BlackHoleKind.DEFAULT_INNER_BAND * edge : band;
+        com.voidreclaimer.client.hud.ClientBlackHole.onMadeUp(new com.voidreclaimer.network.BlackHoleNearPayload(
+                player.getX() + edge + out, player.getY(), player.getZ(), edge,
+                com.voidreclaimer.space.OrbitMath.strength(edge), com.voidreclaimer.space.OrbitMath.REACH * edge, inner));
+        return 1;
     }
 }
