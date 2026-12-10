@@ -73,47 +73,53 @@ public final class LeftBehindGameTests {
     }
 
     /**
-     * A test vessel Sable unloads gets the saved vessels line, naming it, where it was and the tick (idea n1201c-left-vessels-check); a ship
-     * with another name does not. Its forced chunk stays loaded, so Sable loads it again, and from then the watch forgets it; the test then
-     * removes it for good.
+     * A test vessel Sable unloads with its chunk gets the saved vessels line, naming it and the tick (idea n1201c-left-vessels-check); a ship
+     * of another name beside it does not. The chunk is then loaded again, Sable loads both ships with it, the watch forgets the vessel, and
+     * the test removes both for good. The test holds its chunk itself, as the release is what it tests.
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
-    public static void aTestVesselUnloadedAndKeptGetsTheSavedVesselsLine(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aTestVesselUnloadedWithItsChunkGetsTheSavedVesselsLine(GameTestHelper helper) {
         BlockPos at = new BlockPos(620_000, 80, 0);
         BlockPos other = at.east(4);
+        ChunkPos chunk = new ChunkPos(at);
+        String name = "vr_test_" + at.getX();
         ServerLevel space = TestPlayers.deepSpace(helper);
-        TestAreas.inLoadedArea(helper, at, 2, () -> {
-            String name = "vr_test_" + at.getX();
-            LeftBehind.Held before = LeftBehind.held(space.getServer());
-            ServerSubLevel ship = shipOf(space, at, name);
-            ServerSubLevel unnamed = shipOf(space, other, "left_behind_other");
-            helper.assertTrue(ship != null && unnamed != null, "the ships were not made");
-            String id = ship.getUniqueId().toString().substring(0, 8);
-            var ships = SubLevelContainer.getContainer(space);
-            ships.removeSubLevel(ship, SubLevelRemovalReason.UNLOADED);
-            ships.removeSubLevel(unnamed, SubLevelRemovalReason.UNLOADED);
-            List<String> lines = LeftBehind.lines("left_behind", before, LeftBehind.held(space.getServer()));
-            String all = String.join(" / ", lines);
-            helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("VR_LEFT_SAVED_VESSELS after batch left_behind: 1 new test vessels")
-                    && line.contains(name + " (" + id + ") in void_reclaimer:deep_space at " + at.getX() + " ")),
-                    "no saved vessels line names the unloaded test vessel alone: " + all);
-            helper.startSequence()
-                    .thenWaitUntil(() -> helper.assertTrue(back(space, name) != null && back(space, "left_behind_other") != null,
-                            "Sable did not load the unloaded ships again"))
-                    .thenExecute(() -> {
-                        boolean forgot = LeftBehind.held(space.getServer()).vessels().stream().noneMatch(one -> one.id().equals(id));
-                        for (String each : new String[] {name, "left_behind_other"}) {
-                            ServerSubLevel again = back(space, each);
-                            if (again != null) {
-                                SubLevelContainer.getContainer(space).removeSubLevel(again, SubLevelRemovalReason.REMOVED);
-                            }
-                        }
-                        helper.assertTrue(forgot, "the watch still lists the vessel Sable loaded again");
-                        helper.assertTrue(LeftBehind.held(space.getServer()).vessels().stream().noneMatch(one -> one.id().equals(id)),
-                                "the watch lists the vessel removed for good");
-                    })
-                    .thenSucceed();
-        });
+        LeftBehind.Held[] before = new LeftBehind.Held[1];
+        String[] id = new String[1];
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.shouldTickBlocksAt(chunk.toLong()), "the chunk does not tick yet"))
+                .thenExecute(() -> {
+                    before[0] = LeftBehind.held(space.getServer());
+                    ServerSubLevel ship = shipOf(space, at, name);
+                    ServerSubLevel unnamed = shipOf(space, other, "left_behind_other");
+                    helper.assertTrue(ship != null && unnamed != null, "the ships were not made");
+                    id[0] = ship.getUniqueId().toString().substring(0, 8);
+                    space.setChunkForced(chunk.x, chunk.z, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(back(space, name) == null && back(space, "left_behind_other") == null,
+                        "Sable has not unloaded the ships with their chunk"))
+                .thenExecute(() -> {
+                    List<String> lines = LeftBehind.lines("left_behind", before[0], LeftBehind.held(space.getServer()));
+                    space.setChunkForced(chunk.x, chunk.z, true);
+                    String all = String.join(" / ", lines);
+                    helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("VR_LEFT_SAVED_VESSELS after batch left_behind: 1 new test vessels")
+                            && line.contains(name + " (" + id[0] + ") in void_reclaimer:deep_space at ") && line.contains(", unloaded in game tick ")),
+                            "no saved vessels line names the unloaded test vessel alone: " + all);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(back(space, name) != null && back(space, "left_behind_other") != null,
+                        "Sable did not load the ships again with their chunk"))
+                .thenExecute(() -> {
+                    boolean forgot = LeftBehind.held(space.getServer()).vessels().stream().noneMatch(one -> one.id().equals(id[0]));
+                    for (String each : new String[] {name, "left_behind_other"}) {
+                        SubLevelContainer.getContainer(space).removeSubLevel(back(space, each), SubLevelRemovalReason.REMOVED);
+                    }
+                    space.setChunkForced(chunk.x, chunk.z, false);
+                    helper.assertTrue(forgot, "the watch still lists the vessel Sable loaded again");
+                    helper.assertTrue(LeftBehind.held(space.getServer()).vessels().stream().noneMatch(one -> one.id().equals(id[0])),
+                            "the watch lists the vessel removed for good");
+                })
+                .thenSucceed();
     }
 
     /** A one-block ship of iron at {@code at}, named {@code name}, or null. */

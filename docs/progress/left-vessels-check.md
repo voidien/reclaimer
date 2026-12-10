@@ -10,7 +10,8 @@ Closes: n1201c-left-vessels-check
 
 ## Tests
 - `LeftBehindTest.theSavedVesselsLineNamesEachTestVesselKeptUnloaded` (unit): no line with none; only `vr_test_` names are test vessels; the line's words.
-- `LeftBehindGameTests.aTestVesselUnloadedAndKeptGetsTheSavedVesselsLine` (main suite): a test vessel and a ship of another name are unloaded; the line names the test vessel alone, where it was; once Sable loads them again (their chunk is forced) the watch no longer lists it, nor after the test removes it.
+- `LeftBehindGameTests.aTestVesselUnloadedWithItsChunkGetsTheSavedVesselsLine` (main suite): a test vessel and a ship of another name are made in a chunk the test holds, which it then lets go; once Sable has unloaded both with it, the line names the test vessel alone; the chunk is held again, Sable loads both back, the watch no longer lists the vessel, nor after the test removes it. (Calling Sable's `removeSubLevel(ship, UNLOADED)` or its holding map's `moveToUnloaded` straight from the test did not keep a ship Sable would load again, so the test goes through a real chunk unload.) `tools/gametest.sh main LeftBehindGameTests`: 2 of 2 passed.
+- Faults (`tools/fault.py`, 5 of 5 caught): the watch never started ("no saved vessels line names the unloaded test vessel alone"); every removal noted, not only an unload ("the watch lists the vessel removed for good"); a load not forgetting ("the watch still lists the vessel Sable loaded again"); every named ship taken for a test vessel ("... 2 new test vessels"); the line's place in the wrong order (`LeftBehindTest`'s expected line).
 
 ## Decisions pending (for the owner)
 - (Decided alone: test tool.) A line of its own, `VR_LEFT_SAVED_VESSELS`, for the unloaded ones; the loaded ones stay on `VR_LEFT_SHIPS`, so a test vessel is never named twice.
