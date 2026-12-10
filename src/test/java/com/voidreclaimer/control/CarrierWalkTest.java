@@ -78,6 +78,19 @@ class CarrierWalkTest {
     }
 
     @Test
+    void aPlaceTwoCarriersTouchIsAskedOnceAndReachedOnce() {
+        // An L of carriers: (1, 0, 1) touches both (1, 0, 0) and (2, 0, 1), and carries nothing.
+        Set<BlockPos> carriers = Set.of(p(1, 0, 0), p(2, 0, 0), p(2, 0, 1));
+        Map<BlockPos, Integer> asks = new HashMap<>();
+        CarrierWalk.Walk walk = CarrierWalk.walk(Set.of(p(0, 0, 0)), at -> {
+            asks.merge(at, 1, Integer::sum);
+            return carriers.contains(at);
+        }, 32);
+        assertTrue(walk.touched().contains(p(1, 0, 1)), "the place both carriers touch is not reached: " + walk.touched());
+        assertEquals(1, asks.get(p(1, 0, 1)), "the place both carriers touch was asked about more than once");
+    }
+
+    @Test
     void theStationsOwnCarrierReachesWhatItTouchesOutsideTheStation() {
         // The station's fill stopped at its cap with a carrier at its edge: the chest beside that carrier is reached.
         Set<BlockPos> station = Set.of(p(0, 0, 0), p(1, 0, 0));
