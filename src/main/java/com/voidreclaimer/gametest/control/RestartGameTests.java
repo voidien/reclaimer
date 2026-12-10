@@ -93,6 +93,58 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final BlockPos UNLOAD_SPOT = new BlockPos(75_000, 80, 4_000);
+    private static final UUID UNLOAD_STAND = new UUID(75_000L, 4_000L);
+    private static final String UNLOAD_MARK = "void_reclaimer_test_unload_mark";
+
+    /** A level's saved data that says only that it was written, for {@code anUnloadWritesItsChunkAndNotTheLevelData}. */
+    private static final class UnloadMark extends net.minecraft.world.level.saveddata.SavedData {
+        static final Factory<UnloadMark> FACTORY = new Factory<>(UnloadMark::new, (tag, registries) -> new UnloadMark(), null);
+
+        @Override
+        public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+            tag.putBoolean("written", true);
+            return tag;
+        }
+    }
+
+    /**
+     * Keeps {@link RestartTests#unloadOnly} honest: a block and an entity in the chunk come back, and the level's saved data, changed in the
+     * same tick, does not, as after a real unload and a crash before the next save.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void anUnloadWritesItsChunkAndNotTheLevelDataBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, UNLOAD_SPOT, 3, () -> {
+            space.setBlock(UNLOAD_SPOT, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(space);
+            stand.setUUID(UNLOAD_STAND);
+            stand.setNoGravity(true);
+            stand.moveTo(Vec3.atBottomCenterOf(UNLOAD_SPOT.above(2)));
+            helper.assertTrue(space.addFreshEntity(stand), "the armor stand wasn't added");
+            space.getDataStorage().computeIfAbsent(UnloadMark.FACTORY, UNLOAD_MARK).setDirty();
+            RestartTests.unloadOnly(helper, helper.startSequence(), space, new ChunkPos(UNLOAD_SPOT)).thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anUnloadWritesItsChunkAndNotTheLevelDataAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        helper.assertTrue(space.getDataStorage().get(UnloadMark.FACTORY, UNLOAD_MARK) == null, "the unload wrote the level's saved data too");
+        var found = space.getChunk(UNLOAD_SPOT).getBlockState(UNLOAD_SPOT);
+        helper.assertTrue(found.is(Blocks.DIAMOND_BLOCK), "the unload didn't write the chunk: " + found);
+        ChunkPos chunk = new ChunkPos(UNLOAD_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(UNLOAD_STAND) != null, "the unload didn't write the chunk's entities"))
+                .thenExecute(() -> {
+                    space.getEntity(UNLOAD_STAND).discard();
+                    space.setBlock(UNLOAD_SPOT, Blocks.AIR.defaultBlockState(), 3);
+                    space.setChunkForced(chunk.x, chunk.z, false);
+                })
+                .thenSucceed();
+    }
+
     private static final BlockPos RELAY_SPOT = new BlockPos(75_200, 80, 0);
     private static final UUID FAR_RELAY = new UUID(75_200L, 1L);
     private static final BlockPos FAR_RELAY_SPOT = new BlockPos(75_200, 80, 900_000);
@@ -1759,18 +1811,9 @@ public final class RestartGameTests {
                     null, Vec3.atCenterOf(LOST_GUN_SPOT), 600, relay.id());
             helper.assertTrue(relay.lifeLeft() > 0L, "the relay was launched with no life to wear: " + relay);
             com.voidreclaimer.railgun.CargoRelays.wear(server, relay.lifeLeft());
-            helper.startSequence()
-                    .thenWaitUntil(() -> helper.assertTrue(lostTo(earth) != null && lostTo(earth).done(), "it hasn't come out"))
-                    .thenExecute(() -> {
-                        // Let the crate's chunks go, as when the player is on Earth: the unload writes the crate, and nothing else is saved.
-                        for (int dx = -1; dx <= 1; dx++) {
-                            for (int dz = -1; dz <= 1; dz++) {
-                                space.setChunkForced(chunk.x + dx, chunk.z + dz, false);
-                            }
-                        }
-                    })
-                    .thenWaitUntil(() -> helper.assertFalse(space.areEntitiesLoaded(chunk.toLong()), "the crate's chunk hasn't unloaded"))
-                    .thenExecute(RestartTests::crash)
+            // Then let the crate's chunk go, as when the player is on Earth: the unload writes the crate, and nothing else is saved.
+            RestartTests.unloadOnly(helper, helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(lostTo(earth) != null && lostTo(earth).done(), "it hasn't come out")), space, chunk)
                     .thenSucceed();
         });
     }
