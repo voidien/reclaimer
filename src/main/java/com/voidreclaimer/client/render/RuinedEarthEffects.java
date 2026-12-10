@@ -106,9 +106,7 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
 
         float timeOfDay = level.getTimeOfDay(partialTick);
         var dyson = level.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY);
-        Vec3 eye = camera.getPosition();
-        float lit = EarthNightMath.lit(EarthNightMath.restoredNear(com.voidreclaimer.earth.SectorMap.of(level), eye.x, eye.z),
-                dyson.lightSatellites());
+        float lit = litAt(level, camera.getPosition());
         drawDome(pose.last().pose(), look, EarthNightMath.domeNight(timeOfDay, lit));
         if (com.voidreclaimer.earth.ClimateShield.isUp(level)) {
             drawShimmer(pose.last().pose(), ticks + partialTick);
@@ -203,14 +201,17 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
     public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight,
                                      int pixelX, int pixelY, org.joml.Vector3f colors) {
         if (pixelX == 0 && pixelY == 0) {
-            var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
-            Vec3 eye = camera.getPosition();
-            lightmapLit = EarthNightMath.lit(EarthNightMath.restoredNear(com.voidreclaimer.earth.SectorMap.of(level), eye.x, eye.z),
-                    level.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY).lightSatellites());
+            lightmapLit = litAt(level, net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
         }
         if (lightmapLit > 0f) {
             EarthNightMath.lift(colors, skyDarken, EarthNightMath.litSkyDarken(skyDarken, lightmapLit), skyLight);
         }
+    }
+
+    /** How lit the place at {@code eye} is at night (0 to 1): restored ground round it under the swarm's light satellites. */
+    static float litAt(ClientLevel level, Vec3 eye) {
+        return EarthNightMath.lit(EarthNightMath.restoredNear(com.voidreclaimer.earth.SectorMap.of(level), eye.x, eye.z),
+                level.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY).lightSatellites());
     }
 
     /** The Climate Shield: faint bands of pale green high in the sky, drifting slowly, a lasting mark that it stands. Plain blending: added light is lost on a pale day sky. */
