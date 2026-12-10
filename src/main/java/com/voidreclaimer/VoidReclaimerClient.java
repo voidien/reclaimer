@@ -101,18 +101,10 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.OreProspectorPayload.clientHandler = com.voidreclaimer.client.hud.OreProspectorLayer::onMarks;
         com.voidreclaimer.network.ShellListPayload.clientHandler = payload ->
                 Minecraft.getInstance().setScreen(new com.voidreclaimer.client.screen.ShellPickerScreen(payload));
-        // An open Control tab gets the rows; else only over the game or the list itself: an answer that comes late must not close a screen
-        // opened since, and one the Control tab asked for before it closed opens nothing (ControlLayout.answer). A spectator's answer is
-        // empty (far-ask-limit), so it opens no list, whose empty line would say no machine has joined.
+        // The far list's rows go to an open Control tab only: no other screen shows them, and one that comes after it closed is dropped.
         com.voidreclaimer.network.FarScreenListPayload.clientHandler = payload -> {
-            Minecraft mc = Minecraft.getInstance();
-            boolean watching = mc.player != null && mc.player.isSpectator();
-            switch (com.voidreclaimer.client.screen.ControlLayout.answer(mc.screen instanceof com.voidreclaimer.client.screen.ControlScreen,
-                    com.voidreclaimer.client.screen.ControlScreen.owed(),
-                    !watching && (mc.screen == null || mc.screen instanceof com.voidreclaimer.client.screen.FarScreensScreen))) {
-                case CONTROL -> ((com.voidreclaimer.client.screen.ControlScreen) mc.screen).rows(payload.rows());
-                case LIST -> mc.setScreen(new com.voidreclaimer.client.screen.FarScreensScreen(payload.rows()));
-                case DROPPED -> com.voidreclaimer.client.screen.ControlScreen.settle();
+            if (Minecraft.getInstance().screen instanceof com.voidreclaimer.client.screen.ControlScreen control) {
+                control.rows(payload.rows());
             }
         };
         // The Control tab's sections go to an open tab only: no other screen shows them, and one that comes after it closed is dropped.

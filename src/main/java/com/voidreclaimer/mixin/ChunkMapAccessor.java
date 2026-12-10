@@ -1,5 +1,6 @@
 package com.voidreclaimer.mixin;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
@@ -20,6 +21,10 @@ public interface ChunkMapAccessor {
 
     @Accessor("mainThreadMailbox")
     ProcessorHandle<ChunkTaskPriorityQueueSorter.Message<Runnable>> void_reclaimer$mainThreadMailbox();
+
+    /** Holders let go whose unload has not yet written them, for {@code gametest.RestartTests.unloadOnly}. */
+    @Accessor("pendingUnloads")
+    Long2ObjectLinkedOpenHashMap<ChunkHolder> void_reclaimer$pendingUnloads();
 
     @Invoker("getChunks")
     Iterable<ChunkHolder> void_reclaimer$chunks();

@@ -236,6 +236,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.station_anchor.hold_on", "Hold: on");
         add("screen.void_reclaimer.station_anchor.hold_off", "Hold: off");
         add("control_setting.void_reclaimer.station_anchor.hold", "Hold");
+        add("control_setting.void_reclaimer.gravity_generator.on", "On");
+        add("control_setting.void_reclaimer.gravity_generator.mode", "Mode");
+        add("control_setting.void_reclaimer.gravity_generator.mode.point", "Point");
+        add("control_setting.void_reclaimer.gravity_generator.mode.plane", "Plane");
+        add("control_setting.void_reclaimer.gravity_generator.shape", "Shape");
+        add("control_setting.void_reclaimer.gravity_generator.shape.sphere", "Sphere");
+        add("control_setting.void_reclaimer.gravity_generator.shape.box", "Box");
+        add("control_setting.void_reclaimer.gravity_generator.radius", "Radius");
+        add("control_setting.void_reclaimer.gravity_generator.strength", "Strength");
+        add("control_setting.void_reclaimer.gravity_generator.width", "Width");
+        add("control_setting.void_reclaimer.gravity_generator.height", "Height");
+        add("control_setting.void_reclaimer.gravity_generator.depth", "Depth");
         add("screen.void_reclaimer.station_anchor.state.0", "Not a station yet");
         add("screen.void_reclaimer.station_anchor.state.1", "Holding");
         add("screen.void_reclaimer.station_anchor.state.2", "Hold off: drifting");
@@ -2563,8 +2575,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MAG_BOOTS.get(), "Mag Boots");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Uplink (link or hop)");
-        add("key.void_reclaimer.far_screens", "Far Screens (machines to open from afar)");
-        add("screen.void_reclaimer.far_screens.title", "Far screens");
+        add("key.void_reclaimer.far_screens", "Far Screens (opens the control tab)");
         add("screen.void_reclaimer.far_screens.blocks", "%s, %s blocks");
         add("screen.void_reclaimer.far_screens.elsewhere", "%s, in %s");
         add("screen.void_reclaimer.far_screens.machine", "A machine");

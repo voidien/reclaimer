@@ -83,6 +83,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(integration_report|test_integration_report)|^docs/design/ships-and-stations\.md'; then
     run integration-report python3 tools/test_integration_report.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(merge_lines|test_merge_lines)|^\.gitattributes'; then
+    run merge-lines python3 tools/test_merge_lines.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(old_wording|test_old_wording)'; then
     run old-wording python3 tools/test_old_wording.py
 fi

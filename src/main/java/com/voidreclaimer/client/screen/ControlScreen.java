@@ -43,9 +43,6 @@ import org.lwjgl.glfw.GLFW;
  * letters; the new name comes with the next rows. Holds no items, so JEI keeps away from it.
  */
 public final class ControlScreen extends Screen {
-    /** Whether the open tab's ask still waits for its answer: one that comes after the tab closed is dropped, not opened as the far list. */
-    private static boolean owed;
-
     /** Whether this tab asks the server for its rows: {@code /vrphoto screen control} shows made-up ones and asks nothing. */
     private final boolean asks;
     private boolean asked;
@@ -101,19 +98,8 @@ public final class ControlScreen extends Screen {
         relist();
     }
 
-    /** Whether a Control tab's ask waits for its answer ({@link ControlLayout#answer}). */
-    public static boolean owed() {
-        return owed;
-    }
-
-    /** An answer was dropped: whatever a closed tab was owed came, or was never owed. */
-    public static void settle() {
-        owed = false;
-    }
-
     /** The far screens list's answer: which rows open from here now. A tab that asked nothing keeps its own. */
     public void rows(List<FarScreenRow> answer) {
-        owed = false;
         if (asks) {
             openable = answer.stream().filter(FarScreenRow::ready).map(FarScreenRow::place).collect(Collectors.toUnmodifiableSet());
             relist();
@@ -237,7 +223,6 @@ public final class ControlScreen extends Screen {
     }
 
     private static void ask() {
-        owed = true;
         PacketDistributor.sendToServer(new AskControlRowsPayload());
         PacketDistributor.sendToServer(new AskFarScreensPayload());
     }
@@ -348,8 +333,9 @@ public final class ControlScreen extends Screen {
             }
             return true;
         }
-        // K and Control's own key close it; R, the Body's and the Codex's keys open their tabs, and I or E the Inventory (AiTabs).
-        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode) || ModKeyMappings.CONTROL_TAB.matches(keyCode, scanCode)) {
+        // K, Control's own key and the Far Screens key close it; R, the Body's and the Codex's keys open their tabs, and I or E the Inventory (AiTabs).
+        if (ModKeyMappings.TERMINAL.matches(keyCode, scanCode) || ModKeyMappings.CONTROL_TAB.matches(keyCode, scanCode)
+                || ModKeyMappings.FAR_SCREENS.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }

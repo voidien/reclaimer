@@ -487,7 +487,7 @@ Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer
   3. The client: a list screen on a key, one plan step per PR, with a client look.
      - **3a, done (2026-11-17, `link/FarScreens.Row`):** each row keeps what its machine is (its block's id), noted on placing or a hand open and refreshed whenever a loaded chunk shows it, so the list can name and draw a machine whose chunk is not loaded. A row saved as a bare place reads with no kind until then. `docs/progress/far-screens-kinds.md`.
      - **3b, done (2026-11-17, `network/AskFarScreensPayload`, `FarScreenListPayload`, `FarMenus.rows`):** the rows for the client: a payload asks for them, and the answer gives each its kind, where it is, how far, and whether the network reaches it now. `docs/progress/far-screens-rows.md`.
-     - **3c, done (2026-11-17, `client/screen/FarScreensScreen`):** the list screen on a key (unbound until the owner picks one, `n1117b-far-key`), which asks for the rows and sends the open. `docs/progress/far-screens-screen.md`.
+     - **3c, done (2026-11-17, `client/screen/FarScreensScreen`):** the list screen on a key (unbound until the owner picks one, `n1117b-far-key`), which asks for the rows and sends the open. `docs/progress/far-screens-screen.md`. Retired on 2026-12-09 (`far-screens-retire`, the owner's `cp-far-key`): the key opens the Control tab, whose REMOTE rows are the list.
 
   Settled (the owner, 2026-11-17, `n1116z-far-screens-reach`): a body is reached inside a lit Relay's, a Range Module's or a seat's range. A seat counts only as the one a shell is linked from, since nothing lists the seats (asked, `n1117a-far-seat`).
 
