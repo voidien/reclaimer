@@ -159,7 +159,7 @@ public final class RingSceneGameTests {
      * tick the chunks round it are all loaded (not before), the player is moved to its view, and it docks and turns as a ring built in view
      * does. Its own batch, for the ring's size.
      */
-    @GameTest(template = "empty", timeoutTicks = 700, batch = "scene_arrival")
+    @GameTest(template = "empty", timeoutTicks = 1300, batch = "scene_arrival")
     public static void theSceneCommandMovesThePlayerFirstAndBuildsOnceTheChunksAreLoaded(GameTestHelper helper) {
         BlockPos origin = TestScenes.origin(TestScenes.Scene.RING);
         MinecraftServer server = helper.getLevel().getServer();
@@ -169,6 +169,9 @@ public final class RingSceneGameTests {
         waitFor(helper, 300, () -> !SceneArrival.chunksLoaded(space, origin, SceneArrival.RADIUS), "the chunks round the ring never unloaded, so there is no arrival to test", () -> {
             ArrivalClock clock = new ArrivalClock(space, origin);
             NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ServerTickEvent.Post.class, clock);
+            // The arrival is what is checked, not how fast this machine loads 49 chunks: the scene waits up to 600 ticks here, not 200
+            // (GitHub's runner took over 200; run 48487999907). Set back at SceneArrival.clear and below.
+            SceneArrival.longestWaitForTests(600);
             server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "void_reclaimer scene ring");
             helper.assertTrue(player.level() == space, "the player was not moved to deep space: " + player.level().dimension().location());
             helper.assertTrue(player.position().distanceTo(Vec3.atCenterOf(origin)) < 8, "the player was not moved to the scene first: " + player.position());
@@ -186,6 +189,7 @@ public final class RingSceneGameTests {
                         read(helper, space);
                     } finally {
                         forceChunks(space, origin, false);
+                        SceneArrival.longestWaitForTests(SceneArrival.MOST_TICKS);
                     }
                 });
             });
