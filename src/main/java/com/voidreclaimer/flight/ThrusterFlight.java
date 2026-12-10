@@ -189,6 +189,10 @@ public final class ThrusterFlight {
     /** The speed a flyer asked for in a flight tick, before what it met bent it, and on which of its ticks. */
     private record Asked(Vec3 speed, int tick) {}
 
+    /*
+     * Side: both. Written by the flight tick, which runs for the local player on its client; read by the hold on either side. Keyed by Entity.equals, the id, so a singleplayer host's server player finds its own client's entry, bounded
+     * by the tick check in askedSpeed; a LAN guest's server player finds none.
+     */
     private static final java.util.Map<Player, Asked> ASKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /**
@@ -206,7 +210,7 @@ public final class ThrusterFlight {
         return asked != null && player.tickCount - asked.tick() <= 1 ? asked.speed() : null;
     }
 
-    /** The tick of each player's on which the server last moved it (a teleport), till its next flight tick. Client only. */
+    /** The tick of each player's on which the server last moved it (a teleport), till its next flight tick. Client only. Side: client. */
     private static final java.util.Map<Player, Integer> MOVED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** The server moved the local player {@code player} (a teleport): kept for {@link #movedByServer} till it flies again. */
