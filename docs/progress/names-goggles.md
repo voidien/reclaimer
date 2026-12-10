@@ -3,7 +3,7 @@
 - All 37 of our `IHaveGoggleInformation` block entities (every class with `addToGoggleTooltip` on main 18ca7795c, the plan's list exactly) call it first, one line each. Create 6.0.10 has no shared hook for every goggle tooltip, so other mods' goggle blocks show no name line (their names show in the Control tab). Each of the 37 already returned true, so a name line always shows.
 - `docs/design/ui.md`'s Control Panel paragraph says so, and that a goggle block of ours added later calls `GoggleNames.add` first too.
 - Tests: `GoggleNamesTest` (unit): a named block gets one line, set in, of the key, carrying the name; no name and a blank name get none. `GogglesGameTests` pass unchanged (the server's level adds no line).
-- Seen to fail: see the fault check below.
+- Seen to fail: `tools/fault.py`, 3 of 3 faults caught, each by its own message: a blank name let through (the blank name got a line), the name left out of the line ("expected North Pump but was empty"), and the line not set in under the icon.
 - Not left for here: the known limit of `names-look-sync` (a second ask in the same tick as an answer, for a different place, is dropped by `AskLimit`, so that name comes about 0.5 s late) stays: its fix is a server change to the shared limit's same-tick rule, with its GameTests, not a small part of a client PR. The note of `names-look-sync` keeps it.
 - Not seen in a client: this lane runs no client checks; the plan's look (goggles over a renamed Gravity Generator, Fabricator and Relay at GUI scale 2 and 3) waits for the stretch's batch client look.
 
