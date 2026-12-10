@@ -33,10 +33,15 @@ public final class RuinedEarthFog {
 
     private static void fogColor(ViewportEvent.ComputeFogColor event) {
         SkyLook look = look();
-        if (look != null) {
-            event.setRed(((look.fog() >> 16) & 0xFF) / 255f);
-            event.setGreen(((look.fog() >> 8) & 0xFF) / 255f);
-            event.setBlue((look.fog() & 0xFF) / 255f);
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (look != null && level != null) {
+            // At night the fog darkens with the dome, less where the mirrors keep a restored sector lit.
+            float night = EarthNightMath.domeNight(level.getTimeOfDay((float) event.getPartialTick()),
+                    RuinedEarthEffects.litAt(level, event.getCamera().getPosition()));
+            int fog = SkyLook.mix(look.fog(), EarthNightMath.NIGHT_HORIZON, night);
+            event.setRed(((fog >> 16) & 0xFF) / 255f);
+            event.setGreen(((fog >> 8) & 0xFF) / 255f);
+            event.setBlue((fog & 0xFF) / 255f);
         }
     }
 

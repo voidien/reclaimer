@@ -31,7 +31,8 @@ as the fault. A tool's run therefore drops the __pycache__ of every folder a fau
 runs with PYTHONDONTWRITEBYTECODE set. Every Python file a fault goes into or comes back out of (also by `--restore`) loses its own .pyc and
 has its modification second moved off the one before (`write_apart`), so no kind of run can take the old code for the new. Each old text has to be in its file exactly once, and the new text
 can be empty. Files go back afterwards, whatever happens: an error, its timeout, or SIGTERM, SIGINT or SIGHUP (a Bash timeout sends
-one), which also stops the run it started. Before the fault goes in, the files are written to .fault-backup.json, so even a SIGKILL
+one), which also stops the run it started. Before the fault goes in, the files are written to .fault-backup.json (or the file
+$VR_FAULT_BACKUP names, set by tools/test_fault.py for the fault.py runs it starts), so even a SIGKILL
 loses nothing: `tools/fault.py --restore` puts them back, and tools/ship.sh and tools/verify.sh refuse to run while that file is there.
 It prints the failures, and exits:
 
@@ -84,7 +85,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BACKUP = ROOT / ".fault-backup.json"
+# VR_FAULT_BACKUP moves the backup: tools/test_fault.py sets it for the fault.py runs it starts, so an outer fault check of that test,
+# whose own backup is in, does not stop them and read as caught whatever it broke (idea n1201g-fault-self-test-backup).
+BACKUP = Path(os.environ["VR_FAULT_BACKUP"]) if os.environ.get("VR_FAULT_BACKUP") else ROOT / ".fault-backup.json"
 GENERATED = ROOT / "src" / "generated"
 GENERATED_BACKUP = ROOT / ".fault-generated"
 # Datagen's own memory of what it wrote (git ignores it): runData makes it where a fresh checkout has none, so it is not a change.

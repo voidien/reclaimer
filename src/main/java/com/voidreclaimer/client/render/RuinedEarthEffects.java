@@ -43,6 +43,14 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
     private static final int SHIMMER_SEGMENTS = 64;
     private static final int SHIMMER = 0x46D8B8;
     private static final float SHIMMER_ALPHA = 120f;
+    /** The night band: segments round the sky, half its width in blocks at the sky's radius (about 6 degrees), and its colour, the swarm's. */
+    private static final int BAND_SEGMENTS = 96;
+    private static final float BAND_HALF_WIDTH = 10f;
+    private static final float BAND_RED = 0.55f;
+    private static final float BAND_GREEN = 0.85f;
+    private static final float BAND_BLUE = 1f;
+    /** How lit the camera's place is at night, worked out once a lightmap update (its first pixel). */
+    private float lightmapLit;
 
     public RuinedEarthEffects() {
         super(192f, false, SkyType.NORMAL, false, false);
@@ -96,7 +104,10 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         RenderSystem.disableCull();
         FogRenderer.setupNoFog();
 
-        drawDome(pose.last().pose(), look);
+        float timeOfDay = level.getTimeOfDay(partialTick);
+        var dyson = level.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY);
+        float lit = litAt(level, camera.getPosition());
+        drawDome(pose.last().pose(), look, EarthNightMath.domeNight(timeOfDay, lit));
         if (com.voidreclaimer.earth.ClimateShield.isUp(level)) {
             drawShimmer(pose.last().pose(), ticks + partialTick);
         }
@@ -104,7 +115,7 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         Matrix4f view = new Matrix4f(pose.last().pose());
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-90f));
-        pose.mulPose(Axis.XP.rotationDegrees(level.getTimeOfDay(partialTick) * 360f));
+        pose.mulPose(Axis.XP.rotationDegrees(timeOfDay * 360f));
         Matrix4f sun = pose.last().pose();
         float half = look.sunHalfSize();
         float r = ((look.sunColor() >> 16) & 0xFF) / 255f;
@@ -123,6 +134,7 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         BufferUploader.drawWithShader(builder.buildOrThrow());
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         drawDyson(sun, view, camera, look, ticks + partialTick);
+        drawNightBand(sun, EarthNightMath.bandAlpha(timeOfDay, dyson.satellites(), look.spaceAlpha()));
         pose.popPose();
 
         setupFog.run();
@@ -145,6 +157,61 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         // DysonSky turns culling back on; the rest of this sky is seen from inside.
         RenderSystem.disableCull();
         FrameCost.end(FrameCost.DYSON_EARTH_SKY, started);
+    }
+
+    /**
+     * The swarm's band of reflected light across the night sky: a soft strip along the sun's own path, brightest opposite the sun,
+     * added light so it glows on the dark dome; by day {@code alpha} is 0 and nothing is drawn. Timed with the swarm.
+     */
+    private static void drawNightBand(Matrix4f sun, float alpha) {
+        if (alpha <= 0.002f) {
+            return;
+        }
+        long started = FrameCost.start();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int segment = 0; segment < BAND_SEGMENTS; segment++) {
+            float a0 = segment * Mth.TWO_PI / BAND_SEGMENTS;
+            float a1 = (segment + 1) * Mth.TWO_PI / BAND_SEGMENTS;
+            float m0 = alpha * EarthNightMath.bandAlong(a0);
+            float m1 = alpha * EarthNightMath.bandAlong(a1);
+            bandVertex(builder, sun, -BAND_HALF_WIDTH, a0, 0f);
+            bandVertex(builder, sun, -BAND_HALF_WIDTH, a1, 0f);
+            bandVertex(builder, sun, 0f, a1, m1);
+            bandVertex(builder, sun, 0f, a0, m0);
+            bandVertex(builder, sun, 0f, a0, m0);
+            bandVertex(builder, sun, 0f, a1, m1);
+            bandVertex(builder, sun, BAND_HALF_WIDTH, a1, 0f);
+            bandVertex(builder, sun, BAND_HALF_WIDTH, a0, 0f);
+        }
+        BufferUploader.drawWithShader(builder.buildOrThrow());
+        RenderSystem.defaultBlendFunc();
+        FrameCost.end(FrameCost.DYSON_EARTH_SKY, started);
+    }
+
+    /** A point of the band in the sun's frame, where the sun stands at +y: {@code fromSun} round the sun's path, {@code across} off it. */
+    private static void bandVertex(BufferBuilder builder, Matrix4f sun, float across, float fromSun, float alpha) {
+        builder.addVertex(sun, across, Mth.cos(fromSun) * SKY_RADIUS, Mth.sin(fromSun) * SKY_RADIUS)
+                .setColor(BAND_RED, BAND_GREEN, BAND_BLUE, alpha);
+    }
+
+    /** Restored sectors under the mirrors keep their sky light after sunset (look only: the server's light is vanilla's). */
+    @Override
+    public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight,
+                                     int pixelX, int pixelY, org.joml.Vector3f colors) {
+        if (pixelX == 0 && pixelY == 0) {
+            lightmapLit = litAt(level, net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        }
+        if (lightmapLit > 0f) {
+            EarthNightMath.lift(colors, skyDarken, EarthNightMath.litSkyDarken(skyDarken, lightmapLit), skyLight);
+        }
+    }
+
+    /** How lit the place at {@code eye} is at night (0 to 1): restored ground round it under the swarm's light satellites. */
+    static float litAt(ClientLevel level, Vec3 eye) {
+        return EarthNightMath.lit(EarthNightMath.restoredNear(com.voidreclaimer.earth.SectorMap.of(level), eye.x, eye.z),
+                level.getData(com.voidreclaimer.registry.ModAttachments.EARTH_DYSON_SKY).lightSatellites());
     }
 
     /** The Climate Shield: faint bands of pale green high in the sky, drifting slowly, a lasting mark that it stands. Plain blending: added light is lost on a pale day sky. */
@@ -178,14 +245,14 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
     }
 
     /** A sphere around the camera, horizon color from straight down up to the horizon, then fading to the zenith color. */
-    private static void drawDome(Matrix4f frame, SkyLook look) {
+    private static void drawDome(Matrix4f frame, SkyLook look, float night) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int ring = 0; ring < RINGS; ring++) {
             float lowAngle = Mth.lerp(ring / (float) RINGS, -Mth.HALF_PI, Mth.HALF_PI);
             float highAngle = Mth.lerp((ring + 1) / (float) RINGS, -Mth.HALF_PI, Mth.HALF_PI);
-            int lowColor = colorAt(look, lowAngle);
-            int highColor = colorAt(look, highAngle);
+            int lowColor = colorAt(look, lowAngle, night);
+            int highColor = colorAt(look, highAngle, night);
             for (int segment = 0; segment < SEGMENTS; segment++) {
                 float a0 = segment * Mth.TWO_PI / SEGMENTS;
                 float a1 = (segment + 1) * Mth.TWO_PI / SEGMENTS;
@@ -198,13 +265,14 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
-    /** Horizon color at and below the horizon; above it, a smooth rise to the zenith color. */
-    private static int colorAt(SkyLook look, float elevation) {
+    /** Horizon color at and below the horizon; above it, a smooth rise to the zenith color; both toward the night's by {@code night}. */
+    private static int colorAt(SkyLook look, float elevation, float night) {
+        int horizon = SkyLook.mix(look.horizon(), EarthNightMath.NIGHT_HORIZON, night);
         if (elevation <= 0f) {
-            return look.horizon();
+            return horizon;
         }
         float t = Mth.sqrt(elevation / Mth.HALF_PI);
-        return SkyLook.mix(look.horizon(), look.zenith(), t);
+        return SkyLook.mix(horizon, SkyLook.mix(look.zenith(), EarthNightMath.NIGHT_ZENITH, night), t);
     }
 
     private static void vertex(BufferBuilder builder, Matrix4f frame, float elevation, float azimuth, int rgb) {

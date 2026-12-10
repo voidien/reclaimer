@@ -3,9 +3,16 @@ package com.voidreclaimer.debug;
 import com.voidreclaimer.api.control.ControlSetting;
 import com.voidreclaimer.control.ControlReach;
 import com.voidreclaimer.control.Controls;
+import com.voidreclaimer.control.RelayGrids;
+import com.voidreclaimer.link.FarScreenPlaces;
+import com.voidreclaimer.link.RelayGraph;
+import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.network.ControlSettingAnswerPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
 import com.voidreclaimer.registry.ModRegistries;
+import com.voidreclaimer.ship.Ships;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Two debug writes of a Control Panel setting (the owner's answers {@code n1209n-idea-debug-settings-set} and
@@ -103,11 +111,39 @@ public final class ControlWriteDebug {
         ResourceLocation block = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
         ControlReach.Reached reached = ControlReach.check(player, place, block);
         source.sendSuccess(() -> Component.literal(gateLine(reached.stoppedAt(), reached.gate())), false);
+        if (reached.stoppedAt() == ControlReach.NETWORK) {
+            networkLines(player, level, place, block).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        }
         if (!reached.reached()) {
             return 0;
         }
         ControlSettingAnswerPayload answer = ControlSettingPayload.write(player, new ControlSettingPayload(place, block, id, wire(value)));
         source.sendSuccess(() -> Component.literal(answer.applied() ? "Written: " : "Refused: ").append(answer.text()), false);
         return answer.applied() ? 1 : 0;
+    }
+
+    /**
+     * Why the network gate stopped a write, in its own two reads: the network's reach of the block from the body (reached, its strength
+     * and hops), and, for a block let past the listed gate only as a far grid's row may be ({@link RelayGrids#mayList}), whether a far grid
+     * the answer sends lists it ({@link RelayGrids#lists}: its relay reached, within the 8 grids' and 64 rows' caps). Both read as the gate
+     * reads them, loading nothing.
+     */
+    public static List<String> networkLines(ServerPlayer player, ServerLevel level, GlobalPos place, ResourceLocation block) {
+        List<String> lines = new ArrayList<>();
+        boolean viaRelay = !FarScreenPlaces.checked(player).has(place) && !ControlReach.onGrid(player, place, block)
+                && RelayGrids.mayList(player, level, place.pos());
+        Vec3 at = Ships.worldCentre(level, place.pos());
+        Signal.FromBody signal = Signal.fromBody(player);
+        if (at == null) {
+            lines.add("  the network from the body: no world point (its ship is gone)");
+        } else {
+            RelayGraph.Reading reading = signal.at(level.dimension(), at);
+            lines.add(String.format(Locale.ROOT, "  the network from the body: %s, %.0f%%, %d hops", reading.reachable() ? "reached" : "not reached",
+                    reading.strength() * 100, reading.hops()));
+        }
+        lines.add(viaRelay
+                ? "  listed on a far grid: " + (RelayGrids.lists(player, signal, place, block) ? "yes" : "no (its relay not reached, past 8 grids or 64 rows, or not in its ship's gather)")
+                : "  listed on a far grid: not asked (listed on your grid or far screens list)");
+        return lines;
     }
 }

@@ -159,16 +159,31 @@ public final class RelayGrids {
     }
 
     /**
-     * Whether the place at {@code place} is aboard a loaded ship with a lit relay of its level's list on it: a write's cheap listed gate
-     * for a far grid ({@link ControlReach}), before the network is read. Loads nothing.
+     * Whether the block at {@code place} could be on a far grid: aboard a loaded ship that is not {@code player}'s own grid's, while a lit
+     * relay stands aboard some ship in some level. A write's cheap listed gate for a far grid ({@link ControlReach}), before the network is
+     * read; {@link #lists} decides, in the network gate. Not the block's own ship's relay: a far grid lists its relay ship's whole gather,
+     * the ships its Mag Clamps hold, the rocks it tows and a listener's rows too (the review of grid-relays, M1). Loads nothing.
      */
-    public static boolean mayList(ServerLevel level, BlockPos place) {
+    public static boolean mayList(ServerPlayer player, ServerLevel level, BlockPos place) {
         ServerSubLevel ship = com.voidreclaimer.ship.Ships.shipAt(level, place);
-        if (ship == null || !level.hasData(ModAttachments.RELAYS)) {
+        if (ship == null) {
             return false;
         }
-        UUID id = ship.getUniqueId();
-        return Relays.of(level).relays().stream().anyMatch(entry -> entry.lit() && entry.ship().filter(id::equals).isPresent());
+        Grids.GridRef own = Grids.of(player);
+        if (own != null && own.ship() == ship) {
+            return false;
+        }
+        return anyLitAboard(player);
+    }
+
+    /** Whether any level's relay list holds a lit relay aboard a ship: with none, no far grid is listed. */
+    private static boolean anyLitAboard(ServerPlayer player) {
+        for (ServerLevel any : player.server.getAllLevels()) {
+            if (any.hasData(ModAttachments.RELAYS) && Relays.of(any).relays().stream().anyMatch(entry -> entry.lit() && entry.ship().isPresent())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
