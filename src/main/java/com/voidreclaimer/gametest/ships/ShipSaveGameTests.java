@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.ships;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
+import com.voidreclaimer.gametest.LeftBehind;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
@@ -11,6 +12,8 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.List;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -40,11 +43,72 @@ public final class ShipSaveGameTests {
         BlockPos pos = new BlockPos(167_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        docked(helper, pos, "DockSaved", (vessel, docked) -> {
+            ServerSubLevelContainer ships = SubLevelContainer.getContainer(space);
+            // What the save meets: if Sable ever drops an emptied vessel at once, this says so, and the guard may be needless.
+            boolean met = vessel.isRemoved() && ships.getAllSubLevels().contains(vessel);
+            String crash = null;
+            try {
+                space.save(null, false, false);
+            } catch (RuntimeException e) {
+                crash = e.toString();
+            }
+            boolean listed = ships.getAllSubLevels().contains(vessel);
+            StationGameTests.remove(server, space, pos, "DockSaved");
+            helper.assertTrue(docked == DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+            helper.assertTrue(met, "the dock did not leave the vessel marked removed and still listed (removed " + vessel.isRemoved()
+                    + "), so the save below proves nothing");
+            helper.assertTrue(crash == null, "the level's save failed on the docked vessel still on its list: " + crash);
+            helper.assertTrue(!listed, "the docked vessel is still on the level's list after the save");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The batch's look at each tick's start ({@link LeftBehind}, idea n1201h-marked-ships-check) names a vessel a dock left listed while
+     * marked removed: at once, and in the batch's sightings at the next tick's start, by its name and the tick, in the
+     * {@code VR_LEFT_MARKED_SHIPS} line. No save here, so the level's next tick takes the vessel off its list. A batch of its own, so no other
+     * test's save takes the vessel off first.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "left_marked_ships")
+    public static void aVesselLeftMarkedRemovedOverATickIsNamedAfterTheBatch(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(166_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        docked(helper, pos, "DockMarked", (vessel, docked) -> {
+            String id = vessel.getUniqueId().toString().substring(0, 8);
+            long tick = space.getGameTime();
+            boolean now = LeftBehind.markedNow(server).stream().anyMatch(one -> one.id().equals(id));
+            helper.runAfterDelay(2, () -> {
+                List<LeftBehind.Marked> seen = LeftBehind.seen().stream().filter(one -> one.id().equals(id)).toList();
+                String line = LeftBehind.markedLine("left_marked_ships", seen);
+                boolean listed = SubLevelContainer.getContainer(space).getAllSubLevels().contains(vessel);
+                StationGameTests.remove(server, space, pos, "DockMarked");
+                helper.assertTrue(docked == DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+                helper.assertTrue(now, "the look did not find the docked vessel listed while marked removed (removed " + vessel.isRemoved() + ")");
+                helper.assertTrue(seen.size() == 1 && seen.get(0).tick() == tick, "the next tick's look did not note the vessel once, at the dock's game tick "
+                        + tick + ": " + seen);
+                helper.assertTrue(line != null && line.contains("vr_test_" + pos.getX() + " (" + id + ") in void_reclaimer:deep_space at game tick "),
+                        "the line does not name the vessel: " + line);
+                helper.assertTrue(!listed, "the level's tick did not take the docked vessel off its list");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A bar of three stones south of a station's Docking Clamp, as in {@code StationGameTests.aClampTellsOfAShipDockedAndLetGo}, named
+     * {@code vr_test_<X>}, brought to the clamp and docked from the test, after the level has ticked as a clamp's own tick does; then
+     * {@code then} gets the vessel and the dock's status in the same tick. It removes nothing: {@code then} removes the station.
+     */
+    private static void docked(GameTestHelper helper, BlockPos pos, String station,
+            BiConsumer<ServerSubLevel, DockingClampBlockEntity.Status> then) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
             int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-            // A bar of three stones south of a station's Docking Clamp, as in StationGameTests.aClampTellsOfAShipDockedAndLetGo.
             command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
             command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
             helper.runAfterDelay(2, () -> {
@@ -53,35 +117,15 @@ public final class ShipSaveGameTests {
                 command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
                 command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
                 StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
-                core.setStationName("DockSaved");
+                core.setStationName(station);
                 helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
                 helper.runAfterDelay(5, () -> {
-                    String name = "vr_test_" + x;
-                    ServerSubLevel vessel = StationGameTests.shipNamed(space, name);
-                    DockingClampBlockEntity clamp = StationGameTests.clampOf(space, "DockSaved");
+                    ServerSubLevel vessel = StationGameTests.shipNamed(space, "vr_test_" + x);
+                    DockingClampBlockEntity clamp = StationGameTests.clampOf(space, station);
                     helper.assertTrue(vessel != null && clamp != null, "no vessel or clamp");
                     RigidBodyHandle.of(vessel).teleport(new Vector3d(vessel.logicalPose().position()).add(0, 0, -1.9),
                             new Quaterniond(vessel.logicalPose().orientation()));
-                    helper.runAfterDelay(5, () -> {
-                        ServerSubLevelContainer ships = SubLevelContainer.getContainer(space);
-                        DockingClampBlockEntity.Status docked = clamp.dock();
-                        // What the save meets: if Sable ever drops an emptied vessel at once, this says so, and the guard may be needless.
-                        boolean met = vessel.isRemoved() && ships.getAllSubLevels().contains(vessel);
-                        String crash = null;
-                        try {
-                            space.save(null, false, false);
-                        } catch (RuntimeException e) {
-                            crash = e.toString();
-                        }
-                        boolean listed = ships.getAllSubLevels().contains(vessel);
-                        StationGameTests.remove(server, space, pos, "DockSaved");
-                        helper.assertTrue(docked == DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
-                        helper.assertTrue(met, "the dock did not leave the vessel marked removed and still listed (removed " + vessel.isRemoved()
-                                + "), so the save below proves nothing");
-                        helper.assertTrue(crash == null, "the level's save failed on the docked vessel still on its list: " + crash);
-                        helper.assertTrue(!listed, "the docked vessel is still on the level's list after the save");
-                        helper.succeed();
-                    });
+                    helper.runAfterDelay(5, () -> then.accept(vessel, clamp.dock()));
                 });
             });
         });
