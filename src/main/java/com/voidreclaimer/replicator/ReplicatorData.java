@@ -1,5 +1,6 @@
 package com.voidreclaimer.replicator;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
+import org.slf4j.Logger;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -28,6 +30,8 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
     public static final int MAX_JOBS = 5;
     public static final int BUFFER_SLOTS = 9;
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     public static final ReplicatorData EMPTY = new ReplicatorData(List.of(), List.of(), List.of(), 0, List.of(), List.of());
 
     public static final Codec<ReplicatorData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -44,8 +48,22 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
             ModCodecs.ID.listOf().lenientOptionalFieldOf("dimensions_visited", List.of()).forGetter(ReplicatorData::dimensionsVisited)
     ).apply(instance, (jobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited) -> new ReplicatorData(
             // Two jobs saved with one id (an edited or damaged save) are told apart as they load, so a click names one of them (L132).
-            ReplicatorLogic.distinctIds(jobs.read()), buffer.read(), unlocked,
+            mended(jobs.read()), buffer.read(), unlocked,
             blocksPlaced, itemsMade, dimensionsVisited, jobs.unread(), buffer.unread())));
+
+    /**
+     * {@code jobs} with no id given twice ({@link ReplicatorLogic#distinctIds}), saying in the log each job given a new id, so a damaged
+     * or edited save shows in a check's log rather than being mended unseen (n1201d-replicator-save-check). The codec is not told whose
+     * data it reads, so the line names the jobs, not the player.
+     */
+    private static List<ReplicatorJob> mended(List<ReplicatorJob> jobs) {
+        List<ReplicatorJob> out = ReplicatorLogic.distinctIds(jobs);
+        List<String> lines = ReplicatorLogic.mendedLines(jobs, out);
+        if (!lines.isEmpty()) {
+            LOGGER.warn("A loaded Replicator queue had a job id twice (an edited or damaged save); given new ids: {}", String.join("; ", lines));
+        }
+        return out;
+    }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ReplicatorData> STREAM_CODEC = StreamCodec.composite(
             ReplicatorJob.STREAM_CODEC.apply(ByteBufCodecs.list()), ReplicatorData::jobs,

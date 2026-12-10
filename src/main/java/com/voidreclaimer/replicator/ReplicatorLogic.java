@@ -151,6 +151,27 @@ public final class ReplicatorLogic {
         return out;
     }
 
+    /**
+     * What {@link #distinctIds} mended, one line a job given a new id, for the load's log (n1201d-replicator-save-check): "job 2
+     * (void_reclaimer:replicator/a) was saved with id 7, which job 1 has too: now 3". None when {@code before} and {@code after} agree.
+     * Places count from 1, as a player reads the queue.
+     */
+    public static List<String> mendedLines(List<ReplicatorJob> before, List<ReplicatorJob> after) {
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < Math.min(before.size(), after.size()); i++) {
+            int was = before.get(i).id();
+            if (was != after.get(i).id()) {
+                int first = 0;
+                while (before.get(first).id() != was) {
+                    first++;
+                }
+                lines.add("job " + (i + 1) + " (" + before.get(i).recipe() + ") was saved with id " + was + ", which job " + (first + 1)
+                        + " has too: now " + after.get(i).id());
+            }
+        }
+        return lines;
+    }
+
     private static boolean has(List<ReplicatorJob> jobs, int id) {
         for (ReplicatorJob job : jobs) {
             if (job.id() == id) {
