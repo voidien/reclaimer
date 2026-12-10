@@ -118,7 +118,9 @@ class AskLimitTest {
         }
         assertFalse(budget.take(A, 40), "a fourth write in one tick was taken");
         assertTrue(budget.take(B, 40), "one player's spent budget refused another's write");
-        assertTrue(budget.take(A, 41), "a new tick did not give the budget back");
+        for (int i = 0; i < 3; i++) {
+            assertTrue(budget.take(A, 41), "a new tick did not give the budget back: write " + i + " refused");
+        }
         assertTrue(budget.take(A, 2), "a tick count that went back (another world) kept the spent count");
     }
 
