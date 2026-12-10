@@ -553,6 +553,14 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         };
     }
 
+    /**
+     * How its next stop can be reached now, as its status says it: in the world on a trip to charge, else {@link #nextReach}. For the
+     * Control Panel's drone rows ({@code control/GridDrones}). Server side.
+     */
+    public ShipLink.Reach nextStopReach() {
+        return home == null ? nextReach() : ShipLink.Reach.WORLD;
+    }
+
     /** How the next stop can be reached: a chest on a ship is, while the ship is loaded and no faster than {@code helper.vesselSpeed}. */
     private ShipLink.Reach nextReach() {
         return targetLink().map(this::reachOf).orElse(ShipLink.Reach.WORLD);

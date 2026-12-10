@@ -2,6 +2,7 @@ package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.ControlRows;
+import com.voidreclaimer.control.GridDrones;
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,7 +19,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Client to server: show me my Control tab's rows. The answer is a {@link ControlRowsPayload} as {@link ControlRows#of} reads it now, the
- * asking player's own grid and far screens list only. A spectator is answered no section, so a tab that asked is never left waiting.
+ * asking player's own grid and far screens list only, then a {@link GridDronesPayload}, the helper drones linked to that grid ({@link
+ * GridDrones#payload}). A spectator is answered no section, so a tab that asked is never left waiting.
  *
  * <p>At most one answer per player in any {@link #ANSWER_TICKS} ticks ({@link AskLimit}, as the far list's {@link AskFarScreensPayload}
  * has, with a limit of its own): the tab will ask again every 2 s while open (the owner's answer {@code cp-live-rows}), and a client that
@@ -57,6 +59,7 @@ public record AskControlRowsPayload() implements CustomPacketPayload {
 
     private static void answer(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, ControlRows.of(player));
+        PacketDistributor.sendToPlayer(player, GridDrones.payload(player));
     }
 
     @SubscribeEvent
