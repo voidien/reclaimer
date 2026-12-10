@@ -151,6 +151,8 @@ class EveryPayloadRoundTripsTest {
         s.put("OpenFarScreenPayload", () -> new OpenFarScreenPayload(SPACE));
         s.put("RenameBlockPayload", () -> new RenameBlockPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"), "x".repeat(RenameBlockPayload.WIRE_LENGTH)));
         s.put("PinBlockPayload", () -> new PinBlockPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"), true));
+        s.put("PinPlacesPayload", () -> new PinPlacesPayload(List.of(new PinPlacesPayload.Place(SPACE, new Vec3(1.5, -40.25, 1e7)),
+                new PinPlacesPayload.Place(GlobalPos.of(SPACE.dimension(), THERE), Vec3.ZERO))));
         s.put("AskFarScreensPayload", AskFarScreensPayload::new);
         s.put("AskControlRowsPayload", AskControlRowsPayload::new);
         s.put("ControlSettingPayload", () -> new ControlSettingPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"),

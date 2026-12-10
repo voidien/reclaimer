@@ -77,6 +77,22 @@ public record HudMarks(List<Pin> pins, List<Tag> unread) {
             return new Pin(place, Optional.empty(), Optional.empty(), Optional.empty());
         }
 
+        /** This pin with {@code world} as its last world point. */
+        public Pin withLastWorld(Vec3 world) {
+            return new Pin(place, id, Optional.of(world), kind);
+        }
+
+        /**
+         * What is saved of {@code now}, this pin as just resolved: this pin itself when only its last world point moved, and by less than
+         * {@code within} blocks, else {@code now}. A drifting ship's pin is then not saved and re-sent whole every second (its point goes
+         * to the client in {@code PinPlaces}' small payload instead), while the saved point stays near enough for {@code BlockFinder}.
+         */
+        public Pin settled(Pin now, double within) {
+            boolean onlyNear = place.equals(now.place) && id.equals(now.id) && kind.equals(now.kind)
+                    && lastWorld.isPresent() && now.lastWorld.isPresent() && lastWorld.get().distanceToSqr(now.lastWorld.get()) < within * within;
+            return onlyNear ? this : now;
+        }
+
         /** Whether this pin and {@code other} name one block: the same id when both have one, else the same place. */
         public boolean sameBlock(Pin other) {
             if (id.isPresent() && other.id.isPresent()) {

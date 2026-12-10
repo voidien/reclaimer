@@ -1,10 +1,16 @@
 package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.control.BlockIdentity;
+import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.marks.HudMarks;
+import com.voidreclaimer.marks.HudPins;
+import com.voidreclaimer.marks.PinPlaces;
+import com.voidreclaimer.network.PinPlacesPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,8 +27,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -101,5 +109,67 @@ public final class HudMarksGameTests {
         helper.assertTrue(read.equals(marks), "a rejoin left " + read + " of " + marks);
         helper.assertTrue(sent != null && sent.unread().isEmpty() && sent.pins().equals(marks.pins()), "the client was sent " + sent);
         helper.succeed();
+    }
+
+    /**
+     * A player holding more than {@link HudMarks#MOST_PINS} pins that can be read (a save from a version with a higher cap, or a hand edit)
+     * is sent the points of the first {@code MOST_PINS} only, which the payload can carry: a longer list fails to encode, and on a real
+     * connection that drops the player at every join (review M2 of pin-positions-sync).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void seventeenPinsSendOnlyTheSixteenThatShow(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 652_700.5, 120, 0.5);
+        List<HudMarks.Pin> pins = new ArrayList<>();
+        for (int i = 0; i <= HudMarks.MOST_PINS; i++) {
+            // Far off and never loaded, so each keeps its saved point and is sent it.
+            BlockPos far = new BlockPos(9_652_700 + i * 64, 100, 9_000_000);
+            pins.add(new HudMarks.Pin(GlobalPos.of(player.serverLevel().dimension(), far), Optional.of(new UUID(0x17, i)),
+                    Optional.of(Vec3.atCenterOf(far)), Optional.of(ResourceLocation.withDefaultNamespace("chest"))));
+        }
+        player.setData(ModAttachments.HUD_MARKS, new HudMarks(pins, List.of()));
+        List<PinPlacesPayload.Place> places = HudPins.resolve(player);
+        String encoded;
+        try {
+            PinPlacesPayload.STREAM_CODEC.encode(Unpooled.buffer(), new PinPlacesPayload(places));
+            encoded = "encoded";
+        } catch (RuntimeException e) {
+            encoded = e.toString();
+        }
+        TestPlayers.remove(player);
+        helper.assertTrue(places.size() == HudMarks.MOST_PINS && places.get(0).place().equals(pins.get(0).place()),
+                "17 pins gave " + places.size() + " places: " + places);
+        helper.assertTrue(encoded.equals("encoded"), "the places failed to encode: " + encoded);
+        helper.succeed();
+    }
+
+    static final BlockPos FRESH_SPOT = new BlockPos(652_900, 120, 0);
+
+    /**
+     * A pin's block is looked for round the point last sent for it, not only its saved point, which trails it by up to {@link HudPins#SETTLE}:
+     * a chest 20 blocks from the pin's saved place and point, past the search's reach, but at the point last sent, is found and the pin
+     * kept (review M1 of pin-positions-sync: a set-down that moved the block past the reach from the saved point dropped the pin).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPinIsLookedForRoundThePointLastSent(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, FRESH_SPOT, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, FRESH_SPOT.getX() + 0.5, FRESH_SPOT.getY(), FRESH_SPOT.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BlockPos chest = FRESH_SPOT.offset(2, 0, 0);
+            BlockPos stale = chest.offset(-20, 0, 0);
+            level.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            level.setBlock(stale, Blocks.AIR.defaultBlockState(), 3);
+            UUID id = BlockIdentity.idOf(level.getBlockEntity(chest)).orElseThrow();
+            GlobalPos place = GlobalPos.of(level.dimension(), stale);
+            player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(new HudMarks.Pin(place, Optional.of(id), Optional.of(Vec3.atCenterOf(stale)),
+                    Optional.of(ResourceLocation.withDefaultNamespace("chest")))), List.of()));
+            PinPlaces.offer(player, List.of(new PinPlacesPayload.Place(place, Vec3.atCenterOf(chest))));
+            HudPins.resolve(player);
+            List<HudMarks.Pin> after = player.getData(ModAttachments.HUD_MARKS).pins();
+            TestPlayers.remove(player);
+            level.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(after.size() == 1 && after.get(0).place().pos().equals(chest), "the pin round the point last sent reads " + after);
+            helper.succeed();
+        });
     }
 }
