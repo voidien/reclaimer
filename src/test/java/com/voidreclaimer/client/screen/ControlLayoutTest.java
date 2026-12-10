@@ -14,6 +14,7 @@ import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.network.ControlRowsPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
+import com.voidreclaimer.network.GridDronesPayload;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -200,6 +201,7 @@ class ControlLayoutTest {
         return lines.stream().map(line -> switch (line) {
             case ControlLayout.Header header -> "H " + key(header.title()) + " " + header.count() + "/" + header.most();
             case ControlLayout.Item item -> "R" + number(item.row()) + (item.openable() ? " lit" : "");
+            case ControlLayout.DroneLine drone -> "D" + drone.drone().id().getLeastSignificantBits();
             case ControlLayout.Note note -> "N " + key(note.text()) + " " + List.of(((TranslatableContents) note.text().getContents()).getArgs());
         }).toList();
     }
@@ -519,6 +521,85 @@ class ControlLayoutTest {
                 List.of(sent), 0)), Set.of());
         ControlLayout.Item item = (ControlLayout.Item) lines.get(ControlLayout.find(lines, far.place()));
         assertEquals(settings, item.settings());
+    }
+
+    private static GridDronesPayload.Drone drone(long number, Optional<String> owner, String status, GridDronesPayload.Link... links) {
+        return new GridDronesPayload.Drone(new UUID(0, number), owner, pos(SPACE, (int) number), status.equals(GridDronesPayload.NOT_LOADED) ? -1 : 5,
+                status, "", -1f, List.of(links));
+    }
+
+    private static GridDronesPayload.Link link(String kind, int x) {
+        return new GridDronesPayload.Link(kind, new BlockPos(x, 80, 0), true);
+    }
+
+    /** A link named by its kind and x, so a test reads which link a route took. */
+    private static Component linkName(GridDronesPayload.Link link) {
+        return Component.literal(link.kind() + link.pos().getX());
+    }
+
+    /**
+     * control-tab-drones: the grid's drones stand under HELPER DRONES after the grid's sections and before REMOTE, in the server's order,
+     * counted against the payload's cap, with a cut line; none listed off a grid or on a grid with no drone linked.
+     */
+    @Test
+    void theDronesStandBetweenTheGridAndRemoteInTheServersOrderWithTheirCutLine() {
+        ControlRowsPayload.Section grid = section(GridInfo.STATION, Optional.empty(), List.of(sent(row(SPACE, 1, 3, FarScreenRow.READY), GridRow.BLOCK)), 0);
+        ControlRowsPayload.Section remote = section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(sent(row(SPACE, 5, 900, FarScreenRow.READY), GridRow.BLOCK)), 0);
+        GridDronesPayload drones = new GridDronesPayload(List.of(drone(8, Optional.empty(), "working"), drone(7, Optional.empty(), GridDronesPayload.NOT_LOADED)), 3);
+        List<ControlLayout.Line> lines = ControlLayout.lines(List.of(grid, remote), Set.of(), block -> false, drones, Optional.of("Me"),
+                ControlLayoutTest::linkName);
+        assertEquals(List.of(
+                "H screen.void_reclaimer.control.station 1/" + GridRows.CAP,
+                "R1",
+                "H screen.void_reclaimer.control.drones 2/" + GridDronesPayload.MOST,
+                "D8", "D7",
+                "N screen.void_reclaimer.control.cut [3]",
+                "H screen.void_reclaimer.control.remote 1/" + FarScreens.MOST,
+                "R5"), describe(lines));
+        assertEquals(List.of("H screen.void_reclaimer.control.station 1/" + GridRows.CAP, "R1", "H screen.void_reclaimer.control.drones 1/"
+                + GridDronesPayload.MOST, "D8"), describe(ControlLayout.lines(List.of(grid), Set.of(), block -> false,
+                new GridDronesPayload(List.of(drone(8, Optional.empty(), "working")), 0), Optional.of("Me"), ControlLayoutTest::linkName)),
+                "with no REMOTE the drones come last");
+        assertEquals(describe(ControlLayout.lines(List.of(grid, remote), Set.of())), describe(ControlLayout.lines(List.of(grid, remote), Set.of(),
+                block -> false, GridDronesPayload.NONE, Optional.of("Me"), ControlLayoutTest::linkName)), "no drone: no section");
+        assertEquals(describe(ControlLayout.lines(List.of(remote), Set.of())), describe(ControlLayout.lines(List.of(remote), Set.of(),
+                block -> false, drones, Optional.of("Me"), ControlLayoutTest::linkName)), "off a grid: no section");
+        // A drone line is never picked or followed: the pick and the scroll look at rows only.
+        assertEquals(-1, ControlLayout.find(lines, pos(SPACE, 8)));
+    }
+
+    /**
+     * A drone's words: "Helper Drone" for one's own or an unowned one, "Name's drone" for a LAN guest's; its route from its start to its
+     * destination, or the one end it has; its mark's word, the far list's "not loaded" for one not loaded, an unknown word spaced out.
+     */
+    @Test
+    void aDronesRowSaysWhoseItIsItsRouteAndItsMark() {
+        Optional<String> me = Optional.of("Me");
+        Component own = ControlLayout.droneLabel(drone(1, me, "working", link("destination", 2), link("source", 1)), me, ControlLayoutTest::linkName);
+        assertEquals("screen.void_reclaimer.control.drone.line", key(own));
+        Object[] parts = ((TranslatableContents) own.getContents()).getArgs();
+        assertEquals("entity.void_reclaimer.helper_drone", key((Component) parts[0]));
+        assertEquals("screen.void_reclaimer.control.drone.route", key((Component) parts[1]));
+        Object[] route = ((TranslatableContents) ((Component) parts[1]).getContents()).getArgs();
+        assertEquals("source1", ((Component) route[0]).getString());
+        assertEquals("destination2", ((Component) route[1]).getString());
+        assertEquals("hud.void_reclaimer.helper.mark.working", key((Component) parts[2]));
+        assertEquals("entity.void_reclaimer.helper_drone", key((Component) ((TranslatableContents) ControlLayout.droneLabel(
+                drone(1, Optional.empty(), "idle"), me, ControlLayoutTest::linkName).getContents()).getArgs()[0]), "no owner: a plain Helper Drone");
+
+        Component guests = ControlLayout.droneLabel(drone(2, Optional.of("Alex"), GridDronesPayload.NOT_LOADED, link("mine", 3), link("collect", 4)),
+                me, ControlLayoutTest::linkName);
+        Object[] guestParts = ((TranslatableContents) guests.getContents()).getArgs();
+        assertEquals("screen.void_reclaimer.control.drone.owner", key((Component) guestParts[0]));
+        assertEquals("Alex", ((TranslatableContents) ((Component) guestParts[0]).getContents()).getArgs()[0]);
+        assertEquals("mine3", ((Component) guestParts[1]).getString(), "no destination: the first start alone, a mine before a collect point");
+        assertEquals("screen.void_reclaimer.far_screens.not_loaded", key((Component) guestParts[2]));
+
+        Component bare = ControlLayout.droneLabel(drone(3, me, "idle"), me, ControlLayoutTest::linkName);
+        assertEquals("screen.void_reclaimer.control.named", key(bare), "no links: who and its mark only");
+        assertEquals("destination9", ControlLayout.droneRoute(drone(4, me, "working", link("destination", 9)), ControlLayoutTest::linkName)
+                .orElseThrow().getString());
+        assertEquals("some new word", ((TranslatableContents) ControlLayout.droneStatus("some_new_word").getContents()).getFallback());
     }
 
     private static String key(Component text) {

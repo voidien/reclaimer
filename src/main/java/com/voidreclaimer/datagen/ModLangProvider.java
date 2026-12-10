@@ -1462,6 +1462,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.control.named", "%s: %s");
         add("screen.void_reclaimer.control.no_grid", "Not aboard a vessel or at a station");
         add("screen.void_reclaimer.control.cut", "%s more not shown");
+        add("screen.void_reclaimer.control.drones", "HELPER DRONES");
+        add("screen.void_reclaimer.control.drone.line", "%s, %s: %s");
+        add("screen.void_reclaimer.control.drone.route", "%s to %s");
+        add("screen.void_reclaimer.control.drone.owner", "%s's drone");
+        add("screen.void_reclaimer.control.drone.at", "%s %s %s");
         add("screen.void_reclaimer.control.spectator", "Spectators have no network.");
         // A picked row's detail pane (control-tab-state): its open button, and the line for a block with no readout.
         add("screen.void_reclaimer.control.open", "Open screen");

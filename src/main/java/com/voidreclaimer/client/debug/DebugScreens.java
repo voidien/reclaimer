@@ -123,9 +123,11 @@ public final class DebugScreens {
                                     mc -> control(mc, 0, true)),
                             new State("anchor", "the Station Anchor picked: three state lines and its one setting, the Hold toggle", mc -> control(mc, 2)),
                             new State("unpicked", "nothing picked: the list fills the pane, past what fits, with a scroll bar", mc -> control(mc, -1)),
+                            new State("drones", "a deck of three blocks and HELPER DRONES under it: your own ferry working from the named chest to the barrel, a LAN guest's miner not loaded (dim, its rock by its place), your collector blocked, and one more cut; then REMOTE",
+                                    DebugScreens::controlDrones),
 new State("empty", "not aboard a grid and no machine on the list: the not-aboard line, then the line that says how one joins it",
                                     mc -> new ControlScreen(List.of(remoteSection(List.of())), java.util.Set.of())),
-                            new State("relay_grids", "not aboard, two grids your relays reach: \"VIA RELAY: Ore Barge\" with three rows and a cut line, a ship not loaded named by its relay's place with \"Vessel not loaded\", then REMOTE",
+                            new State("relay_grids", "not aboard, two grids your relays reach: \"VIA RELAY: Ore Barge\" with three rows and a cut line, a vessel not loaded named by its relay's place with \"Vessel not loaded\", then REMOTE",
                                     DebugScreens::relayGrids),
                             new State("spectator", "a spectator's tab: no section, the spectator line",
                                     mc -> new ControlScreen(List.of(), java.util.Set.of())),
@@ -381,6 +383,36 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                         Optional.of("1840, 96, -1215"), List.of(), 0),
                 remoteSection(farRows().subList(0, 3)));
         return new ControlScreen(sections, java.util.Set.of());
+    }
+
+    /** The Control tab on a deck with three blocks and four drones linked to it, one cut ({@code /vrphoto screen control drones}). */
+    private static Screen controlDrones(Minecraft mc) {
+        var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
+        BlockPos chest = new BlockPos(10, 80, 4);
+        BlockPos barrel = new BlockPos(14, 80, 4);
+        java.util.List<com.voidreclaimer.network.ControlRowsPayload.Row> deck = new java.util.ArrayList<>();
+        deck.add(new com.voidreclaimer.network.ControlRowsPayload.Row(net.minecraft.core.GlobalPos.of(space, chest),
+                Optional.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest")), com.voidreclaimer.api.control.GridRow.BLOCK,
+                5, com.voidreclaimer.link.FarScreenRow.READY, 1f, Optional.of("Ore In"), List.of(), Optional.empty()));
+        deck.add(new com.voidreclaimer.network.ControlRowsPayload.Row(net.minecraft.core.GlobalPos.of(space, barrel),
+                Optional.of(net.minecraft.resources.ResourceLocation.withDefaultNamespace("barrel")), com.voidreclaimer.api.control.GridRow.BLOCK,
+                7, com.voidreclaimer.link.FarScreenRow.READY, 1f, Optional.empty(), List.of(), Optional.empty()));
+        deck.add(controlRow(farRow(space, 102, "artificial_mass", 7, com.voidreclaimer.link.FarScreenRow.READY, 1f)));
+        Optional<String> self = Optional.ofNullable(mc.player).map(player -> player.getGameProfile().getName());
+        var drones = new com.voidreclaimer.network.GridDronesPayload(List.of(
+                new com.voidreclaimer.network.GridDronesPayload.Drone(new java.util.UUID(0, 1), self, net.minecraft.core.GlobalPos.of(space, new BlockPos(12, 81, 4)),
+                        3, "working", "world", 1f, List.of(new com.voidreclaimer.network.GridDronesPayload.Link("source", chest, true),
+                                new com.voidreclaimer.network.GridDronesPayload.Link("destination", barrel, true))),
+                new com.voidreclaimer.network.GridDronesPayload.Drone(new java.util.UUID(0, 2), self, net.minecraft.core.GlobalPos.of(space, new BlockPos(9, 82, 2)),
+                        6, "blocked", "world", 0.9f, List.of(new com.voidreclaimer.network.GridDronesPayload.Link("collect", new BlockPos(9, 90, 0), false),
+                                new com.voidreclaimer.network.GridDronesPayload.Link("destination", chest, true))),
+                new com.voidreclaimer.network.GridDronesPayload.Drone(new java.util.UUID(0, 3), Optional.of("Alex"),
+                        net.minecraft.core.GlobalPos.of(space, new BlockPos(2400, 64, -1800)), -1, com.voidreclaimer.network.GridDronesPayload.NOT_LOADED, "", -1f,
+                        List.of(new com.voidreclaimer.network.GridDronesPayload.Link("mine", new BlockPos(2410, 60, -1790), false),
+                                new com.voidreclaimer.network.GridDronesPayload.Link("destination", barrel, true)))), 1);
+        var sections = List.of(new com.voidreclaimer.network.ControlRowsPayload.Section(com.voidreclaimer.api.control.GridInfo.STATION,
+                Optional.of("Ore Deck"), deck, 0), remoteSection(farRows().subList(0, 3)));
+        return new ControlScreen(sections, java.util.Set.of(), null, drones);
     }
 
     private static com.voidreclaimer.network.ControlRowsPayload.Section remoteSection(java.util.List<com.voidreclaimer.link.FarScreenRow> rows) {
