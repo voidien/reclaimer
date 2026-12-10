@@ -548,7 +548,7 @@ public final class FrameCost {
         String mods = "Performance mods loaded: " + (present.isEmpty() ? "none" : String.join(", ", present));
         if (!missing.isEmpty()) {
             mods += "; not loaded: " + String.join(", ", missing)
-                    + (missing.contains("sodium") ? " (a dev run's Sodium jar is its launch service only: docs/toolchain.md)" : "");
+                    + (missing.contains("sodium") ? " (the client run unpacks it from its wrapper jar: unpackSodium, docs/toolchain.md)" : "");
         }
         return List.of(mods, flywheelLine(atStart, atEnd));
     }

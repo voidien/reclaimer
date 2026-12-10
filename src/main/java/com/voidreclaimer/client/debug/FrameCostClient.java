@@ -132,8 +132,7 @@ public final class FrameCostClient {
 
     /**
      * Flywheel's backend as its own API gives it ({@code BackendManager}, {@code Backend.REGISTRY}). "Not loaded" is told by its API's
-     * classes being absent rather than by the mod list (the mod list's answer is right too: a dev run's Sodium is not loaded, see
-     * docs/toolchain.md).
+     * classes being absent rather than by the mod list.
      */
     private static FrameCost.FlywheelBackend flywheelBackend() {
         try {

@@ -217,6 +217,16 @@ configurations {
         canBeConsumed = false
         canBeResolved = true
     }
+    // Sodium's wrapper jar, and the jars unpacked from it for the client run (see "Sodium in dev runs").
+    sodiumWrapper {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+    sodiumDev {
+        canBeConsumed = false
+        canBeResolved = false
+    }
 }
 
 tasks.register('extractCreateLibs', Sync) {
@@ -310,7 +320,8 @@ dependencies {
     compileOnly "maven.modrinth:create-propulsion-simulated:${propulsion_version}"
 
     // Performance mods we stay compatible with. Dev runs only, never published.
-    localRuntime "maven.modrinth:sodium:${sodium_version}"
+    // Sodium is not here: its Modrinth jar is a launch-service wrapper that dev runs drop; see "Sodium in dev runs" below.
+    sodiumWrapper "maven.modrinth:sodium:${sodium_version}"
     localRuntime "maven.modrinth:modernfix:${modernfix_version}"
     localRuntime "maven.modrinth:ferrite-core:${ferritecore_version}"
     localRuntime "maven.modrinth:immediatelyfast:${immediatelyfast_version}"
@@ -318,6 +329,34 @@ dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
+
+// Sodium in dev runs (owner's answer n1210n-q-dev-sodium). Sodium's NeoForge jar is a LIBRARY launch service that nests the real
+// mod and four Forgified Fabric API jars in META-INF/jarjar; on a dev classpath FML's JarSelector keeps the outer jar and drops the
+// nested mod, so Sodium never ran. These tasks unpack the nested jars, and rebuild the service jar without them (and without its
+// mod locator, which would add the nested mod a second time); Sodium's own window mixin still needs the service's launch checks.
+// Client run only: Sodium is client-side, and the server, GameTest and data runs stay as they were. Nothing goes into the repo.
+def sodiumWrapperJar = { configurations.sodiumWrapper.singleFile }
+def unpackSodium = tasks.register('unpackSodium', Sync) {
+    from({ zipTree(sodiumWrapperJar()) }) {
+        include 'META-INF/jarjar/*.jar'
+        eachFile { it.path = it.name }
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('sodium-dev/mods')
+}
+def sodiumServiceJar = tasks.register('sodiumServiceJar', Jar) {
+    from({ zipTree(sodiumWrapperJar()) }) {
+        exclude 'META-INF/jarjar/**', 'META-INF/MANIFEST.MF', 'META-INF/services/net.neoforged.neoforgespi.locating.IModFileCandidateLocator'
+    }
+    manifest.attributes('FMLModType': 'LIBRARY', 'Automatic-Module-Name': 'sodium_service')
+    archiveFileName = 'sodium-service.jar'
+    destinationDirectory = layout.buildDirectory.dir('sodium-dev/service')
+}
+dependencies {
+    sodiumDev files(unpackSodium).asFileTree.matching { include '*.jar' }
+    sodiumDev files(sodiumServiceJar)
+}
+neoForge.runs.client.additionalRuntimeClasspathConfiguration.extendsFrom(configurations.sodiumDev)
 
 tasks.named('test', Test) {
     useJUnitPlatform()
