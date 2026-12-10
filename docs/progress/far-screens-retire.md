@@ -6,7 +6,9 @@
 - Docs: `docs/design/ui.md` (the far list entry retired, Control's answer routing), `docs/design/plans.md` (3c retired), `docs/debug-commands.md` (the `far_screens` screen row).
 - Tests: `KeyLabelCaseTest`, `FrameCostCoveredTest`, `DebugCommandsListedTest`, `ControlLayoutTest`, `FarRowTextTest` (fastTest green).
 - Seen to fail (`tools/fault.py`, 2 of 2 caught): the label as "Far screens (opens the control tab)" (`KeyLabelCaseTest`: "has [screens]"); the old screen's probe name put back in `FrameCost.COVERED` (`FrameCostCoveredTest`: "names in FrameCost.COVERED that no probe uses").
-- Client look (2026-12-09, the test client, the key bound to `;` in the worktree's `run/options.txt`): over the game the key opened the terminal on the Control tab (Control lit, "Not aboard a vessel or at a station", REMOTE 0/256 and the far list's empty line) at GUI scale 2 and 3; pressed again it closed it at both scales; `/vrphoto screen far_screens` showed the Control tab's picture (Test Deck, Deck Gravity picked). JEI on and off not compared: the Control tab shows no JEI either way. A real far open from a row was not tried (no machine on the test world's list).
+- Client look: (2026-12-09, the test client, the key bound to `;` in the worktree's `run/options.txt`) over the game the key opened the terminal on the Control tab (Control lit, "Not aboard a vessel or at a station", REMOTE 0/256 and the far list's empty line) at GUI scale 2 and 3; pressed again it closed it at both scales; `/vrphoto screen far_screens` showed the Control tab's picture (Test Deck, Deck Gravity picked). JEI on and off not compared: the Control tab shows no JEI either way. A real far open from a row was not tried (no machine on the test world's list).
+- Left: none; this is the plan's last PR. The far list payloads can go only once the Control tab reads its REMOTE rows from `ControlRowsPayload` alone.
+- Old wording: none. (`ControlLayout.Answer` was a client view in "Fixed sets", no rule addons rely on.)
 
 ## Decisions pending (for the owner)
 - (n1209n-da-far-key-label) The key's name text is "Far Screens (opens the control tab)", as the plan proposed (wording).
