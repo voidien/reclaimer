@@ -12,6 +12,9 @@ Closes: n1201h-marked-ships-check
 ## Tests
 - `LeftBehindTest.theMarkedShipsLineNamesEachShipOnceAtTheTickItWasFirstSeen` (unit): no line with none; a ship seen in two ticks is named once at its first; the line's words.
 - `ShipSaveGameTests.aVesselLeftMarkedRemovedOverATickIsNamedAfterTheBatch` (Aeronautics suite, batch `left_marked_ships`): a vessel docked by a station's clamp from the test is found marked and listed at once, is in the batch's sightings once at the dock's game tick after the next tick's start, and the line names it; the level's tick then takes it off its list. The dock rig of `aVesselDockedInTheTickOfASaveDoesNotEndTheServer` moved into a shared helper (`docked`), unchanged.
+- `tools/gametest.sh aero ShipSaveGameTests`: 2 of 2 passed; the end of the run printed the new line for the test's vessel (`vr_test_166000 ... at game tick 82`).
+- Faults (`tools/fault.py`, 4 of 4 caught): the class left off the game bus ("the next tick's look did not note the vessel once, at the dock's game tick 39: []"); the look keeping ships not marked ("the look did not find the docked vessel listed while marked removed"); a ship noted again each tick it is seen and "unnamed" for a named ship (both `LeftBehindTest`'s expected line).
+- Harness change, so `tools/restart-batch.sh` ran first: main 24 of 24, aero 6 of 6 passed.
 
 ## Decisions pending (for the owner)
 - (Decided alone: test tool.) The line's word is `VR_LEFT_MARKED_SHIPS`, so `tools/gametest.sh`'s `VR_LEFT_*` loop reads it with one more entry; a sighting is kept once a ship a batch (its first tick), not once a tick.
