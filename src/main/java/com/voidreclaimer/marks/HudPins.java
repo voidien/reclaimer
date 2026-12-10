@@ -116,10 +116,11 @@ public final class HudPins {
     /**
      * The pin as its block is now, or empty when the block is shown gone. A pin in a dimension not loaded stays as it is. A pin with an id
      * is looked for through {@link BlockFinder} and, found, takes its place, world point and block id; not found, it is dropped when its
-     * place is a removed ship's lingering plot, or when the chunk at its place and the one at its last world point are both loaded now (the
-     * search ran over loaded ground and met no holder of its id). A pin with no id is dropped when its plot lingers, or when its chunk is
-     * loaded now and holds no block entity there or another block; else it takes an id, if the block can hold one, and its world point.
-     * Anything in a chunk not loaded now stays as it was, to be read again once it loads.
+     * place is in a removed ship's plot ({@link Ships#removedPlot}; an unloaded ship's plot keeps it), or when the chunk at its place and
+     * the one at its last world point are both loaded now (the search ran over loaded ground and met no holder of its id). A pin with no id
+     * is dropped when its ship was removed, or when its chunk is loaded now and holds no block entity there or another block; else it takes
+     * an id, if the block can hold one, and its world point. Anything in a chunk not loaded now, an unloaded ship's included, stays as it
+     * was, to be read again once it loads.
      */
     static Optional<HudMarks.Pin> resolved(ServerPlayer player, HudMarks.Pin pin) {
         ServerLevel level = player.server.getLevel(pin.place().dimension());
@@ -134,14 +135,14 @@ public final class HudPins {
                 return Optional.of(new HudMarks.Pin(GlobalPos.of(level.dimension(), at.place()), pin.id(), Optional.of(at.world()),
                         Optional.of(kindOf(at.blockEntity()))));
             }
-            if (Ships.lingering(level, pos)) {
+            if (Ships.removedPlot(level, pos)) {
                 return Optional.empty();
             }
             boolean searched = LoadedNow.loaded(level, pos)
                     && (pin.lastWorld().isEmpty() || LoadedNow.loaded(level, BlockPos.containing(pin.lastWorld().get())));
             return searched ? Optional.empty() : Optional.of(pin);
         }
-        if (Ships.lingering(level, pos)) {
+        if (Ships.removedPlot(level, pos)) {
             return Optional.empty();
         }
         if (!LoadedNow.loaded(level, pos)) {

@@ -295,13 +295,59 @@ public final class HudPinsGameTests {
                 deck.remove(space);
                 removed = true;
                 // In the same tick: another test's new ship could take the freed plot a few ticks later.
-                helper.assertTrue(Ships.lingering(space, plot), "the removed deck's plot is not lingering at " + plot);
+                helper.assertTrue(Ships.lingering(space, plot) && Ships.removedPlot(space, plot), "the removed deck's plot is not removed at " + plot);
                 player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin, byPlace), List.of()));
                 HudPins.resolve(player);
                 helper.assertTrue(marks(player).pins().isEmpty(), "pins in a removed ship's lingering plot were kept: " + marks(player).pins());
                 helper.succeed();
             } finally {
                 if (!removed) {
+                    deck.remove(space);
+                }
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * A pinned chest aboard a deck whose ship only unloads (its holding chunk let go, as Sable does) keeps its pin as it was, the one by id
+     * and the one by place: Sable empties an unloaded ship's plot slot as it does a removed one's, so it reads as lingering, but its
+     * blocks are only out of reach for now.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void anUnloadedShipKeepsItsPins(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(884_000, 80, 23_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> level.setBlock(top, Blocks.CHEST.defaultBlockState(), 3));
+            boolean unloaded = false;
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() + 20.5);
+            try {
+                BlockEntity chest = null;
+                for (BlockEntity entity : Ships.entitiesOf(space, deck.ship())) {
+                    if (entity instanceof ChestBlockEntity) {
+                        chest = entity;
+                    }
+                }
+                helper.assertTrue(chest != null, "no chest aboard the deck");
+                BlockPos plot = chest.getBlockPos();
+                UUID id = BlockIdentity.idOf(chest).orElseThrow();
+                HudMarks.Pin pin = new HudMarks.Pin(GlobalPos.of(space.dimension(), plot), Optional.of(id),
+                        Optional.of(Ships.worldCentre(space, plot)), Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.CHEST)));
+                HudMarks.Pin byPlace = new HudMarks.Pin(GlobalPos.of(space.dimension(), plot.above()), Optional.empty(), Optional.empty(),
+                        Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.CHEST)));
+                dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(deck.ship(),
+                        dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.UNLOADED);
+                unloaded = true;
+                helper.assertTrue(Ships.lingering(space, plot) && !Ships.removedPlot(space, plot),
+                        "the unloaded deck's plot reads lingering " + Ships.lingering(space, plot) + ", removed " + Ships.removedPlot(space, plot));
+                List<HudMarks.Pin> both = List.of(pin, byPlace);
+                player.setData(ModAttachments.HUD_MARKS, new HudMarks(both, List.of()));
+                HudPins.resolve(player);
+                helper.assertTrue(marks(player).pins().equals(both), "pins aboard an unloaded ship changed: " + marks(player).pins());
+                helper.succeed();
+            } finally {
+                if (!unloaded) {
                     deck.remove(space);
                 }
                 TestPlayers.remove(player);
