@@ -124,6 +124,19 @@ public final class SyncCountGameTests {
             helper.fail("the player was sent " + sends + " energies of " + bytes + " bytes, the window counted " + energy + ":\n" + all);
             return;
         }
+        // Every energy send is put down to the player that holds it (n1201g-syncs-holder): one holder, named by its id.
+        SyncCount.Holders holders = result.holders(ENERGY);
+        if (holders == null || holders.count() != 1 || holders.top().size() != 1 || holders.top().get(0).sends() != sends
+                || holders.top().get(0).bytes() != bytes || !holders.top().get(0).name().endsWith(" " + player.getId() + ")")) {
+            TestPlayers.remove(player);
+            helper.fail("the player's " + sends + " energy sends weren't put down to it (entity " + player.getId() + "): " + holders + "\n" + all);
+            return;
+        }
+        if (result.rows().get(0).name().equals(ENERGY) && all.indexOf("Who sent " + ENERGY) < 0) {
+            TestPlayers.remove(player);
+            helper.fail("the busiest attachment's holders weren't named:\n" + all);
+            return;
+        }
         // Other first syncs may fall in the window too (chunks still coming into the new player's view), so at least the player's own.
         if (first <= 0 || result.firstSends() < 1 || result.firstBytes() < first || all.indexOf("First syncs (") < 0) {
             TestPlayers.remove(player);
