@@ -1,6 +1,7 @@
 package com.voidreclaimer.body;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -8,8 +9,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.voidreclaimer.api.body.ModuleKind;
 import io.netty.buffer.Unpooled;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -52,6 +57,26 @@ class BlueprintKeptIdsTest {
 
     private static ResourceLocation id(String id) {
         return ResourceLocation.parse(id);
+    }
+
+    /**
+     * The gone-mod blueprint {@code /give} line in {@code docs/debug-commands.md} (row n1201f-blueprint-gone-give-line) reads as a
+     * blueprint with the gone mod's section and module kept, so the line stays one that works.
+     */
+    @Test
+    void theListedGoneModGiveLineReadsAsABlueprint() throws Exception {
+        Path root = Path.of("").toAbsolutePath();
+        while (!Files.exists(root.resolve("CLAUDE.md"))) {
+            root = root.getParent();
+        }
+        String list = Files.readString(root.resolve("docs/debug-commands.md"));
+        String start = "void_reclaimer:body_blueprint[void_reclaimer:blueprint=";
+        int at = list.indexOf(start);
+        assertTrue(at >= 0, "docs/debug-commands.md has no gone-mod Body Blueprint /give line");
+        String snbt = list.substring(at + start.length(), list.indexOf("}]`", at) + 1);
+        Blueprint blueprint = CODEC.parse(NbtOps.INSTANCE, TagParser.parseTag(snbt)).getOrThrow();
+        assertEquals(id("gone_mod:hull"), blueprint.sections().get("gone_socket"));
+        assertTrue(blueprint.modules().containsValue(id("gone_mod:thruster")), blueprint.modules().toString());
     }
 
     @Test

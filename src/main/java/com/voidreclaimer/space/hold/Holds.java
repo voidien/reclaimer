@@ -3263,7 +3263,7 @@ public final class Holds {
 
     /** Each server level's ships removed for good (not just unloaded) this session: a body waiting for one of them stops waiting. */
     private static final Map<LevelAccessor, Set<UUID>> GONE = new ConcurrentHashMap<>();
-    /** Each waiting body's wait; the server thread's own. */
+    /** Each waiting body's wait; the server thread's own. Side: server. */
     private static final Map<Entity, Waiting> WAITING = new java.util.WeakHashMap<>();
 
     /** How long a body has waited for its ship, and where it began to wait: a body that has moved away from there no longer waits. */

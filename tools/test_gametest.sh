@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests tools/gametest.sh against a stand-in for ./gradlew, in a made-up checkout: no server. That the run before's log is kept as .prev,
+# Tests tools/gametest.sh against a stand-in for ./gradlew, in a made-up checkout: no server. That the run before's log is kept as .prev (older ones as .prev2 and .prev3, n1201g-gametest-prev-ring),
 # that a scratch run (VR_GAMETEST_SCRATCH, tools/fault.py's runs) leaves .prev to the log from before the scratch runs
 # (n1201d-gametest-log-prev), and that a filter term which picked nothing because it names a restart test says which and how to run it,
 # in its suite, both on status 3 and when no test was left at all (n1201d-gametest-restart-filter).
@@ -75,6 +75,14 @@ check "the plain run after them leaves .prev alone" yes "$(grep -q "BENCH number
 check "and leaves no scratch mark" no "$([ -e "$log.scratch" ] && echo yes || echo no)"
 run "$passed later" main > /dev/null
 check "the one after that keeps its log as .prev" yes "$(grep -q "after" "$log.prev" && echo yes || echo no)"
+# The ring (n1201g-gametest-prev-ring): the older logs move down to .prev2 and .prev3, and the oldest falls off.
+check "the bench log moved down to .prev2" yes "$(grep -q "BENCH numbers" "$log.prev2" && echo yes || echo no)"
+run "$passed ring1" main > /dev/null
+check "and on to .prev3" yes "$(grep -q "BENCH numbers" "$log.prev3" && echo yes || echo no)"
+check "with the next two above it" yes "$(grep -q "later" "$log.prev" && grep -q "after" "$log.prev2" && echo yes || echo no)"
+run "$passed ring2" main > /dev/null
+check "then it falls off the ring" no "$(grep -qs "BENCH numbers" "$log" "$log.prev" "$log.prev2" "$log.prev3" && echo yes || echo no)"
+check "and no fourth copy is kept" no "$([ -e "$log.prev4" ] && echo yes || echo no)"
 
 # A term naming a restart pair picked nothing (status 3): the pair is named, with the line that runs it, and the term that is only
 # misspelled names none.

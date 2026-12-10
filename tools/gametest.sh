@@ -31,9 +31,10 @@
 # is stopped or killed leaves no JVM running outside the lock (-PgametestMaxSeconds, GameTestWatchdog).
 # Exit status is 0 when every test passed, 3 when a filter term picked no test (each restart test such a term names is listed, with the
 # tools/restart-test.sh line that runs it). The full log is kept in build/gametest-<suite>.log, and the run before's in
-# build/gametest-<suite>.log.prev, so a bench run's numbers outlive the next run in the same heavy ticket. A run with VR_GAMETEST_SCRATCH=1
-# (every tools/fault.py run) still writes build/gametest-<suite>.log, but is not kept as .prev by the run after it: that run replaces
-# its log and leaves .prev as it was, so .prev keeps the log from before a whole fault chain (n1201d-gametest-log-prev).
+# build/gametest-<suite>.log.prev, the one before that in .prev2 and the one before that in .prev3, so a bench run's numbers outlive a
+# restart test's two halves or a verify after it (n1201g-gametest-prev-ring). A run with VR_GAMETEST_SCRATCH=1 (every tools/fault.py
+# run) still writes build/gametest-<suite>.log, but is not kept by the run after it: that run replaces its log and leaves .prev, .prev2
+# and .prev3 as they were, so they keep the logs from before a whole fault chain (n1201d-gametest-log-prev).
 set -u
 cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
@@ -129,9 +130,14 @@ fi
 # became 10), and a test that failed between setting a value and putting it back left it for the next run. CI's checkout has no config,
 # so every value there is the default: the same here. A restart test's second half keeps what its first half set.
 [ -n "${VR_KEEP_WORLD:-}" ] || rm -f "$dir/config/void_reclaimer-common.toml"
-# The run before's log stays as .prev (a bench's numbers were lost to a fault run in the same ticket once), unless that run was a scratch
-# one (VR_GAMETEST_SCRATCH, tools/fault.py's runs): then .prev still holds the log from before the scratch runs began.
-if [ -s "$log" ] && [ ! -e "$log.scratch" ]; then mv -f "$log" "$log.prev"; fi
+# The run before's log stays as .prev, the older ones moving down to .prev2 and .prev3 (a bench's numbers were lost to a fault run in the
+# same ticket once), unless that run was a scratch one (VR_GAMETEST_SCRATCH, tools/fault.py's runs): then the ring still holds the logs
+# from before the scratch runs began.
+if [ -s "$log" ] && [ ! -e "$log.scratch" ]; then
+  [ -e "$log.prev2" ] && mv -f "$log.prev2" "$log.prev3"
+  [ -e "$log.prev" ] && mv -f "$log.prev" "$log.prev2"
+  mv -f "$log" "$log.prev"
+fi
 rm -f "$log.scratch"
 [ -n "${VR_GAMETEST_SCRATCH:-}" ] && : > "$log.scratch"
 : > "$log"

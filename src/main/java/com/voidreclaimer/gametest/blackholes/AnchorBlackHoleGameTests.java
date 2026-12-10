@@ -48,8 +48,7 @@ public final class AnchorBlackHoleGameTests {
     }
 
     private static Vec3 speed(HeldDecks.Deck deck) {
-        Vector3d v = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
-        return new Vec3(v.x, v.y, v.z);
+        return deck.speed();
     }
 
     /** What the Anchors paid for stops over the last second, read from {@code debug anchor}'s line. */
