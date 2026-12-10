@@ -46,7 +46,8 @@ import org.joml.Quaterniond;
  * A setting written from afar ({@code network/ControlSettingPayload}, control-setting-write, the Control Panel plan's PR 41): a write that
  * reaches a Gravity Generator on the far screens list over a relay sets it through its own setter and is answered with what its row now
  * shows; every refusal says why and changes nothing; a burst in one tick is cut at the budget; a removed ship's lingering plot is refused.
- * The relay rows are noted where each body is, their blocks in a chunk far off, and taken off again at the end and after the batch.
+ * The relay rows are noted where each body is, their blocks in a chunk far off, and taken off again at the end and after the batch; the
+ * tests stand 12,000 blocks apart along z, past a relay's reach, so one test's relay never reaches another's generator.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -55,8 +56,8 @@ public final class ControlSettingWriteGameTests {
 
     private static final String BATCH = "control_setting_write";
     private static final BlockPos WRITE_SPOT = new BlockPos(868_000, 80, 0);
-    private static final BlockPos BURST_SPOT = new BlockPos(869_008, 80, 0);
-    private static final BlockPos LINGERING_SPOT = new BlockPos(870_000, 80, 16_000);
+    private static final BlockPos BURST_SPOT = new BlockPos(869_008, 80, 12_000);
+    private static final BlockPos LINGERING_SPOT = new BlockPos(870_000, 80, 24_000);
     private static final UUID WRITE_RELAY = new UUID(868_000L, 1L);
     private static final UUID BURST_RELAY = new UUID(869_008L, 1L);
     private static final ResourceLocation GENERATOR = BuiltInRegistries.BLOCK.getKey(ModBlocks.GRAVITY_GENERATOR.get());
@@ -135,9 +136,11 @@ public final class ControlSettingWriteGameTests {
                 Controls.apply(generator, ControlSettings.GRAVITY_GENERATOR_ON.getId(), true, null);
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
                 FarScreenPlaces.note(player, GlobalPos.of(space.dimension(), pos));
-                relayAt(space, WRITE_RELAY, player);
-
                 ResourceLocation radius = ControlSettings.GRAVITY_GENERATOR_RADIUS.getId();
+                space.setData(ModAttachments.RELAYS, Relays.of(space).without(WRITE_RELAY));
+                refused(helper, player, space, generator, GENERATOR, radius, new Value.Step((byte) 1, false),
+                        "message.void_reclaimer.control.out_of_reach", "a write with no relay");
+                relayAt(space, WRITE_RELAY, player);
                 applied(helper, player, space, generator, radius, new Value.Step((byte) 1, false), "a step up of the radius");
                 helper.assertTrue(generator.radius() == 6, "a step up from 5 set the radius " + generator.radius());
                 applied(helper, player, space, generator, radius, new Value.Step((byte) 1, true), "a Shift-step up of the radius");
@@ -166,11 +169,6 @@ public final class ControlSettingWriteGameTests {
                 refused(helper, player, space, generator, GENERATOR, radius, new Value.Step((byte) 2, false), ControlSettingPayload.BAD_VALUE, "a step of 2");
                 refused(helper, player, space, generator, GENERATOR, ControlSettings.GRAVITY_GENERATOR_ON.getId(), new Value.Step((byte) 1, false),
                         ControlSettingPayload.BAD_VALUE, "a step of the switch");
-
-                space.setData(ModAttachments.RELAYS, Relays.of(space).without(WRITE_RELAY));
-                refused(helper, player, space, generator, GENERATOR, radius, new Value.Step((byte) 1, false),
-                        "message.void_reclaimer.control.out_of_reach", "a write with no relay");
-                relayAt(space, WRITE_RELAY, player);
 
                 BlockPos far = pos.offset(640, 0, 640);
                 ChunkPos farChunk = new ChunkPos(far);
