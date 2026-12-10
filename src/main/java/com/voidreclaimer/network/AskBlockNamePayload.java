@@ -6,14 +6,12 @@ import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -85,17 +83,8 @@ public record AskBlockNamePayload(BlockPos pos) implements CustomPacketPayload {
             return Optional.empty();
         }
         Level level = player.level();
-        if (level.isOutsideBuildHeight(pos)) {
-            return Optional.empty();
-        }
-        // Only a chunk loaded now (getChunkNow): isLoaded counts a chunk still loading, and getBlockEntity would then finish it here.
-        LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()),
-                SectionPos.blockToSectionCoord(pos.getZ()));
-        if (chunk == null) {
-            return Optional.empty();
-        }
-        // CHECK: a read never creates a block entity.
-        BlockEntity blockEntity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
+        // Only a chunk loaded now (LoadedNow): isLoaded counts a chunk still loading, and getBlockEntity would then finish it here.
+        BlockEntity blockEntity = com.voidreclaimer.control.LoadedNow.blockEntity(level, pos);
         if (blockEntity == null) {
             return Optional.empty();
         }

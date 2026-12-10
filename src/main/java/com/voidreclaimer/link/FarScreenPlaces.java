@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -108,8 +107,7 @@ public final class FarScreenPlaces {
      * open (the review of control-rename-payload, 2026-12-06).
      */
     static boolean loadedNow(ServerLevel level, BlockPos pos) {
-        return !level.isOutsideBuildHeight(pos)
-                && level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())) != null;
+        return com.voidreclaimer.control.LoadedNow.loaded(level, pos);
     }
 
     /** The machine at {@code place}, in a loaded chunk: its block's id while it is one of the far screens machines. */
