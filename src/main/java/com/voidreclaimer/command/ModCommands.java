@@ -1637,6 +1637,11 @@ public final class ModCommands {
                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.clearGhosts(ctx.getSource()))))
                         .then(Commands.literal("drone")
                                 .executes(ctx -> com.voidreclaimer.debug.DroneDebug.show(ctx.getSource())))
+                        .then(Commands.literal("drones")
+                                .executes(ctx -> com.voidreclaimer.debug.DronesReadout.show(ctx.getSource(), java.util.Optional.empty()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> com.voidreclaimer.debug.DronesReadout.show(ctx.getSource(),
+                                                java.util.Optional.of(EntityArgument.getPlayer(ctx, "player"))))))
                         .then(Commands.literal("gravsync")
                                 .executes(ctx -> gravsync(ctx.getSource(), ctx.getSource().getServer().getPlayerList().getPlayers()))
                                 .then(Commands.argument("player", EntityArgument.player())
