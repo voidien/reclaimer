@@ -1643,7 +1643,7 @@ public final class RestartGameTests {
             gun.crate().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 9));
             gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
             gun.setTarget(new com.voidreclaimer.railgun.SensorLink(net.minecraft.core.GlobalPos.of(space.dimension(), RAILGUN_TARGET), Vec3.atCenterOf(RAILGUN_TARGET)), PROBE_OWNER);
-            space.getDataStorage().save();
+            RestartTests.saveLevelData(space);
             String answer = gun.fire();
             helper.assertTrue(answer == null, "it answered " + answer);
             space.getChunkSource().save(true);
@@ -1674,7 +1674,7 @@ public final class RestartGameTests {
             launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
             launcher.setSpeed(com.voidreclaimer.Config.PROBE_MIN_RPM.get());
             launcher.setTarget(SHOT_TARGET);
-            space.getDataStorage().save();
+            RestartTests.saveLevelData(space);
             String answer = launcher.fire(PROBE_OWNER);
             helper.assertTrue(answer == null, "it answered " + answer);
             space.getChunkSource().save(true);
@@ -1721,7 +1721,7 @@ public final class RestartGameTests {
             var relay = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CARGO_RELAY.get());
             relay.set(com.voidreclaimer.registry.ModDataComponents.CARGO_RELAY_LINK.get(), com.voidreclaimer.railgun.CargoRelayLink.NONE.withRailgun(RELAY_RAILGUN).withCatcher(RELAY_CATCHER));
             helper.assertTrue(controller.items().insertItem(0, relay, false).isEmpty(), "the relay was refused");
-            space.getDataStorage().save();
+            RestartTests.saveLevelData(space);
             for (int tick = 0; tick < com.voidreclaimer.Config.MASS_DRIVER_FAST_TICKS.get() + 20 && controller.launches() == 0; tick++) {
                 controller.setSpeed(com.voidreclaimer.Config.MASS_DRIVER_FAST_RPM.get());
                 controller.tick();
@@ -1766,7 +1766,7 @@ public final class RestartGameTests {
             gun.crate().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 7));
             gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
             gun.setTarget(new com.voidreclaimer.railgun.SensorLink(catcherPos, Vec3.atCenterOf(RELAYED_CATCHER_SPOT)), PROBE_OWNER);
-            server.getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION).getDataStorage().save();
+            RestartTests.saveLevelData(server.getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION));
             String answer = gun.fire();
             helper.assertTrue(answer == null, "it answered " + answer);
             space.getChunkSource().save(true);
@@ -2215,7 +2215,7 @@ public final class RestartGameTests {
         com.voidreclaimer.blackhole.BlackHoles.forget(space, hole.spot());
         com.voidreclaimer.blackhole.BlackHoles.remember(space, hole);
         // Written to disk, so nothing is waiting to be saved but what the finding marks.
-        space.getDataStorage().save();
+        RestartTests.saveLevelData(space);
         helper.assertTrue(com.voidreclaimer.blackhole.BlackHoles.find(space, hole, com.voidreclaimer.api.event.BlackHoleFoundEvent.COMMAND, null), "it was found already");
         helper.succeed();
     }

@@ -289,9 +289,8 @@ public final class DysonGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         DysonSphereData set = Dyson.set(server, new DysonSphereData(10, Config.DYSON_LATTICE_START.get(), 0, 0));
         helper.assertTrue(set.tier() == 1, "10 satellites and the lattice's trusses are not tier 1 by the counts: " + set);
-        space.getDataStorage().save();
-        // NeoForge writes saved data on its IO worker: wait for the file before reading it.
-        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        // NeoForge writes saved data on its IO worker: this waits for the file before it is read.
+        com.voidreclaimer.gametest.RestartTests.saveLevelData(space);
         Path file = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(space.dimension(),
                 server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data/neoforge_data_attachments.dat");
         try {
