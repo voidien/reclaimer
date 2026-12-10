@@ -1,3 +1,6 @@
 # Every PR adds its entry to PROGRESS.md in the same place: keep both sides instead of conflicting.
 # GitHub's merge check ignores this and can still show a conflict: rebase the branch, which then needs no hand fixing.
 PROGRESS.md merge=union
+# Lanes each delete the line of the tool they built: a line-set merge keeps every deletion and every added line (tools/merge_lines.py;
+# tools/ship.sh sets merge.lines.driver, and without it git merges as usual). Not plain union, which brings back neighbouring deleted lines.
+docs/debug-tools-backlog.md merge=lines
