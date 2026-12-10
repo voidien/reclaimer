@@ -83,10 +83,14 @@ public final class BlackHoleReadout {
         return share >= 1 ? "" : ", coming in " + part(share);
     }
 
-    /** The full look's line ({@code /vrphoto blackhole here}, {@code debug attractor}): out of view, or its detail, motes and cost. */
-    public static String look(boolean culled, int segments, int rings, int motes, int quads, long micros) {
+    /**
+     * The full look's line ({@code /vrphoto blackhole here}, {@code debug attractor}): out of view, or its detail, motes and cost, its
+     * draw calls as {@code BlackHoleLook} counted them (3 strips, and 2 batches of motes when it has any).
+     */
+    public static String look(boolean culled, int segments, int rings, int motes, int quads, int calls, long micros) {
         return culled ? "Full look: out of view, not drawn"
-                : "Full look: " + segments + " segments, " + rings + " rings, " + motes + " motes, " + quads + " quads, 3 draw calls, " + micros
+                : "Full look: " + segments + " segments, " + rings + " rings, " + motes + " motes, " + quads + " quads, " + calls
+                + " draw calls, " + micros
                 + " \u00b5s";
     }
 

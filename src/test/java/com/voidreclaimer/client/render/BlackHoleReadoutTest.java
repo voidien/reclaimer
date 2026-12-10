@@ -78,9 +78,11 @@ class BlackHoleReadoutTest {
         assertEquals("Last frame: 12 drawn, 3 out of view, 2 draw calls, 840 quads, 85 \u00b5s", BlackHoleReadout.frame(12, 3, 2, 840, 85));
         assertEquals(", 24 segments", BlackHoleReadout.drawnAs(false, 24));
         assertEquals(", out of view: not drawn", BlackHoleReadout.drawnAs(true, 24));
-        assertEquals("Full look: 64 segments, 6 rings, 192 motes, 960 quads, 3 draw calls, 120 \u00b5s",
-                BlackHoleReadout.look(false, 64, 6, 192, 960, 120));
-        assertEquals("Full look: out of view, not drawn", BlackHoleReadout.look(true, 64, 6, 192, 960, 120));
+        assertEquals("Full look: 64 segments, 6 rings, 192 motes, 960 quads, 5 draw calls, 120 \u00b5s",
+                BlackHoleReadout.look(false, 64, 6, 192, 960, 5, 120));
+        assertEquals("Full look: 64 segments, 6 rings, 0 motes, 768 quads, 3 draw calls, 90 \u00b5s",
+                BlackHoleReadout.look(false, 64, 6, 0, 768, 3, 90));
+        assertEquals("Full look: out of view, not drawn", BlackHoleReadout.look(true, 64, 6, 192, 960, 5, 120));
     }
 
     @Test

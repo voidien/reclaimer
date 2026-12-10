@@ -321,7 +321,7 @@ public final class BlackHoleFar {
                 Vector3f c = new Vector3f((float) toward.x, (float) toward.y, (float) toward.z);
                 frameQuads += BlackHoleLook.draw(buffers, pose, c, (float) hole.edge(), BlackHoleDisk.of(hole.centre().x, hole.centre().y,
                         hole.centre().z), left, up, time, far, pixelShare, weight[i] * fade, fade);
-                frameCalls += 3;
+                frameCalls += BlackHoleLook.calls();
             }
         }
         frameDrawn = count;

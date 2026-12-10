@@ -35,7 +35,7 @@ public final class DebugBlackHole {
     private static float radius;
     /** Its last frame, for {@code /vrclient blackholes}: whether it was out of view, its detail and its cost. Render thread. */
     private static boolean lastCulled;
-    private static int lastSegments, lastRings, lastMotes, lastQuads;
+    private static int lastSegments, lastRings, lastMotes, lastQuads, lastCalls;
     private static long lastMicros;
     private static boolean drawnOnce;
     /** Its disk: from its middle ({@link BlackHoleDisk#of}), or the one a preview's command forced. */
@@ -154,6 +154,7 @@ public final class DebugBlackHole {
         lastSegments = BlackHoleLook.segments();
         lastRings = BlackHoleLook.rings();
         lastMotes = BlackHoleLook.motes();
+        lastCalls = BlackHoleLook.calls();
         lastMicros = (System.nanoTime() - start) / 1000;
     }
 
@@ -163,6 +164,6 @@ public final class DebugBlackHole {
         if (centre == null || !drawnOnce) {
             return null;
         }
-        return BlackHoleReadout.look(lastCulled, lastSegments, lastRings, lastMotes, lastQuads, lastMicros);
+        return BlackHoleReadout.look(lastCulled, lastSegments, lastRings, lastMotes, lastQuads, lastCalls, lastMicros);
     }
 }

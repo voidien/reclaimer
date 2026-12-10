@@ -38,6 +38,29 @@ public final class BlackHoleRenderTypes extends RenderType {
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .createCompositeState(false));
 
+    /**
+     * {@link #GLOW} as a triangle strip: the ribbons of the full look ({@link BlackHoleLook}, joined by {@link QuadStrip}), about half the
+     * vertices of the same quads. Its states are {@link #GLOW}'s, so the light is the same.
+     */
+    public static final RenderType GLOW_STRIP = create("void_reclaimer_black_hole_glow_strip", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.TRIANGLE_STRIP, 1536, false, false, CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .createCompositeState(false));
+
+    /** {@link #SHADOW} as a triangle strip, for the full look's shadow disc ({@link QuadStrip}). */
+    public static final RenderType SHADOW_STRIP = create("void_reclaimer_black_hole_shadow_strip", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.TRIANGLE_STRIP, 1536, false, false, CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .createCompositeState(false));
+
     private BlackHoleRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
                                  Runnable setup, Runnable clear) {
         super(name, format, mode, size, crumbling, sort, setup, clear);
