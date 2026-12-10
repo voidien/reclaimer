@@ -54,7 +54,7 @@ public final class SwarmDerelicts {
         }
         double expected = Math.min(worn * share, most);
         int whole = (int) Math.floor(expected);
-        return Math.min(most, whole + (roll < expected - whole ? 1 : 0));
+        return whole + (roll < expected - whole ? 1 : 0);
     }
 
     /** Where a derelict comes down round {@code anchor}, from {@code random}, between the heights {@code lowest} and {@code highest}. Pure. */
