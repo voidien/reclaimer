@@ -734,11 +734,9 @@ public final class TickCostBench {
         });
     }
 
-    /** Runs {@code work} five times to warm it, then {@code times} times; its mean and worst time a run, in milliseconds. */
+    /** Warms {@code work} with {@link BenchWarm#warm}, then runs it {@code times} times; its mean and worst time a run, in milliseconds. */
     public static double[] time(int times, Runnable work) {
-        for (int i = 0; i < 5; i++) {
-            work.run();
-        }
+        BenchWarm.warm(times, work);
         double total = 0.0;
         double worst = 0.0;
         for (int i = 0; i < times; i++) {

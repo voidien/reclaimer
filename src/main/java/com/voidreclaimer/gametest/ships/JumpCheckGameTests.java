@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
@@ -133,6 +134,7 @@ public final class JumpCheckGameTests {
                 boolean later = false;
                 try {
                     long stored = drive.stored();
+                    WaitSpots.waitsOn(helper, space, unvisited, "place never visited");
                     helper.assertTrue(space.getChunkSource().getChunkNow(farOff.x, farOff.z) == null, "the place never visited is loaded already");
 
                     Said said = run(pilot, "jumpcheck @s Far");

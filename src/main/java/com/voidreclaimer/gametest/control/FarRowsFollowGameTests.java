@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.control.BlockIdentity;
 import com.voidreclaimer.control.BlockNames;
 import com.voidreclaimer.control.LoadedNow;
@@ -267,6 +268,8 @@ public final class FarRowsFollowGameTests {
         BlockPos near = new BlockPos(882_000, 80, 0);
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
         try {
+            WaitSpots.waitsOn(helper, space, far, "unloaded row");
+            WaitSpots.waitsOn(helper, space, lastWorld, "unloaded row's last place");
             helper.assertTrue(!LoadedNow.loaded(space, far) && !LoadedNow.loaded(space, BlockPos.containing(lastWorld)), "the far chunks were loaded already");
             GlobalPos place = GlobalPos.of(space.dimension(), far);
             FarScreens.Row row = new FarScreens.Row(place, Optional.of(ModBlocks.FABRICATOR.getId()), Optional.empty(),

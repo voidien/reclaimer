@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.nameShip;
@@ -325,6 +326,7 @@ public final class RelayGameTests {
         UUID stranger = new UUID(176_600L, 2L);
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
+            WaitSpots.waitsOn(helper, level, unloaded, "unloaded relay row");
             helper.assertTrue(!level.isLoaded(unloaded), "the far chunk is loaded, so this says nothing");
             RelayBlockEntity relay = place(level, pos);
             Relays.note(level, new RelayList.Entry(far, unloaded, Vec3.atCenterOf(unloaded), true, Optional.empty()));

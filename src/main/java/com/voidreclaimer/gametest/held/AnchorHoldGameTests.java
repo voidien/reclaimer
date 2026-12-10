@@ -70,11 +70,11 @@ public final class AnchorHoldGameTests {
     }
 
     private static double speed(HeldDecks.Deck deck) {
-        return RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d()).length();
+        return deck.speed().length();
     }
 
     private static double turning(HeldDecks.Deck deck) {
-        return RigidBodyHandle.of(deck.ship()).getAngularVelocity(new Vector3d()).length();
+        return deck.turning();
     }
 
     /** What stopping the deck from {@code speed} blocks a second costs, in Forge Energy. */
