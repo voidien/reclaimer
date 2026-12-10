@@ -7,6 +7,7 @@ import com.voidreclaimer.control.Controls;
 import com.voidreclaimer.registry.ModRegistries;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
@@ -192,15 +193,23 @@ public record ControlSettingPayload(GlobalPos place, ResourceLocation block, Res
                 yield switch (setting) {
                     case ControlSetting.Toggle<T> toggle -> null;
                     case ControlSetting.Choice<T> choice -> {
-                        int at = choice.options().indexOf(choice.read(target));
-                        int size = choice.options().size();
-                        int next = at < 0 ? (step.direction() > 0 ? 0 : size - 1) : Math.floorMod(at + step.direction(), size);
-                        yield choice.options().get(next);
+                        yield nextOption(choice.options(), choice.read(target), step.direction());
                     }
                     case ControlSetting.Slider<T> slider -> slider.read(target) + step.direction() * (step.big() ? slider.bigStep() : slider.step());
                 };
             }
         };
+    }
+
+    /**
+     * The option a step of {@code direction} (-1 or +1) takes {@code options} to from {@code current}, round the list. A current that is
+     * null (a block that has none) or not in the list steps to the first option forward and to the last back. {@code options} is not empty.
+     */
+    static <O> O nextOption(List<O> options, @Nullable O current, int direction) {
+        int size = options.size();
+        int at = current == null ? -1 : options.indexOf(current);
+        int next = at < 0 ? (direction > 0 ? 0 : size - 1) : Math.floorMod(at + direction, size);
+        return options.get(next);
     }
 
     /** What {@code setting}'s row shows for {@code blockEntity} now. */
