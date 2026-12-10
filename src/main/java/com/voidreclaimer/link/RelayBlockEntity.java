@@ -181,6 +181,7 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     /** Create's goggles: on or dark, power and reach, in the lines {@link #goggleLines} gives. */
     @Override
     public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         for (Component line : goggleLines()) {
             tooltip.add(Component.literal("    ").append(line));
         }

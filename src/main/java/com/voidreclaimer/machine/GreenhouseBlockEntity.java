@@ -154,6 +154,7 @@ public class GreenhouseBlockEntity extends BlockEntity implements com.simibubi.c
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         for (Component line : goggleLines()) {
             tooltip.add(Component.literal("    ").append(line));
         }

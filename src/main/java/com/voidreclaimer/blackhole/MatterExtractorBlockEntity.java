@@ -440,6 +440,7 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
     }
 

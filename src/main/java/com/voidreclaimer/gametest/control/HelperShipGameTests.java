@@ -264,4 +264,48 @@ public final class HelperShipGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * Sable gives a removed ship's plot to the next ship, so a new deck made as the old one goes has its chest at the very plot place the drone
+     * is linked to. That is not the drone's ship: it stays gone, and the drone takes nothing from the new one. In a batch of its own, so the
+     * next free plot is this test's (another test's ship taking it is how {@code aDroneHoldsStillForAShipThatHasGone} once saw WORKING).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "helper_reused_plot")
+    public static void aDroneDoesNotTakeANewShipInItsGoneShipsPlotForItsOwn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(322_800, 230, 3_400);
+        BlockPos second = pos.north(14);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck deck = deckWithChest(space, pos, 8);
+            BlockPos onShip = chestOn(deck);
+            BlockPos dest = pos.east(7);
+            worldChest(space, dest);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(dest.above(2)), new HelperLinks(Optional.of(onShip), Optional.of(dest)), null);
+            HeldDecks.Deck[] next = new HeldDecks.Deck[1];
+            Vec3[] held = new Vec3[1];
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WORKING, "the drone never set off for its ship: " + drone.mark()))
+                    .thenExecute(() -> {
+                        // The same tick: the drone has no tick between the first ship going and the second taking its plot.
+                        deck.remove(space);
+                        next[0] = deckWithChest(space, second, 8);
+                        held[0] = drone.position();
+                        if (!chestOn(next[0]).equals(onShip)) {
+                            clean(space, pos, next[0]);
+                            helper.fail("the second deck did not take the first one's plot, so this checks nothing: " + chestOn(next[0]) + " for " + onShip);
+                        }
+                    })
+                    .thenIdle(20)
+                    .thenExecute(() -> {
+                        HelperStatus mark = drone.mark();
+                        Vec3 now = drone.position();
+                        int left = stones(space, onShip);
+                        clean(space, pos, next[0]);
+                        helper.assertTrue(mark == HelperStatus.SHIP_GONE, "the mark of a drone whose ship's plot holds a new ship: " + mark);
+                        helper.assertTrue(now.distanceTo(held[0]) < 0.5, "it flew for the new ship: " + held[0] + " to " + now);
+                        helper.assertTrue(left == 8, "it took from the new ship's chest: " + left + " stones left");
+                    })
+                    .thenSucceed();
+        });
+    }
 }

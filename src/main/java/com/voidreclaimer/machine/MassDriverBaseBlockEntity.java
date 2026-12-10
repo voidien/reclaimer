@@ -43,6 +43,7 @@ public class MassDriverBaseBlockEntity extends KineticBlockEntity implements Mac
     /** Create's goggles: what Create says of its shaft, then {@link LegacyGoggles} (it is inert, and its old count if it has one). */
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
         return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
