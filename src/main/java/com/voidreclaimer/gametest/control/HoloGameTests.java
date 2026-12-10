@@ -724,7 +724,6 @@ public final class HoloGameTests {
         BlockPos pos = new BlockPos(118_800, 80, 6_000);
         TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
-            level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, com.voidreclaimer.link.RelayList.EMPTY);
             HeldDecks.Deck deck = HeldDecks.build(level, pos, 1, new org.joml.Quaterniond().rotateY(Math.PI / 2),
                     (l, top) -> l.setBlock(top, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3));
             helper.runAfterDelay(20, () -> {
@@ -738,6 +737,9 @@ public final class HoloGameTests {
                 Vec3 plotMiddle = Vec3.atCenterOf(aboard.getBlockPos());
                 Vec3 east = deck.ship().logicalPose().transformPosition(plotMiddle).add(4000.0, 0.0, 0.0);
                 var lit = new java.util.UUID(118_800L, 6_000L);
+                // Emptied in the same tick the map is drawn: a Relay another test left loaded notes itself again every second, and one far
+                // away noted during the wait zoomed the map out until this relay fell in the middle pixel (red seed 1372425399 on 51cd8cb77).
+                level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, com.voidreclaimer.link.RelayList.EMPTY);
                 com.voidreclaimer.link.Relays.note(level,
                         new com.voidreclaimer.link.RelayList.Entry(lit, new BlockPos(118_800, 80, 900_000), east, true, java.util.Optional.empty()));
                 aboard.setNetworkMap();
