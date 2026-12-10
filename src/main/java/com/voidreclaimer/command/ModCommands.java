@@ -1731,6 +1731,10 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.ReadoutReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("pins")
+                                .executes(ctx -> com.voidreclaimer.debug.PinsReadout.command(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> com.voidreclaimer.debug.PinsReadout.command(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("control")
                                 .executes(ctx -> com.voidreclaimer.debug.ControlReadout.looked(ctx.getSource()))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())

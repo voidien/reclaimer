@@ -158,6 +158,18 @@ public final class HudPins {
      * was, to be read again once it loads.
      */
     static Optional<HudMarks.Pin> resolved(ServerPlayer player, HudMarks.Pin pin) {
+        return resolved(player, pin, true);
+    }
+
+    /**
+     * {@link #resolved}, but a block found with no id is not given one ({@link BlockIdentity#existing}): for a reader that must mark
+     * nothing ({@code debug pins}). It gives back the same pin and drop as {@link #resolved}, but for the id.
+     */
+    public static Optional<HudMarks.Pin> readNow(ServerPlayer player, HudMarks.Pin pin) {
+        return resolved(player, pin, false);
+    }
+
+    private static Optional<HudMarks.Pin> resolved(ServerPlayer player, HudMarks.Pin pin, boolean giveId) {
         ServerLevel level = player.server.getLevel(pin.place().dimension());
         if (level == null) {
             return Optional.of(pin);
@@ -190,7 +202,7 @@ public final class HudPins {
             return Optional.empty();
         }
         Vec3 world = Ships.worldCentre(level, pos);
-        return Optional.of(new HudMarks.Pin(pin.place(), BlockIdentity.idOf(at), world == null ? pin.lastWorld() : Optional.of(world),
+        return Optional.of(new HudMarks.Pin(pin.place(), giveId ? BlockIdentity.idOf(at) : BlockIdentity.existing(at), world == null ? pin.lastWorld() : Optional.of(world),
                 Optional.of(kindOf(at))));
     }
 
