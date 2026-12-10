@@ -3,13 +3,13 @@ The drones CP 59 sends (`network/GridDronesPayload`, after each rows answer) now
 
 The status words (the grid-drones review's N2) are read as a contract in `ControlLayout.droneStatus`: `not_loaded`, else a `HelperStatus` name in lower case.
 
-**Where the plan differed from the code:** the plan put the drones in `ControlScreen` alone; the lines are built in `ControlLayout` (pure, tested) and the client handler in `VoidReclaimerClient`. The plan's three keys are used, plus two: `screen.void_reclaimer.control.drone.line` ("%s, %s: %s", who, route, mark) and `screen.void_reclaimer.control.drone.at` ("%s, %s, %s", a link's block not known to the client). The drone's "owner" from the payload is a name, so "your own" is told by the player's name.
+**Where the plan differed from the code:** the plan put the drones in `ControlScreen` alone; the lines are built in `ControlLayout` (pure, tested) and the client handler in `VoidReclaimerClient`. The plan's three keys are used, plus two: `screen.void_reclaimer.control.drone.line` ("%s, %s: %s", who, route, mark) and `screen.void_reclaimer.control.drone.at` ("%s %s %s", a link's block not known to the client). The drone's "owner" from the payload is a name, so "your own" is told by the player's name.
 
 Tests: `ControlLayoutTest` (unit): `theDronesStandBetweenTheGridAndRemoteInTheServersOrderWithTheirCutLine` (place, order, header count, cut line; no section with no drones or off a grid; a drone line never picked), `aDronesRowSaysWhoseItIsItsRouteAndItsMark` (own, unowned and guest's; route both ends, one end, none; marks, not loaded, an unknown word).
 
 Fault checks (`tools/fault.py`, 6 of 6 caught): drones after REMOTE; a guest's drone named as one's own; the route's ends swapped; `not_loaded` read as a mark; the cut line dropped; the section listed with no drones.
 
-CLIENT_LOOK_LINE
+Client look: `/vrphoto screen control drones` at GUI scale 2 and 3 (`tools/client-test/look.sh`, JEI on; the tab holds no items, so JEI keeps away from it): the HELPER DRONES header between the deck's rows and REMOTE, the three rows whole on one line each at both scales, the guest's not-loaded drone dim, the cut line under them. The first look showed a block the client does not know as "9, 90, 0", lost among the row's commas; it is "9 90 0" now (lang only, not looked at again).
 
 ## Decisions pending (for the owner)
 - The drone row's wording: "Helper Drone, Ore In to Barrel: Working" (who, route, mark), "Alex's drone" for a guest's, a link's block named as its grid row names it (kind: wording, decided alone).

@@ -2580,7 +2580,7 @@
   "screen.void_reclaimer.chest.paged": "Chest, page %1$s/%2$s",
   "screen.void_reclaimer.control.cut": "%s more not shown",
   "screen.void_reclaimer.control.cycle": "Click: the next one. Shift-click: the one before",
-  "screen.void_reclaimer.control.drone.at": "%s, %s, %s",
+  "screen.void_reclaimer.control.drone.at": "%s %s %s",
   "screen.void_reclaimer.control.drone.line": "%s, %s: %s",
   "screen.void_reclaimer.control.drone.owner": "%s's drone",
   "screen.void_reclaimer.control.drone.route": "%s to %s",
