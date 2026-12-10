@@ -22,7 +22,7 @@ Last updated 2026-12-06.
 
 **Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs, with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
 
-**Full CI** last ran green on 9a301cc7b (2026-12-10, on GitHub Actions, 1295 s: batch order seed 2586844359; run 48552800509). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 21b3b34c8 (2026-12-10, on GitHub Actions, 973 s: batch order seed 565424972; run 48588651389). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 

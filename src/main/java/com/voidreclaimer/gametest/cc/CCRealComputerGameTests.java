@@ -176,19 +176,46 @@ public final class CCRealComputerGameTests {
         }
     }
 
+    /**
+     * The one way a test's Lua writes a file the Java side waits on and then reads: {@code writeWhole(path, text)} writes {@code path .. ".part"},
+     * closes it, and only then moves it to {@code path}. CC's {@code fs.open(path, "w")} makes the file at once and the text lands at
+     * {@code close()}, so a test that waited for the file to be there could read it empty (a red main, 2026-12-10, the towed-rock turtle test).
+     * A program prepends it; prepending it twice is harmless. {@code GameTestWholeFilesTest} fails on any other {@code fs.open(..., "w")} in a
+     * test's Lua but an empty marker ({@code fs.open(name, "w").close()}). Clear old files with {@link #forgetWhole}.
+     */
+    public static final String WRITE_WHOLE = """
+            local function writeWhole(path, text)
+              local part = fs.open(path .. ".part", "w")
+              part.write(text)
+              part.close()
+              if fs.exists(path) then fs.delete(path) end
+              fs.move(path .. ".part", path)
+            end
+            """;
+
+    /** Deletes each file a test's Lua writes whole, and its {@code .part}, so what an earlier run left cannot stand for this one. */
+    public static void forgetWhole(WritableMount folder, String... names) throws IOException {
+        for (String name : names) {
+            for (String file : List.of(name, name + ".part")) {
+                if (folder.exists(file)) {
+                    folder.delete(file);
+                }
+            }
+        }
+    }
+
     private static String wrapped(String run) {
-        return """
+        return WRITE_WHOLE + """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
                 local previous = term.redirect(window)
                 local ok, result = pcall(function() %s end)
                 term.redirect(previous)
-                local file = fs.open("out.txt", "w")
-                file.writeLine(tostring(ok) .. " " .. tostring(result))
+                local lines = { tostring(ok) .. " " .. tostring(result) }
                 for y = 1, 40 do
-                  file.writeLine((window.getLine(y):gsub("%%s+$", "")))
+                  lines[#lines + 1] = (window.getLine(y):gsub("%%s+$", ""))
                 end
-                file.writeLine("END")
-                file.close()
+                lines[#lines + 1] = "END"
+                writeWhole("out.txt", table.concat(lines, "\\n") .. "\\n")
                 """.formatted(run);
     }
 
@@ -229,9 +256,7 @@ public final class CCRealComputerGameTests {
      */
     public static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
-        if (folder.exists("out.txt")) {
-            folder.delete("out.txt");
-        }
+        forgetWhole(folder, "out.txt");
         write(folder, "startup.lua", startupLua);
         for (String script : foundScripts) {
             copyFoundScript(level, folder, script);
@@ -743,14 +768,14 @@ public final class CCRealComputerGameTests {
             WritableMount folder;
             try {
                 folder = startComputerWith(helper, space, computerAt, BURN_COMPUTER,
-                        "fs.open('up.txt', 'w').close()\n" + """
+                        WRITE_WHOLE + "fs.open('up.txt', 'w').close()\n" + """
                         local asks = 0
                         function vrDump()
                           asks = asks + 1
                           if asks % 10 == 0 then
-                            local file = fs.open("win.txt", "w")
-                            for y = 1, 40 do file.writeLine(term.current().getLine(y)) end
-                            file.close()
+                            local lines = {}
+                            for y = 1, 40 do lines[y] = term.current().getLine(y) end
+                            writeWhole("win.txt", table.concat(lines, "\\n") .. "\\n")
                           end
                           return false
                         end
@@ -856,14 +881,14 @@ public final class CCRealComputerGameTests {
             WritableMount folder;
             try {
                 folder = startComputerWith(helper, space, computerAt, FORMATION_COMPUTER,
-                        "fs.open('up.txt', 'w').close()\n" + """
+                        WRITE_WHOLE + "fs.open('up.txt', 'w').close()\n" + """
                         local asks = 0
                         function vrDump()
                           asks = asks + 1
                           if asks % 10 == 0 then
-                            local file = fs.open("win.txt", "w")
-                            for y = 1, 40 do file.writeLine(term.current().getLine(y)) end
-                            file.close()
+                            local lines = {}
+                            for y = 1, 40 do lines[y] = term.current().getLine(y) end
+                            writeWhole("win.txt", table.concat(lines, "\\n") .. "\\n")
                           end
                           return false
                         end
@@ -1108,7 +1133,7 @@ public final class CCRealComputerGameTests {
             try {
                 forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "go1");
                 forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "go2");
-                forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "rest.txt");
+                forgetWhole(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "rest.txt");
                 folder = startComputerWith(helper, space, computerAt, BRAKING_COMPUTER, wrapped("""
                         local function brake()
                           sleep(0.3)
@@ -1116,9 +1141,9 @@ public final class CCRealComputerGameTests {
                         end
                         repeat sleep(0.05) until fs.exists("go1")
                         brake()
-                        local file = fs.open("rest.txt", "w")
-                        for y = 1, 40 do file.writeLine((term.current().getLine(y):gsub("%s+$", ""))) end
-                        file.close()
+                        local lines = {}
+                        for y = 1, 40 do lines[y] = (term.current().getLine(y):gsub("%s+$", "")) end
+                        writeWhole("rest.txt", table.concat(lines, "\\n") .. "\\n")
                         term.clear()
                         term.setCursorPos(1, 1)
                         repeat sleep(0.05) until fs.exists("go2")

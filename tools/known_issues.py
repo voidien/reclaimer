@@ -4,8 +4,9 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
 
     python3 tools/known_issues.py            write docs/known-issues.md
     python3 tools/known_issues.py --check    fail if docs/known-issues.md is not what the files make (tools/verify.sh runs this)
-    python3 tools/known_issues.py --new SLUG "AREA" "TEXT"
-                                             write a new issue's file and the list again (the owner's idea n1128f-ki-new)
+    python3 tools/known_issues.py --new SLUG "AREA" "TEXT" [--status WORD] [--waits "WHAT"] [--checked YYYY-MM-DD]
+                                             write a new issue's file and the list again (the owner's idea n1128f-ki-new), with
+                                             any of the three fields (ki-new-fields)
     python3 tools/known_issues.py --stale [--names-only] [AREA]
                                              read-only: the names an issue gives that are gone, and the commits since its date
                                              that touched the files it names, most-moved first (n1201c, n1130g, t1123b)
@@ -22,6 +23,8 @@ file without them builds the line it always did. --stale reads a "checked:" day 
 --new writes docs/known-issues/SLUG.md (SLUG-2.md and on when that is taken): the area line, a blank line and TEXT ending with
 (`SLUG`, today's date), then builds the list. SLUG is the PR's slug; AREA must be one of the open headings of _layout.md with a
 "<!-- issues -->" line, not one under "Fixed since" (a wrong one is refused with the list of open ones). It prints the file's path.
+--status, --waits and --checked write those fields under the area line, so a new issue starts with them and --sweep reads it right
+with no pass to fill them in later; a bad value is refused as in any file, and the file is not kept.
 
 An issue's file is docs/known-issues/NAME.md: a first line "area: " and the heading of its area as docs/known-issues/_layout.md has it,
 a blank line, then the issue, one paragraph (its lines are joined). The issues that were lines of the list when it was split are
@@ -230,8 +233,9 @@ def open_areas():
     return out
 
 
-def new(slug, area, text):
-    """Writes a new issue's file for the PR slug, under area, and the list; returns 0 with its path printed, else 1 or 2."""
+def new(slug, area, text, fields=None):
+    """Writes a new issue's file for the PR slug, under area, with any of FIELDS from fields, and the list; returns 0 with its path
+    printed, else 1 or 2."""
     if not re.match(r'^[a-z0-9][a-z0-9-]*$', slug):
         print(f'known_issues: "{slug}" is not a PR slug (lower-case letters, digits and "-")', file=sys.stderr)
         return 2
@@ -254,7 +258,8 @@ def new(slug, area, text):
     today = os.environ.get('VR_TODAY') or datetime.date.today().isoformat()
     path = os.path.join(FOLDER, name)
     with open(path, 'w', encoding='utf-8') as f:
-        f.write(f'area: {area}\n\n{text} (`{slug}`, {today})\n')
+        lines = ''.join(f'{key}: {" ".join(str(fields[key]).split())}\n' for key in FIELDS if fields and key in fields)
+        f.write(f'area: {area}\n{lines}\n{text} (`{slug}`, {today})\n')
     try:
         listed = build()
     except Bad as bad:
@@ -618,10 +623,19 @@ def main(argv):
         print((__doc__ or "").strip())
         return 0
     if len(argv) > 1 and argv[1] == '--new':
-        if len(argv) != 5:
-            print('known_issues: --new takes SLUG "AREA" "TEXT"', file=sys.stderr)
+        usage = 'known_issues: --new takes SLUG "AREA" "TEXT", then any of --status WORD, --waits "WHAT", --checked YYYY-MM-DD'
+        rest = argv[5:]
+        if len(argv) < 5 or len(rest) % 2:
+            print(usage, file=sys.stderr)
             return 2
-        return new(argv[2], argv[3], argv[4])
+        fields = {}
+        for flag, value in zip(rest[::2], rest[1::2]):
+            key = flag[2:] if flag.startswith('--') else ''
+            if key not in FIELDS or key in fields:
+                print(usage + (f' (each once; "{flag}" is given twice)' if key in fields else f' ("{flag}" is none of them)'), file=sys.stderr)
+                return 2
+            fields[key] = value
+        return new(argv[2], argv[3], argv[4], fields)
     if len(argv) > 1 and argv[1] == '--sweep':
         try:
             return sweep(argv[2:])
