@@ -14,7 +14,7 @@ Review fix (M2): a loaded drone's link into a ship's plot counts only while the 
 
 Review: S1 the drones go by the shared census, before `GridGatherEvent`, so an addon's added or dropped row does not change which drones are listed. S2 no test pins each branch of `into` alone (the census branch, the plot branch). N1 `nextStopReach` writes the drone's `linkShips` on a panel read (same result its tick gives). N2 a stale old copy is read live, a flown drone shows `not_loaded`; the status words become PR 60's contract. N3 the offline-owner paths (profile cache, 8-character fallback) are untested.
 
-Fault checks (`tools/fault.py`, 8 of 8 caught): no link counts as in the grid; every owner named as the asking player; drones not linked listed too; no drone read as loaded; a not-loaded drone's place lost; `debug grid` naming all links of a drone in; every link marked in (unit); loaded drones not first (unit).
+Fault checks (`tools/fault.py`, 9 of 9 caught; the 9th takes the kept-ship check out and the reused-plot test fails): no link counts as in the grid; every owner named as the asking player; drones not linked listed too; no drone read as loaded; a not-loaded drone's place lost; `debug grid` naming all links of a drone in; every link marked in (unit); loaded drones not first (unit).
 
 Not seen in a client: this PR sends the drones but the tab does not draw them yet (PR 60, `control-tab-drones`); `debug grid`'s new lines are debug text, read by the GameTest.
 
