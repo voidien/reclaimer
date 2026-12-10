@@ -363,8 +363,19 @@ dependencies {
     sodiumDev files(sodiumModJar)
 }
 // Onto runClient's own classpath (where FML finds dev mods), not the run's additional classpath, which holds plain libraries only.
+// -PnoSodium leaves it out, for an A/B of a frame's cost with and without it (tools/client-test/quick.sh: VR_NO_SODIUM=1).
 tasks.named('runClient') {
-    classpathProvider.from(configurations.sodiumDev)
+    if (!project.hasProperty('noSodium')) {
+        classpathProvider.from(configurations.sodiumDev)
+    }
+    // -PvglGpu draws on the GPU through VirtualGL's EGL back end, each frame read back into the X display (Xvfb's has only software
+    // GL, Mesa's llvmpipe, whose raster threads share the CPU with the game's): the game's JVM alone gets VirtualGL's preload, as
+    // vglrun -d egl would set it. Needs the virtualgl package (tools/client-test/quick.sh: VR_GPU=1).
+    if (project.hasProperty('vglGpu')) {
+        environment 'LD_PRELOAD', '/usr/lib/virtualgl/libdlfaker.so:/usr/lib/virtualgl/libvglfaker.so'
+        environment 'VGL_DISPLAY', 'egl'
+        environment 'VGL_ISACTIVE', '1'
+    }
 }
 
 tasks.named('test', Test) {
