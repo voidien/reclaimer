@@ -18,6 +18,6 @@ The owner's answer to `n1210n-q-drone-ship-ids-on-item`, "Follow-up on the item 
 - Faults: run by `tools/ship.sh --faults` (see the ship's output).
 
 ## Decisions pending (for the owner)
-- `n1210n-da-drone-ships-field` (implementation detail, decided alone): the item's field is named `ships`, a list of `{pos, ship}`; the drone entity keeps its own `link_ships` list in its save rather than moving it onto its saved links, so no save is migrated and an older build still reads a newer drone.
+- `n1210n-q-drone-ships-field` (saved data, so a question on the Running page): the item's field is named `ships`, a list of `{pos, ship}`; the drone entity keeps its own `link_ships` list in its save rather than moving it onto its saved links, so no save is migrated and an older build still reads a newer drone.
 
 Not seen in a client: no text or visuals change.
