@@ -24,7 +24,10 @@ public final class Drift {
     /** The most of its own speed, over the frame's at its feet, a body takes off a deck: a sprint's walk, in blocks a tick. */
     public static final double MOST_OWN = 0.3;
 
-    /** The bodies drifting, on either side (each side's entities are its own). */
+    /**
+     * The bodies drifting. Side: both, and a known issue (docs/known-issues/drift-host-shared-map.md): keyed by Entity.equals, the id, so a
+     * singleplayer host's client and server player share one mark.
+     */
     private static final Set<Entity> DRIFTING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private Drift() {}
