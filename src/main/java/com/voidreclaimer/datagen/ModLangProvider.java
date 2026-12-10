@@ -825,6 +825,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station_anchor.status_not_its_station", "Station Anchor of %1$s: built into a vessel that was not assembled as a station (a Helm's vessel, say), so it can't hold it. Set the Anchor in the world and %3$s + %4$s it to assemble a station of its own, up to %2$s blocks.");
         add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %1$s: assembled (up to %2$s blocks). %3$s + %4$s shows where it would land; %3$s + %4$s again sets it down.");
         add("hud.void_reclaimer.station_marker", "%s %s b");
+        add("hud.void_reclaimer.pinned_block", "%s %s b");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
         add("commands.void_reclaimer.holo.pin_out_of_reach", "Pin a block other than the projector, within the readout range.");
@@ -1456,6 +1457,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.control.ship", "VESSEL");
         add("screen.void_reclaimer.control.station", "STATION");
         add("screen.void_reclaimer.control.world_station", "STATION");
+        add("screen.void_reclaimer.control.relay_grid", "VIA RELAY");
+        add("screen.void_reclaimer.control.relay_grid_unloaded", "VIA RELAY");
+        add("screen.void_reclaimer.control.relay_grid.not_loaded", "Vessel not loaded");
         add("screen.void_reclaimer.control.named", "%s: %s");
         add("screen.void_reclaimer.control.no_grid", "Not aboard a vessel or at a station");
         add("screen.void_reclaimer.control.cut", "%s more not shown");
@@ -1463,7 +1467,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.control.drone.line", "%s, %s: %s");
         add("screen.void_reclaimer.control.drone.route", "%s to %s");
         add("screen.void_reclaimer.control.drone.owner", "%s's drone");
-        add("screen.void_reclaimer.control.drone.at", "%s %s %s");
+        add("screen.void_reclaimer.control.drone.at", "%s, %s, %s");
         add("screen.void_reclaimer.control.spectator", "Spectators have no network.");
         // A picked row's detail pane (control-tab-state): its open button, and the line for a block with no readout.
         add("screen.void_reclaimer.control.open", "Open screen");

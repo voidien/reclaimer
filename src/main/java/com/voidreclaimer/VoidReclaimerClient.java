@@ -58,6 +58,7 @@ public final class VoidReclaimerClient {
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.voidreclaimer.client.render.holo.HoloRenderers::collect));
         SensorEchoPayload.clientHandler = ClientSensorController::onEcho;
+        com.voidreclaimer.network.PinPlacesPayload.clientHandler = com.voidreclaimer.client.hud.ClientPinPlaces::onPlaces;
         com.voidreclaimer.network.BlockNamePayload.clientHandler = com.voidreclaimer.client.ClientBlockNames::onAnswer;
         com.voidreclaimer.compat.create.GoggleNames.names = com.voidreclaimer.client.ClientBlockNames::name;
         com.voidreclaimer.network.StationPreviewPayload.clientHandler = com.voidreclaimer.client.render.StationPreviewRenderer::onPreview;
@@ -259,6 +260,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("way_home"), com.voidreclaimer.client.hud.WayHomeLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);
+        // The blocks shown on the HUD from the Control tab (the Control Panel plan's PR 52).
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.PinnedBlockSource.ID, com.voidreclaimer.client.hud.PinnedBlockSource::render);
         // After every real marker layer, so the fake marks of /vrphoto markers stack their labels with the real ones.
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.DebugMarkers.ID, com.voidreclaimer.client.hud.DebugMarkers::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("pinned_objective"), com.voidreclaimer.client.hud.HudCorners.topLeft(com.voidreclaimer.client.hud.PinnedObjectiveLayer::render));

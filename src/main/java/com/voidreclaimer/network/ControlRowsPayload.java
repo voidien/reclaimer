@@ -38,6 +38,10 @@ public record ControlRowsPayload(List<Section> sections) implements CustomPacket
     public static final Type<ControlRowsPayload> TYPE = new Type<>(VoidReclaimer.id("control_rows"));
     /** The far screens list's section, the Remote tab folded into Control. */
     public static final ResourceLocation REMOTE = VoidReclaimer.id("remote");
+    /** A section's kind: a far grid one of the player's relays reaches ({@code control/RelayGrids}), its ship loaded, named by the ship. */
+    public static final ResourceLocation RELAY_GRID = VoidReclaimer.id("relay_grid");
+    /** A section's kind: a far grid whose ship is not loaded, a header with no rows, named by its relay's place. */
+    public static final ResourceLocation RELAY_GRID_UNLOADED = VoidReclaimer.id("relay_grid_unloaded");
     /** The most sections one answer holds. */
     public static final int MOST_SECTIONS = 16;
     /** The most rows one section holds: a grid's cap ({@code GridRows.CAP}) and the far list's ({@code FarScreens.MOST}). */

@@ -3,6 +3,7 @@ package com.voidreclaimer.control;
 import com.voidreclaimer.api.control.GridRow;
 import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.link.FarScreenPlaces;
+import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.ship.Ships;
 import java.util.List;
 import java.util.function.Predicate;
@@ -17,13 +18,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The Control Panel's reach check: the one gate list every write from afar (a rename, a setting, a pin) passes before it acts, so each
  * write asks the same things in the same order, as a far open does ({@link FarMenus#GATES}). The place must not be a removed ship's lingering
  * plot, must be loaded and stay unloaded if it is not (a write never loads a chunk: a client can send one again and again), still hold the
- * block the row named (with its block entity), be on the player's grid ({@link Grids}, {@link GridCensus#gather}) or far screens list
- * ({@link FarScreenPlaces#checked}), and be reached by the network from the body ({@link FarMenus#reaches}), read once a write and last, after
+ * block the row named (with its block entity), be on the player's grid ({@link Grids}, {@link GridCensus#gather}), far screens list
+ * ({@link FarScreenPlaces#checked}) or a far grid one of the player's relays reaches ({@link RelayGrids}, Grid part 4: the listed gate
+ * lets a block aboard a loaded ship not the player's own by while a lit relay stands aboard a ship, and the network gate's one read checks the answer lists it), and be reached by the network from the body ({@link FarMenus#reaches}), read once a write and last, after
  * every cheaper gate. No owner check here (a Backup Core's rename adds its owner's, {@code network/RenameBlockPayload}): anyone the block is listed for, and in reach, may write to it, a LAN guest included (the owner's
  * answer {@code cp-who-writes}). A refusal names the gate it stopped at, so a test, a debug command or an addon maker can tell apart the
  * gates that say the same words to the player. Server thread only, and refused loudly off it: a payload handled on the network thread
@@ -42,7 +45,7 @@ public final class ControlReach {
             "it is not in a removed ship's lingering plot",
             "its chunk is loaded (aboard a ship, the ship's), never loaded for this",
             "the block there is the one the row named, with its block entity",
-            "it is on the player's grid or far screens list",
+            "it is on the player's grid, far screens list or a far grid a relay reaches",
             "the network reaches it from the body, read once");
     public static final int ALIVE = 0;
     public static final int DIMENSION = 1;
@@ -174,6 +177,8 @@ public final class ControlReach {
         private LevelChunk chunk;
         @Nullable
         private BlockEntity found;
+        /** Whether the listed gate passed only as a far grid's row may (Grid part 4): the network gate then checks it is one. */
+        private boolean viaRelay;
 
         Place(ServerPlayer player, GlobalPos place, ResourceLocation block) {
             this.player = player;
@@ -238,15 +243,29 @@ public final class ControlReach {
          */
         @Override
         public boolean listed() {
-            if (FarScreenPlaces.checked(player).has(place)) {
+            if (FarScreenPlaces.checked(player).has(place) || onGrid(player, place, block)) {
                 return true;
             }
-            return onGrid(player, place, block);
+            viaRelay = RelayGrids.mayList(player, level, pos);
+            return viaRelay;
         }
 
+        /**
+         * The network's reach of the block, read once ({@link Signal#fromBody(ServerPlayer)}); for a block let past the listed gate only as
+         * a far grid's row may be, that same read also finds the far grids the answer lists ({@link RelayGrids#lists}: its relay reached,
+         * within the grids' and rows' caps), and the block must be on one.
+         */
         @Override
         public boolean reaches() {
-            return FarMenus.reaches(player, level, pos);
+            if (!viaRelay) {
+                return FarMenus.reaches(player, level, pos);
+            }
+            Vec3 at = Ships.worldCentre(level, pos);
+            if (at == null) {
+                return false;
+            }
+            Signal.FromBody signal = Signal.fromBody(player);
+            return signal.at(level.dimension(), at).reachable() && RelayGrids.lists(player, signal, place, block);
         }
     }
 }

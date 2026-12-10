@@ -156,4 +156,24 @@ class HudMarksTest {
         assertEquals(many.subList(0, HudMarks.MOST_PINS), HudMarks.STREAM_CODEC.decode(big).pins(),
                 "a list grown past the cap sends the first 16");
     }
+
+    @Test
+    void aPinThatOnlyDriftedALittleIsNotSavedAgain() {
+        UUID id = new UUID(4L, 2L);
+        Optional<ResourceLocation> chest = Optional.of(ResourceLocation.withDefaultNamespace("chest"));
+        HudMarks.Pin saved = new HudMarks.Pin(at(1), Optional.of(id), Optional.of(new Vec3(0.5, 64.5, 0.5)), chest);
+        HudMarks.Pin drifted = saved.withLastWorld(new Vec3(7.5, 64.5, 0.5));
+        assertSame(saved, saved.settled(drifted, 8.0), "a point moved 7 of 8 blocks keeps the saved pin");
+        HudMarks.Pin far = saved.withLastWorld(new Vec3(8.5, 64.5, 0.5));
+        assertEquals(far, saved.settled(far, 8.0), "a point moved 8 blocks is saved");
+        HudMarks.Pin moved = new HudMarks.Pin(at(2), Optional.of(id), drifted.lastWorld(), chest);
+        assertEquals(moved, saved.settled(moved, 8.0), "a new place is saved, however near its point");
+        HudMarks.Pin renamed = new HudMarks.Pin(at(1), Optional.of(id), drifted.lastWorld(), Optional.of(ResourceLocation.withDefaultNamespace("barrel")));
+        assertEquals(renamed, saved.settled(renamed, 8.0), "another block kind is saved");
+        HudMarks.Pin newId = new HudMarks.Pin(at(1), Optional.of(new UUID(4L, 3L)), drifted.lastWorld(), chest);
+        assertEquals(newId, saved.settled(newId, 8.0), "a new id is saved");
+        HudMarks.Pin pointless = new HudMarks.Pin(at(1), Optional.of(id), Optional.empty(), chest);
+        HudMarks.Pin first = pointless.withLastWorld(new Vec3(0.5, 64.5, 0.5));
+        assertEquals(first, pointless.settled(first, 8.0), "a pin's first point is saved");
+    }
 }
