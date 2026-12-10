@@ -44,11 +44,10 @@ LOADED = re.compile(CASE + r" Ships loaded: (?P<ships>\d+), (?P<blocks>\d+) bloc
 # The parked bench's own number: its bodies' held ticks (Holds.travel), ms a tick for all of them, the cost the bench is there for.
 HELD = re.compile(CASE + r" held ticks: .*?; (?P<held_mean>[\d.]+) ms a tick for all")
 # debug tickcost's rows, as every case logs them since n1201c-bench-reads-tickcost: its header starts a case's rows afresh (a case
-# logged twice keeps its last run), and each handler's row gives its mean. The rows by block entity or entity type are left out: a handler
-# run inside one is in both.
+# logged twice keeps its last run), and each handler's row gives its mean. The rows by block entity or entity type are left out (a handler
+# run inside one is in both): their names are ids, whose colon the handler's name may not hold.
 TICK_COST = re.compile(CASE + r" Tick cost over \d+ ticks:")
 HANDLER = re.compile(CASE + r"   (?P<handler>[^:]+): (?P<mean>[\d.]+) ms mean, [\d.]+ ms worst, [\d.]+ calls a tick")
-TYPE_ROWS = ("block entity ", "entity ")
 COSTLIEST = 3
 MEANS = ("tick_mean", "physics_mean", "layer_mean", "held_mean")
 NUMBERS = ("ships", "blocks", "tick_mean", "tick_max", "physics_mean", "physics_max", "layer_mean", "held_mean")
@@ -81,7 +80,7 @@ def handlers(text):
             out[NAMED.get(found["case"], found["case"])] = {}
             continue
         found = HANDLER.search(line)
-        if found and not found["handler"].startswith(TYPE_ROWS):
+        if found:
             out.setdefault(NAMED.get(found["case"], found["case"]), {})[found["handler"]] = float(found["mean"])
     return out
 
