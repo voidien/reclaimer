@@ -90,11 +90,10 @@ public final class BlockFinder {
     /** The block entity at {@code pos} if its chunk is loaded now and it is not in a removed ship's lingering plot; never loads. */
     @Nullable
     private static BlockEntity loadedAt(ServerLevel level, BlockPos pos) {
-        LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
-        if (chunk == null || Ships.lingering(level, pos)) {
+        if (Ships.lingering(level, pos)) {
             return null;
         }
-        BlockEntity found = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
+        BlockEntity found = LoadedNow.blockEntity(level, pos);
         return found == null || found.isRemoved() ? null : found;
     }
 
