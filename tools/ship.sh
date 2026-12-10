@@ -4,7 +4,8 @@
 #   of tools/verify.sh), tools/verify.sh (skipped when this very tree already passed it), tools/land.sh, and a line saying whether the full CI is due.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
-#   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s); the limit counts
+#   SHIP_VERIFY_TIMEOUT=1200 tools/ship.sh ...  gives tools/verify.sh longer than the 900 s it gets (it was 400 s until 2026-12-10, when 4 of
+#                                     54 verifies on the Omen ran past it, the longest 752 s, and a ship lost its whole run); the limit counts
 #                                     only verify's own run, not a GameTest's wait for a slot or its checkout's suite lock (0: no limit)
 #   SHIP_VERIFY_ALWAYS=1 tools/ship.sh ...   runs tools/verify.sh even when the merged tree already passed it (tools/verified_tree.sh:
 #                                     otherwise a clean tree that passed a verify started on it, with main unmoved, skips the second run)
@@ -466,7 +467,7 @@ PYEOF
         echo "faults: $(grep -v '^[[:space:]]*$' "$flog" | tail -1 | cut -c1-160) (log: $flog)" >&2
     fi
     # The limit is read first, so a bad one stops a ship that would skip verify too.
-    local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0 seconds unit
+    local limit=${SHIP_VERIFY_TIMEOUT:-900} status=0 seconds unit
     if [[ "$limit" =~ ^([0-9]+)([smhd]?)$ ]]; then
         case "${BASH_REMATCH[2]}" in m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; *) unit=1 ;; esac
         seconds=$((10#${BASH_REMATCH[1]} * unit))

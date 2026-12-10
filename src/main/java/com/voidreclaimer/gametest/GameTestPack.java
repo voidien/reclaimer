@@ -317,7 +317,8 @@ public final class GameTestPack {
 
     /**
      * The stand-in addon's listeners ({@link TestEventListeners}), the failure tick reporter and {@link LeftBehind}'s look at each tick's
-     * start go on the game bus on the GameTest server only.
+     * start go on the game bus on the GameTest server only; there too it
+     * starts watching the test vessels Sable unloads.
      */
     @SubscribeEvent
     static void onCommonSetup(FMLCommonSetupEvent event) {
@@ -326,6 +327,7 @@ public final class GameTestPack {
             NeoForge.EVENT_BUS.register(TestEventListeners.class);
             NeoForge.EVENT_BUS.register(TickReporter.class);
             NeoForge.EVENT_BUS.register(LeftBehind.class);
+            LeftBehind.watchVessels();
             // A stand-in addon's carried-entity tests: one by tag, and one that throws, which must cost only itself.
             com.voidreclaimer.api.CarriedEntities.register(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tagged"),
                     entity -> entity.getTags().contains(TestEventListeners.CARRIED));

@@ -533,11 +533,19 @@ public final class FrameCost {
     }
 
     /**
-     * The lines of the report file's head that say what draws the frame besides us: the performance mods {@code loaded} (of those every
-     * check runs with), then {@link #flywheelLine}. The client reads both and passes them in, so what the head says is tested here.
+     * The lines of the report file's head that say what draws the frame besides us: which of the performance mods every check runs with
+     * ({@code expected}) are {@code loaded}, naming the missing ones too so an absent mod is never only a gap in a list, then
+     * {@link #flywheelLine}. The client reads both and passes them in, so what the head says is tested here.
      */
-    public static List<String> drawnBy(List<String> loaded, FlywheelBackend atStart, FlywheelBackend atEnd) {
-        return List.of("Performance mods loaded: " + (loaded.isEmpty() ? "none" : String.join(", ", loaded)), flywheelLine(atStart, atEnd));
+    public static List<String> drawnBy(List<String> expected, List<String> loaded, FlywheelBackend atStart, FlywheelBackend atEnd) {
+        List<String> present = expected.stream().filter(loaded::contains).toList();
+        List<String> missing = expected.stream().filter(mod -> !loaded.contains(mod)).toList();
+        String mods = "Performance mods loaded: " + (present.isEmpty() ? "none" : String.join(", ", present));
+        if (!missing.isEmpty()) {
+            mods += "; not loaded: " + String.join(", ", missing)
+                    + (missing.contains("sodium") ? " (a dev run's Sodium jar is its launch service only: docs/toolchain.md)" : "");
+        }
+        return List.of(mods, flywheelLine(atStart, atEnd));
     }
 
     /**

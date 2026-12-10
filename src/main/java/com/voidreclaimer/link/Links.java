@@ -244,9 +244,11 @@ public final class Links {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        long started = com.voidreclaimer.debug.TickCost.start();
         for (Move move = MOVES.poll(); move != null; move = MOVES.poll()) {
             move.then().accept(run(event.getServer(), move));
         }
+        com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.LINK_MOVES, started);
     }
 
     /**

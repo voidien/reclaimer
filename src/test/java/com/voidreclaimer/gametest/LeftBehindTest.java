@@ -84,4 +84,17 @@ class LeftBehindTest {
                 + " would meet them: vr_test_354000 (1a2b3c4d) in void_reclaimer:deep_space at game tick 5937; unnamed (5e6f7a8b) in"
                 + " minecraft:overworld at game tick 6021", LeftBehind.markedLine("defaultBatch:1", seen));
     }
+
+    /** The words tools grep for, each new test vessel kept unloaded by name, id, level, place and tick, and the count of all; only vr_test_ names. */
+    @Test
+    void theSavedVesselsLineNamesEachTestVesselKeptUnloaded() {
+        assertNull(LeftBehind.vesselsLine("relay_on_a_ship", List.of(), 2));
+        assertTrue(LeftBehind.isTestVessel("vr_test_176800"));
+        assertFalse(LeftBehind.isTestVessel("DockSaved"));
+        assertFalse(LeftBehind.isTestVessel(null));
+        assertEquals("VR_LEFT_SAVED_VESSELS after batch relay_on_a_ship: 1 new test vessels unloaded and kept, to load again with their chunk"
+                + " (2 in all): vr_test_176800 (1a2b3c4d) in void_reclaimer:deep_space at 176800 229 3000, unloaded in game tick 4410",
+                LeftBehind.vesselsLine("relay_on_a_ship", List.of(new LeftBehind.Vessel("vr_test_176800", "1a2b3c4d", "void_reclaimer:deep_space",
+                        176800.4, 229, 3000, 4410)), 2));
+    }
 }
