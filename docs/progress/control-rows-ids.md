@@ -18,6 +18,8 @@ Control Panel plan PR 62, 2026-12-09. Networking, server side only; no screen re
 - The plan's file `gametest/ControlRowsGameTests.java` is now `gametest/control/ControlRowsGameTests.java`.
 - The plan says "a pinned block's row"; no pins exist on main yet, so the test gives the id as a pin would (`BlockIdentity.idOf`).
 
+- Review (xhigh, `reclaimer-audit/solo-1210/review-control-rows-ids.md`): no must-fix. SHOULD 1, two rows can carry the same id after a `/clone` or a schematic print: `ui.md` now says a reader matches by id and place (for PR 63, control-live-rows); SHOULD 2, control-setting-rows also bumps PROTOCOL_VERSION to "2": whichever lands second sets "3"; NIT, ui.md's "no screen asks for it yet" is fixed.
+
 ## Decisions pending (for the owner)
 - The id is the row's last field, after `lines` (decided alone: implementation detail, no effect a player sees).
 
