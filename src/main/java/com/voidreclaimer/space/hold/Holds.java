@@ -941,7 +941,9 @@ public final class Holds {
         }
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
         if (knocked(outside)) {
-            hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
+            Vec3 inFrame = pose.transformNormalInverse(outside);
+            hold.velocity = hold.velocity.add(inFrame);
+            hold.noteKnock(inFrame, entity.level().getGameTime());
         }
         // Held to the world's blocks on a ship's deck, it rides the deck as a mob does (known issue held-rides-deck: it stayed put, and
         // the client's copy, which rides, jumped back at each correction).
@@ -1944,6 +1946,7 @@ public final class Holds {
         if (knocked(outside)) {
             Vec3 inFrame = pose.transformNormalInverse(outside);
             hold.velocity = hold.velocity.add(inFrame);
+            hold.noteKnock(inFrame, entity.level().getGameTime());
         }
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             walkPlayer(player, hold, pose);
@@ -2548,6 +2551,22 @@ public final class Holds {
             out.addAll(parts);
         }
         return out;
+    }
+
+    /**
+     * For {@code debug held} (n1128f-debug-held-ships-near): how many blocks of ships a body held in the world's frame meets in
+     * {@code reach}, a box in the world's coordinates, as {@link #worldNear} gathers them, and of how many ships: {parts, ships}. Read only.
+     */
+    static int[] shipsMet(Level level, AABB reach) {
+        int parts = 0, ships = 0;
+        for (SubLevel ship : shipsNear(level, reach)) {
+            int met = shipParts(level, ship, reach).size();
+            if (met > 0) {
+                parts += met;
+                ships++;
+            }
+        }
+        return new int[] {parts, ships};
     }
 
     /** The ships whose box meets {@code reach}, a box in the world's coordinates, but those Sable has removed. */

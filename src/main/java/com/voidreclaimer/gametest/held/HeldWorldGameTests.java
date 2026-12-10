@@ -100,6 +100,43 @@ public final class HeldWorldGameTests {
     }
 
     /**
+     * {@code debug held} says what pushed a held body from outside its own walk (n1127d-debug-held-outside-push): a pig standing held on a
+     * world wall has never been pushed; pushed along the wall, it says once, with the push in its frame (the world's own: the push as given).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_knock")
+    public static void debugHeldSaysWhatPushedAHeldBodyFromOutside(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(342_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            wall(space, pos);
+            helper.runAfterDelay(5, () -> {
+                Entity pig = pigOffTheWall(space, pos, 0.5);
+                helper.runAfterDelay(30, () -> {
+                    String before = heldLine(pig, "  pushed from outside");
+                    pig.push(0.0, 0.0, 0.4);
+                    helper.runAfterDelay(3, () -> {
+                        String after = heldLine(pig, "  pushed from outside");
+                        String facts = "before: " + before + " | after: " + after;
+                        Holds.release(pig);
+                        pig.discard();
+                        unbuild(space, pos);
+                        helper.assertTrue("  pushed from outside its walk: never since it was taken".equals(before),
+                                "debug held did not say a pig standing on a wall was never pushed: " + facts);
+                        helper.assertTrue(after != null && after.startsWith("  pushed from outside its walk: 1 time since it was taken; the last (0.000, 0.000, 0.400) (0.4000 b/t) in its frame "),
+                                "debug held did not say the push along the wall: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** {@code debug held}'s line for {@code entity} that starts with {@code start}, or null. */
+    private static String heldLine(Entity entity, String start) {
+        return com.voidreclaimer.space.hold.HoldReadout.lines(entity).stream().filter(line -> line.startsWith(start)).findFirst().orElse(null);
+    }
+
+    /**
      * A pig standing held on a world wall is saved and loaded again: it is held in the world's frame again at once, at the same feet, with
      * no wait (the world is always here) and no saved hold left on it.
      */
@@ -746,16 +783,19 @@ public final class HeldWorldGameTests {
                 Entity pig = pigOffTheWall(space, pos, 0.0);
                 Vec3 start = pig.position();
                 helper.runAfterDelay(5, () -> {
+                    // Two blocks short of the ship's block, its hold meets none of it (n1128f-debug-held-ships-near).
+                    String apart = heldLine(pig, "  ships near: ");
                     HeldDecks.setMoving(ship, 0.0, new Vec3(0.0, 0.0, speed));
                     helper.runAfterDelay(ticks, () -> {
                         Hold hold = Holds.of(pig);
+                        String met = heldLine(pig, "  ships near: ");
                         Vec3 block = ship.world(ship.local(0.0, -0.5, 0.0));
                         AABB hull = new AABB(block, block).inflate(0.5);
                         AABB box = pig.getBoundingBox();
                         double in = box.intersects(hull) ? Math.min(Math.min(box.maxX, hull.maxX) - Math.max(box.minX, hull.minX),
                                 Math.min(box.maxZ, hull.maxZ) - Math.max(box.minZ, hull.minZ)) : 0.0;
-                        String facts = String.format(Locale.ROOT, "at %.1f b/s: held %s, pig %s (began %s), box %s, the ship's block %s, %.3f into it",
-                                speed, hold != null, pig.position(), start, box, hull, in);
+                        String facts = String.format(Locale.ROOT, "at %.1f b/s: held %s, pig %s (began %s), box %s, the ship's block %s, %.3f into it; %s, then %s",
+                                speed, hold != null, pig.position(), start, box, hull, in, apart, met);
                         Holds.release(pig);
                         pig.discard();
                         ship.remove(space);
@@ -764,6 +804,10 @@ public final class HeldWorldGameTests {
                         helper.assertTrue(block.z - to.z > 2.0, "the ship did not move along the wall: " + facts);
                         helper.assertTrue(in < 0.3, "the ship went into the pig: " + facts);
                         helper.assertTrue(pig.position().z - start.z > 0.5, "the ship did not push the pig aside: " + facts);
+                        helper.assertTrue("  ships near: none (no ship's block within 0.25 of its box)".equals(apart),
+                                "debug held did not say no ship is near the pig two blocks short of the ship: " + facts);
+                        helper.assertTrue(met != null && met.matches("  ships near: \\d+ parts? of 1 ship"),
+                                "debug held did not say the pig the ship pushes meets its blocks: " + facts);
                         helper.succeed();
                     });
                 });

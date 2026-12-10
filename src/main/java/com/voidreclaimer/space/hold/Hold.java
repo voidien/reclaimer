@@ -122,6 +122,27 @@ public final class Hold {
     /** For {@code debug held} only, like {@link #restEnded}: the section whose change ended its last rest, null where none did. */
     @javax.annotation.Nullable
     RestSweep.Woke restWoke;
+    /**
+     * For {@code debug held} only, like {@link #restEnded} (n1127d-debug-held-outside-push): the knocks it took from outside its own walk
+     * since it was taken (a push, a mod's or a mixin's speed, an explosion: what {@code Holds.knocked} folds into its frame), the last and
+     * the largest, in its frame's coordinates, and the game tick of each. Noted only where a knock is folded in, so nothing per tick.
+     */
+    int knocks;
+    Vec3 lastKnock = Vec3.ZERO;
+    long lastKnockAt;
+    Vec3 largestKnock = Vec3.ZERO;
+    long largestKnockAt;
+
+    /** Notes a knock of {@code inFrame} on game tick {@code tick}, for {@code debug held}. */
+    void noteKnock(Vec3 inFrame, long tick) {
+        knocks++;
+        lastKnock = inFrame;
+        lastKnockAt = tick;
+        if (inFrame.lengthSqr() >= largestKnock.lengthSqr()) {
+            largestKnock = inFrame;
+            largestKnockAt = tick;
+        }
+    }
     /** A parked big body's boxes as last built, given back while nothing they are built from changes ({@link KeptBoxes}). Not saved. */
     final KeptBoxes boxes = new KeptBoxes();
     /**
