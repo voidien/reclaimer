@@ -12,6 +12,7 @@ import com.voidreclaimer.control.GridRows;
 import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.link.FarScreens;
 import com.voidreclaimer.network.ControlRowsPayload;
+import com.voidreclaimer.network.ControlSettingPayload;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -400,6 +401,96 @@ class ControlLayoutTest {
         assertEquals(Optional.of(""), ControlLayout.renameTo("   ", Optional.of("Fore")), "an empty name does not clear it");
         assertEquals(Optional.empty(), ControlLayout.renameTo("Fore ", Optional.of("Fore")), "an unchanged name is sent");
         assertEquals(Optional.empty(), ControlLayout.renameTo("", Optional.empty()), "clearing no name is sent");
+    }
+
+    private static ControlRowsPayload.Setting setting(String id, ControlRowsPayload.Kind kind, boolean active) {
+        return new ControlRowsPayload.Setting(VoidReclaimer.id(id), kind, Component.literal("value"), active);
+    }
+
+    /**
+     * The generator's settings as a box in plane mode, the most it shows (the switch, mode, shape, radius, strength and three sides),
+     * fit the settings column with no scroll; the column stands inside the detail pane, right of the state lines, its controls inside
+     * the rows' right edge and clear of the names; and the panel fits a 1080p screen at GUI scale 3 (640 x 360).
+     */
+    @Test
+    void theGeneratorsSettingsFitTheColumnInsideTheDetailPane() {
+        assertTrue(ControlLayout.settingsThatFit() >= 8, "the generator's eight settings scroll: " + ControlLayout.settingsThatFit());
+        assertEquals(0, ControlLayout.clampSettingScroll(3, 8), "eight settings scroll");
+        assertTrue(ControlLayout.SETTINGS_TOP + ControlLayout.settingsThatFit() * ControlLayout.SETTING_LINE <= ControlLayout.PANE_BOTTOM - ControlLayout.INSIDE,
+                "the last setting runs past the detail pane");
+        assertTrue(ControlLayout.SETTINGS_TOP >= ControlLayout.OPEN_Y + ControlLayout.TITLE_HEIGHT, "the settings overlap the title line");
+        assertTrue(ControlLayout.DETAIL_TEXT_X + ControlLayout.STATE_ROOM < ControlLayout.SETTINGS_X, "the state lines run into the settings");
+        assertTrue(ControlLayout.SETTINGS_X + ControlLayout.SETTING_NAME_ROOM < ControlLayout.CONTROL_X, "a setting's name runs into its control");
+        assertTrue(ControlLayout.CONTROL_X + ControlLayout.CONTROL_WIDTH <= ControlLayout.BAR_X, "the controls run into the scroll bar");
+        assertTrue(ControlLayout.CONTROL_WIDTH > 2 * ControlLayout.STEP_WIDTH + 24, "a number's value has no room between - and +");
+        assertTrue(ControlLayout.SETTING_BUTTON < ControlLayout.SETTING_LINE, "two settings' buttons touch");
+        assertTrue(ControlLayout.WIDTH <= 640 && ControlLayout.HEIGHT <= 360, "the panel is bigger than GUI scale 3 at 1080p");
+        assertEquals(ControlLayout.STATE_ROOM, ControlLayout.detailRoom(true));
+        assertEquals(ControlLayout.DETAIL_ROOM, ControlLayout.detailRoom(false), "a row with no settings loses its state lines' room");
+    }
+
+    /** A row with more settings than fit scrolls its column, never past its last setting; the mouse wheel works over the column only. */
+    @Test
+    void moreSettingsThanFitScrollTheColumn() {
+        int fit = ControlLayout.settingsThatFit();
+        assertEquals(0, ControlLayout.clampSettingScroll(-1, fit + 4));
+        assertEquals(4, ControlLayout.clampSettingScroll(99, fit + 4));
+        assertEquals(2, ControlLayout.clampSettingScroll(2, fit + 4));
+        ControlLayout layout = ControlLayout.centred(640, 360);
+        assertTrue(layout.settingBar(fit + 4).needed());
+        assertFalse(layout.settingBar(fit).needed());
+        int y = layout.settingY(0) + 1;
+        assertTrue(layout.onSettings(layout.left() + ControlLayout.SETTINGS_X, y));
+        assertTrue(layout.onSettings(layout.left() + ControlLayout.BAR_X, y), "the scroll bar is not the column's");
+        assertFalse(layout.onSettings(layout.left() + ControlLayout.SETTINGS_X - 1, y), "the state lines scroll the settings");
+        assertFalse(layout.onSettings(layout.left() + ControlLayout.SETTINGS_X, layout.settingY(fit)), "under the column scrolls it");
+        assertEquals(layout.top() + ControlLayout.SETTINGS_TOP + 2 * ControlLayout.SETTING_LINE, layout.settingY(2));
+    }
+
+    /**
+     * One click asks for one write: a toggle the other of what it is now; a choice the next option, a Shift-click the one before (the
+     * choice's tooltip); a number a step down or up, a Shift-click the big step (the steppers' tooltip); a setting not active nothing.
+     */
+    @Test
+    void aClickAsksForOneWriteByTheSettingsKind() {
+        ControlRowsPayload.Setting on = setting("gravity_generator/on", new ControlRowsPayload.Kind.Toggle(true), true);
+        assertEquals(Optional.of(new ControlSettingPayload.Value.On(false)), ControlLayout.press(on, false, false));
+        assertEquals(Optional.of(new ControlSettingPayload.Value.On(true)),
+                ControlLayout.press(setting("gravity_generator/on", new ControlRowsPayload.Kind.Toggle(false), true), false, true));
+        ControlRowsPayload.Setting mode = setting("gravity_generator/mode", new ControlRowsPayload.Kind.Choice(List.of("point", "plane"), 0), true);
+        assertEquals(Optional.of(new ControlSettingPayload.Value.Step((byte) 1, false)), ControlLayout.press(mode, false, false));
+        assertEquals(Optional.of(new ControlSettingPayload.Value.Step((byte) -1, false)), ControlLayout.press(mode, false, true),
+                "a Shift-click does not step a choice back");
+        ControlRowsPayload.Setting radius = setting("gravity_generator/radius", new ControlRowsPayload.Kind.Slider(1, 32, 1, 8, 6), true);
+        assertEquals(Optional.of(new ControlSettingPayload.Value.Step((byte) -1, false)), ControlLayout.press(radius, true, false));
+        assertEquals(Optional.of(new ControlSettingPayload.Value.Step((byte) 1, false)), ControlLayout.press(radius, false, false));
+        assertEquals(Optional.of(new ControlSettingPayload.Value.Step((byte) 1, true)), ControlLayout.press(radius, false, true),
+                "a Shift-click is not the big step");
+        assertEquals(Optional.empty(), ControlLayout.press(setting("gravity_generator/shape",
+                new ControlRowsPayload.Kind.Choice(List.of("sphere", "box"), 0), false), false, false), "a greyed setting is written");
+    }
+
+    /** A setting's name is its lang key, a / in its path a .; an addon's with no words shows its path's last part. */
+    @Test
+    void aSettingIsNamedByItsLangKey() {
+        Component name = ControlLayout.settingName(VoidReclaimer.id("gravity_generator/radius"));
+        assertEquals("control_setting.void_reclaimer.gravity_generator.radius", key(name));
+        assertEquals("pump rate", ((TranslatableContents) ControlLayout.settingName(ResourceLocation.fromNamespaceAndPath("addon", "pump/pump_rate"))
+                .getContents()).getFallback());
+    }
+
+    /** A row's settings come with its line, in the order the server sent them. */
+    @Test
+    void aRowsSettingsComeWithItsLine() {
+        FarScreenRow far = row(SPACE, 1, 10, FarScreenRow.READY);
+        List<ControlRowsPayload.Setting> settings = List.of(setting("gravity_generator/on", new ControlRowsPayload.Kind.Toggle(true), true),
+                setting("gravity_generator/radius", new ControlRowsPayload.Kind.Slider(1, 32, 1, 8, 6), true));
+        ControlRowsPayload.Row sent = new ControlRowsPayload.Row(far.place(), far.kind(), GridRow.BLOCK, far.distance(), far.status(),
+                far.strength(), Optional.empty(), List.of(), Optional.empty(), settings);
+        List<ControlLayout.Line> lines = ControlLayout.lines(List.of(new ControlRowsPayload.Section(GridInfo.SHIP, Optional.empty(),
+                List.of(sent), 0)), Set.of());
+        ControlLayout.Item item = (ControlLayout.Item) lines.get(ControlLayout.find(lines, far.place()));
+        assertEquals(settings, item.settings());
     }
 
     private static String key(Component text) {
