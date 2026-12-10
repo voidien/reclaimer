@@ -1,0 +1,40 @@
+{
+  "values": [
+    "void_reclaimer:wired_hull_plate",
+    "void_reclaimer:wired_conduit",
+    "void_reclaimer:hull_battery",
+    "void_reclaimer:storage_link_cable",
+    {
+      "id": "create:belt",
+      "required": false
+    },
+    {
+      "id": "create:chute",
+      "required": false
+    },
+    {
+      "id": "create:smart_chute",
+      "required": false
+    },
+    {
+      "id": "create:andesite_funnel",
+      "required": false
+    },
+    {
+      "id": "create:brass_funnel",
+      "required": false
+    },
+    {
+      "id": "create:andesite_belt_funnel",
+      "required": false
+    },
+    {
+      "id": "create:brass_belt_funnel",
+      "required": false
+    },
+    {
+      "id": "create:depot",
+      "required": false
+    }
+  ]
+}

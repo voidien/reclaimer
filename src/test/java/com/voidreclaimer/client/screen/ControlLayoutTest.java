@@ -236,15 +236,6 @@ class ControlLayoutTest {
     }
 
     @Test
-    void anAnswerGoesToTheOpenTabAndOneTheClosedTabAskedForOpensNothing() {
-        assertEquals(ControlLayout.Answer.CONTROL, ControlLayout.answer(true, true, false));
-        assertEquals(ControlLayout.Answer.CONTROL, ControlLayout.answer(true, false, false));
-        assertEquals(ControlLayout.Answer.LIST, ControlLayout.answer(false, false, true), "the Far Screens key over the game");
-        assertEquals(ControlLayout.Answer.DROPPED, ControlLayout.answer(false, true, true), "the tab closed before its answer came");
-        assertEquals(ControlLayout.Answer.DROPPED, ControlLayout.answer(false, false, false), "a late answer over another screen");
-    }
-
-    @Test
     void anEightLinePaneAndTheListRowsAboveItFitAtGuiScaleThree() {
         int fit = ControlLayout.rowsThatFit(true);
         assertTrue(fit >= 4, "only " + fit + " rows show over the detail pane");

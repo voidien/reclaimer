@@ -128,6 +128,15 @@ class Due(unittest.TestCase):
         line, _ = self.run_tool("--bump")
         self.assertIn("due now: 10 of 10 game-code merges. Record the green GitHub run that holds them (python3 tools/ci_gh.py --record); after an hour or five more game-code merges it is overdue", line)
 
+    def test_help_prints_the_usage_and_an_unknown_flag_is_refused(self):
+        done = subprocess.run([sys.executable, str(TOOL), "-h"], capture_output=True, text=True)
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertIn("--status [MAIN]", done.stdout)
+        done = subprocess.run([sys.executable, str(TOOL), "--nope"], capture_output=True, text=True)
+        self.assertEqual(2, done.returncode)
+        self.assertIn("usage:", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
     def test_the_status_of_main_as_it_stands(self):
         self.assertEqual("Full CI: not due: 3 of 10 game-code merges, no saved-data, chunk or restart-test change.", self.status())
         self.land_game(7)

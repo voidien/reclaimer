@@ -37,7 +37,7 @@ class RestartListedTest {
     private static final String BATCH = "tools/restart-batch.txt";
     private static final Set<String> KEYWORDS = Set.of("if", "for", "while", "switch", "catch", "synchronized", "try", "return", "new");
     private static final Pattern CALL = Pattern.compile("\\b(\\w+)\\s*\\(");
-    private static final Pattern CRASH_CALL = Pattern.compile("(?<![\\w.])crash\\s*\\(|\\bRestartTests\\.crash\\s*\\(");
+    private static final Pattern CRASH_CALL = Pattern.compile("(?<![\\w.])crash\\s*\\(|\\bRestartTests\\.(crash|unloadOnly)\\s*\\(");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -247,6 +247,7 @@ class RestartListedTest {
                     void bBeforeRestart(Helper h) { prepare(h); save(h); }
                     void cBeforeRestart(Helper h) { viaHelper(h); }
                     void dBeforeRestart(Helper h) { RestartTests.crash(); }
+                    void fBeforeRestart(Helper h) { RestartTests.unloadOnly(h, h.startSequence(), level, chunk).thenSucceed(); }
                     private void prepare(Helper h) { h.set(1); }
                     private void save(Helper h) { h.save("a { b"); }
                     private void viaHelper(Helper h) { deeper(h); }
@@ -258,6 +259,7 @@ class RestartListedTest {
         assertTrue(crashes(source, "cBeforeRestart"), "a crash two calls down, in the same file");
         assertTrue(crashes(source, "dBeforeRestart"), "a crash in the method itself");
         assertFalse(crashes(source, "eBeforeRestart"), "a method the file does not declare");
+        assertTrue(crashes(source, "fBeforeRestart"), "RestartTests.unloadOnly, which ends in a crash");
     }
 
     @Test

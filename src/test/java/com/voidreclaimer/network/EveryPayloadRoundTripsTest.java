@@ -154,6 +154,8 @@ class EveryPayloadRoundTripsTest {
         s.put("AskControlRowsPayload", AskControlRowsPayload::new);
         s.put("ControlSettingPayload", () -> new ControlSettingPayload(SPACE, net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"),
                 VoidReclaimer.id("gravity_generator/radius"), new ControlSettingPayload.Value.Step((byte) -1, true)));
+        s.put("AskBlockNamePayload", () -> new AskBlockNamePayload(THERE));
+        s.put("BlockNamePayload", () -> new BlockNamePayload(AT, Optional.of("\u2604".repeat(BlockNamePayload.NAME_CHARS))));
         s.put("AskJumpListPayload", () -> new AskJumpListPayload(Optional.of(AT)));
         s.put("ChooseJumpPayload", () -> new ChooseJumpPayload("Home rock", true));
         s.put("MarkJumpPayload", () -> new MarkJumpPayload("Ice field", true, Optional.of(THERE)));

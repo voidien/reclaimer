@@ -10,7 +10,6 @@ import com.voidreclaimer.client.screen.BackupCoreScreen;
 import com.voidreclaimer.client.screen.BodyInventoryScreen;
 import com.voidreclaimer.client.screen.ControlScreen;
 import com.voidreclaimer.client.screen.FabricatorScreen;
-import com.voidreclaimer.client.screen.FarScreensScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ProbeScreen;
@@ -113,9 +112,9 @@ public final class DebugScreens {
                     DebugScreens::shellPicker),
             new Entry("hop_picker", "the same list as the hop picker opens it from inside a shell: no order buttons, and only the shells ready to link to lit",
                     DebugScreens::hopPicker),
-            new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
-                    DebugScreens::farScreens),
-            new Entry("control", "the terminal's Control tab: a named vessel's five blocks with a cut line (one named by its player, one ready but not on the far list), then those eleven machines under REMOTE; the named Gravity Generator picked, its detail pane with five state lines and the open button",
+            new Entry("far_screens", "an alias of control: the far screens list's machines are the Control tab's REMOTE rows, where the Far Screens key opens",
+                    mc -> control(mc, 0)),
+            new Entry("control", "the terminal's Control tab: a named vessel's five blocks with a cut line (one named by its player, one ready but not on the far list), then eleven machines under REMOTE (ready, out of reach, not loaded, an unknown kind and another dimension); the named Gravity Generator picked, its detail pane with five state lines and the open button",
                     mc -> control(mc, 0),
                     List.of(new State("no_readout", "the Artificial Mass picked: a block with no readout, its pane says so and has no open button",
                                     mc -> control(mc, 1)),
@@ -277,12 +276,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
         return new ShellPickerScreen(new ShellListPayload(Optional.empty(), shellRows()));
     }
 
-    /** Every machine kind with a far screen, each status, a kind not known yet, one no mod here has, and Earth; past a page. */
-    private static Screen farScreens(Minecraft mc) {
-        return new FarScreensScreen(farRows());
-    }
-
-    /** The made-up rows of {@link #farScreens}, which the Control tab's picture shows too. */
+    /** The Control tab's made-up REMOTE rows: every machine kind with a far screen, each status, a kind not known yet, one no mod here has, and Earth. */
     private static java.util.List<com.voidreclaimer.link.FarScreenRow> farRows() {
         var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
         var earth = com.voidreclaimer.earth.RuinedEarth.DIMENSION;
