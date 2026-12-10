@@ -125,9 +125,7 @@ public final class CCRealPocketGameTests {
             ItemStack pocket;
             try {
                 folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + POCKET_COMPUTER, 1_000_000L);
-                if (folder.exists("out.txt")) {
-                    folder.delete("out.txt");
-                }
+                CCRealComputerGameTests.forgetWhole(folder, "out.txt");
                 CCRealComputerGameTests.write(folder, "readings.lua", READINGS);
                 CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup("readings"));
                 pocket = pocketWithCortex(level, POCKET_COMPUTER);
@@ -181,9 +179,7 @@ public final class CCRealPocketGameTests {
             ItemStack pocket;
             try {
                 folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + (POCKET_COMPUTER + 1), 1_000_000L);
-                if (folder.exists("out.txt")) {
-                    folder.delete("out.txt");
-                }
+                CCRealComputerGameTests.forgetWhole(folder, "out.txt");
                 CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup("status"));
                 pocket = pocketWithCortex(level, POCKET_COMPUTER + 1);
             } catch (IOException e) {

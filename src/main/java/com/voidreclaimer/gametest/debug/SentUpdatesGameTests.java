@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.debug;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.mixin.ChunkMapAccessor;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
@@ -10,8 +11,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -24,6 +27,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SentUpdatesGameTests {
     private SentUpdatesGameTests() {}
+
+    /** Whether {@code chunk} is loaded and ticking in {@code level}: its holder has its ticking chunk. */
+    private static boolean ticking(ServerLevel level, ChunkPos chunk) {
+        for (ChunkHolder holder : ((ChunkMapAccessor) level.getChunkSource().chunkMap).void_reclaimer$chunks()) {
+            if (holder.getPos().equals(chunk)) {
+                return holder.getTickingChunk() != null;
+            }
+        }
+        return false;
+    }
 
     /**
      * A sign placed, then whose text changes, sends its update to a test player near it each time: one update, holding the new text, and
@@ -72,8 +85,10 @@ public final class SentUpdatesGameTests {
                     // A chunk loaded after the player's first batch of chunks went: a test player never acknowledges one, so without the
                     // helper taking it off the waiting list, the chunk would never count as sent and its changes would go to no one.
                     .thenExecute(() -> space.setChunkForced(later.getX() >> 4, later.getZ() >> 4, true))
-                    .thenWaitUntil(() -> helper.assertTrue(space.getChunkSource().getChunkNow(later.getX() >> 4, later.getZ() >> 4) != null,
-                            "the later chunk has not loaded"))
+                    // Ticking, not only loaded: a chunk's changes go out only once it ticks, and only then is it put on the player's
+                    // waiting list for the helper to take it off. Placed while the chunk was loaded but not ticking, the sign was sent
+                    // nothing (GitHub run 48579318908).
+                    .thenWaitUntil(() -> helper.assertTrue(ticking(space, new ChunkPos(later)), "the later chunk is not ticking yet"))
                     .thenIdle(3)
                     .thenExecute(() -> {
                         laterSent.set(TestPlayers.blockEntityUpdates(near, later));
