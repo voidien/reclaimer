@@ -132,7 +132,7 @@ class ControlLayoutTest {
     }
 
     private static ControlRowsPayload.Row sent(FarScreenRow row, ResourceLocation kind) {
-        return new ControlRowsPayload.Row(row.place(), row.kind(), kind, row.distance(), row.status(), row.strength(), Optional.empty(), List.of());
+        return new ControlRowsPayload.Row(row.place(), row.kind(), kind, row.distance(), row.status(), row.strength(), Optional.empty(), List.of(), Optional.empty());
     }
 
     private static ControlRowsPayload.Section section(ResourceLocation kind, Optional<String> name, List<ControlRowsPayload.Row> rows, int cut) {
@@ -295,7 +295,7 @@ class ControlLayoutTest {
         assertEquals(List.of("screen.void_reclaimer.far_screens.not_loaded"), ControlLayout.state(away).stream().map(ControlLayoutTest::key).toList());
         List<ControlLayout.Line> lines = ControlLayout.lines(List.of(section(ControlRowsPayload.REMOTE, Optional.empty(), List.of(
                 new ControlRowsPayload.Row(ready.place(), ready.kind(), GridRow.BLOCK, 10, FarScreenRow.READY, 0.5f, Optional.of("Deck Gravity"),
-                        List.of("On"))), 0)), Set.of());
+                        List.of("On"), Optional.empty())), 0)), Set.of());
         ControlLayout.Item sentItem = (ControlLayout.Item) lines.get(2);
         assertEquals(Optional.of("Deck Gravity"), sentItem.name(), "the list keeps the row's name");
         assertEquals(List.of("On"), sentItem.state(), "the list keeps the row's lines");
