@@ -136,7 +136,9 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
      * The id of the ship at each link in a ship's plot, server side: the ship there when the link was made ({@link #assign}), else the first
      * one found at it. A link whose plot holds another ship now has lost its ship. Saved with the drone ({@code link_ships}, the owner's answer
      * {@code n1209n-q-drone-ship-id-saved}), so a drone loaded again after its ship went and a new one took the plot does not take the new
-     * one for its own. A drone made from its item starts with none, and takes the ship it finds as its own.
+     * one for its own. Its item and its wreck carry them on their links ({@link HelperLinks#ships}, the owner's answer
+     * {@code n1210n-q-drone-ship-ids-on-item}), and a drone made from the item starts with them; the drone's own save keeps {@code link_ships}
+     * as before, and its saved {@code links} carry none.
      */
     private final java.util.Map<BlockPos, UUID> linkShips = new java.util.HashMap<>();
     @Nullable
@@ -282,14 +284,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     /** Every place {@code links} names. */
     static java.util.List<BlockPos> linkPlaces(HelperLinks links) {
-        java.util.List<BlockPos> places = new java.util.ArrayList<>();
-        links.source().ifPresent(places::add);
-        links.destination().ifPresent(places::add);
-        links.mine().ifPresent(places::add);
-        links.collect().ifPresent(places::add);
-        links.repair().ifPresent(places::add);
-        links.watch().ifPresent(places::add);
-        return places;
+        return links.places();
     }
 
     @Override
@@ -323,8 +318,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     /** Sets the links and syncs them, so the client can show them and animate the right job. */
     private void setLinks(HelperLinks links) {
-        this.links = links;
+        // The ships ride on the item's links; the drone keeps them in linkShips, so its own links hold none (synced links never do).
+        this.links = links.withoutShips();
         linkShips.clear();
+        linkShips.putAll(links.withShips(links.ships()).ships());
         entityData.set(LINK_SOURCE, links.source());
         entityData.set(LINK_DESTINATION, links.destination());
         entityData.set(LINK_MINE, links.mine());
@@ -1248,7 +1245,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     /** The drone as an item, with its links, its battery and what its tank holds. */
     public ItemStack toItem() {
         ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
-        item.set(ModDataComponents.HELPER_LINKS.get(), links);
+        item.set(ModDataComponents.HELPER_LINKS.get(), links.withShips(linkShips));
         if (battery < 1f) {
             item.set(ModDataComponents.HELPER_BATTERY.get(), battery);
         }

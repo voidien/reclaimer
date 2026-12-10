@@ -122,4 +122,43 @@ class HelperLinksTest {
         HelperLinks.STREAM_CODEC.encode(buffer, watch);
         assertEquals(watch, HelperLinks.STREAM_CODEC.decode(buffer), "the watch pad did not travel to the client");
     }
+
+    private static final java.util.UUID SHIP = new java.util.UUID(1L, 2L);
+
+    @Test
+    void theShipsOfTheLinksAreSavedAndTravelAndASaveWithoutThemStillLoads() {
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).withDestination(B).madeIn(Level.END).withShips(java.util.Map.of(B, SHIP));
+        assertEquals(java.util.Map.of(B, SHIP), links.ships());
+        JsonObject saved = HelperLinks.CODEC.encodeStart(JsonOps.INSTANCE, links).getOrThrow().getAsJsonObject();
+        assertTrue(saved.has("ships"), "the ships were not saved");
+        assertEquals(links, HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+        ByteBuf buffer = Unpooled.buffer();
+        HelperLinks.STREAM_CODEC.encode(buffer, links);
+        assertEquals(links, HelperLinks.STREAM_CODEC.decode(buffer), "the ships did not travel with the item");
+        saved.remove("ships");
+        HelperLinks old = HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(java.util.Map.of(), old.ships(), "a save from before the ships did not load with none");
+        assertEquals(links.withoutShips(), old);
+        assertFalse(HelperLinks.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow().getAsJsonObject().has("ships"),
+                "links with no ships saved an empty list");
+    }
+
+    @Test
+    void aShipListThatCantBeReadLoadsAsNoneAndKeepsTheLinks() {
+        JsonObject written = com.google.gson.JsonParser.parseString("{\"source\": [1, 2, 3], \"ships\": [{\"pos\": \"x\"}]}").getAsJsonObject();
+        HelperLinks links = HelperLinks.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow();
+        assertEquals(Optional.of(A), links.source());
+        assertEquals(java.util.Map.of(), links.ships());
+    }
+
+    @Test
+    void onlyThePlacesTheLinksNameKeepAShipAndANewLinkDropsItsOld() {
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).withDestination(B).withShips(java.util.Map.of(A, SHIP, B, SHIP, new BlockPos(9, 9, 9), SHIP));
+        assertEquals(java.util.Map.of(A, SHIP, B, SHIP), links.ships(), "a place no link names kept a ship");
+        assertEquals(java.util.Map.of(B, SHIP), links.withSource(new BlockPos(7, 7, 7)).ships(), "a dropped source kept its ship");
+        assertEquals(java.util.Map.of(A, SHIP), links.withDestination(B).ships(), "a destination set again kept its old ship");
+        assertEquals(java.util.Map.of(B, SHIP), links.withMine(A).ships(), "a mine point at the old source took its ship");
+        assertEquals(java.util.Map.of(), links.withRepair(A).ships());
+        assertEquals(links.ships(), links.madeIn(Level.NETHER).ships(), "the dimension lost the ships");
+    }
 }
