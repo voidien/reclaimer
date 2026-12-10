@@ -8,12 +8,16 @@ import com.voidreclaimer.link.FarScreenRow;
 import com.voidreclaimer.network.AskControlRowsPayload;
 import com.voidreclaimer.network.AskFarScreensPayload;
 import com.voidreclaimer.network.ControlRowsPayload;
+import com.voidreclaimer.network.ControlSettingAnswerPayload;
+import com.voidreclaimer.network.ControlSettingPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
 import com.voidreclaimer.network.OpenInventoryPayload;
 import com.voidreclaimer.network.RenameBlockPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -21,9 +25,12 @@ import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -40,7 +47,11 @@ import org.lwjgl.glfw.GLFW;
  * ({@link #sections}, {@link #rows}), each relisting it. Each row's words come from {@link FarRowText}, shared
  * with the far screens list. A picked block row's name is a text box on the detail pane's title line (control-tab-rename): Enter sends
  * the typed name ({@link RenameBlockPayload}, an empty one clearing it), Esc leaves the box, and while it has the keys the tab's keys are
- * letters; the new name comes with the next rows. Holds no items, so JEI keeps away from it.
+ * letters; the new name comes with the next rows. A picked row's settings stand in a column on the detail pane's right
+ * (control-tab-settings): each click sends one write ({@link ControlSettingPayload}, a step or a toggle's other value, {@link
+ * ControlLayout#press}) and shows nothing changed until the server answers ({@link #answer}): what the block set, or why it refused,
+ * kept until the next rows come. A toggle waits for those rows before it takes another click, so it never sends a value read before its
+ * own write. Holds no items, so JEI keeps away from it.
  */
 public final class ControlScreen extends Screen {
     /** Whether this tab asks the server for its rows: {@code /vrphoto screen control} shows made-up ones and asks nothing. */
@@ -70,6 +81,27 @@ public final class ControlScreen extends Screen {
     private int scroll;
     private boolean draggingBar;
     private double grab;
+    /** The settings column's first setting in view. */
+    private int settingScroll;
+    /** One line of the settings column each: a toggle's or a choice's button, and a number's - and +. Made in {@link #init}. */
+    private final List<SettingLine> settingLines = new ArrayList<>();
+    /** The server's answers to this tab's writes since the last rows: they stand in for the rows' values until the next rows come. */
+    private final Map<SettingKey, ControlSettingAnswerPayload> answers = new HashMap<>();
+    /** A toggle written and not yet seen in rows read after its answer: the tick it was sent, or {@link #ANSWERED} once answered. */
+    private final Map<SettingKey, Integer> waiting = new HashMap<>();
+    private static final int ANSWERED = -1;
+
+    /** A setting of a block, as an answer names it. */
+    private record SettingKey(GlobalPos place, ResourceLocation setting) {}
+
+    /** The widgets of one line of the settings column, and the name and value they narrate. */
+    private static final class SettingLine {
+        KitButton value;
+        KitButton less;
+        KitButton more;
+        Component name = Component.empty();
+        Component shown = Component.empty();
+    }
 
     /** The tab as the bar and the keys open it: it asks for its rows. */
     public ControlScreen() {
@@ -110,6 +142,10 @@ public final class ControlScreen extends Screen {
     public void sections(ControlRowsPayload answer) {
         if (asks) {
             sections = answer.sections();
+            // These rows were read after every answer come so far: their values are the block's now. A toggle whose answer has not come
+            // waits on; one whose answer never comes (a write dropped) is let go after two asks.
+            answers.clear();
+            waiting.values().removeIf(sent -> sent == ANSWERED || ticksOpen - sent > 2 * ControlLayout.ASK_AGAIN_TICKS);
             relist();
         }
     }
@@ -136,6 +172,7 @@ public final class ControlScreen extends Screen {
 
     /** Picks line {@code index} (a row), or nothing for -1, and scrolls it into view above the detail pane. */
     private void pick(int index) {
+        settingScroll = 0;
         pickedIndex = index >= 0 && lines.get(index) instanceof ControlLayout.Item ? index : -1;
         picked = picking() && lines.get(pickedIndex) instanceof ControlLayout.Item item ? item.row().place() : null;
         scroll = picking() ? ControlLayout.scrollToShow(scroll, pickedIndex, lines.size(), true) : ControlLayout.clampScroll(scroll, lines.size());
@@ -163,6 +200,89 @@ public final class ControlScreen extends Screen {
                 leaveNameBox();
             }
         }
+        showSettings();
+    }
+
+    /** The picked row's settings, none with nothing picked. */
+    private List<ControlRowsPayload.Setting> settings() {
+        ControlLayout.Item item = pickedItem();
+        return item == null ? List.of() : item.settings();
+    }
+
+    /** Puts the settings column's widgets on the settings in view: each line's control by its setting's kind, greyed when not active. */
+    private void showSettings() {
+        ControlLayout.Item item = pickedItem();
+        List<ControlRowsPayload.Setting> settings = settings();
+        settingScroll = ControlLayout.clampSettingScroll(settingScroll, settings.size());
+        for (int i = 0; i < settingLines.size(); i++) {
+            SettingLine line = settingLines.get(i);
+            int index = settingScroll + i;
+            ControlRowsPayload.Setting setting = index < settings.size() ? settings.get(index) : null;
+            boolean slider = setting != null && setting.kind() instanceof ControlRowsPayload.Kind.Slider;
+            line.value.visible = setting != null && !slider;
+            line.less.visible = slider;
+            line.more.visible = slider;
+            if (setting == null || item == null) {
+                continue;
+            }
+            SettingKey key = new SettingKey(item.row().place(), setting.id());
+            line.name = ControlLayout.settingName(setting.id());
+            line.shown = shown(key, setting);
+            line.value.setMessage(line.shown);
+            line.value.active = setting.active() && !waiting.containsKey(key);
+            line.value.setTooltip(setting.kind() instanceof ControlRowsPayload.Kind.Choice
+                    ? Tooltip.create(Component.translatable("screen.void_reclaimer.control.cycle")) : null);
+            line.less.active = setting.active();
+            line.more.active = setting.active();
+        }
+    }
+
+    /** What a setting shows as its value: what the server set on this tab's last write to it, else what the rows say. */
+    private Component shown(SettingKey key, ControlRowsPayload.Setting setting) {
+        ControlSettingAnswerPayload answer = answers.get(key);
+        return answer != null && answer.applied() ? answer.text() : setting.display();
+    }
+
+    /** A click on line {@code slot}'s control: one write for the setting there, a number's step down when {@code less}. */
+    private void pressSetting(int slot, boolean less) {
+        ControlLayout.Item item = pickedItem();
+        List<ControlRowsPayload.Setting> settings = settings();
+        int index = settingScroll + slot;
+        if (item == null || index >= settings.size() || item.row().kind().isEmpty()) {
+            return;
+        }
+        ControlRowsPayload.Setting setting = settings.get(index);
+        SettingKey key = new SettingKey(item.row().place(), setting.id());
+        if (waiting.containsKey(key)) {
+            return;
+        }
+        ControlLayout.press(setting, less, hasShiftDown()).ifPresent(value -> {
+            answers.remove(key);
+            if (setting.kind() instanceof ControlRowsPayload.Kind.Toggle) {
+                waiting.put(key, ticksOpen);
+            }
+            if (asks) {
+                PacketDistributor.sendToServer(new ControlSettingPayload(item.row().place(), item.row().kind().get(), setting.id(), value));
+            }
+        });
+        showSettings();
+    }
+
+    /**
+     * The server's answer to one of this tab's writes: the value it set, shown until the next rows; or why it set nothing, said in the
+     * setting's name's place. A toggle's answer asks for the rows again at once, so it takes a click again as soon as they come.
+     */
+    public void answer(ControlSettingAnswerPayload answer) {
+        if (!asks) {
+            return;
+        }
+        SettingKey key = new SettingKey(answer.place(), answer.setting());
+        answers.put(key, answer);
+        if (waiting.containsKey(key)) {
+            waiting.put(key, ANSWERED);
+            PacketDistributor.sendToServer(new AskControlRowsPayload());
+        }
+        showSettings();
     }
 
     /** The box holds the picked row's own name, empty for none, with the block's name dim behind it. */
@@ -213,6 +333,27 @@ public final class ControlScreen extends Screen {
                 ControlLayout.nameBoxWidth(false), ControlLayout.TITLE_HEIGHT, rename));
         nameBox.setMaxLength(BlockNames.MAX_LENGTH);
         nameBox.setTooltip(Tooltip.create(rename));
+        settingLines.clear();
+        Tooltip step = Tooltip.create(Component.translatable("screen.void_reclaimer.control.step"));
+        for (int i = 0; i < ControlLayout.settingsThatFit(); i++) {
+            int slot = i;
+            SettingLine line = new SettingLine();
+            int y = layout.settingY(i);
+            line.value = addRenderableWidget(Button.builder(Component.empty(), button -> pressSetting(slot, false))
+                    .bounds(layout.left() + ControlLayout.CONTROL_X, y, ControlLayout.CONTROL_WIDTH, ControlLayout.SETTING_BUTTON)
+                    .createNarration(said -> Component.translatable("gui.narrate.button", CommonComponents.optionNameValue(line.name, line.shown)))
+                    .build(KitButton::new).thin());
+            line.less = addRenderableWidget(Button.builder(Component.literal("-"), button -> pressSetting(slot, true))
+                    .bounds(layout.left() + ControlLayout.CONTROL_X, y, ControlLayout.STEP_WIDTH, ControlLayout.SETTING_BUTTON).tooltip(step)
+                    .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.less", line.name))
+                    .build(KitButton::new).thin());
+            line.more = addRenderableWidget(Button.builder(Component.literal("+"), button -> pressSetting(slot, false))
+                    .bounds(layout.left() + ControlLayout.CONTROL_X + ControlLayout.CONTROL_WIDTH - ControlLayout.STEP_WIDTH, y,
+                            ControlLayout.STEP_WIDTH, ControlLayout.SETTING_BUTTON).tooltip(step)
+                    .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.more", line.name))
+                    .build(KitButton::new).thin());
+            settingLines.add(line);
+        }
         showOpen();
         fillName();
         // Once per tab, not on every resize; tick() asks again while it is open.
@@ -303,6 +444,11 @@ public final class ControlScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollY != 0 && picking() && layout.onSettings(mouseX, mouseY) && settings().size() > ControlLayout.settingsThatFit()) {
+            settingScroll = ControlLayout.clampSettingScroll(settingScroll - (int) Math.signum(scrollY), settings().size());
+            showSettings();
+            return true;
+        }
         if (scrollY != 0) {
             scroll = ControlLayout.clampScroll(scroll - (int) Math.signum(scrollY), total(), picking());
             return true;
@@ -417,6 +563,7 @@ public final class ControlScreen extends Screen {
         ControlLayout.Item item = pickedItem();
         if (item != null) {
             drawDetail(graphics, item);
+            drawSettings(graphics, item, mouseX, mouseY, tooltip);
         }
         if (!tooltip.isEmpty()) {
             graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
@@ -433,13 +580,47 @@ public final class ControlScreen extends Screen {
             String name = CutLines.fit(font::width, ControlLayout.name(item, FarRowText.block(row).map(Block::getName)).getString(), room);
             graphics.drawString(font, name, x, layout.top() + ControlLayout.OPEN_Y + 3, Kit.TEXT, false);
         }
-        graphics.drawString(font, CutLines.fit(font::width, FarRowText.where(row).getString(), ControlLayout.DETAIL_ROOM), x,
+        int room = ControlLayout.detailRoom(!item.settings().isEmpty());
+        graphics.drawString(font, CutLines.fit(font::width, FarRowText.where(row).getString(), room), x,
                 layout.top() + ControlLayout.detailLineY(0), Kit.DIM, false);
         List<Component> state = ControlLayout.state(item);
         int color = item.state().isEmpty() ? Kit.DIM : Kit.TEXT;
         for (int i = 0; i < state.size(); i++) {
-            graphics.drawString(font, CutLines.fit(font::width, state.get(i).getString(), ControlLayout.DETAIL_ROOM), x,
+            graphics.drawString(font, CutLines.fit(font::width, state.get(i).getString(), room), x,
                     layout.top() + ControlLayout.detailLineY(i + 1), color, false);
+        }
+    }
+
+    /**
+     * The settings column's words: each setting's name (dim when not active; a refusal's words in its place, in caution), a number's value
+     * between its - and +, and the column's scroll bar when it holds more than fits. The buttons draw themselves.
+     */
+    private void drawSettings(GuiGraphics graphics, ControlLayout.Item item, int mouseX, int mouseY, List<Component> tooltip) {
+        List<ControlRowsPayload.Setting> settings = item.settings();
+        int shown = Math.min(ControlLayout.settingsThatFit(), settings.size() - settingScroll);
+        for (int i = 0; i < shown; i++) {
+            ControlRowsPayload.Setting setting = settings.get(settingScroll + i);
+            SettingKey key = new SettingKey(item.row().place(), setting.id());
+            ControlSettingAnswerPayload answer = answers.get(key);
+            boolean refused = answer != null && !answer.applied();
+            Component name = refused ? answer.text() : ControlLayout.settingName(setting.id());
+            String cut = CutLines.fit(font::width, name.getString(), ControlLayout.SETTING_NAME_ROOM);
+            int y = layout.settingY(i);
+            int x = layout.left() + ControlLayout.SETTINGS_X;
+            graphics.drawString(font, cut, x, y + 1, refused ? Kit.CAUTION : setting.active() ? Kit.TEXT : Kit.DIM, false);
+            if (!cut.equals(name.getString()) && mouseX >= x && mouseX < x + ControlLayout.SETTING_NAME_ROOM && mouseY >= y
+                    && mouseY < y + ControlLayout.SETTING_LINE) {
+                tooltip.add(name);
+            }
+            if (setting.kind() instanceof ControlRowsPayload.Kind.Slider) {
+                int room = ControlLayout.CONTROL_WIDTH - 2 * ControlLayout.STEP_WIDTH - 4;
+                String value = CutLines.fit(font::width, shown(key, setting).getString(), room);
+                int middle = layout.left() + ControlLayout.CONTROL_X + ControlLayout.CONTROL_WIDTH / 2;
+                graphics.drawString(font, value, middle - font.width(value) / 2, y + 1, setting.active() ? Kit.TEXT : Kit.DIM, false);
+            }
+        }
+        if (settings.size() > ControlLayout.settingsThatFit()) {
+            Kit.scrollBar(graphics, layout.left() + ControlLayout.BAR_X, layout.settingBar(settings.size()), settingScroll, false);
         }
     }
 

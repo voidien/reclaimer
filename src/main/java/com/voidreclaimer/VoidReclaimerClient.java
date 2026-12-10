@@ -114,6 +114,12 @@ public final class VoidReclaimerClient {
                 control.sections(payload);
             }
         };
+        // An answer to a setting written from the Control tab goes to an open tab only; one that comes after it closed is dropped.
+        com.voidreclaimer.network.ControlSettingAnswerPayload.clientHandler = payload -> {
+            if (Minecraft.getInstance().screen instanceof com.voidreclaimer.client.screen.ControlScreen control) {
+                control.answer(payload);
+            }
+        };
         // The jump list the same way: only over the game or the list itself.
         com.voidreclaimer.network.JumpListPayload.clientHandler = payload -> {
             Minecraft mc = Minecraft.getInstance();
