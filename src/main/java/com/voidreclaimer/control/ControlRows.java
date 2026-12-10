@@ -37,7 +37,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * order), the ones shown now, each with its kind (a choice's options, a number's range read now and steps), what it is, its value text and
  * whether it is active ({@code control-setting-rows}); a choice the payload cannot carry (over {@link ControlRowsPayload#MOST_OPTIONS}
  * options, or one over {@link ControlRowsPayload#OPTION_CHARS} characters) is left off, and once an answer holds {@link
- * ControlRowsPayload#MOST_SETTINGS} settings, the rows after carry none (the grid's rows come first). Loads nothing: the census, the far
+ * ControlRowsPayload#MOST_SETTINGS} settings, a row whose settings no longer fit whole carries none, never a part ({@link #whole}; the
+ * grid's rows come first). Loads nothing: the census, the far
  * list's rows and the state read loaded chunks only. Server thread only.
  */
 public final class ControlRows {
@@ -109,20 +110,38 @@ public final class ControlRows {
         return new ControlRowsPayload.Row(read.place(), read.kind(), kind, read.distance(), read.status(), read.strength(), name, lines, id, settings);
     }
 
-    /** {@code blockEntity}'s settings shown now, in row order, at most the row's cap and {@code settingsLeft[0]}, which it takes from. */
+    /** {@code blockEntity}'s settings shown now, in row order, at most the row's cap, all or none of them by {@code settingsLeft[0]}. */
     private static List<ControlRowsPayload.Setting> settings(ServerPlayer player, BlockEntity blockEntity, int[] settingsLeft) {
         List<ControlRowsPayload.Setting> settings = new ArrayList<>();
         for (Controls.Entry entry : Controls.settingsOf(blockEntity)) {
-            if (settings.size() >= ControlRowsPayload.MOST_ROW_SETTINGS || settingsLeft[0] <= 0) {
+            if (settings.size() >= ControlRowsPayload.MOST_ROW_SETTINGS) {
                 break;
             }
             ControlRowsPayload.Setting setting = setting(player, entry.id(), entry.setting(), blockEntity);
             if (setting != null) {
                 settings.add(setting);
-                settingsLeft[0]--;
             }
         }
-        return settings;
+        return whole(settings, settingsLeft);
+    }
+
+    /**
+     * A row's settings as sent, from {@code shown} (at most {@link ControlRowsPayload#MOST_ROW_SETTINGS}): all of them when they fit in
+     * what the answer has left ({@code settingsLeft[0]}, which it takes from), else none, so a row is never cut part-way with nothing on
+     * the wire to say so (the review of control-setting-rows). The answer never passes {@link ControlRowsPayload#MOST_SETTINGS}, which
+     * its constructor refuses.
+     */
+    static <S> List<S> whole(List<S> shown, int[] settingsLeft) {
+        if (shown.isEmpty() || shown.size() > settingsLeft[0]) {
+            return List.of();
+        }
+        settingsLeft[0] -= shown.size();
+        return List.copyOf(shown);
+    }
+
+    /** Whether a choice's options fit the payload: at most {@link ControlRowsPayload#MOST_OPTIONS}, none over {@link ControlRowsPayload#OPTION_CHARS}. */
+    static boolean carried(List<String> options) {
+        return options.size() <= ControlRowsPayload.MOST_OPTIONS && options.stream().allMatch(option -> option.length() <= ControlRowsPayload.OPTION_CHARS);
     }
 
     /** {@code setting} of {@code blockEntity} as a row sends it, or null when it is not shown now or is a choice the payload cannot carry. */
@@ -135,8 +154,7 @@ public final class ControlRows {
         ControlRowsPayload.Kind kind = switch (setting) {
             case ControlSetting.Toggle<T> toggle -> new ControlRowsPayload.Kind.Toggle(toggle.read(target));
             case ControlSetting.Choice<T> choice -> {
-                if (choice.options().size() > ControlRowsPayload.MOST_OPTIONS
-                        || choice.options().stream().anyMatch(option -> option.length() > ControlRowsPayload.OPTION_CHARS)) {
+                if (!carried(choice.options())) {
                     yield null;
                 }
                 String now = choice.read(target);
