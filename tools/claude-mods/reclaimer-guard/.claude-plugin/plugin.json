@@ -1,6 +1,6 @@
 {
   "name": "reclaimer-guard",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Refuses the shell commands Void Reclaimer's rules forbid: a push to main, any change in the primary checkout, an HTTP call that writes to the forge, git checkout under a running build, a second heavy job, builds in the primary checkout, a kill by a pattern that matches its own shell, GitHub, and reading docs/debug-commands.md whole (a Read, cat, a wide head, tail or sed range, git show; it names tools/debug_lookup.py instead); it reads a command as the shell would, so one hidden in quotes, a substitution, a heredoc, eval or a runner is refused too. Runs the full CI's timer, warns Claude when PROGRESS.md is written outside tools/progress_fold.py, and warns Claude when it reads a file tools/fault.py has broken on purpose.",
   "userConfig": {
     "primary": {

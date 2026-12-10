@@ -217,6 +217,55 @@ public final class WorldSnapshotGameTests {
             });
         });
     }
+    /**
+     * {@code debug experiment new} ({@link com.voidreclaimer.debug.ExperimentTemplate}): a starter written from a snapshot of a named vessel,
+     * an unnamed one and a player names each, the vessels with a zero push and every one with an expectation, and reads back as an
+     * experiment; a second call with the same name, or one from a snapshot there is not, writes nothing.
+     */
+    @GameTest(template = "empty")
+    public static void aStarterExperimentNamesTheSnapshotsVesselsAndPlayers(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var server = space.getServer();
+        ServerPlayer player = TestPlayers.join(helper);
+        String playerName = player.getGameProfile().getName();
+        java.util.UUID unnamedId = java.util.UUID.randomUUID();
+        var vessels = List.of(
+                new WorldSnapshot.Vessel(java.util.UUID.randomUUID(), "probe_a", new net.minecraft.nbt.CompoundTag(), new Vector3d(), new org.joml.Quaterniond(), new Vector3d(), new Vector3d()),
+                new WorldSnapshot.Vessel(unnamedId, "", new net.minecraft.nbt.CompoundTag(), new Vector3d(), new org.joml.Quaterniond(), new Vector3d(), new Vector3d()));
+        var bodies = List.of(new WorldSnapshot.Body(player.getUUID(), Vec3.ZERO, 0, 0, Vec3.ZERO));
+        String snapshotName = SNAPSHOT + "_template";
+        String experimentName = "gametest_template";
+        try {
+            WorldSnapshot.write(server, snapshotName, new WorldSnapshot.Snapshot(space.dimension(), BlockPos.ZERO, 4, new net.minecraft.nbt.CompoundTag(), vessels, bodies));
+            java.nio.file.Path file = com.voidreclaimer.debug.ExperimentRun.file(server, experimentName, ".json");
+            java.nio.file.Files.deleteIfExists(file);
+            var written = com.voidreclaimer.debug.ExperimentTemplate.write(server, experimentName, snapshotName);
+            helper.assertTrue(written.refused() == null, "it refused: " + written.refused());
+            var experiment = com.voidreclaimer.debug.ExperimentRun.read(server, experimentName);
+            helper.assertTrue(experiment != null && experiment.snapshot().equals(snapshotName), "the starter does not read back from its snapshot");
+            String unnamed = unnamedId.toString().substring(0, 8);
+            helper.assertTrue(experiment.pushes().equals(List.of(new com.voidreclaimer.debug.Experiment.Push("probe_a", Vec3.ZERO, null),
+                    new com.voidreclaimer.debug.Experiment.Push(unnamed, Vec3.ZERO, null))), "not a zero push for each vessel: " + experiment.pushes());
+            List<String> subjects = experiment.expects().stream().map(com.voidreclaimer.debug.Experiment.Expect::subject).toList();
+            helper.assertTrue(subjects.equals(List.of("vessel probe_a", "vessel " + unnamed, "player " + playerName)),
+                    "not an expectation for each vessel and player: " + subjects);
+            String before = java.nio.file.Files.readString(file);
+            var again = com.voidreclaimer.debug.ExperimentTemplate.write(server, experimentName, snapshotName + "_none");
+            helper.assertTrue(again.refused() != null && again.refused().contains("exists already"), "an existing name was not refused: " + again.refused());
+            helper.assertTrue(java.nio.file.Files.readString(file).equals(before), "the existing file was written over");
+            java.nio.file.Path other = com.voidreclaimer.debug.ExperimentRun.file(server, experimentName + "_b", ".json");
+            java.nio.file.Files.deleteIfExists(other);
+            var none = com.voidreclaimer.debug.ExperimentTemplate.write(server, experimentName + "_b", snapshotName + "_none");
+            helper.assertTrue(none.refused() != null && none.refused().contains("No snapshot"), "a missing snapshot was not refused: " + none.refused());
+            helper.assertTrue(!java.nio.file.Files.exists(other), "a file was written from a missing snapshot");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
     /** Two iron blocks side by side at {@code seed}, assembled into a vessel named {@code name}. */
     private static ServerSubLevel assemble(ServerLevel space, BlockPos seed, String name) {
         space.setBlock(seed, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);

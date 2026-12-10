@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.debug;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.SectionWatch;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.util.ArrayList;
 import java.util.List;
@@ -114,27 +115,7 @@ public final class SectionWatchGameTests {
 
     /** A command stack for {@code entity} (null for the console) whose chat lands in {@code heard}. */
     private static CommandSourceStack stack(ServerLevel level, List<String> heard, Entity entity, String name) {
-        CommandSource output = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component message) {
-                heard.add(message.getString());
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
+        CommandSource output = TestCommands.hearing(message -> heard.add(message.getString()));
         return new CommandSourceStack(output, Vec3.ZERO, Vec2.ZERO, level, 4, name, Component.literal(name), level.getServer(), entity);
     }
 }

@@ -6,11 +6,9 @@ import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.asteroid.AsteroidCrystalBlock;
 import com.voidreclaimer.asteroid.AsteroidField;
 import com.voidreclaimer.asteroid.HollowLocator;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
-import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.commands.CommandSource;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -89,31 +87,7 @@ public final class HollowLocateGameTests {
 
     /** Runs a command at {@link #FROM} in deep space, as a game master, and gives back every line it sent. */
     private static List<Component> run(ServerLevel space, String command) {
-        List<Component> lines = new ArrayList<>();
-        CommandSource heard = new CommandSource() {
-            @Override
-            public void sendSystemMessage(Component line) {
-                lines.add(line);
-            }
-
-            @Override
-            public boolean acceptsSuccess() {
-                return true;
-            }
-
-            @Override
-            public boolean acceptsFailure() {
-                return true;
-            }
-
-            @Override
-            public boolean shouldInformAdmins() {
-                return false;
-            }
-        };
-        CommandSourceStack source = space.getServer().createCommandSourceStack().withLevel(space).withPosition(FROM)
-                .withPermission(Commands.LEVEL_GAMEMASTERS).withSource(heard);
-        space.getServer().getCommands().performPrefixedCommand(source, command);
-        return lines;
+        return TestCommands.heard(space.getServer().createCommandSourceStack().withLevel(space).withPosition(FROM)
+                .withPermission(Commands.LEVEL_GAMEMASTERS), command);
     }
 }
