@@ -124,7 +124,7 @@ public final class FarRowsFollowGameTests {
     public static void aRowWhoseFabricatorIsGoneStillDrops(GameTestHelper helper) {
         BlockPos pos = new BlockPos(881_000, 80, 0);
         ServerLevel space = TestPlayers.deepSpace(helper);
-        TestAreas.inLoadedArea(helper, space, pos, () -> {
+        TestAreas.inLoadedArea(helper, pos, 1, () -> {
             space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             space.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 3.5, pos.getY(), pos.getZ() + 0.5);
