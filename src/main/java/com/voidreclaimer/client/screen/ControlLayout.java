@@ -338,25 +338,4 @@ public record ControlLayout(int left, int top) {
     public static FarScreenRow farRow(ControlRowsPayload.Row row) {
         return new FarScreenRow(row.place(), row.block(), row.distance(), row.status(), row.strength());
     }
-
-    /** What becomes of a far screens list answer, by what is open as it comes ({@link #answer}). */
-    public enum Answer {
-        /** The Control tab is open: its rows. */
-        CONTROL,
-        /** Over the game or the far screens list, with no Control tab's ask owed: the far screens list opens on it. */
-        LIST,
-        /** Anything else: dropped, so a late answer never closes a screen opened since, nor opens the list after the tab closed. */
-        DROPPED
-    }
-
-    /**
-     * Where an answer goes: to an open Control tab; else, while the tab's ask is still {@code owed} (it closed before its answer came), nowhere;
-     * else to the far screens list when {@code overGameOrList}.
-     */
-    public static Answer answer(boolean controlOpen, boolean owed, boolean overGameOrList) {
-        if (controlOpen) {
-            return Answer.CONTROL;
-        }
-        return !owed && overGameOrList ? Answer.LIST : Answer.DROPPED;
-    }
 }

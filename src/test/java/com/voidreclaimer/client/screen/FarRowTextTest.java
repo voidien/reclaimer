@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
-/** The far screens list's row words, as {@code FarScreensScreen} drew them before they moved here, read in English from the lang file. */
+/** The far screens list's row words, as the old far screens list drew them before they moved here (the Control tab's REMOTE rows), read in English from the lang file. */
 class FarRowTextTest {
     private static final ResourceKey<Level> SPACE = ResourceKey.create(Registries.DIMENSION, VoidReclaimer.id("deep_space"));
     private static final ResourceKey<Level> EARTH = ResourceKey.create(Registries.DIMENSION, VoidReclaimer.id("ruined_earth"));

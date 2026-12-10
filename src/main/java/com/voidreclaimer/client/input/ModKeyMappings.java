@@ -64,8 +64,9 @@ public final class ModKeyMappings {
     public static final KeyMapping OPEN_UPLINK = new KeyMapping("key.void_reclaimer.open_uplink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     /**
-     * Opens the far screens list ({@code client/screen/FarScreensScreen}): the machines whose screens open from afar. Unbound until the
-     * owner picks a key (Running page {@code n1117b-far-key}); set it in Controls.
+     * Opens the terminal on the Control tab ({@code client/screen/ControlScreen}), whose REMOTE rows are the machines whose screens open from
+     * afar (far-screens-retire, the owner's {@code cp-far-key}); closes it there. Unbound until the owner picks a key (Running page
+     * {@code n1117b-far-key}); set it in Controls.
      */
     public static final KeyMapping FAR_SCREENS = new KeyMapping("key.void_reclaimer.far_screens",
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);

@@ -32,6 +32,13 @@ public final class ModBlocks {
      */
     public static final TagKey<Block> CONTROL_PANEL_HIDDEN = BlockTags.create(VoidReclaimer.id("control_panel_hidden"));
     /**
+     * Blocks a world-standing station's grid follows past its own blocks ({@code control/CarrierWalk}, Grid part 2a, the owner's answer
+     * {@code n1203g-cp2-joins-scope}): carriers joined on a face, and the blocks they touch on a face join the grid. Our cables, conduit and
+     * Hull Battery, and, optionally, Create's belts, chutes, funnels and depots; a datapack adds any block. A ship's grid is its plot,
+     * which already holds everything touching, so the tag changes nothing there.
+     */
+    public static final TagKey<Block> GRID_CARRIERS = BlockTags.create(VoidReclaimer.id("grid_carriers"));
+    /**
      * Blocks whose name no rename changes ({@code control/BlockNames.rename}: the Control tab, CC's {@code setLabel}, a station's
      * {@code setName}, the Backup Core's screen): for a mod's block that a rename's round trip through its components could harm (the
      * owner's answer {@code cp-rename-guard}). Empty by default; a datapack adds a block.

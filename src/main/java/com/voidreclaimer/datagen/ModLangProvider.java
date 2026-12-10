@@ -2575,8 +2575,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MAG_BOOTS.get(), "Mag Boots");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Uplink (link or hop)");
-        add("key.void_reclaimer.far_screens", "Far Screens (machines to open from afar)");
-        add("screen.void_reclaimer.far_screens.title", "Far screens");
+        add("key.void_reclaimer.far_screens", "Far Screens (opens the control tab)");
         add("screen.void_reclaimer.far_screens.blocks", "%s, %s blocks");
         add("screen.void_reclaimer.far_screens.elsewhere", "%s, in %s");
         add("screen.void_reclaimer.far_screens.machine", "A machine");
