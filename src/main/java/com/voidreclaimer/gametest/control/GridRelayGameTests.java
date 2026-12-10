@@ -154,7 +154,7 @@ public final class GridRelayGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "grid_relays")
     public static void aWriteToAChestOnAShipTheRelayShipClampsPasses(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(923_000, 230, 3_000);
+        BlockPos pos = new BlockPos(926_000, 230, 3_000);
         ServerLevel space = space(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
             // The wreck first, west of where the deck's clamp will face: an iron block and a chest, a ship of its own.
@@ -212,7 +212,8 @@ public final class GridRelayGameTests {
                     .thenExecute(() -> {
                         try {
                             List<ControlRowsPayload.Section> far = sections(player, ControlRowsPayload.RELAY_GRID);
-                            helper.assertTrue(far.size() == 1 && far.get(0).rows().stream().anyMatch(row -> row.place().equals(wreckChest)),
+                            // The batch's other lit deck may be listed too: only that some far grid lists the wreck's chest counts.
+                            helper.assertTrue(far.stream().flatMap(section -> section.rows().stream()).anyMatch(row -> row.place().equals(wreckChest)),
                                     "the far grid does not list the clamped wreck's chest: " + far);
                             ControlReach.Reached write = ControlReach.check(player, wreckChest, CHEST);
                             helper.assertTrue(write.reached(), "a write to the clamped wreck's chest the far grid lists stopped at: " + write.gate());
