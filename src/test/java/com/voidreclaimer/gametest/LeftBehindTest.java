@@ -70,4 +70,18 @@ class LeftBehindTest {
                 + " minecraft:overworld at 1 64 0; minecraft:overworld at 2 64 0; minecraft:overworld at 3 64 0; minecraft:overworld at 4 64 0;"
                 + " and 2 more", LeftBehind.panesLine("scene_portal", panes, 9));
     }
+
+    /** The words tools grep for, each marked ship once, by name or "unnamed", id, level and the game tick it was first seen. */
+    @Test
+    void theMarkedShipsLineNamesEachShipOnceAtTheTickItWasFirstSeen() {
+        assertNull(LeftBehind.markedLine("ship_save_docked", List.of()));
+        List<LeftBehind.Marked> seen = new ArrayList<>();
+        LeftBehind.Marked docked = new LeftBehind.Marked("vr_test_354000", "1a2b3c4d", "void_reclaimer:deep_space", 5937);
+        LeftBehind.note(seen, List.of(docked));
+        LeftBehind.note(seen, List.of(new LeftBehind.Marked("vr_test_354000", "1a2b3c4d", "void_reclaimer:deep_space", 5938),
+                new LeftBehind.Marked(null, "5e6f7a8b", "minecraft:overworld", 6021)));
+        assertEquals("VR_LEFT_MARKED_SHIPS after batch defaultBatch:1: 2 listed while marked removed at a tick's start, as an autosave then"
+                + " would meet them: vr_test_354000 (1a2b3c4d) in void_reclaimer:deep_space at game tick 5937; unnamed (5e6f7a8b) in"
+                + " minecraft:overworld at game tick 6021", LeftBehind.markedLine("defaultBatch:1", seen));
+    }
 }
