@@ -103,6 +103,15 @@ class BenchReport(unittest.TestCase):
         self.assertTrue(out[3].startswith("bench rocks"))
         self.assertEqual(len(out), 4)
 
+    def test_every_ship_cost_case_logs_its_tick_cost_through_the_shared_window(self):
+        # ShipCostBench's two waits (measure, for the scaled and audit cases, and run, for the heavy-ship cases) go through
+        # TickCostBench.window, which logs debug tickcost's report and the ship-cost readout over the same ticks; none logs the readout alone.
+        path = os.path.join(bench_report.ROOT, "src", "main", "java", "com", "voidreclaimer", "gametest", "perf", "ShipCostBench.java")
+        with open(path) as handle:
+            source = handle.read()
+        self.assertEqual(source.count("TickCostBench.window(helper, space, name, "), 2)
+        self.assertNotIn("ShipCost.lines(", source)
+
     def test_the_backlog_no_longer_lists_the_tick_cost_ideas_as_planned(self):
         with open(os.path.join(bench_report.HERE, "..", "docs", "debug-tools-backlog.md")) as handle:
             text = handle.read()
