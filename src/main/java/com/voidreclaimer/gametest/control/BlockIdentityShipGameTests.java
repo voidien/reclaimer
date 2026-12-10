@@ -2,6 +2,8 @@ package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.control.BlockFinder;
 import com.voidreclaimer.control.BlockIdentity;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.ships.StationGameTests;
@@ -20,9 +22,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * A block's stable id through a ship's assembly and back ({@link BlockFinder}; the owner's answer {@code cp-pin-identity}): a reference
@@ -36,7 +41,7 @@ public final class BlockIdentityShipGameTests {
 
     /**
      * A chest with an id on a station's deck: assembled, it is found aboard from its old place and world point, near that point; set down,
-     * it is found in the world again from its place aboard, though the station's lingering plot still lists the block there.
+     * it is found in the world again from its place aboard and its world point there.
      */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void anIdBlockIsFoundAboardAndAgainOnceSetDown(GameTestHelper helper) {
@@ -84,6 +89,46 @@ public final class BlockIdentityShipGameTests {
                     helper.succeed();
                 });
             });
+        });
+    }
+
+    /**
+     * A chest with an id aboard a deck is found at its place in the plot; the moment the deck is removed its plot lingers, and the chest is
+     * not found: its blocks are nowhere in the world now. (With Sable 2.0.6 the removed plot's chunk no longer lists the chest at once, so
+     * {@code BlockFinder}'s lingering check is a guard this test cannot fault: block-identity's note.)
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anIdBlockIsNotFoundOnceItsShipIsRemoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(857_000, 80, 23_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> level.setBlock(top, Blocks.CHEST.defaultBlockState(), 3));
+            boolean removed = false;
+            try {
+                BlockEntity chest = null;
+                for (BlockEntity entity : Ships.entitiesOf(space, deck.ship())) {
+                    if (entity instanceof ChestBlockEntity) {
+                        chest = entity;
+                    }
+                }
+                helper.assertTrue(chest != null, "no chest aboard the deck");
+                BlockPos plot = chest.getBlockPos();
+                UUID id = BlockIdentity.idOf(chest).orElseThrow();
+                Vec3 world = Ships.worldCentre(space, plot);
+                Optional<BlockFinder.Found> aboard = BlockFinder.find(space, id, plot, world);
+                helper.assertTrue(aboard.isPresent() && aboard.get().place().equals(plot), "the chest was not found aboard: " + aboard);
+                deck.remove(space);
+                removed = true;
+                // In the same tick: another test's new ship could take the freed plot a few ticks later.
+                helper.assertTrue(Ships.lingering(space, plot), "the removed deck's plot is not lingering at " + plot);
+                Optional<BlockFinder.Found> gone = BlockFinder.find(space, id, plot, world);
+                helper.assertTrue(gone.isEmpty(), "a chest in a removed ship's lingering plot was found: " + gone);
+                helper.succeed();
+            } finally {
+                if (!removed) {
+                    deck.remove(space);
+                }
+            }
         });
     }
 
