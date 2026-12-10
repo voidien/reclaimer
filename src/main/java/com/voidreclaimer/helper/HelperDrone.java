@@ -30,6 +30,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
@@ -132,8 +133,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     /** Places a repair drone could not work on (refused, or no way to them), each with until when and why; not saved. */
     private final java.util.Map<BlockPos, Skip> repairSkipped = new java.util.HashMap<>();
     /**
-     * The id of the ship first found at each link in a ship's plot, server side, not saved: a link whose plot holds another ship now has lost
-     * its ship. A drone loaded again takes the ship it finds there as its own.
+     * The id of the ship at each link in a ship's plot, server side: the ship there when the link was made ({@link #assign}), else the first
+     * one found at it. A link whose plot holds another ship now has lost its ship. Saved with the drone ({@code link_ships}, the owner's answer
+     * {@code n1209n-q-drone-ship-id-saved}), so a drone loaded again after its ship went and a new one took the plot does not take the new
+     * one for its own. A drone made from its item starts with none, and takes the ship it finds as its own.
      */
     private final java.util.Map<BlockPos, UUID> linkShips = new java.util.HashMap<>();
     @Nullable
@@ -257,8 +260,36 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         repairWorked = 0;
         repairLookIn = 0;
         repairSkipped.clear();
+        noteLinkShips();
         startJob();
         DroneIndex.note(this);
+    }
+
+    /** Keeps the id of the ship at each link in a ship's plot now, server side: the ship the link was made on. */
+    private void noteLinkShips() {
+        if (!(level() instanceof ServerLevel server)) {
+            return;
+        }
+        for (BlockPos pos : linkPlaces(links)) {
+            if (Ships.inPlots(server, pos)) {
+                UUID ship = Ships.idAt(server, pos);
+                if (ship != null) {
+                    linkShips.putIfAbsent(pos.immutable(), ship);
+                }
+            }
+        }
+    }
+
+    /** Every place {@code links} names. */
+    static java.util.List<BlockPos> linkPlaces(HelperLinks links) {
+        java.util.List<BlockPos> places = new java.util.ArrayList<>();
+        links.source().ifPresent(places::add);
+        links.destination().ifPresent(places::add);
+        links.mine().ifPresent(places::add);
+        links.collect().ifPresent(places::add);
+        links.repair().ifPresent(places::add);
+        links.watch().ifPresent(places::add);
+        return places;
     }
 
     @Override
@@ -1269,6 +1300,19 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         tank = tag.contains("tank") ? DustData.CODEC.parse(NbtOps.INSTANCE, tag.get("tank")).result().orElse(DustData.EMPTY) : DustData.EMPTY;
         battery = tag.contains("battery") ? Mth.clamp(tag.getFloat("battery"), 0f, 1f) : 1f;
         linkEpoch = tag.getLong("link_epoch");
+        readLinkShips(tag.getList("link_ships", Tag.TAG_COMPOUND));
+    }
+
+    /** The saved ships of the links: only of a place a link still names, and an entry that can't be read is left out. */
+    private void readLinkShips(ListTag saved) {
+        java.util.List<BlockPos> places = linkPlaces(links);
+        for (int i = 0; i < saved.size(); i++) {
+            CompoundTag entry = saved.getCompound(i);
+            java.util.Optional<BlockPos> pos = NbtUtils.readBlockPos(entry, "pos");
+            if (pos.isPresent() && entry.hasUUID("ship") && places.contains(pos.get())) {
+                linkShips.put(pos.get().immutable(), entry.getUUID("ship"));
+            }
+        }
     }
 
     @Override
@@ -1295,6 +1339,21 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         if (linkEpoch > 0L) {
             tag.putLong("link_epoch", linkEpoch);
         }
+        if (!linkShips.isEmpty()) {
+            ListTag ships = new ListTag();
+            linkShips.forEach((pos, ship) -> {
+                CompoundTag entry = new CompoundTag();
+                entry.put("pos", NbtUtils.writeBlockPos(pos));
+                entry.putUUID("ship", ship);
+                ships.add(entry);
+            });
+            tag.put("link_ships", ships);
+        }
+    }
+
+    /** The ship kept for the link at {@code pos}, if any: for tests and debug readouts. */
+    public java.util.Optional<UUID> linkShip(BlockPos pos) {
+        return java.util.Optional.ofNullable(linkShips.get(pos));
     }
 
     @Override
