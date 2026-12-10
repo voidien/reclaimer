@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -215,6 +216,7 @@ public final class HelperSteeringGameTests {
             helper.assertTrue(drone.canFlyThrough(pos.getX(), pos.getY() + 1, pos.getZ()), "air is not free");
             helper.assertTrue(!drone.canFlyThrough(pos.getX(), level.getMaxBuildHeight() + 5, pos.getZ()), "above the build limit is free");
             int far = -777_776;
+            WaitSpots.waitsOn(helper, level, new BlockPos(far, Y, far), "unloaded chunk");
             helper.assertTrue(!level.hasChunk(far >> 4, far >> 4), "the far chunk is already loaded");
             helper.assertTrue(!drone.canFlyThrough(far, Y, far), "a chunk that is not loaded counts as free");
             helper.assertTrue(!level.hasChunk(far >> 4, far >> 4), "looking at a cell loaded its chunk");

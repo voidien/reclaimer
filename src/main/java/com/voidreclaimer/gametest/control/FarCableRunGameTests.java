@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.fabricator.StorageLinks;
@@ -70,6 +71,7 @@ public final class FarCableRunGameTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aFarFabricatorReachesTheEndOfItsCableRunAfterRestart(GameTestHelper helper) {
         ServerLevel level = TestPlayers.deepSpace(helper);
+        WaitSpots.waitsOn(helper, level, CHEST, "unloaded chest");
         helper.assertFalse(level.isLoaded(CHEST), "the chest's chunk was loaded before the screen opened");
         double r = Signal.relayRange(level.getServer());
         Vec3 body = Vec3.atCenterOf(FABRICATOR).add(0, 0, -1.5 * r);

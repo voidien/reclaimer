@@ -18,6 +18,7 @@ public final class TestAreas {
     /** Force-loads the chunk at {@code pos}, waits for it to tick entities, then runs the test body with a fresh area. */
     public static void inLoadedArea(GameTestHelper helper, BlockPos pos, int radius, Runnable body) {
         ServerLevel space = TestPlayers.deepSpace(helper);
+        WaitSpots.holds(helper, space, pos, "loaded area");
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         // Scheduled ticks set before this are dropped, so wait a few ticks; then wait for the chunk to really tick, which on a
         // slow machine (CI) or a fresh world takes longer than a fixed delay. A chunk that never ticks gives up after 100 ticks:
@@ -39,6 +40,7 @@ public final class TestAreas {
 
     /** The same on any level. */
     public static void inEntityTickingArea(GameTestHelper helper, ServerLevel space, BlockPos pos, int radius, Runnable body) {
+        WaitSpots.holds(helper, space, pos, "entity-ticking area");
         // A chunk ticks entities once its 5 x 5 is at full status. Forcing the eight neighbours loads them on the spot, so
         // only the outer ring is left to wait for.
         for (int dx = -1; dx <= 1; dx++) {
