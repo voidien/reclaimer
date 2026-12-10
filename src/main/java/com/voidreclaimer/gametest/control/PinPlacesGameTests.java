@@ -8,6 +8,7 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.marks.HudMarks;
 import com.voidreclaimer.marks.HudPins;
+import com.voidreclaimer.marks.PinPlaces;
 import com.voidreclaimer.network.PinPlacesPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
@@ -127,7 +128,8 @@ public final class PinPlacesGameTests {
                         && first.get(0).places().get(0).place().pos().equals(rig.plot()), "the first second sent " + first);
                 rig.got().clear();
                 aSecond(rig.player());
-                helper.assertTrue(rig.got().isEmpty(), "a second with nothing moved sent " + rig.got());
+                helper.assertTrue(placesSent(rig.got()).isEmpty() && syncsSent(rig.got()) == 0, "a second with nothing moved sent "
+                        + placesSent(rig.got()) + " and " + syncsSent(rig.got()) + " syncs of the pins");
             } catch (RuntimeException e) {
                 done.run();
                 throw e;
@@ -181,8 +183,13 @@ public final class PinPlacesGameTests {
                 boolean unloaded = false;
                 try {
                     Vec3 drifted = Ships.worldCentre(space, rig.plot());
+                    rig.got().clear();
                     aSecond(rig.player());
                     helper.assertTrue(onlyPin(rig.player()).lastWorld().get().distanceTo(drifted) > 2.5, "the drift was saved already");
+                    helper.assertTrue(placesSent(rig.got()).size() == 1 && PinPlaces.sentAt(rig.player(), onlyPin(rig.player()).place())
+                                    .filter(sent -> sent.distanceTo(drifted) < 0.01).isPresent(),
+                            "the drift to " + drifted + " was not sent: " + placesSent(rig.got()) + ", kept "
+                                    + PinPlaces.sentAt(rig.player(), onlyPin(rig.player()).place()));
                     dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(rig.deck().ship(),
                             dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.UNLOADED);
                     unloaded = true;
@@ -195,7 +202,8 @@ public final class PinPlacesGameTests {
                     helper.assertTrue(placesSent(rig.got()).isEmpty(), "an unloaded ship's pin sent " + placesSent(rig.got()));
                     rig.got().clear();
                     aSecond(rig.player());
-                    helper.assertTrue(rig.got().isEmpty(), "a second later the unloaded pin sent " + rig.got());
+                    helper.assertTrue(placesSent(rig.got()).isEmpty() && syncsSent(rig.got()) == 0,
+                            "a second later the unloaded pin sent " + placesSent(rig.got()) + " and " + syncsSent(rig.got()) + " syncs");
                     helper.assertTrue(!LoadedNow.loaded(space, rig.plot()), "reading the pin loaded its plot's chunk");
                     helper.succeed();
                 } finally {
