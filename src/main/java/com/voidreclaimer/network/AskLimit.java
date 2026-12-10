@@ -118,4 +118,63 @@ public final class AskLimit {
     public int size() {
         return gates.size();
     }
+
+    /**
+     * A write budget: at most {@code perTick} writes per player in one server tick, for a client that sends writes (a Control Panel
+     * setting, {@code ControlSettingPayload}). Unlike an ask, a write cannot share another's answer, so one past the budget is refused,
+     * never kept for later. Pure, as the limit is: players are UUIDs and time is the server's tick count ({@code AskLimitTest}). A player
+     * is held from its first write until {@link #forget} (at logout) or {@link #clear} (at a server's stop): one small entry each. One
+     * thread only, the server's.
+     */
+    public static final class Budget {
+        /** The tick a player last wrote on, and how many writes it made in it. */
+        private static final class Spent {
+            long tick;
+            int count;
+
+            Spent(long tick) {
+                this.tick = tick;
+            }
+        }
+
+        private final int perTick;
+        private final Map<UUID, Spent> spent = new HashMap<>();
+
+        /** A budget of {@code perTick} writes per player per tick; {@code perTick} at least 1. */
+        public Budget(int perTick) {
+            if (perTick < 1) {
+                throw new IllegalArgumentException("a budget of " + perTick + " writes a tick is under 1");
+            }
+            this.perTick = perTick;
+        }
+
+        /** {@code player} writes on tick {@code now}: true when the budget takes it, false when its {@code perTick} writes of this tick are spent. */
+        public boolean take(UUID player, long now) {
+            Spent mine = spent.computeIfAbsent(player, any -> new Spent(now));
+            if (mine.tick != now) {
+                mine.tick = now;
+                mine.count = 0;
+            }
+            if (mine.count >= perTick) {
+                return false;
+            }
+            mine.count++;
+            return true;
+        }
+
+        /** Drops {@code player}'s count. */
+        public void forget(UUID player) {
+            spent.remove(player);
+        }
+
+        /** Drops every player's count. */
+        public void clear() {
+            spent.clear();
+        }
+
+        /** Whether {@code player} has written since it was last dropped. */
+        public boolean holds(UUID player) {
+            return spent.containsKey(player);
+        }
+    }
 }
