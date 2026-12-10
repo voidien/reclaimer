@@ -178,7 +178,9 @@ public final class ControlScreen extends Screen {
     private void relist() {
         // A grid's machine in #void_reclaimer:far_screens opens from its row, listed or not (far-open-grid); the tag is the client's copy.
         List<ControlLayout.Line> before = lines;
-        Optional<String> self = Optional.ofNullable(Minecraft.getInstance().player).map(player -> player.getGameProfile().getName());
+        // No game in a unit test: no player, so no drone is "your own".
+        Minecraft game = Minecraft.getInstance();
+        Optional<String> self = Optional.ofNullable(game == null ? null : game.player).map(player -> player.getGameProfile().getName());
         lines = sections == null ? List.of() : ControlLayout.lines(sections, openable,
                 block -> BuiltInRegistries.BLOCK.get(block).defaultBlockState().is(ModBlocks.FAR_SCREENS), drones, self,
                 this::linkName);
@@ -214,7 +216,8 @@ public final class ControlScreen extends Screen {
                 }
             }
         }
-        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+        Minecraft game = Minecraft.getInstance();
+        net.minecraft.client.multiplayer.ClientLevel level = game == null ? null : game.level;
         if (level != null && level.isLoaded(link.pos()) && !level.getBlockState(link.pos()).isAir()) {
             return level.getBlockState(link.pos()).getBlock().getName();
         }
