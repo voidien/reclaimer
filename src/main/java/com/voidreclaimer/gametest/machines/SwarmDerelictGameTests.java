@@ -139,7 +139,8 @@ public final class SwarmDerelictGameTests {
             helper.assertTrue(built != null && !built.blocks().isEmpty(), "the derelict was not built");
             int maxX = built.blocks().stream().mapToInt(block -> block.at().getX()).max().orElseThrow();
             BlockPos locker = built.blocks().stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).map(Relics.Placed::at).findFirst().orElseThrow();
-            BlockPos inMargin = new BlockPos(maxX + SwarmDerelicts.MARGIN, locker.getY(), locker.getZ());
+            // Two blocks off, written out: the margin is what is tested, so the spot must not move with it.
+            BlockPos inMargin = new BlockPos(maxX + 2, locker.getY(), locker.getZ());
             space.setBlock(inMargin, Blocks.STONE.defaultBlockState(), 3);
             DerelictsWaiting list = DerelictsWaiting.NONE.with(here);
             space.setData(ModAttachments.SWARM_DERELICTS, list);
