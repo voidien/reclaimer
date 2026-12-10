@@ -11,6 +11,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The machines whose screens a player may open from afar (far machine screens, `docs/design/plans.md`, the Antenna page's
@@ -32,16 +33,42 @@ public record FarScreens(List<Row> rows, List<Tag> unread) {
      * the ship's id ({@code ship}, Sable's, as {@code Ships.idAt} gives it), so a row whose plot a new ship took once its own was removed
      * (Sable hands freed plots out again) is dropped, never read as the new ship's machine ({@link FarScreenPlaces#checked}, the review of
      * control-reach, 2026-12-03). Empty in the normal world, and for a row saved before ships were kept until a loaded chunk shows it.
+     *
+     * <p>The machine's stable id ({@code id}, {@code control/BlockIdentity}, the owner's answer {@code cp-pin-identity}) lets the row follow
+     * it into a ship's plot and back out ({@code control/BlockFinder}); {@code last_world} is where it was in the world when last seen
+     * aboard (empty in the normal world, where the place is the point), so a ship set down is searched round it. {@code name} is the
+     * machine's own name when last seen ({@code control/BlockNames}, at most {@link #NAME_CHARS}), what a row whose chunk is not loaded can
+     * show (the owner's answer {@code cp-unloaded-rows}); empty when it had none. All three are optional fields, so a row saved before them
+     * reads with none, gaining them the next time a loaded chunk shows its machine; a value that can't be read reads as none.
      */
-    public record Row(GlobalPos place, Optional<ResourceLocation> kind, Optional<UUID> ship) {
+    public record Row(GlobalPos place, Optional<ResourceLocation> kind, Optional<UUID> ship, Optional<UUID> id, Optional<String> name,
+            Optional<Vec3> lastWorld) {
         public static final Codec<Row> CODEC = RecordCodecBuilder.create(row -> row.group(
                 GlobalPos.MAP_CODEC.forGetter(Row::place),
                 ModCodecs.ID.optionalFieldOf("kind").forGetter(Row::kind),
-                UUIDUtil.CODEC.optionalFieldOf("ship").forGetter(Row::ship)).apply(row, Row::new));
+                UUIDUtil.CODEC.optionalFieldOf("ship").forGetter(Row::ship),
+                UUIDUtil.CODEC.lenientOptionalFieldOf("id").forGetter(Row::id),
+                Codec.STRING.xmap(FarScreens::capped, name -> name).lenientOptionalFieldOf("name").forGetter(Row::name),
+                Vec3.CODEC.lenientOptionalFieldOf("last_world").forGetter(Row::lastWorld)).apply(row, Row::new));
+
+        public Row {
+            name = name.map(FarScreens::capped).filter(text -> !text.isEmpty());
+        }
+
+        public Row(GlobalPos place, Optional<ResourceLocation> kind, Optional<UUID> ship) {
+            this(place, kind, ship, Optional.empty(), Optional.empty(), Optional.empty());
+        }
 
         public Row(GlobalPos place, Optional<ResourceLocation> kind) {
             this(place, kind, Optional.empty());
         }
+    }
+
+    /** The longest kept name: a block's own name is at most this long, so a longer one was not saved by us. */
+    public static final int NAME_CHARS = com.voidreclaimer.control.BlockNames.MAX_LENGTH;
+
+    private static String capped(String name) {
+        return name.length() > NAME_CHARS ? name.substring(0, NAME_CHARS) : name;
     }
 
     public FarScreens {
@@ -91,7 +118,7 @@ public record FarScreens(List<Row> rows, List<Tag> unread) {
         for (int i = 0; i < next.size(); i++) {
             Row row = next.get(i);
             if (row.place().equals(place)) {
-                Row seen = new Row(place, kind.or(row::kind), ship.or(row::ship));
+                Row seen = new Row(place, kind.or(row::kind), ship.or(row::ship), row.id(), row.name(), row.lastWorld());
                 if (seen.equals(row)) {
                     return this;
                 }
@@ -104,6 +131,38 @@ public record FarScreens(List<Row> rows, List<Tag> unread) {
             next.removeFirst();
         }
         return new FarScreens(next, unread);
+    }
+
+    /** The row at {@code place}, if it is on the list. */
+    public Optional<Row> row(GlobalPos place) {
+        return rows.stream().filter(row -> row.place().equals(place)).findFirst();
+    }
+
+    /**
+     * With the row at {@code from} now {@code now}, in its spot: its machine seen again, perhaps at another place (it followed the machine
+     * into a ship or back). Any other row at {@code now}'s place, or holding {@code now}'s id, goes: one machine, one row. With no row at
+     * {@code from}, {@code now} joins last, as the newest, and the oldest goes past {@link #MOST}. Nothing changed, the list is as it was.
+     */
+    public FarScreens seen(GlobalPos from, Row now) {
+        List<Row> next = new ArrayList<>(rows.size() + 1);
+        boolean placed = false;
+        for (Row row : rows) {
+            if (row.place().equals(from)) {
+                if (!placed) {
+                    next.add(now);
+                    placed = true;
+                }
+            } else if (!row.place().equals(now.place()) && !(now.id().isPresent() && now.id().equals(row.id()))) {
+                next.add(row);
+            }
+        }
+        if (!placed) {
+            next.add(now);
+            while (next.size() > MOST) {
+                next.removeFirst();
+            }
+        }
+        return next.equals(rows) ? this : new FarScreens(next, unread);
     }
 
     public FarScreens without(GlobalPos place) {

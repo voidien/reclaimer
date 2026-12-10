@@ -1,24 +1,32 @@
 package com.voidreclaimer.link;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.control.BlockFinder;
+import com.voidreclaimer.control.BlockIdentity;
+import com.voidreclaimer.control.BlockNames;
+import com.voidreclaimer.control.LoadedNow;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Fills a player's {@link FarScreens}: a {@code #void_reclaimer:far_screens} machine joins when the player places it or opens it by
@@ -26,11 +34,31 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * ships and other breakers, and a chunk that is not loaded says nothing, as with the relay list. A loaded chunk also tells what a row's
  * machine is now, for a row saved before kinds were kept or a machine swapped for another. A row aboard a ship keeps the ship's id, and
  * leaves when a loaded chunk shows another ship in its plot: Sable hands a removed ship's plot out again, and the new ship's machine at
- * the same place is not the one listed (the review of control-reach, 2026-12-03).
+ * the same place is not the one listed (the review of control-reach, 2026-12-03). A row also keeps its machine's stable id
+ * ({@code control/BlockIdentity}, given when a loaded chunk first shows the machine) and its own name, so it follows the machine into a
+ * ship's plot when a ship is assembled round it and back out when the ship is set down (far-rows-follow, the owner's answer
+ * {@code cp-pin-identity}), and a list can name it while its chunk is not loaded ({@code cp-unloaded-rows}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class FarScreenPlaces {
     private FarScreenPlaces() {
+    }
+
+    /** Ticks between resolutions of a player's far rows ({@link #onPlayerTick}). */
+    public static final int EVERY = 20;
+
+    /**
+     * About once a second each player's rows are {@linkplain #checked resolved}, as {@code marks/HudPins} does its pins, so a row keeps up
+     * with its machine while a ship carries it: a ship assembled round a listed machine and flown off before anything read the list, or
+     * set down far from where the list last saw it, would leave the row behind ({@code BlockFinder} looks within {@code REACH} of the last
+     * point seen; the review of far-rows-follow). Loads nothing.
+     */
+    @SubscribeEvent
+    static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % EVERY == 0
+                && !player.getData(ModAttachments.FAR_SCREENS).rows().isEmpty()) {
+            checked(player);
+        }
     }
 
     /**
@@ -90,7 +118,18 @@ public final class FarScreenPlaces {
 
     private static void note(ServerPlayer player, ServerLevel level, GlobalPos place, Optional<ResourceLocation> kind) {
         FarScreens list = player.getData(ModAttachments.FAR_SCREENS);
-        FarScreens next = list.with(place, kind, level == null ? Optional.empty() : Optional.ofNullable(Ships.idAt(level, place.pos())));
+        FarScreens next = list;
+        Optional<FarScreens.Row> there = list.row(place);
+        if (level != null && there.isPresent()) {
+            // The row here may have kept another machine, one that moved into a ship or out of one: it follows that machine first, so
+            // the machine standing here now does not take its row and its id.
+            next = followed(level, next, there.get());
+        }
+        next = next.with(place, kind, level == null ? Optional.empty() : Optional.ofNullable(Ships.idAt(level, place.pos())));
+        Optional<FarScreens.Row> row = next.row(place);
+        if (level != null && row.isPresent() && loadedNow(level, place.pos())) {
+            next = followed(level, next, row.get());
+        }
         if (next == list) {
             return;
         }
@@ -98,6 +137,59 @@ public final class FarScreenPlaces {
         if (!list.has(place)) {
             Links.saveNow(player.server);
         }
+    }
+
+    /** {@code list} with {@code row} {@linkplain #resolved resolved}: kept, moved after its machine, or dropped. */
+    private static FarScreens followed(ServerLevel level, FarScreens list, FarScreens.Row row) {
+        FarScreens.Row now = resolved(level, row);
+        return now == null ? list.without(row.place()) : list.seen(row.place(), now);
+    }
+
+    /**
+     * {@code row} as its machine is now, or null when a loaded chunk shows it gone. A row with an id is looked for first
+     * ({@link BlockFinder}: at its place, else round its last world point, in the world or in a loaded ship; loaded chunks only), so it
+     * follows a machine a ship took up or set down, its place, ship and last world point rewritten. Not found, the row is read at its
+     * place as before ids: an unloaded chunk keeps it as it is; a loaded one with no far screens machine there, or another ship in its
+     * plot, drops it; a machine there keeps it, the row taking that machine's id (a machine swapped at the place, as a row without ids
+     * always did). A removed ship's lingering plot is read for its kind only, never given an id or asked for a name.
+     */
+    @Nullable
+    private static FarScreens.Row resolved(ServerLevel level, FarScreens.Row row) {
+        BlockPos pos = row.place().pos();
+        // The search reads loaded chunks only: with neither the place's chunk nor the last world point's loaded it could find nothing,
+        // and a list of far rows is mostly such rows, read once a second ({@link #onPlayerTick}) and on every write from afar.
+        BlockPos near = row.lastWorld().map(BlockPos::containing).orElse(pos);
+        if (row.id().isPresent() && (loadedNow(level, pos) || loadedNow(level, near))) {
+            Optional<BlockFinder.Found> found = BlockFinder.find(level, row.id().get(), pos, row.lastWorld().orElse(null));
+            if (found.isPresent() && found.get().blockEntity().getBlockState().is(ModBlocks.FAR_SCREENS)) {
+                return seen(level, found.get().blockEntity(), found.get().place(), found.get().world());
+            }
+        }
+        if (!loadedNow(level, pos)) {
+            return row;
+        }
+        Optional<ResourceLocation> kind = kindAt(level, row.place());
+        UUID ship = Ships.idAt(level, pos);
+        boolean another = ship != null && row.ship().isPresent() && !Ships.sameShipAt(level, pos, row.ship().get());
+        if (kind.isEmpty() || another) {
+            return null;
+        }
+        BlockEntity blockEntity = Ships.lingering(level, pos) ? null : LoadedNow.blockEntity(level, pos);
+        if (blockEntity == null) {
+            return new FarScreens.Row(row.place(), kind, Optional.ofNullable(ship).or(row::ship), row.id(), row.name(), row.lastWorld());
+        }
+        return seen(level, blockEntity, pos, Ships.worldCentre(level, pos));
+    }
+
+    /**
+     * The row of the far screens machine {@code blockEntity}, at {@code place} (in a ship's plot when aboard), at {@code world} in the
+     * world: its kind, ship, id (given now if it had none, {@link BlockIdentity#idOf}), its own name as it is now and, aboard, its world point.
+     */
+    private static FarScreens.Row seen(ServerLevel level, BlockEntity blockEntity, BlockPos place, @Nullable Vec3 world) {
+        Optional<UUID> ship = Optional.ofNullable(Ships.idAt(level, place));
+        return new FarScreens.Row(GlobalPos.of(level.dimension(), place.immutable()),
+                Optional.of(BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock())), ship, BlockIdentity.idOf(blockEntity),
+                Optional.ofNullable(BlockNames.name(blockEntity)), ship.isPresent() ? Optional.ofNullable(world) : Optional.empty());
     }
 
     /**
@@ -117,23 +209,22 @@ public final class FarScreenPlaces {
     }
 
     /**
-     * The player's list with every row a loaded chunk shows gone dropped, and what a loaded chunk shows there taken as its kind and ship;
-     * an unloaded chunk, or a dimension not loaded, keeps its row as it is. A row aboard a ship whose plot holds another ship now is gone
-     * too, its machine or not: a plot with no live ship (a removed one's, lingering) keeps its row, as an unloaded chunk does.
+     * The player's list with every row {@linkplain #resolved resolved}: a row whose machine moved into a ship or out of one follows it
+     * (found by its id, loaded chunks only); a row a loaded chunk shows gone is dropped; what a loaded chunk shows is taken as its kind,
+     * ship, id and name; an unloaded chunk, or a dimension not loaded, keeps its row as it is. A row aboard a ship whose plot holds another
+     * ship now is gone too, its machine or not, unless its machine is found elsewhere by its id.
      */
     public static FarScreens checked(ServerPlayer player) {
         FarScreens list = player.getData(ModAttachments.FAR_SCREENS);
         FarScreens next = list;
-        for (FarScreens.Row row : list.rows()) {
-            GlobalPos place = row.place();
-            ServerLevel level = player.server.getLevel(place.dimension());
-            if (level == null || !loadedNow(level, place.pos())) {
+        for (FarScreens.Row saved : list.rows()) {
+            // A row an earlier one moved onto (one machine, one row) is gone from the list by now.
+            Optional<FarScreens.Row> row = next.row(saved.place());
+            ServerLevel level = player.server.getLevel(saved.place().dimension());
+            if (row.isEmpty() || level == null) {
                 continue;
             }
-            Optional<ResourceLocation> kind = kindAt(level, place);
-            UUID ship = Ships.idAt(level, place.pos());
-            boolean another = ship != null && row.ship().isPresent() && !row.ship().get().equals(ship);
-            next = kind.isEmpty() || another ? next.without(place) : next.with(place, kind, Optional.ofNullable(ship));
+            next = followed(level, next, row.get());
         }
         if (next != list) {
             player.setData(ModAttachments.FAR_SCREENS, next);
