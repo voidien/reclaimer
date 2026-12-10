@@ -10,6 +10,10 @@ Tests:
 - `GridDroneGameTests` (aero): a drone linked to the deck's chest is listed, loaded, with its owner and its destination marked; one linked elsewhere is not; a LAN guest's drone linked to the deck is, under the guest; a shell on the deck never is; `debug grid` names the drone in by its destination and the one out. A discarded drone whose row is kept is listed as not loaded at its last place, no distance or signal, and the read loads no chunk (the far chunk its mine point names stays unloaded).
 - `EveryPayloadRoundTripsTest`: the new payload round-trips, and at its caps (256 drones, six links each, 32-character names in 3-byte characters) fits one packet.
 
+Review fix (M2): a loaded drone's link into a ship's plot counts only while the ship there is the one the link was made on (`HelperDrone.linkShip`, `Ships.sameShipAt`), so a drone linked to a gone ship is not listed on the new ship that took its plot (`GridDroneGameTests.aDroneLinkedToAGoneShipIsNotOnTheShipThatTookItsPlot`, batch `grid_drones_reused_plot`, fault-checked). A drone not loaded still goes by the plot alone: `DroneIndex.Row` keeps no ship ids.
+
+Review: S1 the drones go by the shared census, before `GridGatherEvent`, so an addon's added or dropped row does not change which drones are listed. S2 no test pins each branch of `into` alone (the census branch, the plot branch). N1 `nextStopReach` writes the drone's `linkShips` on a panel read (same result its tick gives). N2 a stale old copy is read live, a flown drone shows `not_loaded`; the status words become PR 60's contract. N3 the offline-owner paths (profile cache, 8-character fallback) are untested.
+
 Fault checks (`tools/fault.py`, 8 of 8 caught): no link counts as in the grid; every owner named as the asking player; drones not linked listed too; no drone read as loaded; a not-loaded drone's place lost; `debug grid` naming all links of a drone in; every link marked in (unit); loaded drones not first (unit).
 
 Not seen in a client: this PR sends the drones but the tab does not draw them yet (PR 60, `control-tab-drones`); `debug grid`'s new lines are debug text, read by the GameTest.

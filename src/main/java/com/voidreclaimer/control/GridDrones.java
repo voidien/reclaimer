@@ -32,7 +32,9 @@ import net.minecraft.world.phys.Vec3;
  * the grid's look lists ({@link GridCensus#of(Grids.GridRef)}, every block entity of it, uncut, the hidden ones aside), or, on a ship's
  * grid, at any block of the ship's own plot (a mine or collect point on its hull). A drone loaded now ({@code ServerLevel.getEntity}, which
  * loads nothing) is read live: its place, links, mark and next stop; one not loaded is listed as not loaded at the index's last place, with
- * the index's links (the owner's answer {@code cp-drones}). Only the drone index is read, never the link list's shell rows, so a shell is
+ * the index's links (the owner's answer {@code cp-drones}). A loaded drone's link into a ship's plot counts only while the ship there is the
+ * one the link was made on ({@code HelperDrone.linkShip}, {@code Ships.sameShipAt}): a removed ship's plot goes to the next ship made. A
+ * drone not loaded has no such ids in the index, so it goes by the plot alone. Only the drone index is read, never the link list's shell rows, so a shell is
  * never a drone here (link/CLAUDE.md). Loads nothing: a link's ship is found by its plot ({@code Ships.shipAt}), never by its block. Server
  * thread only.
  */
@@ -136,7 +138,10 @@ public final class GridDrones {
             HelperDrone drone = loaded(server, row);
             HelperLinks links = drone != null ? drone.links() : row.links();
             var dimension = links.dimension().orElse(drone != null ? drone.level().dimension() : row.dimension());
-            found.add(new Found(row, drone, links(links, pos -> into(grid, listed, dimension, pos))));
+            // A loaded drone keeps the ship each link in a plot was made on: a plot reused by a new ship is not that link's ship
+            // (Ships.sameShipAt). The index keeps no ship ids, so a drone not loaded goes by the plot alone.
+            found.add(new Found(row, drone, links(links, pos -> into(grid, listed, dimension, pos)
+                    && (drone == null || drone.linkShip(pos).map(kept -> Ships.sameShipAt(grid.level(), pos, kept)).orElse(true)))));
         }
         return found;
     }

@@ -181,4 +181,58 @@ public final class GridDroneGameTests {
             helper.assertTrue(!space.hasChunk(farChunk.x, farChunk.z), "reading the drones loaded the far chunk its mine point names");
         });
     }
+
+    /** A small deck with a chest on its top, assembled as a ship, and the chest's place in the ship's plot. */
+    private static HeldDecks.Deck deckWithChest(ServerLevel space, BlockPos pos) {
+        return HeldDecks.build(space, pos, 2, new org.joml.Quaterniond(), (level, top) -> {
+            level.setBlock(top, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(top, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        });
+    }
+
+    private static BlockPos chestOn(HeldDecks.Deck deck) {
+        return BlockPos.containing(deck.local(0.0, 0.5, 0.0));
+    }
+
+    /**
+     * A loaded drone linked to a chest on a ship that is gone is not listed on the new ship that took the gone one's plot, though its link
+     * names a chest of the new ship's plot (review M2, {@code Ships.sameShipAt}); a drone linked to the new ship's chest is. A batch of its
+     * own, for the plot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "grid_drones_reused_plot")
+    public static void aDroneLinkedToAGoneShipIsNotOnTheShipThatTookItsPlot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(918_000, 230, 3_000);
+        BlockPos second = pos.north(14);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck first = deckWithChest(space, pos);
+            BlockPos onShip = chestOn(first);
+            BlockPos world = pos.east(7);
+            HelperDrone old = HelperDrone.spawn(space, Vec3.atCenterOf(world.above(2)), HelperLinks.EMPTY, null);
+            old.assign(new HelperLinks(Optional.of(onShip), Optional.of(world)));
+            helper.assertTrue(old.linkShip(onShip).isPresent(), "the link's ship was not kept when the link was made");
+            first.remove(space);
+            HeldDecks.Deck next = deckWithChest(space, second);
+            HelperDrone fresh = null;
+            try {
+                if (!chestOn(next).equals(onShip)) {
+                    helper.fail("the second deck did not take the first one's plot, so this checks nothing: " + chestOn(next) + " for " + onShip);
+                }
+                fresh = HelperDrone.spawn(space, Vec3.atCenterOf(world.above(4)), HelperLinks.EMPTY, null);
+                fresh.assign(new HelperLinks(Optional.of(chestOn(next)), Optional.of(world)));
+                List<UUID> listed = GridDrones.of(new Grids.GridRef(space, next.ship())).drones().stream().map(found -> found.row().drone()).toList();
+                helper.assertTrue(listed.contains(fresh.getUUID()), "a drone linked to the new ship's chest is not on its grid: " + listed);
+                helper.assertTrue(!listed.contains(old.getUUID()), "a drone linked to the gone ship is on the grid of the ship that took its plot");
+            } finally {
+                for (HelperDrone drone : java.util.Arrays.asList(old, fresh)) {
+                    if (drone != null) {
+                        DroneIndex.forget(space.getServer(), drone.getUUID(), drone.linkEpoch());
+                        drone.discard();
+                    }
+                }
+                next.remove(space);
+            }
+            helper.succeed();
+        });
+    }
 }
