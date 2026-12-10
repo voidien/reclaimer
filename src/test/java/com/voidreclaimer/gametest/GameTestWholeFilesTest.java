@@ -55,4 +55,30 @@ class GameTestWholeFilesTest {
                 + " written. Prepend CCRealComputerGameTests.WRITE_WHOLE and call writeWhole(path, text), or, for a marker read only by its being"
                 + " there, write fs.open(name, \"w\").close()");
     }
+
+    /**
+     * The "run in a window, write out.txt" startup lives once, in {@code CCRealComputerGameTests.wrapped} (cc-wrapped-one; idea
+     * cc-wrapped-lint): it was patched in copies three times in one day. A test that needs it calls {@code wrapped(run)}.
+     */
+    @Test
+    void theWrappedStartupLivesOnlyInCCRealComputerGameTests() throws IOException {
+        Map<String, String> sources = GameTestSources.read(GameTestSources.folder());
+        List<String> copies = new ArrayList<>();
+        int own = 0;
+        for (Map.Entry<String, String> source : sources.entrySet()) {
+            String[] lines = source.getValue().split("\n", -1);
+            for (int line = 0; line < lines.length; line++) {
+                if (!lines[line].contains("window.create(term.current()")) {
+                    continue;
+                }
+                if (source.getKey().equals("CCRealComputerGameTests")) {
+                    own++;
+                } else {
+                    copies.add(source.getKey() + ":" + (line + 1) + ": " + lines[line].strip());
+                }
+            }
+        }
+        assertEquals(1, own, "the wrapped startup's own window.create in CCRealComputerGameTests.wrapped: the check reads it to know the scan works");
+        assertEquals(List.of(), copies, "a copy of the wrapped startup outside CCRealComputerGameTests: call CCRealComputerGameTests.wrapped(run)");
+    }
 }
