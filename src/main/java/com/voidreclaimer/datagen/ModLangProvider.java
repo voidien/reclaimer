@@ -52,7 +52,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.orbital.title.short", "ORBIT");
         add("hud.void_reclaimer.orbital.speed", "SPEED %s b/s, CIRCLE %s b/s");
         add("hud.void_reclaimer.orbital.speed.mid", "SPEED %s, CIRCLE %s");
-        add("hud.void_reclaimer.orbital.speed.short", "%s/%s b/s");
+        add("hud.void_reclaimer.orbital.speed.short", "%s/%s");
         add("hud.void_reclaimer.orbital.passes", "PASSES %s TO %s b OFF THE EDGE, LAP %s");
         add("hud.void_reclaimer.orbital.passes.mid", "PASSES %s-%s b, LAP %s");
         add("hud.void_reclaimer.orbital.passes.short", "LOW %s b");
