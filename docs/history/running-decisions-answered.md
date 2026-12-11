@@ -2,6 +2,10 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 1 answers
+
+- `n1210q-da-solo-extend-text` Mods: /solo +3h sent as a message extends the stretch too: **Keep (recommended)** Kept as built (solo-extend-text).
+
 ## Moved 2026-12-10: 9 answers
 
 - `n1210p-idea-body-gpu-plan` Performance: draw parked bodies from meshes kept on the graphics card (a plan of 3 to 4 PRs): **Build it** Being built in the 12-10 extended stretch, step 1 first (per-bone meshes behind a dev switch, measured).
