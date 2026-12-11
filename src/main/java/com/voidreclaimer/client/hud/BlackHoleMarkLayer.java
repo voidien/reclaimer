@@ -5,9 +5,12 @@ import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
+import com.voidreclaimer.space.ModDimensions;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -20,21 +23,18 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * The black holes found in deep space, shown there only (black holes Phase 3, {@link KnownBlackHolesPayload}): a disc in a ring on or at the edge of the
  * screen for each, the nearest few labelled with how far off they are. Found black holes are known for good, so nothing blinds these
- * marks, not even an ion storm; {@link ModKeyMappings#TOGGLE_BLACK_HOLE_MARKS} hides and shows them.
+ * marks, not even an ion storm; {@link ModKeyMappings#TOGGLE_BLACK_HOLE_MARKS} hides and shows them. Drawn by {@link MarkLayer}.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
-public final class BlackHoleMarkLayer {
+public final class BlackHoleMarkLayer implements MarkSource {
     /** The marks' lilac, shared by the Signal Map and the Probe Launcher's chart. */
     public static final int COLOUR = 0xFFCE93D8;
-    private static final int MARGIN = 24;
-    private static final int BOTTOM_MARGIN = 72;
-    private static final int LABELLED = 3;
+    static final int LABELLED = 3;
 
     private static volatile KnownBlackHolesPayload known = KnownBlackHolesPayload.NONE;
     /** Hidden by the key; stays as it is until the key is pressed again or the game closes. */
     private static boolean hidden;
-    /** The marks nearest first, the nearest few labelled: sorted and measured once a tick. */
-    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
+    private static final MarkLayer LAYER = new MarkLayer(new BlackHoleMarkLayer());
 
     static {
         ClientResets.register("black hole marks", () -> known.holes().size(), () -> known = KnownBlackHolesPayload.NONE);
@@ -58,25 +58,32 @@ public final class BlackHoleMarkLayer {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft mc = Minecraft.getInstance();
-        KnownBlackHolesPayload told = known;
-        List<KnownBlackHolesPayload.Known> marks = told.holes();
-        // The client's own level too, not only the server's word: that comes once a second, so through a portal it lags by up to that.
-        if (hidden || !told.here() || marks.isEmpty() || mc.options.hideGui || mc.level == null
-                || !mc.level.dimension().equals(com.voidreclaimer.space.ModDimensions.DEEP_SPACE) || !(mc.getCameraEntity() instanceof Player player)) {
-            return;
-        }
-        Vec3 eyes = player.getEyePosition();
-        List<EdgeMark> shown = SHOWN.get(player, () -> EdgeMark.nearestFirst(marks, eyes, LABELLED, KnownBlackHolesPayload.Known::centre,
-                mark -> COLOUR, (mark, distance) -> Component.translatable("hud.void_reclaimer.black_hole_mark", distance), mc.font::width));
-        int width = graphics.guiWidth();
-        int height = graphics.guiHeight();
-        for (EdgeMark mark : shown) {
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.mark(point);
-            MarkerShape.BLACK_HOLE.draw(graphics, point.x(), point.y(), mark.colour());
-            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
-        }
+        LAYER.render(graphics, deltaTracker);
+    }
+
+    /**
+     * Not hidden by the key, with black holes found and the player in deep space: by the server's word and the client's own level too, since
+     * that word comes once a second, so through a portal it lags by up to that.
+     */
+    @Override
+    public boolean shown(Minecraft mc, Player player) {
+        return shown(hidden, known, mc.level.dimension().equals(ModDimensions.DEEP_SPACE));
+    }
+
+    /** Whether marks show: not {@code hidden}, with black holes {@code told} of, and the player there and in deep space by its own level. */
+    static boolean shown(boolean hidden, KnownBlackHolesPayload told, boolean deepSpace) {
+        return !hidden && told.here() && !told.holes().isEmpty() && deepSpace;
+    }
+
+    @Override
+    public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
+        return marksOf(known.holes(), eyes, font::width);
+    }
+
+    /** {@code holes} as black-hole marks in {@link #COLOUR}, nearest first, the nearest {@link #LABELLED} labelled with how far off they are. */
+    static List<Mark> marksOf(List<KnownBlackHolesPayload.Known> holes, Vec3 eyes, ToIntFunction<Component> width) {
+        return MarkLayer.nearestFirst(holes, eyes, LABELLED, KnownBlackHolesPayload.Known::centre, MarkerShape.BLACK_HOLE,
+                hole -> COLOUR, (hole, distance) -> Component.translatable("hud.void_reclaimer.black_hole_mark", distance), width);
     }
 
     @SubscribeEvent
