@@ -17,6 +17,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue SPAWN_X;
     public static final ModConfigSpec.IntValue SPAWN_Y;
     public static final ModConfigSpec.IntValue SPAWN_Z;
+    public static final ModConfigSpec.DoubleValue SPAWN_SPREAD;
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
@@ -529,6 +530,8 @@ public final class Config {
         SPAWN_X = BUILDER.defineInRange("x", 0, -29_000_000, 29_000_000);
         SPAWN_Y = BUILDER.defineInRange("y", 64, -2000, 2000);
         SPAWN_Z = BUILDER.defineInRange("z", 0, -29_000_000, 29_000_000);
+        SPAWN_SPREAD = BUILDER.comment("Blocks apart that players arriving at the spawn are placed when another player stands there, on rings round it, so two bodies never start inside each other. 0 puts everyone on the spawn itself.")
+                .defineInRange("spread", 4.0, 0.0, 64.0);
         BUILDER.pop();
 
         BUILDER.comment("How big bodies turn with weight. The view turns at once and the body follows.").push("bodyTurning");
