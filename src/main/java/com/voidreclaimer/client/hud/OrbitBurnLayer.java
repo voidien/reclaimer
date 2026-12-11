@@ -54,6 +54,6 @@ public final class OrbitBurnLayer implements MarkSource {
         if (!Double.isFinite(burn.seconds())) {
             return Component.translatable("hud.void_reclaimer.orbit_burn", size);
         }
-        return Component.translatable("hud.void_reclaimer.orbit_burn.time", size, Math.max(1, (long) Math.ceil(burn.seconds())));
+        return Component.translatable("hud.void_reclaimer.orbit_burn.time", size, OrbitalComputerLines.burnSeconds(burn.seconds()));
     }
 }
