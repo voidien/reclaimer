@@ -45,4 +45,23 @@ class OrbitalComputerShowsTest {
         assertFalse(OrbitalComputer.shows(false, List.of(plane, boxed)));
         assertTrue(OrbitalComputer.rockHolds(List.of(plane, rock())), "a rock's field beside a plane's");
     }
+
+    @Test
+    void aVesselGoesRoundTheNearestRockPulledByItsMassShare() {
+        Vec3 at = AT.add(20.0, 0.0, 0.0);
+        GravityFields.Field far = new GravityFields.Field(GravityMode.POINT, AT.add(55.0, 0.0, 0.0), new Vec3(0, 1, 0), 60.0, 0.016, null,
+                Direction.UP, AT, null);
+        com.voidreclaimer.space.OrbitPlot.Rock whole = com.voidreclaimer.space.OrbitPlot.nearestRock(List.of(far, rock()), at, 1.5);
+        com.voidreclaimer.space.OrbitPlot.Rock felt = OrbitalComputer.rockOf(List.of(far, rock()), at, 1.5, 0.25);
+        assertTrue(felt != null && felt.centre().equals(AT), "the nearest rock's middle, not " + felt);
+        assertTrue(Math.abs(felt.acceleration() - whole.acceleration() * 0.25) < 1e-12 && felt.acceleration() > 0.0,
+                "a quarter of the rock's pull, " + whole.acceleration() + ", not " + felt.acceleration());
+        assertTrue(felt.radius() == whole.radius() && felt.reach() == whole.reach(), "the rock's size and reach as for a body");
+    }
+
+    @Test
+    void aVesselWithNoMassOrNoRockHasNoOrbit() {
+        assertTrue(OrbitalComputer.rockOf(List.of(rock()), AT.add(5.0, 0.0, 0.0), 1.5, 0.0) == null, "no running mass block, no pull");
+        assertTrue(OrbitalComputer.rockOf(List.of(), AT, 1.5, 0.5) == null, "no rock");
+    }
 }

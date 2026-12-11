@@ -2,6 +2,7 @@ package com.voidreclaimer.space;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -46,7 +47,36 @@ public final class OrbitPlot {
      * @param radius       the furthest its rock reaches from its middle, in blocks: what passes are measured from
      * @param reach        how far its pull reaches, in blocks
      */
-    public record Rock(Vec3 centre, double acceleration, double radius, double reach) {}
+    public record Rock(Vec3 centre, double acceleration, double radius, double reach) {
+        /** The same rock pulling {@code share} as hard: what a vessel feels whose Artificial Mass is that share of its weight. */
+        public Rock pulling(double share) {
+            return new Rock(centre, acceleration * share, radius, reach);
+        }
+    }
+
+    /**
+     * The big rock whose natural gravity holds a body or a vessel's middle at {@code at}, from the fields there ({@link NaturalFields#at}; the plan's PR (7), on both sides since the vessel's readout round a rock),
+     * as the computer sees it: the one with the nearest middle, its pull in blocks a second squared, its size its smooth shape's
+     * (its field's radius over the field's reach as a multiple of the farthest its rock reaches, {@code reach}, over the surface
+     * noise's most, {@link com.voidreclaimer.asteroid.AsteroidBody#OUTER}), its reach its field's radius. None with no field there. The farthest a bulge reaches
+     * would put a body flying low over the rest of the rock inside it, with no path to draw.
+     */
+    @Nullable
+    public static Rock nearestRock(List<GravityFields.Field> fields, Vec3 at, double reach) {
+        GravityFields.Field nearest = null;
+        for (GravityFields.Field field : fields) {
+            if (field.mode() == GravityMode.POINT && field.box() == null
+                    && (nearest == null || field.centre().distanceToSqr(at) < nearest.centre().distanceToSqr(at))) {
+                nearest = field;
+            }
+        }
+        if (nearest == null || !(reach > 0.0)) {
+            return null;
+        }
+        double perSecond = com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND;
+        return new Rock(nearest.centre(), nearest.pull(at).length() * perSecond * perSecond, nearest.radius() / reach / com.voidreclaimer.asteroid.AsteroidBody.OUTER, nearest.radius());
+    }
+
 
     /**
      * The speed to add to fly a circle where something is: the circle's speed straight across the line to the middle, in the plane it

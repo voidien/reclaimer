@@ -194,6 +194,23 @@ public final class MassPull {
         }
     }
 
+    /**
+     * What {@code ship}'s running mass blocks weigh as the fields pull them, in the kilograms vessels are weighed in: each block's mass
+     * setting ({@link #held}) times {@code massKilograms}, added up. Nothing for a vessel with none.
+     */
+    public static double pulledKilograms(ServerLevel level, ServerSubLevel ship) {
+        Loaded loaded = LEVELS.get(level);
+        List<BlockEntity> aboard = loaded == null || loaded.blocks.isEmpty() ? null : aboard(level, loaded).get(ship.getUniqueId());
+        if (aboard == null) {
+            return 0.0;
+        }
+        double mass = 0.0;
+        for (BlockEntity block : aboard) {
+            mass += block.isRemoved() ? 0.0 : held(((PulledMass) block).pulledMass());
+        }
+        return mass * Config.MASS_KILOGRAMS.get();
+    }
+
     /** A pulled mass as the fields take it: from 0 to 1, and nothing for a number that is none. */
     public static double held(double asked) {
         return Double.isNaN(asked) ? 0.0 : Math.clamp(asked, 0.0, 1.0);
