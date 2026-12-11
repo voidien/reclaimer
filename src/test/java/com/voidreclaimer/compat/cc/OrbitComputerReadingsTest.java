@@ -22,12 +22,16 @@ class OrbitComputerReadingsTest {
     private static final OrbitPlot.Hole HOLE = new OrbitPlot.Hole(CENTRE, GM, EDGE, REACH);
     private static final String KIND = "void_reclaimer:stellar";
     private static final Set<String> KEYS = Set.of("x", "y", "z", "kind", "edge", "reach", "distance", "speed", "circularSpeed", "closest", "farthest",
-            "period", "returns", "noReturn", "dipsNoReturn", "burn");
+            "period", "returns", "noReturn", "dipsNoReturn", "burn", "ship");
     private static final Set<String> BURN_KEYS = Set.of("prograde", "radial", "size", "seconds", "x", "y", "z");
 
     private static Map<String, Object> table(Vec3 out, Vec3 velocity, double thrust) {
+        return table(out, velocity, thrust, false);
+    }
+
+    private static Map<String, Object> table(Vec3 out, Vec3 velocity, double thrust, boolean ship) {
         OrbitPlot.Readout readout = OrbitPlot.readout(HOLE, CENTRE.add(out), velocity, thrust);
-        return OrbitReadings.computer(KIND, CENTRE, EDGE, REACH, out.length(), readout);
+        return OrbitReadings.computer(KIND, CENTRE, EDGE, REACH, out.length(), readout, ship);
     }
 
     @SuppressWarnings("unchecked")
@@ -81,5 +85,29 @@ class OrbitComputerReadingsTest {
         assertEquals(0.0, (double) burn.get("prograde"), 1e-9);
         assertEquals(3.0, (double) burn.get("x"), 1e-9);
         assertEquals(3.0, (double) burn.get("size"), 1e-9);
+    }
+
+    /**
+     * The vessel the body rides (n1211b-orbq-whom) is told as one, {@code ship} true, and its burn has no {@code seconds}, its thrust not
+     * being modelled (n1211b-orbq-ship-burn), even from a readout that has a time; the body's own reading says {@code ship} false and keeps
+     * its time. The rest is the same table.
+     */
+    @Test
+    void aShipsReadingSaysSoAndHasNoBurnTime() {
+        Vec3 out = new Vec3(30, 0, 0);
+        Vec3 velocity = new Vec3(-1, 0, 0.8 * Math.sqrt(GM / 30.0));
+        Map<String, Object> ship = table(out, velocity, 2.0, true);
+        Map<String, Object> body = table(out, velocity, 2.0, false);
+        Map<String, Object> riding = table(out, velocity, Double.POSITIVE_INFINITY, true);
+        assertEquals(Boolean.TRUE, ship.get("ship"));
+        assertEquals(Boolean.FALSE, body.get("ship"));
+        assertEquals(KEYS, ship.keySet());
+        assertFalse(burn(ship).containsKey("seconds"));
+        assertFalse(burn(riding).containsKey("seconds"));
+        assertTrue(burn(body).containsKey("seconds"));
+        assertTrue((double) burn(body).get("seconds") > 0);
+        assertEquals((double) burn(body).get("size"), (double) burn(ship).get("size"), 1e-12);
+        assertEquals(body.get("speed"), ship.get("speed"));
+        assertEquals(body.get("closest"), ship.get("closest"));
     }
 }

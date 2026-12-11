@@ -11,6 +11,7 @@ import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.flight.FlightTracker;
 import com.voidreclaimer.flight.Handling;
+import com.voidreclaimer.network.GravimeterPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.OrbitPlot;
@@ -196,13 +197,17 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
         }
 
         /**
-         * The body's orbit round the black hole that pulls it, as its Orbital Computer reads it (the owner's answer n1211b-orb-cc): with
-         * a module carrying the Orbital Computer fitted ({@code api.blackhole.OrbitalComputerUpgrade}), power for its systems, and the
-         * body within the pull of a black hole it has found (the nearest such), the table {@link OrbitReadings#computer} gives. Else nil
-         * and why: {@code "no_orbital_computer"}, {@code "low_power"}, {@code "nowhere"} (in a vessel's plot with no vessel loaded there)
-         * or {@code "no_black_hole"}. The body's velocity is the server's, how far it went a tick over the last few ticks (a ship's
-         * carrying included), and its place the middle of its box in the world in the middle of those ticks, where that speed belongs; its
-         * thrust its handling's acceleration now.
+         * The orbit the body's Orbital Computer reads (the owner's answer n1211b-orb-cc): with a module carrying the Orbital Computer
+         * fitted ({@code api.blackhole.OrbitalComputerUpgrade}) and power for its systems, the table {@link OrbitReadings#computer} gives,
+         * for the vessel the body rides first, as the HUD's readout does (n1211b-orbq-whom: "the ship you ride, the Helm's seat
+         * included, else your body"): aboard a vessel ({@link OrbitalComputer#vessel}) whose last judged look put it round a black hole
+         * the body has found, that vessel's orbit, its {@code ship} true and its burn with no {@code seconds} (n1211b-orbq-ship-burn: a
+         * vessel's thrust is not modelled); else the body's own, round the found black hole that pulls it (the nearest such), its
+         * {@code ship} false. Else nil and why: {@code "no_orbital_computer"}, {@code "low_power"}, {@code "nowhere"} (in a vessel's plot
+         * with no vessel loaded there) or {@code "no_black_hole"}. A vessel's place and velocity are its last judged look's
+         * ({@code BlackHoleOrbits.plot}). The body's velocity is the server's, how far it went a tick over the last few ticks (a ship's
+         * carrying included), and its place the middle of its box in the world in the middle of those ticks, where that speed belongs;
+         * its thrust its handling's acceleration now.
          */
         @LuaFunction(mainThread = true)
         public final MethodResult getOrbit() throws LuaException {
@@ -214,6 +219,10 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
                 return MethodResult.of(null, "low_power");
             }
             ServerLevel level = player.serverLevel();
+            Map<String, Object> ridden = OrbitalComputer.vessel(player).map(vessel -> vesselOrbit(level, vessel)).orElse(null);
+            if (ridden != null) {
+                return MethodResult.of(ridden);
+            }
             // The speed is an average over the last few ticks, so it is paired with where the body was in the middle of them (its box's
             // middle, the feet's place then plus the box's offset now), not where it is now: on a curve the two differ by its turn.
             FlightTracker tracker = player.getData(ModAttachments.FLIGHT_TRACKER);
@@ -241,7 +250,23 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
             OrbitPlot.Readout readout = OrbitPlot.readout(new OrbitPlot.Hole(pulling.centre(), pulling.strength(), pulling.edge(), pulling.reach()),
                     at, velocity, thrust);
             return MethodResult.of(OrbitReadings.computer(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(), nearest,
-                    readout));
+                    readout, false));
+        }
+
+        /**
+         * The table for {@code vessel}'s orbit, read as the client's readout reads a vessel's (with no thrust of its own, so no burn time),
+         * round the found black hole whose middle is its look's; null when that black hole is not one the body has found.
+         */
+        @Nullable
+        private static Map<String, Object> vesselOrbit(ServerLevel level, GravimeterPayload.Vessel vessel) {
+            for (BlackHoles.Hole hole : BlackHoles.foundHoles(level)) {
+                if (hole.centre().equals(vessel.hole().centre())) {
+                    OrbitPlot.Readout readout = OrbitPlot.readout(vessel.hole(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY);
+                    return OrbitReadings.computer(hole.kindId().toString(), hole.centre(), hole.edge(), hole.reach(),
+                            vessel.at().distanceTo(hole.centre()), readout, true);
+                }
+            }
+            return null;
         }
 
         @Nullable
