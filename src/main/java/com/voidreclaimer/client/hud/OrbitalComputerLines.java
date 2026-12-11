@@ -131,7 +131,7 @@ public final class OrbitalComputerLines {
         return Component.translatable("hud.void_reclaimer.orbital.seconds", Math.max(1, Math.round(seconds)));
     }
 
-    private static String tenths(double value) {
+    static String tenths(double value) {
         return value >= 100 ? PilotHudLayer.compact(value) : String.format(Locale.ROOT, "%.1f", value);
     }
 

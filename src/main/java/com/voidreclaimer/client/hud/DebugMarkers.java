@@ -53,7 +53,9 @@ public final class DebugMarkers {
             new Spot(MarkerShape.BLACK_HOLE, "", 120, -40, true, 26_000),
             // A pinned block in view and one far off at the edge (the Control tab's "show on HUD"; one on a moving ship needs a real ship).
             new Spot(MarkerShape.PIN, "", -20, 18, false, 18),
-            new Spot(MarkerShape.PIN, "", -110, -30, true, 2400));
+            new Spot(MarkerShape.PIN, "", -110, -30, true, 2400),
+            // The Orbital Computer's burn mark: where to point for the burn that rounds the orbit.
+            new Spot(MarkerShape.BURN, "", 14, -8, false, 0));
 
     private static volatile boolean on;
 
@@ -108,6 +110,9 @@ public final class DebugMarkers {
         }
         if (shape == MarkerShape.PIN) {
             return new Look(PinnedBlockSource.COLOUR, Component.translatable("hud.void_reclaimer.pinned_block", Blocks.BARREL.getName(), blocks));
+        }
+        if (shape == MarkerShape.BURN) {
+            return new Look(OrbitBurnLayer.COLOR, Component.translatable("hud.void_reclaimer.orbit_burn.time", "2.1", "3"));
         }
         if (shape == MarkerShape.BLACK_HOLE) {
             return new Look(BlackHoleMarkLayer.COLOUR, Component.translatable("hud.void_reclaimer.black_hole_mark", blocks));

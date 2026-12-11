@@ -51,8 +51,10 @@ public final class MarkerShape {
     /** A block the player pinned to the HUD from the Control tab: a map pin, its head over its point (placeholder art). */
     public static final MarkerShape PIN = of("pin", ".###.", "##.##", ".###.", "..#..", "..#..");
 
+    /** Where the Orbital Computer says to point the thrust for a circle: a hollow diamond round a dot, a target to put the nose on. */
+    public static final MarkerShape BURN = of("burn", "..#..", ".#.#.", "#.#.#", ".#.#.", "..#..");
     /** Every kind of mark, each of which must have a shape of its own. */
-    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE, PIN);
+    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE, PIN, BURN);
 
     private final String name;
     private final List<String> rows;
