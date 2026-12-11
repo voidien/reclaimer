@@ -119,6 +119,7 @@ public class HudShortFormsTest {
         JsonObject lang = lang();
         int room = HudSlots.leftOfHotbarRoom(SMALLEST_GUI);
         Map<String, Object[]> plain = Map.of("hud.void_reclaimer.orbital.title.short", new Object[0],
+                "hud.void_reclaimer.orbital.title_ship.short", new Object[0],
                 "hud.void_reclaimer.orbital.speed.short", new Object[] {"99.9", "99.9"},
                 "hud.void_reclaimer.orbital.passes.short", new Object[] {"1.3k"},
                 "hud.void_reclaimer.orbital.passes_away.short", new Object[] {"1.3k"},

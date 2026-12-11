@@ -50,6 +50,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.black_hole_band_return", "PARTS WEAR: EDGE %s b, NO RETURN IN %s b");
         add("hud.void_reclaimer.orbital.title", "ORBITAL COMPUTER");
         add("hud.void_reclaimer.orbital.title.short", "ORBIT");
+        add("hud.void_reclaimer.orbital.title_ship", "ORBITAL COMPUTER: VESSEL");
+        add("hud.void_reclaimer.orbital.title_ship.short", "VESSEL");
         add("hud.void_reclaimer.orbital.speed", "SPEED %s b/s, CIRCLE %s b/s");
         add("hud.void_reclaimer.orbital.speed.mid", "SPEED %s, CIRCLE %s");
         add("hud.void_reclaimer.orbital.speed.short", "%s/%s");

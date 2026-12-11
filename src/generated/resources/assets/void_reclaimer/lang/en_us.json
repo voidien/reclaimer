@@ -1022,6 +1022,8 @@
   "hud.void_reclaimer.orbital.speed.short": "%s/%s",
   "hud.void_reclaimer.orbital.title": "ORBITAL COMPUTER",
   "hud.void_reclaimer.orbital.title.short": "ORBIT",
+  "hud.void_reclaimer.orbital.title_ship": "ORBITAL COMPUTER: VESSEL",
+  "hud.void_reclaimer.orbital.title_ship.short": "VESSEL",
   "hud.void_reclaimer.orbital.way.in": "IN",
   "hud.void_reclaimer.orbital.way.out": "OUT",
   "hud.void_reclaimer.orbital.way.prograde": "PROGRADE",
