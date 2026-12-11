@@ -132,14 +132,30 @@ final class CodexView {
         this.bottom = bottom;
     }
 
-    /** The boxes under the content of the page open. */
+    /** The panes under the content of the page open: kit 3's wells (the UI redo, `codex-kit3`), as the Production's and the Journal's. */
     void renderBackground(GuiGraphics graphics, Page page) {
         if (page == Page.SYSTEMS) {
-            Kit.inset(graphics, left, top, left + LIST_WIDTH, bottom);
-            Kit.inset(graphics, textLeft(), top, right, bottom);
+            Kit.pane(graphics, left, top, left + LIST_WIDTH, bottom);
+            Kit.pane(graphics, textLeft(), top, right, bottom);
         } else if (page == Page.CONTROLS) {
-            Kit.inset(graphics, left, top, right, bottom);
+            Kit.pane(graphics, left, top, right, bottom);
         }
+    }
+
+    /**
+     * Where a heading's {@link PaneHeader#title} goes in a row {@code height} px tall from {@code rowY}: low enough that its rule (10 px
+     * under the name) is the row's last line, so it never runs into the row under it, whatever the row's height.
+     */
+    static int headingY(int rowY, int height) {
+        return rowY + height - 1 - 10;
+    }
+
+    /** A heading in kit 3's look, its name cut with "..." to the width; returns whether it was cut, for a tooltip. */
+    private boolean heading(GuiGraphics graphics, Component title, int x0, int rowY, int height, int x1) {
+        String whole = title.getString().toUpperCase(java.util.Locale.ROOT);
+        String shown = PaneHeader.name(font::width, whole, x1 - x0);
+        PaneHeader.title(graphics, font, x0, headingY(rowY, height), x1, Component.literal(shown));
+        return !shown.equals(whole);
     }
 
     void render(GuiGraphics graphics, Page page, ReplicatorData data, int mouseX, int mouseY) {
@@ -213,10 +229,9 @@ final class CodexView {
             int rowY = top + (i - listScroll) * ROW;
             Component heading = rows.get(i).heading();
             if (heading != null) {
-                // In the accent colour, like the Controls table's headings, at the foot of its row, over the pages under it.
-                String shown = cut(heading.getString(), LIST_WIDTH - 8);
-                graphics.drawString(font, shown, left + 4, rowY + 8, Kit.ACCENT, false);
-                if (inside(mouseX, mouseY, left, rowY, LIST_WIDTH, ROW) && !shown.equals(heading.getString())) {
+                // A pane header, like the Controls table's headings, at the foot of its row, over the pages under it.
+                boolean cut = heading(graphics, heading, left + 4, rowY, ROW, left + LIST_WIDTH - 4);
+                if (inside(mouseX, mouseY, left, rowY, LIST_WIDTH, ROW) && cut) {
                     hover = heading;
                 }
                 continue;
@@ -247,6 +262,8 @@ final class CodexView {
         drawIcon(graphics, sprite, icon, x, top + 2);
         int titleX = sprite.isPresent() || icon.isPresent() ? x + 20 : x;
         graphics.drawString(font, cut(page.getValue().title(id).getString(), right - 4 - titleX), titleX, top + 6, Kit.ACCENT, false);
+        // The header's andesite rule, as under a pane header, between the title that stays put and the text that scrolls.
+        graphics.fill(x, top + HEADER - 1, right - 4, top + HEADER, Kit.ANDESITE);
         if (icon.isPresent() && inside(mouseX, mouseY, x, top + 2, 16, 16)) {
             hover = icon.get().getHoverName();
         }
@@ -529,7 +546,7 @@ final class CodexView {
             if (line.text() != null) {
                 graphics.drawString(font, line.text(), x, lineY, Kit.TEXT, false);
             } else if (line.heading()) {
-                graphics.drawString(font, cut(line.label().getString(), width), x, lineY + 1, Kit.ACCENT, false);
+                heading(graphics, line.label(), x, lineY, height, x + width);
             } else if (line.key() != null) {
                 Component shownKey = line.mapping() != null && line.mapping() == editing
                         ? Component.translatable("replicator.void_reclaimer.codex.press_key").withColor(Kit.ACCENT) : line.key();

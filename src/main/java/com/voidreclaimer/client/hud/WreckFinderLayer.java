@@ -3,23 +3,27 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.link.WreckFinder;
 import com.voidreclaimer.network.WreckFinderPayload;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** A Wreck Finder's marks: a dot on or at the edge of the screen for each wreck, shell and the home body, with how far off the nearest few are. An ion storm blinds it, as it does any sensor. */
-public final class WreckFinderLayer {
+
+/**
+ * A Wreck Finder's marks: a mark on or at the edge of the screen for each wreck, shell and the home body, with how far off the nearest few
+ * are, drawn by {@link MarkLayer}. An ion storm blinds it, as it does any sensor.
+ */
+public final class WreckFinderLayer implements MarkSource {
     static final int WRECK = 0xFFFFB74D;
     static final int SHELL = 0xFF80DEEA;
     static final int HOME = 0xFFC5E1A5;
-    private static final int MARGIN = 24;
-    private static final int BOTTOM_MARGIN = 72;
-    private static final int LABELLED = 4;
+    static final int LABELLED = 4;
     /** Marks arrive once a second: after this the body has lost its Finder, or left the level. */
-    private static final int STALE_TICKS = 60;
+    static final int STALE_TICKS = 60;
 
     private static List<WreckFinder.Mark> marks = List.of();
 
@@ -27,8 +31,7 @@ public final class WreckFinderLayer {
         com.voidreclaimer.client.ClientResets.register("wreck marks", () -> marks.size(), () -> marks = List.of());
     }
     private static long heardAt;
-    /** The marks nearest first, the nearest few labelled: sorted and measured once a tick. */
-    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
+    private static final MarkLayer LAYER = new MarkLayer(new WreckFinderLayer());
 
     private WreckFinderLayer() {}
 
@@ -40,24 +43,26 @@ public final class WreckFinderLayer {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.level == null || !(mc.getCameraEntity() instanceof Player player)
-                || !WreckFinder.has(player) || mc.level.getGameTime() - heardAt > STALE_TICKS || WeatherScramble.of(mc.level) > 0f) {
-            return;
-        }
-        Vec3 eyes = player.getEyePosition();
-        List<EdgeMark> shown = SHOWN.get(player, () -> EdgeMark.nearestFirst(marks, eyes, LABELLED, WreckFinder.Mark::at,
+        LAYER.render(graphics, deltaTracker);
+    }
+
+    /** With a Finder, heard from lately, and no ion storm. */
+    @Override
+    public boolean shown(Minecraft mc, Player player) {
+        return WreckFinder.has(player) && mc.level.getGameTime() - heardAt <= STALE_TICKS && WeatherScramble.of(mc.level) <= 0f;
+    }
+
+    @Override
+    public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
+        return marksOf(marks, eyes, font::width);
+    }
+
+    /** {@code found} as marks, nearest first, each in its kind's colour, the nearest {@link #LABELLED} labelled with their kind and distance. */
+    static List<Mark> marksOf(List<WreckFinder.Mark> found, Vec3 eyes, ToIntFunction<Component> width) {
+        return MarkLayer.nearestFirst(found, eyes, LABELLED, WreckFinder.Mark::at, MarkerShape.WRECK,
                 mark -> mark.home() ? HOME : mark.wreck() ? WRECK : SHELL,
-                (mark, distance) -> Component.translatable(mark.home() ? "hud.void_reclaimer.wreck_finder.home" : mark.wreck() ? "hud.void_reclaimer.wreck_finder.wreck" : "hud.void_reclaimer.wreck_finder.shell", distance),
-                mc.font::width));
-        int width = graphics.guiWidth();
-        int height = graphics.guiHeight();
-        for (EdgeMark mark : shown) {
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.mark(point);
-            MarkerShape.WRECK.draw(graphics, point.x(), point.y(), mark.colour());
-            // Marks that way all land on the same edge: the labels are placed together, clear of every layer's marks (MarkLabels).
-            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
-        }
+                (mark, distance) -> Component.translatable(mark.home() ? "hud.void_reclaimer.wreck_finder.home"
+                        : mark.wreck() ? "hud.void_reclaimer.wreck_finder.wreck" : "hud.void_reclaimer.wreck_finder.shell", distance),
+                width);
     }
 }
