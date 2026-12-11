@@ -4,6 +4,8 @@
 #   tools/client-test/mp.sh server start     start the dedicated server (./gradlew runServer, folder run-server/, port 25570, offline, RCON on 25575);
 #                                             returns once it is up; refuses while a heavy job runs, as quick.sh start does
 #   tools/client-test/mp.sh server cmd "/x"  run a command on the server's console (RCON) and print its reply
+#   tools/client-test/mp.sh server tp NAME X Y Z [YAW PITCH] | NAME OTHER   teleport a player in deep space (the console's
+#                                             Overworld named away), to a place or to another player there
 #   tools/client-test/mp.sh server log [N]   the server log's last N lines (40)
 #   tools/client-test/mp.sh server stop      stop it, saving the world
 #   tools/client-test/mp.sh join             the usual test client (display :99, run/, every quick.sh command) joins the server instead of a world
@@ -82,6 +84,14 @@ case "${1:-} ${2:-}" in
 "server cmd")
     rcon "${3:?a command}"
     ;;
+"server tp")
+    name=${3:?a player}
+    shift 3
+    case $# in
+    1|3|5) rcon "/execute in void_reclaimer:deep_space run teleport $name $*" ;;
+    *) echo "server tp NAME X Y Z [YAW PITCH], or server tp NAME OTHER" >&2; exit 2 ;;
+    esac
+    ;;
 "server log")
     tail -n "${3:-40}" "$SERVER_LOG"
     ;;
@@ -130,7 +140,7 @@ case "${1:-} ${2:-}" in
     kill -9 "$p"; echo "killed"
     ;;
 *)
-    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac
