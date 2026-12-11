@@ -4,8 +4,8 @@
 - The body's own orbit is worked out on the client each frame from `ClientBlackHole` and the body's velocity and thrust (`space/OrbitPlot.readout`); not at a Helm: a ship's orbit waits on the server's word, PR (2).
 - `OrbitalComputerLines` (pure): the rows' forms, the burn's way (its bigger part: prograde or retrograde, else out or in), a lap from ten minutes in minutes, under 0.05 b/s "ON A CIRCLE".
 - Tests: `OrbitalComputerLinesTest` (new), `HudShortFormsTest.theOrbitalComputersShortFormsFitOnTheSmallestGui` (new).
-- Seen to fail: `tools/fault.py`, 6 of 6 caught: a ten-minute lap left in seconds, the circle threshold made 0.01 b/s, a ship's burn given a time, the way always along the way round, the edge warning dropped, an open path given a lap.
-- CLIENT_LOOK
+- Seen to fail: `tools/fault.py`, 11 of 11 caught: a ten-minute lap left in seconds, the circle threshold made 0.01 b/s, a ship's burn given a time, the way always along the way round, the edge warning dropped, an open path given a lap; a path that never meets the edge said to fall in, one heading out past the reach said to fall in, the falls form never used, a burn time rounded to nearest in seconds and in minutes.
+- Client look: the test client at 1280 x 720, GUI 2, a Drone with the upgraded Gravimeter fitted in the Body tab, `scene orbit hole` (edge 8): held still 60 blocks out the panel stood over the black hole row, its cyan title, "SPEED 0.0 b/s, CIRCLE 10.6 b/s", "PASSES 0 TO 53 b OFF THE EDGE, FALLS IN" (it said "PASSES 0 b OFF THE EDGE, THEN LEAVES" before `fallsIn`, fixed here), "BURN 10.6 b/s PROGRADE, 2 s" and red "■ PATH MEETS THE EDGE"; flown along the way round with the dampener off: "SPEED 10.0 b/s, CIRCLE 10.6 b/s", "PASSES 38 TO 58 b OFF THE EDGE, LAP 32 s", "FOR A CIRCLE: BURN 1.7 b/s OUT FOR 1 s", no red row. The burn row said "3 s" beside the burn mark's "4 s" round a rock: its time is now rounded up as the mark's is (`burnTime`). The chat's box covers the panel while chat shows, as it covers the rest of the band.
 - Known issues: none new. The panel draws no energy yet: `blackHoles.orbitalComputerEnergy` comes with PR (2).
 - Ref: `orbit-readout`.
 
