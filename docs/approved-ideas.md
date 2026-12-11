@@ -164,6 +164,13 @@ The debug and development-speed tools among these that are not built yet, ranked
 - n1205f-idea-control-tab-live: the Control tab asks for its rows again every second or so while a row is picked, so the detail pane shows live state. (section: control)
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-control-tab-live`): **Build it**
 
+### Moved from "Ideas for the owner" on 2026-12-10
+
+- (n1210u-idea-debug-burn) **`debug burn <ship>`: circularize any vessel.** Arms `OrbitBurn` on the nearest or a named ship round the nearest black hole, so a player-built vessel can be put on a circle without flying it; `debug burn off` stops it. Speeds orbit tests of real vessels (crew aboard, Mag Clamps, a station). Small; a debug command, touches no save.
+  - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-debug-burn`): **Build it**
+- (n1210u-idea-launch-aboard) **`scene orbit launch aboard`.** The launch deck with a Gravity Generator and you held on it, as `scene orbit aboard`, to feel the burn (about a third of a g) and see whether the hold keeps you through it. Small; reuses the scene's ride.
+  - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-launch-aboard`): **Build it**
+
 ## Waiting on the owner
 
 Approved, but not built until the owner says more (audit, 2026-11-13).
@@ -431,6 +438,8 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`n1203c-idea-hud-under-panels`): Keep the HUD's clusters from showing through a see-through AI screen: at the default screen opacity (80%) the bottom-left cluster's dust rows show faintly behind the Body tab's and the assembly view's tree summary: **Later (recommended)** Later: it waits in the ideas list.
 - (t1203a-found-script-wrap) **Wrap the found scripts' comments to a computer's screen.** All 24 found scripts' comment lines run to between 105 and 182 columns. A computer's editor shows 51 and does not wrap, so a player reading a script, the hint that says how to mend a broken one included, scrolls right on almost every line. Wrapped at 51, they would read as written.
   - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`t1203a-found-script-wrap`): Wrap the found scripts' comments to a computer's screen: **Later (recommended)** Later: it waits in the ideas list.
+- (n1210u-idea-circular-speed-hud) **A HUD line for the circle's speed where you are.** Near a black hole, the pilot HUD (and the body's) could show the circular speed at the current distance beside the speed now, and how far off prograde the heading is, so a hand-flown orbit has a target. Speeds learning to orbit by hand, and checking the scenes. Small; client text only.
+  - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-circular-speed-hud`): HUD: the circle's speed where you are, near a black hole: **Later (recommended)** Later, with the note "Maybe a module or some block or item on a ship, or a computer upgrade to see and make orbits easier": a new item is a design question, so it is a new idea row, n1210w-idea-orbit-instrument.
 
 ### Workflow and tools
 
@@ -482,6 +491,8 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-queue-guess-own-folder`): **Later (recommended)**
 - ~~(n1202i-fault-backup-per-root) **Let `tools/fault.py` take its backup path from an environment variable**, so a fault check of `tools/test_fault.py` on its own checkout works: today the outer fault run's `.fault-backup.json` makes every inner run refuse, and every fault "caught" proves nothing, which is easy to misread as a pass (this PR had to fault a copy in the scratchpad).~~ **Built (2026-12-10, `fault-self-test-backup`).**
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-fault-backup-per-root`): **Later (recommended)**
+- (n1210t-idea-blackhole-matched-shots) **A matched-shot script for the black holes.** `tools/client-test` places a hole of each kind and takes the same views of each (face-on, 10° and edge-on, at 3, 10 and 30 edge radii), so the owner's IDEA-002 (glow and contrast against older shots) compares like with like in one command. Speeds: every black-hole look change, and the audit's first step for IDEA-001 and IDEA-002. Size: small to medium (a script over `/vrphoto blackhole` and `quick.sh shot`); no game code.
+  - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210t-idea-blackhole-matched-shots`): Debug: a matched-shot script for the black holes: **Later (recommended)** Later, as recommended: not built.
 
 ### Debug tools
 
@@ -601,6 +612,10 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-tickcost-other-be-flag`): **Later (recommended)**
 - (n1206c-idea-screen-keys-debug) **A debug command that types into and presses keys on the open screen's focused widget**, run from the test client, so a text box's focus and key rules (Esc, Enter, click-off, Tab) get a scripted check instead of a look by hand; text boxes are spreading across the terminal tabs.
   - *Moved 2026-12-09 from "Ideas for the owner":* the owner's answer on the Running page (`n1206c-idea-screen-keys-debug`): Idea: A debug command that types into and presses keys on the open screen's focused widget, from the test client: **Later** Later (2026-12-08): stays an idea.
+- (n1210t-idea-orbit-log) **`debug orbit log <ship> <laps>`: an orbit measured, not judged.** A read-only command that writes a ship's radius, speed, specific energy and angular momentum about the nearest hole (or the debug attractor) each tick to a CSV under `run/logs/`, for N laps. The audit found orbits held for the 4 laps the spike measured (39.39 to 40.65 blocks at r = 40), but nothing measures 20 laps, a save and reload, or a chunk wake's catch-up. Speeds: any question about orbit drift, and a baseline before any orbit change. Size: small (one debug command and a unit test of the sums); touches no save.
+  - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210t-idea-orbit-log`): Debug: <code>debug orbit log &lt;ship&gt; &lt;laps&gt;</code> measures an orbit: **Later (recommended)** Later, as recommended. A build of it (branch orbit-log, its GameTest and 7 faults passed) was made under the standing yes before this answer was read; it was stopped before it landed and stays parked, unmerged, in the worktree reclaimer-w87.
+- (n1210t-idea-frame-speed-readout) **`debug held` splits a held body's world speed.** One line more: the ship's translation, omega × r at the feet, and the body's own speed in the ship's frame, which sum to the world speed `Holds.worldSpeed` reports. Speeds: boarding, jumping and leaving an orbiting deck, where the frame composition is the question and is now implicit in successive placements. Size: small (`HoldReadout`); read-only.
+  - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210t-idea-frame-speed-readout`): Debug: <code>debug held</code> splits a held body's world speed: **Later (recommended)** Later, as recommended: not built.
 
 ### Drones and machines
 
@@ -957,6 +972,12 @@ From the agent's read; none built (the first two change what the code does, the 
 
 - (n1206c-idea-tab-refusal-line) **A refused write's reason in the Control tab itself**, as a line in the detail pane, not only on the action bar: at GUI scale 2 the panel covers the action bar, so a refused rename can't be read (known issue `control-tab-rename-refusal-hidden`), and every later write from the tab (settings, pins) meets the same.
   - *Moved 2026-12-09 from "Ideas for the owner":* the owner's answer on the Running page (`n1206c-idea-tab-refusal-line`): Idea: A refused write's reason as a line in the Control tab's detail pane, not only on the action bar: **Later** Later (2026-12-08): stays an idea.
+
+### Moved from "Ideas for the owner" on 2026-12-10
+
+- (n1210s-idea-held-sweep-cells) **A parked big body's safety sweep could read fewer cells still** (from held-client-worst): it reads the 20,000 cells near a Colossus's boxes (it was 49,000), most of them air above the deck at about 15 ns each, and the worst `HeldClient` tick in perf_parked is 0.6 to 0.8 ms (it was 1.1). Reading by the boxes' own turned shapes rather than their upright bounds, and adding the half block for a tall shape's top only below a box, would cut about a third more; the sweeps' answers stay the same (`HeldPartsGameTests` compares them). Later recommended: the tick is under a millisecond now, once every few seconds. (section: perf)
+  - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210s-idea-held-sweep-cells`): Performance: a parked big body's safety sweep reads fewer cells still: **Later (recommended)** Later, as recommended: not built.
+
 
 
 

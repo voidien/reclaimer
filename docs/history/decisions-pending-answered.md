@@ -7,6 +7,15 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-10: 4 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1210u-da-hole-scene-view) Decided alone (debug aid): the hole scene's view is 5 blocks past the real hole's reach, straight over its middle (under it near the ceiling) and a little back, looking down at about 83°, so the player is never pulled in while watching; the decks look small from there. Undo: say where to look from instead.
+- (n1210u-da-hole-scene-search) Decided alone (debug aid): `scene orbit hole` looks for the small hole within 4 regions (80,000 blocks) of you, fails with a line when there is none, and never places a hole; its decks are named `Hole Orbit Test N` (N the radius in blocks), apart from the test-hole scene's, and the shells of either scene go when either is built.
+- (n1210u-da-launch-defaults) Decided alone (debug aid): the launch deck starts at 8 edge radii (gravity 1.7 b/s² against the 12 b/s² cap; at 3 edges gravity equals the cap and no burn could hold), east of the hole, and goes round anticlockwise from above; the burn is done once the change it wants is under 0.05 b/s and gives up after 30 s.
+- (n1210u-da-launch-test-radius) Decided alone (test): the GameTest launches from 5 edges, not the scene's 8, and holds two laps, because a GameTest has at most 900 ticks and a lap at 8 edges is about 780; the three laps at 8 edges are checked in the unit test's simulation.
+
 ## Moved 2026-12-10: 2 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

@@ -31,8 +31,34 @@ class OrbitBurnTest {
     }
 
     @Test
-    void straightOverTheMiddleItWantsNothing() {
-        assertEquals(Vec3.ZERO, OrbitBurn.wanted(Vec3.ZERO, GM, new Vec3(0, 64, 0), new Vec3(1, 0, 0)));
+    void straightOverTheMiddleAtRestItWantsNothing() {
+        assertEquals(Vec3.ZERO, OrbitBurn.wanted(Vec3.ZERO, GM, new Vec3(0, 64, 0), Vec3.ZERO));
+    }
+
+    @Test
+    void aShipGoingClockwiseKeepsGoingClockwise() {
+        double circular = OrbitMath.circularSpeed(GM, 64);
+        Vec3 want = OrbitBurn.wanted(Vec3.ZERO, GM, new Vec3(64, 0, 0), new Vec3(0, 0, -3));
+        assertEquals(0, want.x, 1e-9);
+        assertEquals(-(circular - 3), want.z, 1e-9, "it speeds up the way it goes, not round the other way: " + want);
+    }
+
+    @Test
+    void aShipAboveThePlaneKeepsItsOwnCircle() {
+        Vec3 at = new Vec3(64, 20, 0);
+        Vec3 want = OrbitBurn.wanted(Vec3.ZERO, GM, at, new Vec3(0, 0, 2));
+        Vec3 after = new Vec3(0, 0, 2).add(want);
+        assertEquals(OrbitMath.circularSpeed(GM, at.length()), after.length(), 1e-9, "the circle's speed at its own distance");
+        assertEquals(0, after.dot(at), 1e-9, "across the line to the centre");
+        assertTrue(after.z > 0, "the way it went: " + after);
+    }
+
+    @Test
+    void aShipFallingStraightInGoesAnticlockwise() {
+        Vec3 want = OrbitBurn.wanted(Vec3.ZERO, GM, new Vec3(64, 0, 0), new Vec3(-5, 0, -0.05));
+        Vec3 after = new Vec3(-5, 0, -0.05).add(want);
+        assertEquals(0, after.x, 1e-9, "its fall is taken away");
+        assertTrue(after.z > 0, "under " + OrbitBurn.ALONG_MIN + " b/s across, anticlockwise from above: " + after);
     }
 
     @Test
