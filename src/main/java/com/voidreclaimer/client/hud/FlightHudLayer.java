@@ -84,7 +84,7 @@ public final class FlightHudLayer {
     }
 
     /**
-     * The word that says thrust is gone and what brings it back, where the speed line stands: red, in its three forms. A body held by a rock
+     * The word that says thrust is gone and what brings it back, the warning band's lowest row: red, in its three forms. A body held by a rock
      * or a vessel has no speed line, which is how the replay's Mech spent sixteen minutes on a rock's night side with nothing to say why.
      */
     private static HudPiece lowPowerPiece(int room) {
@@ -93,7 +93,7 @@ public final class FlightHudLayer {
     }
 
     /**
-     * The word that stands where the speed line does while the thrusters are off, with the key that turns them on, in capitals like the rest
+     * The word the warning band shows while the thrusters are off, with the key that turns them on, in capitals like the rest
      * of the line; dim for a body held on purpose (a Mech on its boots keeps them off), red otherwise, since Space then does not lift it.
      */
     private static HudPiece offPiece(Player player, int room) {
@@ -150,17 +150,45 @@ public final class FlightHudLayer {
     }
 
     /**
-     * The readout's lines for the stack right of the hotbar, lowest first: the dampener or a warning, the speed, and the afterburner while
-     * it is warm. While the thrusters are off, only the word that says so ({@link #offWordShown}), or, with no power, "LOW POWER" ({@link #lowPowerWordShown}). A line wider than {@code room} shows its short form, or wraps.
+     * Which standing word the warning band shows for a body not flying under its own thrust, as its lang key under
+     * {@code hud.void_reclaimer.}: "low_power" with no power ({@link #lowPowerWordShown}), else "thrusters_off" with the switch off
+     * ({@link #offWordShown}), else none ({@code null}); none at all while the thrusters are active, whose readout says it in the body's
+     * cluster ("THRUSTERS OFFLINE"). Pure, for the unit test.
+     */
+    static String bandWordKey(boolean active, boolean canPowerSystems, boolean passenger, boolean switchedOff, boolean spectator,
+            boolean creativeWithoutThrusters) {
+        if (active) {
+            return null;
+        }
+        if (lowPowerWordShown(canPowerSystems, passenger)) {
+            return "low_power";
+        }
+        return offWordShown(switchedOff, spectator, passenger, creativeWithoutThrusters) ? "thrusters_off" : null;
+    }
+
+    /**
+     * The warning band's row for the flight (the UI redo, {@code band-low-power}, 2026-12-11; it stood in the body's cluster, in the
+     * speed line's place, before): "LOW POWER" or "THRUSTERS OFF" ({@link #bandWordKey}), or nothing. A line wider than {@code room} shows
+     * its short form.
+     */
+    static void bandPieces(Player player, int room, List<HudPiece> out) {
+        String key = bandWordKey(ThrusterFlight.isActive(player), Energy.canPowerSystems(player), player.isPassenger(),
+                ThrusterFlight.switchedOff(player), player.isSpectator(),
+                player.isCreative() && !player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters());
+        if ("low_power".equals(key)) {
+            out.add(lowPowerPiece(room));
+        } else if ("thrusters_off".equals(key)) {
+            out.add(offPiece(player, room));
+        }
+    }
+
+    /**
+     * The readout's lines for the body's cluster, lowest first: the dampener or a warning, the speed, and the afterburner while it is warm;
+     * nothing while the thrusters are off (the warning band says why, {@link #bandPieces}). A line wider than {@code room} shows its short
+     * form, or wraps.
      */
     static void pieces(Player player, int room, List<HudPiece> out) {
         if (!ThrusterFlight.isActive(player)) {
-            if (lowPowerWordShown(Energy.canPowerSystems(player), player.isPassenger())) {
-                out.add(lowPowerPiece(room));
-            } else if (offWordShown(ThrusterFlight.switchedOff(player), player.isSpectator(), player.isPassenger(),
-                    player.isCreative() && !player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters())) {
-                out.add(offPiece(player, room));
-            }
             return;
         }
         double weight = ThrusterFlight.weight(player);

@@ -29,17 +29,20 @@ class HudSlotsTest {
      */
     private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW};
     /**
-     * The warning band over the body's cluster at its tallest while flying (the UI redo, 2026-12-11), lowest first: the tether (one row
-     * on any GUI, {@code HudShortFormsTest}), the black hole row, then the G-force meter. At a Helm the vessel's cluster
-     * says the black hole for the vessel ({@link #WARNING_BAND_SEATED}).
+     * The warning band over the body's cluster at its tallest while flying (the UI redo, 2026-12-11), lowest first: the flight's "LOW
+     * POWER" or "THRUSTERS OFF" (one row on any GUI, {@code LowPowerWordTest}, {@code ThrustersOffWordTest}), the tether (one row on any
+     * GUI, {@code HudShortFormsTest}), the black hole row, then the G-force meter. At a Helm the vessel's cluster says the black hole for
+     * the vessel, and a rider has no flight word ({@link #WARNING_BAND_SEATED}).
      */
-    private static final int[] WARNING_BAND = {HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT};
+    private static final int[] WARNING_BAND = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT};
     /** The warning band at its tallest at a Helm: the tether, then the G-force meter. */
     private static final int[] WARNING_BAND_SEATED = {HudPiece.ROW, GForceHudLine.HEIGHT};
     /** The dust meter with the four built-in kinds, at the top of the body's cluster. */
     private static final int METER_KINDS = 4;
     /**
-     * The body's cluster at the bottom left at its tallest (the UI redo, {@link BodyClusterLayer}): a flight warning wrapped onto two rows,
+     * The body's cluster at the bottom left at its tallest (the UI redo, {@link BodyClusterLayer}): a flight warning wrapped onto two rows
+     * (the readout's status while the thrusters are on; with them off the readout is empty and "LOW POWER" or "THRUSTERS OFF" stands in
+     * the warning band, {@link #WARNING_BAND}, but the check takes both at their tallest at once),
      * the speed to a ship with a long name wrapped as far as a line wraps, the afterburner, the tool module (an item icon and its name),
      * then the dust meter and the row of the body's toggles.
      */
