@@ -130,7 +130,8 @@ public class HudShortFormsTest {
             assertTrue(width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px) is wider than the " + room + " px at GUI "
                     + SMALLEST_GUI);
         }
-        for (String key : List.of("hud.void_reclaimer.orbital.meets_edge.short", "hud.void_reclaimer.orbital.no_return.short")) {
+        for (String key : List.of("hud.void_reclaimer.orbital.meets_edge.short", "hud.void_reclaimer.orbital.meets_rock.short",
+                "hud.void_reclaimer.orbital.no_return.short")) {
             String text = lang.get(key).getAsString();
             assertTrue(MARK + width(text) <= room, key + " (\"" + text + "\", " + width(text) + " px and its mark) is wider than the " + room
                     + " px at GUI " + SMALLEST_GUI);
