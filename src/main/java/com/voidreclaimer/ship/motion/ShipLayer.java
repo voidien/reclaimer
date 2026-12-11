@@ -20,7 +20,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * The ship layer's one owner of what it does to ships ({@code ship.motion}): after each of Sable's physics steps, on the server thread, it
  * walks the ships of the level that stepped once, and gives each step its turn in a fixed order, so no two fight over a ship. Through
  * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving,
- * then dust clouds' drag, then Earth's thin air giving back the drag it would not have taken ({@code earth/EarthDrag}), then a test black hole's pull ({@code debug/DebugAttractor}), then fields' pull on mass blocks ({@code station/MassPull}), then Mag Clamps' pull ({@code ship/MagClampPull}, planned once before the ships are walked), then a Station Anchor's hold ({@code station/AnchorHold}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
+ * then dust clouds' drag, then Earth's thin air giving back the drag it would not have taken ({@code earth/EarthDrag}), then a test black hole's pull ({@code debug/DebugAttractor}) and real black holes' ({@code blackhole/BlackHolePull}), then a scripted burn into orbit ({@code debug/OrbitBurn}), then fields' pull on mass blocks ({@code station/MassPull}), then Mag Clamps' pull ({@code ship/MagClampPull}, planned once before the ships are walked), then a Station Anchor's hold ({@code station/AnchorHold}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
  * ({@link ShipResume}), then the sweep of fast ships' paths.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -143,6 +143,8 @@ public final class ShipLayer {
             // A field pulls every block alike, so the ship's blocks don't feel it (ShipG).
             ShipG.fieldPulled(level, ship, com.voidreclaimer.debug.DebugAttractor.pull(level, ship, handle, seconds)
                     .add(com.voidreclaimer.blackhole.BlackHolePull.pull(level, ship, handle, seconds)));
+            // A scripted burn into orbit (scene orbit launch): thrust, so felt, after the pulls it answers.
+            com.voidreclaimer.debug.OrbitBurn.burn(ship, handle, seconds);
             com.voidreclaimer.station.MassPull.push(level, ship, handle, seconds);
             com.voidreclaimer.ship.MagClampPull.pull(level, ship, handle);
             com.voidreclaimer.station.AnchorHold.hold(level, ship, handle);

@@ -53,6 +53,9 @@ import net.minecraft.world.phys.Vec3;
  * 28, 64 and 128 blocks round a small hole of its kind's mass), at the circle's speed for that hole's real pull, named {@link #HOLE_PREFIX}
  * and the radius. The hole is real: it pulls bodies too, and a deck pushed inside its edge is gone with all aboard. So the view is past
  * its reach, straight over its middle, where every deck is still within 128 blocks across and stays loaded.
+ *
+ * <p>{@code scene orbit launch} (the owner's ask of 2026-12-10) sets one deck at rest {@link #LAUNCH_EDGES} edge radii from that hole, with
+ * a burn armed ({@link OrbitBurn}): it pushes itself, no harder than a Drone's thrust, to the circle's speed there and coasts on in orbit.
  */
 public final class OrbitScene {
     public static final double EDGE = 8;
@@ -62,6 +65,10 @@ public final class OrbitScene {
     public static final double[] HOLE_EDGES = {3.5, 8, 16};
     /** The names of the decks round a real black hole, before the radius in blocks. */
     public static final String HOLE_PREFIX = "Hole Orbit Test ";
+    /** The name of {@code scene orbit launch}'s deck, before its radius in blocks. */
+    public static final String LAUNCH_PREFIX = "Launch Test ";
+    /** Edge radii out {@code scene orbit launch} sets its deck at rest: where the pull (about 1.7 blocks a second squared round a small hole) leaves the Drone's thrust the most room. */
+    public static final double LAUNCH_EDGES = 8;
     /** How many regions each way {@link #nearestSmall} looks for a small black hole. */
     public static final int HOLE_SEARCH_REGIONS = 4;
     /** What a shell {@code scene orbit shell} sets down carries: building again ends every one, wherever it drifted to. */
@@ -224,11 +231,37 @@ public final class OrbitScene {
     }
 
     /**
+     * Sets one deck at rest {@code edges} edge radii east of {@code hole} ({@code scene orbit launch}), named {@link #LAUNCH_PREFIX} and its
+     * radius, with a burn armed that takes it into orbit ({@link OrbitBurn}, at most {@link OrbitBurn#CAP}); returns where to look from
+     * ({@link #holeView}). Takes the old launch deck away first, and its burn.
+     */
+    public static TestScenes.View buildLaunch(ServerLevel level, BlackHoles.Hole hole, double edges) {
+        int radius = (int) Math.round(edges * hole.edge());
+        removeAll(level, LAUNCH_PREFIX);
+        BlockPos centre = BlockPos.containing(hole.centre());
+        clear(level, centre, new int[] {radius});
+        ServerSubLevel deck = deck(level, BlockPos.containing(hole.centre().add(radius, 0, 0)), null);
+        if (deck != null) {
+            deck.setName(LAUNCH_PREFIX + radius);
+            OrbitBurn.arm(deck, hole.centre(), hole.strength(), OrbitBurn.CAP);
+        }
+        return holeView(level, hole);
+    }
+
+    /**
      * {@code scene orbit hole [aboard|shell [radius]]}: finds the small black hole nearest {@code player}, moves the player to its view if
      * the chunks round it are not loaded, takes the old decks of this scene away, and builds it there once they are gone, as {@code scene}
      * does a fixed scene. A {@code ride} radius of 0 means the innermost deck. Returns 1 when it started, 0 when it could not.
      */
     public static int goToHole(CommandSourceStack source, ServerPlayer player, ServerLevel space, @Nullable Ride ride) {
+        return goToHole(source, player, space, ride, false);
+    }
+
+    /**
+     * {@link #goToHole(CommandSourceStack, ServerPlayer, ServerLevel, Ride)}, or with {@code launch} {@code scene orbit launch}: the one deck
+     * at rest with its burn armed ({@link #buildLaunch}) in place of the three decks.
+     */
+    public static int goToHole(CommandSourceStack source, ServerPlayer player, ServerLevel space, @Nullable Ride ride, boolean launch) {
         BlackHoles.Hole hole = nearestSmall(space, player.level() == space ? player.position() : Vec3.ZERO);
         if (hole == null) {
             source.sendFailure(Component.literal("No small black hole within " + HOLE_SEARCH_REGIONS + " regions: black holes may be off, or none of that kind is so near"));
@@ -256,9 +289,19 @@ public final class OrbitScene {
             if (player.hasDisconnected()) {
                 return;
             }
-            TestScenes.View built = buildAtHole(space, hole, chosen, player);
+            TestScenes.View built = launch ? buildLaunch(space, hole, LAUNCH_EDGES) : buildAtHole(space, hole, chosen, player);
             player.teleportTo(space, built.at().x, built.at().y, built.at().z, built.yaw(), built.pitch());
             Vec3 c = hole.centre();
+            if (launch) {
+                double r = Math.round(LAUNCH_EDGES * hole.edge());
+                double circular = OrbitMath.circularSpeed(hole.strength(), r);
+                source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Set %s%.0f at rest %.0f blocks (%.0f R) from a %s black hole at %.0f %.0f %.0f: it burns into orbit, "
+                        + "no harder than %.0f blocks a second squared, to the circle's %.2f b/s (about %.1f s), then coasts, a lap of about %.0f s. debug orbit reads it; "
+                        + "the server counts it in orbit after %d s of looks", LAUNCH_PREFIX, r, r, LAUNCH_EDGES, hole.kindId().getPath(), c.x, c.y, c.z, OrbitBurn.CAP, circular,
+                        circular / Math.sqrt(OrbitBurn.CAP * OrbitBurn.CAP - Math.pow(hole.strength() / (r * r), 2)), 2 * Math.PI * r / circular,
+                        com.voidreclaimer.Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get())), true);
+                return;
+            }
             source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Built the orbit scene round a %s black hole at %.0f %.0f %.0f, edge %.1f blocks: decks %s",
                     hole.kindId().getPath(), c.x, c.y, c.z, hole.edge(), holeDecks(hole))), true);
             source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "It is real: it pulls you too within %.0f blocks, hull blocks break within %.0f, "
@@ -266,7 +309,7 @@ public final class OrbitScene {
                     .withStyle(ChatFormatting.GOLD), false);
         };
         Runnable start = () -> {
-            int removed = removeAll(space, HOLE_PREFIX);
+            int removed = removeAll(space, launch ? LAUNCH_PREFIX : HOLE_PREFIX);
             if (removed == 0) {
                 build.run();
                 return;
@@ -500,6 +543,7 @@ public final class OrbitScene {
         int removed = 0;
         for (var ship : List.copyOf(container.getAllSubLevels())) {
             if (!ship.isRemoved() && ship.getName() != null && ship.getName().startsWith(prefix)) {
+                OrbitBurn.forget(ship.getUniqueId());
                 container.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
                 removed++;
             }
