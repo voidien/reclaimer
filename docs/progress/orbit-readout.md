@@ -4,7 +4,7 @@
 - The body's own orbit is worked out on the client each frame from `ClientBlackHole` and the body's velocity and thrust (`space/OrbitPlot.readout`); not at a Helm: a ship's orbit waits on the server's word, PR (2).
 - `OrbitalComputerLines` (pure): the rows' forms, the burn's way (its bigger part: prograde or retrograde, else out or in), a lap from ten minutes in minutes, under 0.05 b/s "ON A CIRCLE".
 - Tests: `OrbitalComputerLinesTest` (new), `HudShortFormsTest.theOrbitalComputersShortFormsFitOnTheSmallestGui` (new).
-- Seen to fail: FAULTS
+- Seen to fail: `tools/fault.py`, 6 of 6 caught: a ten-minute lap left in seconds, the circle threshold made 0.01 b/s, a ship's burn given a time, the way always along the way round, the edge warning dropped, an open path given a lap.
 - CLIENT_LOOK
 - Known issues: none new. The panel draws no energy yet: `blackHoles.orbitalComputerEnergy` comes with PR (2).
 - Ref: `orbit-readout`.
