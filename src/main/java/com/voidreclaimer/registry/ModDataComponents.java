@@ -54,6 +54,15 @@ public final class ModDataComponents {
             builder -> builder.persistent(net.minecraft.util.Unit.CODEC)
                     .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
 
+    /**
+     * The Orbital Computer, an upgrade the Replicator puts on a Gravimeter and saves on it (the owner's answer n1211b-orbq-form): a body
+     * with any fitted module carrying it has the orbit readout ({@code blackhole.OrbitalComputer}), so a pack's recipe can put it on
+     * another module. Its id is {@link com.voidreclaimer.api.blackhole.OrbitalComputerUpgrade#ID}.
+     */
+    public static final Supplier<DataComponentType<net.minecraft.util.Unit>> ORBITAL_COMPUTER = COMPONENTS.registerComponentType("orbital_computer",
+            builder -> builder.persistent(net.minecraft.util.Unit.CODEC)
+                    .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
+
     /** A body section's condition, 1 (new) to 0 (worn out); absent means new. See {@code body.Wear}. */
     public static final Supplier<DataComponentType<Float>> CONDITION = COMPONENTS.registerComponentType("condition",
             builder -> builder.persistent(Codec.floatRange(0f, 1f)).networkSynchronized(ByteBufCodecs.FLOAT));
