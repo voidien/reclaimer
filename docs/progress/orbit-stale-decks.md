@@ -8,6 +8,7 @@
 - Seen to fail: `tools/fault.py`, 3 of 3 caught by the new GameTest: every ship of the scene's name taken for old (the deck just built went), the launch taking only its own decks (3 of the hole scene's decks left going round), the old deck not removed.
 - Not seen in a client: the guard's chat line (the scene test client met no late deck); the scene's own building is unchanged.
 - Known issues: the freeze itself is not explained. In four timed runs on the Omen one collision happened and the tick stayed at 1.8 to 2 ms (worst physics step 3.6 ms), so the cost of the T14's run needs something those runs did not have; `debug slowticks` (its own PR, `slow-ticks`) records where a frozen tick goes, for the next run on the T14.
+- Later the same day, the overlap tried (the fix reverted in a local test build only, `debug slowticks` armed): the launch fired so its deck was built on the hole scene's 64-block deck. The launch deck went to its circle unharmed; the hole deck was knocked onto a path whose closest pass was 9.8 blocks (1.2 edge radii, in the inner band), the tides broke 10 of its 27 blocks at that pass, and it was flung out past the hole's reach. So the owner's "decks burn" and the tumble are this knock and the tides. The Omen saw no tick over 40 ms through it all (Deep Space about 2 ms), so the T14's freeze is still not reproduced; a `debug slowticks` run on the T14 would show where its time goes.
 - Ref: `orbit-stale-decks`, after `quick-gui-hud-mode` (5fcb1d766).
 
 ## Decisions pending (for the owner)
