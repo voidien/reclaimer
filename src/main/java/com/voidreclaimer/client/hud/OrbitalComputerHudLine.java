@@ -28,10 +28,10 @@ public final class OrbitalComputerHudLine {
         if (!warning.isEmpty()) {
             out.add(HudPiece.fitted(room, COLOR_WARNING, false, warning.toArray(Component[]::new)));
         }
-        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), true, reading.fallsIn(), reading.aroundRock());
+        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), reading.burnTime(), reading.fallsIn(), reading.aroundRock());
         for (int i = rows.size() - 1; i >= 0; i--) {
             out.add(HudPiece.fitted(room, COLOR_ROW, false, rows.get(i).toArray(Component[]::new)));
         }
-        out.add(HudPiece.fitted(room, COLOR_TITLE, false, OrbitalComputerLines.title().toArray(Component[]::new)));
+        out.add(HudPiece.fitted(room, COLOR_TITLE, false, OrbitalComputerLines.title(reading.ship()).toArray(Component[]::new)));
     }
 }

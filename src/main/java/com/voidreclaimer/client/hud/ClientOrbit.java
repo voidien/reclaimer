@@ -6,12 +6,14 @@ import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.network.BlackHoleNearPayload;
+import com.voidreclaimer.network.GravimeterPayload;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.space.NaturalFields;
 import com.voidreclaimer.space.OrbitPlot;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -21,16 +23,25 @@ import net.minecraft.world.phys.Vec3;
  * What the Orbital Computer reads for the body this tick (docs/design/plans.md, "The Orbital Computer"), shared by its panel
  * ({@link OrbitalComputerHudLine}), its dotted path and its burn mark: shown while a module carrying the upgrade works in the body
  * ({@link OrbitalComputer#fitted}) and the body flies in a black hole's reach in deep space ({@link ClientBlackHole}), or, away from one, in a big rock's natural gravity
- * ({@code space/NaturalFields}). The body's
- * own orbit, worked out here as its flight is; not at a Helm, where a ship's orbit waits on the server's word (PR (2)). Worked out once a
- * client tick.
+ * ({@code space/NaturalFields}). It reads the vessel the player rides, a Helm's seat, a seat, a deck or a frame, from the orbit the
+ * server last sent ({@link GravimeterLayer#vessel}; the owner's answer {@code n1211b-orbq-whom}), else the body's own orbit, worked out here
+ * as its flight is, never at a Helm. Worked out once a client tick.
  */
 public final class ClientOrbit {
     /**
-     * The body's orbit: the black hole or the big rock it goes round as the computer sees it (one of them, the other null), where the
-     * body is, its velocity in blocks a second and its readout.
+     * The body's or the ridden vessel's orbit: the black hole or the big rock it goes round as the computer sees it (one of them, the
+     * other null), where it is, its velocity in blocks a second, its readout, and whether it is a vessel's ({@code ship}).
      */
-    public record Reading(@Nullable OrbitPlot.Hole hole, @Nullable OrbitPlot.Rock rock, Vec3 at, Vec3 velocity, OrbitPlot.Readout readout) {
+    public record Reading(@Nullable OrbitPlot.Hole hole, @Nullable OrbitPlot.Rock rock, Vec3 at, Vec3 velocity, OrbitPlot.Readout readout,
+                          boolean ship) {
+        /**
+         * Whether its burn hint gives a time: a body's does; a vessel's gives the speed to add and the mark only, its thrust not being
+         * modelled (the owner's answer {@code n1211b-orbq-ship-burn}).
+         */
+        public boolean burnTime() {
+            return !ship;
+        }
+
         /** Whether it goes round a rock, whose words say "the rock" where a hole's say "the edge". */
         public boolean aroundRock() {
             return rock != null;
@@ -62,7 +73,14 @@ public final class ClientOrbit {
 
     @Nullable
     private static Reading read(Player player) {
-        if (!ModDimensions.isDeepSpace(player.level()) || player instanceof LocalPlayer local && ClientPilotController.isPiloting(local)) {
+        if (!ModDimensions.isDeepSpace(player.level())) {
+            return null;
+        }
+        Optional<GravimeterPayload.Vessel> vessel = GravimeterLayer.vessel();
+        if (vessel.isPresent()) {
+            return OrbitalComputer.fitted(player) ? ofVessel(vessel.get()) : null;
+        }
+        if (player instanceof LocalPlayer local && ClientPilotController.isPiloting(local)) {
             return null;
         }
         BlackHoleNearPayload near = ClientBlackHole.get();
@@ -77,10 +95,19 @@ public final class ClientOrbit {
         Vec3 velocity = player.getDeltaMovement().scale(perSecond);
         double thrust = Handling.of(player).acceleration() * perSecond * perSecond;
         if (rock != null) {
-            return new Reading(null, rock, at, velocity, OrbitPlot.readout(rock, at, velocity, thrust));
+            return new Reading(null, rock, at, velocity, OrbitPlot.readout(rock, at, velocity, thrust), false);
         }
         OrbitPlot.Hole hole = new OrbitPlot.Hole(centre, near.strength(), near.edge(), near.reach());
-        return new Reading(hole, null, at, velocity, OrbitPlot.readout(hole, at, velocity, thrust));
+        return new Reading(hole, null, at, velocity, OrbitPlot.readout(hole, at, velocity, thrust), false);
+    }
+
+    /**
+     * The reading of a ridden vessel's orbit as the server sent it. Its thrust is not modelled ({@code n1211b-orbq-ship-burn}), so it is
+     * read as boundless: no burn time, and its point of no return at the edge, so its only red row is a path that meets the edge.
+     */
+    static Reading ofVessel(GravimeterPayload.Vessel vessel) {
+        OrbitPlot.Readout readout = OrbitPlot.readout(vessel.hole(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY);
+        return new Reading(vessel.hole(), null, vessel.at(), vessel.velocity(), readout, true);
     }
 
     /**

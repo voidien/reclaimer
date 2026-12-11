@@ -20,12 +20,14 @@ public class OrbitBurnLayerTest {
 
     @Test
     void theLabelGivesTheSpeedToAddAndTheBurnsSecondsRoundedUp() {
-        TranslatableContents timed = (TranslatableContents) OrbitBurnLayer.label(new OrbitPlot.Burn(2, 0, new Vec3(2.1, 0, 0), 2.2)).getContents();
+        TranslatableContents timed = (TranslatableContents) OrbitBurnLayer.label(new OrbitPlot.Burn(2, 0, new Vec3(2.1, 0, 0), 2.2), true).getContents();
         assertEquals("hud.void_reclaimer.orbit_burn.time", timed.getKey());
         assertEquals("2.1", timed.getArgs()[0]);
         assertEquals(3L, timed.getArgs()[1]);
         TranslatableContents untimed = (TranslatableContents) OrbitBurnLayer.label(new OrbitPlot.Burn(2, 0, new Vec3(2, 0, 0),
-                Double.POSITIVE_INFINITY)).getContents();
+                Double.POSITIVE_INFINITY), true).getContents();
         assertEquals("hud.void_reclaimer.orbit_burn", untimed.getKey());
+        TranslatableContents ship = (TranslatableContents) OrbitBurnLayer.label(new OrbitPlot.Burn(2, 0, new Vec3(2.1, 0, 0), 2.2), false).getContents();
+        assertEquals("hud.void_reclaimer.orbit_burn", ship.getKey(), "a ship's mark gives no time: its thrust is not modelled");
     }
 }
