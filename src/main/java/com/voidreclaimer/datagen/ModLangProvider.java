@@ -2733,6 +2733,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add(ModItems.RANGE_MODULE.get(), "Range Module");
         add("hud.void_reclaimer.signal_mapper", "±%s b");
+        add("hud.void_reclaimer.signal_mapper.storm", "STORM");
         // relic-signal-words: the broken words each signal kind carries (the owner's Keep, row n1208k-lore-signal-fragments); between
         // stars, the words heard from any distance (relic/SignalWords).
         add("hud.void_reclaimer.signal_words.void_reclaimer.distress", "*To anyone* receiving: forty-one *aboard*, no fuel for a second burn. We are not asking for rescue. *Please take the seeds.*");
