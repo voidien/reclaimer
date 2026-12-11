@@ -1,0 +1,36 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:modules",
+  "cost": {
+    "void_reclaimer:carbon": 40.0,
+    "void_reclaimer:ice": 20.0,
+    "void_reclaimer:metallic": 40.0,
+    "void_reclaimer:silicate": 50.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:gravimeter"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "components": {
+      "void_reclaimer:orbital_computer": {}
+    },
+    "count": 1,
+    "id": "void_reclaimer:gravimeter"
+  },
+  "ticks": 1800,
+  "title": {
+    "translate": "recipe.void_reclaimer.orbital_computer"
+  }
+}
