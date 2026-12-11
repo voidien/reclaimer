@@ -5,7 +5,7 @@
 - Docs: `docs/design/ui.md`, the slot list, "Right of the hotbar, the vessel's cluster", and the plan's "other HUD clusters" step.
 - Tests: `HudSlotsTest` places the cluster at its widest with its plate in both overlap checks (the chat and the action bar keep off its plate), and the new seeded `theVesselsClusterHugsTheRightEdge` (20,000 widths 320 to 1920 and widest pieces, some over the room): the right edge 2 px in, never left of the old place, the plate off the hotbar and on the screen.
 - Seen to fail: `tools/fault.py`, 2 of 2 caught. No edge gap ran the plate off the screen (3 tests). No limit to the room let a too-wide cluster reach the hotbar (the new test).
-- Client look: PENDING
+- Client look: `quick.sh hud` at all eight GUI sizes (320x240 to 1280x720), crowded: pilot at the test ship's Helm, a boss bar, the ion storm, a full Mech's dust meter and the chat up; the Helm's rows sit on one plate against the right edge at every size, the plate ending at the screen's edge, nothing over the hotbar, the chat or the body's cluster (`hud-vc-helm`). Out of the seat on the deck the cluster draws nothing (`hud-vc-fly`). A short lone line (orbit, gravity) was not seen: the orbit camera did not come on standing on the deck.
 - Known issues: none new. The marks keep off a bottom box by moving down past it, as at the body's cluster (`KeepOut.below`), so a mark under the cluster's plate can go below the screen's edge.
 - Ref: `vessel-cluster`, after `marker-layers-look` (fcee24764).
 
