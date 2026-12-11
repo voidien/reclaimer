@@ -5,4 +5,4 @@
 - Client look: 2026-12-11, test client, full and no-hints HUD: "First Dust" and its line stand on the dim plate, which reaches 2 px past the text above and to the left and ends at the bar; the bar is 6 screen px at GUI scale 2 (3 px), its empty track a little lighter than the plate (sampled: plate 8,12,16, track 21,23,30).
 
 ## Decisions pending (for the owner)
-- n1211za-da-objective-plate: the pinned objective gets the HUD's dim plate (ending at its bar) and a 3 px bar, as the UI audit proposed; no Journal pin button. (Decided alone: screen layout.)
+- n1211b-da-objective-plate: the pinned objective gets the HUD's dim plate (ending at its bar) and a 3 px bar, as the UI audit proposed; no Journal pin button. (Decided alone: screen layout.)
