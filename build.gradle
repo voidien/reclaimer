@@ -77,6 +77,17 @@ neoForge {
             if (project.hasProperty('quickPlay')) {
                 programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
             }
+            // Multiplayer checks (tools/client-test/mp.sh): -PjoinServer=localhost:25570 joins that server straight away,
+            // -PclientUser=Tester2 plays under that name (offline, so its own UUID), -PclientDir=run-2 keeps its own game folder.
+            if (project.hasProperty('joinServer')) {
+                programArguments.addAll '--quickPlayMultiplayer', project.property('joinServer').toString()
+            }
+            if (project.hasProperty('clientUser')) {
+                programArguments.addAll '--username', project.property('clientUser').toString()
+            }
+            if (project.hasProperty('clientDir')) {
+                gameDirectory = file(project.property('clientDir').toString())
+            }
             if (project.hasProperty('clientSize')) {
                 def size = project.property('clientSize').toString().split('x')
                 programArguments.addAll '--width', size[0], '--height', size[1]
@@ -88,6 +99,8 @@ neoForge {
 
         server {
             server()
+            // Its own folder: the GameTest server plays its world in run/ (tools/client-test/mp.sh starts this one).
+            gameDirectory = file('run-server')
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -418,7 +431,10 @@ tasks.register('fastTest', Test) {
 // Every dev run, the GameTest servers included: GitHub's run on 86ee0f894 lost an Aeronautics restart test's second half to the same
 // race ("Found unused register callbacks", then neoforge:swim_speed unbound), so run-aero's fml.toml gets the line too.
 tasks.register('oneStartThread') {
-    def configs = [file('run/config/fml.toml'), file('run-aero/config/fml.toml')]
+    def configs = [file('run/config/fml.toml'), file('run-aero/config/fml.toml'), file('run-server/config/fml.toml')]
+    if (project.hasProperty('clientDir')) {
+        configs << file("${project.property('clientDir')}/config/fml.toml")
+    }
     doLast {
         configs.each { config ->
             config.parentFile.mkdirs()
