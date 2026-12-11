@@ -14,8 +14,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The one drawer of the HUD's marker layers (docs/design/ui.md, "Marker layers"): each layer is a {@link MarkSource} drawn by one of these,
- * registered under the layer's own id. Its marks are found once a tick ({@link PerTick}); each frame they are projected with the camera as
- * it turns, kept out of the HUD's pieces, drawn as their shape and their labels handed to {@link MarkLabels}, which places all the layers'
+ * registered under the layer's own id, and shown only while its source says so ({@link MarkSource#shown}). Its marks are found once a tick ({@link PerTick}); each frame they are projected with the camera as
+ * it turns, kept out of the HUD's pieces, drawn as their shape (in a ring of its outline colour, for a mark that has one) and their labels
+ * handed to {@link MarkLabels}, which places all the layers'
  * labels together. Drawn through {@link GuiGraphics} only.
  */
 final class MarkLayer {
@@ -32,7 +33,8 @@ final class MarkLayer {
 
     void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.level == null || !(mc.getCameraEntity() instanceof Player player)) {
+        if (mc.options.hideGui || mc.level == null || !(mc.getCameraEntity() instanceof Player player)
+                || !source.shown(mc, player)) {
             return;
         }
         Vec3 eyes = player.getEyePosition();
@@ -43,7 +45,11 @@ final class MarkLayer {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(),
                     source.at(mark, deltaTracker).subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.mark(point);
-            mark.shape().draw(graphics, point.x(), point.y(), mark.colour());
+            if (mark.outlined()) {
+                mark.shape().drawOutlined(graphics, point.x(), point.y(), mark.colour(), mark.outline());
+            } else {
+                mark.shape().draw(graphics, point.x(), point.y(), mark.colour());
+            }
             MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
         }
     }
