@@ -60,7 +60,13 @@ public final class PlanetaryGridLayer {
         int textWidth = Math.max(mc.font.width(count), progress == null ? 0 : mc.font.width(progress));
         int right = left + size + PADDING;
         int lines = progress == null ? 1 : 2;
-        int bottom = textY + lines * (mc.font.lineHeight + 1);
+        int line = mc.font.lineHeight + 1;
+        int bottom = textY + lines * line;
+        boolean legend = PlanetaryGridLayout.legendShown(HudModes.current() == HudMode.FULL, bottom, line, height);
+        if (legend) {
+            textWidth = Math.max(textWidth, legendWidth(mc));
+            bottom += PlanetaryGridLayout.LEGEND_LINES * line;
+        }
         graphics.fill(Math.min(left - PADDING, right - textWidth - PADDING), top - PADDING, right, bottom, HudBackground.of(BACKDROP));
         int cell = PlanetaryGridLayout.CELL;
         for (int sector = 0; sector < Sectors.COUNT; sector++) {
@@ -86,6 +92,68 @@ public final class PlanetaryGridLayer {
         if (progress != null) {
             graphics.drawString(mc.font, progress, textRight - mc.font.width(progress), textY + mc.font.lineHeight + 1, IN_PROGRESS);
         }
+        if (legend) {
+            drawLegend(graphics, mc, textRight, textY + lines * line, line);
+        }
+    }
+
+    private static final Component RESTORED_WORD = Component.translatable("hud.void_reclaimer.planetary_grid.legend.restored");
+    private static final Component RUINED_WORD = Component.translatable("hud.void_reclaimer.planetary_grid.legend.ruined");
+    private static final Component AT_WORK_WORD = Component.translatable("hud.void_reclaimer.planetary_grid.legend.at_work");
+    private static final Component MONOLITH_WORD = Component.translatable("hud.void_reclaimer.planetary_grid.legend.monolith");
+    private static final Component SPIRE_WORD = Component.translatable("hud.void_reclaimer.planetary_grid.legend.spire");
+    /** A legend entry's mark and the room after it, before its word. */
+    private static final int MARK = PlanetaryGridLayout.LEGEND_GLYPH;
+    private static final int MARK_GAP = 2;
+    private static final int ENTRY_GAP = 6;
+
+    /** The widest of the legend's three lines. */
+    private static int legendWidth(Minecraft mc) {
+        int entry = MARK + MARK_GAP;
+        int first = 2 * entry + mc.font.width(RESTORED_WORD) + ENTRY_GAP + mc.font.width(RUINED_WORD);
+        int second = entry + mc.font.width(AT_WORK_WORD);
+        int third = 2 * entry + mc.font.width(MONOLITH_WORD) + ENTRY_GAP + mc.font.width(SPIRE_WORD);
+        return Math.max(first, Math.max(second, third));
+    }
+
+    /**
+     * The legend, right-aligned under the counts: a restored and a ruined swatch, the at-work plus, and the Monolith and Spire glyphs, each
+     * in the map's own colour before its word.
+     */
+    private static void drawLegend(GuiGraphics graphics, Minecraft mc, int right, int top, int line) {
+        int entry = MARK + MARK_GAP;
+        int y = top;
+        int x = right - (2 * entry + mc.font.width(RESTORED_WORD) + ENTRY_GAP + mc.font.width(RUINED_WORD));
+        x = swatch(graphics, mc, x, y, RESTORED, RESTORED_WORD) + ENTRY_GAP;
+        swatch(graphics, mc, x, y, RUINED, RUINED_WORD);
+        y += line;
+        glyph(graphics, mc, right - entry - mc.font.width(AT_WORK_WORD), y, PlanetaryGridLayout.PLUS, IN_PROGRESS, AT_WORK_WORD);
+        y += line;
+        x = right - (2 * entry + mc.font.width(MONOLITH_WORD) + ENTRY_GAP + mc.font.width(SPIRE_WORD));
+        x = glyph(graphics, mc, x, y, PlanetaryGridLayout.MONOLITH, GLYPH, MONOLITH_WORD) + ENTRY_GAP;
+        glyph(graphics, mc, x, y, PlanetaryGridLayout.TOWER, GLYPH, SPIRE_WORD);
+    }
+
+    /** A square of a cell's colour, then its word; returns where the word ends. */
+    private static int swatch(GuiGraphics graphics, Minecraft mc, int x, int y, int colour, Component word) {
+        graphics.fill(x, y, x + MARK, y + MARK, colour);
+        graphics.drawString(mc.font, word, x + MARK + MARK_GAP, y, TEXT);
+        return x + MARK + MARK_GAP + mc.font.width(word);
+    }
+
+    /** A cell's glyph, cropped to its own box and made smaller to fit the line if it must, then its word; returns where the word ends. */
+    private static int glyph(GuiGraphics graphics, Minecraft mc, int x, int y, List<int[]> rects, int colour, Component word) {
+        int[] box = PlanetaryGridLayout.bounds(rects);
+        float scale = PlanetaryGridLayout.legendScale(rects);
+        graphics.pose().pushPose();
+        graphics.pose().translate(x + (MARK - (box[2] - box[0]) * scale) / 2f, y + (MARK - (box[3] - box[1]) * scale), 0f);
+        graphics.pose().scale(scale, scale, 1f);
+        for (int[] r : rects) {
+            graphics.fill(r[0] - box[0], r[1] - box[1], r[2] - box[0], r[3] - box[1], colour);
+        }
+        graphics.pose().popPose();
+        graphics.drawString(mc.font, word, x + MARK + MARK_GAP, y, TEXT);
+        return x + MARK + MARK_GAP + mc.font.width(word);
     }
 
     /** Fills a cell's glyph, given as rectangles relative to the cell at {@code x}, {@code y}. */
