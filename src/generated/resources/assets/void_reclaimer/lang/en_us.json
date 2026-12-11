@@ -3779,6 +3779,8 @@
   "void_reclaimer.configuration.orbitLeaveSeconds.tooltip": "A vessel in orbit round a black hole stops counting as in orbit once it has been judged out of orbit this many seconds in a row; a closest pass under the edge stops it at once.\nDefault: 3",
   "void_reclaimer.configuration.orbitSensitivity": "Orbit camera sensitivity",
   "void_reclaimer.configuration.orbitSensitivity.tooltip": "Orbit camera (the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.\nDefault: 1.0",
+  "void_reclaimer.configuration.orbitalComputerEnergy": "Orbital computer energy",
+  "void_reclaimer.configuration.orbitalComputerEnergy.tooltip": "Energy an Orbital Computer drains a second while its readout shows, on top of a fitted Gravimeter's own drain: the orbit of the vessel the body is aboard is known, or, away from a Helm's seat, the body is in a black hole's reach or a big rock's natural gravity.\nDefault: 0.2",
   "void_reclaimer.configuration.ownerRange": "Owner range",
   "void_reclaimer.configuration.ownerRange.tooltip": "How far a collecting drone will fly to its owner, in blocks.\nDefault: 96.0",
   "void_reclaimer.configuration.oxygen": "Oxygen",
