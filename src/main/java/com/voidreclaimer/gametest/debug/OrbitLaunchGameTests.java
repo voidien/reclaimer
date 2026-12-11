@@ -10,9 +10,11 @@ import com.voidreclaimer.debug.OrbitScene;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +25,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -249,6 +253,71 @@ public final class OrbitLaunchGameTests {
                         "the orbit did not hold for a lap: " + band[0] + " to " + band[1] + " blocks round " + from[0]);
                 helper.succeed();
             }
+        });
+    }
+
+    /**
+     * An old launch deck that joins the level after the scene was built again (Sable brings a ship back later than its chunks: the
+     * owner's tumbling deck on the T14, 2026-12-11) is taken away within a few ticks ({@code debug/StaleSceneDecks}), and the deck just
+     * built stays. The old deck is stood in by a one-block ship given the scene's name after the build, on the far side of the hole. The
+     * launch is built over {@code scene orbit hole}'s decks first, which it takes away: its deck at rest lay on the middle hole deck's
+     * circle, which met it (the owner's run, the same day).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "hole_orbit_stale_deck")
+    public static void anOldLaunchDeckThatJoinsAfterARebuildIsTakenAway(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
+        BlackHoles.Hole hole = OrbitScene.nearestSmall(space, spawn);
+        helper.assertTrue(hole != null, "no small black hole within " + OrbitScene.HOLE_SEARCH_REGIONS + " regions of spawn");
+        Vec3 c = hole.centre();
+        int radius = (int) Math.round(EDGES * hole.edge());
+        String name = OrbitScene.LAUNCH_PREFIX + radius;
+        List<long[]> forced = force(space, BlockPos.containing(c), radius + 16);
+        ServerSubLevel[] stray = new ServerSubLevel[1];
+        Runnable tidy = () -> {
+            OrbitScene.removeAtHole(space);
+            for (long[] chunk : forced) {
+                space.setChunkForced((int) chunk[0], (int) chunk[1], false);
+            }
+        };
+        helper.runAfterDelay(40, () -> {
+            OrbitScene.buildAtHole(space, hole, null, null);
+            OrbitScene.buildLaunch(space, hole, EDGES);
+            ServerSubLevel deck = named(space, name);
+            if (deck == null) {
+                tidy.run();
+                helper.fail("the scene built no deck " + name);
+                return;
+            }
+            long holeDecks = SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                    .filter(s -> !s.isRemoved() && s.getName() != null && s.getName().startsWith(OrbitScene.HOLE_PREFIX)).count();
+            if (holeDecks > 0) {
+                OrbitScene.removeAtHole(space);
+                tidy.run();
+                helper.fail("the launch left " + holeDecks + " of scene orbit hole's decks going round");
+                return;
+            }
+            BlockPos at = BlockPos.containing(c.add(-radius, 0, 0));
+            space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 8, null);
+            stray[0] = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+            if (stray[0] == null) {
+                tidy.run();
+                helper.fail("no stand-in old deck was made");
+                return;
+            }
+            stray[0].setName(name);
+            helper.runAfterDelay(5, () -> {
+                boolean strayGone = stray[0].isRemoved();
+                boolean deckKept = !deck.isRemoved() && deck == named(space, name);
+                if (!strayGone) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(stray[0], SubLevelRemovalReason.REMOVED);
+                }
+                tidy.run();
+                helper.assertTrue(strayGone, "the old deck that joined after the build was not taken away");
+                helper.assertTrue(deckKept, "the deck just built did not stay");
+                helper.succeed();
+            });
         });
     }
 

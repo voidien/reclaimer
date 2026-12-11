@@ -215,7 +215,7 @@ public final class OrbitScene {
         DebugAttractor.set(level, new DebugAttractor.Attractor(Vec3.atCenterOf(centre), EDGE));
         // 90 up and 40 back: no deck is more than 160 blocks from here across the ground, inside a simulation distance of 12 chunks.
         TestScenes.View view = new TestScenes.View(Vec3.atCenterOf(centre).add(0, 90, -40), 0f, 66f);
-        decks(level, Vec3.atCenterOf(centre), OrbitMath.strength(EDGE), RADII, PREFIX, ride, player, view);
+        StaleSceneDecks.built(PREFIX, decks(level, Vec3.atCenterOf(centre), OrbitMath.strength(EDGE), RADII, PREFIX, ride, player, view));
         return view;
     }
 
@@ -225,17 +225,18 @@ public final class OrbitScene {
      */
     public static TestScenes.View buildAtHole(ServerLevel level, BlackHoles.Hole hole, @Nullable Ride ride, @Nullable ServerPlayer player) {
         int[] radii = holeRadii(hole);
-        removeAll(level, HOLE_PREFIX);
+        removeAtHole(level);
         clear(level, BlockPos.containing(hole.centre()), radii);
         TestScenes.View view = holeView(level, hole);
-        decks(level, hole.centre(), hole.strength(), radii, HOLE_PREFIX, ride, player, view);
+        StaleSceneDecks.built(LAUNCH_PREFIX, List.of());
+        StaleSceneDecks.built(HOLE_PREFIX, decks(level, hole.centre(), hole.strength(), radii, HOLE_PREFIX, ride, player, view));
         return view;
     }
 
     /**
      * Sets one deck at rest {@code edges} edge radii east of {@code hole} ({@code scene orbit launch}), named {@link #LAUNCH_PREFIX} and its
      * radius, with a burn armed that takes it into orbit ({@link OrbitBurn}, at most {@link OrbitBurn#CAP}); returns where to look from
-     * ({@link #holeView}). Takes the old launch deck away first, and its burn.
+     * ({@link #holeView}). Takes the old launch deck away first, and its burn, and {@code scene orbit hole}'s decks ({@link #removeAtHole}).
      */
     public static TestScenes.View buildLaunch(ServerLevel level, BlackHoles.Hole hole, double edges) {
         return buildLaunch(level, hole, edges, null);
@@ -248,13 +249,15 @@ public final class OrbitScene {
      */
     public static TestScenes.View buildLaunch(ServerLevel level, BlackHoles.Hole hole, double edges, @Nullable ServerPlayer rider) {
         int radius = (int) Math.round(edges * hole.edge());
-        removeAll(level, LAUNCH_PREFIX);
+        removeAtHole(level);
         BlockPos centre = BlockPos.containing(hole.centre());
         clear(level, centre, new int[] {radius});
         BlockPos middle = BlockPos.containing(hole.centre().add(radius, 0, 0));
         Spot spot = rider == null ? null : spot(centre, middle);
         ServerSubLevel deck = deck(level, middle, spot);
         TestScenes.View view = holeView(level, hole);
+        StaleSceneDecks.built(HOLE_PREFIX, List.of());
+        StaleSceneDecks.built(LAUNCH_PREFIX, deck == null ? List.of() : List.of(deck.getUniqueId()));
         if (deck != null) {
             deck.setName(LAUNCH_PREFIX + radius);
             if (spot == null) {
@@ -278,7 +281,7 @@ public final class OrbitScene {
 
     /**
      * {@code scene orbit hole [aboard|shell [radius]]}: finds the small black hole nearest {@code player}, moves the player to its view if
-     * the chunks round it are not loaded, takes the old decks of this scene away, and builds it there once they are gone, as {@code scene}
+     * the chunks round it are not loaded, takes the old decks of this scene and of {@code scene orbit launch} away ({@link #removeAtHole}), and builds it there once they are gone, as {@code scene}
      * does a fixed scene. A {@code ride} radius of 0 means the innermost deck. Returns 1 when it started, 0 when it could not.
      */
     public static int goToHole(CommandSourceStack source, ServerPlayer player, ServerLevel space, @Nullable Ride ride) {
@@ -342,7 +345,7 @@ public final class OrbitScene {
                     .withStyle(ChatFormatting.GOLD), false);
         };
         Runnable start = () -> {
-            int removed = removeAll(space, launch ? LAUNCH_PREFIX : HOLE_PREFIX);
+            int removed = removeAtHole(space);
             if (removed == 0) {
                 build.run();
                 return;
@@ -379,14 +382,16 @@ public final class OrbitScene {
         }
     }
 
-    /** Builds and launches the decks of {@link #starts(Vec3, double, int[], String)}, with {@code ride} on the deck of its radius. */
-    private static void decks(ServerLevel level, Vec3 centre, double gm, int[] radii, String prefix, @Nullable Ride ride, @Nullable ServerPlayer player,
+    /** Builds and launches the decks of {@link #starts(Vec3, double, int[], String)}, with {@code ride} on the deck of its radius; returns their ids. */
+    private static List<java.util.UUID> decks(ServerLevel level, Vec3 centre, double gm, int[] radii, String prefix, @Nullable Ride ride, @Nullable ServerPlayer player,
                               TestScenes.View view) {
         BlockPos centreBlock = BlockPos.containing(centre);
+        List<java.util.UUID> built = new ArrayList<>();
         for (Start start : starts(centre, gm, radii, prefix)) {
             Spot spot = ride != null && start.name().equals(deckName(prefix, ride.radius())) ? spot(centreBlock, start.at()) : null;
             ServerSubLevel deck = deck(level, start.at(), spot);
             if (deck != null) {
+                built.add(deck.getUniqueId());
                 deck.setName(start.name());
                 // Taken before the launch: the pose still lays the deck's own blocks where they were built.
                 Vec3 feet = spot == null ? null : deck.logicalPose().transformPositionInverse(Vec3.atBottomCenterOf(spot.stand()).add(0, DROP, 0));
@@ -396,6 +401,7 @@ public final class OrbitScene {
                 }
             }
         }
+        return built;
     }
 
     private static ServerSubLevel deck(ServerLevel level, BlockPos middle, @Nullable Spot spot) {
@@ -571,6 +577,16 @@ public final class OrbitScene {
      * Takes away every loaded deck named {@code prefix} and a radius, and every loaded shell either orbit scene set down; returns how many
      * decks went.
      */
+    /**
+     * Takes away both scenes' decks round a real black hole, {@code scene orbit hole}'s and {@code scene orbit launch}'s, before either is
+     * built: they share the hole and its radii (the launch deck's 8 edge radii is the middle hole deck's circle), so a hole deck left going
+     * round met the launch deck at rest on its circle (the owner's run on the T14, 2026-12-11: the launch deck tumbled during its burn and
+     * the tick rose to 89 ms). Returns how many went.
+     */
+    public static int removeAtHole(ServerLevel level) {
+        return removeAll(level, HOLE_PREFIX) + removeAll(level, LAUNCH_PREFIX);
+    }
+
     public static int removeAll(ServerLevel level, String prefix) {
         List<Entity> shells = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
