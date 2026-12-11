@@ -165,6 +165,35 @@ public final class GravityFields {
     }
 
     /**
+     * What places a field the server sent, as {@link #placed(Level, List)} does, for {@code /vrphoto fields} (n1127d-photo-fields-pose):
+     * {@link #BY_WORLD} for one in the world, {@link #BY_OWN} for this game's own view of its vessel, {@link #BY_SERVER} for the place the
+     * server sent of a vessel this game hasn't got, {@link #BY_NONE} with neither (the field is left out).
+     */
+    public static String placedBy(Level level, GravitySync.Sent field) {
+        return placedBy(field.ship(), own -> {
+            SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(level, own);
+            return ship == null ? null : ship.logicalPose();
+        }, clientFarPose);
+    }
+
+    public static final String BY_WORLD = "world";
+    public static final String BY_OWN = "own";
+    public static final String BY_SERVER = "server";
+    public static final String BY_NONE = "none";
+
+    /** {@link #placedBy(Level, GravitySync.Sent)} with the vessels' own poses from {@code own} and the server's places from {@code far}, as {@link #poseOf} takes them. */
+    static String placedBy(java.util.Optional<java.util.UUID> ship, java.util.function.Function<java.util.UUID, dev.ryanhcode.sable.companion.math.Pose3dc> own,
+            java.util.function.Function<java.util.UUID, dev.ryanhcode.sable.companion.math.Pose3dc> far) {
+        if (ship.isEmpty()) {
+            return BY_WORLD;
+        }
+        if (own.apply(ship.get()) != null) {
+            return BY_OWN;
+        }
+        return far.apply(ship.get()) != null ? BY_SERVER : BY_NONE;
+    }
+
+    /**
      * The pose to place a field on vessel {@code id} by: this game's own view of it ({@code own}) while it has the vessel, else the place
      * the server sent ({@code far}); null with neither.
      */

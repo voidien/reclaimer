@@ -1,12 +1,17 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.asteroid.AsteroidBody;
 import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.GravityFields;
+import com.voidreclaimer.space.GravityMode;
+import com.voidreclaimer.space.NaturalFields;
 import com.voidreclaimer.space.OrbitPlot;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -15,17 +20,33 @@ import net.minecraft.world.phys.Vec3;
 /**
  * What the Orbital Computer reads for the body this tick (docs/design/plans.md, "The Orbital Computer"), shared by its panel
  * ({@link OrbitalComputerHudLine}), its dotted path and its burn mark: shown while a module carrying the upgrade works in the body
- * ({@link OrbitalComputer#fitted}) and the body flies in a black hole's reach in deep space ({@link ClientBlackHole}). The body's
+ * ({@link OrbitalComputer#fitted}) and the body flies in a black hole's reach in deep space ({@link ClientBlackHole}), or, away from one, in a big rock's natural gravity
+ * ({@code space/NaturalFields}). The body's
  * own orbit, worked out here as its flight is; not at a Helm, where a ship's orbit waits on the server's word (PR (2)). Worked out once a
  * client tick.
  */
 public final class ClientOrbit {
-    /** The body's orbit: the hole as the computer sees it, where the body is, its velocity in blocks a second and its readout. */
-    public record Reading(OrbitPlot.Hole hole, Vec3 at, Vec3 velocity, OrbitPlot.Readout readout) {
-        /** Whether its path, if it does not come round, falls in to the edge rather than leaving the reach ({@link OrbitalComputerLines#fallsIn}). */
+    /**
+     * The body's orbit: the black hole or the big rock it goes round as the computer sees it (one of them, the other null), where the
+     * body is, its velocity in blocks a second and its readout.
+     */
+    public record Reading(@Nullable OrbitPlot.Hole hole, @Nullable OrbitPlot.Rock rock, Vec3 at, Vec3 velocity, OrbitPlot.Readout readout) {
+        /** Whether it goes round a rock, whose words say "the rock" where a hole's say "the edge". */
+        public boolean aroundRock() {
+            return rock != null;
+        }
+
+        /** The predicted path: about {@code points} points of a hole's conic, or a rock's run. */
+        public OrbitPlot.Path path(int points) {
+            return hole != null ? OrbitPlot.path(hole, at, velocity, points) : OrbitPlot.path(rock, at, velocity);
+        }
+
+        /** Whether its path, if it does not come round, falls in to the edge or the rock rather than leaving the reach ({@link OrbitalComputerLines#fallsIn}). */
         public boolean fallsIn() {
-            boolean outbound = velocity.dot(at.subtract(hole.centre())) > 0.0;
-            return OrbitalComputerLines.fallsIn(readout, outbound, hole.reach() - hole.edge());
+            Vec3 centre = hole != null ? hole.centre() : rock.centre();
+            double reachOff = hole != null ? hole.reach() - hole.edge() : rock.reach() - rock.radius();
+            boolean outbound = velocity.dot(at.subtract(centre)) > 0.0;
+            return OrbitalComputerLines.fallsIn(readout, outbound, reachOff);
         }
     }
 
@@ -47,13 +68,42 @@ public final class ClientOrbit {
         BlackHoleNearPayload near = ClientBlackHole.get();
         Vec3 centre = new Vec3(near.x(), near.y(), near.z());
         Vec3 at = player.getBoundingBox().getCenter();
-        if (!shows(near.edge(), near.reach(), at.distanceTo(centre)) || !OrbitalComputer.fitted(player)) {
+        boolean nearHole = shows(near.edge(), near.reach(), at.distanceTo(centre));
+        OrbitPlot.Rock rock = nearHole ? null : nearestRock(NaturalFields.at(player.level(), at), at, NaturalFields.rules().reach());
+        if (!nearHole && rock == null || !OrbitalComputer.fitted(player)) {
             return null;
         }
         double perSecond = FlightStats.TICKS_PER_SECOND;
-        OrbitPlot.Hole hole = new OrbitPlot.Hole(centre, near.strength(), near.edge(), near.reach());
         Vec3 velocity = player.getDeltaMovement().scale(perSecond);
-        return new Reading(hole, at, velocity, OrbitPlot.readout(hole, at, velocity, Handling.of(player).acceleration() * perSecond * perSecond));
+        double thrust = Handling.of(player).acceleration() * perSecond * perSecond;
+        if (rock != null) {
+            return new Reading(null, rock, at, velocity, OrbitPlot.readout(rock, at, velocity, thrust));
+        }
+        OrbitPlot.Hole hole = new OrbitPlot.Hole(centre, near.strength(), near.edge(), near.reach());
+        return new Reading(hole, null, at, velocity, OrbitPlot.readout(hole, at, velocity, thrust));
+    }
+
+    /**
+     * The big rock whose natural gravity holds a body at {@code at}, from the fields there ({@code space/NaturalFields}; the plan's PR (7)),
+     * as the computer sees it: the one with the nearest middle, its pull in blocks a second squared, its size its smooth shape's
+     * (its field's radius over the field's reach as a multiple of the farthest its rock reaches, {@code reach}, over the surface
+     * noise's most, {@link AsteroidBody#OUTER}), its reach its field's radius. None with no field there. The farthest a bulge reaches
+     * would put a body flying low over the rest of the rock inside it, with no path to draw.
+     */
+    @Nullable
+    static OrbitPlot.Rock nearestRock(List<GravityFields.Field> fields, Vec3 at, double reach) {
+        GravityFields.Field nearest = null;
+        for (GravityFields.Field field : fields) {
+            if (field.mode() == GravityMode.POINT && field.box() == null
+                    && (nearest == null || field.centre().distanceToSqr(at) < nearest.centre().distanceToSqr(at))) {
+                nearest = field;
+            }
+        }
+        if (nearest == null || !(reach > 0.0)) {
+            return null;
+        }
+        double perSecond = FlightStats.TICKS_PER_SECOND;
+        return new OrbitPlot.Rock(nearest.centre(), nearest.pull(at).length() * perSecond * perSecond, nearest.radius() / reach / AsteroidBody.OUTER, nearest.radius());
     }
 
     /** Whether the computer shows for a body {@code distance} blocks from a black hole's middle: in its reach, and a hole near at all. */
