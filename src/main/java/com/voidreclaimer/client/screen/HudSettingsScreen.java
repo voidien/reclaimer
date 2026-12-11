@@ -25,7 +25,8 @@ import net.minecraft.util.Mth;
  * behind the see-through panel changes as it is pressed. Laid out as a block's settings column is: the name dim on the left, its button on
  * the right; the list scrolls with the wheel when the window is short. Above the list, the HUD mode's row steps the mode as F6 does; a
  * piece the mode hides says "Mode hides" rather than "Shown"; the world marks' row steps names, pins and off as Alt+F6 does, and a marker
- * layer it hides says "Mode hides" too; the corners' size row steps {@code hud.hudScale}. Each cluster's own scale comes in a later PR. Opened with Shift+F6.
+ * layer it hides says "Mode hides" too; the corners' size row steps {@code hud.hudScale}, and the body's and the vessel's cluster rows step their own sizes in
+ * {@code hud.clusterScales} (the top corners' own sizes are set in the config alone). Opened with Shift+F6.
  */
 public final class HudSettingsScreen extends Screen {
     static final String KEY = "screen.void_reclaimer.hud_settings.";
@@ -41,8 +42,12 @@ public final class HudSettingsScreen extends Screen {
     private static final int MARKS_Y = MODE_Y + LINE;
     /** The corners' size row ({@code hud.hudScale}), under the world marks'. */
     private static final int SIZE_Y = MARKS_Y + LINE;
-    /** The title, the mode's, the marks' and the size's rows and a gap above the list's rows. */
-    private static final int HEAD = SIZE_Y + LINE + 5;
+    /** The body's cluster's size row ({@code bottom_left} in {@code hud.clusterScales}), under the corners'. */
+    private static final int BODY_Y = SIZE_Y + LINE;
+    /** The vessel's cluster's size row ({@code bottom_right}), under the body's. */
+    private static final int VESSEL_Y = BODY_Y + LINE;
+    /** The title, the mode's, the marks' and the sizes' rows and a gap above the list's rows. */
+    private static final int HEAD = VESSEL_Y + LINE + 5;
     /** The gap and Done below the rows. */
     private static final int FOOT = 22;
     private static final int MARGIN = 8;
@@ -53,6 +58,8 @@ public final class HudSettingsScreen extends Screen {
     private KitButton modeButton;
     private KitButton marksButton;
     private KitButton sizeButton;
+    private KitButton bodyButton;
+    private KitButton vesselButton;
     private int scroll;
     private int shown;
     private int left;
@@ -94,6 +101,10 @@ public final class HudSettingsScreen extends Screen {
                 Component.empty(), button -> stepMarks(), () -> false).thin());
         sizeButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + SIZE_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
                 Component.empty(), button -> stepSize(), () -> false).thin());
+        bodyButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + BODY_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
+                Component.empty(), button -> stepCluster(HudScale.BOTTOM_LEFT), () -> false).thin());
+        vesselButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + VESSEL_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
+                Component.empty(), button -> stepCluster(HudScale.BOTTOM_RIGHT), () -> false).thin());
         addRenderableWidget(KitButton.of(CommonComponents.GUI_DONE, button -> onClose(), left + (WIDTH - 60) / 2,
                 top + panelHeight - FOOT + 6, 60, 14).thin());
         scroll = Mth.clamp(scroll, 0, HudPieces.ALL.size() - shown);
@@ -115,9 +126,12 @@ public final class HudSettingsScreen extends Screen {
         WorldMarks marks = HudModes.worldMarks();
         marksButton.setMessage(Component.translatable(KEY + "marks." + marks.name().toLowerCase(Locale.ROOT)));
         marksButton.setTooltip(Tooltip.create(Component.translatable(KEY + "marks.tip", ModKeyMappings.WORLD_MARKS.getTranslatedKeyMessage())));
-        int size = ClientConfig.HUD_SCALE.get();
-        sizeButton.setMessage(size <= 0 ? Component.translatable(KEY + "size.auto") : Component.translatable(KEY + "size.step", size));
+        sizeButton.setMessage(sizeName(ClientConfig.HUD_SCALE.get()));
         sizeButton.setTooltip(Tooltip.create(Component.translatable(KEY + "size.tip")));
+        bodyButton.setMessage(sizeName(HudScale.clusterSetting(ClientConfig.HUD_CLUSTER_SCALES.get(), HudScale.BOTTOM_LEFT, 0)));
+        bodyButton.setTooltip(Tooltip.create(Component.translatable(KEY + "body_size.tip")));
+        vesselButton.setMessage(sizeName(HudScale.clusterSetting(ClientConfig.HUD_CLUSTER_SCALES.get(), HudScale.BOTTOM_RIGHT, 0)));
+        vesselButton.setTooltip(Tooltip.create(Component.translatable(KEY + "vessel_size.tip")));
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
             line.piece = HudPieces.ALL.get(scroll + i);
@@ -142,6 +156,19 @@ public final class HudSettingsScreen extends Screen {
     private void stepSize() {
         ClientConfig.HUD_SCALE.set(HudScale.next(ClientConfig.HUD_SCALE.get()));
         ClientConfig.HUD_SCALE.save();
+        fill();
+    }
+
+    /** A size row's button: Auto, or the GUI scale it draws at. */
+    private static Component sizeName(int size) {
+        return size <= 0 ? Component.translatable(KEY + "size.auto") : Component.translatable(KEY + "size.step", size);
+    }
+
+    /** A cluster's size button: its next size in {@code hud.clusterScales}, saved; it draws at it from the next frame. */
+    private void stepCluster(String cluster) {
+        int now = HudScale.clusterSetting(ClientConfig.HUD_CLUSTER_SCALES.get(), cluster, 0);
+        ClientConfig.HUD_CLUSTER_SCALES.set(HudScale.withCluster(ClientConfig.HUD_CLUSTER_SCALES.get(), cluster, HudScale.next(now)));
+        ClientConfig.HUD_CLUSTER_SCALES.save();
         fill();
     }
 
@@ -196,6 +223,8 @@ public final class HudSettingsScreen extends Screen {
         graphics.drawString(font, Component.translatable(KEY + "mode"), left + 8, top + MODE_Y + 2, Kit.TEXT, false);
         graphics.drawString(font, Component.translatable(KEY + "marks"), left + 8, top + MARKS_Y + 2, Kit.TEXT, false);
         graphics.drawString(font, Component.translatable(KEY + "size"), left + 8, top + SIZE_Y + 2, Kit.TEXT, false);
+        graphics.drawString(font, Component.translatable(KEY + "body_size"), left + 8, top + BODY_Y + 2, Kit.TEXT, false);
+        graphics.drawString(font, Component.translatable(KEY + "vessel_size"), left + 8, top + VESSEL_Y + 2, Kit.TEXT, false);
         int room = WIDTH - BUTTON_WIDTH - 20;
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);

@@ -32,6 +32,15 @@ public final class OrbitMath {
     }
 
     /**
+     * A body's point of no return, in blocks from a black hole's middle, as the HUD and the Orbital Computer show it: {@link #noReturn}
+     * held between the black hole's {@code edge}, where a body strong enough to get out anywhere is still taken, and its {@code reach},
+     * so a body with no thrust is past it anywhere the pull is felt.
+     */
+    public static double noReturn(double gm, double thrust, double edge, double reach) {
+        return Math.max(edge, Math.min(reach, noReturn(gm, thrust)));
+    }
+
+    /**
      * How deep {@code distance} blocks from a black hole's middle lies in its inner band, where hull blocks break: 0 at the band's outer
      * side, {@code band} blocks out, rising evenly to 1 at the edge, {@code edge} blocks out, and 1 inside it; 0 beyond the band.
      */

@@ -41,6 +41,7 @@ public final class ConfigNames {
             Map.entry("recipeToasts", "New Recipes toast"),
             Map.entry("reduceFlashing", "Reduce flashing"),
             Map.entry("hudScale", "HUD corner size"),
+            Map.entry("clusterScales", "HUD cluster sizes"),
             Map.entry("plateOpacityPercent", "HUD plate opacity"),
             Map.entry("screenOpacityPercent", "Screen opacity"),
             Map.entry("hiddenLayers", "Hidden HUD layers"),

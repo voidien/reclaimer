@@ -2637,7 +2637,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.size", "Corner size");
         add("screen.void_reclaimer.hud_settings.size.auto", "Auto");
         add("screen.void_reclaimer.hud_settings.size.step", "%s");
-        add("screen.void_reclaimer.hud_settings.size.tip", "The top corners (the dust meter and pinned objective, the signal bars and map) at this GUI scale, as big as their quarter of the screen allows. Auto follows the GUI scale.");
+        add("screen.void_reclaimer.hud_settings.size.tip", "The top corners (the pinned objective, the signal bars and map) at this GUI scale, as big as their quarter of the screen allows. Auto follows the GUI scale.");
+        add("screen.void_reclaimer.hud_settings.body_size", "Body cluster");
+        add("screen.void_reclaimer.hud_settings.body_size.tip", "The body's readings at the bottom left (flight, tool, dust, toggles and warnings) at this GUI scale, as big as the room left of the hotbar allows. Auto follows the GUI scale.");
+        add("screen.void_reclaimer.hud_settings.vessel_size", "Vessel cluster");
+        add("screen.void_reclaimer.hud_settings.vessel_size.tip", "The vessel's readings at the bottom right (the Helm's rows, gravity, ring stop, orbit) at this GUI scale, as big as the room right of the hotbar allows. Auto follows the GUI scale.");
         add("screen.void_reclaimer.hud_settings.mode.tip", "Full, no hints, minimal or hidden. Press %s in the game to step it too.");
         add("screen.void_reclaimer.hud_settings.mode.full", "Full");
         add("screen.void_reclaimer.hud_settings.mode.no_hints", "No hints");
