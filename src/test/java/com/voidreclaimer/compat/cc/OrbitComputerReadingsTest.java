@@ -72,4 +72,14 @@ class OrbitComputerReadingsTest {
         assertFalse(burn(table).containsKey("seconds"));
         assertTrue(burn(table).containsKey("size"));
     }
+
+    /** A body at a circle's speed but falling in at 3 blocks a second is told to push 3 outward, along the world's x here, and nothing along its way. */
+    @Test
+    void aFallingBodyIsToldToPushOutward() {
+        Map<String, Object> burn = burn(table(new Vec3(30, 0, 0), new Vec3(-3, 0, Math.sqrt(GM / 30.0)), 2.0));
+        assertEquals(3.0, (double) burn.get("radial"), 1e-9);
+        assertEquals(0.0, (double) burn.get("prograde"), 1e-9);
+        assertEquals(3.0, (double) burn.get("x"), 1e-9);
+        assertEquals(3.0, (double) burn.get("size"), 1e-9);
+    }
 }
