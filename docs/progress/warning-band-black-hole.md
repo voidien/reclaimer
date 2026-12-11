@@ -6,7 +6,7 @@
 - Docs: `docs/design/ui.md` (the warning band bullet, the flying body's black hole row, the plan's "other HUD clusters" step).
 - Tests: `BlackHoleHudLineTest.theRowIsMarkedCautionInTheReachAndCriticalPastThePoint` (new) and the forms test with the new last forms; `HudShortFormsTest.theWarningBandsMarkedRowsFitOnTheSmallestGui` (new: the marked tiny forms and the marked G-force short form fit at GUI 320) and the GUI 480 test measured with the mark in the band's room; `HudSlotsTest`: the vessel's cluster loses the row, the band at its tallest is the black hole row and the G-force meter while flying, the meter alone at a Helm, at every size, health and seat with the pinned objective at its lowest (the seeded `theWarningBandStandsOverTheBodysCluster` already covers any band height).
 - Seen to fail: `tools/fault.py`, 3 of 3 caught: the marks swapped between states, the tiny form dropped, the tiny lang line given its unit back.
-- Client look: see below.
+- Not seen in a client: the test client was taken by another lane's look when this landed; the crowded look (GUI 320 x 240, a boss bar, the objective at its lowest, `/vrphoto blackhole` with `/vrphoto gforce`) is owed in the band's next PR's note. The placement rests on `HudSlotsTest` and the widths on `HudShortFormsTest`.
 - Known issues: none new.
 - Ref: `warning-band-black-hole`, after `warning-band` (954de9043).
 
