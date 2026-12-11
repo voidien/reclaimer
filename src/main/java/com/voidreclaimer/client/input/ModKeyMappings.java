@@ -41,6 +41,14 @@ public final class ModKeyMappings {
     public static final KeyMapping HUD_MODE = new KeyMapping("key.void_reclaimer.hud_mode",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY);
     /**
+     * Steps the marks of things in the world through names, pins and off ({@code HudModes}, {@code WorldMarks}; the owner's answer
+     * n1202k-ui-hud-modes: "with Alt it cycles the world marks"): Alt+F6. NeoForge looks for the held modifier's binding first, so it never
+     * also steps the HUD mode.
+     */
+    public static final KeyMapping WORLD_MARKS = new KeyMapping("key.void_reclaimer.world_marks",
+            KeyConflictContext.IN_GAME, net.neoforged.neoforge.client.settings.KeyModifier.ALT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6,
+            CATEGORY);
+    /**
      * Opens the HUD screen ({@code HudSettingsScreen}: each piece shown or hidden by name): Shift+F6, beside the mode key. NeoForge looks for a
      * binding with the held modifier first, so Shift+F6 never also steps the mode.
      */
@@ -210,6 +218,7 @@ public final class ModKeyMappings {
         event.register(TERMINAL);
         event.register(HUD_MODE);
         event.register(HUD_SETTINGS);
+        event.register(WORLD_MARKS);
         event.register(BODY_TAB);
         event.register(CODEX_TAB);
         event.register(CONTROL_TAB);

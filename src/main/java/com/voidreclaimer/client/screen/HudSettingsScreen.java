@@ -4,6 +4,7 @@ import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.hud.HudMode;
 import com.voidreclaimer.client.hud.HudModes;
 import com.voidreclaimer.client.hud.HudPieces;
+import com.voidreclaimer.client.hud.WorldMarks;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
@@ -22,7 +23,8 @@ import net.minecraft.util.Mth;
  * ({@link HudPieces}), each with a button that shows or hides it, written to {@code hud.hiddenLayers} at once and saved, so the HUD
  * behind the see-through panel changes as it is pressed. Laid out as a block's settings column is: the name dim on the left, its button on
  * the right; the list scrolls with the wheel when the window is short. Above the list, the HUD mode's row steps the mode as F6 does; a
- * piece the mode hides says "Mode hides" rather than "Shown". Each cluster's scale comes in a later PR. Opened with Shift+F6.
+ * piece the mode hides says "Mode hides" rather than "Shown"; the world marks' row steps names, pins and off as Alt+F6 does, and a marker
+ * layer it hides says "Mode hides" too. Each cluster's scale comes in a later PR. Opened with Shift+F6.
  */
 public final class HudSettingsScreen extends Screen {
     static final String KEY = "screen.void_reclaimer.hud_settings.";
@@ -34,8 +36,10 @@ public final class HudSettingsScreen extends Screen {
     private static final int TITLE = 14;
     /** The mode's row, under the title, above the list. */
     private static final int MODE_Y = TITLE;
+    /** The world marks' row, under the mode's. */
+    private static final int MARKS_Y = MODE_Y + LINE;
     /** The title, the mode's row and a gap above the list's rows. */
-    private static final int HEAD = MODE_Y + LINE + 5;
+    private static final int HEAD = MARKS_Y + LINE + 5;
     /** The gap and Done below the rows. */
     private static final int FOOT = 22;
     private static final int MARGIN = 8;
@@ -44,6 +48,7 @@ public final class HudSettingsScreen extends Screen {
 
     private final List<Line> lines = new ArrayList<>();
     private KitButton modeButton;
+    private KitButton marksButton;
     private int scroll;
     private int shown;
     private int left;
@@ -76,11 +81,13 @@ public final class HudSettingsScreen extends Screen {
             Line line = new Line();
             line.button = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + HEAD + i * LINE, BUTTON_WIDTH, BUTTON_HEIGHT,
                     Component.empty(), button -> press(line), () -> line.piece != null && !hidden(line.piece)
-                    && !HudModes.current().hides(line.piece)).thin());
+                    && !HudModes.current().hides(line.piece) && !HudModes.worldMarks().hides(line.piece)).thin());
             lines.add(line);
         }
         modeButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + MODE_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
                 Component.empty(), button -> stepMode(), () -> false).thin());
+        marksButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + MARKS_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
+                Component.empty(), button -> stepMarks(), () -> false).thin());
         addRenderableWidget(KitButton.of(CommonComponents.GUI_DONE, button -> onClose(), left + (WIDTH - 60) / 2,
                 top + panelHeight - FOOT + 6, 60, 14).thin());
         scroll = Mth.clamp(scroll, 0, HudPieces.ALL.size() - shown);
@@ -91,20 +98,35 @@ public final class HudSettingsScreen extends Screen {
         return HudPieces.listed(ClientConfig.HIDDEN_LAYERS.get(), piece);
     }
 
-    /** Puts the rows' buttons on the pieces in view, and the mode's on the mode: a piece the mode hides says so rather than "Shown". */
+    /**
+     * Puts the rows' buttons on the pieces in view, and the mode's and the world marks' on theirs: a piece the mode or the marks' step hides
+     * says so rather than "Shown".
+     */
     private void fill() {
         HudMode mode = HudModes.current();
         modeButton.setMessage(Component.translatable(KEY + "mode." + mode.name().toLowerCase(Locale.ROOT)));
         modeButton.setTooltip(Tooltip.create(Component.translatable(KEY + "mode.tip", ModKeyMappings.HUD_MODE.getTranslatedKeyMessage())));
+        WorldMarks marks = HudModes.worldMarks();
+        marksButton.setMessage(Component.translatable(KEY + "marks." + marks.name().toLowerCase(Locale.ROOT)));
+        marksButton.setTooltip(Tooltip.create(Component.translatable(KEY + "marks.tip", ModKeyMappings.WORLD_MARKS.getTranslatedKeyMessage())));
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
             line.piece = HudPieces.ALL.get(scroll + i);
             Component name = Component.translatable(HudPieces.nameKey(line.piece));
             boolean byMode = !hidden(line.piece) && mode.hides(line.piece);
-            line.button.setMessage(Component.translatable(KEY + (hidden(line.piece) ? "hidden" : byMode ? "by_mode" : "shown")));
+            boolean byMarks = !hidden(line.piece) && !byMode && marks.hides(line.piece);
+            line.button.setMessage(Component.translatable(KEY + (hidden(line.piece) ? "hidden" : byMode || byMarks ? "by_mode" : "shown")));
             line.button.setTooltip(Tooltip.create(byMode ? Component.translatable(KEY + "by_mode.tip", ModKeyMappings.HUD_MODE.getTranslatedKeyMessage())
+                    : byMarks ? Component.translatable(KEY + "marks.tip", ModKeyMappings.WORLD_MARKS.getTranslatedKeyMessage())
                     : Component.translatable(KEY + "toggle", name)));
         }
+    }
+
+    /** The world marks' button: the next step, saved, as Alt and the mode key do. */
+    private void stepMarks() {
+        ClientConfig.WORLD_MARKS.set(HudModes.worldMarks().next());
+        ClientConfig.WORLD_MARKS.save();
+        fill();
     }
 
     /** The mode's button: the next mode, saved, as the mode key does. */
@@ -156,6 +178,7 @@ public final class HudSettingsScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         PaneHeader.title(graphics, font, left + 4, top + 2, left + WIDTH - 4, title);
         graphics.drawString(font, Component.translatable(KEY + "mode"), left + 8, top + MODE_Y + 2, Kit.TEXT, false);
+        graphics.drawString(font, Component.translatable(KEY + "marks"), left + 8, top + MARKS_Y + 2, Kit.TEXT, false);
         int room = WIDTH - BUTTON_WIDTH - 20;
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
