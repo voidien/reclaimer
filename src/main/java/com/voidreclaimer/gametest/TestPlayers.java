@@ -5,11 +5,7 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
-import com.voidreclaimer.network.SensorEchoPayload;
 import com.voidreclaimer.space.ModDimensions;
-import io.netty.channel.embedded.EmbeddedChannel;
-import java.lang.reflect.Field;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,25 +16,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
-import net.neoforged.neoforge.network.registration.ChannelAttributes;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /**
  * Real {@link ServerPlayer}s on a fake connection for GameTests. Unlike vanilla's mock player they use the real game
@@ -89,27 +77,9 @@ public final class TestPlayers {
     }
 
     private static ServerPlayer join(GameTestHelper helper, GameProfile profile) {
-        MinecraftServer server = helper.getLevel().getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
-        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        EmbeddedChannel channel = new EmbeddedChannel(connection);
-        // An EmbeddedChannel keeps every outbound message until something reads it, so each packet the server sends a
-        // test player (every chunk, every sync) would stay in memory for the whole run; CI ran out of heap that way.
-        // Nothing reads them: drop them at the head of the pipeline.
         UUID id = profile.getId();
-        channel.pipeline().addFirst("drop_outbound", new io.netty.channel.ChannelOutboundHandlerAdapter() {
-            @Override
-            public void write(io.netty.channel.ChannelHandlerContext context, Object message, io.netty.channel.ChannelPromise promise) {
-                noteSent(id, message);
-                io.netty.util.ReferenceCountUtil.release(message);
-                promise.setSuccess();
-            }
-        });
-        // The fake connection skips NeoForge's channel negotiation; declare every registered play payload, ours and
-        // other mods' (Create sends its own on login). Internal NeoForge API, used only by tests.
-        ChannelAttributes.getOrCreateAdHocChannels(connection).addAll(playPayloadIds());
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        ServerPlayer player = com.voidreclaimer.debug.FakeConnections.join(helper.getLevel().getServer(), helper.getLevel(), profile,
+                message -> noteSent(id, message));
         MADE_BY.put(id, helper.testInfo.getTestName());
         // Awakening grants the starter dust. A Dyson tier change checks every online player's milestones, so a player who had
         // not reached it would get dust at a moment set by whichever test changes the tier: that made exact dust checks flaky.
@@ -223,21 +193,6 @@ public final class TestPlayers {
     public static void notYetAwake(ServerPlayer player) {
         com.voidreclaimer.replicator.Replicator.store(player,
                 com.voidreclaimer.replicator.Replicator.data(player).withoutUnlocked(com.voidreclaimer.replicator.Milestones.AWAKENING));
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Set<ResourceLocation> playPayloadIds() {
-        try {
-            Field field = NetworkRegistry.class.getDeclaredField("PAYLOAD_REGISTRATIONS");
-            field.setAccessible(true);
-            Map<ConnectionProtocol, Map<ResourceLocation, ?>> registrations = (Map<ConnectionProtocol, Map<ResourceLocation, ?>>) field.get(null);
-            Set<ResourceLocation> ids = new HashSet<>(registrations.getOrDefault(ConnectionProtocol.PLAY, Map.of()).keySet());
-            ids.add(SyncAttachmentsPayload.TYPE.id());
-            ids.add(SensorEchoPayload.TYPE.id());
-            return ids;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Can't read NeoForge payload registrations", e);
-        }
     }
 
     /** A new player can't be hurt for three seconds, and a test doesn't wait that long: runs those ticks of the player's own clock at once. */
