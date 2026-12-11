@@ -1,0 +1,14 @@
+## Multiplayer: a dedicated server and a second player in the test harness (2026-12-11, mp-smoke)
+
+- Tools and docs for the owner's weekend multiplayer play test (the owner's go, 2026-12-11 ~14:05). `tools/client-test/mp.sh`: a dedicated server of this checkout (`server start|cmd|log|stop`; `./gradlew runServer`, its own folder `run-server/`, port 25570, offline, RCON on 25575, vanilla's defaults otherwise), the usual test client joining it (`join`, so every `quick.sh` command works on it) and a second player on display :98 in `run-2/` (`second start|cmd|shot|stop`). `tools/client-test/rcon.py` is its RCON client.
+- `build.gradle`: `-PjoinServer=HOST:PORT`, `-PclientUser=NAME`, `-PclientDir=DIR` for `runClient`; the `server` run plays in `run-server/` (it shared `run/` with the GameTest server's world), and gets the one-start-thread line in its `fml.toml` as the other runs do. `.gitignore`: `run-server/`, `run-2/`.
+- `quick.sh`: `VR_JOIN=HOST:PORT start` joins a server instead of a world; its own client is the one not on display :98; it looks for display :99's Xvfb, not any Xvfb (`client.sh` too).
+- `docs/PLAYTEST.md`: "9d. Multiplayer" (hosting, flying, one config for everyone, op, the shared spawn, what to check, what is known) and "9e. Sharing the play-test pack" (what the mod needs, licences, a CurseForge-format pack).
+- `docs/debug-commands.md`: `mp.sh` and `rcon.py`, and a row under "Find a tool by task".
+- Tests: the multiplayer check itself, with the harness (solo 12-11b): the server up in about 19 s; Dev and Tester2 joined, each in deep space with a starter body; each saw the other's Drone body with its parts, and Tester2 saw Dev's thruster glow as Dev strafed 18 blocks in 2 s, with no "moved too quickly" on the server. Aboard the orbit scene's deck (`scene orbit hole aboard`), both stood held at 1 g (`debug held`: standing, placed), and Dev saw Tester2's body stay put on the moving deck across shots 3 s apart. Tester2 left (kicked) and rejoined, and both rejoined after a full restart.
+- Found by it, fixed in their own PRs: a body on thrusters in a gravity field was kicked for flying (`flying-kick`); another player's name stood doubled over their body (`mp-nametag`).
+- Known issues: a console (RCON) `/tp` that names no dimension runs in the Overworld, so our dimension lock answers "Navigation error: no viable route": use `/execute in void_reclaimer:deep_space run tp ...` (written in `mp.sh`'s header). A player who joins on a deck that is moving fast (the orbit scene's, a lap in 11 s) gets one burst of "moved too quickly" (18 in a second) and then none. A body on thrusters beside the orbit scene's deck is let go by the field and falls into the real black hole there, as in singleplayer. LAN was not run here (the integrated server allows flight, so it never kicks).
+- Ref: `mp-smoke`, memory `multiplayer-playtest-1211`.
+
+## Decisions pending (for the owner)
+- None.
