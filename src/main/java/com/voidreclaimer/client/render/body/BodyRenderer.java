@@ -575,6 +575,17 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
     }
 
+    /**
+     * GeckoLib 4.9's replaced renderer draws the entity's name twice, here inside the model's pose and again in {@code renderFinal}
+     * outside it, so another player's name stood doubled over their body in multiplayer. The one in {@code renderFinal}, at vanilla's
+     * height, is kept: this is all GeckoLib's postRender did.
+     */
+    @Override
+    public void postRender(PoseStack poseStack, BodyAnimatable animatable, BakedGeoModel model, MultiBufferSource bufferSource,
+                           com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight,
+                           int packedOverlay, int colour) {
+    }
+
     /** Sections currently installed, for tests and layers. */
     static List<String> filledSockets(BodyView view) {
         return view.chassis().sockets().stream().map(Socket::id).filter(id -> !view.data().section(id).isEmpty()).toList();
