@@ -4,7 +4,7 @@
 XT="python3 -I $(dirname "${BASH_SOURCE[0]}")/xt.py"
 
 # Starts Xvfb :99 (1280x720) if it isn't running.
-xstart() { pgrep -x Xvfb >/dev/null || (Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &); sleep 1; }
+xstart() { pgrep -f "Xvfb :99" >/dev/null || (Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &); sleep 1; }
 
 # Screenshot to the given png path.
 shot() { DISPLAY=:99 import -window root "$1"; }
