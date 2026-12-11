@@ -21,7 +21,7 @@ public final class HudPieces {
             "flight", "falling", "prograde", "docking", "planetary_grid",
             "top_centre", "pinned_objective", "hint", "signal_bars", "signal_mapper", "swarm_status",
             "rock_markers", "wreck_finder", "black_hole_marks", "gravimeter", "relic_scanner", "ore_prospector", "death_marker", "way_home",
-            "station_markers", "pinned_blocks", "dust_sensor",
+            "station_markers", "pinned_blocks", "dust_sensor", "orbit_burn",
             "g_force_edge", "link_static", "boot");
     /** Vanilla's slots that our health bar, energy cells and capacity bar draw in, listed after the bottom left's pieces. */
     static final List<ResourceLocation> VANILLA_SLOTS = List.of(
