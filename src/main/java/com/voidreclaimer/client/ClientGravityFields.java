@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
@@ -132,7 +133,9 @@ public final class ClientGravityFields {
         if (mc.level == null || mc.player == null) {
             return 0;
         }
-        List<String> lines = new ArrayList<>(lines(sent, GravitySync.near(GravityFields.ownFields(mc.level), mc.player.position())));
+        Level level = mc.level;
+        List<String> lines = new ArrayList<>(lines(sent, GravitySync.near(GravityFields.ownFields(mc.level), mc.player.position()),
+                field -> GravityFields.placedBy(level, field)));
         lines.add(forLevel(mc.level) != null ? "Flight reads the server's fields." : "Flight reads your game's own fields: no list from the server for this dimension yet.");
         Vec3 at = mc.player.position();
         Vec3 own = Vec3.ZERO;
@@ -153,7 +156,12 @@ public final class ClientGravityFields {
         return 1;
     }
 
-    static List<String> lines(List<GravitySync.Sent> server, List<GravitySync.Sent> own) {
+    /**
+     * The list lines of {@code /vrphoto fields}: how many fields each side has and which only one has, then what placed the server's
+     * ({@code placedBy}, {@link GravityFields#placedBy}): its vessel as this game sees it, the place the server sent of a vessel this game
+     * hasn't got, the world, or nothing, so it is left out (n1127d-photo-fields-pose). A server-only row says it too.
+     */
+    static List<String> lines(List<GravitySync.Sent> server, List<GravitySync.Sent> own, Function<GravitySync.Sent, String> placedBy) {
         Set<GravitySync.Sent> onlyServer = new LinkedHashSet<>(server);
         own.forEach(onlyServer::remove);
         Set<GravitySync.Sent> onlyOwn = new LinkedHashSet<>(own);
@@ -161,7 +169,14 @@ public final class ClientGravityFields {
         List<String> out = new ArrayList<>();
         out.add(String.format(Locale.ROOT, "Fields near you: the server sent %d, your game has %d; only the server's: %d, only yours: %d",
                 server.size(), own.size(), onlyServer.size(), onlyOwn.size()));
-        onlyServer.forEach(field -> out.add("  server only: " + describe(field)));
+        if (!server.isEmpty()) {
+            Map<String, Integer> by = new HashMap<>();
+            server.forEach(field -> by.merge(placedBy.apply(field), 1, Integer::sum));
+            out.add(String.format(Locale.ROOT, "The server's fields are placed: %d by your game's view of their vessels, %d by the place the server sent"
+                    + " (vessels your game hasn't got), %d in the world, %d not at all (left out)", by.getOrDefault(GravityFields.BY_OWN, 0),
+                    by.getOrDefault(GravityFields.BY_SERVER, 0), by.getOrDefault(GravityFields.BY_WORLD, 0), by.getOrDefault(GravityFields.BY_NONE, 0)));
+        }
+        onlyServer.forEach(field -> out.add("  server only: " + describe(field) + "; " + placedWords(placedBy.apply(field))));
         onlyOwn.forEach(field -> out.add("  yours only: " + describe(field)));
         return out;
     }
@@ -184,6 +199,16 @@ public final class ClientGravityFields {
         }
         Vec3 way = pull.normalize();
         return String.format(Locale.ROOT, "%s g toward (%.2f, %.2f, %.2f)", shown, way.x, way.y, way.z);
+    }
+
+    /** A field's placing as a server-only row says it. */
+    static String placedWords(String by) {
+        return switch (by) {
+            case GravityFields.BY_OWN -> "placed by your game's view of its vessel";
+            case GravityFields.BY_SERVER -> "placed by the place the server sent";
+            case GravityFields.BY_WORLD -> "in the world";
+            default -> "not placed: your game has neither its vessel nor a place for it";
+        };
     }
 
     private static String describe(GravitySync.Sent field) {
