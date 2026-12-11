@@ -205,6 +205,26 @@ public class HudShortFormsTest {
         assertFalse(HudPiece.wraps(4, HudPiece.MAX_ROWS));
     }
 
+    /**
+     * The tether's row in the warning band ({@link TetherHudLayer}) keeps one row on the smallest GUI: its last form fits there with its
+     * widest numbers (the longest leash the config allows, a recall from far out), the length with the taut ▲ before it.
+     */
+    @Test
+    void theTethersLastFormsFitOnTheSmallestGui() throws Exception {
+        JsonObject lang = lang();
+        int room = HudSlots.leftOfHotbarRoom(SMALLEST_GUI);
+        for (Map.Entry<String, Object[]> form : Map.of("hud.void_reclaimer.tether.length.tiny", new Object[] {"256", "256"},
+                "hud.void_reclaimer.tether.recalling.short", new Object[] {"9999"}, "hud.void_reclaimer.tether.hold_recall.short", new Object[] {100},
+                "hud.void_reclaimer.tether.hold_teleport.short", new Object[] {100}).entrySet()) {
+            String text = String.format(lang.get(form.getKey()).getAsString(), form.getValue());
+            int mark = form.getKey().contains("length") ? MARK : 0;
+            assertTrue(mark + width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px and " + mark + " for its mark) is wider than the "
+                    + room + " px at GUI " + SMALLEST_GUI);
+        }
+        String leash = String.format(lang.get("hud.void_reclaimer.tether.length.short").getAsString(), "99", "99");
+        assertTrue(MARK + width(leash) <= room, "the default-sized leash keeps its unit there: \"" + leash + "\"");
+    }
+
     /** {@code text}'s width in the game's font, for the characters the short forms use; anything else fails the test. */
     public static int width(String text) {
         int width = 0;
