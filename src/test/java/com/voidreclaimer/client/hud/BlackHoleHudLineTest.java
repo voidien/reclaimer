@@ -95,17 +95,36 @@ class BlackHoleHudLineTest {
         assertTrue(at < BAND, "10 b outside a strong body's point is in the band");
         java.util.List<net.minecraft.network.chat.Component> outside = BlackHoleHudLine.forms(3, at, EDGE, strong);
         assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole_band_return", "hud.void_reclaimer.black_hole_band",
-                "hud.void_reclaimer.black_hole_band.mid", "hud.void_reclaimer.black_hole_band.short"}, keys(outside));
+                "hud.void_reclaimer.black_hole_band.mid", "hud.void_reclaimer.black_hole_band.short", "hud.void_reclaimer.black_hole_band.tiny"},
+                keys(outside));
         assertArrayEquals(new Object[] {PilotHudLayer.compact(at - EDGE), PilotHudLayer.compact(10)}, contents(outside.get(0)).getArgs(),
                 "the widest form keeps the distance to the edge and to the point of no return");
         double drone = BlackHoleHudLine.noReturn(GM, OrbitMath.ESCAPE_THRUST, EDGE, REACH);
         assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole_band", "hud.void_reclaimer.black_hole_band.mid",
-                "hud.void_reclaimer.black_hole_band.short"}, keys(BlackHoleHudLine.forms(3, 1.5 * EDGE, EDGE, drone)),
+                "hud.void_reclaimer.black_hole_band.short", "hud.void_reclaimer.black_hole_band.tiny"}, keys(BlackHoleHudLine.forms(3, 1.5 * EDGE, EDGE, drone)),
                 "past its point there is no distance to it to keep");
         assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole_past", "hud.void_reclaimer.black_hole_past.mid",
-                "hud.void_reclaimer.black_hole_past.short"}, keys(BlackHoleHudLine.forms(2, 2.5 * EDGE, EDGE, drone)));
+                "hud.void_reclaimer.black_hole_past.short", "hud.void_reclaimer.black_hole.tiny"}, keys(BlackHoleHudLine.forms(2, 2.5 * EDGE, EDGE, drone)));
         assertArrayEquals(new String[] {"hud.void_reclaimer.black_hole", "hud.void_reclaimer.black_hole.mid",
-                "hud.void_reclaimer.black_hole.short"}, keys(BlackHoleHudLine.forms(1, 4 * EDGE, EDGE, drone)));
+                "hud.void_reclaimer.black_hole.short", "hud.void_reclaimer.black_hole.tiny"}, keys(BlackHoleHudLine.forms(1, 4 * EDGE, EDGE, drone)));
+    }
+
+    /**
+     * In the warning band the row reads without its colour (the style guide's shapes, as the G-force meter beside it): ▲ in the reach, ■
+     * at or past the body's point of no return and in the inner band, before every form.
+     */
+    @Test
+    void theRowIsMarkedCautionInTheReachAndCriticalPastThePoint() {
+        double drone = BlackHoleHudLine.noReturn(GM, OrbitMath.ESCAPE_THRUST, EDGE, REACH);
+        for (int state = 1; state <= 3; state++) {
+            String mark = state == 1 ? "▲ " : "■ ";
+            for (net.minecraft.network.chat.Component form : BlackHoleHudLine.forms(state, 1.5 * EDGE, EDGE, drone)) {
+                net.minecraft.network.chat.Component marked = BlackHoleHudLine.marked(state, form);
+                assertEquals(mark, ((net.minecraft.network.chat.contents.PlainTextContents) marked.getContents()).text(),
+                        "state " + state + " is marked " + mark);
+                assertEquals(form, marked.getSiblings().get(0), "the words follow the mark");
+            }
+        }
     }
 
     @Test
