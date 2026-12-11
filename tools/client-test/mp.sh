@@ -93,6 +93,11 @@ case "${1:-} ${2:-}" in
     echo "still running after 60 s: kill $p" >&2; exit 1
     ;;
 "join "*)
+    # A worktree's first client has no options.txt, and the first-launch screens (accessibility, the first server's warning) would
+    # stop it short of the server: take the main checkout's, which has met them.
+    main_run="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/run"
+    mkdir -p run
+    [ -e run/options.txt ] || cp "$main_run/options.txt" run/options.txt 2>/dev/null || true
     VR_JOIN="localhost:$PORT" VR_JOIN_LOG="$SERVER_LOG" exec $QUICK start
     ;;
 "second start")
