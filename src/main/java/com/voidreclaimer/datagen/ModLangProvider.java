@@ -138,6 +138,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.separate.dock_refused", "Can't: %s.");
         add("key.void_reclaimer.unlink", "Leave Shell");
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
+        // The HUD mode key's line on the action bar (the UI redo's HUD modes, n1202k-ui-hud-modes); %s is the key.
+        add("message.void_reclaimer.hud_mode.full", "HUD: full");
+        add("message.void_reclaimer.hud_mode.no_hints", "HUD: no hints");
+        add("message.void_reclaimer.hud_mode.minimal", "HUD: minimal");
+        add("message.void_reclaimer.hud_mode.hidden", "HUD: hidden (press %s for the full HUD)");
         add("message.void_reclaimer.scanner_off", "Cloud scanner: OFF");
         add("hud.void_reclaimer.sensor.cloud", "%s cloud: %s%% density");
         add("hud.void_reclaimer.sensor.core", "CORE %s b");
@@ -1426,6 +1431,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.replicate", "Replicate (on a design)");
         add("key.void_reclaimer.inventory", "Open Inventory");
         add("key.void_reclaimer.terminal", "Open Terminal (last tab)");
+        add("key.void_reclaimer.hud_mode", "Cycle HUD Mode");
         add("key.void_reclaimer.body_tab", "Open Body Tab");
         add("key.void_reclaimer.codex_tab", "Open Codex Tab");
         add("key.void_reclaimer.control_tab", "Open Control Tab");

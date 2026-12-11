@@ -37,6 +37,9 @@ public final class ModKeyMappings {
      */
     public static final KeyMapping TERMINAL = new KeyMapping("key.void_reclaimer.terminal",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    /** Steps the HUD through full, no hints, minimal and hidden ({@code HudModes}, the owner's answer n1202k-ui-hud-modes): F6. */
+    public static final KeyMapping HUD_MODE = new KeyMapping("key.void_reclaimer.hud_mode",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY);
     /** Opens the AI's screens on the Body tab, or closes them from it; unbound at first (n1202k-ui-terminal-key). */
     public static final KeyMapping BODY_TAB = new KeyMapping("key.void_reclaimer.body_tab",
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
@@ -198,6 +201,7 @@ public final class ModKeyMappings {
         event.register(SENSOR_PULSE);
         event.register(REPLICATOR);
         event.register(TERMINAL);
+        event.register(HUD_MODE);
         event.register(BODY_TAB);
         event.register(CODEX_TAB);
         event.register(CONTROL_TAB);
