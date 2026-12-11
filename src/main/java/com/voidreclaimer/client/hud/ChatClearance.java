@@ -45,7 +45,8 @@ public final class ChatClearance {
         List<HudSlots.Below> below = new ArrayList<>(4);
         below.add(HudSlots.overHotbarLeft(width, height, gui.leftHeight));
         below.add(HudSlots.overHotbarRight(width, height, gui.rightHeight));
-        below.add(new HudSlots.Below(HudSlots.rightOfHotbarX(width), RightOfHotbarLayer.top()));
+        // The vessel's cluster at the bottom right (the UI redo), as wide as its widest piece: a wide chat reaches it only where it does.
+        below.add(new HudSlots.Below(RightOfHotbarLayer.left(), RightOfHotbarLayer.top()));
         // The body's cluster at the bottom left (the UI redo), which starts at the screen's edge as the chat does.
         below.add(new HudSlots.Below(HudSlots.EDGE, BodyClusterLayer.top()));
         LocalPlayer player = mc.player;

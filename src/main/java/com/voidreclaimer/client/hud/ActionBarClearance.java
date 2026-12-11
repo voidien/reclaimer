@@ -101,8 +101,8 @@ public final class ActionBarClearance {
         if (BodyClusterLayer.top() < bottom) {
             clearLeft = Math.max(clearLeft, BodyClusterLayer.right());
         }
-        // The stack right of the hotbar, drawn earlier this frame or the last.
-        int clearRight = RightOfHotbarLayer.top() < bottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
+        // The vessel's cluster at the bottom right, drawn earlier this frame or the last: the action bar keeps left of its plate.
+        int clearRight = RightOfHotbarLayer.top() < bottom ? RightOfHotbarLayer.left() : Integer.MAX_VALUE / 2;
         Font font = mc.font;
         if (over) {
             // Drawn by us, short or long, its last row's backdrop as far over the middle as the block's first row is under it, between
