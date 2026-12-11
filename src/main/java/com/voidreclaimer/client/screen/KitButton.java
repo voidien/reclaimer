@@ -28,6 +28,8 @@ public class KitButton extends Button {
     private final BooleanSupplier chosen;
     /** Drawn in kit 3's thin look ({@link #thin()}) rather than the kit 2 bar. */
     private boolean thin;
+    /** Asked every frame: no draws vanilla's own button in its place ({@link #kitWhen}); always yes unless set. */
+    private BooleanSupplier kitWhen = () -> true;
     private Tooltip wholeLabel;
     private Component wholeText;
 
@@ -59,8 +61,28 @@ public class KitButton extends Button {
         return thin;
     }
 
+    /**
+     * Draws this button in the kit's look only while {@code kit} says yes, asked every frame, and as vanilla's own button otherwise: for a
+     * button built once in vanilla's place on a screen the kit may stop drawing while it is open (the lectern's, as
+     * {@code hud.kitVanillaScreens} turns off or on).
+     */
+    public KitButton kitWhen(BooleanSupplier kit) {
+        this.kitWhen = kit;
+        return this;
+    }
+
+    /** Whether this frame draws the kit's look rather than vanilla's ({@link #kitWhen}). */
+    public boolean drawsKit() {
+        return kitWhen.getAsBoolean();
+    }
+
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!drawsKit()) {
+            wholeLabelWhenCut(false);
+            super.renderWidget(graphics, mouseX, mouseY, partialTick);
+            return;
+        }
         if (thin) {
             ThinLook look = ThinLook.of(active, chosen.getAsBoolean(), isHoveredOrFocused());
             Kit.thin(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), look,

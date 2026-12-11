@@ -61,4 +61,13 @@ class HudModeTest {
         assertEquals("message.void_reclaimer.hud_mode.no_hints", HudMode.NO_HINTS.messageKey());
         assertEquals("message.void_reclaimer.hud_mode.hidden", HudMode.HIDDEN.messageKey());
     }
+
+    /** "No dust detected" and lines like it say nothing is happening: only the full HUD keeps them (the UI audit's top centre). */
+    @Test
+    void onlyTheFullHudKeepsLinesThatSayNothingIsHappening() {
+        assertTrue(HudMode.FULL.showsIdleLines());
+        assertFalse(HudMode.NO_HINTS.showsIdleLines());
+        assertFalse(HudMode.MINIMAL.showsIdleLines());
+        assertFalse(HudMode.HIDDEN.showsIdleLines());
+    }
 }
