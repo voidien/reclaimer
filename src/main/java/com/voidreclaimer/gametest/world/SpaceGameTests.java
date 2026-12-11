@@ -486,11 +486,51 @@ public final class SpaceGameTests {
         }
     }
 
+    /**
+     * At the spawn, or at one of the places round it that {@link com.voidreclaimer.space.SpawnSpread} gives when another player
+     * stands there (another test's player may): the spawn's height, and whole steps of the spread off it, within its rings.
+     */
     private static void assertAtDeepSpaceSpawn(GameTestHelper helper, ServerPlayer player) {
         helper.assertTrue(player.level().dimension() == ModDimensions.DEEP_SPACE, "player not in deep space: " + player.level().dimension());
         Vec3 spawn = SpawnHandler.spawnPosition();
-        helper.assertTrue(player.position().distanceTo(spawn) < 0.01,
-                "player at " + player.position() + ", expected spawn " + spawn + " (config y=" + Config.SPAWN_Y.get() + ")");
+        helper.assertTrue(onSpawnRings(player.position(), spawn, Config.SPAWN_SPREAD.get()),
+                "player at " + player.position() + ", expected spawn " + spawn + " or a place round it (config y=" + Config.SPAWN_Y.get() + ")");
+    }
+
+    private static boolean onSpawnRings(Vec3 at, Vec3 spawn, double spread) {
+        if (at.distanceTo(spawn) < 0.01) {
+            return true;
+        }
+        if (spread <= 0.0 || Math.abs(at.y - spawn.y) > 0.01) {
+            return false;
+        }
+        double stepsX = (at.x - spawn.x) / spread;
+        double stepsZ = (at.z - spawn.z) / spread;
+        return Math.abs(stepsX - Math.rint(stepsX)) < 0.01 && Math.abs(stepsZ - Math.rint(stepsZ)) < 0.01
+                && Math.max(Math.abs(Math.rint(stepsX)), Math.abs(Math.rint(stepsZ))) <= com.voidreclaimer.space.SpawnSpread.RINGS;
+    }
+
+    /**
+     * Two players arriving at the spawn never start inside each other (the owner's answer {@code n1211w-q-mp-spawn-spread}): two
+     * survival logins in the Overworld both go to deep space, on the spawn's rings, at least the spread apart.
+     */
+    @GameTest(template = "empty")
+    public static void twoPlayersArrivingAtTheSpawnStandApart(GameTestHelper helper) {
+        ServerPlayer first = TestPlayers.join(helper);
+        ServerPlayer second = TestPlayers.join(helper);
+        try {
+            for (ServerPlayer player : java.util.List.of(first, second)) {
+                player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+                NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+                assertAtDeepSpaceSpawn(helper, player);
+            }
+            double apart = first.position().distanceTo(second.position());
+            helper.assertTrue(apart >= 4.0 - 0.01, "the two arrivals stand " + apart + " blocks apart, under the spread of 4");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(first);
+            TestPlayers.remove(second);
+        }
     }
 
     /**
