@@ -21,7 +21,13 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ClientOrbit {
     /** The body's orbit: the hole as the computer sees it, where the body is, its velocity in blocks a second and its readout. */
-    public record Reading(OrbitPlot.Hole hole, Vec3 at, Vec3 velocity, OrbitPlot.Readout readout) {}
+    public record Reading(OrbitPlot.Hole hole, Vec3 at, Vec3 velocity, OrbitPlot.Readout readout) {
+        /** Whether its path, if it does not come round, falls in to the edge rather than leaving the reach ({@link OrbitalComputerLines#fallsIn}). */
+        public boolean fallsIn() {
+            boolean outbound = velocity.dot(at.subtract(hole.centre())) > 0.0;
+            return OrbitalComputerLines.fallsIn(readout, outbound, hole.reach() - hole.edge());
+        }
+    }
 
     private static final PerTick<Reading> READING = new PerTick<>();
 

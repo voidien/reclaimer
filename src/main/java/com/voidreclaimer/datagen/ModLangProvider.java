@@ -56,6 +56,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.orbital.passes", "PASSES %s TO %s b OFF THE EDGE, LAP %s");
         add("hud.void_reclaimer.orbital.passes.mid", "PASSES %s-%s b, LAP %s");
         add("hud.void_reclaimer.orbital.passes.short", "LOW %s b");
+        add("hud.void_reclaimer.orbital.falls", "PASSES %s TO %s b OFF THE EDGE, FALLS IN");
+        add("hud.void_reclaimer.orbital.falls.mid", "PASSES %s-%s b, FALLS");
+        add("hud.void_reclaimer.orbital.falls.short", "LOW %s b");
         add("hud.void_reclaimer.orbital.passes_away", "PASSES %s b OFF THE EDGE, THEN LEAVES");
         add("hud.void_reclaimer.orbital.passes_away.mid", "PASSES %s b, LEAVES");
         add("hud.void_reclaimer.orbital.passes_away.short", "LOW %s b");
