@@ -52,12 +52,26 @@ final class HoloShips {
     private static final Map<UUID, Entry> ENTRIES = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<UUID, Entry> eldest) {
-            return size() > CACHED;
+            if (size() > CACHED) {
+                // Its mesh's copy on the graphics card goes with it.
+                if (eldest.getValue().mesh != null) {
+                    eldest.getValue().mesh.close();
+                }
+                return true;
+            }
+            return false;
         }
     };
 
     static {
-        com.voidreclaimer.client.ClientResets.register("holo ship meshes", ENTRIES::size, ENTRIES::clear);
+        com.voidreclaimer.client.ClientResets.register("holo ship meshes", ENTRIES::size, () -> {
+            ENTRIES.values().forEach(entry -> {
+                if (entry.mesh != null) {
+                    entry.mesh.close();
+                }
+            });
+            ENTRIES.clear();
+        });
     }
 
     private HoloShips() {}
@@ -109,6 +123,9 @@ final class HoloShips {
                         if (error != null) {
                             LogUtils.getLogger().warn("A ship's hologram could not be meshed", error);
                         } else {
+                            if (entry.mesh != null) {
+                                entry.mesh.close();
+                            }
                             entry.mesh = mesh;
                         }
                     });

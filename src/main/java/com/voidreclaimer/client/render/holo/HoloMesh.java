@@ -15,14 +15,38 @@ import org.joml.Vector3f;
  */
 public final class HoloMesh implements VertexConsumer {
     public static final int MAX_VERTICES = 60_000;
-    private static final int STRIDE = 5;
+    static final int STRIDE = 5;
 
     private final FloatArrayList data = new FloatArrayList();
     private final float[] box = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
     private boolean full;
+    /** Its copy on the graphics card, made the first time it is drawn there; closed when the mesh is let go ({@link #close}). */
+    @javax.annotation.Nullable
+    private HoloMeshBuffer gpu;
 
     public int vertices() {
         return data.size() / STRIDE;
+    }
+
+    /** The recording itself, {@link #STRIDE} floats a vertex (x, y, z, u, v), for the graphics card's copy. */
+    float[] values() {
+        return data.elements();
+    }
+
+    /** Its copy on the graphics card, made now if it has none: on the render thread only. */
+    HoloMeshBuffer gpu() {
+        if (gpu == null) {
+            gpu = HoloMeshBuffer.of(this);
+        }
+        return gpu;
+    }
+
+    /** Lets its copy on the graphics card go, if it has one: on the render thread only. */
+    void close() {
+        if (gpu != null) {
+            gpu.close();
+            gpu = null;
+        }
     }
 
     /** The box round everything recorded: min x, y, z, then max x, y, z. */
@@ -83,7 +107,8 @@ public final class HoloMesh implements VertexConsumer {
     }
 
     /**
-     * Draws the recording with one colour, 0xAARRGGBB. Every vertex shares one normal, the pose's up, worked out once here rather than
+     * Draws the recording with one colour, 0xAARRGGBB, into a frame's buffer. A ship's hologram is drawn from its copy on the graphics card
+     * instead ({@link HoloGpuDraws}); this is what that copy draws as, held so by the tests. Every vertex shares one normal, the pose's up, worked out once here rather than
      * once a vertex, and goes in with the one call that writes a whole vertex ({@code BufferBuilder}'s fast path for the entity
      * format) into one reused vector, so a big ship's replay makes no garbage.
      */
