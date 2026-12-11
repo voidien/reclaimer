@@ -5,4 +5,4 @@
 - Client look: 2026-12-11, test client, full HUD (enlarged crop): each bar a 3 px track inside a blue-grey 1 px rim; the empty bars show their full length as a rim; Carbon's dark grey-violet fill at 600 runs the whole length inside its rim and reads as a full bar on the plate.
 
 ## Decisions pending (for the owner)
-- n1211zc-da-meter-rim: the dust meter's bars are 3 px inside a 1 px rim (the kit's rim colour), on the HUD and in the body's inventory, as the UI audit proposed. (Decided alone: screen layout.)
+- n1211b-da-meter-rim: the dust meter's bars are 3 px inside a 1 px rim (the kit's rim colour), on the HUD and in the body's inventory, as the UI audit proposed. (Decided alone: screen layout.)
