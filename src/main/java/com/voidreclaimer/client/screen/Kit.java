@@ -156,13 +156,27 @@ public final class Kit {
         graphics.renderOutline(x0, y0, x1 - x0, y1 - y0, RIM);
     }
 
-    /** A card for a toast or a hint: the kit's plum in a steel rim and a dark outline, with a cyan bar down its left. Text starts at x + 8. */
+    /**
+     * A card for a toast or a hint, in kit 3 (the UI redo's step 16, "hint card and toasts restyled"): the HUD's ground as solid as the
+     * screens' opacity says ({@link #cardGround}), so the world shows through it as through a kit 3 panel, in a 1 px andesite edge, with a
+     * 2 px cyan bar down its left inside the edge. Text starts at x + 8 and stays solid.
+     */
     public static void card(GuiGraphics graphics, int x, int y, int width, int height) {
-        graphics.fill(x, y, x + width, y + height, OUTLINE);
-        graphics.renderOutline(x + 1, y + 1, width - 2, height - 2, RIM);
-        graphics.fill(x + 2, y + 2, x + width - 2, y + height - 2, INSET);
-        graphics.fill(x + 2, y + 2, x + 4, y + height - 2, CYAN);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, cardGround(ClientConfig.SCREEN_OPACITY.get()));
+        graphics.renderOutline(x, y, width, height, ANDESITE);
+        graphics.fill(x + 1, y + 1, x + 3, y + height - 1, CYAN);
     }
+
+    /**
+     * A card's ground at the screens' opacity {@code percent}: the HUD's ground, as a kit 3 panel's middle, but never less solid than
+     * {@link #CARD_FLOOR}: a toast or a hint has no backdrop tint under it, and its words must read over a sun.
+     */
+    public static int cardGround(int percent) {
+        return ScreenOpacity.of(HUD_GROUND, Math.max(percent, CARD_FLOOR));
+    }
+
+    /** The least solid a card's ground gets, in percent, whatever the screens' opacity: every text colour reads on it over a sun. */
+    static final int CARD_FLOOR = 90;
 
     /** The size of {@link #newDot}. */
     public static final int DOT = 5;
