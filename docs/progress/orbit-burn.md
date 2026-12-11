@@ -4,7 +4,7 @@
 - HUD Settings lists it, "Burn mark" (`HudPieces`); the marks' hiding on the death screen covers it (`HiddenLayers.MARKS`); `hud.hiddenLayers`'s comment names `orbit_burn`.
 - Body only: a ship's burn hint (the speed to add and the mark, no time, `n1211b-orbq-ship-burn`) waits on PR (2)'s server word.
 - Tests: `OrbitBurnLayerTest` (new, 2); `MarkerShapeTest`, `HiddenLayersTest` and `HudPiecesTest` cover the new shape and layer.
-- Seen to fail: FAULTS
+- Seen to fail: `tools/fault.py`, 3 of 3 caught: a mark on an orbit that is a circle already, the burn's seconds rounded rather than up, a time given with no thrust to time it.
 - CLIENT_LOOK
 - Known issues: none new.
 - Ref: `orbit-burn`.
