@@ -66,7 +66,9 @@ SCALE=${SCALE:-3}
 PORT=5005
 
 # Only this checkout's game: another worktree may be running its own at the same time.
-pid() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "clientRunVmArgs" | grep -v grep | awk '{print $1}'; }
+# Not a second player's client on display :98 (tools/client-test/mp.sh), which runs from the same checkout.
+# On one line, as tools/client-test/jfr.sh keeps a copy (tools/test_jfr_top.py compares them).
+pid() { local p; for p in $(ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "clientRunVmArgs" | grep -v grep | awk '{print $1}'); do tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "DISPLAY=:98" || echo "$p"; done; }
 
 # Any checkout's test client: they share the display :99 and the debug port, so only one runs at a time.
 other() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -E "clientRunVmArgs" | grep -v grep | grep -vF "$ROOT/build/" | sed -E 's/^ *([0-9]+) .*@(.*)\/build\/moddev\/clientRunVmArgs.*/\1 in \2/' | head -1; }
@@ -111,7 +113,8 @@ loading_text() { import -window root -crop 260x28+510+207 +repage png:- 2>/dev/n
 # A picture with many colours and without the loading line: the world is on screen.
 wait_world() {
     local deadline=$((SECONDS + 150)) colours text
-    until grep -q "joined the game" "$LOG" 2>/dev/null; do
+    # Joining a server (VR_JOIN), the line is in the server's log (VR_JOIN_LOG), not the client's.
+    until grep -q "joined the game" "${VR_JOIN_LOG:-$LOG}" 2>/dev/null; do
         if [ -z "$(pid)" ] && [ $SECONDS -gt 60 ]; then echo "the client did not start, see $LOG" >&2; return 1; fi
         if grep -q "BUILD FAILED" "$LOG" 2>/dev/null; then tail -20 "$LOG" >&2; return 1; fi
         if grep -aq "Crash report saved to" "$LOG" 2>/dev/null; then
@@ -171,14 +174,16 @@ start)
     [ -z "$(pid)" ] || { echo "already running: $(pid)"; exit 0; }
     [ -z "$(other)" ] || { echo "another checkout's test client is running (pid $(other)): stop it there first" >&2; exit 1; }
     idle || exit 1
-    seed "$world" || exit 1
-    pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
+    # VR_JOIN=HOST:PORT joins that server instead of the world (tools/client-test/mp.sh join).
+    [ -n "${VR_JOIN:-}" ] || seed "$world" || exit 1
+    pgrep -f "Xvfb :99" >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
     : > "$LOG"
     ./gradlew classes -q || exit 1
     hashes > "$STAMP"
     SECONDS=0
-    nohup ./gradlew runClient -PquickPlay="$world" -PclientSize=1280x720 -PhotSwap ${VR_NO_SODIUM:+-PnoSodium} ${VR_GPU:+-PvglGpu} >> "$LOG" 2>&1 &
+    if [ -n "${VR_JOIN:-}" ]; then play=(-PjoinServer="$VR_JOIN"); else play=(-PquickPlay="$world"); fi
+    nohup ./gradlew runClient "${play[@]}" -PclientSize=1280x720 -PhotSwap ${VR_NO_SODIUM:+-PnoSodium} ${VR_GPU:+-PvglGpu} >> "$LOG" 2>&1 &
     wait_world && echo "in the world after ${SECONDS}s" && respawn_if_dead
     ;;
 window)
