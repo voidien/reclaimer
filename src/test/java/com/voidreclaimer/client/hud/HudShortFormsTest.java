@@ -126,41 +126,14 @@ public class HudShortFormsTest {
         }
     }
 
-    /**
-     * The pilot's axis rows break only between groups, and take at most {@link PilotHudLayer#AXIS_ROWS} rows each: in words where they
-     * fit on that many, otherwise in codes, which must fit on that many on the smallest GUI.
-     */
+    /** The thrust coverage glyph, its captions read from the lang file, fits the room right of the hotbar on the smallest GUI. */
     @Test
-    void everyAxisRowTakesAtMostTwoRowsOnTheSmallestGui() throws Exception {
+    void theCoverageGlyphFitsOnTheSmallestGui() throws Exception {
         JsonObject lang = lang();
+        int move = width(lang.get(CoverageGlyph.CAPTION_KEY + "move").getAsString());
+        int turn = width(lang.get(CoverageGlyph.CAPTION_KEY + "turn").getAsString());
         int room = HudSlots.rightOfHotbarRoom(SMALLEST_GUI);
-        for (PilotHudLayer.Group[] form : new PilotHudLayer.Group[][] {PilotHudLayer.MOVE_SHORT, PilotHudLayer.TURN_SHORT}) {
-            int[] widths = new int[form.length];
-            for (int i = 0; i < form.length; i++) {
-                for (String text : form[i].texts()) {
-                    widths[i] += (widths[i] > 0 ? PilotHudLayer.LABEL_GAP : 0) + width(lang.get("hud.void_reclaimer.pilot." + text).getAsString());
-                }
-                assertTrue(widths[i] <= room, form[i].texts() + " is " + widths[i] + " px, wider than the " + room + " px room");
-            }
-            int rows = PilotHudLayer.rows(widths, PilotHudLayer.GROUP_GAP, room).size();
-            assertTrue(rows <= PilotHudLayer.AXIS_ROWS, form[0].texts() + "...: the short form takes " + rows + " rows at GUI " + SMALLEST_GUI);
-        }
-    }
-
-    /** The words show from GUI 480 up; on the smallest GUI they would take three rows each, so the codes show there. */
-    @Test
-    void theAxisRowsShowInWordsFromGui480() throws Exception {
-        JsonObject lang = lang();
-        for (PilotHudLayer.Group[] words : new PilotHudLayer.Group[][] {PilotHudLayer.MOVE, PilotHudLayer.TURN}) {
-            int[] widths = new int[words.length];
-            for (int i = 0; i < words.length; i++) {
-                for (String text : words[i].texts()) {
-                    widths[i] += (widths[i] > 0 ? PilotHudLayer.LABEL_GAP : 0) + width(lang.get("hud.void_reclaimer.pilot." + text).getAsString());
-                }
-            }
-            assertTrue(PilotHudLayer.inWords(widths, HudSlots.rightOfHotbarRoom(480)), words[0].word() + "...: in words at GUI 480");
-            assertTrue(!PilotHudLayer.inWords(widths, HudSlots.rightOfHotbarRoom(SMALLEST_GUI)), words[0].word() + "...: codes at GUI 320");
-        }
+        assertTrue(CoverageGlyph.width(move, turn) <= room, "the glyph is " + CoverageGlyph.width(move, turn) + " px, the room " + room);
     }
 
     /** Every built-in tool module, by its item's id. */
