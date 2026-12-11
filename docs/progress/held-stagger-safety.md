@@ -1,0 +1,11 @@
+## Performance: parked bodies that came to rest together are swept anew on ticks of their own (2026-12-10, held-stagger-safety)
+
+- The owner's Build it on the idea row `n1210p-idea-held-stagger-safety`. A parked big body's rest (`RestSweep`) is swept anew once in `RECHECK` (100) answers for safety's sake, and bodies that came to rest on one tick (a world loaded, a scene built) were all swept anew on one tick, every 5 s. Now each rest carries its own limit: a rest begun right after its safety sweep runs `RECHECK`; any other is shortened to `RestSweep.firstLimit(id)`, `RECHECK` less the entity's id modulo `RECHECK` (1 to 100). Bodies that came to rest together spread out and stay apart. Ids match on the client and the server, so both sides answer alike. `debug held`'s rest line says the rest's own limit ("a safety sweep after 7 more (one in 37)") and the safety reason its own count (`RestSweep.endedSafety`); new `Holds.restLimit` for tests. New test-only `Hold.restsInStep` (beside `neverRests`): the parked-rest twins tests count answers over fixed ticks, so their rests keep 100 whatever id they get.
+- Numbers, one GPU client (RTX 3080), `perf_parked` built, 5 s settled, then `/vrclient framecost 720` (12 s, two safety beats), new, old, new hot-swapped in one session, 3 runs each: `hold/HeldClient tick` worst 1,286, 1,077, 1,192 µs; then 2,780, 2,762, 2,752 µs; then 1,123, 1,161, 1,157 µs. Mean unchanged (36 to 51 µs a frame each way). The worst left, about 1.1 ms, is not the beat (an idea: what is it?).
+- Tests: `HoldReadoutRestTest` (the line with a short limit; `firstLimit` from 1 to 100, 8 ids in a row 8 limits). GameTest `ParkedRestGameTests.parkedShellsThatCameToRestTogetherAreSweptAnewOnTicksOfTheirOwn`: three Shuttle shells parked together; each one's first safety sweep after its shortened limit, then 100 each, no two on one tick (measured: ticks 102, 103, 104, then 203, 204, 205). Faults, 4 of 4 caught: no stagger; every rest shortened (none back to 100); `firstLimit` by the id modulo 2; the readout's count from 100.
+
+## Decisions pending (for the owner)
+- None.
+
+Known issues: none.
+Client look: `debug held`'s rest line changed only in its numbers (its own limit); held by `HoldReadoutRestTest` and the readout GameTest. Not seen in a client.
