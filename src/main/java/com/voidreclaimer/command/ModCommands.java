@@ -1160,7 +1160,7 @@ public final class ModCommands {
 
     @SubscribeEvent
     static void onRegisterCommands(RegisterCommandsEvent event) {
-        register(event.getDispatcher());
+        register(event.getDispatcher(), event.getBuildContext());
     }
 
     private static int weatherStatus(CommandSourceStack source) {
@@ -1302,7 +1302,7 @@ public final class ModCommands {
         return 1;
     }
 
-    private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher, net.minecraft.commands.CommandBuildContext context) {
         dispatcher.register(Commands.literal(VoidReclaimer.MOD_ID)
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("wear")
@@ -2276,17 +2276,17 @@ public final class ModCommands {
                                         })))
                         .then(Commands.literal("fit")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("module", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                        .then(Commands.argument("module", net.minecraft.commands.arguments.item.ItemArgument.item(context))
                                                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(moduleItems(), builder))
                                                 .executes(ctx -> fitModule(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
-                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "module"), null, -1))
+                                                        net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "module").createItemStack(1, false), null, -1))
                                                 .then(Commands.argument("socket", com.mojang.brigadier.arguments.StringArgumentType.word())
                                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                                                 Bodies.view(EntityArgument.getPlayer(ctx, "player")).mounts().stream()
                                                                         .map(com.voidreclaimer.body.BodyData.Mount::socket).distinct().toList(), builder))
                                                         .then(Commands.argument("index", IntegerArgumentType.integer(0))
                                                                 .executes(ctx -> fitModule(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
-                                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "module"),
+                                                                        net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "module").createItemStack(1, false),
                                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "socket"),
                                                                         IntegerArgumentType.getInteger(ctx, "index"))))))))
                         .then(Commands.literal("remove")
@@ -2758,9 +2758,10 @@ public final class ModCommands {
      * {@code body fit <player> <module> [<socket> <index>]}: fits the module from nothing in the first mount of its kind that takes it, or,
      * with a socket and index, in that mount only (its kind is the module's), replacing what is there either way.
      */
-    private static int fitModule(CommandSourceStack source, ServerPlayer player, net.minecraft.resources.ResourceLocation id,
+    /** Fits {@code stack} (an item id, or one with components such as {@code gravimeter[void_reclaimer:orbital_computer={}]}) from nothing. */
+    private static int fitModule(CommandSourceStack source, ServerPlayer player, net.minecraft.world.item.ItemStack stack,
                                  @javax.annotation.Nullable String socket, int index) {
-        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id));
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         var module = com.voidreclaimer.body.Parts.module(stack);
         if (module == null) {
             source.sendFailure(Component.literal(id + " is not a module"));

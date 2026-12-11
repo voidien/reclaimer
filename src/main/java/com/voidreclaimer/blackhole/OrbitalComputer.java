@@ -102,9 +102,8 @@ public final class OrbitalComputer {
         return false;
     }
 
-    /** Whether {@code at} in {@code level} lies in the reach of the black hole whose pull it feels ({@link BlackHolePull#nearest}). */
+    /** Whether {@code at} in {@code level} lies in the reach of the black hole whose pull it feels ({@link BlackHolePull#pulling}). */
     public static boolean inReach(ServerLevel level, Vec3 at) {
-        BlackHoles.Hole hole = BlackHolePull.nearest(level, at.x, at.z);
-        return hole != null && at.distanceTo(hole.centre()) <= hole.reach();
+        return BlackHolePull.pulling(level, at) != null;
     }
 }

@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.body.Bodies;
@@ -202,8 +203,8 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
          * for the vessel the body rides first, as the HUD's readout does (n1211b-orbq-whom: "the ship you ride, the Helm's seat
          * included, else your body"): aboard a vessel ({@link OrbitalComputer#vessel}) whose last judged look put it round a black hole
          * the body has found, that vessel's orbit, its {@code ship} true and its burn with no {@code seconds} (n1211b-orbq-ship-burn: a
-         * vessel's thrust is not modelled); else the body's own, round the found black hole that pulls it (the nearest such), its
-         * {@code ship} false. Else nil and why: {@code "no_orbital_computer"}, {@code "low_power"}, {@code "nowhere"} (in a vessel's plot
+         * vessel's thrust is not modelled); else the body's own, round the black hole that pulls it if the body has found it
+         * ({@link BlackHolePull#pulling}, the one the HUD's readout names), its {@code ship} false. Else nil and why: {@code "no_orbital_computer"}, {@code "low_power"}, {@code "nowhere"} (in a vessel's plot
          * with no vessel loaded there) or {@code "no_black_hole"}. A vessel's place and velocity are its last judged look's
          * ({@code BlackHoleOrbits.plot}). The body's velocity is the server's, how far it went a tick over the last few ticks (a ship's
          * carrying included), and its place the middle of its box in the world in the middle of those ticks, where that speed belongs;
@@ -233,23 +234,16 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
             if (at == null) {
                 return MethodResult.of(null, "nowhere");
             }
-            BlackHoles.Hole pulling = null;
-            double nearest = Double.POSITIVE_INFINITY;
-            for (BlackHoles.Hole hole : BlackHoles.foundHoles(level)) {
-                double distance = hole.centre().distanceTo(at);
-                if (distance <= hole.reach() && distance < nearest && hole.strength() > 0) {
-                    pulling = hole;
-                    nearest = distance;
-                }
-            }
-            if (pulling == null) {
+            // The black hole the HUD's readout and the pull name (n1211w-idea-one-pulling); nil while it is one not found.
+            BlackHoles.Hole pulling = BlackHolePull.pulling(level, at);
+            if (pulling == null || !BlackHoles.found(level, pulling.spot())) {
                 return MethodResult.of(null, "no_black_hole");
             }
             Vec3 velocity = tracker.motion().scale(FlightStats.TICKS_PER_SECOND);
             double thrust = Handling.of(player).acceleration() * FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND;
             OrbitPlot.Readout readout = OrbitPlot.readout(new OrbitPlot.Hole(pulling.centre(), pulling.strength(), pulling.edge(), pulling.reach()),
                     at, velocity, thrust);
-            return MethodResult.of(OrbitReadings.computer(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(), nearest,
+            return MethodResult.of(OrbitReadings.computer(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(), at.distanceTo(pulling.centre()),
                     readout, false));
         }
 
