@@ -12,7 +12,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * The standing "LOW POWER" word right of the hotbar (the owner's answer of 2026-11-25, row n1125b-stranded-dark-side): when it shows, and
+ * The standing "LOW POWER" word in the warning band over the body's cluster (the owner's answer of 2026-11-25, row n1125b-stranded-dark-side): when it shows, and
  * that at every GUI width one of its forms fits whole, so it is never wrapped or cut.
  */
 class LowPowerWordTest {
@@ -23,6 +23,26 @@ class LowPowerWordTest {
             boolean passenger = (bits & 2) != 0;
             assertEquals(!powered && !passenger, FlightHudLayer.lowPowerWordShown(powered, passenger),
                     "can power systems " + powered + ", passenger " + passenger);
+        }
+    }
+
+    /**
+     * The warning band's flight row (the UI redo, {@code band-low-power}): LOW POWER before THRUSTERS OFF, and neither while the
+     * thrusters are active, whose readout in the body's cluster speaks then. Every case of the six inputs.
+     */
+    @Test
+    void theBandShowsLowPowerFirstAndNothingWhileFlying() {
+        for (int bits = 0; bits < 64; bits++) {
+            boolean active = (bits & 1) != 0;
+            boolean powered = (bits & 2) != 0;
+            boolean passenger = (bits & 4) != 0;
+            boolean off = (bits & 8) != 0;
+            boolean spectator = (bits & 16) != 0;
+            boolean creative = (bits & 32) != 0;
+            String expected = active ? null
+                    : !powered && !passenger ? "low_power"
+                    : off && !spectator && !passenger && !creative ? "thrusters_off" : null;
+            assertEquals(expected, FlightHudLayer.bandWordKey(active, powered, passenger, off, spectator, creative), "case " + bits);
         }
     }
 
@@ -37,7 +57,7 @@ class LowPowerWordTest {
         Random random = new Random(1125);
         for (int run = 0; run < 2000; run++) {
             int guiWidth = 320 + random.nextInt(1601);
-            int room = HudSlots.rightOfHotbarRoom(guiWidth);
+            int room = HudSlots.leftOfHotbarRoom(guiWidth);
             int shown = HudPiece.firstFitting(room, widths);
             assertTrue(widths[shown] <= room, "GUI " + guiWidth + ": form " + shown + " is " + widths[shown] + " px in " + room);
             if (widths[0] <= room) {

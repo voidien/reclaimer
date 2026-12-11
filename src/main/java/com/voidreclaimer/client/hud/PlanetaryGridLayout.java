@@ -20,7 +20,39 @@ public final class PlanetaryGridLayout {
     /** A Spire tower: a needle 1 px wide under a cap 3 px wide, 5 tall in all, at the lower right (UI 6.4b). */
     public static final List<int[]> TOWER = List.of(new int[] {13, 11, 16, 12}, new int[] {14, 12, 15, 16});
 
+    /** The legend's lines under the map's counts in the full HUD (the UI audit's Planetary Grid: "a 3-line legend in full mode"). */
+    public static final int LEGEND_LINES = 3;
+    /** The tallest a glyph stands in the legend's line; a taller one (the plus) is drawn smaller to fit. */
+    public static final int LEGEND_GLYPH = 7;
+
     private PlanetaryGridLayout() {}
+
+    /**
+     * Whether the legend shows: in the full HUD only, and only when its lines, from {@code textBottom} down at {@code lineHeight} each, end
+     * {@link #MARGIN} above the screen's bottom.
+     */
+    public static boolean legendShown(boolean fullHud, int textBottom, int lineHeight, int screenHeight) {
+        return fullHud && textBottom + LEGEND_LINES * lineHeight <= screenHeight - MARGIN;
+    }
+
+    /** A glyph's bounding box {left, top, right, bottom} in its cell, from its rectangles: where the legend crops it from. */
+    public static int[] bounds(List<int[]> rects) {
+        int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (int[] r : rects) {
+            box[0] = Math.min(box[0], r[0]);
+            box[1] = Math.min(box[1], r[1]);
+            box[2] = Math.max(box[2], r[2]);
+            box[3] = Math.max(box[3], r[3]);
+        }
+        return box;
+    }
+
+    /** The scale a glyph is drawn at in the legend: whole when it stands {@link #LEGEND_GLYPH} or less, else smaller to fit. */
+    public static float legendScale(List<int[]> rects) {
+        int[] box = bounds(rects);
+        int tallest = Math.max(box[2] - box[0], box[3] - box[1]);
+        return tallest <= LEGEND_GLYPH ? 1f : LEGEND_GLYPH / (float) tallest;
+    }
 
     public static int left(int screenWidth) {
         return screenWidth - SIZE - MARGIN;

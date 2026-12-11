@@ -42,4 +42,19 @@ class DustMeterLayerTest {
         assertEquals(DustIcons.SIZE + 2, DustMeterLayer.ROW);
         assertEquals(4 * DustMeterLayer.ROW, DustMeterLayer.height(4));
     }
+
+    @Test
+    void aBarIsThreePixelsInsideARimThatFitsTheRow() {
+        // The rim's box: a 1 px rim each side of a 3 px bar, inside the row and clear of the icon's last line.
+        assertEquals(3, DustMeterLayer.BAR_BOX - 2);
+        assertTrue(DustMeterLayer.BAR_TOP >= 1 && DustMeterLayer.BAR_TOP + DustMeterLayer.BAR_BOX <= DustIcons.SIZE - 2);
+    }
+
+    @Test
+    void aFullBarFillsInsideItsRimAndNoFurther() {
+        assertEquals(10, DustMeterLayer.filled(1f, 10));
+        assertEquals(10, DustMeterLayer.filled(3f, 10));
+        assertEquals(5, DustMeterLayer.filled(0.5f, 10));
+        assertEquals(0, DustMeterLayer.filled(-1f, 10));
+    }
 }
