@@ -46,6 +46,14 @@ public enum HudMode {
         };
     }
 
+    /**
+     * Whether a steady line that says nothing is happening shows (the Dust Sensor's "No dust detected"): only in {@link #FULL}, so the top
+     * centre keeps to what is happening in the other modes (the UI audit's top centre: transient and urgent lines only).
+     */
+    public boolean showsIdleLines() {
+        return this == FULL;
+    }
+
     /** The lang key of the line the key shows on the action bar, as {@code message.void_reclaimer.hud_mode.minimal}. */
     public String messageKey() {
         return "message.void_reclaimer.hud_mode." + name().toLowerCase(java.util.Locale.ROOT);
