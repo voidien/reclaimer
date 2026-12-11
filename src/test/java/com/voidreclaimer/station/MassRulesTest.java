@@ -34,4 +34,12 @@ class MassRulesTest {
         assertEquals(0.0, MassRules.impulse(down, 1.0, -5.0, 1.0).length(), 0.0);
         assertEquals(-320.0, MassRules.impulse(down, 7.0, 10.0, 1.0).y, 1.0E-9);
     }
+
+    @Test
+    void aVesselFeelsItsMassBlocksWeightOverItsOwn() {
+        assertEquals(0.25, MassRules.share(10.0, 40.0), 1e-12);
+        assertEquals(2.5, MassRules.share(10.0, 4.0), 1e-12, "lighter than its mass blocks: pulled harder than they are");
+        assertEquals(0.0, MassRules.share(0.0, 40.0));
+        assertEquals(0.0, MassRules.share(10.0, 0.0), "a vessel weighed as none");
+    }
 }

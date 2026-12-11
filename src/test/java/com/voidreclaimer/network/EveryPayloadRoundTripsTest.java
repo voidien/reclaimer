@@ -438,6 +438,23 @@ class EveryPayloadRoundTripsTest {
     }
 
     @Test
+    void aVesselsOrbitComesBackRoundAHoleOrARock() {
+        Vec3 at = new Vec3(1.5e6 + 300.125, 70.5, -2e6 + 12.25);
+        Vec3 velocity = new Vec3(-1.5, 0.25, 9.125);
+        for (GravimeterPayload.Vessel vessel : List.of(
+                new GravimeterPayload.Vessel(new com.voidreclaimer.space.OrbitPlot.Hole(new Vec3(1.5e6 + 0.5, 64.25, -2e6 - 0.75), 4.5e6, 48.0, 960.0), at, velocity),
+                new GravimeterPayload.Vessel(new com.voidreclaimer.space.OrbitPlot.Rock(new Vec3(1.5e6 + 260.5, 64.25, -2e6 + 0.5), 0.0625, 28.5, 54.75), at, velocity))) {
+            GravimeterPayload sent = new GravimeterPayload(Optional.empty(), Optional.of(vessel));
+            io.netty.buffer.ByteBuf buf = Unpooled.buffer();
+            GravimeterPayload.STREAM_CODEC.encode(buf, sent);
+            assertEquals(sent, GravimeterPayload.STREAM_CODEC.decode(buf), "a vessel's orbit changed on the way");
+            assertEquals(0, buf.readableBytes(), vessel + " left bytes over");
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> new GravimeterPayload.Vessel(null, null, Vec3.ZERO, Vec3.ZERO),
+                "a vessel's orbit round nothing");
+    }
+
+    @Test
     void everyRegisteredMessageComesBackAsItWasSent() throws Exception {
         check(samples(), RegistryAccess.EMPTY);
     }
