@@ -139,6 +139,16 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         mirrored = value;
     }
 
+    /**
+     * The drawn part scale for a part drawn from its mesh on the graphics card ({@link BodyGpuParts}), which no {@code reRender} measures:
+     * the scale at the part's root, which is what the re-render's pose comes to once it undoes the body's own scale.
+     */
+    static void notePartScale(PoseStack poseStack) {
+        if (!hologram) {
+            drawnPartScale = matrixScale(poseStack);
+        }
+    }
+
     /** Whether a mirrored part is being drawn now. */
     static boolean mirrored() {
         return mirrored;
