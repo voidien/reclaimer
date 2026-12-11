@@ -1859,6 +1859,17 @@ public final class ModCommands {
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
+                        .then(Commands.literal("slowticks")
+                                .executes(ctx -> com.voidreclaimer.debug.SlowTicks.start(ctx.getSource(), com.voidreclaimer.debug.SlowTicks.DEFAULT_MS,
+                                        com.voidreclaimer.debug.SlowTicks.DEFAULT_SECONDS))
+                                .then(Commands.literal("stop")
+                                        .executes(ctx -> com.voidreclaimer.debug.SlowTicks.stop(ctx.getSource())))
+                                .then(Commands.argument("ms", IntegerArgumentType.integer(1, 10_000))
+                                        .executes(ctx -> com.voidreclaimer.debug.SlowTicks.start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "ms"),
+                                                com.voidreclaimer.debug.SlowTicks.DEFAULT_SECONDS))
+                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(1, com.voidreclaimer.debug.SlowTicks.MAX_SECONDS))
+                                                .executes(ctx -> com.voidreclaimer.debug.SlowTicks.start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "ms"),
+                                                        IntegerArgumentType.getInteger(ctx, "seconds"))))))
                         .then(Commands.literal("tickcost")
                                 .executes(ctx -> tickCost(ctx.getSource(), com.voidreclaimer.debug.TickCost.DEFAULT_TICKS))
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.TickCost.MAX_TICKS))
