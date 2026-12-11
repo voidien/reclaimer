@@ -45,13 +45,13 @@ class HudSlotsTest {
      */
     private static final int[] BODY_PILOTING = {ModuleHudLayer.HEIGHT, DustMeterLayer.height(METER_KINDS)};
     /**
-     * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
+     * Right of the hotbar while piloting, at its tallest: the thrust coverage glyph ({@link CoverageGlyph#HEIGHT}), the thrusters,
      * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
      * place) and the Leave Seat line wrapped into two (or in its place the hull row or the gravity felt, each shorter: there is room
      * for one of them at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}), then the tether (the tool module is in
      * the body's cluster now, {@link #BODY_PILOTING}).
      */
-    private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
+    private static final int[] PILOTING = {CoverageGlyph.HEIGHT, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
             HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW};
     /**
      * The top centre at its tallest: the sensor outside a cloud with the hum (clear, signal, its bar), the ore followed, the weather. The
