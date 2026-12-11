@@ -5,18 +5,24 @@ import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.compat.cc.CortexPocketUpgrade;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
+import com.voidreclaimer.gametest.blackholes.BlackHoleOrbitGameTests;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.OrbitMath;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.pocket.IPocketUpgrade;
 import java.util.Arrays;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Cortex's {@code getOrbit()} (Orbital Computer PR 6; the owner's answer n1211b-orb-cc): the body's orbit round the black hole that pulls
- * it, only with the Orbital Computer fitted.
+ * it, only with the Orbital Computer fitted; aboard a vessel, the vessel's first (n1211b-orbq-whom).
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -138,5 +144,98 @@ public final class CCCortexOrbitGameTests {
             BlackHoles.forget(space, hole.spot());
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * A pilot seated at the Helm of a free deck on a circle round a black hole reads the deck's orbit, not the body's, once the black hole
+     * is found (n1211b-orbq-whom, "the ship you ride, the Helm's seat included, else your body"): {@code ship} true, the black hole's kind
+     * and middle, the deck's distance and the circle's speed, and a burn with no {@code seconds} (n1211b-orbq-ship-burn). With the black
+     * hole not found (forgotten in the tick of the call, as the pilot's Gravimeter finds it on its own), its vessel's orbit is not read: the
+     * body's path, which no found black hole pulls, says {@code "no_black_hole"}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_cortex_orbit_ship")
+    public static void aPilotAtTheHelmOfADeckOnACircleReadsTheDecksOrbit(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole found = null;
+        for (int regions = 73; regions <= 79 && found == null; regions += 2) {
+            found = BlackHoleKnownGameTests.eastOfSpawn(space, regions);
+        }
+        helper.assertTrue(found != null, "no black hole 73 to 79 regions east of spawn");
+        BlackHoles.Hole hole = found;
+        BlackHoles.forget(space, hole.spot());
+        // Well outside the edge and inside the reach: 5 edge radii, or half way out to the reach for a black hole whose reach is short.
+        double out = Math.min(5.0, (1.0 + hole.reach() / hole.edge()) / 2.0);
+        BlackHoleOrbitGameTests.withFreeDeck(helper, hole, new Vec3(1, 0, 0), out, new Vec3(0, 0, 1), 1.0,
+                (level, top) -> level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3), flight -> {
+                    HelmBlockEntity helm = null;
+                    for (BlockPos block : Ships.blocksOf(space, flight.deck().ship())) {
+                        if (space.getBlockEntity(block) instanceof HelmBlockEntity at) {
+                            helm = at;
+                        }
+                    }
+                    if (helm == null) {
+                        flight.end(space);
+                        helper.fail("no Helm aboard the deck");
+                        return;
+                    }
+                    var middle = flight.deck().ship().logicalPose().position();
+                    ServerPlayer made = TestPlayers.survivalInDeepSpace(helper, middle.x(), middle.y() + 2, middle.z());
+                    // A cross-dimension teleport can hand the server a fresh ServerPlayer for the same player (AeronauticsGameTests.pilot).
+                    ServerPlayer current = space.getServer().getPlayerList().getPlayer(made.getUUID());
+                    ServerPlayer pilot = current != null ? current : made;
+                    if (!helm.seat(pilot)) {
+                        TestPlayers.remove(pilot);
+                        flight.end(space);
+                        helper.fail("the pilot could not sit at the Helm at " + helm.getBlockPos());
+                        return;
+                    }
+                    ItemStack computer = new ItemStack(ModItems.GRAVIMETER.get());
+                    computer.set(ModDataComponents.ORBITAL_COMPUTER.get(), Unit.INSTANCE);
+                    TestPlayers.installModule(pilot, ModuleKind.SENSOR, 0, computer);
+                    boolean[] once = new boolean[1];
+                    // Past two looks: the deck has been judged at least once (its first look only notes it).
+                    helper.runAfterDelay(60, () -> {
+                        // Scheduled from inside a scheduled step, a step can be run twice (the gametest skill): once is enough.
+                        if (once[0]) {
+                            return;
+                        }
+                        once[0] = true;
+                        try {
+                            helper.assertTrue(OrbitalComputer.vessel(pilot).isPresent(), "the pilot's vessel has no judged look to read");
+                            IPocketUpgrade upgrade = space.registryAccess().registryOrThrow(IPocketUpgrade.REGISTRY).getHolder(VoidReclaimer.id("cortex"))
+                                    .orElseThrow().value();
+                            CortexPocketUpgrade.Peripheral cortex = (CortexPocketUpgrade.Peripheral) upgrade.createPeripheral(CCRealPocketGameTests.heldBy(space, pilot));
+                            // The pilot's Gravimeter, near enough for a full mark, finds the black hole by now: forgotten again, in this tick.
+                            BlackHoles.forget(space, hole.spot());
+                            Object[] unfound = call(cortex);
+                            helper.assertTrue(unfound.length == 2 && unfound[0] == null && "no_black_hole".equals(unfound[1]),
+                                    "round a black hole not found, the pilot was told " + Arrays.toString(unfound));
+
+                            helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.SENSED, null), "the black hole was found already");
+                            Object[] told = call(cortex);
+                            helper.assertTrue(told.length == 1 && told[0] instanceof Map<?, ?>, "the pilot was told " + Arrays.toString(told));
+                            Map<?, ?> orbit = (Map<?, ?>) told[0];
+                            var now = flight.deck().ship().logicalPose().position();
+                            double distance = hole.centre().distanceTo(new Vec3(now.x(), now.y(), now.z()));
+                            double circle = OrbitMath.circularSpeed(hole.strength(), distance);
+                            helper.assertTrue(Boolean.TRUE.equals(orbit.get("ship")), "the pilot was not told a ship's orbit: " + orbit);
+                            helper.assertTrue(hole.kindId().toString().equals(orbit.get("kind")) && orbit.get("x").equals(hole.centre().x)
+                                            && orbit.get("edge").equals(hole.edge()), "it read another black hole: " + orbit);
+                            helper.assertTrue(Math.abs((double) orbit.get("distance") - distance) < 0.02 * distance + 1.0,
+                                    "the deck is " + distance + " blocks out, but its orbit was read " + orbit.get("distance") + " out: " + orbit);
+                            helper.assertTrue(Math.abs((double) orbit.get("speed") - circle) < 0.05 * circle,
+                                    "a deck on a circle at " + circle + " blocks a second was read at " + orbit.get("speed") + ": " + orbit);
+                            helper.assertTrue(orbit.get("burn") instanceof Map<?, ?> burn && !burn.containsKey("seconds") && burn.containsKey("size"),
+                                    "a ship's burn has a time, or no size: " + orbit);
+                            helper.succeed();
+                        } catch (LuaException e) {
+                            helper.fail("getOrbit() gave the error " + e.getMessage());
+                        } finally {
+                            BlackHoles.forget(space, hole.spot());
+                            TestPlayers.remove(pilot);
+                            flight.end(space);
+                        }
+                    });
+                });
     }
 }
