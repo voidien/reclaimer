@@ -309,13 +309,11 @@ public final class OrbitPlot {
             Vec3 next = x.add(v.scale(dt));
             v = v.add(rockPull(next, a, dt / 2));
             double r = next.length();
-            double was = x.length();
             if (r <= rock.radius() || r > rock.reach()) {
                 meets = r <= rock.radius();
                 leaves = !meets;
-                double share = (was - (meets ? rock.radius() : rock.reach())) / (was - r);
                 if (list != null) {
-                    list.add(centre.add(x.add(next.subtract(x).scale(share))));
+                    list.add(centre.add(x.add(next.subtract(x).scale(chord(x, next, meets ? rock.radius() : rock.reach(), meets)))));
                 }
                 break;
             }
@@ -337,6 +335,20 @@ public final class OrbitPlot {
             into[0] = new Path(List.copyOf(list), meets, leaves);
         }
         return lap;
+    }
+
+    /**
+     * How far along the step from {@code from} to {@code to}, 0 to 1, it crosses the sphere {@code radius} round the middle: the first
+     * crossing going in ({@code entering}), else the last going out.
+     */
+    private static double chord(Vec3 from, Vec3 to, double radius, boolean entering) {
+        Vec3 step = to.subtract(from);
+        double a = step.lengthSqr();
+        double b = 2 * from.dot(step);
+        double c = from.lengthSqr() - radius * radius;
+        double root = Math.sqrt(Math.max(0, b * b - 4 * a * c));
+        double share = a <= 0 ? 0 : (entering ? -b - root : -b + root) / (2 * a);
+        return Math.clamp(share, 0.0, 1.0);
     }
 
     /** The change in speed a constant pull of {@code acceleration} toward the middle gives something {@code out} from it over {@code seconds}. */

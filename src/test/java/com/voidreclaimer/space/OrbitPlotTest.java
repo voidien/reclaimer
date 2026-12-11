@@ -202,8 +202,8 @@ class OrbitPlotTest {
 
     @Test
     void aRocksPassesAreWhereTheRunTurns() {
-        double r = 50;
-        Vec3 v = across(0.8 * OrbitPlot.rockCircleSpeed(ROCK.acceleration(), r), 0);
+        double r = 55;
+        Vec3 v = across(0.9 * OrbitPlot.rockCircleSpeed(ROCK.acceleration(), r), 0);
         double[] passes = OrbitPlot.rockPasses(ROCK.acceleration(), at(r).subtract(CENTRE), v);
         assertEquals(r, passes[1], 1e-6, "slower than a circle, it is at its farthest");
         assertTrue(passes[0] < r);
