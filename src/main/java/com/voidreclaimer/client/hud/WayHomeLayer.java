@@ -6,6 +6,7 @@ import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -16,17 +17,14 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The way home on ruined Earth (UI 6.4c): an edge-pinned marker, the gate's two posts, pointing at the return gate to deep space,
- * with its distance, like the death marker. Shown on the planet once the gate stands, and not within {@value #ARRIVED} blocks of it.
- * The gate comes from the synced {@code portal_links} attachment of the Earth level.
+ * with its distance, like the death marker, drawn by {@link MarkLayer}. Shown on the planet once the gate stands, and not within
+ * {@value #ARRIVED} blocks of it. The gate comes from the synced {@code portal_links} attachment of the Earth level.
  */
-public final class WayHomeLayer {
+public final class WayHomeLayer implements MarkSource {
     static final double ARRIVED = 16.0;
     /** The accent colour, as the Planetary Grid's Earth marks (the owner's answer of 2026-11-07). */
     static final int COLOR = Kit.ACCENT;
-    private static final int MARGIN = 24;
-    private static final int BOTTOM_MARGIN = 72;
-    /** The gate and its label, or nothing off the planet, before the gate stands or close to it: worked out once a tick. */
-    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
+    private static final MarkLayer LAYER = new MarkLayer(new WayHomeLayer());
 
     private WayHomeLayer() {}
 
@@ -36,28 +34,26 @@ public final class WayHomeLayer {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.level == null || !RuinedEarth.is(mc.level) || !(mc.getCameraEntity() instanceof Player player)) {
-            return;
+        LAYER.render(graphics, deltaTracker);
+    }
+
+    /** Only on ruined Earth. */
+    @Override
+    public boolean shown(Minecraft mc, Player player) {
+        return RuinedEarth.is(mc.level);
+    }
+
+    @Override
+    public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
+        return marksOf(gateMiddle(mc.level.getData(ModAttachments.PORTAL_LINKS)), eyes, font::width);
+    }
+
+    /** The gate's mark with its distance, or none before the gate stands or within {@value #ARRIVED} blocks of it. */
+    static List<Mark> marksOf(Optional<Vec3> gate, Vec3 eyes, ToIntFunction<Component> width) {
+        if (gate.isEmpty() || eyes.distanceTo(gate.get()) <= ARRIVED) {
+            return List.of();
         }
-        Vec3 eyes = player.getEyePosition();
-        Font font = mc.font;
-        List<EdgeMark> shown = SHOWN.get(player, () -> {
-            Optional<Vec3> gate = gateMiddle(mc.level.getData(ModAttachments.PORTAL_LINKS));
-            if (gate.isEmpty() || eyes.distanceTo(gate.get()) <= ARRIVED) {
-                return List.of();
-            }
-            return EdgeMark.nearestFirst(List.of(gate.get()), eyes, 1, at -> at, at -> COLOR,
-                    (at, distance) -> Component.translatable("hud.void_reclaimer.way_home", distance), font::width);
-        });
-        int width = graphics.guiWidth();
-        int height = graphics.guiHeight();
-        for (EdgeMark mark : shown) {
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(),
-                    HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.mark(point);
-            MarkerShape.GATE.draw(graphics, point.x(), point.y(), COLOR);
-            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), COLOR);
-        }
+        return MarkLayer.nearestFirst(List.of(gate.get()), eyes, 1, at -> at, MarkerShape.GATE, at -> COLOR,
+                (at, distance) -> Component.translatable("hud.void_reclaimer.way_home", distance), width);
     }
 }
