@@ -7,6 +7,13 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-10: 2 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- `n1210r-da-body-gpu-switch` (a debug aid and an implementation detail, decided alone): the meshes on the card sit behind a dev switch, `/vrclient bodygpu`, off by default, as the plan's step 1 said; and they are kept per part, not per bone, as a part's model never moves within itself.
+- (n1210s-q-ideas-cap) "Ideas for the owner" is at 133,924 of its 140,000 characters, and none of its ideas can be pruned by an answer (377 of 507 name no row; the other 130 match no saved row). Recommended: move ideas older than about three weeks word for word to `docs/history/` (about 90,000 freed), as a `progress_fold.py` option with a test. Default taken meanwhile: leave the list and its cap as they are, since either change is a rule change.
+
 ## Moved 2026-12-10: 176 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

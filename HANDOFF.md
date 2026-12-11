@@ -2,7 +2,7 @@
 
 The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): what comes next, what waits on the owner, the owner's pages and the last full CI. Read `CLAUDE.md` first: it holds the project rules, the owner's standing rules and an index of `docs/design/`. What is finished is in `PROGRESS.md` (read only the part you need; `CLAUDE.md`, "New session?"); a PR's note and the fold put it there, never this file.
 
-Last updated 2026-12-06.
+Last updated 2026-12-10.
 
 ## Where things stand (2026-12-03): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
@@ -13,7 +13,6 @@ Last updated 2026-12-06.
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built (moved to `docs/history/handoff-built-2026-12-01-to-02.md`); left: the body host's renderer (`n1202b-perf-body-host-render`, Later) and the orbit scene's decks in a dust cloud (known issue `client-looks-1202`).
 - **A LAN look owed (the stretch of 2026-11-30):** an orbit catch-up sends every player it carries the hull's change of speed (`AddSpeedPayload`, bh5-catchup-kick). What it rested on is now settled: Sable does not carry a flyer with a vessel, measured in the test client (2026-11-30b, `docs/design/ships-and-stations.md`, "The ship layer"), its hook on the client's teleport handler sets no speed, and a move the server makes of a flying player no longer reads as G-force on their client (client-teleport-no-g). What is left is to see a real catch-up's kick in a client, best a LAN guest's (known issue bh5-catchup-on): `debug flight`'s added-speed line against the photo facts' `Client: added speed`.
-- **To build from the owner's answers of 2026-12-09 night** (after the Control Panel): ideas `n1209n-idea-faults-file-same-test`, `-light-gradle-not-heavy`, `-merge-lines-more-lists`, `-debug-settings-set`, `-precheck-note-lines` (a test is parked in w86), `-loaded-chunk-now`, `-bare-save-check`, `-debug-control-write`, `-same-ship-at`, `-debug-blockid`, `-debug-drones`; and a drone's link saves its ship's id (`n1209n-q-drone-ship-id-saved`, known issue drone-ship-gone-flaky).
 - **The full CI runs on the GitHub mirror** (the owner, 2026-12-09), not on the T14 or the Omen: `python3 tools/ci_gh.py` reads it (`docs/testing.md`, "CI"). The T14 had run only the full CI since 2026-12-03. Back on 12-03, it saw `share` and `stock` in a client (both as their notes say) and built the CC half of n1129j-catchup-event (cc-caught-up, landing after its CI run).
 
 **The full mod review of 2026-11-06** (https://claude.ai/artifact/37fKWDEtjot1uaKyD2A4es; its calls: https://claude.ai/artifact/NRVwQp1Q4or8ceYdKQ6SRM): what is left of it is helper drones on ships and across dimensions, the T14's by the owner's audit answer.
