@@ -40,6 +40,13 @@ public final class ModKeyMappings {
     /** Steps the HUD through full, no hints, minimal and hidden ({@code HudModes}, the owner's answer n1202k-ui-hud-modes): F6. */
     public static final KeyMapping HUD_MODE = new KeyMapping("key.void_reclaimer.hud_mode",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY);
+    /**
+     * Opens the HUD screen ({@code HudSettingsScreen}: each piece shown or hidden by name): Shift+F6, beside the mode key. NeoForge looks for a
+     * binding with the held modifier first, so Shift+F6 never also steps the mode.
+     */
+    public static final KeyMapping HUD_SETTINGS = new KeyMapping("key.void_reclaimer.hud_settings",
+            KeyConflictContext.IN_GAME, net.neoforged.neoforge.client.settings.KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6,
+            CATEGORY);
     /** Opens the AI's screens on the Body tab, or closes them from it; unbound at first (n1202k-ui-terminal-key). */
     public static final KeyMapping BODY_TAB = new KeyMapping("key.void_reclaimer.body_tab",
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
@@ -202,6 +209,7 @@ public final class ModKeyMappings {
         event.register(REPLICATOR);
         event.register(TERMINAL);
         event.register(HUD_MODE);
+        event.register(HUD_SETTINGS);
         event.register(BODY_TAB);
         event.register(CODEX_TAB);
         event.register(CONTROL_TAB);

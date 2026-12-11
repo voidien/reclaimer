@@ -1432,6 +1432,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.inventory", "Open Inventory");
         add("key.void_reclaimer.terminal", "Open Terminal (last tab)");
         add("key.void_reclaimer.hud_mode", "Cycle HUD Mode");
+        add("key.void_reclaimer.hud_settings", "Open HUD Settings");
         add("key.void_reclaimer.body_tab", "Open Body Tab");
         add("key.void_reclaimer.codex_tab", "Open Codex Tab");
         add("key.void_reclaimer.control_tab", "Open Control Tab");
@@ -2612,6 +2613,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.shown", "Shown");
         add("screen.void_reclaimer.hud_settings.hidden", "Hidden");
         add("screen.void_reclaimer.hud_settings.toggle", "Show or hide: %s");
+        add("screen.void_reclaimer.hud_settings.by_mode", "Mode hides");
+        add("screen.void_reclaimer.hud_settings.by_mode.tip", "The HUD mode hides this: %s steps the mode, and this button hides it in every mode.");
+        add("screen.void_reclaimer.hud_settings.mode", "HUD mode");
+        add("screen.void_reclaimer.hud_settings.mode.tip", "Full, no hints, minimal or hidden; %s steps it in the game too.");
+        add("screen.void_reclaimer.hud_settings.mode.full", "Full");
+        add("screen.void_reclaimer.hud_settings.mode.no_hints", "No hints");
+        add("screen.void_reclaimer.hud_settings.mode.minimal", "Minimal");
+        add("screen.void_reclaimer.hud_settings.mode.hidden", "Hidden");
         add("hud.void_reclaimer.layer.bottom_left", "Bottom left cluster");
         add("hud.void_reclaimer.layer.flight", "Flight readout");
         add("hud.void_reclaimer.layer.dust_meter", "Dust meter");
