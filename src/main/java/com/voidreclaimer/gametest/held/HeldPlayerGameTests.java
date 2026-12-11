@@ -444,6 +444,80 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held player's client places it by its own copy of the ship's pose, which lags the server's by the network's delay, so the world
+     * position in its move packets is off the server's by the ship's travel in that time: 12 blocks is 100 b/s with about a hundred
+     * milliseconds' lag. The server takes no world position from a held player (its moves come in the ship's coordinates): it neither pulls
+     * it back ("moved too quickly", "moved wrongly") nor moves it there. The same packet from a player flying near it is pulled back as
+     * vanilla pulls back anyone, so the check stays for everyone the server doesn't hold.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_packet")
+    public static void aHeldPlayersWorldPositionIsNeverPulledBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(394_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 feet = deck.local(0.5, 0.0, 0.5);
+                ServerPlayer player = playerAt(helper, deck, feet);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                // One tick of its connection, as the server gives a real one: before its first, vanilla measures each packet from where
+                // the player is then.
+                player.connection.tick();
+                TestPlayers.acceptTeleports(player);
+                Vec3 at = player.position();
+                StringBuilder facts = new StringBuilder();
+                boolean pulled = false;
+                double moved = 0.0;
+                for (Vec3 off : new Vec3[] {new Vec3(0, 0, -12.0), new Vec3(0, 0, -2.0), new Vec3(0.6, 0, 0)}) {
+                    Vec3 claim = at.add(off);
+                    player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(claim.x, claim.y, claim.z, true));
+                    boolean back = TestPlayers.pulledBack(player);
+                    double away = player.position().distanceTo(at);
+                    facts.append(String.format(Locale.ROOT, "%.1f off: %s, %.3f moved (Sable tracks it: %s, changing dimension: %s); ", off.length(),
+                            back ? "pulled back" : "not pulled back", away, dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) != null,
+                            player.isChangingDimension()));
+                    pulled |= back;
+                    moved = Math.max(moved, away);
+                    TestPlayers.acceptTeleports(player);
+                }
+                // A ship over 10 blocks a tick: the frame has placed the player 12 blocks from where the tick began, and its packet
+                // (read as that placing) is measured from there. A new tick first: vanilla allows 10 blocks for each packet of a tick.
+                player.connection.tick();
+                player.connection.resetPosition();
+                Vec3 placed = at.add(0, 0, -12.0);
+                player.setPos(placed);
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(placed.x, placed.y, placed.z + 1.0, true));
+                boolean fastPulled = TestPlayers.pulledBack(player);
+                double fastMoved = player.position().distanceTo(placed);
+                facts.append(String.format(Locale.ROOT, "placed 12.0 on in a tick: %s, %.3f moved; ", fastPulled ? "pulled back" : "not pulled back", fastMoved));
+                TestPlayers.acceptTeleports(player);
+                player.setPos(at);
+                boolean stillHeld = Holds.isHeld(player);
+                Holds.release(player);
+                // Off the deck, where Sable carries no one: a player standing on a ship is Sable's, which lets it off the same check.
+                Vec3 above = deck.world(feet).add(0, 30.0, 0);
+                ServerPlayer flyer = TestPlayers.survivalInDeepSpace(helper, above.x, above.y, above.z);
+                flyer.connection.tick();
+                TestPlayers.acceptTeleports(flyer);
+                Vec3 free = flyer.position().add(0, 0, -12.0);
+                flyer.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(free.x, free.y, free.z, true));
+                boolean freePulled = TestPlayers.pulledBack(flyer);
+                facts.append("a player not held, 12.0 off: ").append(freePulled ? "pulled back" : "not pulled back");
+                TestPlayers.acceptTeleports(flyer);
+                TestPlayers.remove(flyer);
+                VoidReclaimer.LOGGER.info("HOLD world packet: {}", facts);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(stillHeld, "a world move packet let the held player go: " + facts);
+                helper.assertTrue(!pulled && moved <= 1.0E-6, "a held player's world position was checked: " + facts);
+                helper.assertTrue(!fastPulled && fastMoved <= 1.0E-6, "a held player was pulled back from the frame's own placing: " + facts);
+                helper.assertTrue(freePulled, "a player not held was not pulled back 12 blocks: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A held player's client pushes it out of a world block before it moves ({@code Holds.worldSweep}), so its claim is from where the push
      * left it. The server pushes its own copy before it measures the claim: the push counts once, the claim is taken as it came and
      * nothing is sent back. Counted twice, the feet would end a push further out and every tick beside a world block would be corrected.
