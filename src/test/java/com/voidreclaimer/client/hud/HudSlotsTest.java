@@ -603,4 +603,23 @@ class HudSlotsTest {
             }
         }
     }
+
+    @Test
+    void theFallAlertStandsOverTheActionBarTheItemNameAndTheStacks() {
+        for (int height : new int[] {240, 241, 360, 540}) {
+            for (int stacks = 39; stacks <= 140; stacks++) {
+                int top = HudSlots.fallingTop(height, stacks);
+                // Its plate's lowest row, the font's 9 rows and the plate's pad under them.
+                int plateBottom = top + HudSlots.FALLING_LINE - 1 + HudPlate.PAD;
+                int actionBar = height - Math.max(stacks + 9, 68);
+                int itemName = height - Math.max(stacks, 59);
+                String at = height + " tall over stacks " + stacks;
+                assertTrue(plateBottom < actionBar - HudSlots.ACTION_BAR_REACH, "the alert meets the action bar's backdrop, " + at);
+                assertTrue(plateBottom < itemName, "the alert meets the item's name, " + at);
+                assertTrue(plateBottom < height - stacks, "the alert meets the stacks over the hotbar, " + at);
+                assertTrue(top - HudPlate.PAD >= 0, "the alert leaves the screen, " + at);
+            }
+        }
+        assertEquals(240 - 68 - 18, HudSlots.fallingTop(240, 49), "over plain health and energy: 18 px over the action bar's centre");
+    }
 }
