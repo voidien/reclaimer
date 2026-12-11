@@ -1047,6 +1047,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.PLANETARY_GRID.get(), "Planetary Grid");
         add("hud.void_reclaimer.planetary_grid", "%s of 16 sectors restored");
         add("hud.void_reclaimer.planetary_grid.in_progress", "%s in progress");
+        add("hud.void_reclaimer.planetary_grid.legend.restored", "Restored");
+        add("hud.void_reclaimer.planetary_grid.legend.ruined", "Ruined");
+        add("hud.void_reclaimer.planetary_grid.legend.at_work", "Spire at work");
+        add("hud.void_reclaimer.planetary_grid.legend.monolith", "Monolith");
+        add("hud.void_reclaimer.planetary_grid.legend.spire", "Spire");
         add("message.void_reclaimer.spire.started", "The tower is charging for a Genesis Pulse.");
         add("message.void_reclaimer.spire.no_catalyst", "The Spire needs an Atmospheric Catalyst Core.");
         add("message.void_reclaimer.spire.no_water", "The Spire's tank needs more Purified Water.");
@@ -2728,6 +2733,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add(ModItems.RANGE_MODULE.get(), "Range Module");
         add("hud.void_reclaimer.signal_mapper", "±%s b");
+        add("hud.void_reclaimer.signal_mapper.storm", "STORM");
         // relic-signal-words: the broken words each signal kind carries (the owner's Keep, row n1208k-lore-signal-fragments); between
         // stars, the words heard from any distance (relic/SignalWords).
         add("hud.void_reclaimer.signal_words.void_reclaimer.distress", "*To anyone* receiving: forty-one *aboard*, no fuel for a second burn. We are not asking for rescue. *Please take the seeds.*");

@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.earth.Sectors;
@@ -59,5 +61,31 @@ class PlanetaryGridLayoutTest {
                 }
             }
         }
+    }
+
+    /** The legend (the UI audit's "3-line legend in full mode"): only in the full HUD, and only where its three lines end clear of the bottom. */
+    @Test
+    void theLegendShowsInTheFullHudWhereItFits() {
+        int line = 10;
+        // 427 x 240 (1280 x 720 at GUI 3): the map's top is 82, its counts end at 162 + 2 lines.
+        int countsEnd = PlanetaryGridLayout.top(240) + PlanetaryGridLayout.SIZE + 5 + 2 * line;
+        assertTrue(PlanetaryGridLayout.legendShown(true, countsEnd, line, 240), "fits at 427 x 240 with two count lines");
+        assertFalse(PlanetaryGridLayout.legendShown(false, countsEnd, line, 240), "not outside the full HUD");
+        assertFalse(PlanetaryGridLayout.legendShown(true, 240 - PlanetaryGridLayout.MARGIN - 3 * line + 1, line, 240), "not a pixel into the bottom margin");
+        assertTrue(PlanetaryGridLayout.legendShown(true, 240 - PlanetaryGridLayout.MARGIN - 3 * line, line, 240), "just fits");
+    }
+
+    /** Each glyph is drawn in the legend from its own box, the plus made smaller to stand no taller than the line's mark. */
+    @Test
+    void theLegendsGlyphsFitTheirMark() {
+        assertArrayEquals(new int[] {4, 4, 14, 14}, PlanetaryGridLayout.bounds(PlanetaryGridLayout.PLUS));
+        assertArrayEquals(new int[] {13, 11, 16, 16}, PlanetaryGridLayout.bounds(PlanetaryGridLayout.TOWER));
+        for (List<int[]> glyph : List.of(PlanetaryGridLayout.PLUS, PlanetaryGridLayout.MONOLITH, PlanetaryGridLayout.TOWER)) {
+            int[] box = PlanetaryGridLayout.bounds(glyph);
+            float scale = PlanetaryGridLayout.legendScale(glyph);
+            assertTrue(Math.max(box[2] - box[0], box[3] - box[1]) * scale <= PlanetaryGridLayout.LEGEND_GLYPH + 1e-4, "fits the mark");
+            assertTrue(scale <= 1f, "never larger than on the map");
+        }
+        assertEquals(1f, PlanetaryGridLayout.legendScale(PlanetaryGridLayout.MONOLITH), "a small glyph keeps its size");
     }
 }

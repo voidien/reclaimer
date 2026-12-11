@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * The first objective, pinned at the top left under the dust meter (docs/design/ui.md, "Objectives"): its title, how far the player has
- * come, and a thin bar. The Codex's Journal lists the next three. On by default; the client config's {@code hud.pinnedObjective} turns it off.
+ * come, and a 3 px bar, on a dim plate ({@link HudPlate}) the bar's width. The Codex's Journal lists the next three. On by default; the client config's {@code hud.pinnedObjective} turns it off.
  * Hidden with F1, F3 and while a screen is open. Layout in {@link PinnedObjectiveLayout}.
  */
 public final class PinnedObjectiveLayer {
@@ -25,7 +25,7 @@ public final class PinnedObjectiveLayer {
     private static final PerTick<List<String>> LINES = new PerTick<>();
     public static final net.minecraft.resources.ResourceLocation ID = com.voidreclaimer.VoidReclaimer.id("pinned_objective");
     /**
-     * The objective's foot as last drawn, in GUI px, or 0 when it showed nothing: the body's cluster grows up no higher
+     * The objective's foot as last drawn (the bar's, which is its plate's), in GUI px, or 0 when it showed nothing: the body's cluster grows up no higher
      * ({@link BodyClusterLayer}). The cluster is drawn first in a frame, so it reads the frame before.
      */
     private static int bottom;
@@ -55,18 +55,21 @@ public final class PinnedObjectiveLayer {
             all.addAll(PinnedObjectiveLayout.lines(font::width, objective.line().getString()));
             return all;
         });
+        int barY = y + lines.size() * PinnedObjectiveLayout.LINE;
+        int foot = barY + PinnedObjectiveLayout.BAR;
+        // The plate's foot is the bar's (HudPlate pads every side; this one stops at the bar, PinnedObjectiveLayout.HEIGHT).
+        HudPlate.draw(graphics, x, y, x + PinnedObjectiveLayout.WIDTH, foot - HudPlate.PAD);
         graphics.drawString(font, lines.get(0), x, y, Kit.CYAN);
         for (int i = 1; i < lines.size(); i++) {
             graphics.drawString(font, lines.get(i), x, y + i * PinnedObjectiveLayout.LINE, TEXT);
         }
-        int barY = y + lines.size() * PinnedObjectiveLayout.LINE;
-        graphics.fill(x, barY, x + PinnedObjectiveLayout.WIDTH, barY + 2, BAR_BACK);
+        graphics.fill(x, barY, x + PinnedObjectiveLayout.WIDTH, foot, BAR_BACK);
         int filled = PinnedObjectiveLayout.filled(objective.share());
         if (filled > 0) {
-            graphics.fill(x, barY, x + filled, barY + 2, Kit.CYAN);
+            graphics.fill(x, barY, x + filled, foot, Kit.CYAN);
         }
-        HudKeepOut.claim("pinned_objective", graphics, 0, y, x + PinnedObjectiveLayout.WIDTH, barY + 2);
-        bottom = scale.guiFar(barY + 2);
+        HudKeepOut.claim("pinned_objective", graphics, 0, y - HudPlate.PAD, x + PinnedObjectiveLayout.WIDTH + HudPlate.PAD, foot);
+        bottom = scale.guiFar(foot);
     }
 
     /** The objective's foot as last drawn, in GUI px, or 0 when it showed nothing. */
