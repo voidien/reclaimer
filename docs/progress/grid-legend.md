@@ -6,3 +6,4 @@
 
 ## Decisions pending (for the owner)
 - n1211z-da-grid-legend: the Planetary Grid's map shows a three-line legend in the full HUD only (Restored / Ruined swatches, "Spire at work", the Monolith and Spire glyphs), five new lang lines under `hud.void_reclaimer.planetary_grid.legend.*`. (Decided alone: screen layout and wording, the UI audit's proposal; the words are the blocks' own names.)
+- n1211z-q-falling-slot (a question, not built): the UI audit's other centre one-off, the Mech's FALLING line, stays at its fixed place 62 px over the screen's bottom. The audit's "proper centre-notification slot covered by HudSlotsTest" needs it drawn after vanilla's stacks over the hotbar (it is drawn in the flight layer, above the hotbar, before the health and air rows set their heights), so as its own HUD layer with a new id, `void_reclaimer:falling`, which shows in `hud.hiddenLayers` and the HUD screen: a config id, the owner's. Default: left where it is.
