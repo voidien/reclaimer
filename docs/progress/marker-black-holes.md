@@ -1,0 +1,12 @@
+# marker-black-holes (2026-12-11, solo 12-11b)
+
+UI redo: the black hole marks move onto the one marker base (`docs/design/ui.md`, "Marker layers").
+
+- `client/hud/BlackHoleMarkLayer` is now a `MarkSource` drawn by a `MarkLayer`, as the Wreck Finder's marks are. Its key (hide and show), its frame-cost probe (`FrameCost.BLACK_HOLE_MARK_TICK`), its `ClientResets` entry and its public `known()` and `hidden()` are unchanged.
+- `shown` holds the old checks: not hidden by the key, the server says the player is in deep space with black holes found, and the client's own level is deep space. `marksOf` gives the marks: the black-hole shape in lilac, nearest first, the nearest 3 labelled with their distance.
+- No change a player should see: the base draws the same shape, margins, keep-out and labels the layer drew itself.
+- Tests: `BlackHoleMarkLayerTest` (2 tests); 5 of 5 faults caught (the label count was caught once the test named 3 itself, not the constant).
+- Client look: owed, in the stretch's batch look with orbit-ship.
+
+## Decisions pending (for the owner)
+- None.
