@@ -211,12 +211,7 @@ class HudSlotsTest {
         rects.add(new Rect("hotbar", width / 2 - HudSlots.HOTBAR_HALF, height - HudSlots.HOTBAR_HEIGHT, HudSlots.HOTBAR_HALF * 2,
                 HudSlots.HOTBAR_HEIGHT));
 
-        int x = HudSlots.rightOfHotbarX(width);
-        int room = HudSlots.rightOfHotbarRoom(width);
-        int[] tops = HudSlots.up(height, right);
-        for (int i = 0; i < right.length; i++) {
-            rects.add(new Rect("right of the hotbar " + i, x, tops[i], room, right[i]));
-        }
+        addVessel(rects, width, height, right);
 
         int bossBottom = 0;
         if (boss) {
@@ -249,6 +244,45 @@ class HudSlotsTest {
                 }
             }
         }
+    }
+
+    /**
+     * The vessel's cluster at the bottom right ({@link RightOfHotbarLayer}) at its widest, every row as wide as the room right of the
+     * hotbar, the pieces {@code heights} tall from the screen's bottom, the top one with its plate's pad over it, as the plate is drawn:
+     * against the screen's right edge. Its plate's left edge.
+     */
+    private static int addVessel(List<Rect> rects, int width, int height, int[] heights) {
+        int room = HudSlots.rightOfHotbarRoom(width);
+        int x = HudSlots.vesselClusterX(width, room);
+        int[] tops = HudSlots.up(height, heights);
+        for (int i = 0; i < heights.length; i++) {
+            int pad = i == heights.length - 1 ? HudPlate.PAD : 0;
+            rects.add(new Rect("vessel's cluster " + i, x - HudPlate.PAD, tops[i] - pad, room + 2 * HudPlate.PAD, heights[i] + pad));
+        }
+        return x - HudPlate.PAD;
+    }
+
+    /**
+     * The vessel's cluster stands against the screen's right edge (SE's ship cluster) at any width and for any widest piece: its plate
+     * ends at the edge, it is as wide as its widest piece up to the room right of the hotbar, and it never reaches the hotbar. Seeded.
+     */
+    @Test
+    void theVesselsClusterHugsTheRightEdge() {
+        Random random = new Random(1211);
+        for (int n = 0; n < 20_000; n++) {
+            int width = 320 + random.nextInt(1601);
+            int room = HudSlots.rightOfHotbarRoom(width);
+            int widest = random.nextInt(room + 80);
+            int x = HudSlots.vesselClusterX(width, widest);
+            String at = " at " + width + " wide, its widest piece " + widest;
+            assertEquals(width, x + Math.min(widest, room) + HudSlots.EDGE, "its right edge is the screen's less the edge" + at);
+            assertTrue(x >= HudSlots.rightOfHotbarX(width), "it reaches left of the stack's old place" + at);
+            int plateLeft = x - HudPlate.PAD;
+            assertTrue(plateLeft > width / 2 + HudSlots.HOTBAR_HALF, "its plate meets the hotbar" + at);
+            assertTrue(x + Math.min(widest, room) + HudPlate.PAD <= width, "its plate runs off the screen" + at);
+        }
+        assertEquals(480 - HudSlots.EDGE - 40, HudSlots.vesselClusterX(480, 40), "a narrow cluster moves right, to the edge");
+        assertEquals(HudSlots.rightOfHotbarX(480), HudSlots.vesselClusterX(480, 1000), "a cluster wider than the room is cut to it");
     }
 
     /**
@@ -408,9 +442,8 @@ class HudSlotsTest {
 
         int[] right = pilot > 0 ? PILOTING : RIGHT_OF_HOTBAR;
         int[] tops = HudSlots.up(height, right);
-        for (int i = 0; i < right.length; i++) {
-            rects.add(new Rect("right of the hotbar " + i, HudSlots.rightOfHotbarX(width), tops[i], HudSlots.rightOfHotbarRoom(width), right[i]));
-        }
+        int vesselLeft = addVessel(rects, width, height, right);
+        int vesselTop = tops[tops.length - 1] - HudPlate.PAD;
 
         // The body's cluster at the bottom left (the UI redo), its plate a pad wider each side, from the screen's edge.
         int[] body = pilot > 0 ? BODY_PILOTING : BODY_FLYING;
@@ -434,7 +467,7 @@ class HudSlotsTest {
         below.add(new HudSlots.Below(HudSlots.EDGE, bodyTop));
         below.add(HudSlots.overHotbarLeft(width, height, leftHeight));
         below.add(HudSlots.overHotbarRight(width, height, rightHeight));
-        below.add(new HudSlots.Below(HudSlots.rightOfHotbarX(width), tops[tops.length - 1]));
+        below.add(new HudSlots.Below(vesselLeft, vesselTop));
         if (pilot > 0) {
             boolean onShip = pilot == 2;
             int cx = HudSlots.attitudeX(width);
@@ -466,7 +499,7 @@ class HudSlotsTest {
         if (bodyTop < barBottom) {
             clearLeft = Math.max(clearLeft, bodyRight);
         }
-        int clearRight = tops[tops.length - 1] < barBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
+        int clearRight = vesselTop < barBottom ? vesselLeft : Integer.MAX_VALUE / 2;
         int room = ActionBarClearance.room(width, clearLeft, clearRight);
         int ceiling = pilot == 2 ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
         int rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.actionBarRows(centreY, ceiling);
@@ -480,7 +513,7 @@ class HudSlotsTest {
             if (bodyTop < overBottom) {
                 overLeft = Math.max(overLeft, bodyRight);
             }
-            int overRight = tops[tops.length - 1] < overBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
+            int overRight = vesselTop < overBottom ? vesselLeft : Integer.MAX_VALUE / 2;
             room = ActionBarClearance.room(width, overLeft, overRight);
             rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.ACTION_BAR_ROWS;
             rects.add(new Rect("crosshair", width / 2 - 7, height / 2 - 7, 15, 15));
