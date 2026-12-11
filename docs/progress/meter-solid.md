@@ -5,4 +5,4 @@
 - Client look: 2026-12-11, test client, full HUD, Carbon set to 600: 18 s after the last change (the old fade began at 10 s) the four rows' icons, bars and amounts were still solid white and colour on the cluster's plate, "0.3", "180", "0" and "600" all reading clearly.
 
 ## Decisions pending (for the owner)
-- n1211zb-da-meter-solid: the dust meter no longer dims after 10 s idle; it stays solid as the owner's opacity answer says of bars, icons and text. (Decided alone: screen layout; the audit's "plate fade only" has no plate of the meter's own to fade.)
+- n1211b-da-meter-solid: the dust meter no longer dims after 10 s idle; it stays solid as the owner's opacity answer says of bars, icons and text. (Decided alone: screen layout; the audit's "plate fade only" has no plate of the meter's own to fade.)
