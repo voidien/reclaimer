@@ -908,6 +908,7 @@
   "hud.void_reclaimer.gravimeter.kind": "%s black hole",
   "hud.void_reclaimer.gravimeter.mark": "%s black hole %s b",
   "hud.void_reclaimer.gravity": "GRAV %s g",
+  "hud.void_reclaimer.gravity.short": "%s g",
   "hud.void_reclaimer.held_boots": "BOOTS",
   "hud.void_reclaimer.held_down": "DOWN",
   "hud.void_reclaimer.helper.link.collect": "Collect point",
