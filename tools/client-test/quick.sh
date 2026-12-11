@@ -338,7 +338,10 @@ gui)
     $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
     after=$(stat -c %y "$report" 2>/dev/null || echo none)
     if [ "$after" = "$before" ]; then
-        echo "no screen open: F6 wrote no list (the file $report is from an earlier screen, if there is one)"
+        # With no screen open F6 is the HUD mode key (hud-mode-key): the two presses stepped the HUD two modes on. The modes go round
+        # in four (full, no hints, minimal, hidden), so two more put it back where it was.
+        $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
+        echo "no screen open: F6 wrote no list (the file $report is from an earlier screen, if there is one); the HUD mode is as it was"
         exit 1
     fi
     cat "$report"
