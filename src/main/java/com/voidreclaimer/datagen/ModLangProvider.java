@@ -2614,9 +2614,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.hidden", "Hidden");
         add("screen.void_reclaimer.hud_settings.toggle", "Show or hide: %s");
         add("screen.void_reclaimer.hud_settings.by_mode", "Mode hides");
-        add("screen.void_reclaimer.hud_settings.by_mode.tip", "The HUD mode hides this: %s steps the mode, and this button hides it in every mode.");
+        add("screen.void_reclaimer.hud_settings.by_mode.tip", "The HUD mode hides this. Press %s to change the mode, or this button to hide it in every mode.");
         add("screen.void_reclaimer.hud_settings.mode", "HUD mode");
-        add("screen.void_reclaimer.hud_settings.mode.tip", "Full, no hints, minimal or hidden; %s steps it in the game too.");
+        add("screen.void_reclaimer.hud_settings.mode.tip", "Full, no hints, minimal or hidden. Press %s in the game to step it too.");
         add("screen.void_reclaimer.hud_settings.mode.full", "Full");
         add("screen.void_reclaimer.hud_settings.mode.no_hints", "No hints");
         add("screen.void_reclaimer.hud_settings.mode.minimal", "Minimal");

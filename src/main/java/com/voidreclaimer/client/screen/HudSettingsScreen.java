@@ -5,6 +5,7 @@ import com.voidreclaimer.client.hud.HudMode;
 import com.voidreclaimer.client.hud.HudModes;
 import com.voidreclaimer.client.hud.HudPieces;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -146,6 +147,12 @@ public final class HudSettingsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.HUD_SETTINGS_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         PaneHeader.title(graphics, font, left + 4, top + 2, left + WIDTH - 4, title);
         graphics.drawString(font, Component.translatable(KEY + "mode"), left + 8, top + MODE_Y + 2, Kit.TEXT, false);
