@@ -979,11 +979,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.black_hole.short", "HOLE %s b");
         add("hud.void_reclaimer.pilot.black_hole_close", "BLACK HOLE CLOSE: EDGE %s b");
         add("hud.void_reclaimer.pilot.black_hole_close.short", "HOLE %s b");
-        add("hud.void_reclaimer.pilot.black_hole_orbit", "ORBIT: CLOSEST %1$s r, LAP %2$s");
+        add("hud.void_reclaimer.pilot.black_hole_orbit", "ORBIT: CLOSEST %1$s RADII, LAP %2$s");
         add("hud.void_reclaimer.pilot.black_hole_orbit.short", "ORBIT %1$s r");
         add("hud.void_reclaimer.pilot.black_hole_held", "HELD BY ANCHOR: EDGE %s b");
         add("hud.void_reclaimer.pilot.black_hole_held.short", "HELD %s b");
-        add("hud.void_reclaimer.pilot.black_hole_falling", "FALLING: CLOSEST PASS %s r");
+        add("hud.void_reclaimer.pilot.black_hole_falling", "FALLING: CLOSEST PASS %s RADII");
         add("hud.void_reclaimer.pilot.black_hole_falling.short", "FALL %s r");
         add("hud.void_reclaimer.pilot.lap_seconds", "%s s");
         add("hud.void_reclaimer.pilot.lap_minutes", "%s min");
