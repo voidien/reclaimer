@@ -377,6 +377,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVIMETER_RANGE;
     public static final ModConfigSpec.IntValue GRAVIMETER_MARK_RANGE;
     public static final ModConfigSpec.DoubleValue GRAVIMETER_ENERGY;
+    public static final ModConfigSpec.DoubleValue ORBITAL_COMPUTER_ENERGY;
     public static final ModConfigSpec.IntValue SURVEY_PROBE_RANGE;
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
@@ -1265,6 +1266,8 @@ public final class Config {
         GRAVIMETER_RANGE = BUILDER.comment("How far off a Gravimeter feels the nearest black hole, its bearing shown at the HUD's edge, in blocks.").defineInRange("gravimeterRange", 30_000, 0, 1_000_000);
         GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
         GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);
+        ORBITAL_COMPUTER_ENERGY = BUILDER.comment("Energy an Orbital Computer drains a second while its readout shows, on top of a fitted Gravimeter's own drain: the orbit of the vessel the body is aboard is known, or, away from a Helm's seat, the body is in a black hole's reach or a big rock's natural gravity.")
+                .defineInRange("orbitalComputerEnergy", 0.2, 0.0, 100.0);
         SURVEY_PROBE_RANGE = BUILDER.comment("How far from where it lands a Survey Probe finds every black hole, in blocks.").defineInRange("surveyProbeRange", 10_000, 0, 1_000_000);
         BLACK_HOLE_EXTRACTOR_BUFFER = BUILDER.comment("Forge Energy a Matter Extractor holds.").defineInRange("extractorEnergyBuffer", 100_000, 1_000, 10_000_000);
         BLACK_HOLE_EXTRACTOR_ENERGY = BUILDER.comment("Forge Energy a Matter Extractor draws a tick while it works; with less it works at the share it has, and with none it stops.")
