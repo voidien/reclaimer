@@ -359,7 +359,7 @@ Runs on the client, as `/vrphoto` does.
 
 ## Keys
 
-**Photo mode** (its own key binding):
+**Photo mode** (its own key binding; for three seconds after the key opens it, a strip along the bottom names the main keys (`client/camera/PhotoStrip`, `photo-strip`); `/vrphoto` and `quick.sh photo` enter with none, and Enter or F2 while it shows takes the shot a frame later, without it):
 
 | Key | What it does |
 |---|---|

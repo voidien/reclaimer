@@ -18,8 +18,24 @@ public final class PhotoModeScreen extends Screen {
     private static final double SPEED = 0.35;
     private static final double FAST = 4.0;
 
+    /** Screen ticks the key strip still shows ({@link PhotoStrip}); 0 once it is gone, and from the start on a script's entry. */
+    private int strip;
+    /** A shot asked for while the strip showed: taken once a frame without it has been drawn. */
+    private boolean shotPending;
+    private int framesSinceAsked;
+
     public PhotoModeScreen() {
+        this(false);
+    }
+
+    /** {@code withStrip}: show the key strip for its three seconds (the photo mode key's entry; never a script's). */
+    public PhotoModeScreen(boolean withStrip) {
         super(Component.translatable("screen.void_reclaimer.photo_mode"));
+        this.strip = withStrip ? PhotoStrip.TICKS : 0;
+    }
+
+    private void shoot() {
+        PhotoDebug.capture(minecraft, "photo_" + net.minecraft.Util.getFilenameFormattedDateTime());
     }
 
     @Override
@@ -49,6 +65,13 @@ public final class PhotoModeScreen extends Screen {
         if (minecraft.player == null) {
             onClose();
             return;
+        }
+        if (strip > 0) {
+            strip--;
+        }
+        if (shotPending && framesSinceAsked >= 1) {
+            shotPending = false;
+            shoot();
         }
         PhotoState state = PhotoMode.state();
         double forward = (down(GLFW.GLFW_KEY_W) ? 1 : 0) - (down(GLFW.GLFW_KEY_S) ? 1 : 0);
@@ -121,8 +144,15 @@ public final class PhotoModeScreen extends Screen {
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_F2) {
-            // The HUD is already hidden and this screen draws nothing without the debug layer, so the frame is clean.
-            PhotoDebug.capture(minecraft, "photo_" + net.minecraft.Util.getFilenameFormattedDateTime());
+            // The HUD is already hidden and this screen draws nothing but the strip without the debug layer. While the strip shows,
+            // it goes at once and the shot waits for a frame drawn without it, so no picture carries it.
+            if (strip > 0 || shotPending) {
+                strip = 0;
+                shotPending = true;
+                framesSinceAsked = 0;
+            } else {
+                shoot();
+            }
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -136,7 +166,14 @@ public final class PhotoModeScreen extends Screen {
     }
 
     private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Nothing else is drawn: the picture is the point. The controls are listed in docs/debug-commands.md, "Keys".
+        // Nothing else is drawn but the key strip for its first three seconds: the picture is the point. The controls are listed in
+        // docs/debug-commands.md, "Keys".
+        if (shotPending) {
+            framesSinceAsked++;
+        }
+        if (strip > 0) {
+            PhotoStrip.draw(graphics, font, width, height);
+        }
         if (PhotoDebug.overlay()) {
             PhotoDebug.renderShapeTexts(graphics, minecraft, width, height);
         }
