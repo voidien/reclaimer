@@ -2093,7 +2093,11 @@ public final class ModCommands {
                                         .then(sceneHoleRide("aboard", false))
                                         .then(sceneHoleRide("shell", true)))
                                 .then(Commands.literal("launch")
-                                        .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null, true)))
+                                        .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null, true))
+                                        // You stood on the launch deck through its burn (the owner's Build it, n1210u-idea-launch-aboard).
+                                        .then(Commands.literal("aboard")
+                                                .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"),
+                                                        new com.voidreclaimer.debug.OrbitScene.Ride(false, 0), true))))
                                 .then(Commands.literal("tilted")
                                         .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false, null,
                                                 com.voidreclaimer.debug.RingScene.DEFAULT_TILT))

@@ -69,6 +69,8 @@ public final class OrbitScene {
     public static final String LAUNCH_PREFIX = "Launch Test ";
     /** Edge radii out {@code scene orbit launch} sets its deck at rest: where the pull (about 1.7 blocks a second squared round a small hole) leaves the Drone's thrust the most room. */
     public static final double LAUNCH_EDGES = 8;
+    /** Ticks from the rider standing held on the launch deck to its burn ({@code scene orbit launch aboard}): a second to stand at rest first. */
+    public static final int ARM_AFTER_TICKS = 20;
     /** How many regions each way {@link #nearestSmall} looks for a small black hole. */
     public static final int HOLE_SEARCH_REGIONS = 4;
     /** What a shell {@code scene orbit shell} sets down carries: building again ends every one, wherever it drifted to. */
@@ -236,16 +238,42 @@ public final class OrbitScene {
      * ({@link #holeView}). Takes the old launch deck away first, and its burn.
      */
     public static TestScenes.View buildLaunch(ServerLevel level, BlackHoles.Hole hole, double edges) {
+        return buildLaunch(level, hole, edges, null);
+    }
+
+    /**
+     * {@link #buildLaunch(ServerLevel, BlackHoles.Hole, double)}, or with a {@code rider} ({@code scene orbit launch aboard}, the owner's
+     * Build it on n1210u-idea-launch-aboard): the deck gets a Gravity Generator, the rider is stood on it held, as {@code scene orbit
+     * aboard} does, and the burn is armed {@link #ARM_AFTER_TICKS} ticks after that, so the rider stands through the whole burn.
+     */
+    public static TestScenes.View buildLaunch(ServerLevel level, BlackHoles.Hole hole, double edges, @Nullable ServerPlayer rider) {
         int radius = (int) Math.round(edges * hole.edge());
         removeAll(level, LAUNCH_PREFIX);
         BlockPos centre = BlockPos.containing(hole.centre());
         clear(level, centre, new int[] {radius});
-        ServerSubLevel deck = deck(level, BlockPos.containing(hole.centre().add(radius, 0, 0)), null);
+        BlockPos middle = BlockPos.containing(hole.centre().add(radius, 0, 0));
+        Spot spot = rider == null ? null : spot(centre, middle);
+        ServerSubLevel deck = deck(level, middle, spot);
+        TestScenes.View view = holeView(level, hole);
         if (deck != null) {
             deck.setName(LAUNCH_PREFIX + radius);
-            OrbitBurn.arm(deck, hole.centre(), hole.strength(), OrbitBurn.CAP);
+            if (spot == null) {
+                OrbitBurn.arm(deck, hole.centre(), hole.strength(), OrbitBurn.CAP);
+            } else {
+                Vec3 feet = deck.logicalPose().transformPositionInverse(Vec3.atBottomCenterOf(spot.stand()).add(0, DROP, 0));
+                ride(level, deck, feet, spot.yaw(), new Ride(false, radius), rider, view, () -> {
+                    long heldAt = level.getGameTime();
+                    rider.sendSystemMessage(Component.literal(String.format(Locale.ROOT, "The burn starts in %d s: up to %.0f b/s², about a third of a g",
+                            ARM_AFTER_TICKS / 20, OrbitBurn.CAP)).withStyle(ChatFormatting.GOLD));
+                    SceneArrival.whenLoaded(OrbitBurn.class, () -> deck.isRemoved() || level.getGameTime() - heldAt >= ARM_AFTER_TICKS, () -> {
+                        if (!deck.isRemoved()) {
+                            OrbitBurn.arm(deck, hole.centre(), hole.strength(), OrbitBurn.CAP);
+                        }
+                    }, () -> {});
+                });
+            }
         }
-        return holeView(level, hole);
+        return view;
     }
 
     /**
@@ -259,7 +287,8 @@ public final class OrbitScene {
 
     /**
      * {@link #goToHole(CommandSourceStack, ServerPlayer, ServerLevel, Ride)}, or with {@code launch} {@code scene orbit launch}: the one deck
-     * at rest with its burn armed ({@link #buildLaunch}) in place of the three decks.
+     * at rest with its burn armed ({@link #buildLaunch}) in place of the three decks, with any {@code ride} the player stood on it
+     * ({@code scene orbit launch aboard}).
      */
     public static int goToHole(CommandSourceStack source, ServerPlayer player, ServerLevel space, @Nullable Ride ride, boolean launch) {
         BlackHoles.Hole hole = nearestSmall(space, player.level() == space ? player.position() : Vec3.ZERO);
@@ -289,7 +318,7 @@ public final class OrbitScene {
             if (player.hasDisconnected()) {
                 return;
             }
-            TestScenes.View built = launch ? buildLaunch(space, hole, LAUNCH_EDGES) : buildAtHole(space, hole, chosen, player);
+            TestScenes.View built = launch ? buildLaunch(space, hole, LAUNCH_EDGES, chosen == null ? null : player) : buildAtHole(space, hole, chosen, player);
             player.teleportTo(space, built.at().x, built.at().y, built.at().z, built.yaw(), built.pitch());
             Vec3 c = hole.centre();
             if (launch) {
@@ -300,6 +329,10 @@ public final class OrbitScene {
                         + "the server counts it in orbit after %d s of looks", LAUNCH_PREFIX, r, r, LAUNCH_EDGES, hole.kindId().getPath(), c.x, c.y, c.z, OrbitBurn.CAP, circular,
                         circular / Math.sqrt(OrbitBurn.CAP * OrbitBurn.CAP - Math.pow(hole.strength() / (r * r), 2)), 2 * Math.PI * r / circular,
                         com.voidreclaimer.Config.BLACK_HOLE_ORBIT_ENTER_SECONDS.get())), true);
+                if (chosen != null) {
+                    source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Aboard: you are stood on it, held by its Gravity Generator, once its field is up, "
+                            + "and the burn starts %d s after; until then it falls toward the hole at rest", ARM_AFTER_TICKS / 20)), false);
+                }
                 return;
             }
             source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Built the orbit scene round a %s black hole at %.0f %.0f %.0f, edge %.1f blocks: decks %s",
@@ -385,6 +418,12 @@ public final class OrbitScene {
      * there. Waits up to {@link SceneArrival#MOST_TICKS} ticks; a build again in the meantime takes its place.
      */
     private static void ride(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, Ride ride, ServerPlayer player, TestScenes.View view) {
+        ride(level, deck, feet, yaw, ride, player, view, null);
+    }
+
+    /** {@link #ride(ServerLevel, ServerSubLevel, Vec3, float, Ride, ServerPlayer, TestScenes.View)}, then {@code then}, if any, once it is done. */
+    private static void ride(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, Ride ride, ServerPlayer player, TestScenes.View view,
+                             @Nullable Runnable then) {
         long builtAt = level.getGameTime();
         // Its middle, as the hold rule asks the fields: a body's middle, here a block above its feet.
         java.util.function.BooleanSupplier ready = () -> deck.isRemoved() || player.hasDisconnected()
@@ -395,6 +434,9 @@ public final class OrbitScene {
             }
             List<Component> said = ride.shell() ? parkShell(level, deck, feet, yaw, player) : standAboard(level, deck, feet, yaw, player, view);
             said.forEach(player::sendSystemMessage);
+            if (then != null) {
+                then.run();
+            }
         }, () -> player.sendSystemMessage(Component.literal("The field on " + deck.getName() + " was not up after "
                 + SceneArrival.MOST_TICKS / 20 + " seconds: trying anyway").withStyle(ChatFormatting.GOLD)));
     }
@@ -490,7 +532,7 @@ public final class OrbitScene {
 
     /** The pull of the deck's scene: the nearest real black hole's for a deck round one ({@link #HOLE_PREFIX}), else the test black hole's. */
     private static Pull pullOf(ServerLevel level, ServerSubLevel deck) {
-        if (deck.getName() != null && deck.getName().startsWith(HOLE_PREFIX)) {
+        if (deck.getName() != null && (deck.getName().startsWith(HOLE_PREFIX) || deck.getName().startsWith(LAUNCH_PREFIX))) {
             var at = deck.logicalPose().position();
             BlackHoles.Hole hole = BlackHoles.nearest(level, new Vec3(at.x(), at.y(), at.z()), 1);
             if (hole != null) {
@@ -504,7 +546,8 @@ public final class OrbitScene {
     private static int radiusOf(ServerSubLevel deck) {
         String name = deck.getName();
         try {
-            return Integer.parseInt(name.substring((name.startsWith(HOLE_PREFIX) ? HOLE_PREFIX : PREFIX).length()));
+            String prefix = name.startsWith(HOLE_PREFIX) ? HOLE_PREFIX : name.startsWith(LAUNCH_PREFIX) ? LAUNCH_PREFIX : PREFIX;
+            return Integer.parseInt(name.substring(prefix.length()));
         } catch (RuntimeException e) {
             return RADII[0];
         }
