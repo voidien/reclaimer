@@ -187,6 +187,16 @@ check "a job behind a ticket names that job" 1 \
     "$(grep -cE "^heavy.sh: 2 in the queue, behind pid $one, in [^:]+: bash -c echo waiter-one " "$tmp/wait-two")"
 check "and no line names a raw ticket" 0 "$(cat "$tmp/wait-one" "$tmp/wait-two" | grep -cE 'behind [0-9]+-[0-9]+')"
 
+# A path in a session's folder under /tmp is shortened to its file name before the 80-character cut (n1201g-job-short-scratch-path).
+rm -f "$tmp/held"
+bash "$heavy" bash -c "touch '$tmp/held'; sleep 3" /tmp/claude-1000/s/0123456789abcdef/scratchpad/the-job.sh 2>/dev/null &
+held_job=$!
+for _ in $(seq 1 100); do [ -e "$tmp/held" ] && break; sleep 0.1; done
+out=$(bash "$heavy" --queue 2>&1)
+check "a scratchpad path shows as its file name" 1 "$(grep -cE '^lock: +HELD .*sleep 3 \.\.\./the-job\.sh$' <<< "$out")"
+check "and the session's folder is not shown" 0 "$(grep -c '/tmp/claude-' <<< "$out")"
+wait "$held_job"
+
 # The table's device is not trusted (review of 2026-12-01): on btrfs and overlayfs stat gives a device that is not the one /proc/locks
 # prints, and a held lock read as free. A table of our own (VR_HEAVY_PROC_LOCKS) stands in for that kernel's: the holder's line on
 # another device still names it, through the lock file its process has open; a line on the lock's inode whose process does not have

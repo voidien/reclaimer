@@ -2695,11 +2695,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.mode.minimal", "Minimal");
         add("screen.void_reclaimer.hud_settings.mode.hidden", "Hidden");
         add("hud.void_reclaimer.layer.bottom_left", "Bottom left cluster");
-        add("hud.void_reclaimer.layer.flight", "Nose mark, fall alert");
+        add("hud.void_reclaimer.layer.flight", "Nose mark");
+        add("hud.void_reclaimer.layer.falling", "Fall alert");
         add("hud.void_reclaimer.layer.dust_meter", "Dust meter");
         add("hud.void_reclaimer.layer.toggle_icons", "Body toggle icons");
         add("hud.void_reclaimer.layer.player_health", "Health bar");
         add("hud.void_reclaimer.layer.food_level", "Energy cells");
+        add("hud.void_reclaimer.layer.experience_bar", "Capacity bar");
         add("hud.void_reclaimer.layer.right_of_hotbar", "Right of the hotbar");
         add("hud.void_reclaimer.layer.pilot", "Helm readout");
         add("hud.void_reclaimer.layer.held_down", "Held-down mark");

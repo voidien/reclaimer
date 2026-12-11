@@ -5,7 +5,7 @@
 - `FrameCost` times it (`render/OrbitPathRenderer stage`).
 - Tests: `OrbitPathDotsTest` (new, 3).
 - Seen to fail: `tools/fault.py`, 4 of 4 caught: no gaps (all drawn), dashes not lengthened with distance, nothing cut at the far plane, the cap checked only between segments (515 pieces).
-- CLIENT_LOOK
+- Client look: the test client at 1280 x 720, round the orbit scene's small hole with the upgraded Gravimeter: held still, the path is a straight dashed line into the hole; flown along the way round, cyan dashes curve round the hole ahead of the body, longer near the eye and finer far off, over the stars and the disc, with no flicker on turning. Round a giant rock (orbit-rocks) the path curves into the rock.
 - Known issues: none new.
 - Ref: `orbit-path`.
 

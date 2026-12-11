@@ -175,7 +175,9 @@ class EveryPayloadRoundTripsTest {
                 new KnownBlackHolesPayload.Known(new Vec3(1e6, 64.5, -2e6), 48.0, VoidReclaimer.id("dense"))), true));
         s.put("BlackHoleSightPayload", () -> new BlackHoleSightPayload(List.of(new BlackHoleSightPayload.Seen(new Vec3(-5.5, 6.25, 7.125), 30.0, 4000.0))));
         s.put("GravimeterPayload", () -> new GravimeterPayload(Optional.of(
-                new GravimeterPayload.Reading(new Vec3(100.5, 64.25, -8.75), 22.0, VoidReclaimer.id("dense"), true))));
+                new GravimeterPayload.Reading(new Vec3(100.5, 64.25, -8.75), 22.0, VoidReclaimer.id("dense"), true)),
+                Optional.of(new GravimeterPayload.Vessel(new com.voidreclaimer.space.OrbitPlot.Hole(new Vec3(1.5e6 + 0.5, 64.25, -2e6 - 0.75), 4.5e6, 48.0, 960.0),
+                        new Vec3(1.5e6 + 300.125, 70.5, -2e6 + 12.25), new Vec3(-1.5, 0.25, 96.125)))));
         s.put("SwarmStatusPayload", () -> new SwarmStatusPayload(Optional.of(new SwarmStatusPayload.Status(5_000_000_000L, 3, 75, 0))));
         s.put("GravityFieldsPayload", () -> new GravityFieldsPayload(
                 List.of(new GravitySync.Sent(GravityMode.PLANE, Optional.of(SHIP), new Vec3(1.5e7 + 0.5, 64.5, 2.5), Direction.WEST, 41.2, -0.04,
