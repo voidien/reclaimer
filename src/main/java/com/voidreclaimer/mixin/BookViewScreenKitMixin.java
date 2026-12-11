@@ -51,18 +51,18 @@ abstract class BookViewScreenKitMixin {
 
     /**
      * The Done button vanilla's {@code createMenuControls} builds (line 102), which a lectern reaches only for a player who may not build:
-     * a {@link KitButton} in kit 3's thin look while the kit may draw that lectern, as {@code LecternScreenKitMixin} makes its two; a book
-     * read from the hand keeps vanilla's.
+     * a {@link KitButton} drawn in kit 3's thin look while the kit may draw that lectern (asked every frame), as {@code LecternScreenKitMixin}
+     * makes its two; a book read from the hand keeps vanilla's.
      */
     @WrapOperation(method = "createMenuControls", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/Button$Builder;build()Lnet/minecraft/client/gui/components/Button;", ordinal = 0),
             require = 1)
     private Button void_reclaimer$kitDone(Button.Builder builder, Operation<Button> original) {
         Screen screen = (Screen) (Object) this;
-        if (!(screen instanceof LecternScreen) || !VanillaKit.claim(screen)) {
+        if (!(screen instanceof LecternScreen)) {
             return original.call(builder);
         }
-        return new KitButton(builder).thin();
+        return new KitButton(builder).thin().kitWhen(() -> VanillaKit.claim(screen));
     }
 
     /** The page indicator ("Page 1 of 3", vanilla's line 186). */
