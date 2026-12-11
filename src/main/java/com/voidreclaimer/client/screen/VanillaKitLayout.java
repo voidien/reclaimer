@@ -408,6 +408,15 @@ public final class VanillaKitLayout {
     }
 
     /**
+     * A colour a written book's own text gives a word (a style colour, RGB), on a kitted lectern's page: as it is when it reads on the kit's
+     * dark ground, else lifted toward {@link Kit#TEXT} until it does ({@link Contrast#readable}), so a dark blue, dark grey or black word
+     * stays readable and a bright one keeps its colour (known issue vkit-lectern-book-colours).
+     */
+    public static int bookWord(int rgb) {
+        return Contrast.readable(0xFF000000 | rgb, Kit.HUD_GROUND) & 0xFFFFFF;
+    }
+
+    /**
      * The creative inventory's three backgrounds ({@code CreativeModeTab.getBackgroundTexture}: the item tabs', the search tab's and the
      * survival inventory tab's). A tab whose background is any other (a mod's, as Create's) keeps its art, its tab strip too.
      */

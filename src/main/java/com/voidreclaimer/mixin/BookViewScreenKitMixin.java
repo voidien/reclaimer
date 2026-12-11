@@ -11,7 +11,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.LecternScreen;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -79,6 +82,30 @@ abstract class BookViewScreenKitMixin {
             ordinal = 0), index = 4)
     private int void_reclaimer$kitLine(int colour) {
         return kitted() ? VanillaKitLayout.bookText(colour) : colour;
+    }
+
+    /**
+     * The same lines' own coloured words (a style colour in the book's text, which never passes through the colour argument): each one
+     * dark on the kit's panel is lifted until it reads ({@link VanillaKitLayout#bookWord}); words with no colour of their own take the
+     * line's, above.
+     */
+    @ModifyArg(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I",
+            ordinal = 0), index = 1)
+    private FormattedCharSequence void_reclaimer$kitWords(FormattedCharSequence line) {
+        if (!kitted()) {
+            return line;
+        }
+        return sink -> line.accept((index, style, codePoint) -> sink.accept(index, liftedWord(style), codePoint));
+    }
+
+    private static Style liftedWord(Style style) {
+        TextColor colour = style.getColor();
+        if (colour == null) {
+            return style;
+        }
+        int lifted = VanillaKitLayout.bookWord(colour.getValue());
+        return lifted == colour.getValue() ? style : style.withColor(TextColor.fromRgb(lifted));
     }
 
     /** Whether the kit drew this lectern's book this frame (never true for a book read from the hand). */
