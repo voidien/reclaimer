@@ -1,6 +1,6 @@
 {
   "name": "solo",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Unattended stretches: /solo 8h (or \"go autonomous for 8 hours\") keeps Claude working without questions until the time is up, then has it wrap up and sends the report's first line to your phone. A stretch does not start while the project's tools/install-mods.sh --check fails.",
   "userConfig": {
     "deferTo": {
