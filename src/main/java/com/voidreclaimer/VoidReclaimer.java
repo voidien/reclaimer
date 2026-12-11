@@ -68,6 +68,7 @@ public final class VoidReclaimer {
         com.voidreclaimer.ship.ShipTickets.init();
         com.voidreclaimer.link.Relays.init();
         com.voidreclaimer.ship.ShipLog.init();
+        com.voidreclaimer.debug.StaleSceneDecks.init();
         com.voidreclaimer.space.hold.Holds.init();
         com.voidreclaimer.blackhole.CrewAway.init();
         com.voidreclaimer.ship.motion.ShipResume.init();

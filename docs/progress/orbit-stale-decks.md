@@ -1,0 +1,15 @@
+## Debug: the orbit scenes round a real hole take each other's decks away (2026-12-11, orbit-stale-decks)
+
+- The owner's run on the T14 (a new world, a Drone): `scene orbit hole`, then `scene orbit launch aboard` twice; the second launch deck tumbled during its burn, and the server's tick went from about 6 ms to 17 ms in Deep Space, with a freeze and a catch-up (89 ms a tick over the report). The launch deck stands at rest 8 edge radii out, the circle of `scene orbit hole`'s middle deck (64 blocks round a small hole), and the launch took only old launch decks away, so `Hole Orbit Test 64` came round and met it. Seen on the Omen: timed so the hole deck passed the launch spot during the burn, the two met and the hole deck was knocked to a 31 to 63 block orbit.
+- Both scenes round a real hole now take each other's decks away before building (`OrbitScene.removeAtHole`).
+- An old deck that loads after its scene was built again (Sable brings a ship back later than its chunks, and the scene waits 4 s for them, which a slow machine can pass) is taken away at the end of the next server tick, outside the physics step, and the level's players are told (`debug/StaleSceneDecks`: each build names its decks; a ship that joins with a scene's name and is not one of them goes). Kept only while the server runs.
+- Docs: `docs/debug-commands.md` (the `scene orbit hole` and `scene orbit launch` rows).
+- Tests: `StaleSceneDecksTest` (new: which ship is an old deck); `OrbitLaunchGameTests.anOldLaunchDeckThatJoinsAfterARebuildIsTakenAway` (new: the launch built over the hole scene leaves none of its decks; a one-block ship named as the launch deck after the build is taken within 5 ticks, and the deck just built stays). The other orbit scene tests pass (`OrbitSceneHole`, `OrbitLaunch`, 5 of 5).
+- Seen to fail: `tools/fault.py`, 3 of 3 caught by the new GameTest: every ship of the scene's name taken for old (the deck just built went), the launch taking only its own decks (3 of the hole scene's decks left going round), the old deck not removed.
+- Not seen in a client: the guard's chat line (the scene test client met no late deck); the scene's own building is unchanged.
+- Known issues: the freeze itself is not explained. In four timed runs on the Omen one collision happened and the tick stayed at 1.8 to 2 ms (worst physics step 3.6 ms), so the cost of the T14's run needs something those runs did not have; `debug slowticks` (its own PR, `slow-ticks`) records where a frozen tick goes, for the next run on the T14.
+- Ref: `orbit-stale-decks`, after `quick-gui-hud-mode` (5fcb1d766).
+
+## Decisions pending (for the owner)
+- n1211b-da-orbit-scenes-share-hole: `scene orbit hole` and `scene orbit launch` each take the other's decks away, since they share the hole's circles; the other way, keeping both, would need the launch deck on a circle of its own (a new number). Decided alone (debug aid).
+- n1211b-da-stale-scene-decks: an orbit scene's old deck that loads after a rebuild is removed with a gold chat line, rather than only warned about. Decided alone (debug aid).
