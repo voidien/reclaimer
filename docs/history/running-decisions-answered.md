@@ -2,6 +2,11 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 2 answers
+
+- `n1210u-idea-launch-aboard` Debug: <code>scene orbit launch aboard</code>: **Build it** Built: scene orbit launch aboard (launch-aboard, a67ac114c): you stand held on the deck, and the burn starts a second after the hold (row n1210w-da-launch-aboard-wait); seen in the test client, held through the burn and counted in orbit.
+- `n1210u-idea-debug-burn` Debug: <code>debug burn &lt;ship&gt;</code> circularizes any vessel: **Build it** Built: debug burn [ship] and debug burn off (debug-burn, faf1a4cfd); the burn now keeps the way a vessel already goes round (row n1210w-da-burn-own-way).
+
 ## Moved 2026-12-10: 10 answers
 
 - `n1210u-da-launch-test-radius` Tests: the launch GameTest starts 5 edges out and holds two laps: **Keep (recommended)** Kept as built (90909cfdb).
