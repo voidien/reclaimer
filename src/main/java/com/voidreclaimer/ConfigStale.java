@@ -69,7 +69,8 @@ public final class ConfigStale {
     }
 
     private static void tell(ModConfig config) {
-        if (config.getSpec() != Config.SPEC) {
+        // A server's config taken into memory (ConfigSync) is the server's business, not this game's file.
+        if (config.getSpec() != Config.SPEC || ConfigSync.fromServer()) {
             return;
         }
         for (Changed changed : changed()) {

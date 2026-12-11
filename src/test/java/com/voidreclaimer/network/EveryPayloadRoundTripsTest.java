@@ -201,6 +201,7 @@ class EveryPayloadRoundTripsTest {
                 40.0, 2.5, 0.75, 1.0, "Ice field", true,
                 new OrbitReadout(VesselStanding.Standing.ORBIT, 4.5, 3.25, 9.5, 600.0, 1.5, 12.0, true))));
         s.put("SignalMapperPayload", () -> new SignalMapperPayload(new byte[] {1, -2, 3, 127, -128, 0, 42}, 96));
+        s.put("ServerConfigPayload", () -> new ServerConfigPayload("[flight]\n\trollSpeed = 123.0\n# \u00e9\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         s.put("SwarmMarksPayload", () -> new SwarmMarksPayload(java.util.List.of(
                 new com.voidreclaimer.dyson.SwarmMapping.Mark(412.5, -87.25, false, java.util.Optional.of(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer", "distress"))),
                 new com.voidreclaimer.dyson.SwarmMapping.Mark(-20_000.0, 5.5, true, java.util.Optional.empty()))));

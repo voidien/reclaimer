@@ -11,12 +11,13 @@ import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -24,69 +25,65 @@ import org.joml.Vector3d;
 /**
  * The prograde marker in the centre slot while piloting: where on the screen the ship is going, from the velocity the Helm sends. While
  * that is behind the camera it shows where the ship comes from instead (retrograde), a ring crossed through. Off the screen it waits at
- * the edge in its direction, dim. Nothing under {@link Prograde#SHOWN_FROM}, where the way is too small to point anywhere.
+ * the edge in its direction, dim. Nothing under {@link Prograde#SHOWN_FROM}, where the way is too small to point anywhere. Drawn by
+ * {@link MarkLayer}, where it points: not moved off other marks ({@link MarkSource#apart}).
  */
-public final class ProgradeLayer {
+public final class ProgradeLayer implements MarkSource {
     public static final ResourceLocation ID = VoidReclaimer.id("prograde");
-    private static final int COLOR = Kit.CYAN;
-    private static final int COLOR_DIM = Kit.DIM;
-    /** Kept from the screen's edges when pinned there, and further from the bottom, clear of the hotbar and the stacks beside it. */
-    private static final int MARGIN = 24;
-    private static final int BOTTOM_MARGIN = 72;
+    static final int COLOR = Kit.CYAN;
+    static final int COLOR_DIM = Kit.DIM;
 
-    /** A ring with a dot and three fins, as a flight instrument draws it. Eleven pixels square, centred on the mark. */
-    static final List<String> PROGRADE = List.of(
-            ".....#.....",
-            ".....#.....",
-            "....###....",
-            "...#...#...",
-            "..#.....#..",
-            "###..#..###",
-            "..#.....#..",
-            "...#...#...",
-            "....###....",
-            "...........",
-            "...........");
-    /** The same ring crossed through, without the fins. */
-    static final List<String> RETROGRADE = List.of(
-            "...........",
-            "...........",
-            "....###....",
-            "...#...#...",
-            "..#.#.#.#..",
-            "..#..#..#..",
-            "..#.#.#.#..",
-            "...#...#...",
-            "....###....",
-            "...........",
-            "...........");
-    static final int SIZE = 11;
-    static final int HALF = SIZE / 2;
+    private static final MarkLayer LAYER = new MarkLayer(new ProgradeLayer());
 
-    private ProgradeLayer() {}
+    ProgradeLayer() {}
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        LAYER.render(graphics, deltaTracker);
+    }
+
+    /** While the player pilots a ship from a Helm that sends its way, fast enough to point anywhere, with the debug screen shut. */
+    @Override
+    public boolean shown(Minecraft mc, Player player) {
+        return mc.player != null && shown(mc.getDebugOverlay().showDebugScreen(), ClientPilotController.readout());
+    }
+
+    /** Whether the mark shows: no debug screen over it, on a ship at a Helm, going at least {@link Prograde#SHOWN_FROM}. */
+    static boolean shown(boolean debugScreen, HelmBlockEntity.Readout readout) {
+        return !debugScreen && readout.onShip() && readout.speed() >= Prograde.SHOWN_FROM;
+    }
+
+    /** The one mark, where the ship is going this tick; none when not at a Helm on a ship this client has. */
+    @Override
+    public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
+        Vector3d way = mc.player == null ? null : way(mc, mc.player, ClientPilotController.readout(), 1.0f);
+        return way == null ? List.of() : List.of(mark(eyes, way, true));
+    }
+
+    /** The mark as the ship's pose is drawn this frame, prograde or retrograde by where the camera looks. */
+    @Override
+    public Mark frame(Mark mark, Vec3 eyes, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || !(mc.player instanceof LocalPlayer player)) {
-            return;
-        }
-        HelmBlockEntity.Readout readout = ClientPilotController.readout();
-        if (!readout.onShip() || readout.speed() < Prograde.SHOWN_FROM) {
-            return;
-        }
-        Vector3d way = way(mc, player, readout, deltaTracker.getGameTimeDeltaPartialTick(true));
+        Vector3d way = mc.player == null ? null : way(mc, mc.player, ClientPilotController.readout(), deltaTracker.getGameTimeDeltaPartialTick(true));
         if (way == null) {
-            return;
+            return mark;
         }
-        Camera camera = mc.gameRenderer.getMainCamera();
-        boolean ahead = Prograde.ahead(way, camera.getLookVector());
-        if (!ahead) {
-            way.negate();
-        }
-        ScreenProjection.Point point = ScreenProjection.project(camera, new Vec3(way.x, way.y, way.z).normalize(), HudFov.current(),
-                graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
-        point = HudKeepOut.clear(point);
-        draw(graphics, point.x(), point.y(), ahead ? PROGRADE : RETROGRADE, point.onScreen() ? COLOR : COLOR_DIM);
+        return mark(eyes, way, Prograde.ahead(way, mc.gameRenderer.getMainCamera().getLookVector()));
+    }
+
+    @Override
+    public boolean apart() {
+        return false;
+    }
+
+    /**
+     * The mark seen from {@code eyes} for a ship going {@code way}: the prograde mark that way while it is {@code ahead} of the camera,
+     * else the retrograde mark the opposite way; cyan, dim at the screen's edge, no label.
+     */
+    static Mark mark(Vec3 eyes, Vector3d way, boolean ahead) {
+        double sign = ahead ? 1 : -1;
+        // A block off the eyes that way: the base projects the direction only.
+        Vec3 toward = new Vec3(way.x * sign, way.y * sign, way.z * sign).normalize();
+        return new Mark(eyes.add(toward), ahead ? MarkerShape.PROGRADE : MarkerShape.RETROGRADE, COLOR, null, 0, Mark.NO_OUTLINE, COLOR_DIM);
     }
 
     /**
@@ -104,24 +101,5 @@ public final class ProgradeLayer {
             return null;
         }
         return Prograde.world(ship.renderPose(partial).orientation(), helm.getValue(HelmBlock.FACING), readout.velocity());
-    }
-
-    /** {@code shape}, {@link #SIZE} px square, centred on ({@code x}, {@code y}), a fill for each run of set pixels in a row; the docking target's too. */
-    static void draw(GuiGraphics graphics, int x, int y, List<String> shape, int colour) {
-        for (int row = 0; row < SIZE; row++) {
-            String pixels = shape.get(row);
-            int column = 0;
-            while (column < SIZE) {
-                if (pixels.charAt(column) != '#') {
-                    column++;
-                    continue;
-                }
-                int start = column;
-                while (column < SIZE && pixels.charAt(column) == '#') {
-                    column++;
-                }
-                graphics.fill(x + start - HALF, y + row - HALF, x + column - HALF, y + row - HALF + 1, colour);
-            }
-        }
     }
 }

@@ -67,7 +67,7 @@ THREAD=${3:-}
 [[ "$TOP" =~ ^[0-9]+$ ]] && [ "$TOP" -ge 1 ] || usage
 
 # The same match as quick.sh's pid() and other(): this checkout's test client, and any other checkout's.
-pid() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "clientRunVmArgs" | grep -v grep | awk '{print $1}'; }
+pid() { local p; for p in $(ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "clientRunVmArgs" | grep -v grep | awk '{print $1}'); do tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "DISPLAY=:98" || echo "$p"; done; }
 other() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -E "clientRunVmArgs" | grep -v grep | grep -vF "$ROOT/build/" | sed -E 's/^ *([0-9]+) .*@(.*)\/build\/moddev\/clientRunVmArgs.*/\1 in \2/' | head -1; }
 
 PID=$(pid | head -1)

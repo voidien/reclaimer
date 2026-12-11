@@ -22,7 +22,13 @@ public final class OrbitalComputerLines {
 
     /** The panel's title, "ORBITAL COMPUTER", and its short form. */
     public static List<Component> title() {
-        return List.of(Component.translatable("hud.void_reclaimer.orbital.title"), Component.translatable("hud.void_reclaimer.orbital.title.short"));
+        return title(false);
+    }
+
+    /** {@link #title()}, or, reading a ridden vessel's orbit ({@code ship}), "ORBITAL COMPUTER: VESSEL" and its short form. */
+    public static List<Component> title(boolean ship) {
+        String key = ship ? "hud.void_reclaimer.orbital.title_ship" : "hud.void_reclaimer.orbital.title";
+        return List.of(Component.translatable(key), Component.translatable(key + ".short"));
     }
 
     /** The rows in reading order, top first. {@code burnTime} false for a ship, whose thrust is not modelled. */

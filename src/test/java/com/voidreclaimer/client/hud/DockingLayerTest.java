@@ -28,13 +28,15 @@ class DockingLayerTest {
 
     @Test
     void theTargetIsWholeCentredAndNotThePrograde() {
-        assertEquals(ProgradeLayer.SIZE, DockingLayer.TARGET.size(), "rows");
-        for (String row : DockingLayer.TARGET) {
-            assertEquals(ProgradeLayer.SIZE, row.length(), "a row: " + row);
+        List<String> rows = DockingLayer.TARGET.rows();
+        assertEquals(MarkerShape.FLIGHT_SIZE, rows.size(), "rows");
+        for (String row : rows) {
+            assertEquals(MarkerShape.FLIGHT_SIZE, row.length(), "a row: " + row);
         }
-        assertEquals('#', DockingLayer.TARGET.get(ProgradeLayer.HALF).charAt(ProgradeLayer.HALF), "a dot on the point itself");
-        assertNotEquals(ProgradeLayer.PROGRADE, DockingLayer.TARGET);
-        assertNotEquals(ProgradeLayer.RETROGRADE, DockingLayer.TARGET);
+        int half = MarkerShape.FLIGHT_SIZE / 2;
+        assertEquals('#', rows.get(half).charAt(half), "a dot on the point itself");
+        assertNotEquals(MarkerShape.PROGRADE.rows(), rows);
+        assertNotEquals(MarkerShape.RETROGRADE.rows(), rows);
     }
 
     @Test
