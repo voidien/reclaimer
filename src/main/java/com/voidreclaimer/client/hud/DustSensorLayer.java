@@ -115,8 +115,8 @@ public final class DustSensorLayer {
     }
 
     /**
-     * The sensor's lines for the stack at the top centre, top first: inside a cloud its kind and density over a bar; outside, "clear", and
-     * the hum's signal over a bar while there is one. Nothing without a sensor, or while an ion storm blinds it.
+     * The sensor's lines for the stack at the top centre, top first: inside a cloud its kind and density over a bar; outside, "clear" (only
+     * in the full HUD mode, {@link HudMode#showsIdleLines}), and the hum's signal over a bar while there is one. Nothing without a sensor, or while an ion storm blinds it.
      */
     static void pieces(Minecraft mc, Player player, List<HudPiece> out) {
         if (!DustSensor.has(player) || WeatherScramble.of(mc.level) > 0f) {
@@ -142,7 +142,9 @@ public final class DustSensorLayer {
             }));
             out.add(bar((float) sample.density(), 0xFF000000 | kindColor));
         } else {
-            out.add(line(HudPiece.centred(Component.translatable("hud.void_reclaimer.sensor.clear"), 0x8899AA)));
+            if (HudModes.current().showsIdleLines()) {
+                out.add(line(HudPiece.centred(Component.translatable("hud.void_reclaimer.sensor.clear"), 0x8899AA)));
+            }
             float signal = ClientSensorController.signal();
             if (signal > 0f) {
                 out.add(line(HudPiece.centred(Component.translatable("hud.void_reclaimer.sensor.signal"), TEXT)));

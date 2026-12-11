@@ -13,7 +13,6 @@ import com.voidreclaimer.network.ControlSettingAnswerPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
 import com.voidreclaimer.network.GridDronesPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
-import com.voidreclaimer.network.OpenInventoryPayload;
 import com.voidreclaimer.network.PinBlockPayload;
 import com.voidreclaimer.network.RenameBlockPayload;
 import com.voidreclaimer.registry.ModAttachments;
@@ -528,11 +527,11 @@ public final class ControlScreen extends Screen {
         com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.CONTROL_SCREEN_TICK, started);
     }
 
-    /** Another tab of the bar: the Inventory from the server, as the Replicator's tab click asks for it; the others' own screens. */
+    /** Another tab of the bar: the Inventory as the keys open it (the body's from the server, vanilla's creative one in creative); the others' own screens. */
     private void openTab(int index) {
         AiTabs.Target target = AiTabs.route(index);
         if (target == AiTabs.Target.INVENTORY) {
-            PacketDistributor.sendToServer(OpenInventoryPayload.INSTANCE);
+            ClientInventoryController.open(minecraft);
         } else if (target != AiTabs.Target.CONTROL) {
             minecraft.setScreen(AiTabs.screen(target));
         }
@@ -684,6 +683,7 @@ public final class ControlScreen extends Screen {
         Component message = ControlLayout.message(sections);
         if (message != null) {
             graphics.drawWordWrap(font, message, x0 + 2, layout.rowY(0) + 4, x1 - x0 - 4, Kit.DIM);
+            ActionBarEcho.draw(graphics, font, width, height, partialTick);
             return;
         }
         int total = lines.size();
@@ -718,6 +718,8 @@ public final class ControlScreen extends Screen {
         if (!tooltip.isEmpty()) {
             graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
         }
+        // The panel covers the action bar at GUI scale 2, where a refused rename says why (known issue control-tab-rename-refusal-hidden).
+        ActionBarEcho.draw(graphics, font, width, height, partialTick);
     }
 
     /** The picked row's detail pane: its name on the title line beside the open button, its place, then its state lines or why there are none. */
