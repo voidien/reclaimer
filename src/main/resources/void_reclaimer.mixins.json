@@ -8,6 +8,7 @@
     "ItemRestMixin",
     "AttachmentSyncCountMixin",
     "TeleportCommandLockMixin",
+    "PlayerListSaveMixin",
     "PointedDripstoneMixin",
     "RecordedAtUseStartMixin",
     "HorseFallMixin",

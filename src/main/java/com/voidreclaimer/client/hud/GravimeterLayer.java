@@ -6,6 +6,7 @@ import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.network.GravimeterPayload;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
 import com.voidreclaimer.space.ModDimensions;
+import java.util.Optional;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,6 +37,11 @@ public final class GravimeterLayer {
     /** Installed as {@link GravimeterPayload#clientHandler}. */
     public static void onReading(GravimeterPayload payload) {
         reading = payload;
+    }
+
+    /** The orbit of the vessel the player rides, as the server last sent it ({@link GravimeterPayload#vessel}), or none. */
+    public static Optional<GravimeterPayload.Vessel> vessel() {
+        return reading.vessel();
     }
 
     /** A kind's name: its lang key {@code black_hole_kind.<namespace>.<path>}, else its path. */

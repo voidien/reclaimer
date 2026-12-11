@@ -33,6 +33,16 @@ public final class SpawnHandler {
         return new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
     }
 
+    /**
+     * Where {@code player} appears at the deep space spawn: the spawn, or beside it when another player stands there
+     * ({@link SpawnSpread}, config {@code spawn.spread}).
+     */
+    static Vec3 spawnPositionFor(ServerPlayer player, ServerLevel level) {
+        java.util.List<Vec3> others = level.players().stream().filter(other -> other != player && !other.isSpectator())
+                .map(net.minecraft.world.entity.Entity::position).toList();
+        return SpawnSpread.place(spawnPosition(), Config.SPAWN_SPREAD.get(), others);
+    }
+
     private static ServerLevel deepSpace(ServerPlayer player) {
         ServerLevel level = player.server.getLevel(ModDimensions.DEEP_SPACE);
         if (level == null) {
@@ -75,7 +85,7 @@ public final class SpawnHandler {
         ServerLevel level = deepSpace(player);
         if (level != null) {
             event.setDimensionTransition(new DimensionTransition(
-                    level, spawnPosition(), Vec3.ZERO, 0f, 0f, DimensionTransition.DO_NOTHING));
+                    level, spawnPositionFor(player, level), Vec3.ZERO, 0f, 0f, DimensionTransition.DO_NOTHING));
         }
     }
 
@@ -85,7 +95,7 @@ public final class SpawnHandler {
         }
         ServerLevel level = deepSpace(player);
         if (level != null) {
-            Vec3 pos = spawnPosition();
+            Vec3 pos = spawnPositionFor(player, level);
             player.teleportTo(level, pos.x, pos.y, pos.z, 0f, 0f);
         }
     }

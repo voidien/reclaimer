@@ -15,9 +15,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The one drawer of the HUD's marker layers (docs/design/ui.md, "Marker layers"): each layer is a {@link MarkSource} drawn by one of these,
  * registered under the layer's own id, and shown only while its source says so ({@link MarkSource#shown}). Its marks are found once a tick ({@link PerTick}); each frame they are projected with the camera as
- * it turns, kept out of the HUD's pieces, drawn as their shape (in a ring of its outline colour, for a mark that has one) and their labels
- * handed to {@link MarkLabels}, which places all the layers'
- * labels together. Drawn through {@link GuiGraphics} only.
+ * it turns (as the source has them look this frame, {@link MarkSource#frame}), kept out of the HUD's pieces, drawn as their shape (in a ring
+ * of its outline colour, for a mark that has one; dimmed at the screen's edge, for a mark that dims) and their labels handed to
+ * {@link MarkLabels}, which places all the layers' labels together, unless the source's marks stand where they point ({@link MarkSource#apart}). Drawn through {@link GuiGraphics} only.
  */
 final class MarkLayer {
     /** How far from the screen's sides and top, and from its bottom, a mark off the screen is pinned. */
@@ -41,16 +41,21 @@ final class MarkLayer {
         List<MarkSource.Mark> marks = shown.get(player, () -> source.marks(mc, player, eyes, mc.font));
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        for (MarkSource.Mark mark : marks) {
+        boolean apart = source.apart();
+        for (MarkSource.Mark tick : marks) {
+            MarkSource.Mark mark = source.frame(tick, eyes, deltaTracker);
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(),
                     source.at(mark, deltaTracker).subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.mark(point);
+            point = apart ? HudKeepOut.mark(point) : HudKeepOut.clear(point);
+            int colour = mark.colour(point.onScreen());
             if (mark.outlined()) {
-                mark.shape().drawOutlined(graphics, point.x(), point.y(), mark.colour(), mark.outline());
+                mark.shape().drawOutlined(graphics, point.x(), point.y(), colour, mark.outline());
             } else {
-                mark.shape().draw(graphics, point.x(), point.y(), mark.colour());
+                mark.shape().draw(graphics, point.x(), point.y(), colour);
             }
-            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
+            if (apart) {
+                MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
+            }
         }
     }
 
