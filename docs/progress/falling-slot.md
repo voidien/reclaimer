@@ -5,7 +5,7 @@
 - Docs: `docs/design/ui.md` (the fall alert bullet).
 - Tests: `HudSlotsTest.theFallAlertStandsOverTheActionBarTheItemNameAndTheStacks` (new): over stacks 39 to 140 px on screens 240 to 540 tall, the alert's plate stays over the action bar's backdrop, the item's name and the stacks, and on screen. `HudPiecesTest` (the list and the comment).
 - Seen to fail: `tools/fault.py`, 2 of 2 caught: the plate's pad and gap left out (it met the action bar's backdrop over 39 px stacks), and the action bar taken as fixed (it met it over 61 px stacks).
-- CLIENT_LOOK
+- Client look: in the test client at GUI 2, a Mech walked off a platform over Earth with three stacks in the hotbar: "FALLING: SPACE FOR THRUSTERS" in red on its dim plate, centred, clear over the stack counts and under the death mark; chat's box (commands) overlapped the plate's left end, L193's overlap, unchanged.
 - Known issues: none new; L193 (the arrival line's chat over the alert's left half on arriving at Earth) is unchanged.
 - Ref: `falling-slot`.
 
