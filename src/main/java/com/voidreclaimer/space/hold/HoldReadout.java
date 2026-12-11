@@ -151,7 +151,8 @@ public final class HoldReadout {
         String none = hold.neverRests ? "a test's twin that never rests"
                 : Holds.isWorld(hold.ship) ? "held to the world's own frame, whose other blocks are ships that move on their own"
                 : Holds.ship(entity.level(), hold.ship) == null ? "its ship is not loaded here" : hold.noRest;
-        return rest(hold.rest == null ? -1 : hold.rest.answers(), none, hold.restEnded, entity.level().getGameTime() - hold.restEndedAt);
+        return rest(hold.rest == null ? -1 : hold.rest.answers(), hold.rest == null ? RestSweep.RECHECK : hold.rest.limit(), none, hold.restEnded,
+                entity.level().getGameTime() - hold.restEndedAt);
     }
 
     /** The parked body's look for the ground under it, for {@link #otherRest}. */
@@ -173,15 +174,16 @@ public final class HoldReadout {
 
     /**
      * The rest line: {@code answers} in a row from a rest ({@code -1} where it has none, then {@code none} says why: a moving body or its
-     * frame), and the reason its last rest ended {@code endedAgo} ticks ago, where {@code ended} is not null.
+     * frame) whose safety sweep comes after {@code limit} answers, and the reason its last rest ended {@code endedAgo} ticks ago, where
+     * {@code ended} is not null.
      */
-    static String rest(int answers, String none, @javax.annotation.Nullable String ended, long endedAgo) {
-        int left = RestSweep.RECHECK - answers;
+    static String rest(int answers, int limit, String none, @javax.annotation.Nullable String ended, long endedAgo) {
+        int left = limit - answers;
         String line = answers < 0 ? "  not at rest, swept anew each move: " + (none == null ? "no rest kept" : none)
                 : answers == 0 ? String.format(Locale.ROOT, "  at rest: its last sweep, made anew, moved it nowhere, so the next is answered from it; a safety sweep after %d answers",
-                        RestSweep.RECHECK)
+                        limit)
                 : String.format(Locale.ROOT, "  at rest: its sweep answered from its rest %d %s in a row, %s (one in %d)", answers, answers == 1 ? "time" : "times",
-                        left <= 0 ? "its next sweep is a safety sweep" : String.format(Locale.ROOT, "a safety sweep after %d more", left), RestSweep.RECHECK);
+                        left <= 0 ? "its next sweep is a safety sweep" : String.format(Locale.ROOT, "a safety sweep after %d more", left), limit);
         return ended == null ? line : String.format(Locale.ROOT, "%s; its last rest ended %d %s ago: %s", line, endedAgo, endedAgo == 1L ? "tick" : "ticks", ended);
     }
 

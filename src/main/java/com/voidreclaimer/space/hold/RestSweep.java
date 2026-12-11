@@ -43,7 +43,25 @@ final class RestSweep {
     static final int RECHECK = 100;
 
     /** Why a rest ended ({@link #miss}), as {@code debug held} says it: it was answered {@link #RECHECK} times. */
-    static final String ENDED_SAFETY = "a safety sweep, after " + RECHECK + " answers in a row";
+    static final String ENDED_SAFETY = endedSafety(RECHECK);
+
+    /** Why a rest ended ({@link #miss}) that was answered its {@code limit} times. */
+    static String endedSafety(int limit) {
+        return "a safety sweep, after " + limit + " answers in a row";
+    }
+
+    /**
+     * The answers a rest begun on game tick {@code begun} gives before its safety sweep when it did not begin right after one
+     * ({@code Holds.bigSweep}): as many as bring that sweep, one tick after its last answer, onto a tick of the body's own slot, a game
+     * time equal to its entity id modulo {@link #RECHECK}; from 1 to {@link #RECHECK}. Bodies that came to rest together (a world loaded,
+     * a scene built) were else all swept anew on one tick once in {@link #RECHECK} (8 parked bodies: 2.8 ms on one client tick); a rest
+     * begun after its safety sweep runs {@link #RECHECK}, so each keeps its own slot's distance from the others (the idea row
+     * n1210p-idea-held-stagger-safety, the owner's Build it). Ids match on the client and the server; a client's game time a tick off
+     * moves only when its sweep is made anew, never its answer.
+     */
+    static int slottedLimit(int entityId, long begun) {
+        return 1 + (int) Math.floorMod(entityId - begun - 2, (long) RECHECK);
+    }
     static final String ENDED_CLAIM = "a move claim stood for its own move, or its own move for a claim";
     static final String ENDED_SPEED = "the speed it asks changed (a knock, a push, another pull)";
     static final String ENDED_BOXES = "its boxes changed (it moved or was moved, a part was fitted or taken off, its size or yaw changed)";
@@ -62,12 +80,15 @@ final class RestSweep {
     @Nullable
     final TurnedSweep.Swept swept;
     private int answers;
+    /** The answers this rest gives before its safety sweep: {@link #RECHECK}, or fewer for one not begun after a safety sweep ({@link #slottedLimit}). */
+    private final int limit;
     /** For {@code debug held} only: the section whose change ended this rest, set by {@link #miss} as it ends; null before, or for another reason. */
     @Nullable
     private Woke woke;
 
     private RestSweep(List<BodyBoxes.Box> body, Vec3 asked, boolean claim, Pose3d pose, Stamps frame, AABB worldReach, Stamps world,
-            @Nullable TurnedSweep.Swept swept) {
+            @Nullable TurnedSweep.Swept swept, int limit) {
+        this.limit = limit;
         this.body = body;
         this.asked = asked;
         this.claim = claim;
@@ -86,9 +107,17 @@ final class RestSweep {
     @Nullable
     static RestSweep of(Level level, List<BodyBoxes.Box> body, Vec3 asked, boolean claim, Pose3dc pose, AABB frameReach, AABB worldReach,
             @Nullable TurnedSweep.Swept swept) {
+        return of(level, body, asked, claim, pose, frameReach, worldReach, swept, RECHECK);
+    }
+
+    /** As {@link #of(Level, List, Vec3, boolean, Pose3dc, AABB, AABB, TurnedSweep.Swept)}, answering {@code limit} times before its safety sweep. */
+    @Nullable
+    static RestSweep of(Level level, List<BodyBoxes.Box> body, Vec3 asked, boolean claim, Pose3dc pose, AABB frameReach, AABB worldReach,
+            @Nullable TurnedSweep.Swept swept, int limit) {
         Stamps frame = Stamps.of(level, frameReach);
         Stamps world = Stamps.of(level, Holds.worldAround(pose, worldReach));
-        return frame == null || world == null ? null : new RestSweep(List.copyOf(body), asked, claim, new Pose3d(pose), frame, worldReach, world, swept);
+        return frame == null || world == null ? null
+                : new RestSweep(List.copyOf(body), asked, claim, new Pose3d(pose), frame, worldReach, world, swept, limit);
     }
 
     /**
@@ -106,8 +135,8 @@ final class RestSweep {
      */
     @Nullable
     String miss(Level level, List<BodyBoxes.Box> body, Vec3 asked, boolean claim, Pose3dc pose) {
-        if (answers >= RECHECK) {
-            return ENDED_SAFETY;
+        if (answers >= limit) {
+            return endedSafety(limit);
         }
         if (claim != this.claim) {
             return ENDED_CLAIM;
@@ -139,6 +168,16 @@ final class RestSweep {
     /** How many times in a row this rest answered for the sweep. */
     int answers() {
         return answers;
+    }
+
+    /** The answers this rest gives before its safety sweep. */
+    int limit() {
+        return limit;
+    }
+
+    /** Whether this rest gave all its answers, so its next sweep is (or was) its safety sweep. */
+    boolean spent() {
+        return answers >= limit;
     }
 
     /** The section whose change ended this rest ({@link #miss}), or null: none did, or it has not ended. Read by {@code debug held} only. */
