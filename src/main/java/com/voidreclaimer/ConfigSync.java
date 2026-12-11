@@ -1,9 +1,10 @@
 package com.voidreclaimer;
 
 import com.voidreclaimer.network.ServerConfigPayload;
-import java.io.IOException;
-import java.nio.file.Files;
+import com.electronwill.nightconfig.toml.TomlFormat;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,8 +19,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 /**
  * The server's main config, sent to every player who is not on their own world (the owner's idea n1211w-idea-config-sync): the main
  * config is COMMON, which NeoForge never sends, yet flight runs on each player's machine from it ({@code ThrusterFlight},
- * {@code BodyTurning}), so a server whose numbers differ would pull its players back. Sent on login and again whenever the server's file is
- * reloaded. {@code ClientConfigSync} takes it into memory on the player's side and puts the player's own file back on leaving.
+ * {@code BodyTurning}), so a server whose numbers differ would pull its players back. The values the server runs on are sent (not its file,
+ * which a value set in memory, or a watcher turned off, leaves behind), on login and again whenever the server's file is reloaded. {@code ClientConfigSync} takes it into memory on the player's side and puts the player's own file back on leaving.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ConfigSync {
@@ -29,12 +30,21 @@ public final class ConfigSync {
     @Nullable
     private static volatile ModConfig common;
 
+    /** The config's own file, known from its first load: FML forgets it once a server's copy in memory replaces the file. */
+    @Nullable
+    private static volatile Path ownFile;
+
     /** True on a client while it flies on a server's numbers: {@code ConfigStale} then leaves the values alone, as they are not its file's. */
     private static volatile boolean fromServer;
 
     @Nullable
     public static ModConfig common() {
         return common;
+    }
+
+    @Nullable
+    public static Path ownFile() {
+        return ownFile;
     }
 
     public static boolean fromServer() {
@@ -54,6 +64,11 @@ public final class ConfigSync {
     static void onLoad(ModConfigEvent.Loading event) {
         if (event.getConfig().getSpec() == Config.SPEC) {
             common = event.getConfig();
+            try {
+                ownFile = event.getConfig().getFullPath();
+            } catch (IllegalStateException e) {
+                // a config with no file (none has one at its first load): nothing to go back to
+            }
         }
     }
 
@@ -63,11 +78,25 @@ public final class ConfigSync {
             return;
         }
         common = event.getConfig();
-        // The file watcher reloads on its own thread; a client taking a server's config reloads too, with no server of its own running.
+        reloaded();
+    }
+
+    /**
+     * Sends the reloaded values to every player who takes them, on the server's thread (the file watcher reloads on its own). A client taking a
+     * server's config reloads too, with no server of its own running, and sends nothing. Public for the GameTests.
+     */
+    public static void reloaded() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null && !fromServer) {
-            server.execute(() -> server.getPlayerList().getPlayers().forEach(ConfigSync::send));
+        if (server == null || fromServer) {
+            return;
         }
+        server.execute(() -> {
+            List<ServerPlayer> players = server.getPlayerList().getPlayers().stream().filter(ConfigSync::takes).toList();
+            byte[] toml = players.isEmpty() ? null : serverBytes();
+            if (toml != null) {
+                players.forEach(player -> PacketDistributor.sendToPlayer(player, new ServerConfigPayload(toml)));
+            }
+        });
     }
 
     @SubscribeEvent
@@ -77,8 +106,12 @@ public final class ConfigSync {
         }
     }
 
+    private static boolean takes(ServerPlayer player) {
+        return sendsTo(player.server.isSingleplayerOwner(player.getGameProfile()));
+    }
+
     private static void send(ServerPlayer player) {
-        if (!sendsTo(player.server.isSingleplayerOwner(player.getGameProfile()))) {
+        if (!takes(player)) {
             return;
         }
         byte[] toml = serverBytes();
@@ -87,25 +120,19 @@ public final class ConfigSync {
         }
     }
 
-    /** The server's file as it is on disk, or null (logged) if it cannot be read or is too big to send. */
+    /** The values the server runs on, written as TOML, or null (logged) if there are none yet or they are too big to send. Public for the GameTests. */
     @Nullable
-    private static byte[] serverBytes() {
+    public static byte[] serverBytes() {
         ModConfig config = common;
-        if (config == null) {
+        if (config == null || config.getLoadedConfig() == null) {
             return null;
         }
-        try {
-            Path path = config.getFullPath();
-            byte[] toml = Files.readAllBytes(path);
-            if (toml.length > ServerConfigPayload.MOST_BYTES) {
-                VoidReclaimer.LOGGER.warn("[config] {} is {} bytes, over the {} a payload carries: players fly on their own numbers", path,
-                        toml.length, ServerConfigPayload.MOST_BYTES);
-                return null;
-            }
-            return toml;
-        } catch (IOException | IllegalStateException e) {
-            VoidReclaimer.LOGGER.warn("[config] could not read the main config to send to players: {}", e.toString());
+        byte[] toml = TomlFormat.instance().createWriter().writeToString(config.getLoadedConfig().config()).getBytes(StandardCharsets.UTF_8);
+        if (toml.length > ServerConfigPayload.MOST_BYTES) {
+            VoidReclaimer.LOGGER.warn("[config] the main config is {} bytes, over the {} a payload carries: players fly on their own numbers",
+                    toml.length, ServerConfigPayload.MOST_BYTES);
             return null;
         }
+        return toml;
     }
 }
