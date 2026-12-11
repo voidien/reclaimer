@@ -8,6 +8,7 @@ public final class ClientConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.EnumValue<com.voidreclaimer.client.hud.HudMode> HUD_MODE;
+    public static final ModConfigSpec.EnumValue<com.voidreclaimer.client.hud.WorldMarks> WORLD_MARKS;
     public static final ModConfigSpec.BooleanValue SPECKS_ENABLED;
     public static final ModConfigSpec.DoubleValue SPECKS_DENSITY;
     public static final ModConfigSpec.BooleanValue SWAY_ENABLED;
@@ -110,6 +111,10 @@ public final class ClientConfig {
                         + " stay: the body's group, the bars, the vessel's lines, the warnings and the marks) or HIDDEN (every layer of this mod but the"
                         + " screen-edge effects). It adds to hiddenLayers.")
                 .defineEnum("mode", com.voidreclaimer.client.hud.HudMode.FULL);
+        WORLD_MARKS = BUILDER
+                .comment("How the marks of things in the world show, stepped by Alt and the HUD mode key (Alt+F6): NAMES (the marks and their labels),"
+                        + " PINS (the marks alone) or OFF (none). It adds to hiddenLayers and the mode.")
+                .defineEnum("worldMarks", com.voidreclaimer.client.hud.WorldMarks.NAMES);
         HIDDEN_LAYERS = BUILDER
                 .comment("HUD layers to hide, by id; a bare name is ours: dust_meter, toggle_icons, pinned_objective, top_centre, bottom_left, right_of_hotbar,"
                         + " pilot, prograde, docking, held_down, hint, link_static, g_force_edge, flight, planetary_grid, rock_markers, signal_bars, signal_mapper,"
