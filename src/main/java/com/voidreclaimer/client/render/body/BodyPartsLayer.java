@@ -212,7 +212,8 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         boolean drawBase = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT;
         // A mask black all over adds nothing to the additive pass (AccentMasks): that part writes its vertices once.
         boolean drawAccent = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE && !AccentMasks.INSTANCE.dark(BodyTextures.accent(part));
-        if (paint == com.voidreclaimer.client.camera.PhotoDebug.Paint.ALL && BodyGpuParts.active()) {
+        if (paint == com.voidreclaimer.client.camera.PhotoDebug.Paint.ALL && BodyGpuParts.active()
+                && !(bufferSource instanceof net.minecraft.client.renderer.OutlineBufferSource)) {
             queueOnGpu(model, part, texture, folder, stack, drawAccent, frame, cosmetics.accent(paintSocket), poseStack, bufferSource, animatable, partialTick, light, overlay);
             return;
         }
@@ -247,6 +248,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                             BodyRenderer.Frame frame, int accentColour, PoseStack poseStack, MultiBufferSource bufferSource,
                             BodyAnimatable animatable, float partialTick, int light, int overlay) {
         boolean mirrored = BodyRenderer.mirrored();
+        BodyRenderer.notePartScale(poseStack);
         RenderType base = RenderType.entityCutoutNoCull(texture);
         int tint = BodyRenderer.showWear() && (folder.equals("section") || folder.equals("module")) ? com.voidreclaimer.body.Wear.tint(com.voidreclaimer.body.Wear.condition(stack)) : 0xFFFFFFFF;
         BodyGpuParts.queue(model, mirrored, light, overlay, base, false, poseStack.last(), tint,

@@ -32,7 +32,7 @@ import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 
 /**
- * A dev switch ({@code /vrclient bodygpu}, off unless turned on; step 1 of the owner's Build it on {@code n1210p-idea-body-gpu-plan}): a body
+ * The owner's Build it on {@code n1210p-idea-body-gpu-plan}, on unless the dev switch {@code /vrclient bodygpu} turns it off: a body
  * part's model is written once into a mesh kept on the graphics card, and each frame only draws it at the part's pose, where the frame's
  * buffer had every cube's vertices written anew. A part's model never moves within itself (only the rig's bones are animated), so one
  * mesh draws the whole part. The mesh is written white, in the part's own coordinates, by the same {@code reRender} that draws it today;
@@ -41,7 +41,8 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
  * mesh is kept for each light and overlay a part was drawn with, and let go once it has gone unused for a while.
  *
  * <p>Only a body drawn in the level (after the sky, before the entities are done) is drawn this way; one drawn on a screen (the assembly
- * view, the inventory) keeps the frame's buffer, as its draws could not wait for the level's. The parts are drawn once the entities
+ * view, the inventory) keeps the frame's buffer, as its draws could not wait for the level's, and so does a glowing one, whose outline
+ * is drawn from the frame's buffer. The parts are drawn once the entities
  * are: every base pass first, then every accent pass, each render type's together.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -49,7 +50,7 @@ public final class BodyGpuParts {
     /** Frames a mesh may go unused before it is let go: ten seconds at 60 frames a second. */
     private static final int KEEP_FRAMES = 600;
 
-    private static boolean on;
+    private static boolean on = true;
     /** Whether the level is being drawn now and its entities not yet done: a part queued now is drawn when they are. */
     private static boolean inLevel;
     private static long frameCount;
