@@ -31,6 +31,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.gravity", "GRAV %s g");
+        add("hud.void_reclaimer.gravity.short", "%s g");
         add("hud.void_reclaimer.ring_stop.boots", "SPIN FALLING: %s FOR MAG BOOTS");
         add("hud.void_reclaimer.ring_stop.boots.short", "SPIN FALLING: %s BOOTS");
         add("hud.void_reclaimer.ring_stop.free", "SPIN FALLING: YOU WILL FLOAT FREE");
