@@ -115,7 +115,12 @@ public final class HudSlots {
      * hotbar, so it never reaches left of {@link #rightOfHotbarX}.
      */
     public static int vesselClusterX(int guiWidth, int widest) {
-        return guiWidth - EDGE - Math.clamp(widest, 0, rightOfHotbarRoom(guiWidth));
+        return vesselClusterX(guiWidth, widest, rightOfHotbarRoom(guiWidth));
+    }
+
+    /** As {@link #vesselClusterX(int, int)} with the room right of the hotbar {@code room}: the cluster's own frame when it has a size of its own ({@link HudScale#clusterRoom}). */
+    public static int vesselClusterX(int guiWidth, int widest, int room) {
+        return guiWidth - EDGE - Math.clamp(widest, 0, room);
     }
 
     /**
