@@ -1,5 +1,8 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.blackhole.BlackHoleField;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.BuiltinBlackHoles;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.link.BodyHost;
@@ -19,6 +22,7 @@ import java.util.Locale;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.ClickEvent;
@@ -43,11 +47,23 @@ import net.minecraft.world.phys.Vec3;
  * reaching the whole deck. Once the field is up (the generator lights in its first tick), {@code aboard} puts the player standing on that
  * deck, held by the field as any body is on a ship's, facing the black hole, and {@code shell} sets a Mech shell of the player's down
  * there, held the same way and on the player's list, while the player stays at the view above.
+ *
+ * <p>{@code scene orbit hole [aboard|shell [radius]]} (the owner's ask of 2026-12-10, after the black-hole audit) builds the same three decks
+ * round the nearest small real black hole instead ({@link #goToHole}): {@link #HOLE_EDGES} edge radii out (the owner's answer: 3.5, 8 and 16;
+ * 28, 64 and 128 blocks round a small hole of its kind's mass), at the circle's speed for that hole's real pull, named {@link #HOLE_PREFIX}
+ * and the radius. The hole is real: it pulls bodies too, and a deck pushed inside its edge is gone with all aboard. So the view is past
+ * its reach, straight over its middle, where every deck is still within 128 blocks across and stays loaded.
  */
 public final class OrbitScene {
     public static final double EDGE = 8;
     public static final int[] RADII = {30, 60, 120};
     public static final String PREFIX = "Orbit Test ";
+    /** The decks round a real black hole ({@code scene orbit hole}), in its edge radii: outside the point of no return (3) and the inner band (2), inside the reach (20). */
+    public static final double[] HOLE_EDGES = {3.5, 8, 16};
+    /** The names of the decks round a real black hole, before the radius in blocks. */
+    public static final String HOLE_PREFIX = "Hole Orbit Test ";
+    /** How many regions each way {@link #nearestSmall} looks for a small black hole. */
+    public static final int HOLE_SEARCH_REGIONS = 4;
     /** What a shell {@code scene orbit shell} sets down carries: building again ends every one, wherever it drifted to. */
     public static final String SHELL_TAG = "void_reclaimer.orbit_shell";
     /** The field's radius on the chosen deck: from its edge, the whole deck and a body standing anywhere on it, and no other deck. */
@@ -88,24 +104,77 @@ public final class OrbitScene {
 
     /** The name of the deck at {@code radius}. */
     public static String deckName(int radius) {
-        return PREFIX + radius;
+        return deckName(PREFIX, radius);
+    }
+
+    /** The name of the deck at {@code radius} of the layout whose names start with {@code prefix}. */
+    public static String deckName(String prefix, int radius) {
+        return prefix + radius;
     }
 
     /** The three decks' starts round {@code centre}. */
     public static List<Start> starts(BlockPos centre) {
-        double gm = OrbitMath.strength(EDGE);
+        return starts(Vec3.atCenterOf(centre), OrbitMath.strength(EDGE), RADII, PREFIX);
+    }
+
+    /**
+     * The decks' starts round {@code centre}, pulled with {@code gm}: one at each of {@code radii}, a turn's share apart, at the block
+     * nearest that point (as the test black hole's scene always placed them), named {@code prefix} and the radius.
+     */
+    public static List<Start> starts(Vec3 centre, double gm, int[] radii, String prefix) {
         List<Start> starts = new ArrayList<>();
-        for (int i = 0; i < RADII.length; i++) {
-            double angle = i * 2 * Math.PI / RADII.length;
-            int radius = RADII[i];
-            BlockPos at = centre.offset((int) Math.round(radius * Math.cos(angle)), 0, (int) Math.round(radius * Math.sin(angle)));
+        for (int i = 0; i < radii.length; i++) {
+            double angle = i * 2 * Math.PI / radii.length;
+            int radius = radii[i];
+            BlockPos at = BlockPos.containing(centre.add(radius * Math.cos(angle), 0, radius * Math.sin(angle)));
             // From the block it actually starts at, so the speed fits that distance.
-            Vec3 out = Vec3.atCenterOf(at).subtract(Vec3.atCenterOf(centre));
+            Vec3 out = Vec3.atCenterOf(at).subtract(centre);
             double speed = OrbitMath.circularSpeed(gm, out.length());
             Vec3 along = new Vec3(-out.z, 0, out.x).normalize().scale(speed);
-            starts.add(new Start(deckName(radius), at, along));
+            starts.add(new Start(deckName(prefix, radius), at, along));
         }
         return starts;
+    }
+
+    /** The decks' radii round {@code hole}, in blocks: {@link #HOLE_EDGES} of its edge, as it is now. */
+    public static int[] holeRadii(BlackHoles.Hole hole) {
+        int[] radii = new int[HOLE_EDGES.length];
+        for (int i = 0; i < radii.length; i++) {
+            radii[i] = (int) Math.round(HOLE_EDGES[i] * hole.edge());
+        }
+        return radii;
+    }
+
+    /**
+     * The small black hole nearest {@code from} across the plane, within {@link #HOLE_SEARCH_REGIONS} regions each way, by the kind the
+     * level knows it as; null where there is none (not deep space, black holes off, or none of that kind so near).
+     */
+    @Nullable
+    public static BlackHoles.Hole nearestSmall(ServerLevel level, Vec3 from) {
+        BlackHoleField field = BlackHoles.fieldOf(level);
+        if (field == null) {
+            return null;
+        }
+        for (BlackHoleField.Spot spot : field.near(from.x, from.z, (double) HOLE_SEARCH_REGIONS * field.region())) {
+            BlackHoles.Hole hole = BlackHoles.of(level, spot);
+            if (hole != null && hole.kindId().equals(BuiltinBlackHoles.SMALL.location())) {
+                return hole;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Where to look at the decks round {@code hole} from: 5 blocks past its reach, so its pull leaves a body there alone, above its middle
+     * (below, where the level's ceiling is nearer than that) and a little back, looking down at it: every deck is within 128 blocks across,
+     * inside a simulation distance of 12 chunks.
+     */
+    public static TestScenes.View holeView(ServerLevel level, BlackHoles.Hole hole) {
+        double out = hole.reach() + 5;
+        Vec3 centre = hole.centre();
+        boolean above = centre.y + out < level.getMaxBuildHeight() - 2;
+        double back = out * 0.12;
+        return new TestScenes.View(centre.add(0, above ? out : -out, -back), 0f, (float) Math.toDegrees(Math.atan2(above ? out : -out, back)));
     }
 
     /** The body's spot and the generator's on the deck whose middle starts at {@code middle}, round {@code centre}. */
@@ -133,17 +202,113 @@ public final class OrbitScene {
      */
     public static TestScenes.View build(ServerLevel level, BlockPos centre, @Nullable Ride ride, @Nullable ServerPlayer player) {
         removeAll(level);
-        int reach = RADII[RADII.length - 1] + DECK_HALF + 4;
+        clear(level, centre, RADII);
+        DebugAttractor.set(level, new DebugAttractor.Attractor(Vec3.atCenterOf(centre), EDGE));
+        // 90 up and 40 back: no deck is more than 160 blocks from here across the ground, inside a simulation distance of 12 chunks.
+        TestScenes.View view = new TestScenes.View(Vec3.atCenterOf(centre).add(0, 90, -40), 0f, 66f);
+        decks(level, Vec3.atCenterOf(centre), OrbitMath.strength(EDGE), RADII, PREFIX, ride, player, view);
+        return view;
+    }
+
+    /**
+     * Builds the decks round the real black hole {@code hole} ({@code scene orbit hole}), with {@code ride} as {@link #build} takes it (its
+     * radius one of {@link #holeRadii}); returns where to look from ({@link #holeView}). It sets no test black hole: the real one pulls.
+     */
+    public static TestScenes.View buildAtHole(ServerLevel level, BlackHoles.Hole hole, @Nullable Ride ride, @Nullable ServerPlayer player) {
+        int[] radii = holeRadii(hole);
+        removeAll(level, HOLE_PREFIX);
+        clear(level, BlockPos.containing(hole.centre()), radii);
+        TestScenes.View view = holeView(level, hole);
+        decks(level, hole.centre(), hole.strength(), radii, HOLE_PREFIX, ride, player, view);
+        return view;
+    }
+
+    /**
+     * {@code scene orbit hole [aboard|shell [radius]]}: finds the small black hole nearest {@code player}, moves the player to its view if
+     * the chunks round it are not loaded, takes the old decks of this scene away, and builds it there once they are gone, as {@code scene}
+     * does a fixed scene. A {@code ride} radius of 0 means the innermost deck. Returns 1 when it started, 0 when it could not.
+     */
+    public static int goToHole(CommandSourceStack source, ServerPlayer player, ServerLevel space, @Nullable Ride ride) {
+        BlackHoles.Hole hole = nearestSmall(space, player.level() == space ? player.position() : Vec3.ZERO);
+        if (hole == null) {
+            source.sendFailure(Component.literal("No small black hole within " + HOLE_SEARCH_REGIONS + " regions: black holes may be off, or none of that kind is so near"));
+            return 0;
+        }
+        int[] radii = holeRadii(hole);
+        Ride chosen = ride == null || ride.radius() != 0 ? ride : new Ride(ride.shell(), radii[0]);
+        if (chosen != null && java.util.Arrays.stream(radii).noneMatch(r -> r == chosen.radius())) {
+            source.sendFailure(Component.literal("This black hole's scene has no deck " + chosen.radius() + " blocks out: " + java.util.Arrays.toString(radii)));
+            return 0;
+        }
+        BlockPos centre = BlockPos.containing(hole.centre());
+        TestScenes.View view = holeView(space, hole);
+        // Chunks within 9 of the middle: the outer deck and its margin.
+        java.util.function.BooleanSupplier chunks = () -> SceneArrival.chunksLoaded(space, centre, 9);
+        boolean alreadyThere = chunks.getAsBoolean();
+        java.util.function.BooleanSupplier loaded = SceneArrival.afterGrace(chunks, alreadyThere);
+        if (!alreadyThere) {
+            // To the view, never the middle: inside the edge a body is gone.
+            player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
+            source.sendSuccess(() -> Component.literal("Moved over the small black hole nearest you: the scene is built when the chunks round it are loaded, and its old decks with them ("
+                    + SceneArrival.GRACE_TICKS / 20 + " seconds more)"), false);
+        }
+        Runnable build = () -> {
+            if (player.hasDisconnected()) {
+                return;
+            }
+            TestScenes.View built = buildAtHole(space, hole, chosen, player);
+            player.teleportTo(space, built.at().x, built.at().y, built.at().z, built.yaw(), built.pitch());
+            Vec3 c = hole.centre();
+            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Built the orbit scene round a %s black hole at %.0f %.0f %.0f, edge %.1f blocks: decks %s",
+                    hole.kindId().getPath(), c.x, c.y, c.z, hole.edge(), holeDecks(hole))), true);
+            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "It is real: it pulls you too within %.0f blocks, hull blocks break within %.0f, "
+                    + "and a deck or a body inside %.1f blocks is gone for good. You look on from past its pull", hole.reach(), hole.innerBand(), hole.edge()))
+                    .withStyle(ChatFormatting.GOLD), false);
+        };
+        Runnable start = () -> {
+            int removed = removeAll(space, HOLE_PREFIX);
+            if (removed == 0) {
+                build.run();
+                return;
+            }
+            source.sendSuccess(() -> Component.literal("Took " + removed + " old decks of the scene away: building it " + TestScenes.SETTLE_TICKS + " ticks later"), false);
+            long removedAt = space.getGameTime();
+            SceneArrival.whenLoaded(player.getUUID(), () -> space.getGameTime() - removedAt >= TestScenes.SETTLE_TICKS, build, () -> {});
+        };
+        SceneArrival.whenLoaded(player.getUUID(), loaded, start, () -> {
+            if (!chunks.getAsBoolean()) {
+                source.sendFailure(Component.literal("The chunks round the black hole were not loaded after " + SceneArrival.MOST_TICKS / 20 + " seconds: building it anyway"));
+            }
+        });
+        return 1;
+    }
+
+    /** The decks round {@code hole}, each in blocks, edge radii and seconds a lap: "28 (3.5 R, 23 s), ...". */
+    public static String holeDecks(BlackHoles.Hole hole) {
+        int[] radii = holeRadii(hole);
+        List<String> parts = new ArrayList<>();
+        for (int r : radii) {
+            parts.add(String.format(Locale.ROOT, "%d (%.1f R, lap %.0f s)", r, r / hole.edge(), 2 * Math.PI * r / OrbitMath.circularSpeed(hole.strength(), r)));
+        }
+        return String.join(", ", parts);
+    }
+
+    /** Clears every block within the outermost of {@code radii} (and a deck's half and a margin) round {@code centre}, near the orbits' plane. */
+    private static void clear(ServerLevel level, BlockPos centre, int[] radii) {
+        int reach = radii[radii.length - 1] + DECK_HALF + 4;
         for (BlockPos p : BlockPos.betweenClosed(centre.offset(-reach, -CLEAR_HALF_HEIGHT, -reach), centre.offset(reach, CLEAR_HALF_HEIGHT, reach))) {
             if (!level.getBlockState(p).isAir()) {
                 level.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
-        DebugAttractor.set(level, new DebugAttractor.Attractor(Vec3.atCenterOf(centre), EDGE));
-        // 90 up and 40 back: no deck is more than 160 blocks from here across the ground, inside a simulation distance of 12 chunks.
-        TestScenes.View view = new TestScenes.View(Vec3.atCenterOf(centre).add(0, 90, -40), 0f, 66f);
-        for (Start start : starts(centre)) {
-            Spot spot = ride != null && start.name().equals(deckName(ride.radius())) ? spot(centre, start.at()) : null;
+    }
+
+    /** Builds and launches the decks of {@link #starts(Vec3, double, int[], String)}, with {@code ride} on the deck of its radius. */
+    private static void decks(ServerLevel level, Vec3 centre, double gm, int[] radii, String prefix, @Nullable Ride ride, @Nullable ServerPlayer player,
+                              TestScenes.View view) {
+        BlockPos centreBlock = BlockPos.containing(centre);
+        for (Start start : starts(centre, gm, radii, prefix)) {
+            Spot spot = ride != null && start.name().equals(deckName(prefix, ride.radius())) ? spot(centreBlock, start.at()) : null;
             ServerSubLevel deck = deck(level, start.at(), spot);
             if (deck != null) {
                 deck.setName(start.name());
@@ -155,7 +320,6 @@ public final class OrbitScene {
                 }
             }
         }
-        return view;
     }
 
     private static ServerSubLevel deck(ServerLevel level, BlockPos middle, @Nullable Spot spot) {
@@ -234,8 +398,8 @@ public final class OrbitScene {
             return said;
         }
         said.add(Component.literal(String.format(Locale.ROOT, "You stand on %s, held by its Gravity Generator's field (%d blocks, endless FE), facing the black hole: "
-                + "the deck goes on round it with you, a lap of about %.0f s", deck.getName(), FIELD, lap(deck))));
-        said.addAll(checks(deck));
+                + "the deck goes on round it with you, a lap of about %.0f s", deck.getName(), FIELD, lap(level, deck))));
+        said.addAll(checks(level, deck));
         return said;
     }
 
@@ -265,31 +429,48 @@ public final class OrbitScene {
                         .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, take))
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to put it in the chat box")))))
                 .append(" (any reach, as the picker links)"));
-        said.addAll(checks(deck));
+        said.addAll(checks(level, deck));
         return said;
     }
 
     /** What to look at aboard, said after the scene puts something on a deck. */
-    private static List<Component> checks(ServerSubLevel deck) {
+    private static List<Component> checks(ServerLevel level, ServerSubLevel deck) {
+        Pull pull = pullOf(level, deck);
         return List.of(Component.literal(String.format(Locale.ROOT, "To check: switch your thrusters on (X; the field lets go of a body that flies), "
                 + "float over the deck with the dampener on (Z) and see that you keep up with it, %.2f edges out (known issue L154's owed client look, "
-                + "at three to four edges: the 30 deck). Read a hold with debug held, the decks with debug orbit, our ticks' cost with debug tickcost",
-                radiusOf(deck) / EDGE)).withStyle(ChatFormatting.GRAY));
+                + "at three to four edges: the innermost deck). Read a hold with debug held, the decks with debug orbit, our ticks' cost with debug tickcost",
+                radiusOf(deck) / pull.edge())).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** What a deck goes round: its GM and its edge's radius. */
+    private record Pull(double gm, double edge) {}
+
+    /** The pull of the deck's scene: the nearest real black hole's for a deck round one ({@link #HOLE_PREFIX}), else the test black hole's. */
+    private static Pull pullOf(ServerLevel level, ServerSubLevel deck) {
+        if (deck.getName() != null && deck.getName().startsWith(HOLE_PREFIX)) {
+            var at = deck.logicalPose().position();
+            BlackHoles.Hole hole = BlackHoles.nearest(level, new Vec3(at.x(), at.y(), at.z()), 1);
+            if (hole != null) {
+                return new Pull(hole.strength(), hole.edge());
+            }
+        }
+        return new Pull(OrbitMath.strength(EDGE), EDGE);
     }
 
     /** The deck's radius, read from its name. */
     private static int radiusOf(ServerSubLevel deck) {
+        String name = deck.getName();
         try {
-            return Integer.parseInt(deck.getName().substring(PREFIX.length()));
+            return Integer.parseInt(name.substring((name.startsWith(HOLE_PREFIX) ? HOLE_PREFIX : PREFIX).length()));
         } catch (RuntimeException e) {
             return RADII[0];
         }
     }
 
     /** A lap of the deck's circle at its circular speed, in seconds. */
-    private static double lap(ServerSubLevel deck) {
+    private static double lap(ServerLevel level, ServerSubLevel deck) {
         int radius = radiusOf(deck);
-        return 2 * Math.PI * radius / OrbitMath.circularSpeed(OrbitMath.strength(EDGE), radius);
+        return 2 * Math.PI * radius / OrbitMath.circularSpeed(pullOf(level, deck).gm(), radius);
     }
 
     /**
@@ -297,6 +478,14 @@ public final class OrbitScene {
      * marks it gone); one unloaded stays where it was.
      */
     public static void removeAll(ServerLevel level) {
+        removeAll(level, PREFIX);
+    }
+
+    /**
+     * Takes away every loaded deck named {@code prefix} and a radius, and every loaded shell either orbit scene set down; returns how many
+     * decks went.
+     */
+    public static int removeAll(ServerLevel level, String prefix) {
         List<Entity> shells = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
             if (entity instanceof BodyHost && entity.getTags().contains(SHELL_TAG)) {
@@ -308,10 +497,13 @@ public final class OrbitScene {
             shell.remove(Entity.RemovalReason.KILLED);
         }
         SubLevelContainer container = SubLevelContainer.getContainer(level);
+        int removed = 0;
         for (var ship : List.copyOf(container.getAllSubLevels())) {
-            if (!ship.isRemoved() && ship.getName() != null && ship.getName().startsWith(PREFIX)) {
+            if (!ship.isRemoved() && ship.getName() != null && ship.getName().startsWith(prefix)) {
                 container.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                removed++;
             }
         }
+        return removed;
     }
 }

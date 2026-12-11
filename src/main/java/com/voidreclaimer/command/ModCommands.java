@@ -1025,6 +1025,34 @@ public final class ModCommands {
                                 new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))));
     }
 
+    /** {@code scene orbit hole [aboard|shell [radius]]}: the orbit scene round the nearest small real black hole ({@code OrbitScene.goToHole}). */
+    private static int sceneHole(CommandSourceStack source, String name, @javax.annotation.Nullable com.voidreclaimer.debug.OrbitScene.Ride ride)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (!name.equals(com.voidreclaimer.debug.TestScenes.Scene.ORBIT.id())) {
+            source.sendFailure(Component.literal("The test scene " + name + " has no hole variant: only orbit has"));
+            return 0;
+        }
+        ServerPlayer player = source.getPlayerOrException();
+        net.minecraft.server.level.ServerLevel space = source.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        return space == null ? 0 : com.voidreclaimer.debug.OrbitScene.goToHole(source, player, space, ride);
+    }
+
+    /** {@code scene orbit hole aboard|shell [radius]}: a radius of 0 (none given) is the innermost deck; suggested, the nearest small hole's. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneHoleRide(String word, boolean shell) {
+        return Commands.literal(word)
+                .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"),
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, 0)))
+                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                        .suggests((ctx, builder) -> {
+                            var space = ctx.getSource().getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+                            var hole = space == null ? null : com.voidreclaimer.debug.OrbitScene.nearestSmall(space, ctx.getSource().getPosition());
+                            return SharedSuggestionProvider.suggest(hole == null ? java.util.stream.Stream.empty()
+                                    : java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.holeRadii(hole)).mapToObj(String::valueOf), builder);
+                        })
+                        .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"),
+                                new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))));
+    }
+
     private static int shipSpin(CommandSourceStack source, net.minecraft.world.phys.Vec3 degrees) {
         var ship = com.voidreclaimer.debug.ShipSpeed.nearest(source.getLevel(), source.getPosition());
         if (ship.isEmpty()) {
@@ -2047,6 +2075,10 @@ public final class ModCommands {
                                         .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), true)))
                                 .then(sceneRide("aboard", false))
                                 .then(sceneRide("shell", true))
+                                .then(Commands.literal("hole")
+                                        .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null))
+                                        .then(sceneHoleRide("aboard", false))
+                                        .then(sceneHoleRide("shell", true)))
                                 .then(Commands.literal("tilted")
                                         .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false, null,
                                                 com.voidreclaimer.debug.RingScene.DEFAULT_TILT))
