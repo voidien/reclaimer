@@ -181,6 +181,11 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
     }
 
+    /** Whether a fitted module draws the stand-in box, the art having no model for it yet ({@link ModuleStandIn}; {@code /vrclient standins}). */
+    public static boolean drawsStandIn(ItemStack module) {
+        return ModuleStandIn.wanted("module", model("module", module) != null);
+    }
+
     private static BakedGeoModel model(String folder, ItemStack stack) {
         return GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/" + folder + "/" + path(stack) + ".geo.json"));
     }

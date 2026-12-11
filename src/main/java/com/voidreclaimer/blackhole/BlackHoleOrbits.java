@@ -9,6 +9,7 @@ import com.voidreclaimer.api.event.ShipLeftOrbitEvent;
 import com.voidreclaimer.ship.motion.ShipEvents;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitPlot;
 import com.voidreclaimer.space.OrbitReadout;
 import com.voidreclaimer.space.OrbitRules;
 import com.voidreclaimer.space.OrbitWatch;
@@ -73,6 +74,9 @@ public final class BlackHoleOrbits {
         /** What a seated pilot is told, from the last judged look, with {@link #last}. */
         @Nullable
         OrbitReadout readout;
+        /** What an Orbital Computer aboard is told, from the same judged look as {@link #readout}. */
+        @Nullable
+        Plot plot;
         /** Its body could not be read at the last look: the next one takes it as just arrived. */
         boolean unread;
         /** Its last look judged nothing: it had just arrived (loaded, found, or come into this black hole's pull) or its body was unread. */
@@ -115,6 +119,23 @@ public final class BlackHoleOrbits {
         Map<UUID, Watched> watched = WATCHED.get(level);
         Watched one = watched == null ? null : watched.get(ship);
         return one == null || one.last == null ? null : one.readout;
+    }
+
+    /**
+     * A vessel's orbit as an Orbital Computer works it out ({@link OrbitPlot}): the black hole it is watched round, and its middle and
+     * velocity, all from one judged look.
+     */
+    public record Plot(OrbitPlot.Hole hole, Vec3 at, Vec3 velocity) {}
+
+    /**
+     * What an Orbital Computer aboard {@code ship} in {@code level} is told of its orbit (the Orbital Computer PR 2): from the last judged
+     * look, as {@link #readout} is; null while {@link #standing} is empty.
+     */
+    @Nullable
+    public static Plot plot(ServerLevel level, UUID ship) {
+        Map<UUID, Watched> watched = WATCHED.get(level);
+        Watched one = watched == null ? null : watched.get(ship);
+        return one == null || one.last == null ? null : one.plot;
     }
 
     /**
@@ -318,6 +339,7 @@ public final class BlackHoleOrbits {
                 // Nothing is said of a vessel before its first judged look: a station loaded held reads as nothing, then held, never as falling.
                 one.last = new VesselStanding(standing(one.watch.state()), hole.kindId(), orbit.distance() / hole.edge(), hole.spot().key());
                 one.readout = OrbitReadout.of(one.last.standing(), hole.edge(), hole.innerBand(), hole.reach(), orbit);
+                one.plot = new Plot(new OrbitPlot.Hole(hole.centre(), hole.strength(), hole.edge(), hole.reach()), at, new Vec3(v.x, v.y, v.z));
             }
             if (change != null) {
                 VoidReclaimer.LOGGER.debug("Vessel {} round black hole {}: {} to {}", ship.getUniqueId(), hole.kindId(), change.from(), change.to());
