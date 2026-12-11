@@ -5,4 +5,4 @@
 - Not seen in a client: a test tool's key presses; nothing a player sees changes.
 
 ## Decisions pending (for the owner)
-- n1211ze-da-quick-gui-hud-mode: `quick.sh gui` with no screen open presses F6 twice more to put the HUD mode back, rather than skipping its presses (it cannot tell from outside the game whether a screen is open until the presses write nothing). (Decided alone: a test tool.)
+- n1211b-da-quick-gui-hud-mode: `quick.sh gui` with no screen open presses F6 twice more to put the HUD mode back, rather than skipping its presses (it cannot tell from outside the game whether a screen is open until the presses write nothing). (Decided alone: a test tool.)
