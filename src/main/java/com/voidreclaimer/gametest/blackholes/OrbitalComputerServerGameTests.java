@@ -3,6 +3,9 @@ package com.voidreclaimer.gametest.blackholes;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.asteroid.AsteroidBody;
+import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
+import com.voidreclaimer.asteroid.AsteroidField;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.Gravimeter;
 import com.voidreclaimer.blackhole.OrbitalComputer;
@@ -16,6 +19,9 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.NaturalFields;
+import com.voidreclaimer.space.NaturalGravity;
+import com.voidreclaimer.space.SpawnHandler;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
 import net.minecraft.core.BlockPos;
@@ -88,6 +94,63 @@ public final class OrbitalComputerServerGameTests {
             helper.succeed();
         } finally {
             BlackHoles.forget(space, hole.spot());
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * Out of every black hole's reach, a body in a big rock's natural gravity pays the Orbital Computer's energy with its Gravimeter's, the
+     * readout showing round the rock (the plan's PR 7); a block past the field, its Gravimeter's alone. Natural gravity runs only in its
+     * own batches on the test server ({@link NaturalFields#pause}).
+     */
+    @GameTest(template = "empty", batch = "natural_gravity_orbital_computer")
+    public static void theOrbitalComputerDrawsInABigRocksGravity(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = new AsteroidField(space.getSeed(), SpawnHandler.spawnPosition(), AsteroidChunkGenerator.SPAWN_CLEARANCE);
+        NaturalGravity.Rules rules = NaturalFields.rules();
+        NaturalGravity.Cells cells = (cx, cy, cz) -> NaturalGravity.fieldsIn(field, cx, cy, cz, rules);
+        AsteroidBody big = null;
+        search:
+        for (int r = 0; r < 8; r++) {
+            for (int cx = -r; cx <= r; cx++) {
+                for (int cz = -r; cz <= r; cz++) {
+                    for (int cy = -1; cy <= 0; cy++) {
+                        for (AsteroidBody body : field.bodiesIn(cx, cy, cz)) {
+                            Vec3 edge = body.center().add(body.maxExtent() * rules.reach(), 0.0, 0.0);
+                            if (body.size() == AsteroidBody.Size.LARGE && NaturalGravity.at(edge.add(-1.0, 0.0, 0.0), cells).size() == 1
+                                    && NaturalGravity.at(edge.add(1.0, 0.0, 0.0), cells).isEmpty()) {
+                                big = body;
+                                break search;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        helper.assertTrue(big != null, "no big rock with a field of its own near the origin");
+        Vec3 edge = big.center().add(big.maxExtent() * rules.reach(), 0.0, 0.0);
+        Vec3 in = edge.add(-1.0, 0.0, 0.0);
+        Vec3 out = edge.add(1.0, 0.0, 0.0);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, in.x, in.y, in.z);
+        float meter = Config.GRAVIMETER_ENERGY.get().floatValue();
+        float computer = Config.ORBITAL_COMPUTER_ENERGY.get().floatValue();
+        NaturalFields.pause(false);
+        try {
+            double half = player.getBbHeight() / 2.0;
+            player.teleportTo(in.x, in.y - half, in.z);
+            helper.assertTrue(!OrbitalComputer.inReach(space, in), "the big rock at " + big.center() + " lies in a black hole's reach");
+            helper.assertTrue(OrbitalComputer.rockHolds(NaturalFields.at(space, player.getBoundingBox().getCenter())),
+                    "the body's centre " + player.getBoundingBox().getCenter() + " is not in the rock's field");
+            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, carrying(new ItemStack(ModItems.GRAVIMETER.get())));
+            float held = drained(player);
+            helper.assertTrue(Math.abs(held - (meter + computer)) < 0.01f,
+                    "the Orbital Computer in a big rock's gravity drained " + held + " with its Gravimeter, not " + (meter + computer));
+            player.teleportTo(out.x, out.y - half, out.z);
+            float past = drained(player);
+            helper.assertTrue(Math.abs(past - meter) < 0.01f, "the Orbital Computer past the rock's field drained " + past + " with its Gravimeter, not " + meter);
+            helper.succeed();
+        } finally {
+            NaturalFields.pause(true);
             TestPlayers.remove(player);
         }
     }

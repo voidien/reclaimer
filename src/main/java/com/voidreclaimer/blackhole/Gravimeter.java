@@ -84,8 +84,8 @@ public final class Gravimeter {
      * One second of {@code player}'s Gravimeter and Orbital Computer: nothing unless one is fitted; else the Gravimeter's drain, and, with
      * power for it, its reading in deep space, a full one finding its black hole. With the Orbital Computer fitted (on any module,
      * {@link OrbitalComputer#fitted}), the orbit of the vessel the player is aboard ({@link OrbitalComputer#vessel}), and, while its readout
-     * shows (that vessel's orbit is known, or the body is in a black hole's reach), {@code orbitalComputerEnergy} more drained. Returns what
-     * the player is told.
+     * shows (that vessel's orbit is known, or {@link OrbitalComputer#readoutShows} at the body's centre: a black hole's reach, else a big
+     * rock's natural gravity), {@code orbitalComputerEnergy} more drained. Returns what the player is told.
      */
     public static GravimeterPayload second(ServerPlayer player) {
         boolean meter = has(player);
@@ -105,7 +105,7 @@ public final class Gravimeter {
                 : Optional.empty();
         reading.filter(Reading::full).ifPresent(full -> BlackHoles.find(level, full.hole(), BlackHoleFoundEvent.SENSED, player));
         Optional<GravimeterPayload.Vessel> vessel = computer ? OrbitalComputer.vessel(player) : Optional.empty();
-        if (computer && (vessel.isPresent() || OrbitalComputer.inReach(level, player.position()))) {
+        if (computer && (vessel.isPresent() || OrbitalComputer.readoutShows(level, player.getBoundingBox().getCenter()))) {
             Energy.consume(player, Config.ORBITAL_COMPUTER_ENERGY.get().floatValue());
         }
         return reading.isEmpty() && vessel.isEmpty() ? GravimeterPayload.NONE
