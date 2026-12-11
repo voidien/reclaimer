@@ -73,18 +73,40 @@ public class HudShortFormsTest {
         assertTrue(wide.isEmpty(), "short forms wider than the " + room + " px right of the hotbar at GUI " + SMALLEST_GUI + ": " + wide);
     }
 
+    /** The style guide's ▲ or ■ before a warning band row, and its space: the shapes are no wider than 9 px in Minecraft's font. */
+    private static final int MARK = 9 + 4;
+
     /**
-     * A flying body's black hole row ({@link BlackHoleHudLine}) shows its middle form from GUI 480 up, where 1080p at GUI scale 4 is, with
-     * its widest numbers: so the distance to the point of no return shows there, and only the smallest GUI falls back to the edge alone.
+     * A flying body's black hole row ({@link BlackHoleHudLine}), in the warning band at the bottom left with its ▲ or ■, shows its middle
+     * form from GUI 480 up, where 1080p at GUI scale 4 is, with its widest numbers: so the distance to the point of no return shows there,
+     * and only the smallest GUI falls back to the edge alone. Past the point, "NO RETURN: EDGE" still says so there (with the mark, its
+     * widest form is 13 px too wide at GUI 480).
      */
     @Test
     void theBlackHoleRowsMiddleFormsFitFromGui480() throws Exception {
         JsonObject lang = lang();
-        int room = HudSlots.rightOfHotbarRoom(480);
+        int room = HudSlots.leftOfHotbarRoom(480);
         for (Map.Entry<String, Object[]> form : Map.of("hud.void_reclaimer.black_hole.mid", new Object[] {"1.3k"},
-                "hud.void_reclaimer.black_hole_past", new Object[] {"999"}, "hud.void_reclaimer.black_hole_band.mid", new Object[] {"1.3k"}).entrySet()) {
+                "hud.void_reclaimer.black_hole_past.mid", new Object[] {"1.3k"}, "hud.void_reclaimer.black_hole_band.mid", new Object[] {"1.3k"}).entrySet()) {
             String text = String.format(lang.get(form.getKey()).getAsString(), form.getValue());
-            assertTrue(width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px) is wider than the " + room + " px at GUI 480");
+            assertTrue(MARK + width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px and its mark) is wider than the "
+                    + room + " px at GUI 480");
+        }
+    }
+
+    /**
+     * The warning band's rows keep their ▲ or ■ on the smallest GUI and fit on one row there with their widest numbers: the black hole
+     * row's smallest forms drop the unit for it.
+     */
+    @Test
+    void theWarningBandsMarkedRowsFitOnTheSmallestGui() throws Exception {
+        JsonObject lang = lang();
+        int room = HudSlots.leftOfHotbarRoom(SMALLEST_GUI);
+        for (Map.Entry<String, Object[]> form : Map.of("hud.void_reclaimer.black_hole.tiny", new Object[] {"1.3k"},
+                "hud.void_reclaimer.black_hole_band.tiny", new Object[] {"1.3k"}, "hud.void_reclaimer.g_force.short", new Object[] {"999.9"}).entrySet()) {
+            String text = String.format(lang.get(form.getKey()).getAsString(), form.getValue());
+            assertTrue(MARK + width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px and its mark) is wider than the "
+                    + room + " px at GUI " + SMALLEST_GUI);
         }
     }
 
