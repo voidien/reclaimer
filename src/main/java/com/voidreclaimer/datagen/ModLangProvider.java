@@ -2653,6 +2653,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.toggle_icons", "Body toggle icons");
         add("hud.void_reclaimer.layer.player_health", "Health bar");
         add("hud.void_reclaimer.layer.food_level", "Energy cells");
+        add("hud.void_reclaimer.layer.experience_bar", "Capacity bar");
         add("hud.void_reclaimer.layer.right_of_hotbar", "Right of the hotbar");
         add("hud.void_reclaimer.layer.pilot", "Helm readout");
         add("hud.void_reclaimer.layer.held_down", "Held-down mark");
