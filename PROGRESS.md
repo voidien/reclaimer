@@ -12247,6 +12247,18 @@ Known issues: none.
 - Parked, not landed: branch `orbit-log` in `reclaimer-w87` (`debug orbit log <laps> [ship]`, a ship's orbit to a CSV; its GameTest and 7 faults passed). It was built under the standing yes before the owner's answer "Later" on its row was read, and stopped before it landed.
 - Decisions pending: - None.
 
+## Docs: HANDOFF.md's plan status brought up to date (2026-12-11)
+- `HANDOFF.md` said the Control Panel was at 45 of 64 and vanilla kit 3 at 9 of 22. All 64 CP PRs, the Dyson plan and vanilla kit 3 are built (memory of the 12-10 stretch; Mission Control reads "Done: Vanilla kit3 plan."), so the line now says so. It also said the orbit decks in a dust cloud (`client-looks-1202`) were still left, though `scene-decks-no-drag` (0cd316469) fixed them.
+- Tests: `fastTest` (HANDOFF.md is a rule file).
+- Known issues: none.
+- Ref: `handoff-plans-done`.
+
+## Known issue closed: export_answers ran against the live page (2026-12-11)
+- Deleted `docs/known-issues/answers-export.md` and rebuilt `docs/known-issues.md`. That issue said `export_answers` had never run against a live claude-artifacts server, and that a pass would delete the file. On 2026-12-11 it ran on the Running Decisions page (slug `6d9c1358-11e4-4359-adbb-7ccd1d5f373c`, version `1796967919-a8ad`) into a new scratch folder. It reported "Saved 3627 of 3627 listed documents of \"answers\" ... in 4 pages", with no MISMATCH note, and `tools/decision-page/build.py answered` read the folder: 0 of 4 open rows answered.
+- Tests: none needed (docs only). `tools/known_issues.py` rebuilt the list, and `tools/verify.sh` checks that the list matches the files.
+- Known issues: none. The `decision-page` skill still describes its fallback (a general-purpose agent calling `db_get` for each open row). I left that text alone, since the fallback does no harm.
+- Ref: `ki-answers-export-live`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
