@@ -82,6 +82,16 @@ public final class FlightTracker {
         return seen.size() < 2 ? Vec3.ZERO : seen.peekLast().subtract(seen.peekFirst()).scale(1.0 / (seen.size() - 1));
     }
 
+    /**
+     * Where the player was in the middle of the ticks {@link #motion} is read over: half way between the first and last places, where that
+     * average speed belongs (on a curve, pairing it with the place now turns it back by the curve's turn over half the window); null until
+     * two ticks are seen.
+     */
+    @javax.annotation.Nullable
+    public Vec3 motionMiddle() {
+        return seen.size() < 2 ? null : seen.peekFirst().add(seen.peekLast()).scale(0.5);
+    }
+
     public int size() {
         return positions.size();
     }

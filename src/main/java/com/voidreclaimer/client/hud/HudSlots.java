@@ -139,6 +139,25 @@ public final class HudSlots {
         return !hull;
     }
 
+    /** Vanilla's selected item name stands at least this far over the bottom, and higher over taller stacks over the hotbar. */
+    public static final int ITEM_NAME_LOWEST = 59;
+    /** Vanilla's action bar line is centred at least this far over the bottom, and as far over the item name's place as this is over 59. */
+    public static final int ACTION_BAR_LOWEST = 68;
+    /** How far the action bar's backdrop reaches over its centre: its text from 4 px over, the backdrop 2 px more. */
+    public static final int ACTION_BAR_REACH = 6;
+    /** The centre notification line's height ({@link FallingLayer}): the font's. */
+    public static final int FALLING_LINE = 9;
+
+    /**
+     * The top of the centre notification line ({@link FallingLayer}, the walking Mech's FALLING warning) for vanilla's stacks over the
+     * hotbar {@code stacks} px tall ({@code Gui.leftHeight}, {@code rightHeight}, the taller): over the action bar's line and its backdrop,
+     * its plate {@link #CHAT_GAP} clear, so the warning, the action bar and the selected item's name never cover each other.
+     */
+    public static int fallingTop(int guiHeight, int stacks) {
+        int actionBar = guiHeight - Math.max(stacks + (ACTION_BAR_LOWEST - ITEM_NAME_LOWEST), ACTION_BAR_LOWEST);
+        return actionBar - ACTION_BAR_REACH - CHAT_GAP - HudPlate.PAD - FALLING_LINE;
+    }
+
     /** Between the warning band's plate and the body's cluster's plate under it. */
     public static final int WARNING_GAP = 1;
 

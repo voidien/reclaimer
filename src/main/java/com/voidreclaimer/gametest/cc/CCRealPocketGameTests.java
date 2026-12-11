@@ -232,7 +232,7 @@ public final class CCRealPocketGameTests {
     }
 
     /** A pocket computer's access with the holder given (none, or an entity that is no player), as the upgrade sees it. */
-    private static IPocketAccess heldBy(ServerLevel level, Entity holder) {
+    static IPocketAccess heldBy(ServerLevel level, Entity holder) {
         return new IPocketAccess() {
             @Override
             public ServerLevel getLevel() {
@@ -301,7 +301,7 @@ public final class CCRealPocketGameTests {
             String who = holder == null ? "no holder" : "an armor stand";
             helper.assertTrue(!cortex.isHeld(), "isHeld() is true for " + who);
             List<Reading> readings = List.of(cortex::getEnergy, cortex::getDust, cortex::getPosition, cortex::getCloud, cortex::getBody,
-                    cortex::getWeather, cortex::getParts);
+                    cortex::getWeather, cortex::getParts, cortex::getOrbit);
             for (Reading reading : readings) {
                 try {
                     Object result = reading.read();
