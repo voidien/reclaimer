@@ -3743,7 +3743,7 @@
   "void_reclaimer.configuration.orbitSensitivity": "Orbit camera sensitivity",
   "void_reclaimer.configuration.orbitSensitivity.tooltip": "Orbit camera (the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.\nDefault: 1.0",
   "void_reclaimer.configuration.orbitalComputerEnergy": "Orbital computer energy",
-  "void_reclaimer.configuration.orbitalComputerEnergy.tooltip": "Energy an Orbital Computer drains a second, over its Gravimeter's own, while its readout shows: the body, or the vessel it is aboard, in a black hole's reach.\nDefault: 0.2",
+  "void_reclaimer.configuration.orbitalComputerEnergy.tooltip": "Energy an Orbital Computer drains a second while its readout shows, on top of a fitted Gravimeter's own drain: the orbit of the vessel the body is aboard is known, or, away from a Helm's seat, the body is in a black hole's reach or a big rock's natural gravity.\nDefault: 0.2",
   "void_reclaimer.configuration.ownerRange": "Owner range",
   "void_reclaimer.configuration.ownerRange.tooltip": "How far a collecting drone will fly to its owner, in blocks.\nDefault: 96.0",
   "void_reclaimer.configuration.oxygen": "Oxygen",
