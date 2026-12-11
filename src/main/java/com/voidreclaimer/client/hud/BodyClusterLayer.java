@@ -17,8 +17,8 @@ import net.minecraft.world.entity.player.Player;
  * ({@link HudPlate}), from the screen's left edge towards the hotbar. The chat rises over it ({@link ChatClearance}), the action bar keeps
  * right of it ({@link ActionBarClearance}) and the marks keep off it ({@link HudKeepOut}); it grows up no higher than the pinned
  * objective's foot ({@link HudSlots#fitting}), leaving out its top pieces, the toggles and then the dust meter, on a short screen. Over it,
- * on a plate of its own, stands the warning band (the UI redo, 2026-12-11; {@link HudSlots#warningBandBottom}), lowest first: the tether
- * ({@link TetherHudLayer}), a flying body's black hole row (not at a Helm, where the vessel's cluster says it for the vessel), then the G-force meter, flying or seated, in rows of a fixed order that never take each other's place; the cluster leaves its top pieces out before the band.
+ * on a plate of its own, stands the warning band (the UI redo, 2026-12-11; {@link HudSlots#warningBandBottom}), lowest first: the flight's
+ * "LOW POWER" or "THRUSTERS OFF" ({@link FlightHudLayer#bandPieces}), the tether ({@link TetherHudLayer}), a flying body's black hole row (not at a Helm, where the vessel's cluster says it for the vessel), then the G-force meter, flying or seated, in rows of a fixed order that never take each other's place; the cluster leaves its top pieces out before the band.
  * Hidden by its id {@code bottom_left} ({@link HiddenLayers}).
  */
 public final class BodyClusterLayer {
@@ -58,7 +58,9 @@ public final class BodyClusterLayer {
         // The warning band's rows, lowest first, in a fixed order: each warning keeps its row, never taking another's place.
         List<HudPiece> band = BAND.get(player, room, () -> {
             List<HudPiece> out = new ArrayList<>(4);
-            // The lasting warnings lowest, so a G-force spike that comes and goes never shifts them.
+            // The lasting warnings lowest, so a G-force spike that comes and goes never shifts them: the flight's word (LOW POWER or
+            // THRUSTERS OFF) lowest of all, since it stays until the body acts.
+            FlightHudLayer.bandPieces(player, room, out);
             TetherHudLayer.piece(player, room, out);
             BlackHoleHudLine.piece(player, room, out);
             GForceHudLine.piece(room, out);

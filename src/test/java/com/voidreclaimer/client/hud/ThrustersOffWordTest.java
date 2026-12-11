@@ -12,7 +12,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * The standing "THRUSTERS OFF" word right of the hotbar (the owner's answer of 2026-11-25, row n1125c-space-no-lift): when it shows, and
+ * The standing "THRUSTERS OFF" word in the warning band over the body's cluster (the owner's answer of 2026-11-25, row n1125c-space-no-lift): when it shows, and
  * that at every GUI width and for any name of the switch's key one of its forms fits whole, so it is never wrapped or cut.
  */
 class ThrustersOffWordTest {
@@ -40,7 +40,7 @@ class ThrustersOffWordTest {
         String letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
         for (int run = 0; run < 2000; run++) {
             int guiWidth = 320 + random.nextInt(1601);
-            int room = HudSlots.rightOfHotbarRoom(guiWidth);
+            int room = HudSlots.leftOfHotbarRoom(guiWidth);
             StringBuilder name = new StringBuilder();
             for (int i = 1 + random.nextInt(12); i > 0; i--) {
                 name.append(letters.charAt(random.nextInt(letters.length())));
