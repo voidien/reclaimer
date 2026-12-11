@@ -85,9 +85,13 @@ public final class HudKeepOut {
         return x == point.x() ? point : new ScreenProjection.Point(x, point.y(), point.onScreen());
     }
 
-    /** {@code point}, a mark's centre, moved straight down out of the top pieces: a mark at the screen's top edge slides down past them. */
+    /**
+     * {@code point}, a mark's centre, moved straight down out of the top pieces and up out of the clusters on the screen's foot
+     * ({@link KeepOut#clear}): a mark at the screen's top edge slides down past them, one at its foot up over a cluster's plate.
+     */
     static ScreenProjection.Point clear(ScreenProjection.Point point) {
-        int y = KeepOut.below(point.x() - MARK, point.y() - MARK, 2 * MARK + 1, 2 * MARK + 1, rects(), 1) + MARK;
+        int y = KeepOut.clear(point.x() - MARK, point.y() - MARK, 2 * MARK + 1, 2 * MARK + 1, rects(),
+                Minecraft.getInstance().getWindow().getGuiScaledHeight(), 1) + MARK;
         return y == point.y() ? point : new ScreenProjection.Point(point.x(), y, point.onScreen());
     }
 

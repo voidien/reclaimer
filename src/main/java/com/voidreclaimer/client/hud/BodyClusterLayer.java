@@ -67,10 +67,10 @@ public final class BodyClusterLayer {
         if (pieces.isEmpty() && band.isEmpty()) {
             return;
         }
-        // Over the attitude indicator while it shows (at a Helm, or the held down mark in its place): it stands bottom left of the hotbar.
+        // Over the attitude indicator while it shows (at a Helm): it stands bottom left of the hotbar.
         net.minecraft.client.player.LocalPlayer self = mc.player;
         boolean piloting = self != null && com.voidreclaimer.client.input.ClientPilotController.isPiloting(self);
-        boolean attitude = piloting || self != null && HeldDownLayer.shows(self);
+        boolean attitude = piloting;
         boolean onShip = piloting && com.voidreclaimer.client.input.ClientPilotController.readout().onShip();
         int bottom = HudSlots.bodyClusterBottom(graphics.guiHeight(), attitude, onShip);
         int bandHeight = band.stream().mapToInt(HudPiece::height).sum();

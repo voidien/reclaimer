@@ -97,8 +97,8 @@ public final class HudSlots {
     }
 
     /**
-     * Where the body's cluster ends at the bottom: the screen's bottom, or a pixel over the attitude indicator while it shows (at a Helm,
-     * or the held down mark in its place), which stands bottom left of the hotbar.
+     * Where the body's cluster ends at the bottom: the screen's bottom, or a pixel over the attitude indicator while it shows (at a Helm),
+     * which stands bottom left of the hotbar.
      */
     public static int bodyClusterBottom(int guiHeight, boolean attitude, boolean onShip) {
         return attitude ? attitudeTop(guiHeight, onShip) - CHAT_GAP : guiHeight;
