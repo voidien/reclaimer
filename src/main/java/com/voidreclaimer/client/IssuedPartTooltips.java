@@ -16,6 +16,12 @@ public final class IssuedPartTooltips {
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onTooltipTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.ISSUED_PART_TOOLTIPS_TOOLTIP, framed);
+    }
+
+    private static void onTooltipTimed(ItemTooltipEvent event) {
         if (IssuedParts.issued(event.getItemStack())) {
             List<Component> tooltip = event.getToolTip();
             tooltip.add(Math.min(1, tooltip.size()), IssuedParts.tooltip(event.getItemStack(), event.getEntity()));

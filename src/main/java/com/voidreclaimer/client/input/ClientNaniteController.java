@@ -56,6 +56,12 @@ public final class ClientNaniteController {
     /** Under a Nanite Swarm's description: which key sets its distance, as bound. */
     @SubscribeEvent
     static void onTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onTooltipTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.CLIENT_NANITE_CONTROLLER_TOOLTIP, framed);
+    }
+
+    private static void onTooltipTimed(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
         if (com.voidreclaimer.body.Parts.toolType(event.getItemStack()) == ToolModules.NANITE_SWARM.get()) {
             event.getToolTip().add(Component.translatable("tooltip.void_reclaimer.nanite_swarm.range", Component.keybind(ModKeyMappings.NANITE_RANGE.getName()))
                     .withStyle(net.minecraft.ChatFormatting.GRAY));

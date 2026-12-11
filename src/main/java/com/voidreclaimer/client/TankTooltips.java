@@ -16,6 +16,12 @@ public final class TankTooltips {
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onTooltipTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.TANK_TOOLTIPS_TOOLTIP, framed);
+    }
+
+    private static void onTooltipTimed(ItemTooltipEvent event) {
         List<Component> tanks = TankLines.of(event.getItemStack());
         var player = event.getEntity();
         List<Component> dust = player == null ? List.of() : com.voidreclaimer.dust.HeldDustLines.of(event.getItemStack(), player.registryAccess());

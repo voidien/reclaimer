@@ -42,6 +42,12 @@ public final class ArchiveTooltips {
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onTooltipTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.ARCHIVE_TOOLTIPS_TOOLTIP, framed);
+    }
+
+    private static void onTooltipTimed(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
         if (!stack.is(ModTags.ARCHIVE_ITEMS)) {
             return;

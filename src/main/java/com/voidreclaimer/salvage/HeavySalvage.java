@@ -37,6 +37,12 @@ public final class HeavySalvage {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onBreakSpeedTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.HEAVY_SALVAGE_BREAK_SPEED_ON_CLIENT, framed);
+    }
+
+    private static void onBreakSpeedTimed(PlayerEvent.BreakSpeed event) {
         if (!mayBreak(event.getEntity(), event.getState())) {
             event.setNewSpeed(0f);
         }

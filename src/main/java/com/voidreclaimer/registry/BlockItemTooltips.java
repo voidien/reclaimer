@@ -26,6 +26,12 @@ public final class BlockItemTooltips {
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onTooltipTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.BLOCK_ITEM_TOOLTIPS_TOOLTIP, framed);
+    }
+
+    private static void onTooltipTimed(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
         List<Component> tooltip = event.getToolTip();
         line(stack.getItem() instanceof BlockItem, stack.getItem().getDescriptionId(), tooltip, key -> Language.getInstance().has(key))

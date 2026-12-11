@@ -34,12 +34,16 @@ class FrameCostCoveredTest {
     /** A probe's end, with the name it is counted under: {@code FrameCost.end(FrameCost.NAME, started)}. */
     private static final Pattern NAMED_END = Pattern.compile("FrameCost\\.end\\((?:com\\.voidreclaimer\\.debug\\.)?FrameCost\\.(\\w+),");
 
-    /** The events fired once a frame (or once for each layer, entity or tooltip drawn in it) or once a client tick. */
+    /**
+     * The events fired once a frame (or once for each layer, entity or tooltip drawn in it; an item's tooltip lines are built each frame
+     * it shows) or once a client tick.
+     */
     private static final Pattern PER_FRAME_EVENT = Pattern.compile("(?:[\\w.]*\\.)?(RenderLevelStageEvent|RenderFrameEvent\\.\\w+|RenderGuiEvent\\.\\w+"
             + "|RenderGuiLayerEvent\\.\\w+|ViewportEvent\\.\\w+|ComputeFovModifierEvent|CalculateDetachedCameraDistanceEvent|CalculatePlayerTurnEvent"
             + "|RenderHandEvent|RenderArmEvent|RenderPlayerEvent\\.\\w+|RenderLivingEvent\\.\\w+|RenderNameTagEvent|RenderHighlightEvent\\.\\w+"
             + "|RenderItemInFrameEvent|CustomizeGuiOverlayEvent\\.\\w+|ScreenEvent\\.Render\\.\\w+|ScreenEvent\\.BackgroundRendered"
-            + "|ContainerScreenEvent\\.Render\\.\\w+|ClientTickEvent\\.\\w+|MovementInputUpdateEvent|RenderTooltipEvent\\.\\w+)\\b.*");
+            + "|ContainerScreenEvent\\.Render\\.\\w+|ClientTickEvent\\.\\w+|MovementInputUpdateEvent|RenderTooltipEvent\\.\\w+"
+            + "|ItemTooltipEvent)\\b.*");
     /** A handler and the event it takes: the annotation, then (past any other annotations) the method's name and its first parameter. */
     private static final Pattern HANDLER = Pattern.compile("@SubscribeEvent\\b(?:(?!@SubscribeEvent).)*?\\bvoid (\\w+)\\(([^)]*)\\)\\s*\\{", Pattern.DOTALL);
     /** Handlers that are not timed, with why: the frame cost's own frame boundary. */
@@ -150,7 +154,8 @@ class FrameCostCoveredTest {
                 }
             }
         }
-        assertTrue(found.size() > 70, "the scan found only " + found + ", so it has stopped working");
+        assertTrue(found.size() > 70 && found.contains("TankTooltips#onTooltip") && found.contains("ClientNaniteController#onTooltip"),
+                "the scan found only " + found + ", so it has stopped working");
         assertTrue(found.containsAll(NOT_TIMED), "a handler said not to be timed is gone: " + NOT_TIMED);
         assertEquals(Set.of(), missing, "handlers of a frame or tick event with no FrameCost probe (call FrameCost.start() first and"
                 + " FrameCost.end(FrameCost.NAME, started) last, NAME in FrameCost.COVERED)");
@@ -407,9 +412,10 @@ class FrameCostCoveredTest {
                 "the line after " + call + " ends the " + row + " probe");
     }
 
-    /** The events a common handler gets once a tick for each entity, player or level, on the client's thread as on the server's. */
+    /** The events a common handler gets once a tick for each entity, player or level, on the client's thread as on the server's (a block's
+     * break speed and harvest check: each tick the player mines). */
     private static final Pattern COMMON_TICK_EVENT = Pattern.compile("(?:[\\w.]*\\.)?(EntityTickEvent\\.\\w+|PlayerTickEvent\\.\\w+"
-            + "|LevelTickEvent\\.\\w+|LivingBreatheEvent)\\b.*");
+            + "|LevelTickEvent\\.\\w+|LivingBreatheEvent|PlayerEvent\\.BreakSpeed|PlayerEvent\\.HarvestCheck)\\b.*");
     /** The event's entity or level is the server's: {@code event.getEntity() instanceof ServerPlayer player}. */
     private static final Pattern SERVERS = Pattern.compile("event\\.get(?:Entity|Level)\\(\\) instanceof (?:[\\w.]+\\.)?Server(?:Player|Level)(?: \\w+)?");
 
@@ -503,11 +509,12 @@ class FrameCostCoveredTest {
                 }
             }
         }
-        assertTrue(found.size() > 30 && found.contains("ZeroGravity#onEntityTick") && found.contains("BodyHarm#onBreathe"),
+        assertTrue(found.size() > 30 && found.contains("ZeroGravity#onEntityTick") && found.contains("BodyHarm#onBreathe")
+                && found.contains("ZeroGMining#onBreakSpeed") && found.contains("Drilling#onHarvestCheck"),
                 "the scan found only " + found + ", so it has stopped working");
         assertTrue(leave.contains("Bodies#onPlayerTick") && leave.contains("DeathMarker#onPlayerTick") && leave.contains("FarRocks#onLevelTick"),
                 "the server-only check found only " + leave + ", so it has stopped working");
-        assertEquals(Set.of(), missing, "handlers of an entity, player or level tick (or a breath) that run code on the client with no"
+        assertEquals(Set.of(), missing, "handlers of an entity, player or level tick (or a breath, a break speed or a harvest check) that run code on the client with no"
                 + " FrameCost probe: call FrameCost.start() first and FrameCost.end(FrameCost.NAME, started) last (NAME in FrameCost.COVERED),"
                 + " or make the first statement leave at once when the event's entity or level is not the server's");
         assertEquals(Set.of(), misnamed, "common tick handlers whose probe ends under a name that is not their class's (the name's value"
