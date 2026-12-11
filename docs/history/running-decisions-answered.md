@@ -2,6 +2,87 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 78 answers
+
+- `n1211b-orbq-ship-burn` The burn hint on a ship: **Speed to add and the mark, no burn time (recommended)** The plan's reading kept; built in the 12-11b stretch.
+- `n1211b-orbq-energy` Its draw while it shows: a new config number: **blackHoles.orbitalComputerEnergy, 0.2 a second (recommended)** The plan's reading kept; built in the 12-11b stretch.
+- `n1211b-orbq-whom` Whose orbit: "the ship you ride, else your body" and "ships only, at the Helm" were both ticked: **The ship you ride (the Helm included), else your body (recommended)** The plan's reading kept; built in the 12-11b stretch.
+- `n1211b-orbq-form` What "an upgrade of the Gravimeter itself, no new item" named the Orbital Computer means: **An Orbital Computer upgrade put on a Gravimeter, saved on it** Go: the Orbital Computer becomes an upgrade put on a Gravimeter and saved on it; the plan in docs/design/plans.md is changed to it, built in the 12-11b stretch.
+- `n1211b-idea-pending-on-page` "Decisions pending" holds a row's text twice while it is open on the Running page: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211b-idea-rock-wells` Gravity wells for orbits round rocks: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211v-idea-energy-hold` A debug command that holds a body's energy at a value (debug energy hold 0): **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211o-idea-hudlayers-line` A /vrclient line naming which HUD layers are on the marker base: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211o-idea-look-chip` A look_lib.sh helper that clicks a panel's chip by number: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211r-idea-vessel-ceiling` A ceiling for the vessel's cluster under the top-right corner: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211s-idea-velocity-mark` A velocity mark in the gravity circle, which would then need to grow: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211m-idea-gforce-hud-state` A [gforce] state for quick.sh hud that holds the G-force reading for the eight-size sheet: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211h-idea-helm-hud-state` A [helm] state for quick.sh hud, so a crowded look at a Helm is one command: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211f-idea-markers-real` /vrphoto markers real: made-up marks fed into the real layers' sources: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211d-idea-death-twin` A /vrphoto screen death_cards twin with made-up cores and shells: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- `n1211b-q-cluster-scale` Each HUD cluster's own scale: a new client config: **One scale per cluster, hud.clusterScales, each fitted beside the hotbar (recommended)** As recommended; built in the 12-11b stretch where it needs building.
+- `n1211n-q-docking-pane` The docking rows stay under the crosshair; the audit's DOCK pane in the vessel cluster was not built: **Keep the block under the crosshair on its plate (recommended)** As recommended; built in the 12-11b stretch where it needs building.
+- `n1211z-q-falling-slot` The Mech's FALLING line stays at its fixed place 62 px over the bottom: the audit's centre slot was not built, as it needs a new HUD layer id (void_reclaimer:falling) drawn after the stacks over the hotbar: **Build it with the id void_reclaimer:falling (recommended)** As recommended; built in the 12-11b stretch where it needs building.
+- `n1211l-q-capacity-bar` A capacity bar in the XP bar's slot (the audit's step 16): not built: **Build it as the audit says, red from 90% (recommended)** As recommended; built in the 12-11b stretch where it needs building.
+- `n1211k-q-size-class-frames` The size-class HUD frames need a new size-class data field: not built: **Plan it on its own page (recommended)** As recommended; built in the 12-11b stretch where it needs building.
+- `n1211i-q-world-marks-config` The world marks step is kept in a new client config value, hud.worldMarks: **Keep hud.worldMarks (recommended)** As recommended; built in the 12-11b stretch where it needs building.
+- `n1211e-q-hud-mode-config` The HUD mode is kept in a new client config value, hud.mode: **Keep hud.mode (recommended)** As recommended; built in the 12-11b stretch where it needs building.
+- `n1211b-da-hud-corner-size` The HUD Settings screen's third row, "Corner size", steps hud.hudScale Auto, 1 to 6, Auto: **Keep (recommended)** Kept as built.
+- `n1211b-da-slow-ticks` Debug slowticks built at once on the owner's ask to get a handle on the freeze: **Keep (recommended)** Kept as built.
+- `n1211b-da-stale-scene-decks` An orbit scene's old deck that loads after a rebuild is removed with a gold chat line, rather than only...: **Keep (recommended)** Kept as built.
+- `n1211b-da-orbit-scenes-share-hole` Scene orbit hole and scene orbit launch each take the other's decks away, since they share the hole's circles: **Keep (recommended)** Kept as built.
+- `n1211b-da-hud-band-state` A [band] state for quick.sh hud, holding the tether, black hole and G-force rows at once for a look at the...: **Keep (recommended)** Kept as built.
+- `n1211v-da-low-power-no-mark` The word keeps no ▲ or ■ in the band, unlike its other rows: **Keep (recommended)** Kept as built.
+- `n1211v-da-low-power-band` LOW POWER and THRUSTERS OFF move into the warning band, its lowest row, under the tether: **Keep (recommended)** Kept as built.
+- `n1211b-da-quick-gui-hud-mode` Quick.sh gui with no screen open presses F6 twice more to put the HUD mode back, rather than skipping its...: **Keep (recommended)** Kept as built.
+- `n1211b-da-signal-bars-plate` The shell's signal bars get the HUD's dim plate, and unlit bars the toggle icons' dull grey, as the UI...: **Keep (recommended)** Kept as built.
+- `n1211b-da-meter-rim` The dust meter's bars are 3 px inside a 1 px rim (the kit's rim colour), on the HUD and in the body's...: **Keep (recommended)** Kept as built.
+- `n1211b-da-meter-solid` The dust meter no longer dims after 10 s idle: **Keep (recommended)** Kept as built.
+- `n1211b-da-objective-plate` The pinned objective gets the HUD's dim plate (ending at its bar) and a 3 px bar, as the UI audit proposed: **Keep (recommended)** Kept as built.
+- `n1211z-da-grid-legend` The Planetary Grid's map shows a three-line legend in the full HUD only (Restored / Ruined swatches,...: **Keep (recommended)** Kept as built.
+- `n1211y-da-sensor-clear-full` The Dust Sensor's "No dust detected" shows only in the full HUD mode (gone in no hints, minimal and hidden): **Keep (recommended)** Kept as built.
+- `n1211x-da-map-storm-face` In an ion storm the Signal Mapper's map keeps its corner and shows static with the word STORM (new lang...: **Keep (recommended)** Kept as built.
+- `n1211o-da-band-over-module` While a warning shows, the band keeps its room before even the cluster's lowest piece (at a Helm on a ship...: **Keep (recommended)** Kept as built.
+- `n1211o-da-tether-short` The tether's short forms "15/16 b", "150/256", "RCL 120 b", "RCL 40%", "TP 40%" on a small GUI, where the...: **Keep (recommended)** Kept as built.
+- `n1211o-da-tether-mark` A taut tether is marked ▲, like the band's other amber rows: **Keep (recommended)** Kept as built.
+- `n1211o-da-tether-band` The tether moves into the band flying and seated, its lowest row (under the black hole row and the G-force...: **Keep (recommended)** Kept as built.
+- `n1211o-da-bh-tiny` On the smallest GUI the marked row drops the unit ("▲ HOLE 1.3k", "■ WEAR 10") rather than wrap onto two...: **Keep (recommended)** Kept as built.
+- `n1211o-da-bh-marks` The body's black hole row is marked ▲ in the reach and ■ at or past its point of no return and in the...: **Keep (recommended)** Kept as built.
+- `n1211o-da-band-order` The band stacks the lasting warnings lowest (the black hole row, and later the tether and LOW POWER), the...: **Keep (recommended)** Kept as built.
+- `n1211u-da-lectern-dark-words` On a kitted lectern, a book's own dark coloured words are lifted toward the kit's text colour until they...: **Keep (recommended)** Kept as built.
+- `n1211t-da-control-action-bar` Over the Control tab, the action bar's line is drawn again on a dark plate at vanilla's place while it...: **Keep (recommended)** Kept as built.
+- `n1211s-da-black-hole-radii` The pilot's long black hole rows say "RADII" for "r" (the hole's edge radius as the unit): **Keep (recommended)** Kept as built.
+- `n1211q-da-boot-lights-clusters` During the systems online boot, each HUD cluster gets a 1 px cyan edge as the scan line reaches it, fading...: **Keep (recommended)** Kept as built.
+- `n1211p-da-held-circle` While a frame holds the body, the gravity row becomes "DOWN"/"BOOTS" after the gravity circle half filled...: **Keep (recommended)** Kept as built.
+- `n1211n-da-gravity-short` Where "GRAV 0.2 g" does not fit beside the circle, "0.2 g": **Keep (recommended)** Kept as built.
+- `n1211n-da-gravity-circle` The gravity felt row starts with a 9 px ring that fills in cyan from the pull's side on the screen, a...: **Keep (recommended)** Kept as built.
+- `n1211n-da-docking-plate` The docking block's rows stand on a kit 3 plate under the crosshair, as wide as the widest row shown: **Keep (recommended)** Kept as built.
+- `n1211n-da-coverage-glyph-roll` In the TURN cross, roll left and right are the wedges in the top corners, nose up and down top and bottom,...: **Keep (recommended)** Kept as built.
+- `n1211n-da-coverage-glyph` The pilot's axis rows in words (FWD BACK ... ROLL L R, PITCH U D, YAW L R, or their codes) become the...: **Keep (recommended)** Kept as built.
+- `n1211m-da-band-gforce-first` The first PR moves only the G-force meter (3 px bar) and frees the Leave Seat line from it: **Keep (recommended)** Kept as built.
+- `n1211m-da-band-wins-room` On a short screen the cluster leaves out its top pieces to keep the band's room, rather than the band waiting: **Keep (recommended)** Kept as built.
+- `n1211m-da-band-own-plate` The band is a plate of its own a pixel over the cluster's, not rows on top of the cluster's plate, so it...: **Keep (recommended)** Kept as built.
+- `n1211m-da-band-bottom-left` The warning band stands over the body's cluster at the bottom left in every seat, not over the vessel's...: **Keep (recommended)** Kept as built.
+- `n1211l-da-photo-strip-shot` A shot asked for while the strip shows hides it and is taken a frame later, so no photo carries the strip: **Keep (recommended)** Kept as built.
+- `n1211l-da-photo-strip` Photo mode's key strip names seven controls (look, move, up and down, zoom, roll, photo, leave) at the...: **Keep (recommended)** Kept as built.
+- `n1211j-da-card-floor` A card's ground is never less than 90% solid, whatever hud.screenOpacityPercent says: **Keep (recommended)** Kept as built.
+- `n1211j-da-card-kit3` Toasts and hint cards are kit 3 cards: **Keep (recommended)** Kept as built.
+- `n1211i-da-world-marks-alt` Alt+F6 by default, as the owner's answer says: **Keep (recommended)** Kept as built.
+- `n1211i-da-world-marks-words` The words: the key "Cycle World Marks": **Keep (recommended)** Kept as built.
+- `n1211i-da-world-marks-pins` "Pins" hides every world mark's label and keeps the marks: **Keep (recommended)** Kept as built.
+- `n1211h-da-vessel-keep-id` The layer keeps its id right_of_hotbar (config ids and the HUD screen use it): **Keep (recommended)** Kept as built.
+- `n1211h-da-vessel-rows-align` Rows keep their own alignment inside the plate (the Helm's right-aligned, the others from the plate's...: **Keep (recommended)** Kept as built.
+- `n1211h-da-vessel-right-edge` The vessel's cluster is one plate as wide as its widest piece, against the screen's right edge (SE's ship...: **Keep (recommended)** Kept as built.
+- `n1211g-da-hud-screen-names` The pieces' names, such as "Bottom left cluster", "Nose mark, fall alert" (the flight layer: **Keep (recommended)** Kept as built.
+- `n1211g-da-hud-screen-live` A press writes hud.hiddenLayers and saves at once, with no Cancel: **Keep (recommended)** Kept as built.
+- `n1211g-da-hud-screen-rows` The screen lists 32 rows by where each piece sits (bottom left, bottom right, the middle, the top, the...: **Keep (recommended)** Kept as built.
+- `n1211g-da-hud-screen-key` Shift+F6 opens the HUD screen, "HUD Settings", beside F6's mode key: **Keep (recommended)** Kept as built.
+- `n1211f-da-mark-outline-and-shown` The marker base takes two additions instead of the rock layer keeping its own drawer: **Keep (recommended)** Kept as built.
+- `n1211e-da-hud-mode-words` The key is "Cycle HUD Mode" and the lines read "HUD: **Keep (recommended)** Kept as built.
+- `n1211e-da-hud-hidden-effects` "hidden" keeps the G-force edge and the link's static, because they are effects on the view rather than...: **Keep (recommended)** Kept as built.
+- `n1211e-da-hud-minimal-keeps` "minimal" keeps the body's cluster, the bars, the vessel's lines, the top-centre warnings, the pilot's...: **Keep (recommended)** Kept as built.
+- `n1211c-da-codex-page-rule` A 1 px andesite rule now runs under the chosen Systems page's icon and title, splitting the fixed header...: **Keep (recommended)** Kept as built.
+- `n1211c-da-codex-headings` The Codex's headings (Systems' categories, a page's "Keys" and the Controls table's) changed from...: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-11: 5 answers
 
 - `n1210w-idea-orbit-instrument` An orbit instrument: a module, a ship block or a computer upgrade to see and make orbits: **Plan it: a page of its design questions (recommended)** Plan it (the owner took the recommended answers at the 12-11 briefing): its design-questions page is written in the 12-11 stretch, nothing built.

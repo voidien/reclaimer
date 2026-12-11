@@ -440,6 +440,8 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-05 from "Ideas for the owner":* the owner's answer on the Running page (`t1203a-found-script-wrap`): Wrap the found scripts' comments to a computer's screen: **Later (recommended)** Later: it waits in the ideas list.
 - (n1210u-idea-circular-speed-hud) **A HUD line for the circle's speed where you are.** Near a black hole, the pilot HUD (and the body's) could show the circular speed at the current distance beside the speed now, and how far off prograde the heading is, so a hand-flown orbit has a target. Speeds learning to orbit by hand, and checking the scenes. Small; client text only.
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-circular-speed-hud`): HUD: the circle's speed where you are, near a black hole: **Later (recommended)** Later, with the note "Maybe a module or some block or item on a ship, or a computer upgrade to see and make orbits easier": a new item is a design question, so it is a new idea row, n1210w-idea-orbit-instrument.
+- (n1211d-idea-death-twin) A `/vrphoto screen death_cards` twin with made-up cores and shells. Today, looking at the death screen's cards takes 6 steps: place a core with `debug use`, right-click its screen, charge it twice, switch to survival and die. A twin would also show the "+N more" pages, which need 4 or more charged cores. (section: tooling)
+  - *Moved 2026-12-11 from "Ideas for the owner":* the owner's answer on the Running page (`n1211d-idea-death-twin`): A /vrphoto screen death_cards twin with made-up cores and shells: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
 
 ### Workflow and tools
 
@@ -977,6 +979,14 @@ From the agent's read; none built (the first two change what the code does, the 
 
 - (n1210s-idea-held-sweep-cells) **A parked big body's safety sweep could read fewer cells still** (from held-client-worst): it reads the 20,000 cells near a Colossus's boxes (it was 49,000), most of them air above the deck at about 15 ns each, and the worst `HeldClient` tick in perf_parked is 0.6 to 0.8 ms (it was 1.1). Reading by the boxes' own turned shapes rather than their upright bounds, and adding the half block for a tall shape's top only below a box, would cut about a third more; the sweeps' answers stay the same (`HeldPartsGameTests` compares them). Later recommended: the tick is under a millisecond now, once every few seconds. (section: perf)
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210s-idea-held-sweep-cells`): Performance: a parked big body's safety sweep reads fewer cells still: **Later (recommended)** Later, as recommended: not built.
+
+### Moved from "Ideas for the owner" on 2026-12-11
+
+- (n1211b-idea-pending-on-page) **"Decisions pending" holds a row's text twice while it is open on the Running page.** Every default goes on the page and into the list, and only an answer moves it out, so a stretch whose rows are not yet answered can fold only part of its notes: on 2026-12-11 the list stood at 44,439 of its 45,000 characters with five notes held back. The fold could move a bullet to `docs/history/` word for word once its row has been on the page a week, the page keeping the question, so the list holds only the newest rows. (section: tooling)
+  - *Moved 2026-12-11 from "Ideas for the owner":* the owner's answer on the Running page (`n1211b-idea-pending-on-page`): "Decisions pending" holds a row's text twice while it is open on the Running page: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- (n1211b-idea-rock-wells) **Gravity wells for orbits round rocks.** The owner's note on the Orbit Instrument page: "Can we eventually have big enough asteroid, or create a gravity well on an asteroid to make it orbit?" A body can circle a big rock today (natural gravity, 0.2 g out to 1.5 times its size), and a ship only with a lit Artificial Mass aboard; a point-mode Gravity Generator pulls out to 64 blocks. A stronger well (a block that gives a rock an inverse-square pull, so orbits are ellipses as round a black hole) would make rock orbits a thing to fly. (section: blackholes)
+  - *Moved 2026-12-11 from "Ideas for the owner":* the owner's answer on the Running page (`n1211b-idea-rock-wells`): Gravity wells for orbits round rocks: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+
 
 
 

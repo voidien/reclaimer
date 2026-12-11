@@ -7,6 +7,81 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-11: 13 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- n1211v-da-low-power-band: LOW POWER and THRUSTERS OFF move into the warning band, its lowest row, under the tether. (Decided alone: it lasts until the body acts, the most lasting of the band's rows, and the band's rule puts the lasting warnings lowest.)
+- n1211v-da-low-power-no-mark: the word keeps no ▲ or ■ in the band, unlike its other rows. (Decided alone: "■ LOW POWER" would not fit on GUI 320, and its red word already says it.)
+- n1211b-da-hud-band-state: a `[band]` state for `quick.sh hud`, holding the tether, black hole and G-force rows at once for a look at the warning band; LOW POWER left out as it can't be held. Decided alone (test aid).
+- n1211b-da-hud-corner-size: the HUD Settings screen's third row, "Corner size", steps `hud.hudScale` Auto, 1 to 6, Auto. (Decided alone: screen layout on a config that exists.)
+- n1211b-q-cluster-scale: each cluster's own scale needs a new client config (the default taken: not built until it has a name).
+- n1211b-orbq-form: "no new item" is read as the Gravimeter showing the readout itself, nothing saved; the other reading is an upgrade saved on a Gravimeter.
+- n1211b-orbq-whom: "the ship you ride, else your body" with "ships only, at the Helm" is read as the first, the Helm's seat being one way to ride.
+- n1211b-orbq-energy: the draw while it shows is a new config number, `blackHoles.orbitalComputerEnergy`, 0.2 a second.
+- n1211b-orbq-ship-burn: a ship's burn hint gives the speed to add and the mark, no burn time (its thrust is not modelled).
+- n1211b-da-orbit-scenes-share-hole: `scene orbit hole` and `scene orbit launch` each take the other's decks away, since they share the hole's circles; the other way, keeping both, would need the launch deck on a circle of its own (a new number). Decided alone (debug aid).
+- n1211b-da-stale-scene-decks: an orbit scene's old deck that loads after a rebuild is removed with a gold chat line, rather than only warned about. Decided alone (debug aid).
+- n1211b-da-quick-gui-hud-mode: `quick.sh gui` with no screen open presses F6 twice more to put the HUD mode back, rather than skipping its presses (it cannot tell from outside the game whether a screen is open until the presses write nothing). (Decided alone: a test tool.)
+- n1211b-da-slow-ticks: `debug slowticks` built at once on the owner's ask to get a handle on the freeze: a read-only server-thread sampler armed for a set time (default 50 ms over, 60 s), reporting shares of frames; no profiler mod added (spark is not in the dev runs). Decided alone (debug aid).
+
+## Moved 2026-12-11: 52 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- n1211s-da-black-hole-radii: the pilot's long black hole rows say "RADII" for "r" (the hole's edge radius as the unit); the short forms keep "r". (Decided alone: wording, as the audit proposed.)
+- n1211q-da-boot-lights-clusters: during the systems online boot, each HUD cluster gets a 1 px cyan edge as the scan line reaches it, fading with the words; with flashing reduced, a fade only. (Decided alone: screen look.)
+- (n1211j-da-card-kit3) Toasts and hint cards are kit 3 cards: the HUD's ground at the screens' opacity, an andesite edge and the cyan bar, matching the kit 3 screens and plates.
+- (n1211j-da-card-floor) A card's ground is never less than 90% solid, whatever `hud.screenOpacityPercent` says: with no backdrop tint under it, the red warning text read at 1.8:1 over a sun at the default 80%.
+- (n1211c-da-codex-headings) The Codex's headings (Systems' categories, a page's "Keys" and the Controls table's) changed from accent-coloured text to kit 3 pane headers in dim capitals over an andesite rule. This matches every other kit 3 pane header.
+- (n1211c-da-codex-page-rule) A 1 px andesite rule now runs under the chosen Systems page's icon and title, splitting the fixed header from the text that scrolls under it, as a pane header's rule does.
+- n1211t-da-control-action-bar: over the Control tab, the action bar's line is drawn again on a dark plate at vanilla's place while it shows (any line, not only a refused rename's), rather than a line in the detail pane. (Decided alone: screen layout; a client-only fix of a known issue.)
+- n1211n-da-coverage-glyph: the pilot's axis rows in words (FWD BACK ... ROLL L R, PITCH U D, YAW L R, or their codes) become the audit's coverage glyph: two 15 px crosses, MOVE and TURN, with those captions; the words are removed, not kept as a fallback. (Decided alone: layout and wording, the planned redo step.)
+- n1211n-da-coverage-glyph-roll: in the TURN cross, roll left and right are the wedges in the top corners, nose up and down top and bottom, yaw left and right the sides; in the MOVE cross, up and down are the small pair in the middle. (Decided alone: layout.)
+- n1211n-da-docking-plate: the docking block's rows stand on a kit 3 plate under the crosshair, as wide as the widest row shown. (Decided alone: layout.)
+- n1211n-q-docking-pane: the audit moves the five docking rows into the vessel's cluster as a DOCK pane in place of the speed row, but the cluster is 62 px wide at GUI 320 and 116 at 427 against rows of about 125 px. Options: keep the block under the crosshair on its plate (recommended; built) / the pane in the cluster where it fits (GUI 640 wide and up), the block elsewhere / the pane everywhere with short codes for each row. Default taken: the block stays under the crosshair.
+- n1211n-da-gravity-circle: the gravity felt row starts with a 9 px ring that fills in cyan from the pull's side on the screen, a share of its width equal to the pull in g (at least 15%, all from 1 g); ahead or behind, from the middle. (Decided alone: layout; the fill's scale is a display choice, not a balance number.)
+- n1211n-da-gravity-short: where "GRAV 0.2 g" does not fit beside the circle, "0.2 g". (Decided alone: wording.)
+- n1211z-da-grid-legend: the Planetary Grid's map shows a three-line legend in the full HUD only (Restored / Ruined swatches, "Spire at work", the Monolith and Spire glyphs), five new lang lines under `hud.void_reclaimer.planetary_grid.legend.*`. (Decided alone: screen layout and wording, the UI audit's proposal; the words are the blocks' own names.)
+- n1211z-q-falling-slot (a question, not built): the UI audit's other centre one-off, the Mech's FALLING line, stays at its fixed place 62 px over the screen's bottom. The audit's "proper centre-notification slot covered by HudSlotsTest" needs it drawn after vanilla's stacks over the hotbar (it is drawn in the flight layer, above the hotbar, before the health and air rows set their heights), so as its own HUD layer with a new id, `void_reclaimer:falling`, which shows in `hud.hiddenLayers` and the HUD screen: a config id, the owner's. Default: left where it is.
+- n1211p-da-held-circle: while a frame holds the body, the gravity row becomes "DOWN"/"BOOTS" after the gravity circle half filled on the floor's side (half, not the pull's share, so the floor's side always shows), and the old 44 px box at the bottom left (arrow to a floor line) is gone. (Decided alone: layout, as the audit proposed.)
+- (n1211e-q-hud-mode-config) The mode is saved in a new client config value, `hud.mode` (FULL, NO_HINTS, MINIMAL, HIDDEN; default FULL). Config ids are yours, so it is a question row with this as the default.
+- (n1211e-da-hud-minimal-keeps) Decided alone (screen layout): "minimal" keeps the body's cluster, the bars, the vessel's lines, the top-centre warnings, the pilot's rows and the world marks. It drops the pinned objective, toggle icons, signal bars and map, swarm status, boot lines and hint cards. Minimal means what you fly by.
+- (n1211e-da-hud-hidden-effects) Decided alone (screen layout): "hidden" keeps the G-force edge and the link's static, because they are effects on the view rather than readings. It leaves vanilla's hotbar and bars to F1.
+- (n1211e-da-hud-mode-words) Decided alone (wording): the key is "Cycle HUD Mode" and the lines read "HUD: full", "HUD: no hints", "HUD: minimal" and "HUD: hidden (press F6 for the full HUD)", the key named live.
+- (n1211g-da-hud-screen-key) Shift+F6 opens the HUD screen, "HUD Settings", beside F6's mode key; the Ore Prospector's Shift+K is the precedent. NeoForge looks for the binding with the held modifier first, so Shift+F6 never also steps the mode.
+- (n1211g-da-hud-screen-rows) The screen lists 32 rows by where each piece sits (bottom left, bottom right, the middle, the top, the world's marks, the effects, the boot lines), a dim name on the left and a Shown/Hidden button on the right, as a block's settings column; the health bar and the energy cells are listed by the vanilla slots they draw in. A piece the HUD mode hides says "Mode hides".
+- (n1211g-da-hud-screen-live) A press writes `hud.hiddenLayers` and saves at once, with no Cancel: the HUD behind the see-through panel shows the change.
+- (n1211g-da-hud-screen-names) The pieces' names, such as "Bottom left cluster", "Nose mark, fall alert" (the `flight` layer: the speed lines are the bottom left cluster's), "Rock marks" and "Boot lines", in the lang provider.
+- n1211u-da-lectern-dark-words: on a kitted lectern, a book's own dark coloured words are lifted toward the kit's text colour until they read on the dark panel, rather than kept as the author coloured them; bright colours are kept. (Decided alone: screen look; a client-only fix of a known issue.)
+- n1211x-da-map-storm-face: in an ion storm the Signal Mapper's map keeps its corner and shows static with the word STORM (new lang line `hud.void_reclaimer.signal_mapper.storm`) instead of vanishing; no label under it. (Decided alone: screen layout and wording, the UI audit's proposal.)
+- (n1211f-da-mark-outline-and-shown) The marker base takes two additions instead of the rock layer keeping its own drawer. The first is a per-mark outline colour (a sixth record field; the five-argument constructor means none). The second is a per-frame `shown` hook on `MarkSource`, so a layer hides at once in a storm, as it did before. Reason: these are the smallest additions that let the rocks, the wreck finder, the relic scanner and the ore prospector use the base with no visible change.
+- n1211b-da-meter-rim: the dust meter's bars are 3 px inside a 1 px rim (the kit's rim colour), on the HUD and in the body's inventory, as the UI audit proposed. (Decided alone: screen layout.)
+- n1211b-da-meter-solid: the dust meter no longer dims after 10 s idle; it stays solid as the owner's opacity answer says of bars, icons and text. (Decided alone: screen layout; the audit's "plate fade only" has no plate of the meter's own to fade.)
+- n1211b-da-objective-plate: the pinned objective gets the HUD's dim plate (ending at its bar) and a 3 px bar, as the UI audit proposed; no Journal pin button. (Decided alone: screen layout.)
+- n1211l-da-photo-strip: photo mode's key strip names seven controls (look, move, up and down, zoom, roll, photo, leave) at the bottom centre in a kit 3 pane for 3 s after the key, never on a script's entry; the debug keys (G, L, K, O, P, T, R) stay in docs/debug-commands.md only. (Decided alone: layout and wording.)
+- n1211l-da-photo-strip-shot: a shot asked for while the strip shows hides it and is taken a frame later, so no photo carries the strip. (Decided alone: implementation.)
+- n1211y-da-sensor-clear-full: the Dust Sensor's "No dust detected" shows only in the full HUD mode (gone in no hints, minimal and hidden); its signal line stays. (Decided alone: what the HUD shows by mode, the UI audit's proposal.)
+- n1211b-da-signal-bars-plate: the shell's signal bars get the HUD's dim plate, and unlit bars the toggle icons' dull grey, as the UI audit proposed. (Decided alone: screen layout.)
+- n1211h-da-vessel-right-edge: the vessel's cluster is one plate as wide as its widest piece, against the screen's right edge (SE's ship cluster), not the full width from the hotbar: a short line leaves the middle clear. Decided alone (layout).
+- n1211h-da-vessel-rows-align: rows keep their own alignment inside the plate (the Helm's right-aligned, the others from the plate's left) rather than all turning right-aligned: the smallest change, the rest waits for the cluster's own look. Decided alone (layout).
+- n1211h-da-vessel-keep-id: the layer keeps its id `right_of_hotbar` (config ids and the HUD screen use it); a rename to the vessel's name is left for the owner, not done.
+- n1211o-da-band-order: the band stacks the lasting warnings lowest (the black hole row, and later the tether and LOW POWER), the G-force meter over them, so a G-force spike that comes and goes never shifts a lasting row. Decided alone (layout).
+- n1211o-da-bh-marks: the body's black hole row is marked ▲ in the reach and ■ at or past its point of no return and in the inner band, the red states both critical. Decided alone (wording).
+- n1211o-da-bh-tiny: on the smallest GUI the marked row drops the unit ("▲ HOLE 1.3k", "■ WEAR 10") rather than wrap onto two rows or lose the mark. Decided alone (wording).
+- n1211o-da-tether-band: the tether moves into the band flying and seated, its lowest row (under the black hole row and the G-force meter): it is the most lasting of them. Decided alone (layout).
+- n1211o-da-tether-mark: a taut tether is marked ▲, like the band's other amber rows. Decided alone (wording).
+- n1211o-da-tether-short: the tether's short forms "15/16 b", "150/256", "RCL 120 b", "RCL 40%", "TP 40%" on a small GUI, where the row was cut before. Decided alone (wording).
+- n1211o-da-band-over-module: while a warning shows, the band keeps its room before even the cluster's lowest piece (at a Helm on a ship at 320 x 240 the tool module waits). Decided alone (layout).
+- n1211m-da-band-bottom-left: the warning band stands over the body's cluster at the bottom left in every seat, not over the vessel's cluster while piloting: the audit's "the body cluster stays at bottom left while seated, cut to its warning band, so nothing jumps", and the right side has no room at a Helm on 320 x 240 under a boss bar. Decided alone (layout).
+- n1211m-da-band-own-plate: the band is a plate of its own a pixel over the cluster's, not rows on top of the cluster's plate, so it reads as apart from the readings. Decided alone (layout).
+- n1211m-da-band-wins-room: on a short screen the cluster leaves out its top pieces to keep the band's room, rather than the band waiting. Decided alone (layout).
+- n1211m-da-band-gforce-first: the first PR moves only the G-force meter (3 px bar) and frees the Leave Seat line from it; the body's black hole row, the tether and LOW POWER move in later PRs, one each. Decided alone (implementation order).
+- (n1211i-q-world-marks-config) A new client config option, `hud.worldMarks` (NAMES, PINS or OFF; NAMES by default, as before), keeps the world marks' step between sessions, as `hud.mode` keeps the HUD mode. Config ids are yours: keep this one, or name it otherwise?
+- (n1211i-da-world-marks-pins) "Pins" hides every world mark's label and keeps the marks; "off" hides every marker layer (rocks, wrecks, black holes, gravimeter, relics, ores, the death mark, the way home, stations, pinned blocks, the Dust Sensor's cloud marks and `/vrphoto markers`' fakes) and the labels. The signal map's dots stay: they are a map, not marks in the world.
+- (n1211i-da-world-marks-words) The words: the key "Cycle World Marks"; the action bar "World marks: names", "World marks: pins only", "World marks: off"; the HUD screen's row "World marks" with Names, Pins and Off, and "Mode hides" on a marker row it hides, with a tooltip naming the key.
+- (n1211i-da-world-marks-alt) Alt+F6 by default, as the owner's answer says. Some Linux desktops keep Alt+F6 for the window manager, so the game never sees it there: ui.md says so, and the key is rebound in Controls or the HUD screen's row used.
+
 ## Moved 2026-12-11: 1 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
