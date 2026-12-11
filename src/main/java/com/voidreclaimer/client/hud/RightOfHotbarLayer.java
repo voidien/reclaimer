@@ -12,8 +12,8 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The vessel's cluster at the bottom right (the UI redo, row n1202k-ui-hud-layout: SE's clusters, the vessel bottom-right; docs/design/ui.md,
  * "HUD slots"), still the layer {@code right_of_hotbar}, lowest first: the pilot's rows while at a Helm, a flying body's black hole row,
- * the gravity felt, the ring-stop warning, the G-force meter from 5 g, the tether, and "ORBIT" while the orbit camera is on. The flight
- * readout and the active tool module moved to the body's cluster at the bottom left ({@link BodyClusterLayer}). Each sits on the one below
+ * the gravity felt, the ring-stop warning, the tether, and "ORBIT" while the orbit camera is on. The flight readout, the active tool
+ * module and the G-force meter (in its warning band) moved to the body's cluster at the bottom left ({@link BodyClusterLayer}). Each sits on the one below
  * whatever shows, so none overlap, on one dim plate ({@link HudPlate}) as wide as its widest piece and against the screen's right edge
  * ({@link HudSlots#vesselClusterX}); a line longer than the room right of the hotbar is cut. The chat rises over it ({@link ChatClearance}),
  * the action bar keeps left of it ({@link ActionBarClearance}) and the marks keep off it ({@link HudKeepOut}).
@@ -42,7 +42,6 @@ public final class RightOfHotbarLayer {
             BlackHoleHudLine.piece(player, room, out);
             GravityHudLine.piece(player, room, out);
             RingStopHudLine.piece(player, room, out);
-            GForceHudLine.piece(room, out);
             TetherHudLayer.piece(player, out);
             OrbitHudLine.piece(room, out);
             return out;

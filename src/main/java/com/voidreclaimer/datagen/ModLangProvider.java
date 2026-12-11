@@ -120,6 +120,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.assembly", "Body Assembly");
         add("key.void_reclaimer.photo_mode", "Photo Mode");
         add("screen.void_reclaimer.photo_mode", "Photo mode");
+        add("screen.void_reclaimer.photo_mode.strip.drag", "Drag");
+        add("screen.void_reclaimer.photo_mode.strip.look", "look");
+        add("screen.void_reclaimer.photo_mode.strip.move", "move");
+        add("screen.void_reclaimer.photo_mode.strip.up_down", "up, down");
+        add("screen.void_reclaimer.photo_mode.strip.scroll", "Scroll");
+        add("screen.void_reclaimer.photo_mode.strip.zoom", "zoom");
+        add("screen.void_reclaimer.photo_mode.strip.roll", "roll");
+        add("screen.void_reclaimer.photo_mode.strip.photo", "photo");
+        add("screen.void_reclaimer.photo_mode.strip.leave", "leave");
         add("key.void_reclaimer.cloud_scanner", "Toggle Cloud Scanner");
         add("key.void_reclaimer.signal_map", "Toggle Signal Map");
         add("message.void_reclaimer.signal_map_on", "Signal map on");
