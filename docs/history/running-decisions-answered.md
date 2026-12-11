@@ -2,6 +2,18 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 9 answers
+
+- `n1210p-idea-body-gpu-plan` Performance: draw parked bodies from meshes kept on the graphics card (a plan of 3 to 4 PRs): **Build it** Being built in the 12-10 extended stretch, step 1 first (per-bone meshes behind a dev switch, measured).
+- `n1210o-idea-cube-rotation-skip` Performance: skip GeckoLib's three turns of the pose for a cube that is not turned: **Build it** Being built in the 12-10 extended stretch (cube-rotation-skip), our own renderCube.
+- `n1210p-idea-held-stagger-safety` Performance: spread parked bodies' safety sweeps over different ticks: **Build it** Being built in the 12-10 extended stretch (held-stagger-safety).
+- `n1210p-idea-held-snap-drift` Gameplay: stop a held body's last tiny drift, as vanilla stops a mob's: **Build it** Built 2026-12-10 (held-snap-drift): a held mob stops under 0.003 a tick across its floor; perf_parked HeldClient tick about 200 to 32 µs a frame.
+- `n1210p-da-holo-gpu` Performance: a ship hologram's mesh stays on the graphics card: **Keep** Kept as built.
+- `n1210p-da-perf-hatches-formed` Tests: perf_hatches sizes its hatch doors as a hand placing them does: **Keep** Kept as built.
+- `n1210p-da-iris-blade-mesh` Performance: an Iris Hatch's blades are worked out once for each openness: **Keep** Kept as built.
+- `n1210o-da-body-dark-accents` Rendering: a body part whose accent mask is all black skips its accent pass: **Keep** Kept as built.
+- `n1210o-da-body-bone-index` Rendering: a body finds its bones by name through an index per model: **Keep** Kept as built.
+
 ## Moved 2026-12-10: 2 answers
 
 - `n1210o-da-bh-look-strips` Rendering: the full black hole look is drawn as triangle strips, its motes in batches of their own: **Keep (recommended)** Kept as built (bh-look-strips, 51cd8cb77).

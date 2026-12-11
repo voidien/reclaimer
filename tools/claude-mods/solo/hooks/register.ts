@@ -487,6 +487,26 @@ async function tick($: Engine, settings: Settings): Promise<void> {
   $.ui.status(run.phase === 'wrapping' ? 'solo: wrapping up' : `solo ${span(run.endsAt - now)} left`)
 }
 
+// "/solo +3h" (or "/solo+3h") sent as a message, not run as the command: typed while Claude works, it reaches Claude as text.
+const EXTEND_TEXT = /^\/solo\s*\+\s*(\S+)$/i
+
+/** Adds `asked` (such as "3h") to the running stretch, as /solo +3h does, and says what came of it. */
+async function extend($: Engine, run: Run | null, asked: string, now: number, settings: Settings): Promise<string> {
+  const extra = parseSpan(asked)
+  if (run === null || run.phase === 'wrapping') return 'No stretch running to extend: /solo 8h starts one.'
+  if (extra === null) return 'Say how much to add, like /solo +1h or /solo +30m.'
+  if (run.phase === 'briefing') {
+    const span2 = Math.min(run.span + extra, MAX_SPAN)
+    await save($, { ...run, span: span2, endsAt: run.startedAt + span2 })
+    return `The stretch will be ${span(span2)} once it starts.`
+  }
+  const longer: Run = { ...run, endsAt: Math.min(run.endsAt + extra, now + MAX_SPAN) }
+  await save($, longer)
+  await tick($, settings)
+
+  return `Unattended for ${span(longer.endsAt - now)} more.`
+}
+
 export const register: Register = (on, options) => {
   const settings = settingsFrom(options)
   cache = null
@@ -564,21 +584,7 @@ export const register: Register = (on, options) => {
       return { text: length > 0 ? `Away-work follows this stretch for ${span(length)}, tonight only. /solo tonight off cancels it.` : 'No away-work after this stretch.' }
     }
     const more = /^\+\s*(\S+)$/.exec(args)
-    if (more !== null) {
-      const extra = parseSpan(more[1] ?? '')
-      if (run === null || run.phase === 'wrapping') return { text: 'No stretch running to extend: /solo 8h starts one.' }
-      if (extra === null) return { text: 'Say how much to add, like /solo +1h or /solo +30m.' }
-      if (run.phase === 'briefing') {
-        const span2 = Math.min(run.span + extra, MAX_SPAN)
-        await save($, { ...run, span: span2, endsAt: run.startedAt + span2 })
-        return { text: `The stretch will be ${span(span2)} once it starts.` }
-      }
-      const longer: Run = { ...run, endsAt: Math.min(run.endsAt + extra, now + MAX_SPAN) }
-      await save($, longer)
-      await tick($, settings)
-
-      return { text: `Unattended for ${span(longer.endsAt - now)} more.` }
-    }
+    if (more !== null) return { text: await extend($, run, more[1] ?? '', now, settings) }
     const [first = '', ...rest] = args.split(/\s+/)
     const asked = parseSpan(first)
     if (asked === null) return { text: 'Give the time first, like /solo 8h, /solo 90m or /solo 2h30m, then what to work on if you like.' }
@@ -631,6 +637,13 @@ export const register: Register = (on, options) => {
     }
     // Typed here or in the app, or the person's words from their phone (a mod's asUser prompt).
     const isPerson = !isRefresh && !isGoOn && (e.origin.kind === 'composer' || e.origin.kind === 'bridge' || (e.origin.kind === 'plugin' && e.origin.asUser === true))
+    const extendAsked = isPerson ? EXTEND_TEXT.exec(e.text.trim()) : null
+    if (extendAsked !== null) {
+      const said = await extend($, run, extendAsked[1] ?? '', now, settings)
+      $.ui.toast(`${said} (from your message)`, { timeoutMs: 15_000 })
+
+      return next({ ...e, context: [...(e.context ?? []), `The solo mod read the owner's message as the command /solo +${extendAsked[1] ?? ''} and ran it: ${said} Tell the owner in a line; it needs nothing else.`] })
+    }
     if (isPerson && run !== null && endsStretch(e.text)) {
       await save($, null)
       $.ui.status(undefined)
