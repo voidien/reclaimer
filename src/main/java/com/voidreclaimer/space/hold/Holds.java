@@ -1405,6 +1405,19 @@ public final class Holds {
      * ship there is not looked at. A player is told where it now is: a teleport.
      */
     private static void setDownClear(Entity entity, Pose3dc pose, Direction up) {
+        double lift = setDownLift(entity, pose, up);
+        if (lift > 0.0) {
+            Vec3 at = entity.position().add(pose.transformNormal(HoldRule.axis(up)).normalize().scale(lift));
+            entity.teleportTo(at.x, at.y, at.z);
+        }
+    }
+
+    /**
+     * How far, in blocks along the face {@code up} of the ship whose pose is {@code pose}, {@link #setDownClear} would move
+     * {@code entity}, the gap on top included: 0 where it needs no move, NaN where it can't be cleared within the reach of its boxes. Read
+     * only: {@code link status} asks it of a body's mirror ({@code debug/UplinkRideReadout}).
+     */
+    public static double setDownLift(Entity entity, Pose3dc pose, Direction up) {
         Vec3 along = pose.transformNormal(HoldRule.axis(up)).normalize();
         List<BodyBoxes.Box> boxes = uprightBoxes(entity);
         double low = Double.MAX_VALUE;
@@ -1417,10 +1430,10 @@ public final class Holds {
         }
         double most = Math.max(MOST_LIFT, high - low + LIFT_GAP);
         Lift found = lift(boxes, shipBlocks(entity.level(), pose, boxes, along.scale(most + LIFT_GAP)), along, false, most, SET_DOWN_STEP);
-        if (found.clear() && found.lift() > 0.0) {
-            Vec3 at = entity.position().add(along.scale(found.lift() + found.gap()));
-            entity.teleportTo(at.x, at.y, at.z);
+        if (!found.clear()) {
+            return Double.NaN;
         }
+        return found.lift() > 0.0 ? found.lift() + found.gap() : 0.0;
     }
 
     /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
