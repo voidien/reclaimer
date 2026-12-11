@@ -62,6 +62,8 @@ public final class FrameCost {
     public static final String GRAVITY_PREVIEW = "render/GravityPreviewRenderer";
     public static final String HELM = "render/HelmRenderer";
     public static final String HOLO_PROJECTOR = "render/holo/HoloProjectorRenderer";
+    /** The ship holograms drawn from their meshes on the graphics card, after the block entities. */
+    public static final String HOLO_GPU = "render/holo/HoloGpuDraws";
     public static final String IRIS_HATCH = "render/IrisHatchRenderer";
     public static final String LAUNCH_COMPLEX = "render/LaunchComplexRenderer";
     public static final String MACHINE_ROTOR = "render/MachineRotorRenderer";
@@ -244,7 +246,7 @@ public final class FrameCost {
             BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
-            AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
+            AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER,
             BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE, TEST_STARSHIP,
             HELD_BEFORE_LIVING, HELD_AFTER_LIVING,

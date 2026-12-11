@@ -228,7 +228,8 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         pose.mulPose(Axis.YP.rotationDegrees(picture.spin()));
         pose.scale(fit.scale(), fit.scale(), fit.scale());
         pose.translate(-fit.centerX(), -fit.centerY(), -fit.centerZ());
-        mesh.replay(pose.last(), buffers.getBuffer(RenderType.entityTranslucentEmissive(TextureAtlas.LOCATION_BLOCKS, false)),
+        // Drawn from its copy on the graphics card once the block entities are drawn (HoloGpuDraws), lit by the picture's up.
+        HoloGpuDraws.queue(mesh, pose.last().pose(), pose.last().transformNormal(0, 1, 0, new org.joml.Vector3f()),
                 HoloStyle.argb(HoloStyle.MODEL_TINT, HoloStyle.MODEL_ALPHA * picture.flicker()));
         pose.popPose();
     }
