@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blackhole.VesselStanding;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.debug.OrbitBurn;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.debug.OrbitScene;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.space.ModDimensions;
@@ -16,10 +17,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -145,6 +149,113 @@ public final class OrbitLaunchGameTests {
                 helper.fail("the deck did not start at rest: " + v.length() + " b/s");
             }
         });
+    }
+
+    /**
+     * {@code debug burn <ship>} (the owner's Build it, n1210u-idea-debug-burn): a vessel {@link #EDGES} edges out going clockwise at 60% of
+     * the circle's speed, armed by the command, burns to the circle's speed still going clockwise, the command's source is told it is in
+     * orbit, and its distance holds within 5% for a lap.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "hole_orbit_debug_burn")
+    public static void debugBurnTakesAClockwiseVesselIntoItsOwnOrbit(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
+        BlackHoles.Hole hole = OrbitScene.nearestSmall(space, spawn);
+        helper.assertTrue(hole != null, "no small black hole within " + OrbitScene.HOLE_SEARCH_REGIONS + " regions of spawn");
+        Vec3 c = hole.centre();
+        int radius = (int) Math.round(EDGES * hole.edge());
+        String name = OrbitScene.LAUNCH_PREFIX + radius;
+        List<long[]> forced = force(space, BlockPos.containing(c), radius + 16);
+        List<Component> heard = new ArrayList<>();
+        ServerSubLevel[] deck = new ServerSubLevel[1];
+        long[] burnedAt = {-1};
+        double[] from = new double[1];
+        double[] band = {Double.MAX_VALUE, 0};
+        int[] waited = {0};
+        Runnable tidy = () -> {
+            OrbitScene.removeAll(space, OrbitScene.LAUNCH_PREFIX);
+            for (long[] chunk : forced) {
+                space.setChunkForced((int) chunk[0], (int) chunk[1], false);
+            }
+        };
+        double lapTicks = 2 * Math.PI * radius / OrbitMath.circularSpeed(hole.strength(), radius) * 20;
+        helper.runAfterDelay(40, () -> {
+            OrbitScene.buildLaunch(space, hole, EDGES);
+            deck[0] = named(space, name);
+            if (deck[0] == null) {
+                tidy.run();
+                helper.fail("the scene built no deck " + name);
+                return;
+            }
+            // Not the scene's own burn: the command's, on a vessel already going round the other way.
+            OrbitBurn.forget(deck[0].getUniqueId());
+            double circular = OrbitMath.circularSpeed(hole.strength(), radius);
+            RigidBodyHandle.of(deck[0]).addLinearAndAngularVelocity(new Vector3d(0, 0, -0.6 * circular), new Vector3d());
+            helper.runAfterDelay(2, () -> {
+                var source = space.getServer().createCommandSourceStack().withPermission(Commands.LEVEL_GAMEMASTERS).withLevel(space)
+                        .withPosition(c.add(0, hole.reach() + 5, 0)).withRotation(Vec2.ZERO).withSource(TestCommands.hearing(heard::add));
+                space.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer debug burn " + name);
+                if (!OrbitBurn.burning(deck[0].getUniqueId())) {
+                    tidy.run();
+                    helper.fail("debug burn armed no burn on " + name + ": " + said(heard));
+                }
+            });
+        });
+        helper.onEachTick(() -> {
+            ServerSubLevel ship = deck[0];
+            if (ship == null || ship.isRemoved() || OrbitBurn.burning(ship.getUniqueId())) {
+                return;
+            }
+            OrbitBurn.Ended ended = OrbitBurn.ended(ship.getUniqueId());
+            if (ended == null) {
+                return;
+            }
+            Vector3d at = ship.logicalPose().position();
+            Vec3 out = new Vec3(at.x - c.x, at.y - c.y, at.z - c.z);
+            double r = out.length();
+            if (burnedAt[0] < 0) {
+                // The end line goes out at the server tick's end, after this test's tick: wait for it, a few ticks at most.
+                if (!said(heard).contains(name + ": ") && waited[0]++ < 5) {
+                    return;
+                }
+                Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
+                Vec3 velocity = new Vec3(v.x, v.y, v.z);
+                double circular = OrbitMath.circularSpeed(hole.strength(), r);
+                double anticlockwise = velocity.dot(new Vec3(-out.z, 0, out.x).normalize());
+                VoidReclaimer.LOGGER.info("Debug burn test: {} after {} s at {} blocks, {} b/s of a circular {} ({} anticlockwise); said {}",
+                        ended.reached() ? "in orbit" : "gave up", String.format(Locale.ROOT, "%.2f", ended.seconds()), String.format(Locale.ROOT, "%.2f", r),
+                        String.format(Locale.ROOT, "%.3f", velocity.length()), String.format(Locale.ROOT, "%.3f", circular),
+                        String.format(Locale.ROOT, "%.3f", anticlockwise), said(heard));
+                burnedAt[0] = space.getGameTime();
+                from[0] = r;
+                String wrong = !ended.reached() ? "the burn gave up after " + ended.seconds() + " s"
+                        : Math.abs(velocity.length() - circular) > 0.02 * circular ? "the burn ended at " + velocity.length() + " b/s, not the circle's " + circular
+                        : anticlockwise > -0.98 * circular ? "it does not go clockwise at the circle's speed: " + anticlockwise + " b/s anticlockwise"
+                        : !said(heard).contains(name + ": in orbit") ? "the command's source was not told it is in orbit: " + said(heard)
+                        : null;
+                if (wrong != null) {
+                    deck[0] = null;
+                    tidy.run();
+                    helper.fail(wrong);
+                }
+                return;
+            }
+            band[0] = Math.min(band[0], r);
+            band[1] = Math.max(band[1], r);
+            if (space.getGameTime() - burnedAt[0] >= lapTicks) {
+                deck[0] = null;
+                tidy.run();
+                helper.assertTrue(band[0] > 0.95 * from[0] && band[1] < 1.05 * from[0],
+                        "the orbit did not hold for a lap: " + band[0] + " to " + band[1] + " blocks round " + from[0]);
+                helper.succeed();
+            }
+        });
+    }
+
+    private static String said(List<Component> heard) {
+        StringBuilder all = new StringBuilder();
+        heard.forEach(line -> all.append(line.getString()).append(" | "));
+        return all.toString();
     }
 
     /** Forces every chunk within {@code r} blocks of {@code centre} each way. */

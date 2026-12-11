@@ -1915,6 +1915,13 @@ public final class ModCommands {
                                 .executes(ctx -> com.voidreclaimer.debug.DockDebug.approach(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.DockDebug.take(ctx.getSource(), true)))
                                 .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.DockDebug.take(ctx.getSource(), false))))
+                        // The launch scene's capped burn into orbit, armed on any vessel (the owner's Build it, n1210u-idea-debug-burn).
+                        .then(Commands.literal("burn")
+                                .executes(ctx -> com.voidreclaimer.debug.DebugBurn.start(ctx.getSource(), null))
+                                .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.DebugBurn.off(ctx.getSource())))
+                                .then(Commands.argument("ship", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugBurn.start(ctx.getSource(),
+                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "ship")))))
                         .then(Commands.literal("orbit").executes(ctx -> {
                             com.voidreclaimer.debug.OrbitReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;

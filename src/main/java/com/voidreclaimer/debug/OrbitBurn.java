@@ -16,8 +16,8 @@ import org.joml.Vector3d;
 
 /**
  * A scripted burn into a circular orbit (the owner's ask of 2026-12-10, {@code scene orbit launch}): a step of the ship layer, after the
- * pulls, that pushes an armed ship toward the circle's speed where it is now, prograde (anticlockwise seen from above, as the orbit
- * scenes' decks go), no harder than {@link #CAP} blocks a second squared, a Drone's thrust (the owner's answer). It goes through the
+ * pulls, that pushes an armed ship toward the circle's speed where it is now, prograde (the way it already goes round, or anticlockwise
+ * seen from above, as the orbit scenes' decks go, from rest), no harder than {@link #CAP} blocks a second squared, a Drone's thrust (the owner's answer). It goes through the
  * same speed change as a black hole's pull, with no fuel and no thruster blocks. It is thrust, so the ship's blocks feel it (unlike a
  * field's pull, {@code ship/motion/ShipG}). Once the change it wants is under {@link #CUT_OFF} it stops for good; it also gives up after
  * {@link #MOST_SECONDS} seconds of burning. Kept only while the server runs.
@@ -66,16 +66,29 @@ public final class OrbitBurn {
     }
 
     /**
+     * The speed across the line to the centre, blocks a second, from which the burn keeps the way a ship already goes round ({@code debug
+     * burn}): slower than this, it goes anticlockwise seen from above, as the scenes' decks do.
+     */
+    public static final double ALONG_MIN = 0.1;
+
+    /**
      * The change in speed the burn wants at {@code at} going {@code velocity}: to the circle's speed round {@code centre} pulled with
-     * {@code gm} there, along the line anticlockwise seen from above (none for a point straight over or under the centre).
+     * {@code gm} there, along the way the ship already goes round (its speed across the line to the centre, so a ship going clockwise or
+     * above the hole's plane keeps its own circle) once that is at least {@link #ALONG_MIN}, else anticlockwise seen from above (none for a
+     * point straight over or under the centre).
      */
     public static Vec3 wanted(Vec3 centre, double gm, Vec3 at, Vec3 velocity) {
         Vec3 out = at.subtract(centre);
-        Vec3 along = new Vec3(-out.z, 0, out.x);
+        double r = out.length();
+        if (r < 1e-9) {
+            return Vec3.ZERO;
+        }
+        Vec3 across = velocity.subtract(out.scale(velocity.dot(out) / (r * r)));
+        Vec3 along = across.length() >= ALONG_MIN ? across : new Vec3(-out.z, 0, out.x);
         if (along.lengthSqr() < 1e-9) {
             return Vec3.ZERO;
         }
-        return along.normalize().scale(OrbitMath.circularSpeed(gm, out.length())).subtract(velocity);
+        return along.normalize().scale(OrbitMath.circularSpeed(gm, r)).subtract(velocity);
     }
 
     /** {@code want} cut to at most {@code cap} for {@code seconds}: the burn's change over one step. */

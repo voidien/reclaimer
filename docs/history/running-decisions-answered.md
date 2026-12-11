@@ -2,6 +2,19 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 10 answers
+
+- `n1210u-da-launch-test-radius` Tests: the launch GameTest starts 5 edges out and holds two laps: **Keep (recommended)** Kept as built (90909cfdb).
+- `n1210u-da-launch-defaults` Debug: <code>scene orbit launch</code> starts 8 edges out and burns to 0.05 b/s: **Keep (recommended)** Kept as built (90909cfdb).
+- `n1210u-da-hole-scene-search` Debug: <code>scene orbit hole</code> finds a hole, never places one: **Keep (recommended)** Kept as built (278bf8792).
+- `n1210u-da-hole-scene-view` Debug: <code>scene orbit hole</code> watches from past the hole's pull: **Keep (recommended)** Kept as built (278bf8792).
+- `n1210u-idea-circular-speed-hud` HUD: the circle's speed where you are, near a black hole: **Later (recommended)** Later, with the note "Maybe a module or some block or item on a ship, or a computer upgrade to see and make orbits easier": a new item is a design question, so it is a new idea row, n1210w-idea-orbit-instrument.
+- `n1210u-idea-hole-scene-big` Debug: <code>scene orbit hole medium|large</code>, and how to keep far decks loaded: **Later (recommended)** Later, as recommended: scene orbit hole stays small only.
+- `n1210t-idea-blackhole-matched-shots` Debug: a matched-shot script for the black holes: **Later (recommended)** Later, as recommended: not built.
+- `n1210t-idea-frame-speed-readout` Debug: <code>debug held</code> splits a held body's world speed: **Later (recommended)** Later, as recommended: not built.
+- `n1210t-idea-orbit-log` Debug: <code>debug orbit log &lt;ship&gt; &lt;laps&gt;</code> measures an orbit: **Later (recommended)** Later, as recommended. A build of it (branch orbit-log, its GameTest and 7 faults passed) was made under the standing yes before this answer was read; it was stopped before it landed and stays parked, unmerged, in the worktree reclaimer-w87.
+- `n1210s-idea-held-sweep-cells` Performance: a parked big body's safety sweep reads fewer cells still: **Later (recommended)** Later, as recommended: not built.
+
 ## Moved 2026-12-10: 1 answers
 
 - `n1210s-q-ideas-cap` Docs: "Ideas for the owner" in PROGRESS.md is nearly at its cap: **Move ideas older than about three weeks to docs/history/, word for word (recommended)** Built as `progress_fold.py --archive-ideas` (archive-ideas) and run in the docs PR at the stretch end: 347 ideas of 2026-11-07 to 11-17 moved word for word.
