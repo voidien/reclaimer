@@ -63,6 +63,7 @@ public final class ModPayloads {
         registrar.playToClient(LaunchStreakPayload.TYPE, LaunchStreakPayload.STREAM_CODEC, LaunchStreakPayload::handle);
         registrar.playToClient(HeldStatePayload.TYPE, HeldStatePayload.STREAM_CODEC, HeldStatePayload::handle);
         registrar.playToClient(GForceStatePayload.TYPE, GForceStatePayload.STREAM_CODEC, GForceStatePayload::handle);
+        registrar.playToClient(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC, ServerConfigPayload::handle);
         registrar.playToClient(CrewTurnPayload.TYPE, CrewTurnPayload.STREAM_CODEC, CrewTurnPayload::handle);
         registrar.playToClient(DebugAttractorPayload.TYPE, DebugAttractorPayload.STREAM_CODEC, DebugAttractorPayload::handle);
         registrar.playToClient(BlackHoleNearPayload.TYPE, BlackHoleNearPayload.STREAM_CODEC, BlackHoleNearPayload::handle);
