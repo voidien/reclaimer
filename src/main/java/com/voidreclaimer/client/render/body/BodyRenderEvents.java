@@ -69,6 +69,7 @@ public final class BodyRenderEvents {
         static void onReloadListeners(RegisterClientReloadListenersEvent event) {
             event.registerReloadListener(BodyTextures.INSTANCE);
             event.registerReloadListener(ModuleStandIn.INSTANCE);
+            event.registerReloadListener(AccentMasks.INSTANCE);
             event.registerReloadListener(BodyRigSpec.Loader.INSTANCE);
         }
     }

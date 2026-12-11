@@ -210,7 +210,8 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         }
         com.voidreclaimer.client.camera.PhotoDebug.Paint paint = com.voidreclaimer.client.camera.PhotoDebug.paint();
         boolean drawBase = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT;
-        boolean drawAccent = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE;
+        // A mask black all over adds nothing to the additive pass (AccentMasks): that part writes its vertices once.
+        boolean drawAccent = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE && !AccentMasks.INSTANCE.dark(BodyTextures.accent(part));
         // With both passes, the base pass is kept as GeckoLib writes it and the accent pass replays it: the same vertices, posed once.
         boolean recorded = drawBase && drawAccent;
         if (drawBase) {
