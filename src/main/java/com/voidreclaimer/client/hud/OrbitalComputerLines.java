@@ -32,11 +32,16 @@ public final class OrbitalComputerLines {
 
     /** {@link #rows(OrbitPlot.Readout, boolean)}, a path that does not come round saying it falls in when {@code fallsIn} ({@link #fallsIn}). */
     public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime, boolean fallsIn) {
+        return rows(readout, burnTime, fallsIn, false);
+    }
+
+    /** {@link #rows(OrbitPlot.Readout, boolean, boolean)}, its passes measured off a big rock rather than a black hole's edge when {@code aroundRock}. */
+    public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime, boolean fallsIn, boolean aroundRock) {
         List<List<Component>> rows = new ArrayList<>(4);
         String speed = tenths(readout.speed());
         String circle = tenths(readout.circleSpeed());
         rows.add(forms("speed", speed, circle));
-        rows.add(passes(readout, fallsIn));
+        rows.add(passes(readout, fallsIn, aroundRock));
         rows.add(burn(readout.burn(), burnTime));
         return rows;
     }
@@ -46,8 +51,13 @@ public final class OrbitalComputerLines {
      * edge, or dips to the point of no return.
      */
     public static List<Component> warning(OrbitPlot.Readout readout) {
+        return warning(readout, false);
+    }
+
+    /** {@link #warning(OrbitPlot.Readout)}, the path meeting a big rock rather than an edge when {@code aroundRock}: a rock has no point of no return. */
+    public static List<Component> warning(OrbitPlot.Readout readout, boolean aroundRock) {
         if (readout.closest() < 0) {
-            return marked(forms("meets_edge"));
+            return marked(forms(aroundRock ? "meets_rock" : "meets_edge"));
         }
         return readout.dipsNoReturn() ? marked(forms("no_return")) : List.of();
     }
@@ -56,15 +66,16 @@ public final class OrbitalComputerLines {
         return forms.stream().map(form -> BlackHoleHudLine.marked(2, form)).toList();
     }
 
-    static List<Component> passes(OrbitPlot.Readout readout, boolean fallsIn) {
+    static List<Component> passes(OrbitPlot.Readout readout, boolean fallsIn, boolean aroundRock) {
         String closest = PilotHudLayer.compact(Math.max(0.0, readout.closest()));
+        String rock = aroundRock ? "_rock" : "";
         if (!readout.returns() && fallsIn) {
-            return forms("falls", closest, PilotHudLayer.compact(readout.farthest()));
+            return forms("falls" + rock, closest, PilotHudLayer.compact(readout.farthest()));
         }
         if (!readout.returns()) {
-            return forms("passes_away", closest);
+            return forms("passes_away" + rock, closest);
         }
-        return forms("passes", closest, PilotHudLayer.compact(readout.farthest()), lap(readout.lap()));
+        return forms("passes" + rock, closest, PilotHudLayer.compact(readout.farthest()), lap(readout.lap()));
     }
 
     static List<Component> burn(OrbitPlot.Burn burn, boolean burnTime) {
@@ -120,7 +131,7 @@ public final class OrbitalComputerLines {
         return Component.translatable("hud.void_reclaimer.orbital.seconds", Math.max(1, Math.round(seconds)));
     }
 
-    private static String tenths(double value) {
+    static String tenths(double value) {
         return value >= 100 ? PilotHudLayer.compact(value) : String.format(Locale.ROOT, "%.1f", value);
     }
 

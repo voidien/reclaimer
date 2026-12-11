@@ -33,12 +33,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         docks = List.copyOf(docks);
     }
 
-    private static final Codec<ResourceKey<Level>> DIMENSION = Level.RESOURCE_KEY_CODEC;
-
     /** Where a body was left. */
     public record Place(ResourceKey<Level> dimension, Vec3 position, float yaw, float pitch) {
         static final Codec<Place> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                DIMENSION.fieldOf("dimension").forGetter(Place::dimension),
+                // Level's own codec, not one of LinkState's statics: Place may be loaded first (LinkStateInitTest).
+                Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Place::dimension),
                 Vec3.CODEC.fieldOf("position").forGetter(Place::position),
                 Codec.FLOAT.optionalFieldOf("yaw", 0f).forGetter(Place::yaw),
                 Codec.FLOAT.optionalFieldOf("pitch", 0f).forGetter(Place::pitch)
