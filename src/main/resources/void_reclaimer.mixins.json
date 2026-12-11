@@ -55,6 +55,7 @@
     "LevelChunkSectionChangesMixin",
     "HeldTeleportMixin",
     "ServerMovedPlayerMixin",
+    "FlyingKickMixin",
     "HeldLivingEntityMixin",
     "HeldPoseMixin",
     "HeldSlimeHopMixin",
