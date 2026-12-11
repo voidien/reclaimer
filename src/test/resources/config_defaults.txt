@@ -45,6 +45,7 @@ blackHoles.gravimeterRange=30000
 blackHoles.heightRange=4064
 blackHoles.orbitEnterSeconds=5
 blackHoles.orbitLeaveSeconds=3
+blackHoles.orbitalComputerEnergy=0.2
 blackHoles.region=20000
 blackHoles.ringShare=0.5
 blackHoles.rockTearChance=0.05
