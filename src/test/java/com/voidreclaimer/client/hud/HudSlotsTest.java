@@ -23,13 +23,18 @@ class HudSlotsTest {
     /** Width and height of each GUI size checked. */
     private static final int[][] SCREENS = {{320, 240}, {480, 270}, {960, 540}};
     /**
-     * Right of the hotbar at its tallest: a black hole's row, the gravity felt, the tether, then the orbit camera's line. The flight
-     * readout and the tool module moved to the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}), and the G-force meter
-     * to the warning band over it ({@link #WARNING_BAND}).
+     * Right of the hotbar at its tallest: the gravity felt, the tether, then the orbit camera's line. The flight readout and the tool module
+     * moved to the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}), and the G-force meter and a flying body's black
+     * hole row to the warning band over it ({@link #WARNING_BAND}).
      */
-    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW};
-    /** The warning band over the body's cluster at its tallest (the UI redo, 2026-12-11): the G-force meter. */
-    private static final int[] WARNING_BAND = {GForceHudLine.HEIGHT};
+    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW};
+    /**
+     * The warning band over the body's cluster at its tallest while flying (the UI redo, 2026-12-11), lowest first: the black hole row,
+     * then the G-force meter. At a Helm the vessel's cluster says the black hole for the vessel ({@link #WARNING_BAND_SEATED}).
+     */
+    private static final int[] WARNING_BAND = {HudPiece.ROW, GForceHudLine.HEIGHT};
+    /** The warning band at its tallest at a Helm: the G-force meter. */
+    private static final int[] WARNING_BAND_SEATED = {GForceHudLine.HEIGHT};
     /** The dust meter with the four built-in kinds, at the top of the body's cluster. */
     private static final int METER_KINDS = 4;
     /**
@@ -424,7 +429,7 @@ class HudSlotsTest {
         for (int[] screen : SCREENS) {
             for (float maxHealth : MAX_HEALTH) {
                 for (int pilot = 0; pilot < 3; pilot++) {
-                    for (int[] band : new int[][] {{}, WARNING_BAND}) {
+                    for (int[] band : new int[][] {{}, pilot > 0 ? WARNING_BAND_SEATED : WARNING_BAND}) {
                         for (HudScale corner : topLeftScales(screen[0], screen[1])) {
                             checkBottom(screen[0], screen[1], maxHealth, pilot, band, corner);
                         }
