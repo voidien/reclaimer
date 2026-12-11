@@ -139,6 +139,11 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         mirrored = value;
     }
 
+    /** Whether a mirrored part is being drawn now. */
+    static boolean mirrored() {
+        return mirrored;
+    }
+
     public static void setShowWear(boolean show) {
         showWear = show;
     }

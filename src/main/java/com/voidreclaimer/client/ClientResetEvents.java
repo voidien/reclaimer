@@ -36,6 +36,13 @@ public final class ClientResetEvents {
         }
     }
 
+    private static int bodyGpu(net.minecraft.commands.CommandSourceStack source, boolean value) {
+        int kept = com.voidreclaimer.client.render.body.BodyGpuParts.meshes();
+        com.voidreclaimer.client.render.body.BodyGpuParts.set(value);
+        source.sendSuccess(() -> Component.literal("Body parts from the graphics card: " + (value ? "on" : "off") + " (" + kept + " meshes were kept)"), false);
+        return 1;
+    }
+
     @SubscribeEvent
     static void onRegisterCommands(RegisterClientCommandsEvent event) {
         // /vrclient framecost: our client code's cost a frame (FrameCostClient).
@@ -54,6 +61,11 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.GravityOverlay.command()));
         // /vrclient pins: the HUD pins and where each is drawn; pins add <radius> and pins clear (PinsClient).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PinsClient.command()));
+        // /vrclient bodygpu on|off: body parts drawn from meshes kept on the graphics card, a dev switch (BodyGpuParts).
+        event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("bodygpu")
+                .executes(c -> bodyGpu(c.getSource(), !com.voidreclaimer.client.render.body.BodyGpuParts.on()))
+                .then(Commands.literal("on").executes(c -> bodyGpu(c.getSource(), true)))
+                .then(Commands.literal("off").executes(c -> bodyGpu(c.getSource(), false)))));
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("statics").executes(c -> {
             List<String> lines = ClientResets.lines();
             c.getSource().sendSuccess(() -> Component.literal(ClientResets.heading(lines.size())), false);
