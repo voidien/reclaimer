@@ -32,6 +32,7 @@
 /void_reclaimer scene station
 /void_reclaimer body preset @s mech full
 /void_reclaimer link spawn mech
+/void_reclaimer debug thrusters on
 /void_reclaimer debug still on
 /tp @s 21536 206 19986 135 0
 
@@ -52,7 +53,9 @@
 # readings hold while the body is at rest (debug still). LOW POWER can't be held (the body recharges at once), so it is not here. The
 # vrtest world loads seated at the test ship's Helm, where the band shows a pilot's rows instead: `quick.sh key BackSpace` first.
 [band]
+/void_reclaimer debug thrusters on
 /void_reclaimer debug still on
+/setblock ~3 ~ ~ minecraft:air
 /setblock ~3 ~ ~ void_reclaimer:tether_anchor
 /void_reclaimer debug use ~3 ~ ~
 /vrphoto blackhole 150 100
