@@ -119,4 +119,16 @@ public final class SystemsBoot {
         }
         return new Look(-1, fadeOut);
     }
+
+    /**
+     * How lit a HUD cluster's edge is during the boot (the UI redo, the 12-02 audit's "the boot visibly turns on the new cluster"), 0 to 1,
+     * for a cluster whose top is {@code top} of the way down the screen, at {@code look}: off until the scan line reaches the cluster's top,
+     * then on while the line runs on below it; after the sweep, and with flashing reduced (no line), it fades with the text.
+     */
+    public static double clusterLight(Look look, double top) {
+        if (look.scan() >= 0) {
+            return look.scan() >= top ? 1.0 : 0.0;
+        }
+        return look.text();
+    }
 }
