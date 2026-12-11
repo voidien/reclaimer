@@ -33,6 +33,14 @@ class SlowTickStacksTest {
     }
 
     @Test
+    void ourFrameIsTheOwnerUnderMinecraftsOnTop() {
+        StackTraceElement[] scene = {
+                frame("net.minecraft.world.level.lighting.ChunkSkyLightSources", "update"), frame("dev.ryanhcode.sable.api.SubLevelAssemblyHelper", "moveBlocks"),
+                frame("com.voidreclaimer.debug.OrbitScene", "deck"), frame("net.minecraft.server.MinecraftServer", "tickServer")};
+        assertEquals("OrbitScene.deck", SlowTickStacks.name(SlowTickStacks.owner(scene)));
+    }
+
+    @Test
     void aStallIsALateNextTickNotTheWaitForItOrACatchUp() {
         long ms = 1_000_000L;
         // The last tick took 10 ms; 40 ms after it the server is only waiting for the next tick's time.

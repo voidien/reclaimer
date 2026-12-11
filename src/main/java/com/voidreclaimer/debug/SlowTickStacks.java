@@ -15,7 +15,7 @@ import javax.annotation.Nullable;
 public final class SlowTickStacks {
     private SlowTickStacks() {}
 
-    /** The packages a sample's owning frame is looked for in, first match from the top of the stack wins. */
+    /** The packages a sample's owning frame is looked for in, in this order: the topmost frame of the first package found wins. */
     public static final List<String> OWNERS = List.of("com.voidreclaimer.", "dev.ryanhcode.", "dev.simulated", "com.simibubi.", "net.minecraft.");
 
     /** {@code Class.method} of a frame, the class without its package. */
@@ -24,11 +24,15 @@ public final class SlowTickStacks {
         return cls.substring(cls.lastIndexOf('.') + 1) + "." + frame.getMethodName();
     }
 
-    /** The topmost frame of {@code stack} in one of {@link #OWNERS}' packages, or null. */
+    /**
+     * The frame of {@code stack} whose code a stall is most likely its owner's to fix: the topmost of ours, else of Sable's, Create's and
+     * its addons', then Minecraft's ({@link #OWNERS}, in order), or null. Minecraft's frames lie on top of nearly every stack, so the
+     * topmost of any would be Minecraft's even under our own call (a scene's block clearing, 2026-12-11).
+     */
     @Nullable
     public static StackTraceElement owner(StackTraceElement[] stack) {
-        for (StackTraceElement frame : stack) {
-            for (String owner : OWNERS) {
+        for (String owner : OWNERS) {
+            for (StackTraceElement frame : stack) {
                 if (frame.getClassName().startsWith(owner)) {
                     return frame;
                 }
