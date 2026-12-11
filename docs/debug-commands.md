@@ -44,7 +44,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Count attachment syncs and what the server sends | `debug syncs`, `debug playercaches` | Readouts, Ready-made setups |
 | Benchmarks and their history | `tools/gametest.sh main bench`, `tools/bench.sh [--report]` | Tests and merging |
 | Start the test client, run a command in it | `quick.sh start [world]`, `quick.sh cmd "/command"` | In the running game |
-| Play on a dedicated server, with a second player | `mp.sh server start`, `mp.sh join`, `mp.sh second start` | Scripts |
+| Play on a dedicated server, with a second player | `tools/client-test/mp.sh` | Scripts |
 | See a screen, the HUD or an action-bar line | `quick.sh shot NAME`, `quick.sh crop NAME WxH+X+Y [OUT]`, `quick.sh hud NAME [STATE] [chat]` | In the running game |
 | A photo of a body with its facts | `quick.sh photo NAME [distance]`, `vrphoto at <x> <y> <z> <yaw> <pitch> [fov]` | In the running game, Client commands |
 | Open one of our screens, read an open screen's buttons | `vrphoto screen`, `debug screen`, `quick.sh gui` | Client commands, Ready-made setups, In the running game |
