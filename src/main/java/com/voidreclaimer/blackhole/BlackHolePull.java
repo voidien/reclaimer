@@ -93,6 +93,18 @@ public final class BlackHolePull {
     }
 
     /**
+     * The black hole whose pull {@code at} in {@code level} feels, found or not, or null: the one nearest across the plane
+     * ({@link #nearest}), with {@code at} within its reach and a pull at all. The one rule for "which black hole is this in" for the
+     * HUD's readout, the Helm's and the Cortex's {@code getOrbit} and the Orbital Computer's drain (n1211w-idea-one-pulling); a reader
+     * that tells a player or a script checks it is found ({@link BlackHoles#found}) itself.
+     */
+    @Nullable
+    public static BlackHoles.Hole pulling(ServerLevel level, Vec3 at) {
+        BlackHoles.Hole hole = nearest(level, at.x, at.z);
+        return hole != null && hole.strength() > 0 && at.distanceTo(hole.centre()) <= hole.reach() ? hole : null;
+    }
+
+    /**
      * The black hole nearest {@code x}, {@code z} in {@code level}, or null: from this tick's field and black holes, so cheap enough for
      * every vessel, body and loose thing, every tick (no allocation once its region has been asked from this tick).
      */
