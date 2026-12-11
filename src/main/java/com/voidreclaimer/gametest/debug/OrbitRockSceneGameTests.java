@@ -93,8 +93,10 @@ public final class OrbitRockSceneGameTests {
             helper.assertTrue(helm.pilot() == pilot, "the Helm's pilot is " + helm.pilot() + ", not the player");
             Vector3d m = deck.logicalPose().position();
             Vec3 middle = new Vec3(m.x, m.y, m.z);
-            helper.assertTrue(middle.distanceTo(Vec3.atCenterOf(site.middle())) < 3.0,
-                    "the deck's middle is at " + middle + ", not by " + site.middle());
+            // On the circle it was set on: as far from the rock's middle, and level with where it was built (it has gone some way round).
+            helper.assertTrue(Math.abs(middle.distanceTo(site.rock().center()) - site.radius()) < 1.5 && Math.abs(middle.y - site.middle().getY() - 0.5) < 1.5,
+                    String.format(Locale.ROOT, "the deck's middle is at %s, %.2f blocks from the rock's middle, not on the circle of %.2f through %s",
+                            middle, middle.distanceTo(site.rock().center()), site.radius(), site.middle()));
             GravimeterPayload.Vessel vessel = OrbitalComputer.vessel(pilot).orElse(null);
             helper.assertTrue(vessel != null && vessel.hole() == null && vessel.rock() != null
                             && vessel.rock().centre().distanceTo(site.rock().center()) < 1.0,
