@@ -2,6 +2,11 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 2 answers
+
+- `n1210r-idea-held-client-worst` Performance: find the last 1.1 ms worst tick of HeldClient with parked bodies: **Build it** Being built in the 12-10 stretch: the worst frames of Holds.placeOnClient timed step by step, then the fix.
+- `n1210r-da-body-gpu-switch` Performance: body parts on the graphics card, one mesh a part, with a dev switch to turn it off: **Keep (recommended)** Kept as built (body-gpu-bones, body-gpu-default).
+
 ## Moved 2026-12-10: 1 answers
 
 - `n1210q-da-solo-extend-text` Mods: /solo +3h sent as a message extends the stretch too: **Keep (recommended)** Kept as built (solo-extend-text).
