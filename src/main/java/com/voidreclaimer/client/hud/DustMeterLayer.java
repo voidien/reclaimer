@@ -39,6 +39,12 @@ public final class DustMeterLayer {
     private static final int AMOUNT_GAP = 4;
     /** Between the amount and the name. */
     private static final int NAME_GAP = 5;
+    /**
+     * The bar's box in its row: a {@link Kit#RIM} rim of 1 px from {@link #BAR_TOP} px down, round a 3 px bar (the UI audit: "bars 3 px with a
+     * 1 px track rim so dark kinds such as Carbon show"; the bar was 4 px with no rim, and an empty or dark bar was lost on the plate).
+     */
+    static final int BAR_TOP = 1;
+    static final int BAR_BOX = 5;
     /** The bars' empty tracks, as the inventory screen draws them; the HUD's at the background opacity. */
     public static final int TRACK = 0x90202028;
 
@@ -65,6 +71,11 @@ public final class DustMeterLayer {
     /** The bar's width in {@code room} px with amounts {@code amountWidth} px wide at most: up to {@link #BAR_WIDTH}, never under {@link #MIN_BAR}. */
     static int barWidth(int room, int amountWidth) {
         return Mth.clamp(room - DustIcons.SIZE - ICON_GAP - AMOUNT_GAP - amountWidth, MIN_BAR, BAR_WIDTH);
+    }
+
+    /** How many of a bar's {@code inner} px (inside its rim) {@code share} of the capacity fills. */
+    static int filled(float share, int inner) {
+        return Mth.clamp(Math.round(share * inner), 0, inner);
     }
 
     /** The meter's width with bars {@code barWidth} wide and amounts {@code amountWidth} px wide at most, without the names. */
@@ -122,10 +133,13 @@ public final class DustMeterLayer {
             int color = alphaBits | (entry.kind().color() & 0xFFFFFF);
             DustIcons.draw(graphics, player.registryAccess(), entry.id(), x, y, alpha);
             int barX = x + DustIcons.SIZE + ICON_GAP;
-            graphics.fill(barX, y + 2, barX + barWidth, y + 6, ((int) (alpha * (track >>> 24)) << 24) | track & 0xFFFFFF);
-            int filled = Mth.clamp(Math.round(amount / capacity * barWidth), 0, barWidth);
+            graphics.renderOutline(barX, y + BAR_TOP, barWidth, BAR_BOX, alphaBits | Kit.RIM & 0xFFFFFF);
+            int inner = barWidth - 2;
+            graphics.fill(barX + 1, y + BAR_TOP + 1, barX + 1 + inner, y + BAR_TOP + BAR_BOX - 1,
+                    ((int) (alpha * (track >>> 24)) << 24) | track & 0xFFFFFF);
+            int filled = filled(amount / capacity, inner);
             if (filled > 0) {
-                graphics.fill(barX, y + 2, barX + filled, y + 6, color);
+                graphics.fill(barX + 1, y + BAR_TOP + 1, barX + 1 + filled, y + BAR_TOP + BAR_BOX - 1, color);
             }
             int textX = barX + barWidth + AMOUNT_GAP;
             String number = DustMeterAmount.text(amount);
