@@ -63,4 +63,28 @@ class SystemsBootTest {
         assertEquals(0.0, SystemsBoot.at(0.0, true, 0).text(), EPS);
         assertEquals(1.0, SystemsBoot.at(0.5, true, 10).text(), EPS);
     }
+
+    /**
+     * A cluster switches on as the scan line reaches its top and stays lit while the line runs on, a cluster higher up first; after the
+     * sweep, and with flashing reduced, it fades with the words, so it never flashes on its own.
+     */
+    @Test
+    void theClustersLightAsTheScanLineReachesThem() {
+        double low = 0.85;
+        double high = 0.6;
+        assertEquals(0.0, SystemsBoot.clusterLight(SystemsBoot.at(0.1, false, 2), low), EPS, "the line still over it");
+        for (int tick = 0; tick < SystemsBoot.TICKS; tick++) {
+            double t = tick / (double) SystemsBoot.TICKS;
+            SystemsBoot.Look look = SystemsBoot.at(t, false, tick);
+            if (look.scan() >= 0) {
+                assertTrue(SystemsBoot.clusterLight(look, high) >= SystemsBoot.clusterLight(look, low), "higher lights first at " + t);
+                assertEquals(look.scan() >= low ? 1.0 : 0.0, SystemsBoot.clusterLight(look, low), EPS, "on from the line, at " + t);
+            } else {
+                assertEquals(look.text(), SystemsBoot.clusterLight(look, low), EPS, "fades with the words at " + t);
+            }
+            SystemsBoot.Look calm = SystemsBoot.at(t, true, tick);
+            assertEquals(calm.text(), SystemsBoot.clusterLight(calm, low), EPS, "reduced flashing: with the words at " + t);
+        }
+        assertEquals(1.0, SystemsBoot.clusterLight(SystemsBoot.at(0.45, false, 9), low), EPS, "lit once the line is past it");
+    }
 }

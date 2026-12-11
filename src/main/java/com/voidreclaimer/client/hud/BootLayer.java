@@ -176,6 +176,9 @@ public final class BootLayer {
         SystemsBoot.Look look = SystemsBoot.at(t, Flashing.reduced(), elapsed);
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
+        // The clusters switch on as the line reaches them: a cyan edge round each plate (the 12-02 audit's step 16).
+        lightCluster(graphics, look, height, 0, BodyClusterLayer.top(), BodyClusterLayer.right());
+        lightCluster(graphics, look, height, RightOfHotbarLayer.left(), RightOfHotbarLayer.top(), width);
         if (look.scan() >= 0) {
             int y = (int) Math.round(look.scan() * height);
             graphics.fill(0, y, width, height, COLOR_VEIL);
@@ -195,5 +198,23 @@ public final class BootLayer {
         graphics.fill(width / 2 - half, top - PAD, width / 2 + half, top + HudPiece.ROW + font.lineHeight + PAD - 1, back);
         graphics.drawString(font, title, (width - font.width(title)) / 2, top, alpha << 24 | COLOR_TEXT);
         graphics.drawString(font, what, (width - font.width(what)) / 2, top + HudPiece.ROW, alpha << 24 | COLOR_NAME);
+    }
+
+    /**
+     * A 1 px cyan edge round a cluster's plate from {@code left} to {@code right}, {@code top} to the screen's foot, as lit as
+     * {@link SystemsBoot#clusterLight} says; nothing when the cluster shows nothing (its top at the screen's foot).
+     */
+    private static void lightCluster(GuiGraphics graphics, SystemsBoot.Look look, int height, int left, int top, int right) {
+        if (top >= height || right <= left) {
+            return;
+        }
+        int alpha = (int) Math.round(SystemsBoot.clusterLight(look, top / (double) height) * 255);
+        if (alpha < 8) {
+            return;
+        }
+        int edge = alpha << 24 | COLOR_LINE & 0xFFFFFF;
+        graphics.fill(left, top, right, top + 1, edge);
+        graphics.fill(left, top + 1, left + 1, height, edge);
+        graphics.fill(right - 1, top + 1, right, height, edge);
     }
 }
