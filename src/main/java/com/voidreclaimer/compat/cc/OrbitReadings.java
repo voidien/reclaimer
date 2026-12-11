@@ -68,7 +68,6 @@ public final class OrbitReadings {
         return out;
     }
 
-    /** {@code blocks} in edge radii; 0 for a black hole with no edge, which none has. */
     /**
      * The table the Cortex's {@code getOrbit()} gives for a body with the Orbital Computer {@code distance} blocks from the middle of the
      * black hole of {@code kind} at {@code centre} (the owner's answer n1211b-orb-cc, "one call on the body's peripheral with the same
@@ -78,8 +77,9 @@ public final class OrbitReadings {
      * edge (under 0 when it meets it), {@code period}, the seconds a lap takes (the Helm's name), {@code returns}, {@code noReturn}, the
      * point of no return in blocks from the middle for the body's thrust, {@code dipsNoReturn}, and {@code burn}, the speed to add for a
      * circle here: {@code prograde}, {@code radial} (over 0 outward), {@code size}, {@code seconds} at the body's thrust and {@code x},
-     * {@code y}, {@code z}, the same change in world axes. An infinite number ({@code farthest} and {@code period} of a path that does not
-     * come round, {@code seconds} with no thrust) is left out: Lua is better off told it as nothing.
+     * {@code y}, {@code z}, the same change in world axes. An infinite number is left out, as Lua is better off told it as nothing:
+     * {@code farthest} of a path that is not bound (one that leaves were the pull everywhere), {@code period} of one that does not come round
+     * ({@code returns} false), {@code seconds} with no thrust.
      */
     public static Map<String, Object> computer(String kind, Vec3 centre, double edge, double reach, double distance, OrbitPlot.Readout readout) {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -117,6 +117,7 @@ public final class OrbitReadings {
         }
     }
 
+    /** {@code blocks} in edge radii; 0 for a black hole with no edge, which none has. */
     static double radii(double blocks, double edge) {
         return edge > 0.0 ? blocks / edge : 0.0;
     }

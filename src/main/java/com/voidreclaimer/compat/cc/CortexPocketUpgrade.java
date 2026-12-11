@@ -9,6 +9,7 @@ import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.flight.FlightTracker;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
@@ -199,9 +200,9 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
          * a module carrying the Orbital Computer fitted ({@code api.blackhole.OrbitalComputerUpgrade}), power for its systems, and the
          * body within the pull of a black hole it has found (the nearest such), the table {@link OrbitReadings#computer} gives. Else nil
          * and why: {@code "no_orbital_computer"}, {@code "low_power"}, {@code "nowhere"} (in a vessel's plot with no vessel loaded there)
-         * or {@code "no_black_hole"}. The body's place is the middle of its box in the world, where the pull takes it; its velocity is
-         * the server's, how far it went a tick over the last few ticks (a ship's carrying included); its thrust its handling's
-         * acceleration now.
+         * or {@code "no_black_hole"}. The body's velocity is the server's, how far it went a tick over the last few ticks (a ship's
+         * carrying included), and its place the middle of its box in the world in the middle of those ticks, where that speed belongs; its
+         * thrust its handling's acceleration now.
          */
         @LuaFunction(mainThread = true)
         public final MethodResult getOrbit() throws LuaException {
@@ -213,7 +214,12 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
                 return MethodResult.of(null, "low_power");
             }
             ServerLevel level = player.serverLevel();
-            Vec3 middle = player.getBoundingBox().getCenter();
+            // The speed is an average over the last few ticks, so it is paired with where the body was in the middle of them (its box's
+            // middle, the feet's place then plus the box's offset now), not where it is now: on a curve the two differ by its turn.
+            FlightTracker tracker = player.getData(ModAttachments.FLIGHT_TRACKER);
+            Vec3 boxOffset = player.getBoundingBox().getCenter().subtract(player.position());
+            Vec3 then = tracker.motionMiddle();
+            Vec3 middle = (then == null ? player.position() : then).add(boxOffset);
             Vec3 at = Ships.inWorld(level, BlockPos.containing(middle), middle);
             if (at == null) {
                 return MethodResult.of(null, "nowhere");
@@ -230,7 +236,7 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
             if (pulling == null) {
                 return MethodResult.of(null, "no_black_hole");
             }
-            Vec3 velocity = player.getData(ModAttachments.FLIGHT_TRACKER).motion().scale(FlightStats.TICKS_PER_SECOND);
+            Vec3 velocity = tracker.motion().scale(FlightStats.TICKS_PER_SECOND);
             double thrust = Handling.of(player).acceleration() * FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND;
             OrbitPlot.Readout readout = OrbitPlot.readout(new OrbitPlot.Hole(pulling.centre(), pulling.strength(), pulling.edge(), pulling.reach()),
                     at, velocity, thrust);
