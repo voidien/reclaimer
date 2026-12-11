@@ -2496,6 +2496,12 @@ public final class Holds {
         return hold == null || hold.rest == null ? -1 : hold.rest.answers();
     }
 
+    /** The answers a parked big body's rest gives before its safety sweep ({@code RestSweep}), or {@code -1} for none: for tests. */
+    public static int restLimit(Entity entity) {
+        Hold hold = of(entity);
+        return hold == null || hold.rest == null ? -1 : hold.rest.limit();
+    }
+
     /** How many of a parked big body's sweeps were answered at rest on the server since {@link #resetCost}: for the bench. Server thread only. */
     public static long restAnswers() {
         return restAnswers;
@@ -2985,8 +2991,12 @@ public final class Holds {
             // Moved nowhere, neither pushed nor swept: it rests, and the same sweep gives this answer until something it read changes. Its
             // ship's blocks as far as the world's: a push the world's blocks gave and its ship's refused read those out to that reach
             // (pushFromWorld), past the sweep's own.
+            // A rest begun after its last one's safety sweep runs RECHECK answers; any other ends on a tick of the body's own slot, so bodies
+            // that came to rest together (a world loaded, a scene built, one push) are not all swept anew on one tick, and stay apart after.
+            int limit = hold.restsInStep || missed != null && hold.rest.spent() ? RestSweep.RECHECK
+                    : RestSweep.slottedLimit(entity.getId(), entity.level().getGameTime());
             hold.rest = pose != null && hold.feet.equals(feetBefore) && swept.move().lengthSqr() == 0.0
-                    ? RestSweep.of(entity.level(), body, velocity, claim, pose, worldReach, worldReach, swept) : null;
+                    ? RestSweep.of(entity.level(), body, velocity, claim, pose, worldReach, worldReach, swept, limit) : null;
             hold.noRest = hold.rest != null || pose == null ? null : !hold.feet.equals(feetBefore) ? NO_REST_PUSHED
                     : swept.move().lengthSqr() != 0.0 ? NO_REST_MOVED : NO_REST_UNLOADED;
         }
