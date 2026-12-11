@@ -186,6 +186,18 @@ public final class HudSlots {
         return kept;
     }
 
+    /**
+     * How many of the body's cluster's pieces show ({@link #fitting}) under {@code ceiling}, with the warning band over it while
+     * {@code band} shows: the band keeps its room before any of the cluster, so with a warning showing even the lowest piece waits when it
+     * would reach past the ceiling (at a Helm on a ship on the smallest GUI, the tether and the G-force meter over the tool module).
+     */
+    public static int bodyClusterKept(int bottom, int ceiling, boolean band, int... heights) {
+        if (band && heights.length > 0 && bottom - heights[0] < ceiling) {
+            return 0;
+        }
+        return fitting(bottom, ceiling, heights);
+    }
+
     /** The top of the stack at the top centre, under the boss bars when they show ({@code bossBottom} 0 when none). */
     public static int topCentreTop(int bossBottom) {
         return Math.max(TOP, bossBottom + UNDER_BOSS);
