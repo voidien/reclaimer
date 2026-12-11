@@ -25,7 +25,7 @@ public final class OrbitalComputerLines {
         return title(false);
     }
 
-    /** {@link #title()}, or, reading a ridden vessel's orbit ({@code ship}), "ORBITAL COMPUTER: SHIP" and its short form. */
+    /** {@link #title()}, or, reading a ridden vessel's orbit ({@code ship}), "ORBITAL COMPUTER: VESSEL" and its short form. */
     public static List<Component> title(boolean ship) {
         String key = ship ? "hud.void_reclaimer.orbital.title_ship" : "hud.void_reclaimer.orbital.title";
         return List.of(Component.translatable(key), Component.translatable(key + ".short"));
