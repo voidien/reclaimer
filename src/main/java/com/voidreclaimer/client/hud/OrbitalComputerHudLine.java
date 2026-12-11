@@ -8,7 +8,8 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The Orbital Computer's panel in the warning band over the body's cluster (docs/design/plans.md, "The Orbital Computer", PR (3)), right over
  * the black hole row ({@link BlackHoleHudLine}): a cyan title, then the readout's rows ({@link OrbitalComputerLines}) and, red, its
- * warning. Shown while {@link ClientOrbit} reads an orbit: the upgrade works in the body, flying in a black hole's reach.
+ * warning. Shown while {@link ClientOrbit} reads an orbit: the upgrade works in the body, flying in a black hole's reach or a big
+ * rock's natural gravity.
  */
 public final class OrbitalComputerHudLine {
     private static final int COLOR_TITLE = Kit.CYAN & 0xFFFFFF;
@@ -23,11 +24,11 @@ public final class OrbitalComputerHudLine {
         if (reading == null) {
             return;
         }
-        List<Component> warning = OrbitalComputerLines.warning(reading.readout());
+        List<Component> warning = OrbitalComputerLines.warning(reading.readout(), reading.aroundRock());
         if (!warning.isEmpty()) {
             out.add(HudPiece.fitted(room, COLOR_WARNING, false, warning.toArray(Component[]::new)));
         }
-        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), true, reading.fallsIn());
+        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), true, reading.fallsIn(), reading.aroundRock());
         for (int i = rows.size() - 1; i >= 0; i--) {
             out.add(HudPiece.fitted(room, COLOR_ROW, false, rows.get(i).toArray(Component[]::new)));
         }
