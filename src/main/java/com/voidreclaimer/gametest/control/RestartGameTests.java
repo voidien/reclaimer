@@ -2629,14 +2629,18 @@ public final class RestartGameTests {
             anchor.setStationName("AnchorMissedCrash");
             anchor.setOwner(MISSED_OWNER);
             anchor.energy().receiveEnergy(anchor.energyCapacity() / 10, false);
-            helper.runAfterDelay(10, () -> {
-                var lines = com.voidreclaimer.station.AnchorMissed.of(server, MISSED_OWNER);
+            // Waited for, not a fixed 10 ticks: on GitHub's runner the line was missing 10 ticks in, at game tick 57 of a server just
+            // started (run 48859292917); the Anchor writes it on its first tick with the reserve low, whenever the deck's block ticks.
+            java.util.function.Supplier<List<com.voidreclaimer.station.AnchorMissed.Line>> read = () -> com.voidreclaimer.station.AnchorMissed.of(server, MISSED_OWNER);
+            com.voidreclaimer.gametest.earth.SpireGameTests.until(helper, 100, () -> !read.get().isEmpty(), () -> {
+                var lines = read.get();
                 helper.assertTrue(lines.size() == 1 && !lines.get(0).ranOut() && "AnchorMissedCrash".equals(lines.get(0).station()),
-                        "the Anchor wrote no low line for its absent owner before the save: " + lines);
+                        "the Anchor wrote other than one low line for its absent owner before the save: " + lines);
                 VoidReclaimer.LOGGER.info("Anchor missed: saved with {}", lines);
                 server.saveEverything(true, true, true);
                 helper.runAfterDelay(20, RestartTests::crash);
-            });
+            }, () -> helper.fail("the Anchor wrote no low line for its absent owner in 100 ticks: its state " + anchor.state() + ", reserve "
+                    + anchor.energy().getEnergyStored() + " of " + anchor.energyCapacity() + "; " + anchor.setDownFacts(space)));
         });
     }
 
