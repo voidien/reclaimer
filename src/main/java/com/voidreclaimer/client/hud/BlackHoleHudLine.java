@@ -112,11 +112,10 @@ public final class BlackHoleHudLine {
 
     /**
      * A body's point of no return, in blocks from a black hole's middle, for {@code thrust} blocks a second squared against a pull of
-     * {@code gm} ({@link OrbitMath#noReturn}): never inside the edge, where a body strong enough to get out anywhere is still taken, nor
-     * past the reach, so a body with no thrust is past it anywhere the pull is felt.
+     * {@code gm}: {@link OrbitMath#noReturn(double, double, double, double)}, never inside the edge nor past the reach.
      */
     static double noReturn(double gm, double thrust, double edge, double reach) {
-        return Math.max(edge, Math.min(reach, OrbitMath.noReturn(gm, thrust)));
+        return OrbitMath.noReturn(gm, thrust, edge, reach);
     }
 
     /**
