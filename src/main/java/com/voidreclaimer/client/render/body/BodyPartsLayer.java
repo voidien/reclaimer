@@ -212,6 +212,10 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         boolean drawBase = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT;
         // A mask black all over adds nothing to the additive pass (AccentMasks): that part writes its vertices once.
         boolean drawAccent = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE && !AccentMasks.INSTANCE.dark(BodyTextures.accent(part));
+        if (paint == com.voidreclaimer.client.camera.PhotoDebug.Paint.ALL && BodyGpuParts.active()) {
+            queueOnGpu(model, part, texture, folder, stack, drawAccent, frame, cosmetics.accent(paintSocket), poseStack, bufferSource, animatable, partialTick, light, overlay);
+            return;
+        }
         // With both passes, the base pass is kept as GeckoLib writes it and the accent pass replays it: the same vertices, posed once.
         boolean recorded = drawBase && drawAccent;
         if (drawBase) {
@@ -232,6 +236,26 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                 renderer.reRender(model, poseStack, bufferSource, animatable, accent, bufferSource.getBuffer(accent), partialTick,
                         LightTexture.FULL_BRIGHT, overlay, colour);
             }
+        }
+    }
+
+    /**
+     * The dev switch's way ({@link BodyGpuParts}): both passes queued to be drawn from the part's mesh on the graphics card, written white
+     * by the same {@code reRender} the first time, the wear tint and the accent colour given as the draw's colour.
+     */
+    private void queueOnGpu(BakedGeoModel model, String part, ResourceLocation texture, String folder, ItemStack stack, boolean drawAccent,
+                            BodyRenderer.Frame frame, int accentColour, PoseStack poseStack, MultiBufferSource bufferSource,
+                            BodyAnimatable animatable, float partialTick, int light, int overlay) {
+        boolean mirrored = BodyRenderer.mirrored();
+        RenderType base = RenderType.entityCutoutNoCull(texture);
+        int tint = BodyRenderer.showWear() && (folder.equals("section") || folder.equals("module")) ? com.voidreclaimer.body.Wear.tint(com.voidreclaimer.body.Wear.condition(stack)) : 0xFFFFFFFF;
+        BodyGpuParts.queue(model, mirrored, light, overlay, base, false, poseStack.last(), tint,
+                consumer -> renderer.reRender(model, new PoseStack(), bufferSource, animatable, base, consumer, partialTick, light, overlay, 0xFFFFFFFF));
+        if (drawAccent) {
+            RenderType accent = RenderType.eyes(BodyTextures.accent(part));
+            int colour = 0xFF000000 | accent(frame, accentColour, partialTick);
+            BodyGpuParts.queue(model, mirrored, LightTexture.FULL_BRIGHT, overlay, accent, true, poseStack.last(), colour,
+                    consumer -> renderer.reRender(model, new PoseStack(), bufferSource, animatable, accent, consumer, partialTick, LightTexture.FULL_BRIGHT, overlay, 0xFFFFFFFF));
         }
     }
 

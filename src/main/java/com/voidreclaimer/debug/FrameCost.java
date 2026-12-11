@@ -75,6 +75,8 @@ public final class FrameCost {
     public static final String BODY_HOST = "render/body/BodyHostRenderer";
     public static final String BODY = "render/body/BodyRenderer";
     public static final String BODY_PARTS_LAYER = "render/body/BodyPartsLayer per bone";
+    /** Body parts drawn from their meshes on the graphics card, once the entities are drawn (the dev switch {@code /vrclient bodygpu}). */
+    public static final String BODY_GPU = "render/body/BodyGpuParts";
     public static final String BODY_PLAYER = "render/body/BodyRenderEvents player";
     public static final String BODY_CAMERA_DISTANCE = "render/body/BodyRenderEvents camera distance";
     public static final String CARGO_CRATE = "render/CargoCrateRenderer";
@@ -248,7 +250,7 @@ public final class FrameCost {
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER,
-            BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE, TEST_STARSHIP,
+            BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_GPU, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE, TEST_STARSHIP,
             HELD_BEFORE_LIVING, HELD_AFTER_LIVING,
             CAMERA_SETTLE_ANGLES, FLIGHT_CAMERA_ANGLES, HELD_CAMERA_ANGLES, ORBIT_CAMERA_ANGLES, PHOTO_MODE_ANGLES, SHIP_CAMERA_ANGLES,
             CAMERA_SWAY_ANGLES, ORBIT_CAMERA_TURN, PILOT_TURN, PACE_FOV, PHOTO_MODE_FOV, HUD_FOV, RUINED_EARTH_FOG_COLOUR, RUINED_EARTH_FOG,
