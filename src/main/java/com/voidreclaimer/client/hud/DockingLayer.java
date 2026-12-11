@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 public final class DockingLayer {
     public static final ResourceLocation ID = VoidReclaimer.id("docking");
     /** Four corners round a dot, 11 px square like the prograde marker, so the two read apart from each other and from the 5 px marks. */
-    static final List<String> TARGET = List.of(
+    static final MarkerShape TARGET = MarkerShape.of("docking_target", MarkerShape.FLIGHT_SIZE,
             "###.....###",
             "#.........#",
             "#.........#",
@@ -114,7 +114,7 @@ public final class DockingLayer {
             ScreenProjection.Point point = ScreenProjection.project(camera, toward.normalize(), HudFov.current(), width, height, MARGIN,
                     BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
-            ProgradeLayer.draw(graphics, point.x(), point.y(), TARGET, point.onScreen() ? targetColour(approach) : COLOR_DIM);
+            TARGET.draw(graphics, point.x(), point.y(), point.onScreen() ? targetColour(approach) : COLOR_DIM);
         }
     }
 
