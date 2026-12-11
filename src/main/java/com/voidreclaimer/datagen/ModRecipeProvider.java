@@ -9,6 +9,7 @@ import com.voidreclaimer.component.ComponentPrices.Take;
 import com.voidreclaimer.link.ShellPrices;
 import com.voidreclaimer.machine.ConfigChoiceCondition;
 import com.voidreclaimer.machine.ConfigCondition;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.registry.ModTags;
@@ -300,6 +301,16 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.MODULES, Milestones.EXPANSION, Optional.empty(), Optional.empty(), voidAlloy(4)), null);
         output.accept(VoidReclaimer.id("replicator/gravimeter"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.GRAVIMETER.get())), DustCost.of(80, 100, 40, 80), 150 * 20,
                 ReplicatorCategories.MODULES, Milestones.STARSHIP, Optional.empty(), Optional.empty(), voidAlloy(2)), null);
+        // The Orbital Computer (the owner's answer n1211b-orbq-form): a Gravimeter goes in and comes back carrying the upgrade, at Starship
+        // beside it; a placeholder price, half the Gravimeter's dust and one Void Alloy (n1211w-q-orbital-computer-price).
+        ItemStack orbitalComputer = new ItemStack(ModItems.GRAVIMETER.get());
+        orbitalComputer.set(ModDataComponents.ORBITAL_COMPUTER.get(), net.minecraft.util.Unit.INSTANCE);
+        output.accept(VoidReclaimer.id("replicator/orbital_computer"), new ReplicatorRecipe(List.of(orbitalComputer), DustCost.of(40, 50, 20, 40), 90 * 20,
+                ReplicatorCategories.MODULES, Milestones.STARSHIP, Optional.of(Component.translatable("recipe.void_reclaimer.orbital_computer")), Optional.empty(),
+                // A plain Gravimeter only (strict, no components): never one already carrying it, a worn one or a named one.
+                List.of(new SizedIngredient(net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true,
+                                net.minecraft.core.component.DataComponentPredicate.EMPTY, ModItems.GRAVIMETER.get()), 1),
+                        SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 1))), null);
         replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         // A placeholder price (CC track item 9): the real one is the owner's to set, as the others of this stretch.
         replicator(output, "cortex", ModItems.CORTEX.get(), 1, DustCost.of(60, 60, 30, 60), Take.none().circuits(2), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);

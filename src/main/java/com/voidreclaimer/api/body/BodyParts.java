@@ -33,6 +33,16 @@ public interface BodyParts {
      */
     boolean hasInstalled(ModuleKind kind, Predicate<ItemStack> test);
 
+    /** Whether a module of any kind that passes {@code test} is fitted, as {@link #hasInstalled} counts one: by default it asks each kind in turn. */
+    default boolean hasInstalledAny(Predicate<ItemStack> test) {
+        for (ModuleKind kind : ModuleKind.values()) {
+            if (hasInstalled(kind, test)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Index of the tool module in use. */
     int activeTool();
 }
