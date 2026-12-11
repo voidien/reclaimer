@@ -23,18 +23,19 @@ class HudSlotsTest {
     /** Width and height of each GUI size checked. */
     private static final int[][] SCREENS = {{320, 240}, {480, 270}, {960, 540}};
     /**
-     * Right of the hotbar at its tallest: the gravity felt, the tether, then the orbit camera's line. The flight readout and the tool module
-     * moved to the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}), and the G-force meter and a flying body's black
-     * hole row to the warning band over it ({@link #WARNING_BAND}).
+     * Right of the hotbar at its tallest: the gravity felt, then the orbit camera's line. The flight readout and the tool module moved to
+     * the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}), and the G-force meter, a flying body's black hole row and
+     * the tether to the warning band over it ({@link #WARNING_BAND}).
      */
-    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW};
+    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW};
     /**
-     * The warning band over the body's cluster at its tallest while flying (the UI redo, 2026-12-11), lowest first: the black hole row,
-     * then the G-force meter. At a Helm the vessel's cluster says the black hole for the vessel ({@link #WARNING_BAND_SEATED}).
+     * The warning band over the body's cluster at its tallest while flying (the UI redo, 2026-12-11), lowest first: the tether (one row
+     * on any GUI, {@code HudShortFormsTest}), the black hole row, then the G-force meter. At a Helm the vessel's cluster
+     * says the black hole for the vessel ({@link #WARNING_BAND_SEATED}).
      */
-    private static final int[] WARNING_BAND = {HudPiece.ROW, GForceHudLine.HEIGHT};
-    /** The warning band at its tallest at a Helm: the G-force meter. */
-    private static final int[] WARNING_BAND_SEATED = {GForceHudLine.HEIGHT};
+    private static final int[] WARNING_BAND = {HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT};
+    /** The warning band at its tallest at a Helm: the tether, then the G-force meter. */
+    private static final int[] WARNING_BAND_SEATED = {HudPiece.ROW, GForceHudLine.HEIGHT};
     /** The dust meter with the four built-in kinds, at the top of the body's cluster. */
     private static final int METER_KINDS = 4;
     /**
@@ -53,11 +54,11 @@ class HudSlotsTest {
      * Right of the hotbar while piloting, at its tallest: the thrust coverage glyph ({@link CoverageGlyph#HEIGHT}), the thrusters,
      * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
      * place) and the Leave Seat line wrapped into two (or in its place the hull row or the gravity felt, each shorter: there is room
-     * for one of them at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}), then the tether (the tool module is in
-     * the body's cluster now, {@link #BODY_PILOTING}).
+     * for one of them at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}) (the tool module is in the body's
+     * cluster now, {@link #BODY_PILOTING}, and the tether in its warning band, {@link #WARNING_BAND_SEATED}).
      */
     private static final int[] PILOTING = {CoverageGlyph.HEIGHT, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
-            HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW};
+            HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW};
     /**
      * The top centre at its tallest: the sensor outside a cloud with the hum (clear, signal, its bar), the ore followed, the weather. The
      * alert that the main body in the link can't be read ({@link HomeUnreadableLine}) is one row that takes the ore line's place while
@@ -294,6 +295,20 @@ class HudSlotsTest {
      * tallest stack above met the top centre's last line). The G-force meter is in the warning band at the bottom left now, so it takes
      * no one's place.
      */
+    /**
+     * The band keeps its room before any of the body's cluster: with a warning showing, even the cluster's lowest piece waits when it would
+     * reach past the ceiling (at a Helm on a ship at 320 x 240, the tether and the G-force meter over the tool module); with none, the
+     * lowest always shows, as {@link HudSlots#fitting} has it.
+     */
+    @Test
+    void withAWarningShowingEvenTheClustersLowestPieceGivesWay() {
+        assertEquals(0, HudSlots.bodyClusterKept(100, 90, true, 16, 20), "the lowest reaches past the ceiling: the band's room wins");
+        assertEquals(1, HudSlots.bodyClusterKept(100, 90, false, 16, 20), "no warning: the lowest shows anyway");
+        assertEquals(1, HudSlots.bodyClusterKept(100, 84, true, 16, 20), "the lowest fits exactly: it shows, the next waits");
+        assertEquals(2, HudSlots.bodyClusterKept(100, 64, true, 16, 20));
+        assertEquals(0, HudSlots.bodyClusterKept(100, 90, true), "nothing to keep");
+    }
+
     @Test
     void theSeatLineHoldsOneLineAtAHelm() {
         assertTrue(HudSlots.leaveLineShows(false, false), "nothing else to show: how to get up");
@@ -481,7 +496,8 @@ class HudSlotsTest {
         int bodyBottom = HudSlots.bodyClusterBottom(height, pilot > 0, pilot == 2);
         Rect objective = rects.get(0);
         int bandHeight = java.util.Arrays.stream(band).sum();
-        int kept = HudSlots.fitting(bodyBottom, HudSlots.bodyClusterCeiling(objective.y + objective.height, bandHeight), body);
+        int kept = HudSlots.bodyClusterKept(bodyBottom, HudSlots.bodyClusterCeiling(objective.y + objective.height, bandHeight), band.length > 0,
+                body);
         int[] bodyTops = HudSlots.up(bodyBottom, body);
         int bodyRoom = HudSlots.leftOfHotbarRoom(width);
         for (int i = 0; i < kept; i++) {
@@ -492,14 +508,16 @@ class HudSlotsTest {
         if (pilot == 0 && band.length == 0) {
             assertEquals(body.length, kept, "the body's cluster leaves out its top pieces while flying at " + width + "x" + height);
         }
-        int bodyTop = bodyTops[kept - 1] - HudPlate.PAD;
+        // With nothing of the cluster kept, the band starts where the cluster would (HudSlots.warningBandBottom with no cluster).
+        Integer bodyTop = kept > 0 ? bodyTops[kept - 1] - HudPlate.PAD : null;
         int bodyRight = HudSlots.EDGE + bodyRoom + HudPlate.PAD;
         if (band.length > 0) {
             // The warning band on its own plate over the cluster's, every row as wide as the room.
             int[] bandTops = HudSlots.up(HudSlots.warningBandBottom(bodyBottom, bodyTop), band);
             for (int i = 0; i < band.length; i++) {
                 int pad = i == band.length - 1 ? HudPlate.PAD : 0;
-                int under = i == 0 ? HudPlate.PAD : 0;
+                // The plate reaches a pad under the lowest row's last line of pixels (HudPlate.draw fills to that edge plus the pad, exclusive).
+                int under = i == 0 ? HudPlate.PAD - 1 : 0;
                 rects.add(new Rect("body's cluster's warning band " + i, HudSlots.EDGE - HudPlate.PAD, bandTops[i] - pad, bodyRoom + 2 * HudPlate.PAD,
                         band[i] + pad + under));
             }

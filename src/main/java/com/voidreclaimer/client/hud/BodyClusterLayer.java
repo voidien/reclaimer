@@ -17,8 +17,8 @@ import net.minecraft.world.entity.player.Player;
  * ({@link HudPlate}), from the screen's left edge towards the hotbar. The chat rises over it ({@link ChatClearance}), the action bar keeps
  * right of it ({@link ActionBarClearance}) and the marks keep off it ({@link HudKeepOut}); it grows up no higher than the pinned
  * objective's foot ({@link HudSlots#fitting}), leaving out its top pieces, the toggles and then the dust meter, on a short screen. Over it,
- * on a plate of its own, stands the warning band (the UI redo, 2026-12-11; {@link HudSlots#warningBandBottom}), lowest first: a flying
- * body's black hole row (not at a Helm, where the vessel's cluster says it for the vessel), then the G-force meter, flying or seated, in rows of a fixed order that never take each other's place; the cluster leaves its top pieces out before the band.
+ * on a plate of its own, stands the warning band (the UI redo, 2026-12-11; {@link HudSlots#warningBandBottom}), lowest first: the tether
+ * ({@link TetherHudLayer}), a flying body's black hole row (not at a Helm, where the vessel's cluster says it for the vessel), then the G-force meter, flying or seated, in rows of a fixed order that never take each other's place; the cluster leaves its top pieces out before the band.
  * Hidden by its id {@code bottom_left} ({@link HiddenLayers}).
  */
 public final class BodyClusterLayer {
@@ -59,6 +59,7 @@ public final class BodyClusterLayer {
         List<HudPiece> band = BAND.get(player, room, () -> {
             List<HudPiece> out = new ArrayList<>(4);
             // The lasting warnings lowest, so a G-force spike that comes and goes never shifts them.
+            TetherHudLayer.piece(player, room, out);
             BlackHoleHudLine.piece(player, room, out);
             GForceHudLine.piece(room, out);
             return out;
@@ -80,12 +81,15 @@ public final class BodyClusterLayer {
         if (!pieces.isEmpty()) {
             int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
             // No higher than the pinned objective's foot, its plate and a pixel, with the warning band's room over it: on a short screen
-            // the top pieces (the toggles, the dust meter) wait, and a warning never does.
-            int kept = HudSlots.fitting(bottom, HudSlots.bodyClusterCeiling(PinnedObjectiveLayer.bottom(), bandHeight), heights);
+            // the top pieces (the toggles, the dust meter) wait, even the lowest while a warning needs its room, and a warning never does.
+            int kept = HudSlots.bodyClusterKept(bottom, HudSlots.bodyClusterCeiling(PinnedObjectiveLayer.bottom(), bandHeight), !band.isEmpty(),
+                    heights);
             if (kept < pieces.size()) {
                 pieces = pieces.subList(0, kept);
             }
-            int[] tops = HudSlots.up(bottom, heights);
+        }
+        if (!pieces.isEmpty()) {
+            int[] tops = HudSlots.up(bottom, pieces.stream().mapToInt(HudPiece::height).toArray());
             int widest = Math.min(room, pieces.stream().mapToInt(HudPiece::width).max().orElse(0));
             int last = pieces.size() - 1;
             int bottomEdge = tops[0] + pieces.get(0).height() - 1;
