@@ -47,6 +47,13 @@ class KitColoursTest {
     }
 
     @Test
+    void everyTextColourReadsOnACardOverTheBrightestBackdrop() {
+        // A toast or a hint card has no backdrop tint under it: its ground alone over a sun, at the screens' opacity at its lowest.
+        int sun = BackdropCheck.SCENES.get("sun")[0];
+        assertReads(new int[] {Contrast.over(Kit.cardGround(0), sun), Contrast.over(Kit.cardGround(ScreenOpacity.DEFAULT_PERCENT), sun)});
+    }
+
+    @Test
     void noScreenKeepsItsOwnTextColours() throws IOException {
         // A screen that defines its own TEXT, DIM, ACCENT or WARN drifts from the set again (twelve did before 4.3).
         Pattern own = Pattern.compile("static final int (TEXT|DIM|ACCENT|WARN|TITLE) = 0x");
