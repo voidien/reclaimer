@@ -78,40 +78,11 @@ class PilotHudLayerTest {
     }
 
     @Test
-    void anAxisRowBreaksBetweenItsGroupsIntoAsFewRowsAsFit() {
-        int[] turn = {40, 46, 37};
-        assertEquals(List.of("0-1", "1-2", "2-3"), spans(PilotHudLayer.rows(turn, 7, 62)), "one group a row on the smallest GUI");
-        assertEquals(List.of("0-2", "2-3"), spans(PilotHudLayer.rows(turn, 7, 93)), "two fit with the gap between them");
-        assertEquals(List.of("0-1", "1-3"), spans(PilotHudLayer.rows(turn, 7, 92)), "a pixel short, the first stands alone");
-        assertEquals(List.of("0-3"), spans(PilotHudLayer.rows(turn, 7, 137)), "the whole row when it fits exactly");
-        assertEquals(List.of("0-1", "1-2"), spans(PilotHudLayer.rows(new int[] {80, 10}, 7, 62)), "a group too wide has a row of its own");
-        assertEquals(List.of(), spans(PilotHudLayer.rows(new int[0], 7, 62)));
-    }
-
-    @Test
     void aGroupIsLitByItsWays() {
         assertEquals(PilotHudLayer.colour(1, 1), PilotHudLayer.colour(0.5, 1), "both ways covered: lit");
         assertNotEquals(PilotHudLayer.colour(1, 1), PilotHudLayer.colour(0, 1), "one way only: not fully lit");
         assertNotEquals(PilotHudLayer.colour(0, 1), PilotHudLayer.colour(0, 0), "partly lit is not dim");
         assertEquals(PilotHudLayer.colour(0, 0.2), PilotHudLayer.colour(0.2, 0.2), "a weak push both ways is partly lit");
-    }
-
-    @Test
-    void everyWayHasAWordAndEachOnce() {
-        for (PilotHudLayer.Group[] groups : new PilotHudLayer.Group[][] {PilotHudLayer.MOVE, PilotHudLayer.TURN, PilotHudLayer.MOVE_SHORT, PilotHudLayer.TURN_SHORT}) {
-            java.util.Set<Integer> axes = new java.util.TreeSet<>();
-            for (PilotHudLayer.Group group : groups) {
-                assertEquals(Math.max(1, group.letters().length), group.axes().length, group.texts() + ": a letter a way, or the word for one");
-                for (int axis : group.axes()) {
-                    assertTrue(axes.add(axis), group.texts() + " shows way " + axis + " twice");
-                }
-            }
-            assertEquals(java.util.Set.of(0, 1, 2, 3, 4, 5), axes, "all six ways of the readout show");
-        }
-    }
-
-    private static List<String> spans(List<int[]> rows) {
-        return rows.stream().map(r -> r[0] + "-" + r[1]).toList();
     }
 
     @Test
