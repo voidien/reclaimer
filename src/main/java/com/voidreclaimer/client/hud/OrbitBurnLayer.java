@@ -38,7 +38,7 @@ public final class OrbitBurnLayer implements MarkSource {
         if (way == null) {
             return List.of();
         }
-        Component label = label(reading.readout().burn());
+        Component label = label(reading.readout().burn(), reading.burnTime());
         return List.of(new Mark(eyes.add(way), MarkerShape.BURN, COLOR, label, font.width(label)));
     }
 
@@ -48,10 +48,13 @@ public final class OrbitBurnLayer implements MarkSource {
         return burn.size() < OrbitalComputerLines.CIRCLE_WITHIN ? null : burn.change().normalize();
     }
 
-    /** "BURN 2.1 b/s, 3 s", or without the time when the body has no thrust to give one. */
-    static Component label(OrbitPlot.Burn burn) {
+    /**
+     * "BURN 2.1 b/s, 3 s", or without the time when the body has no thrust to give one or the time is not given ({@code timed} false: a
+     * ridden vessel's, {@link ClientOrbit.Reading#burnTime}).
+     */
+    static Component label(OrbitPlot.Burn burn, boolean timed) {
         String size = OrbitalComputerLines.tenths(burn.size());
-        if (!Double.isFinite(burn.seconds())) {
+        if (!timed || !Double.isFinite(burn.seconds())) {
             return Component.translatable("hud.void_reclaimer.orbit_burn", size);
         }
         return Component.translatable("hud.void_reclaimer.orbit_burn.time", size, OrbitalComputerLines.burnSeconds(burn.seconds()));

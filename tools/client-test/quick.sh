@@ -67,12 +67,8 @@ PORT=5005
 
 # Only this checkout's game: another worktree may be running its own at the same time.
 # Not a second player's client on display :98 (tools/client-test/mp.sh), which runs from the same checkout.
-pid() {
-    local p
-    for p in $(ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "clientRunVmArgs" | grep -v grep | awk '{print $1}'); do
-        tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "DISPLAY=:98" || echo "$p"
-    done
-}
+# On one line, as tools/client-test/jfr.sh keeps a copy (tools/test_jfr_top.py compares them).
+pid() { local p; for p in $(ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "clientRunVmArgs" | grep -v grep | awk '{print $1}'); do tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "DISPLAY=:98" || echo "$p"; done; }
 
 # Any checkout's test client: they share the display :99 and the debug port, so only one runs at a time.
 other() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -E "clientRunVmArgs" | grep -v grep | grep -vF "$ROOT/build/" | sed -E 's/^ *([0-9]+) .*@(.*)\/build\/moddev\/clientRunVmArgs.*/\1 in \2/' | head -1; }
