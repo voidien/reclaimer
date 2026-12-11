@@ -295,7 +295,6 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - `n1209n-da-pins-same-block` (implementation detail, decided alone): a pin is "the same block" as another by its stable id when both have one, else by its place; pinning it again replaces it in its spot (a moved ship's block keeps its order on the HUD) and is never refused at the cap.
 - `n1209n-da-pins-tests-folder` (tools and tests, decided alone): `HudMarksGameTests` is in `gametest/control/`, as the GameTest placement rule wants, and the restart pair in `gametest/control/RestartGameTests`.
 - (Decided alone: test aid.) The GameTest server runs with no derelicts (`derelictShare` 0), as it does with drifting rocks.
-- (n1210u-da-scene-decks-no-drag) Decided alone (debug aid): the orbit scenes' decks are exempted from cloud drag by their names, rather than the scenes building where no cloud lies (a real hole cannot be moved, and the test-hole scene's spot is fixed). A ship a player names `Orbit Test ...` would also feel no drag.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.

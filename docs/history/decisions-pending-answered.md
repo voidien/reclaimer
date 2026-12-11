@@ -7,6 +7,12 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-11: 1 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1210u-da-scene-decks-no-drag) Decided alone (debug aid): the orbit scenes' decks are exempted from cloud drag by their names, rather than the scenes building where no cloud lies (a real hole cannot be moved, and the test-hole scene's spot is fixed). A ship a player names `Orbit Test ...` would also feel no drag.
+
 ## Moved 2026-12-10: 4 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
