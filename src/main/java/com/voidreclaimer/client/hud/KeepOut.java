@@ -6,8 +6,9 @@ import javax.annotation.Nullable;
 
 /**
  * Keeps a box out of the HUD's top pieces (docs/design/ui.md, "HUD slots"): the dust meter, the pinned objective, the top centre's lines
- * and the signal corner. They all hang from the top of the screen, so a box that touches one moves straight down, past it. Pure; the
- * pieces' boxes this frame are {@link HudKeepOut}'s.
+ * and the signal corner. They all hang from the top of the screen, so a box that touches one moves straight down, past it. The clusters'
+ * plates stand on the screen's foot (the UI redo), so a mark or label that touches one moves up over it instead ({@link #clear}). Pure;
+ * the pieces' boxes this frame are {@link HudKeepOut}'s.
  */
 final class KeepOut {
     private KeepOut() {}
@@ -45,6 +46,53 @@ final class KeepOut {
             }
         }
         return y;
+    }
+
+    /**
+     * The top for a box {@code w} by {@code h} at {@code x, y} so that it touches none of {@code rects}, moving up: {@code y} if it touches
+     * none, else {@code gap} over the highest one it was moved past. For the pieces that stand on the screen's foot, the clusters' plates.
+     */
+    static int above(int x, int y, int w, int h, List<int[]> rects, int gap) {
+        for (int round = 0; round <= rects.size(); round++) {
+            boolean moved = false;
+            for (int[] rect : rects) {
+                if (touches(x, y, w, h, rect)) {
+                    y = rect[1] - gap - h;
+                    moved = true;
+                }
+            }
+            if (!moved) {
+                break;
+            }
+        }
+        return y;
+    }
+
+    /** Whether {@code rect} stands on the screen's foot rather than hanging from its top: its middle in the lower half of a screen {@code screenHeight} high. */
+    static boolean onFoot(int[] rect, int screenHeight) {
+        return (long) rect[1] + rect[3] > screenHeight;
+    }
+
+    /** The {@code rects} on the screen's foot ({@code foot}) or hanging from its top (not {@code foot}). */
+    static List<int[]> part(List<int[]> rects, int screenHeight, boolean foot) {
+        List<int[]> out = new ArrayList<>();
+        for (int[] rect : rects) {
+            if (onFoot(rect, screenHeight) == foot) {
+                out.add(rect);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The top for a mark's box {@code w} by {@code h} at {@code x, y} clear of {@code rects} on a screen {@code screenHeight} high: down past
+     * the pieces hanging from the top ({@link #below}), then up past those standing on the foot ({@link #above}), so a mark under the
+     * body's or the vessel's cluster at the bottom stays on the screen, over the plate, rather than going down off it (known issue of the
+     * vessel cluster, 2026-12-11).
+     */
+    static int clear(int x, int y, int w, int h, List<int[]> rects, int screenHeight, int gap) {
+        int down = below(x, y, w, h, part(rects, screenHeight, false), gap);
+        return above(x, down, w, h, part(rects, screenHeight, true), gap);
     }
 
     /**
@@ -147,6 +195,17 @@ final class KeepOut {
      * that a top piece sent back down comes past its own mark too (Copper's label under the pinned objective lay on Copper's mark, 2026-11-23).
      */
     static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> dots, List<int[]> pieces, int line, int height) {
+        return label(x, y, w, up, labels, dots, pieces, line, height, Integer.MAX_VALUE);
+    }
+
+    /**
+     * As {@link #label(int, int, int, boolean, List, List, List, int, int)} on a screen {@code screenHeight} high: a piece on the screen's
+     * foot ({@link #onFoot}, a cluster's plate) moves the label up past it, and from then on it goes up, as a top piece sends it down.
+     */
+    static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> dots, List<int[]> pieces, int line, int height,
+            int screenHeight) {
+        List<int[]> top = part(pieces, screenHeight, false);
+        List<int[]> foot = part(pieces, screenHeight, true);
         // Each move goes one way, past a label, a dot or a piece it was not past before: twice round them all is the most there can be.
         for (int round = 0; round <= 2 * (labels.size() + dots.size() + pieces.size()) + 1; round++) {
             boolean moved = false;
@@ -162,10 +221,16 @@ final class KeepOut {
                     moved = true;
                 }
             }
-            int clear = below(x, y, w, height, pieces, 1);
+            int clear = below(x, y, w, height, top, 1);
             if (clear != y) {
                 y = clear;
                 up = false;
+                moved = true;
+            }
+            int raised = above(x, y, w, height, foot, 1);
+            if (raised != y) {
+                y = raised;
+                up = true;
                 moved = true;
             }
             if (!moved) {
@@ -194,11 +259,11 @@ final class KeepOut {
             int x = Math.max(2, Math.min(dot[0] - w / 2, screenWidth - w - 2));
             boolean over = labelOver(dot[0], dot[1], screenHeight, w / 2 + DOT, placed);
             int start = dot[1] + (over ? -LABEL_ABOVE : LABEL_BELOW);
-            int y = label(x, start, w, over, labels, dots, pieces, line, height);
+            int y = label(x, start, w, over, labels, dots, pieces, line, height, screenHeight);
             // In a crowd the way it was sent can stack it far from its mark (GATE four lines up, L188): the other side of its mark, when
             // that is two lines nearer at least, keeps it by its mark. A line's step is ordinary stacking and keeps the way it was sent.
             int otherStart = dot[1] + (over ? LABEL_BELOW : -LABEL_ABOVE);
-            int other = label(x, otherStart, w, !over, labels, dots, pieces, line, height);
+            int other = label(x, otherStart, w, !over, labels, dots, pieces, line, height, screenHeight);
             if (Math.abs(other - otherStart) + 2 * line <= Math.abs(y - start)) {
                 y = other;
                 over = !over;
