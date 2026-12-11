@@ -27,11 +27,16 @@ public final class OrbitalComputerLines {
 
     /** The rows in reading order, top first. {@code burnTime} false for a ship, whose thrust is not modelled. */
     public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime) {
+        return rows(readout, burnTime, false);
+    }
+
+    /** {@link #rows(OrbitPlot.Readout, boolean)}, a path that does not come round saying it falls in when {@code fallsIn} ({@link #fallsIn}). */
+    public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime, boolean fallsIn) {
         List<List<Component>> rows = new ArrayList<>(4);
         String speed = tenths(readout.speed());
         String circle = tenths(readout.circleSpeed());
         rows.add(forms("speed", speed, circle));
-        rows.add(passes(readout));
+        rows.add(passes(readout, fallsIn));
         rows.add(burn(readout.burn(), burnTime));
         return rows;
     }
@@ -51,8 +56,11 @@ public final class OrbitalComputerLines {
         return forms.stream().map(form -> BlackHoleHudLine.marked(2, form)).toList();
     }
 
-    static List<Component> passes(OrbitPlot.Readout readout) {
+    static List<Component> passes(OrbitPlot.Readout readout, boolean fallsIn) {
         String closest = PilotHudLayer.compact(Math.max(0.0, readout.closest()));
+        if (!readout.returns() && fallsIn) {
+            return forms("falls", closest, PilotHudLayer.compact(readout.farthest()));
+        }
         if (!readout.returns()) {
             return forms("passes_away", closest);
         }
@@ -66,9 +74,21 @@ public final class OrbitalComputerLines {
         Component way = Component.translatable("hud.void_reclaimer.orbital.way." + way(burn));
         String size = tenths(burn.size());
         if (burnTime && Double.isFinite(burn.seconds())) {
-            return forms("burn_time", size, way, lap(burn.seconds()));
+            return forms("burn_time", size, way, burnTime(burn.seconds()));
         }
         return forms("burn", size, way);
+    }
+
+    /**
+     * Whether a path that does not come round ends at the edge rather than out of the reach: one that never meets the edge leaves; one
+     * that does falls in, unless it is heading out ({@code outbound}) and its farthest pass lies past the reach ({@code reachOff} blocks
+     * off the edge), so it leaves first. A body at rest falls in.
+     */
+    static boolean fallsIn(OrbitPlot.Readout readout, boolean outbound, double reachOff) {
+        if (readout.returns() || readout.closest() > 0.0) {
+            return false;
+        }
+        return !(outbound && readout.farthest() > reachOff);
     }
 
     /** Which way the burn mostly goes: prograde or retrograde along the way round, else out or in along the line from the middle. */
@@ -77,6 +97,19 @@ public final class OrbitalComputerLines {
             return burn.prograde() >= 0 ? "prograde" : "retrograde";
         }
         return burn.radial() >= 0 ? "out" : "in";
+    }
+
+    /** A burn's time, rounded up so a burn that long is enough: whole seconds, at least 1, or whole minutes from ten minutes on. */
+    static Component burnTime(double seconds) {
+        if (seconds >= MINUTES_FROM) {
+            return Component.translatable("hud.void_reclaimer.orbital.minutes", (long) Math.ceil(seconds / 60.0));
+        }
+        return Component.translatable("hud.void_reclaimer.orbital.seconds", burnSeconds(seconds));
+    }
+
+    /** A burn's whole seconds, rounded up, at least 1: the panel's burn row and the burn mark's label say the same. */
+    public static long burnSeconds(double seconds) {
+        return Math.max(1, (long) Math.ceil(seconds));
     }
 
     /** A time: whole seconds, or whole minutes from ten minutes on. */
