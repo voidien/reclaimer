@@ -2,10 +2,12 @@ package com.voidreclaimer.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.voidreclaimer.client.screen.KitButton;
 import com.voidreclaimer.client.screen.KitMarks;
 import com.voidreclaimer.client.screen.VanillaKit;
 import com.voidreclaimer.client.screen.VanillaKitLayout;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.LecternScreen;
@@ -21,7 +23,9 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * line 203) gives way, at its own place, to the kit's panel over the page ({@link KitMarks#lecternBook}), which marks the screen as drawn
  * this frame; with the switch off it runs as vanilla's and nothing is marked. Then {@code render} draws the page indicator (line 186) and
  * the page's lines (line 191) in vanilla's black, which becomes {@link VanillaKitLayout#bookText} on a kitted lectern. The page arrows are
- * {@code PageButtonKitMixin}'s, the Done and Take Book buttons {@code LecternScreenKitMixin}'s. Its verdict is noted for
+ * {@code PageButtonKitMixin}'s, the Done and Take Book buttons {@code LecternScreenKitMixin}'s, but for the one Done button of a lectern opened by a player who may
+ * not build (adventure), which {@code LecternScreen.createMenuControls} leaves to this class's {@code createMenuControls}: wrapped here,
+ * for a lectern only (known issue vkit-lectern-adventure-done). Its verdict is noted for
  * {@code /vrclient vanillakit} as a container screen's is. One mixin class, one target; it never extends a Screen class.
  */
 @Mixin(BookViewScreen.class)
@@ -43,6 +47,22 @@ abstract class BookViewScreenKitMixin {
             KitMarks.lecternBook(graphics, screen, x, y);
         }
         VanillaKit.noteVerdict(screen);
+    }
+
+    /**
+     * The Done button vanilla's {@code createMenuControls} builds (line 102), which a lectern reaches only for a player who may not build:
+     * a {@link KitButton} in kit 3's thin look while the kit may draw that lectern, as {@code LecternScreenKitMixin} makes its two; a book
+     * read from the hand keeps vanilla's.
+     */
+    @WrapOperation(method = "createMenuControls", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/Button$Builder;build()Lnet/minecraft/client/gui/components/Button;", ordinal = 0),
+            require = 1)
+    private Button void_reclaimer$kitDone(Button.Builder builder, Operation<Button> original) {
+        Screen screen = (Screen) (Object) this;
+        if (!(screen instanceof LecternScreen) || !VanillaKit.claim(screen)) {
+            return original.call(builder);
+        }
+        return new KitButton(builder).thin();
     }
 
     /** The page indicator ("Page 1 of 3", vanilla's line 186). */
