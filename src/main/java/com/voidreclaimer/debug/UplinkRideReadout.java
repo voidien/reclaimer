@@ -10,24 +10,29 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
+import org.joml.Vector3d;
 
 /**
  * What {@code link status} says of a main body left through its own Uplink (the owner's idea n1119n-link-status-aboard): the vessel it
  * rides, by the first eight characters of its id as {@code debug ghosts} names one, its spot in the vessel's own blocks, and where that
  * spot is now, read as {@link BodyUplink}'s ride reads it. Otherwise only the player file holds which vessel it is. A second line names the
- * facing kept on the vessel (the owner's idea n1128o-link-status-facing), for checking by hand that the body turns with the ship.
+ * facing kept on the vessel (the owner's idea n1128o-link-status-facing), for checking by hand that the body turns with the ship, and a
+ * third what a wake now would do with it (n1201d-link-status-wake): the vessel's tilt, whether the body is on its spot, and whether it
+ * stays upright, is stood on the deck or is set down, by the wake's own rule ({@link BodyUplink#wokeOnSpot}).
  */
 public final class UplinkRideReadout {
     private UplinkRideReadout() {}
 
     /**
      * The lines for {@code player}'s link: none when the link isn't through the body's own Uplink (a shell's seat, or no link), one for a
-     * body left on no vessel, and for one left on a vessel the ride and then the facing kept on it.
+     * body left on no vessel, and for one left on a vessel the ride, the facing kept on it and what a wake now would do.
      */
     public static List<String> lines(ServerPlayer player) {
         LinkState.Link link = Links.state(player).link().orElse(null);
@@ -41,8 +46,67 @@ public final class UplinkRideReadout {
         ServerLevel level = player.server.getLevel(link.from().dimension());
         SubLevel ship = level == null ? null : Holds.ship(level, aboard.ship());
         Vec3 now = ship == null ? null : ship.logicalPose().transformPosition(aboard.local());
-        return List.of(line(aboard.ship(), aboard.local(), link.from().position(), now, now != null && BodyUplink.inPull(level, now)),
-                facing(aboard.facing().orElse(null), ship == null ? null : ship.logicalPose().orientation()));
+        boolean inPull = now != null && BodyUplink.inPull(level, now);
+        return List.of(line(aboard.ship(), aboard.local(), link.from().position(), now, inPull),
+                facing(aboard.facing().orElse(null), ship == null ? null : ship.logicalPose().orientation()),
+                ship == null ? wake(Double.NaN, false, 0.0, false, null, false, 0.0) : wakeNow(player, link, ship, level, now, inPull));
+    }
+
+    /**
+     * What a wake now would do with the body on {@code ship}, read as the wake reads it ({@code BodyUplink.standAboard}), taking it to wake
+     * where it was left: on its spot by {@link BodyUplink#wokeOnSpot}, and in the hull or not by {@link Holds#inShip} asked of its mirror,
+     * which stands for it there; a set-down's lift by {@link Holds#setDownLift}, the wake's own reckoning.
+     */
+    private static String wakeNow(ServerPlayer player, LinkState.Link link, SubLevel ship, ServerLevel level, Vec3 now, boolean inPull) {
+        Vec3 from = link.from().position();
+        double trail = BodyUplink.trail(level, ship.getUniqueId(), now);
+        boolean onSpot = BodyUplink.wokeOnSpot(from, from, now, trail, inPull);
+        LivingEntity mirror = BodyUplink.mirror(player.getUUID());
+        Boolean inHull = onSpot && mirror != null ? Holds.inShip(mirror, ship) : null;
+        boolean ruleOn = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
+        double lift = Boolean.TRUE.equals(inHull) ? Holds.setDownLift(mirror, ship.logicalPose(), Direction.UP) : 0.0;
+        return wake(tilt(ship.logicalPose().orientation()), onSpot, now.distanceTo(from), inPull, inHull, ruleOn, lift);
+    }
+
+    /** How far, in degrees, a vessel turned by {@code orientation} has its own up from the world's: 0 level, 180 turned over. */
+    static double tilt(Quaterniondc orientation) {
+        Vector3d up = orientation.transform(new Vector3d(0.0, 1.0, 0.0));
+        return Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, up.y / up.length()))));
+    }
+
+    /**
+     * The wake line: {@code tilt} the vessel's tilt in degrees, NaN when it isn't loaded; {@code onSpot} whether a body woken where it was
+     * left would be on its spot ({@link BodyUplink#wokeOnSpot}), {@code off} how far that place is from the spot and {@code inPull} whether
+     * the spot is in a black hole's pull; {@code inHull} whether its box standing upright would be in the hull, null where its mirror isn't
+     * here to ask; {@code ruleOn} whether the hold rule works here at all ({@code gravity.holdBodies}, deep space); {@code lift} how far a
+     * set-down would move it, 0 for no move, NaN where it can't be cleared.
+     */
+    static String wake(double tilt, boolean onSpot, double off, boolean inPull, @Nullable Boolean inHull, boolean ruleOn, double lift) {
+        if (Double.isNaN(tilt)) {
+            return "A wake now: the vessel isn't loaded, so the body is left as it wakes.";
+        }
+        String head = String.format(Locale.ROOT, "A wake now (vessel tilted %.1f degrees): ", tilt < 0.05 ? 0.0 : tilt);
+        if (inPull) {
+            return head + "its spot is in a black hole's pull, so the body is left as it wakes, away from the spot.";
+        }
+        if (!onSpot) {
+            return head + String.format(Locale.ROOT, "its spot is %.2f blocks from where its link was, past a tick's travel,"
+                    + " so the body is left as it wakes.", off);
+        }
+        if (inHull == null) {
+            return head + "on its spot, but its mirror isn't loaded, so whether it would stand in the hull can't be read.";
+        }
+        if (!inHull) {
+            return head + "on its spot and clear of the hull, so it stays upright, taking the vessel's speed there (the hold rule may take it a tick later).";
+        }
+        String down = Double.isNaN(lift) ? "can't be set down clear, so it stays where it is"
+                : lift <= 0.0 ? "is set down where it is, needing no move"
+                : String.format(Locale.ROOT, "is set down %.2f blocks clear along the deck's up", lift);
+        if (!ruleOn) {
+            return head + "on its spot with the hull in its upright box, and the hold rule is off here, so it " + down + ".";
+        }
+        return head + "on its spot with the hull in its upright box, so it is stood on the deck: held where a field, its Mag Boots or the"
+                + " vessel's spin keeps it, else it " + down + ".";
     }
 
     /**
