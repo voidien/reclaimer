@@ -16,6 +16,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.MapColor;
 
@@ -42,6 +43,11 @@ public final class SignalMapperLayer {
     static final int HEIGHT = TOP + HoloMapImage.SIZE + LABEL_GAP + 9;
     /** Maps arrive every two seconds: after this the body has lost its Mapper, or the world has changed. */
     private static final int STALE_TICKS = 100;
+    /** The storm face's dashes: this many at the least, up to this many more at full strength, each up to this long. */
+    private static final int STORM_LEAST_DASHES = 20;
+    private static final int STORM_MORE_DASHES = 80;
+    private static final int STORM_LONGEST_DASH = 10;
+    private static final int STORM_SEED_STEP = 37;
 
     private static DynamicTexture texture;
     private static SignalMapperPayload waiting;
@@ -91,22 +97,51 @@ public final class SignalMapperLayer {
 
     /** How far the map reaches in from the screen's right edge, in the corner's frame ({@link HudScale#topRight}); 0 while it doesn't show. */
     static int width(Minecraft mc) {
-        return shown(mc) && (texture != null || waiting != null) ? WIDTH : 0;
+        return face(mc) != Face.NONE && (texture != null || waiting != null) ? WIDTH : 0;
     }
 
-    /** Where the map and its label end, in the corner's frame; 0 while it doesn't show. The Swarm Uplink's lines go under it. */
+    /**
+     * Where the map and its label end, in the corner's frame; 0 while it doesn't show. The Swarm Uplink's lines go under it. A storm's face
+     * has its word inside the square and no label or words under it.
+     */
     static int bottom(Minecraft mc) {
-        return width(mc) > 0 ? TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight * (1 + wordLines) : 0;
+        if (width(mc) == 0) {
+            return 0;
+        }
+        return face(mc) == Face.STORM ? TOP + HoloMapImage.SIZE + 1 : TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight * (1 + wordLines);
     }
 
-    private static boolean shown(Minecraft mc) {
-        return !mc.options.hideGui && com.voidreclaimer.ClientConfig.SIGNAL_MAP.get() && mc.level != null && mc.getCameraEntity() instanceof Player player && SignalMapper.has(player)
-                && Math.abs(mc.level.getGameTime() - heardAt) <= STALE_TICKS && WeatherScramble.of(mc.level) <= 0f;
+    /** What the corner shows: nothing, the map, or (the UI redo's audit, the top right) a storm's static with its word where the map was. */
+    enum Face { NONE, MAP, STORM }
+
+    /**
+     * The corner's face from what is known: nothing without a map heard lately (or with the map turned off, the HUD hidden, or no Signal
+     * Mapper on the body); with one, the map, or while weather scrambles the sensors, the storm's face in its place, so the map says why it
+     * is blind rather than going away.
+     */
+    static Face face(boolean mapHeard, float scramble) {
+        if (!mapHeard) {
+            return Face.NONE;
+        }
+        return scramble > 0f ? Face.STORM : Face.MAP;
+    }
+
+    /** How many of the storm face's dashes a frame draws at {@code scramble} (0 to 1): a few at the least, more the stronger it is. */
+    static int stormDashes(float scramble) {
+        return STORM_LEAST_DASHES + Math.round(STORM_MORE_DASHES * Math.max(0f, Math.min(1f, scramble)));
+    }
+
+    private static Face face(Minecraft mc) {
+        boolean heard = !mc.options.hideGui && com.voidreclaimer.ClientConfig.SIGNAL_MAP.get() && mc.level != null
+                && mc.getCameraEntity() instanceof Player player && SignalMapper.has(player)
+                && Math.abs(mc.level.getGameTime() - heardAt) <= STALE_TICKS;
+        return face(heard, heard ? WeatherScramble.of(mc.level) : 0f);
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (!shown(mc)) {
+        Face face = face(mc);
+        if (face == Face.NONE) {
             wordLines = 0;
             return;
         }
@@ -121,6 +156,12 @@ public final class SignalMapperLayer {
         int x = graphics.guiWidth() - MARGIN - HoloMapImage.SIZE;
         graphics.fill(x - 1, TOP - 1, x + HoloMapImage.SIZE + 1, TOP + HoloMapImage.SIZE + 1, HudBackground.of(BACKGROUND));
         graphics.renderOutline(x - 1, TOP - 1, HoloMapImage.SIZE + 2, HoloMapImage.SIZE + 2, FRAME);
+        if (face == Face.STORM) {
+            drawStorm(graphics, x, mc);
+            wordLines = 0;
+            HudKeepOut.claim("signal_map", graphics, x - 1, 0, graphics.guiWidth(), TOP + HoloMapImage.SIZE + 1);
+            return;
+        }
         RenderSystem.enableBlend();
         graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);
         RenderSystem.disableBlend();
@@ -138,6 +179,29 @@ public final class SignalMapperLayer {
      * The found black holes, from {@link BlackHoleMarkLayer#known()}: in deep space where they lie on the map, or on its rim toward them;
      * on Earth (the owner's answer of 2026-11-14) by the same x and z, which puts them on the rim as a reminder of what is known out there.
      */
+    /**
+     * The storm's face inside the map's frame: grey dashes, new each tick (or still with less flashing, {@link Flashing}), and the word
+     * STORM in the caution colour across the middle, on the frame's dark ground.
+     */
+    private static void drawStorm(GuiGraphics graphics, int left, Minecraft mc) {
+        float scramble = mc.level == null ? 0f : WeatherScramble.of(mc.level);
+        int size = HoloMapImage.SIZE;
+        RandomSource random = RandomSource.create(Flashing.staticSeed(Flashing.reduced(), mc.player == null ? 0 : mc.player.tickCount, STORM_SEED_STEP));
+        for (int i = 0; i < stormDashes(scramble); i++) {
+            int dx = random.nextInt(size);
+            int dy = random.nextInt(size);
+            int length = 1 + random.nextInt(STORM_LONGEST_DASH);
+            int grey = 0x60 + random.nextInt(0x60);
+            graphics.fill(left + dx, TOP + dy, left + Math.min(size, dx + length), TOP + dy + 1, 0xA0000000 | grey << 16 | grey << 8 | grey);
+        }
+        Component word = Component.translatable("hud.void_reclaimer.signal_mapper.storm");
+        int wordX = left + (size - mc.font.width(word)) / 2;
+        int wordY = TOP + (size - mc.font.lineHeight) / 2;
+        graphics.fill(wordX - HudPlate.PAD, wordY - HudPlate.PAD, wordX + mc.font.width(word) + HudPlate.PAD, wordY + mc.font.lineHeight,
+                HudBackground.of(BACKGROUND));
+        graphics.drawString(mc.font, word, wordX, wordY, Kit.CAUTION);
+    }
+
     private static void drawBlackHoles(GuiGraphics graphics, int left) {
         for (KnownBlackHolesPayload.Known hole : BlackHoleMarkLayer.known().holes()) {
             MapMarks.Spot spot = MapMarks.place(hole.centre().x - centreX, hole.centre().z - centreZ, radius);
