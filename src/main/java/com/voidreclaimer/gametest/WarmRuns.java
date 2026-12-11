@@ -84,6 +84,7 @@ public final class WarmRuns {
             "com.voidreclaimer.debug.SlowTicks",
             "com.voidreclaimer.debug.StaleSceneDecks",
             "com.voidreclaimer.debug.Speedway",
+            "com.voidreclaimer.debug.StandIns",
             "com.voidreclaimer.debug.TickCost",
             "com.voidreclaimer.debug.SyncCount",
             "com.voidreclaimer.debug.showcase.ShowcaseBuilder",
