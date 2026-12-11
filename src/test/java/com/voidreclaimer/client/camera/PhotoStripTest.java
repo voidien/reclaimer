@@ -35,12 +35,18 @@ class PhotoStripTest {
             int room = 20 + random.nextInt(400);
             List<List<Integer>> lines = PhotoStrip.wrap(widths, room);
             List<Integer> all = new ArrayList<>();
-            for (List<Integer> line : lines) {
+            for (int n = 0; n < lines.size(); n++) {
+                List<Integer> line = lines.get(n);
+                assertTrue(!line.isEmpty(), "no empty line");
                 int used = (line.size() - 1) * PhotoStrip.GAP;
                 for (int i : line) {
                     used += widths[i];
                 }
                 assertTrue(line.size() == 1 || used <= room, "a line of two or more fits the room");
+                if (n + 1 < lines.size()) {
+                    int next = widths[lines.get(n + 1).get(0)];
+                    assertTrue(used + PhotoStrip.GAP + next > room, "a line breaks only where the next entry would not fit");
+                }
                 all.addAll(line);
             }
             for (int i = 0; i < widths.length; i++) {
