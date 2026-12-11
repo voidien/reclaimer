@@ -8,6 +8,7 @@ import com.voidreclaimer.api.event.BodyDockEvent;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
@@ -19,6 +20,7 @@ import com.voidreclaimer.tether.TetherData;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -66,38 +68,50 @@ public final class Docks {
 
     private Docks() {}
 
-    /** Docks {@code player}'s main body into {@code frame}, a parked shell of theirs, as its core. Everything that can refuse is asked first. */
-    public static Links.Result dock(ServerPlayer player, BodyHost frame) {
+    /**
+     * What {@link #dock} asks before an addon has its say, in the same order and with nothing changed: {@code refusal} the first no, or
+     * null where the dock goes on to fire {@link BodyDockEvent.Dock}; {@code whole} the two as one body, where the gate got that far; and
+     * {@code spot}, where the frame stands parked on a deck, the place the two take there. {@code link dockgate} reads it too
+     * ({@code debug/DockGateReadout}), so the readout can never tell another rule than the dock's.
+     */
+    public record Gate(@Nullable Links.Result refusal, @Nullable BodyView whole, @Nullable Vec3 spot) {
+        static Gate no(Links.Result refusal) {
+            return new Gate(refusal, null, null);
+        }
+    }
+
+    /** {@link #dock}'s gate for {@code player} into {@code frame}, asked without docking ({@link Gate}). */
+    public static Gate gate(ServerPlayer player, BodyHost frame) {
         if (!Links.present(player)) {
-            return Links.Result.PLAYER_GONE;
+            return Gate.no(Links.Result.PLAYER_GONE);
         }
         LinkState state = Links.state(player);
         if (state.linked()) {
-            return Links.Result.ALREADY_LINKED;
+            return Gate.no(Links.Result.ALREADY_LINKED);
         }
         if (frame.isRemoved() || frame.isDeadOrDying() || frame.role() != HostRole.SHELL || Links.stale(frame)) {
-            return Links.Result.NOT_A_SHELL;
+            return Gate.no(Links.Result.NOT_A_SHELL);
         }
         if (!player.getUUID().equals(frame.owner())) {
-            return Links.Result.NOT_YOURS;
+            return Gate.no(Links.Result.NOT_YOURS);
         }
         BodyData body = Bodies.data(player);
         BodyData frameBody = Bodies.data(frame);
         if (holdsOne(body) || holdsOne(frameBody)) {
-            return Links.Result.ONE_DOCK;
+            return Gate.no(Links.Result.ONE_DOCK);
         }
         if (!Bodies.chassisKey(body).filter(Bodies.view(frame).chassis()::takes).isPresent()) {
-            return Links.Result.WRONG_FRAME;
+            return Gate.no(Links.Result.WRONG_FRAME);
         }
         if (frame.level() != player.level() || gap(player.getBoundingBox(), frame.getBoundingBox()) > Config.LINK_DOCK_REACH.get()) {
-            return Links.Result.FRAME_TOO_FAR;
+            return Gate.no(Links.Result.FRAME_TOO_FAR);
         }
         if (speedAgainst(player, frame) > Config.LINK_DOCK_MOST_SPEED.get()) {
-            return Links.Result.SPEEDS_DIFFER;
+            return Gate.no(Links.Result.SPEEDS_DIFFER);
         }
-        var whole = Bodies.preview(frameBody.withDocked(body), player.registryAccess());
+        BodyView whole = whole(player, frame);
         if (!BodyRules.coreRuns(whole.stats().coreTier(), frameBody)) {
-            return Links.Result.CORE_TOO_WEAK;
+            return new Gate(Links.Result.CORE_TOO_WEAK, whole, null);
         }
         // A frame parked on a deck gives the two its place there, still parked, as a half does when a body joins up.
         Hold hold = Holds.of(frame);
@@ -105,9 +119,25 @@ public final class Docks {
         if (hold != null && hold.big()) {
             spot = Holds.parkSpotFor(frame, whole);
             if (spot == null) {
-                return Links.Result.NO_ROOM;
+                return new Gate(Links.Result.NO_ROOM, whole, null);
             }
         }
+        return new Gate(null, whole, spot);
+    }
+
+    /** {@code player}'s body docked into {@code frame}, as one body: what {@link #gate} weighs the core and the room by. */
+    public static BodyView whole(ServerPlayer player, BodyHost frame) {
+        return Bodies.preview(Bodies.data(frame).withDocked(Bodies.data(player)), player.registryAccess());
+    }
+
+    /** Docks {@code player}'s main body into {@code frame}, a parked shell of theirs, as its core. Everything that can refuse is asked first. */
+    public static Links.Result dock(ServerPlayer player, BodyHost frame) {
+        Gate gate = gate(player, frame);
+        if (gate.refusal() != null) {
+            return gate.refusal();
+        }
+        BodyData frameBody = Bodies.data(frame);
+        Vec3 spot = gate.spot();
         if (cancelled(player, new BodyDockEvent.Dock(player, frame.getUUID()))) {
             return Links.Result.CANCELLED;
         }
@@ -363,7 +393,7 @@ public final class Docks {
     }
 
     /** The nearest parked frame of {@code player}'s within {@code link.dockReach}, box to box, whose chassis takes the player's body. */
-    static Optional<BodyHost> nearest(ServerPlayer player) {
+    public static Optional<BodyHost> nearest(ServerPlayer player) {
         double reach = Config.LINK_DOCK_REACH.get();
         AABB box = player.getBoundingBox();
         return Bodies.chassisKey(Bodies.data(player)).flatMap(mine -> player.level().getEntitiesOfClass(BodyHost.class, box.inflate(reach),
@@ -378,7 +408,7 @@ public final class Docks {
     }
 
     /** The shortest way between two boxes, 0 where they touch or overlap. */
-    static double gap(AABB a, AABB b) {
+    public static double gap(AABB a, AABB b) {
         double x = Math.max(0.0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
         double y = Math.max(0.0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
         double z = Math.max(0.0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
@@ -389,7 +419,7 @@ public final class Docks {
      * How fast {@code player} moves against {@code frame}, in blocks a second: the player as the server has seen it over the last few ticks
      * ({@code FlightTracker.motion}), the frame over its last tick. Both in the world, so a ship carrying the two carries no speed between them.
      */
-    static double speedAgainst(ServerPlayer player, BodyHost frame) {
+    public static double speedAgainst(ServerPlayer player, BodyHost frame) {
         Vec3 own = player.getData(ModAttachments.FLIGHT_TRACKER).motion();
         Vec3 its = frame.position().subtract(frame.xo, frame.yo, frame.zo);
         return own.subtract(its).length() * TICKS_PER_SECOND;
