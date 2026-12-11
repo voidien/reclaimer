@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.asteroid.AsteroidBody;
 import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.client.input.ClientPilotController;
@@ -76,8 +77,10 @@ public final class ClientOrbit {
 
     /**
      * The big rock whose natural gravity holds a body at {@code at}, from the fields there ({@code space/NaturalFields}; the plan's PR (7)),
-     * as the computer sees it: the one with the nearest middle, its pull in blocks a second squared, its size its field's radius over
-     * the field's reach as a multiple of the rock's size ({@code reach}), its reach its field's radius. None with no field there.
+     * as the computer sees it: the one with the nearest middle, its pull in blocks a second squared, its size its smooth shape's
+     * (its field's radius over the field's reach as a multiple of the farthest its rock reaches, {@code reach}, over the surface
+     * noise's most, {@link AsteroidBody#OUTER}), its reach its field's radius. None with no field there. The farthest a bulge reaches
+     * would put a body flying low over the rest of the rock inside it, with no path to draw.
      */
     @Nullable
     static OrbitPlot.Rock nearestRock(List<GravityFields.Field> fields, Vec3 at, double reach) {
@@ -92,7 +95,7 @@ public final class ClientOrbit {
             return null;
         }
         double perSecond = FlightStats.TICKS_PER_SECOND;
-        return new OrbitPlot.Rock(nearest.centre(), nearest.pull(at).length() * perSecond * perSecond, nearest.radius() / reach, nearest.radius());
+        return new OrbitPlot.Rock(nearest.centre(), nearest.pull(at).length() * perSecond * perSecond, nearest.radius() / reach / AsteroidBody.OUTER, nearest.radius());
     }
 
     /** Whether the computer shows for a body {@code distance} blocks from a black hole's middle: in its reach, and a hole near at all. */

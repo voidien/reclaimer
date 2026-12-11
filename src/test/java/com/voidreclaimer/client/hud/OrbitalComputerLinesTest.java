@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.asteroid.AsteroidBody;
 import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravityMode;
@@ -116,7 +117,7 @@ public class OrbitalComputerLinesTest {
                 Direction.UP, Vec3.ZERO, null);
         OrbitPlot.Rock rock = ClientOrbit.nearestRock(List.of(plane, far, near), Vec3.ZERO, 1.5);
         assertEquals(new Vec3(30, 0, 0), rock.centre());
-        assertEquals(40.0, rock.radius(), 1e-9, "a field 1.5 times the rock's size");
+        assertEquals(40.0 / AsteroidBody.OUTER, rock.radius(), 1e-9, "a field 1.5 times the farthest its rock reaches, less the bulges");
         assertEquals(60.0, rock.reach(), 1e-9);
         assertEquals(near.pull(Vec3.ZERO).length() * 400, rock.acceleration(), 1e-9, "blocks a second squared");
         assertTrue(ClientOrbit.nearestRock(List.of(plane), Vec3.ZERO, 1.5) == null);
