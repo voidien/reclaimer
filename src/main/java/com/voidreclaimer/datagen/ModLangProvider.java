@@ -140,6 +140,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
         // The HUD mode key's line on the action bar (the UI redo's HUD modes, n1202k-ui-hud-modes); %s is the key.
         add("message.void_reclaimer.hud_mode.full", "HUD: full");
+        add("message.void_reclaimer.world_marks.names", "World marks: names");
+        add("message.void_reclaimer.world_marks.pins", "World marks: pins only");
+        add("message.void_reclaimer.world_marks.off", "World marks: off");
         add("message.void_reclaimer.hud_mode.no_hints", "HUD: no hints");
         add("message.void_reclaimer.hud_mode.minimal", "HUD: minimal");
         add("message.void_reclaimer.hud_mode.hidden", "HUD: hidden (press %s for the full HUD)");
@@ -1433,6 +1436,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.terminal", "Open Terminal (last tab)");
         add("key.void_reclaimer.hud_mode", "Cycle HUD Mode");
         add("key.void_reclaimer.hud_settings", "Open HUD Settings");
+        add("key.void_reclaimer.world_marks", "Cycle World Marks");
         add("key.void_reclaimer.body_tab", "Open Body Tab");
         add("key.void_reclaimer.codex_tab", "Open Codex Tab");
         add("key.void_reclaimer.control_tab", "Open Control Tab");
@@ -2616,6 +2620,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.by_mode", "Mode hides");
         add("screen.void_reclaimer.hud_settings.by_mode.tip", "The HUD mode hides this. Press %s to change the mode, or this button to hide it in every mode.");
         add("screen.void_reclaimer.hud_settings.mode", "HUD mode");
+        add("screen.void_reclaimer.hud_settings.marks", "World marks");
+        add("screen.void_reclaimer.hud_settings.marks.tip", "Names, pins only, or off. Press %s in the game to step it too.");
+        add("screen.void_reclaimer.hud_settings.marks.names", "Names");
+        add("screen.void_reclaimer.hud_settings.marks.pins", "Pins");
+        add("screen.void_reclaimer.hud_settings.marks.off", "Off");
         add("screen.void_reclaimer.hud_settings.mode.tip", "Full, no hints, minimal or hidden. Press %s in the game to step it too.");
         add("screen.void_reclaimer.hud_settings.mode.full", "Full");
         add("screen.void_reclaimer.hud_settings.mode.no_hints", "No hints");
