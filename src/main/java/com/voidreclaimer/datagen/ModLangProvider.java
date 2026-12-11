@@ -62,6 +62,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.orbital.passes_away", "PASSES %s b OFF THE EDGE, THEN LEAVES");
         add("hud.void_reclaimer.orbital.passes_away.mid", "PASSES %s b, LEAVES");
         add("hud.void_reclaimer.orbital.passes_away.short", "LOW %s b");
+        add("hud.void_reclaimer.orbital.passes_rock", "PASSES %s TO %s b OFF THE ROCK, LAP %s");
+        add("hud.void_reclaimer.orbital.passes_rock.mid", "PASSES %s-%s b, LAP %s");
+        add("hud.void_reclaimer.orbital.passes_rock.short", "LOW %s b");
+        add("hud.void_reclaimer.orbital.falls_rock", "PASSES %s TO %s b OFF THE ROCK, HITS IT");
+        add("hud.void_reclaimer.orbital.falls_rock.mid", "PASSES %s-%s b, HITS");
+        add("hud.void_reclaimer.orbital.falls_rock.short", "LOW %s b");
+        add("hud.void_reclaimer.orbital.passes_away_rock", "PASSES %s b OFF THE ROCK, THEN LEAVES");
+        add("hud.void_reclaimer.orbital.passes_away_rock.mid", "PASSES %s b, LEAVES");
+        add("hud.void_reclaimer.orbital.passes_away_rock.short", "LOW %s b");
         add("hud.void_reclaimer.orbital.circle", "ON A CIRCLE: NO BURN NEEDED");
         add("hud.void_reclaimer.orbital.circle.mid", "ON A CIRCLE");
         add("hud.void_reclaimer.orbital.circle.short", "CIRCLE");
@@ -80,6 +89,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.orbital.meets_edge", "PATH MEETS THE EDGE");
         add("hud.void_reclaimer.orbital.meets_edge.mid", "PATH MEETS EDGE");
         add("hud.void_reclaimer.orbital.meets_edge.short", "EDGE HIT");
+        add("hud.void_reclaimer.orbital.meets_rock", "PATH MEETS THE ROCK");
+        add("hud.void_reclaimer.orbital.meets_rock.mid", "PATH MEETS ROCK");
+        add("hud.void_reclaimer.orbital.meets_rock.short", "ROCK HIT");
         add("hud.void_reclaimer.orbital.no_return", "PATH DIPS PAST NO RETURN");
         add("hud.void_reclaimer.orbital.no_return.mid", "DIPS PAST NO RETURN");
         add("hud.void_reclaimer.orbital.no_return.short", "DIPS LOW");

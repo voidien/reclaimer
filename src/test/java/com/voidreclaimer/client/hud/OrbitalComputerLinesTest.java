@@ -4,7 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.asteroid.AsteroidBody;
+import com.voidreclaimer.space.GravityField;
+import com.voidreclaimer.space.GravityFields;
+import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.space.OrbitPlot;
+import net.minecraft.core.Direction;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -115,5 +120,32 @@ public class OrbitalComputerLinesTest {
         assertTrue(ClientOrbit.shows(20, 400, 400));
         assertTrue(!ClientOrbit.shows(20, 400, 400.5), "past the reach");
         assertTrue(!ClientOrbit.shows(0, 0, 0), "no hole near");
+    }
+
+    @Test
+    void roundARockThePassesAndTheWarningSayTheRock() {
+        assertEquals("hud.void_reclaimer.orbital.passes_rock", key(OrbitalComputerLines.rows(readout(80, true, false, NONE), true, false, true).get(1)));
+        assertEquals("hud.void_reclaimer.orbital.passes_away_rock", key(OrbitalComputerLines.rows(readout(80, false, false, NONE), true, false, true).get(1)));
+        assertEquals("hud.void_reclaimer.orbital.meets_rock",
+                contents(OrbitalComputerLines.warning(readout(-5, true, false, NONE), true).get(0).getSiblings().get(0)).getKey());
+        assertEquals("hud.void_reclaimer.orbital.falls_rock", key(OrbitalComputerLines.rows(readout(-5, false, false, NONE), true, true, true).get(1)));
+    }
+
+    @Test
+    void theRockIsTheNearestPointFieldItsSizeItsFieldOverTheReach() {
+        GravityFields.Field far = point(new Vec3(100, 0, 0), 90);
+        GravityFields.Field near = point(new Vec3(30, 0, 0), 60);
+        GravityFields.Field plane = new GravityFields.Field(GravityMode.PLANE, Vec3.ZERO, new Vec3(0, 1, 0), 64, GravityField.pullOnly(1.0), null,
+                Direction.UP, Vec3.ZERO, null);
+        OrbitPlot.Rock rock = ClientOrbit.nearestRock(List.of(plane, far, near), Vec3.ZERO, 1.5);
+        assertEquals(new Vec3(30, 0, 0), rock.centre());
+        assertEquals(40.0 / AsteroidBody.OUTER, rock.radius(), 1e-9, "a field 1.5 times the farthest its rock reaches, less the bulges");
+        assertEquals(60.0, rock.reach(), 1e-9);
+        assertEquals(near.pull(Vec3.ZERO).length() * 400, rock.acceleration(), 1e-9, "blocks a second squared");
+        assertTrue(ClientOrbit.nearestRock(List.of(plane), Vec3.ZERO, 1.5) == null);
+    }
+
+    private static GravityFields.Field point(Vec3 centre, double radius) {
+        return new GravityFields.Field(GravityMode.POINT, centre, new Vec3(0, 1, 0), radius, GravityField.pullOnly(0.2), null, Direction.UP, centre, null);
     }
 }
