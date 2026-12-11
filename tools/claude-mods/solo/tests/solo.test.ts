@@ -423,6 +423,22 @@ test('/solo +1h extends, /solo stop ends, and bad times are explained', { option
   expect((await ask($)).deny).toBeUndefined()
 })
 
+test('/solo +3h sent as a message (typed while Claude works, or with no space) extends too', { options: { briefFirst: false } }, async ($, on) => {
+  const { world } = engine(on)
+
+  await said($, '/solo +1h')
+  expect(world.toasts.at(-1)).toBe('No stretch running to extend: /solo 8h starts one. (from your message)')
+  await typed($, '2h')
+  await said($, '/solo+3h')
+  expect(world.toasts.at(-1)).toBe('Unattended for 5h more. (from your message)')
+  await said($, '/solo + 30m')
+  expect(world.toasts.at(-1)).toBe('Unattended for 5h30m more. (from your message)')
+  expect((await typed($, '')).text).toMatch(/5h30m/)
+  // Only the whole message: words around it leave it alone
+  await said($, 'try /solo +1h later')
+  expect((await typed($, '')).text).toMatch(/5h30m/)
+})
+
 test('a stretch starts with a briefing: Claude asks everything now, and the clock starts when it begins working', async ($, on) => {
   const { world, clock } = engine(on)
   expect((await typed($, '8h finish the hit event')).text).toMatch(/^A 8h stretch, after a briefing: Claude asks you its questions now, all at once\./)
