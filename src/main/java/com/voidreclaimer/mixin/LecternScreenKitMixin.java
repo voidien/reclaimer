@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * The lectern's Done and Take Book buttons in kit 3 (row n1203i-da-vkit-lectern): {@code createMenuControls} builds them (ordinals 0 and 1,
- * only for a player who may build; in adventure it calls {@code BookViewScreen}'s, whose one Done button stays vanilla), and while the kit
+ * only for a player who may build; in adventure it calls {@code BookViewScreen}'s, whose one Done button {@code BookViewScreenKitMixin} kits), and while the kit
  * may draw the screen ({@link VanillaKit#claim}, asked as the screen is built and on every resize) each is a {@link KitButton} in kit 3's
  * thin look, built from vanilla's own builder, its place, size, label and press kept. The book's panel is {@code BookViewScreenKitMixin}'s.
  * One mixin class, one target; it never extends a Screen class.
