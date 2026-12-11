@@ -5,4 +5,4 @@
 - Client look: 2026-12-11, test client, a Mech shell linked (`link spawn mech`, `link force`), full HUD: the four bars at the top right on the dim plate (sampled: plate 8,12,16; bars 67,213,234), the plate ending 2 px past the bars. All four were lit at full signal, so an unlit bar's dull grey was not seen; `SignalBarsLayerTest` holds its colour.
 
 ## Decisions pending (for the owner)
-- n1211zd-da-signal-bars-plate: the shell's signal bars get the HUD's dim plate, and unlit bars the toggle icons' dull grey, as the UI audit proposed. (Decided alone: screen layout.)
+- n1211b-da-signal-bars-plate: the shell's signal bars get the HUD's dim plate, and unlit bars the toggle icons' dull grey, as the UI audit proposed. (Decided alone: screen layout.)
