@@ -181,6 +181,9 @@ job() {
     dir=$(readlink "/proc/$1/cwd" 2>/dev/null) || dir="?"
     case "$dir" in "$HOME"/*) dir="~${dir#"$HOME"}" ;; esac
     text=$(command_of "$1")
+    # A path in a session's own folder under /tmp (/tmp/claude-1000/s/ID/scratchpad/x.sh) is its file name alone, ".../x.sh", before
+    # the cut, so a job run from a scratchpad still shows what it runs (n1201g-job-short-scratch-path).
+    case "$text" in */tmp/claude-*) text=$(sed -E 's#/tmp/claude-[^[:space:]]*/([^/[:space:]]+)#.../\1#g' <<< "$text") ;; esac
     [ "${#text}" -le 80 ] || text="${text:0:77}..."
     echo "in $dir: ${text:-?}"
 }

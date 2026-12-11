@@ -32,8 +32,6 @@ public final class FlightHudLayer {
     private static final int NOSE_MARGIN = 12;
     /** Blocks a tick: a ship going slower than this is not worth a word on the HUD. */
     private static final double SHIP_UNDER_WAY = 0.01;
-    /** Above the hotbar and its bars: the line is too long for the place beside the hotbar at a large GUI scale. */
-    private static final int FALLING_ABOVE = 62;
 
     private FlightHudLayer() {}
 
@@ -137,13 +135,7 @@ public final class FlightHudLayer {
             return;
         }
         if (!ThrusterFlight.isActive(player)) {
-            // A Mech walks until Space fires its thrusters: off a ledge there is nothing else to say so.
-            if (ThrusterFlight.canEngage(player) && !player.onGround() && FlightPhysics.falling(player.getDeltaMovement().y)) {
-                // The jump key as bound, in capitals like the rest of the line.
-                Component warning = Component.translatable("hud.void_reclaimer.falling_engage",
-                        mc.options.keyJump.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT));
-                graphics.drawString(mc.font, warning, (graphics.guiWidth() - mc.font.width(warning)) / 2, graphics.guiHeight() - FALLING_ABOVE, COLOR_WARNING);
-            }
+            // A walking Mech's fall warning has a layer of its own, FallingLayer.
             return;
         }
         renderNose(graphics, mc, player, deltaTracker.getGameTimeDeltaPartialTick(true));
