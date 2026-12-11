@@ -97,6 +97,9 @@ public final class DockingLayer {
         // The kit 3 plate behind the rows, so they read over a bright clamp or a sun (the UI redo); its alpha in its own colour.
         int[] plate = plate(width, height, widest);
         HudPlate.draw(graphics, plate[0] + HudPlate.PAD, plate[1] + HudPlate.PAD, plate[2] - HudPlate.PAD, plate[3] - HudPlate.PAD);
+        // The marks' labels keep off the block (a station's name would land on its first row); the marks themselves stay on their
+        // targets, as for Jade's box: the clamp's front is often just under the crosshair.
+        HudKeepOut.claimForLabels("docking", graphics, plate[0], plate[1], plate[2], plate[3]);
         int y = top(height);
         for (int i = 0; i < rows.size(); i++) {
             graphics.drawString(font, shown.get(i), width / 2 - font.width(shown.get(i)) / 2, y, rows.get(i).colour());
