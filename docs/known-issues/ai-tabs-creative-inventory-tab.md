@@ -1,3 +1,0 @@
-area: UI and HUD
-
-In creative, the Replicator's Inventory tab does nothing: the click sends `OpenInventoryPayload`, and `BodyInventoryMenu.open` turns a creative or spectator player away, so the Replicator stays open (seen in the test client on 2026-12-03, ai-tabs-route, at GUI scale 2; the same on `main` before it, the refactor kept the click as it was). The keys open vanilla's creative inventory there (`ClientInventoryController.open`), and the body inventory's own tab bar cannot be reached in creative at all. A fix: the tab click in creative goes through `ClientInventoryController.open` too (vanilla's creative inventory), or the server lets a creative player open the body inventory; either is a behaviour change for the owner to pick. (`ai-tabs-route`, 2026-12-03)

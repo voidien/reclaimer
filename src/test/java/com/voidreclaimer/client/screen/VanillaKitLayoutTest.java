@@ -228,6 +228,22 @@ class VanillaKitLayoutTest {
         assertEquals(0xFF8BE8F7, VanillaKitLayout.bookText(0xFF8BE8F7), "a colour a mod passed is kept");
     }
 
+    /**
+     * A written book's own coloured words on a kitted lectern (known issue vkit-lectern-book-colours): a dark one (dark blue, dark grey,
+     * black) is lifted until it reads on the panel; one that already reads keeps its colour.
+     */
+    @Test
+    void theBooksOwnDarkWordsAreLiftedUntilTheyRead() {
+        for (int dark : new int[] {0x0000AA, 0x555555, 0x000000, 0xAA0000}) {
+            int lifted = VanillaKitLayout.bookWord(dark);
+            assertTrue(Contrast.ratio(dark, Kit.HUD_GROUND) < Contrast.READABLE, "the word would not read: " + Integer.toHexString(dark));
+            assertTrue(Contrast.ratio(lifted, Kit.HUD_GROUND) >= Contrast.READABLE, "lifted, it reads: " + Integer.toHexString(lifted));
+            assertEquals(0, lifted >>> 24, "an RGB style colour, no alpha");
+        }
+        assertEquals(0x55FFFF, VanillaKitLayout.bookWord(0x55FFFF), "aqua already reads and is kept");
+        assertEquals(0xFFFF55, VanillaKitLayout.bookWord(0xFFFF55), "yellow already reads and is kept");
+    }
+
     /** The page arrows: vanilla's four sprites, each its way and lit or not; any other id keeps its art. */
     @Test
     void eachPageSpriteIsItsArrow() {

@@ -447,8 +447,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     private void openAiTab(int index) {
         switch (AiTabs.route(index)) {
-            // The body's inventory from the server, which turns creative away (known issue ai-tabs-creative-inventory-tab); the keys open vanilla's there.
-            case INVENTORY -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE);
+            // As the keys open it: the body's inventory from the server in survival, vanilla's creative one in creative (row n1203s-creative-inventory-tab).
+            case INVENTORY -> com.voidreclaimer.client.input.ClientInventoryController.open(minecraft);
             case REPLICATOR -> selectTab(categoryTabs == 0 ? logsTab : Math.min(lastRecipeTab, categoryTabs - 1));
             case BODY -> selectTab(bodyTab);
             case CODEX -> selectTab(logsTab);
