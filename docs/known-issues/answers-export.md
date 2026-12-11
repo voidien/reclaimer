@@ -1,3 +1,0 @@
-area: Tests and tools (GameTest harness, CI, scripts)
-
-The answers-export mod's `export_answers` (`mcp__answers-export__export_answers`) has not yet run against a live claude-artifacts server: headless runs have none, and `$.tool.call` of an MCP tool was only probed against Claude Docs. The first session after `tools/install-mods.sh` and a restart runs it once on the Running page into a new scratch folder; its result names the files saved against db_list's own count ("Saved W of C listed documents", with a MISMATCH note when they differ). A pass, or the fix it leads to, deletes this file. Until then the `decision-page` skill's fallback (a general-purpose agent calling `db_get` per open row) holds. (`answers-export`, 2026-12-04)
