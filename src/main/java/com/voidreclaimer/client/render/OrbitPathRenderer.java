@@ -6,7 +6,6 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.hud.ClientOrbit;
 import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.debug.FrameCost;
-import com.voidreclaimer.space.OrbitPlot;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -84,7 +83,7 @@ public final class OrbitPathRenderer {
         if (tick != pathTick) {
             pathTick = tick;
             ClientOrbit.Reading reading = ClientOrbit.get(player);
-            path = reading == null ? List.of() : OrbitPlot.path(reading.hole(), reading.at(), reading.velocity(), POINTS).points();
+            path = reading == null ? List.of() : reading.path(POINTS).points();
         }
         return path;
     }
