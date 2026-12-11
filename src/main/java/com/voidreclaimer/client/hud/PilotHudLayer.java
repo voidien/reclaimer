@@ -40,58 +40,11 @@ public final class PilotHudLayer {
     private static final int COLOR_LINE = Kit.TEXT;
     /** Height of a text row. */
     private static final int ROW = HudPiece.ROW;
-    /** Between a group's word and its letters, and between two letters. */
-    static final int LABEL_GAP = 3;
-    /** Between two groups in an axis row, wider so the groups read apart. */
-    static final int GROUP_GAP = 7;
     /** Half the attitude box, in pixels, and how many pixels a degree of pitch moves the horizon. */
     static final int ATTITUDE_HALF = HudSlots.ATTITUDE_HALF;
     static final double PIXELS_PER_DEGREE = 0.5;
     /** A thruster axis counts as covered from this fraction of a full push. */
     static final double COVERED = 0.5;
-    /**
-     * The ways the thrusters push, a word each, by their index in the readout's {@code move}: forward, back, right, left, up, down.
-     */
-    static final Group[] MOVE = {word("forward", 0), word("back", 1), word("left", 3), word("right", 2), word("up", 4), word("down", 5)};
-    /**
-     * The ways they turn, an axis word then its two ways, by their index in the readout's {@code turn}: roll right, roll left, nose up,
-     * nose down, yaw left, yaw right.
-     */
-    static final Group[] TURN = {
-            new Group("roll", new String[] {"turn_left", "turn_right"}, new int[] {1, 0}),
-            new Group("pitch", new String[] {"nose_up", "nose_down"}, new int[] {2, 3}),
-            new Group("yaw", new String[] {"turn_left", "turn_right"}, new int[] {4, 5})};
-    /** The short forms where the words take more than {@link #AXIS_ROWS} rows: a code each way, in pairs ("F B", "RL RR"). */
-    static final Group[] MOVE_SHORT = {codes(0, 1, "forward", "back"), codes(3, 2, "left", "right"), codes(4, 5, "up", "down")};
-    static final Group[] TURN_SHORT = {codes(1, 0, "roll_left", "roll_right"), codes(2, 3, "pitch_up", "pitch_down"),
-            codes(4, 5, "yaw_left", "yaw_right")};
-    /** The most rows an axis row takes in words; past that it shows its short form. */
-    static final int AXIS_ROWS = 2;
-
-    /**
-     * One group of an axis row: a word ({@code hud.void_reclaimer.pilot.<word>}, or none when empty), then a letter for each way, each
-     * lit by the thrusters' reach that way ({@code axes}, indices into the readout). A group with no letters is one way, and its word is
-     * lit by it.
-     */
-    record Group(String word, String[] letters, int[] axes) {
-        /** The group's texts in reading order, the word first: the lang keys under {@code hud.void_reclaimer.pilot.}. */
-        List<String> texts() {
-            List<String> texts = new ArrayList<>();
-            if (!word.isEmpty()) {
-                texts.add(word);
-            }
-            texts.addAll(List.of(letters));
-            return texts;
-        }
-    }
-
-    private static Group word(String word, int axis) {
-        return new Group(word, new String[0], new int[] {axis});
-    }
-
-    private static Group codes(int firstAxis, int secondAxis, String first, String second) {
-        return new Group("", new String[] {first + ".short", second + ".short"}, new int[] {firstAxis, secondAxis});
-    }
 
     private PilotHudLayer() {}
 
@@ -106,11 +59,10 @@ public final class PilotHudLayer {
     }
 
     /**
-     * The pilot's rows for the stack right of the hotbar, lowest first, each against the screen's right edge: which ways the thrusters
-     * can turn, which ways they can push, how many there are, the ship's supplies, the two holds, the steering mode, the speed or why
-     * there is none, on Earth the vertical speed, then the hull row while the vessel's load nears its limit, or else the key that gets up
+     * The pilot's rows for the stack right of the hotbar, lowest first, each against the screen's right edge: the thrust coverage
+     * glyph (which ways the thrusters can push and turn, {@link CoverageGlyph}), how many thrusters there are, the ship's supplies, the
+     * two holds, the steering mode, the speed or why there is none, on Earth the vertical speed, then the hull row while the vessel's load nears its limit, or else the key that gets up
      * from the seat (not while the G-force meter shows, which takes its place).
-     * An axis row wider than {@code room} breaks between its groups.
      */
     static void pieces(Minecraft mc, int room, List<HudPiece> out) {
         LocalPlayer player = mc.player;
@@ -120,8 +72,7 @@ public final class PilotHudLayer {
         HelmBlockEntity.Readout readout = ClientPilotController.readout();
         FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
         Font font = mc.font;
-        axes(font, TURN, TURN_SHORT, readout.turn(), room, out);
-        axes(font, MOVE, MOVE_SHORT, readout.move(), room, out);
+        out.add(CoverageGlyph.piece(readout.move(), readout.turn()));
         out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.thrusters", readout.thrusters()), COLOR_NORMAL));
         // Supplies: only the kinds the ship carries.
         if (readout.energyCapacity() > 0) {
@@ -280,102 +231,6 @@ public final class PilotHudLayer {
     /** Whether {@code now} of {@code full} is under the share {@code low} and not yet gone. */
     static boolean runningLow(double now, double full, double low) {
         return now > 0 && now < full * low;
-    }
-
-    /**
-     * An axis row's pieces, lowest first: its groups in words on as few rows as fit in {@code room}, in reading order from the top, or
-     * where the words take more than {@link #AXIS_ROWS} rows, its short form.
-     */
-    private static void axes(Font font, Group[] groups, Group[] shortForm, double[] coverage, int room, List<HudPiece> out) {
-        int[] widths = widths(font, groups);
-        if (!inWords(widths, room)) {
-            groups = shortForm;
-            widths = widths(font, groups);
-        }
-        List<int[]> rows = rows(widths, GROUP_GAP, room);
-        for (int r = rows.size() - 1; r >= 0; r--) {
-            out.add(axisPiece(font, groups, widths, coverage, rows.get(r)[0], rows.get(r)[1]));
-        }
-    }
-
-    /** Whether an axis row's words, groups {@code widths} wide, fit on {@link #AXIS_ROWS} rows in {@code room}. */
-    static boolean inWords(int[] widths, int room) {
-        return rows(widths, GROUP_GAP, room).size() <= AXIS_ROWS;
-    }
-
-    private static int[] widths(Font font, Group[] groups) {
-        int[] widths = new int[groups.length];
-        for (int i = 0; i < groups.length; i++) {
-            for (String text : groups[i].texts()) {
-                widths[i] += (widths[i] > 0 ? LABEL_GAP : 0) + font.width(text(text));
-            }
-        }
-        return widths;
-    }
-
-    /**
-     * Groups {@code widths} wide broken into rows of at most {@code room}, {@code gap} between two on a row: each row as {from, to},
-     * top first, each as full as it can be. A group wider than the room has a row of its own.
-     */
-    static List<int[]> rows(int[] widths, int gap, int room) {
-        List<int[]> rows = new ArrayList<>();
-        int from = 0;
-        int width = 0;
-        for (int i = 0; i < widths.length; i++) {
-            if (i > from && width + gap + widths[i] > room) {
-                rows.add(new int[] {from, i});
-                from = i;
-                width = 0;
-            }
-            width += (i > from ? gap : 0) + widths[i];
-        }
-        if (widths.length > 0) {
-            rows.add(new int[] {from, widths.length});
-        }
-        return rows;
-    }
-
-    private static Component text(String key) {
-        return Component.translatable("hud.void_reclaimer.pilot." + key);
-    }
-
-    /**
-     * Groups {@code from} to {@code to} against the slot's right edge. A one-way group's word is lit by the ship's reach that way; an
-     * axis word is lit when both its ways are covered, partly lit when either has any, and its letters are lit each by their own.
-     */
-    private static HudPiece axisPiece(Font font, Group[] groups, int[] widths, double[] coverage, int from, int to) {
-        int rowWidth = 0;
-        for (int i = from; i < to; i++) {
-            rowWidth += (i > from ? GROUP_GAP : 0) + widths[i];
-        }
-        int width = rowWidth;
-        return new HudPiece(width, ROW, (graphics, x, y, room) -> {
-            int left = x + room - width;
-            for (int i = from; i < to; i++) {
-                Group group = groups[i];
-                List<String> texts = group.texts();
-                // The texts before the letters (the word, if any) take the colour of all the group's ways.
-                int words = texts.size() - group.letters().length;
-                int at = left;
-                for (int t = 0; t < texts.size(); t++) {
-                    Component text = text(texts.get(t));
-                    int colour = t < words ? reachColour(coverage, group.axes()) : reachColour(coverage, group.axes()[t - words]);
-                    graphics.drawString(font, text, at, y, colour);
-                    at += font.width(text) + LABEL_GAP;
-                }
-                left += widths[i] + GROUP_GAP;
-            }
-        });
-    }
-
-    private static int reachColour(double[] coverage, int... axes) {
-        double least = Double.MAX_VALUE;
-        double most = 0;
-        for (int axis : axes) {
-            least = Math.min(least, coverage[axis]);
-            most = Math.max(most, coverage[axis]);
-        }
-        return colour(least, most);
     }
 
     /** Lit when the least reach of a group's ways is a cover, partly lit when the most is any, dim when none. */

@@ -975,33 +975,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.black_hole_falling.short", "FALL %s r");
         add("hud.void_reclaimer.pilot.lap_seconds", "%s s");
         add("hud.void_reclaimer.pilot.lap_minutes", "%s min");
-        // The axis rows: the ways the thrusters push, then each turning axis and its two ways (PilotHudLayer.MOVE and TURN).
-        add("hud.void_reclaimer.pilot.forward", "FWD");
-        add("hud.void_reclaimer.pilot.back", "BACK");
+        // The docking pane's drift words (DockingLayer), once the axis rows' words too.
         add("hud.void_reclaimer.pilot.left", "LEFT");
         add("hud.void_reclaimer.pilot.right", "RIGHT");
         add("hud.void_reclaimer.pilot.up", "UP");
         add("hud.void_reclaimer.pilot.down", "DOWN");
-        add("hud.void_reclaimer.pilot.roll", "ROLL");
-        add("hud.void_reclaimer.pilot.pitch", "PITCH");
-        add("hud.void_reclaimer.pilot.yaw", "YAW");
-        add("hud.void_reclaimer.pilot.turn_left", "L");
-        add("hud.void_reclaimer.pilot.turn_right", "R");
-        add("hud.void_reclaimer.pilot.nose_up", "U");
-        add("hud.void_reclaimer.pilot.nose_down", "D");
-        // Their short forms, a code each way, where the words take more than two rows.
-        add("hud.void_reclaimer.pilot.forward.short", "F");
-        add("hud.void_reclaimer.pilot.back.short", "B");
         add("hud.void_reclaimer.pilot.left.short", "L");
         add("hud.void_reclaimer.pilot.right.short", "R");
         add("hud.void_reclaimer.pilot.up.short", "U");
         add("hud.void_reclaimer.pilot.down.short", "D");
-        add("hud.void_reclaimer.pilot.roll_left.short", "RL");
-        add("hud.void_reclaimer.pilot.roll_right.short", "RR");
-        add("hud.void_reclaimer.pilot.pitch_up.short", "PU");
-        add("hud.void_reclaimer.pilot.pitch_down.short", "PD");
-        add("hud.void_reclaimer.pilot.yaw_left.short", "YL");
-        add("hud.void_reclaimer.pilot.yaw_right.short", "YR");
+        // The thrust coverage glyph's captions (CoverageGlyph): the ways the thrusters push, and the ways they turn.
+        add("hud.void_reclaimer.pilot.glyph.move", "MOVE");
+        add("hud.void_reclaimer.pilot.glyph.turn", "TURN");
         add("hud.void_reclaimer.pilot.steer_mouse", "Steering MOUSE");
         add("hud.void_reclaimer.pilot.steer_mouse.short", "STR MOUSE");
         add("hud.void_reclaimer.pilot.steer_aim", "Steering AIM");
