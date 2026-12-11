@@ -80,4 +80,16 @@ class GravityFieldsPlaceTest {
         assertEquals(null, sorted.get(0).ship(), "a world field first");
         assertEquals(other, sorted.get(2).ship(), "then vessels by id");
     }
+
+    @Test
+    void whatPlacesAFieldIsTheWorldTheGamesOwnVesselTheServersPlaceOrNothing() {
+        UUID unseen = UUID.fromString("6f1c2a5e-0000-4000-8000-000000000003");
+        var pose = new Pose3d(new Vector3d(-300.5, 70.0, 22.25), new Quaterniond(), new Vector3d(), new Vector3d(1, 1, 1));
+        java.util.function.Function<UUID, dev.ryanhcode.sable.companion.math.Pose3dc> ownPoses = id -> id.equals(SHIP) ? pose : null;
+        java.util.function.Function<UUID, dev.ryanhcode.sable.companion.math.Pose3dc> farPlaces = id -> pose;
+        assertEquals(GravityFields.BY_WORLD, GravityFields.placedBy(java.util.Optional.empty(), ownPoses, farPlaces));
+        assertEquals(GravityFields.BY_OWN, GravityFields.placedBy(java.util.Optional.of(SHIP), ownPoses, farPlaces), "its own view first, as poseOf");
+        assertEquals(GravityFields.BY_SERVER, GravityFields.placedBy(java.util.Optional.of(unseen), ownPoses, farPlaces));
+        assertEquals(GravityFields.BY_NONE, GravityFields.placedBy(java.util.Optional.of(unseen), ownPoses, id -> null));
+    }
 }
