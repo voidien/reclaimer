@@ -2987,7 +2987,7 @@ public final class Holds {
                 pushFromWorld(entity, hold, up, world);
                 moving = TurnedSweep.shifted(body, hold.feet.subtract(before));
             }
-            swept = TurnedSweep.sweep(up, moving, parts(entity.level(), TurnedSweep.reach(bounds(moving), velocity, 0.0)), world, velocity);
+            swept = TurnedSweep.sweep(up, moving, partsNear(entity.level(), moving, velocity), world, velocity);
             // Moved nowhere, neither pushed nor swept: it rests, and the same sweep gives this answer until something it read changes. Its
             // ship's blocks as far as the world's: a push the world's blocks gave and its ship's refused read those out to that reach
             // (pushFromWorld), past the sweep's own.
@@ -3123,6 +3123,35 @@ public final class Holds {
      * up once, and a section that holds only air passed over whole ({@link BlockSections}).
      */
     public static List<AABB> parts(Level level, AABB reach) {
+        return parts(level, reach, null);
+    }
+
+    /**
+     * How far past a box of a parked big body its sweep can meet a block's part ({@link #partsNear}), less the move's own length: the
+     * reach's own 0.1 ({@link TurnedSweep#reach}) and the jam probe's try down from where the move ended ({@link TurnedSweep#JAM_PROBE}).
+     * A move goes no further than its length, a slide included: each leg of it is the rest of the move turned along a face, never longer.
+     */
+    public static final double SWEEP_NEAR = 0.1 + TurnedSweep.JAM_PROBE;
+    /** How far a block's shape can stand out of its own cell, as a fence's top does, for {@link #partsNear}'s cells. */
+    private static final double OUT_OF_CELL = 0.5;
+
+    /**
+     * {@link #parts} for a parked big body's sweep of {@code velocity}: in the one reach around all of {@code body}'s boxes as before,
+     * but only the blocks of cells within {@link #SWEEP_NEAR}, the move's length and a shape's {@link #OUT_OF_CELL} of one of its boxes
+     * ({@link NearCells}), in the same order. What is left out is a part no box can meet in that sweep. A Colossus lying on its deck in
+     * perf_parked read 48,000 cells for 2,079 parts, of which 340 lay within reach of a box, and its safety sweep made the client's worst
+     * held tick, 1.1 ms (n1210r-idea-held-client-worst, 2026-12-10).
+     */
+    public static List<AABB> partsNear(Level level, List<BodyBoxes.Box> body, Vec3 velocity) {
+        AABB reach = TurnedSweep.reach(bounds(body), velocity, 0.0);
+        List<AABB> boxes = new ArrayList<>(body.size());
+        for (BodyBoxes.Box box : body) {
+            boxes.add(box.bounds());
+        }
+        return parts(level, reach, NearCells.of(reach, boxes, SWEEP_NEAR + OUT_OF_CELL + velocity.length()));
+    }
+
+    private static List<AABB> parts(Level level, AABB reach, @Nullable NearCells near) {
         List<AABB> out = new ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int x0 = Mth.floor(reach.minX), x1 = Mth.floor(reach.maxX);
@@ -3138,6 +3167,9 @@ public final class Holds {
                     if (blocks.air(x, y, z)) {
                         // On to the next section along z: none of this one's blocks is anything.
                         z |= 15;
+                        continue;
+                    }
+                    if (near != null && !near.has(x, y, z)) {
                         continue;
                     }
                     pos.set(x, y, z);

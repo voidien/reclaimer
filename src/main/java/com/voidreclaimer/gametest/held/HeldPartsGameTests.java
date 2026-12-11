@@ -1,9 +1,11 @@
 package com.voidreclaimer.gametest.held;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.BodyBoxes;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.space.hold.TurnedSweep;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -20,9 +22,12 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * The solid parts a held body's sweep reads ({@code Holds.parts}; n1201e-perf-held-client-tick): read from each chunk looked up once,
@@ -48,7 +53,101 @@ public final class HeldPartsGameTests {
      */
     private static final int POCKET_FROM = 144;
 
+    /** The near-blocks test's own scenes, laid as the first test's are. */
+    private static final BlockPos NEAR_EAST = new BlockPos(722_008, 120, 3_016);
+    private static final BlockPos NEAR_WEST = new BlockPos(-722_008, 120, -3_016);
+
     private HeldPartsGameTests() {}
+
+    /**
+     * A parked big body's sweep reads only the blocks near its own boxes ({@code Holds.partsNear}; n1210r-idea-held-client-worst), not
+     * every block of the one box around them all: what it reads is that list in the same order with parts left out, every part within
+     * {@code Holds.SWEEP_NEAR} and the move of a box is kept, and the sweep among it gives the same answer as among them all, for a long
+     * body lying turned across a scene of many shapes (fences that stand out of their cells among them), still, falling and moving fast.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBigBodysSweepReadsTheBlocksNearItsBoxesAndMovesAlike(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, NEAR_EAST, 2, () -> TestAreas.inLoadedArea(helper, NEAR_WEST, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            List<Vec3> moves = List.of(Vec3.ZERO, new Vec3(0.0, -0.08, 0.0), new Vec3(0.3, -0.2, 0.5), new Vec3(-1.2, 0.4, 0.9));
+            int fewer = 0;
+            int swept = 0;
+            int stopped = 0;
+            for (BlockPos spot : List.of(NEAR_EAST, NEAR_WEST)) {
+                lay(space, spot, new Random(spot.asLong()));
+                for (double lift : new double[] {-6.3, 0.45, 9.7}) {
+                    List<BodyBoxes.Box> body = longBody(Vec3.atCenterOf(spot).add(0.0, lift, 0.0));
+                    for (Vec3 move : moves) {
+                        AABB reach = TurnedSweep.reach(bounds(body), move, 0.0);
+                        List<AABB> all = Holds.parts(space, reach);
+                        List<AABB> near = Holds.partsNear(space, body, move);
+                        String what = "a body " + lift + " over " + spot + " moving " + move;
+                        int at = 0;
+                        for (AABB part : all) {
+                            if (at < near.size() && near.get(at).equals(part)) {
+                                at++;
+                            } else if (nearABox(part, body, Holds.SWEEP_NEAR + move.length())) {
+                                helper.fail(what + " left out " + part + ", near one of its boxes");
+                                return;
+                            }
+                        }
+                        if (at != near.size()) {
+                            helper.fail(what + " read " + near.get(at) + " out of the reach's order, or not in it");
+                            return;
+                        }
+                        if (near.size() < all.size()) {
+                            fewer++;
+                        }
+                        Vec3 up = new Vec3(0.0, 1.0, 0.0);
+                        TurnedSweep.Swept expected = TurnedSweep.sweep(up, body, all, List.of(), move);
+                        TurnedSweep.Swept got = TurnedSweep.sweep(up, body, near, List.of(), move);
+                        if (!expected.equals(got)) {
+                            helper.fail(what + " swept to " + got + " among the near blocks, " + expected + " among them all");
+                            return;
+                        }
+                        swept++;
+                        if (move.lengthSqr() > 0.0 && !expected.move().equals(move)) {
+                            stopped++;
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(fewer >= swept / 2, "the long body read fewer parts than the box round it holds in most sweeps (" + fewer + " of " + swept + ")");
+            helper.assertTrue(stopped > 0, "a sweep met the scene's blocks (none of " + swept + " did)");
+            VoidReclaimer.LOGGER.info("HeldPartsGameTests: {} sweeps alike, {} of them reading fewer parts, {} stopped by blocks", swept, fewer, stopped);
+            helper.succeed();
+        }));
+    }
+
+    /** Seven boxes in a row 21 blocks long, the row turned 35 degrees about the up and each box tipped a little, as a long body lies. */
+    private static List<BodyBoxes.Box> longBody(Vec3 middle) {
+        List<BodyBoxes.Box> body = new ArrayList<>();
+        Quaterniond row = new Quaterniond().rotateY(Math.toRadians(35.0));
+        for (int i = -3; i <= 3; i++) {
+            Vector3d along = row.transform(new Vector3d(i * 3.0, 0.0, 0.0));
+            Quaterniond turn = new Quaterniond(row).rotateZ(Math.toRadians(i * 4.0));
+            body.add(new BodyBoxes.Box("box" + i, new Vector3d(middle.x + along.x, middle.y + along.y, middle.z + along.z),
+                    new Vector3d(1.6, 1.1 + 0.2 * Math.abs(i), 0.9), turn));
+        }
+        return body;
+    }
+
+    private static AABB bounds(List<BodyBoxes.Box> body) {
+        AABB out = body.get(0).bounds();
+        for (BodyBoxes.Box box : body) {
+            out = out.minmax(box.bounds());
+        }
+        return out;
+    }
+
+    private static boolean nearABox(AABB part, List<BodyBoxes.Box> body, double margin) {
+        for (BodyBoxes.Box box : body) {
+            if (box.bounds().inflate(margin).intersects(part)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theSweepsBlocksAreEveryBlocksPartsInOrder(GameTestHelper helper) {
