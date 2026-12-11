@@ -5,7 +5,7 @@
 - A vessel's thrust is not modelled, so its readout takes it as boundless: its burn row and its burn mark give the speed to add and no time (`ClientOrbit.Reading.burnTime`, `OrbitBurnLayer.label(burn, timed)`), and its point of no return sits at the edge, so its one red row is a path that meets the edge.
 - Tests: `OrbitalComputerLinesTest.aRiddenVesselIsReadAsTheShipWithNoBurnTimeAndNoPointOfNoReturnButTheEdge` (new); `OrbitBurnLayerTest` (a ship's mark gives no time); `HudShortFormsTest` (the ship title's short form fits the smallest GUI).
 - Seen to fail: `tools/fault.py`, 5 of 5 caught: a vessel's reading not marked a ship's, its burn given a time, its thrust read as a body's (a red "no return" row), the ship's title said as the body's, the mark's time given for a ship.
-- Client look: LOOK.
+- Client look (2026-12-11, `scene orbit hole aboard`, a Gravimeter with the upgrade fitted on the Mech's Head): the panel read "ORBITAL COMPUTER: SHIP", "SPEED 15.6 b/s, CIRCLE 15.7 b/s", "PASSES 20 TO 20 b OFF THE EDGE, LAP 11 s", "FOR A CIRCLE: BURN 0.1 b/s OUT" (no time), and later "ON A CIRCLE: NO BURN NEEDED"; the burn mark read "BURN 0.1 b/s" with no time; the dotted path ran from the ship round the hole.
 - Known issues: the vessel's orbit comes from the server's judged look, sent once a second when it changes, so the path starts where the vessel was then, up to a second behind a fast ship.
 - Ref: `orbit-ship`.
 
