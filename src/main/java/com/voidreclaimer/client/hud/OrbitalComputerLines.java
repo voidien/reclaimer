@@ -1,0 +1,86 @@
+package com.voidreclaimer.client.hud;
+
+import com.voidreclaimer.space.OrbitPlot;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+
+/**
+ * What the Orbital Computer's readout says (docs/design/plans.md, "The Orbital Computer", PR (3); the owner's answers {@code n1211b-orb-*}):
+ * from {@link OrbitPlot.Readout}, its rows in order, each as its forms widest first ({@link HudPiece#fitted} shows the first that fits):
+ * the speed against a circle's here, the closest and farthest passes from the edge with the lap's time, the speed to add for a circle and
+ * which way, and, red, a warning when the path dips to the point of no return. Pure, so {@code OrbitalComputerLinesTest} checks it.
+ */
+public final class OrbitalComputerLines {
+    /** Under this many blocks a second to add, the orbit is a circle already. */
+    public static final double CIRCLE_WITHIN = 0.05;
+    /** A lap this long or longer is said in minutes. */
+    private static final double MINUTES_FROM = 600.0;
+
+    private OrbitalComputerLines() {}
+
+    /** The rows, lowest first is not meant: in reading order, top first. {@code burnTime} false for a ship, whose thrust is not modelled. */
+    public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime) {
+        List<List<Component>> rows = new ArrayList<>(4);
+        String speed = tenths(readout.speed());
+        String circle = tenths(readout.circleSpeed());
+        rows.add(forms("speed", speed, circle));
+        rows.add(passes(readout));
+        rows.add(burn(readout.burn(), burnTime));
+        return rows;
+    }
+
+    /** The red row's forms, or none: the path meets the edge, or dips to the point of no return. */
+    public static List<Component> warning(OrbitPlot.Readout readout) {
+        if (readout.closest() < 0) {
+            return forms("meets_edge");
+        }
+        return readout.dipsNoReturn() ? forms("no_return") : List.of();
+    }
+
+    static List<Component> passes(OrbitPlot.Readout readout) {
+        String closest = PilotHudLayer.compact(Math.max(0.0, readout.closest()));
+        if (!readout.returns()) {
+            return forms("passes_away", closest);
+        }
+        return forms("passes", closest, PilotHudLayer.compact(readout.farthest()), lap(readout.lap()));
+    }
+
+    static List<Component> burn(OrbitPlot.Burn burn, boolean burnTime) {
+        if (burn.size() < CIRCLE_WITHIN) {
+            return forms("circle");
+        }
+        Component way = Component.translatable("hud.void_reclaimer.orbital.way." + way(burn));
+        String size = tenths(burn.size());
+        if (burnTime && Double.isFinite(burn.seconds())) {
+            return forms("burn_time", size, way, lap(burn.seconds()));
+        }
+        return forms("burn", size, way);
+    }
+
+    /** Which way the burn mostly goes: prograde or retrograde along the way round, else out or in along the line from the middle. */
+    static String way(OrbitPlot.Burn burn) {
+        if (Math.abs(burn.prograde()) >= Math.abs(burn.radial())) {
+            return burn.prograde() >= 0 ? "prograde" : "retrograde";
+        }
+        return burn.radial() >= 0 ? "out" : "in";
+    }
+
+    /** A time: whole seconds, or whole minutes from ten minutes on. */
+    static Component lap(double seconds) {
+        if (seconds >= MINUTES_FROM) {
+            return Component.translatable("hud.void_reclaimer.orbital.minutes", Math.round(seconds / 60.0));
+        }
+        return Component.translatable("hud.void_reclaimer.orbital.seconds", Math.max(1, Math.round(seconds)));
+    }
+
+    private static String tenths(double value) {
+        return value >= 100 ? PilotHudLayer.compact(value) : String.format("%.1f", value);
+    }
+
+    /** The row's forms under {@code hud.void_reclaimer.orbital.<name>}: the full one, {@code .mid} and {@code .short}. */
+    private static List<Component> forms(String name, Object... args) {
+        String key = "hud.void_reclaimer.orbital." + name;
+        return List.of(Component.translatable(key, args), Component.translatable(key + ".mid", args), Component.translatable(key + ".short", args));
+    }
+}
