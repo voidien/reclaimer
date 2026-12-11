@@ -7,7 +7,7 @@
 - Docs: `docs/design/ui.md` (the warning band bullet, the plan's "other HUD clusters" step).
 - Tests: `TetherHudLayerTest` (new: taut from nine tenths, the ▲ when taut); `HudShortFormsTest.theTethersLastFormsFitOnTheSmallestGui` (new: the last forms with their widest numbers and the mark fit at GUI 320, and a leash under 100 b keeps its unit); `HudSlotsTest.withAWarningShowingEvenTheClustersLowestPieceGivesWay` (new), and the bottom check with the tether in the band, flying and seated, at every size, health and seat with the objective at its lowest; its band plate now ends where `HudPlate.draw` ends it (it was a pixel lower in the test, harmless while the cluster stood under the band).
 - Seen to fail: `tools/fault.py`, 4 of 4 caught: the lowest piece kept under a warning (the new test and the bottom check), the mark dropped, the taut point moved to 95%, the tiny form given its unit back.
-- Client look: see below.
+- Client look: the test client at GUI 320 x 240 (640x480 at 2), crowded: three boss bars, the ion storm, the pinned objective showing, a full Mech's dust meter, the chat up. Flying, clipped to a Tether Anchor (`debug use` on it) with `debug still on`: "▲ 15/16 b" amber on the band's plate over the toggles (`wbt-320`); with `/vrphoto blackhole 150 100` and `gforce 12 11`, three rows lowest first "▲ 15/16 b", "■ HOLE 150", "G 12.0 g", nothing cut (`wbt-320b`). At the test ship's Helm (`debug sit`), `gforce 8 7.5`: the band ("▲ 32/16 b", "G 8.0 g") over the attitude rows, clear of the objective, the drill row waiting; the vessel's cluster kept its own black hole row (`wbt-320s`).
 - Known issues: none new.
 - Ref: `warning-band-tether`, after `warning-band-black-hole` (7f8d32de0).
 
