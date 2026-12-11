@@ -27,7 +27,7 @@ public final class OrbitalComputerHudLine {
         if (!warning.isEmpty()) {
             out.add(HudPiece.fitted(room, COLOR_WARNING, false, warning.toArray(Component[]::new)));
         }
-        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), true);
+        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), true, reading.fallsIn());
         for (int i = rows.size() - 1; i >= 0; i--) {
             out.add(HudPiece.fitted(room, COLOR_ROW, false, rows.get(i).toArray(Component[]::new)));
         }
