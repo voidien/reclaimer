@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.client.screen.HudSettingsScreen;
 import com.voidreclaimer.debug.FrameCost;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * The HUD mode key (F6 by default, the owner's answer {@code n1202k-ui-hud-modes}): each press steps the client config {@code hud.mode} to
- * the next {@link HudMode}, saves it, and says the new mode on the action bar; {@link HiddenLayers} hides what the mode leaves out.
+ * the next {@link HudMode}, saves it, and says the new mode on the action bar; {@link HiddenLayers} hides what the mode leaves out. Shift+F6
+ * opens the HUD screen ({@link HudSettingsScreen}) when no other screen is up.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class HudModes {
@@ -40,6 +42,11 @@ public final class HudModes {
             ClientConfig.HUD_MODE.save();
             if (mc.player != null) {
                 mc.player.displayClientMessage(Component.translatable(next.messageKey(), Component.keybind(ModKeyMappings.HUD_MODE.getName())).withStyle(ChatFormatting.AQUA), true);
+            }
+        }
+        while (ModKeyMappings.HUD_SETTINGS.consumeClick()) {
+            if (mc.screen == null) {
+                mc.setScreen(new HudSettingsScreen());
             }
         }
     }

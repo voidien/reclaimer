@@ -3,6 +3,7 @@ package com.voidreclaimer.client.debug;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyInventoryMenu;
+import com.voidreclaimer.client.screen.HudSettingsScreen;
 import com.voidreclaimer.client.screen.JumpListScreen;
 import com.voidreclaimer.client.screen.ArtificialMassScreen;
 import com.voidreclaimer.client.screen.AssemblyScreen;
@@ -183,7 +184,9 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
             new Entry("body", "the Replicator's Body tab, with the body the player really has (body preset @s mech full gives a test player one)",
                     mc -> new ReplicatorScreen(ReplicatorScreen.Start.BODY)),
             new Entry("assembly", "the Assembly view of the body the player really has", mc -> new AssemblyScreen()),
-            new Entry("body_inventory", "the body inventory, a survival player's inventory screen, with the slots the body locks", DebugScreens::bodyInventory));
+            new Entry("body_inventory", "the body inventory, a survival player's inventory screen, with the slots the body locks", DebugScreens::bodyInventory),
+            new Entry("hud_settings", "the HUD screen, with what the client config really hides and the HUD mode it is in; a press there changes them",
+                    mc -> new HudSettingsScreen()));
 
     /** Every screen the command opens: ours, then vanilla's twins ({@link VanillaScreens}). */
     public static final List<Entry> ENTRIES = java.util.stream.Stream.concat(OWN.stream(), VanillaScreens.ENTRIES.stream()).toList();
