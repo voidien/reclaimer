@@ -11,7 +11,8 @@ adds (git diff --diff-filter=A origin/main...HEAD -- docs/progress/); in any oth
 session-end fold never stops on an old note. --prune-ideas moves an idea word for word, so the tag goes with it to the approved list.
 --check also refuses, in a note the branch adds, an idea with no short id (n1201c-idea-needs-id): "- (n1210x-slug) ..." or the id
 bare or in backticks first, as idea_id() reads it; one with none can leave "Ideas for the owner" only by hand. In any other note it
-only warns.
+only warns. So is a "Decisions pending" bullet that names no row id (n1210n-idea-pending-bullet-ids): "- (n1210x-da-slug) ...", the
+row it went on, or the fold can't move it out once that row is answered.
 
 python3 tools/progress_fold.py --move-answered [ANSWERS_DIR] folds nothing: it moves out of "Decisions pending (for the owner)"
 each bullet whose row ids are all answered, or that starts by saying it was answered ("- Answered ...", "- (ROW) Answered ..."), word for word, to the top of docs/history/decisions-pending-answered.md under a dated
@@ -1154,6 +1155,33 @@ def ideas_without_id(text):
     return found
 
 
+def pending_without_id(text):
+    """The first line of each bullet in the note's "Decisions pending (for the owner)" that names no row id (ROW_ID, anywhere in
+    the bullet): the fold can never tell its row is answered, so it stays in PROGRESS.md until moved by hand. 126 such bullets
+    held the 2026-12-10 fold over its cap (the owner's n1210n-idea-pending-bullet-ids). "- None." is no bullet."""
+    found = []
+    for heading, body in sections(text):
+        if heading != PENDING:
+            continue
+        at = 0
+        while at < len(body):
+            if not body[at].startswith(BULLETS) or body[at].strip() in NONE:
+                at += 1
+                continue
+            stop = bullet_end(body, at, len(body))
+            if not ROW_ID.search(" ".join(body[at:stop])):
+                found.append(body[at])
+            at = stop
+    return found
+
+
+def pending_warning(note, line, refused):
+    """What is said of a pending bullet that names no row: it is refused in a note the branch adds, else only said."""
+    return (f"progress_fold: {note}: the decision \"{line[:70]}\" names no Running page row: start it \"- (n1210x-da-slug) ...\" "
+            f"with the row it went on, or the fold can never move it out once answered"
+            + (". The check refuses it: this branch adds the note." if refused else ", said only."))
+
+
 def id_warning(note, line, refused):
     """What is said of an idea with no short id: it is refused in a note the branch adds, else only said."""
     return (f"progress_fold: {note}: the idea \"{line[:70]}\" has no short id: start it \"- (n1210x-slug) ...\" (the machine's mark, "
@@ -1191,7 +1219,8 @@ def check(paths, root=None):
     no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
     (unread()), and not refused. An idea ending with a "(section: ID)" that is no section is refused in a note this branch adds
     (branch_added(): the notes git diff --diff-filter=A origin/main...HEAD names) and only said in any other; so is an idea with no
-    short id (ideas_without_id(), n1201c-idea-needs-id)."""
+    short id (ideas_without_id(), n1201c-idea-needs-id), and a pending bullet naming no row (pending_without_id(),
+    n1210n-idea-pending-bullet-ids)."""
     if not paths:
         print("progress_fold.py --check takes the notes to read", file=sys.stderr)
         return 2
@@ -1222,6 +1251,13 @@ def check(paths, root=None):
             for line in unnamed:
                 refused = path.resolve() in added
                 print(id_warning(path.name, line, refused), file=sys.stderr)
+                bad = bad or int(refused)
+            rowless = pending_without_id(text)
+            if rowless and added is None:
+                added = branch_added(root) or set()
+            for line in rowless:
+                refused = path.resolve() in added
+                print(pending_warning(path.name, line, refused), file=sys.stderr)
                 bad = bad or int(refused)
         warning = unread(path, text)
         if warning:
