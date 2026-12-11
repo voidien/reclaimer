@@ -1327,9 +1327,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.tether.blocked", "No room to arrive at the anchor.");
         add("message.void_reclaimer.tether.teleported", "Recalled to anchor.");
         add("hud.void_reclaimer.tether.length", "TETHER %s/%s b");
+        add("hud.void_reclaimer.tether.length.short", "%s/%s b");
+        add("hud.void_reclaimer.tether.length.tiny", "%s/%s");
         add("hud.void_reclaimer.tether.recalling", "RECALLING %s b");
+        add("hud.void_reclaimer.tether.recalling.short", "RCL %s b");
         add("hud.void_reclaimer.tether.hold_recall", "RECALL %s%%");
+        add("hud.void_reclaimer.tether.hold_recall.short", "RCL %s%%");
         add("hud.void_reclaimer.tether.hold_teleport", "TELEPORT %s%%");
+        add("hud.void_reclaimer.tether.hold_teleport.short", "TP %s%%");
 
         add(ModBlocks.BACKUP_CORE.get(), "Backup Core");
         add("block.void_reclaimer.backup_core.default_name", "Core %s");
