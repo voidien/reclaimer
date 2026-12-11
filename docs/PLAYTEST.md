@@ -123,6 +123,34 @@ New tonight. Tell me what reads wrong, overflows or is missing.
 - [ ] **Objectives:** open the Replicator's Logs tab: the next three milestones show at the top with their numbers, hint and bar, and they move as you play. In a new world: First Dust first.
 - [ ] **Hull plates:** at First Structure the Replicator makes 8 Hull Plates; craft slabs and stairs, or cut them. At Expansion the Fabricator makes Light Alloy Plates (with aluminum) and Armored Plates (with iron). The Replicator also makes Viewports and Deck Grating: build a window and a catwalk, and look through both; six viewports craft sixteen panes, and a Mechanical Saw cuts a plate into two gratings. Eight Hull Plates around a dye paint them plum, cyan, pale, dark or hazard (yellow); the Replicator makes Hazard Plates too. Hull Doors and Hull Hatches (First Structure) open by hand and by redstone; place a hatch looking down into a floor hole, up at a ceiling or straight at a wall, and it sits flush there, hinged on the block you placed it against. At Diversified, build a wall of Sliding Hatches: they join into one door that slides into the wall by hand or redstone (try 4 x 3, and a computer's `setOpenness(0.5)` and `setSpeed(0.25)`). At Expansion, lay Iris Hatch segments in a square (up to 16 x 16) in a floor or wall: the blades draw back from the middle until the square is clear; fly a shuttle through a big one. Hull Frames lie along the face you place them on; Hull Trusses are see-through. At Diversified the Replicator makes Hull Lamps: dark until a cable gives them Forge Energy (or `/data merge block <pos> {energy:4000}`); touching lamps and Light Strips share it, a lever next to one switches it off, and the goggles say why a light is dark. Build a small ship from each grade and fly it: light alloy should feel lightest. Fly armored plating through the debris belt and into a rock: it should hold where light alloy breaks. Placeholder textures.
 
+## 9d. Multiplayer (LAN and a server, 2026-12-11)
+Void Reclaimer was built singleplayer first; this is the first time it is played by several people at once, so anything odd between players is worth a report.
+
+**Hosting.**
+- **Open to LAN** (Esc > Open to LAN, with cheats on for the commands above): the simplest. The host's game is the server; guests join from Multiplayer.
+- **A dedicated server:** a NeoForge 21.1.265 (or newer 21.1) server with the same mods as the players, but not the client-only ones (Sodium, ImmediatelyFast; ModernFix and FerriteCore are fine on both). Accept the EULA, start it once, then stop it and edit `server.properties`.
+- **Flying:** a server with `allow-flight=false` (the default) kicks a player who floats too long where there is gravity. Deep space has none, so it never kicks there; a body hovering on Earth or in a Gravity Generator's field was kicked before the fix `flying-kick`. With an older build, set `allow-flight=true`.
+- **One config for everyone:** `config/void_reclaimer-common.toml` is not sent from the server to the players, and flight is worked out on each player's own machine from it. Leave it at the defaults everywhere, or copy the server's (the LAN host's) file to every player. A player whose file differs flies by other numbers than the server checks, and is pulled back.
+- **Commands:** everything under `/void_reclaimer` needs op: on LAN, cheats on; on a server, `/op NAME` in its console.
+- **Spawning:** every new player starts at the same point in deep space. Move apart before building.
+
+**Check.**
+- [ ] Each player spawns in deep space with a starter body, and sees the others' bodies, with their parts and size, moving smoothly.
+- [ ] Flying beside another player: no rubber-banding, no kick. Note which of you was the host.
+- [ ] Each player has their own dust, Replicator queue, milestones and Journal: one player's crafting or unlocks don't show for another.
+- [ ] Two players aboard one ship: one at the Helm, one standing on the deck. Does the one on the deck stay put while the ship moves, on both screens?
+- [ ] Remote control: each player links only their own shells and drones.
+- [ ] Stations and helper drones of two players near each other.
+- [ ] A player leaves and rejoins: their body, link and inventory are as they left them.
+
+Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; a small body (Drone, Mech) of another player never banks as it turns; the station marks show every player's stations.
+
+## 9e. Sharing the play-test pack
+- **The mod:** `./gradlew build` makes `build/libs/void_reclaimer-0.1.0.jar`.
+- **What it needs** (the generated `neoforge.mods.toml` is the true list): Minecraft 1.21.1, NeoForge 21.1.265 or newer; GeckoLib 4.9.3+, Create 6.0.10 (6.0.x), Create Aeronautics 1.3.2 (1.3.x), Sable 2.0.6 (2.0.x), Create Crafts & Additions 1.7.2+, Create Propulsion 1.1.5 (1.1.x), TFMG 1.2.0+, and two small Create addons from CurseForge: Create: Advanced Electricity (`light_bulb_addon_create_crafts_and__addions`) and Advanced Computer Technic. Optional: JEI 19+, Jade 15.10+, CC: Tweaked 1.120.2+. For the client, recommended: Sodium 0.8.13, ModernFix, FerriteCore, ImmediatelyFast (the dev runs' versions are in `gradle.properties`).
+- **Licences:** the two small Create addons are All Rights Reserved: never put their jars in a pack you hand out; each player downloads them from CurseForge. A Modrinth pack (`.mrpack`) can only link files on Modrinth (and GitHub or GitLab), not CurseForge, so it cannot carry them either. Check every other mod's licence before bundling its jar.
+- **The easy way for a few testers:** make the instance in Prism Launcher (or the CurseForge app) with the mods above from Modrinth and CurseForge, add our jar, and share the instance's export as a CurseForge-format pack: it lists each mod that is on CurseForge by its id, so the launcher downloads it, and carries the rest inside as files: our jar, and any mod found only on Modrinth (check that one's licence first, or have testers download it). Testers import the file. A dedicated server gets the same mods' jars in its `mods` folder, minus the client-only ones.
+
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 

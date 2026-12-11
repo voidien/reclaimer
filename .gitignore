@@ -40,6 +40,8 @@ repo/
 !**/src/**/repo/
 .claude/settings.local.json
 run-aero/
+run-server/
+run-2/
 
 # Retro Diffusion staging (tools/art/rd_generate.py): review here, --promote picks into the mod
 art/rd/
