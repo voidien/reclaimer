@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -83,9 +84,14 @@ public final class BlackHoleOrbitGameTests {
     }
 
     /** A free deck flying round a black hole, and the chunks forced round it. */
-    private static final class Flight {
+    public static final class Flight {
         final Set<Long> forced = new HashSet<>();
         HeldDecks.Deck deck;
+
+        /** The deck, once it is built. */
+        public HeldDecks.Deck deck() {
+            return deck;
+        }
 
         /** Keeps the 3 x 3 chunks round the deck's middle forced, and lets go of any other this flight forced. */
         void follow(ServerLevel space) {
@@ -113,7 +119,8 @@ public final class BlackHoleOrbitGameTests {
             });
         }
 
-        void end(ServerLevel space) {
+        /** Lets go of the chunks this flight forced and removes the deck. */
+        public void end(ServerLevel space) {
             for (long chunk : forced) {
                 space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
             }
@@ -130,8 +137,16 @@ public final class BlackHoleOrbitGameTests {
      * once, with the flight.
      */
     private static void withFreeDeck(GameTestHelper helper, Vec3 from, double out, Vec3 along, double circle, Consumer<Flight> test) {
+        withFreeDeck(helper, hole(helper, TestPlayers.deepSpace(helper)), from, out, along, circle, (level, top) -> {}, test);
+    }
+
+    /**
+     * {@link #withFreeDeck(GameTestHelper, Vec3, double, Vec3, double, Consumer)} round {@code hole}, with {@code onDeck} setting blocks on
+     * the deck as it is built (a Helm, for a test that seats a pilot aboard).
+     */
+    public static void withFreeDeck(GameTestHelper helper, BlackHoles.Hole hole, Vec3 from, double out, Vec3 along, double circle,
+            BiConsumer<ServerLevel, BlockPos> onDeck, Consumer<Flight> test) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BlackHoles.Hole hole = hole(helper, space);
         BlockPos pos = BlockPos.containing(hole.centre().add(from.scale(out * hole.edge())));
         Flight flight = new Flight();
         helper.onEachTick(() -> flight.follow(space));
@@ -142,7 +157,7 @@ public final class BlackHoleOrbitGameTests {
             }
         }
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
-            flight.deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            flight.deck = HeldDecks.build(space, pos, 2, new Quaterniond(), onDeck);
             double d = middle(flight.deck).distanceTo(hole.centre());
             setSpeed(flight.deck, along.scale(circle * OrbitMath.circularSpeed(hole.strength(), d)));
             test.accept(flight);

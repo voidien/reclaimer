@@ -79,9 +79,12 @@ public final class OrbitReadings {
      * circle here: {@code prograde}, {@code radial} (over 0 outward), {@code size}, {@code seconds} at the body's thrust and {@code x},
      * {@code y}, {@code z}, the same change in world axes. An infinite number is left out, as Lua is better off told it as nothing:
      * {@code farthest} of a path that is not bound (one that leaves were the pull everywhere), {@code period} of one that does not come round
-     * ({@code returns} false), {@code seconds} with no thrust.
+     * ({@code returns} false), {@code seconds} with no thrust. Last, {@code ship}: true when the reading is of the vessel the body rides
+     * ({@code ship} given true; the owner's answer n1211b-orbq-whom), false for the body's own. A vessel's thrust is not modelled
+     * (n1211b-orbq-ship-burn: "the speed to add and the mark, no burn time"), so its burn has no {@code seconds} whatever the readout's.
      */
-    public static Map<String, Object> computer(String kind, Vec3 centre, double edge, double reach, double distance, OrbitPlot.Readout readout) {
+    public static Map<String, Object> computer(String kind, Vec3 centre, double edge, double reach, double distance, OrbitPlot.Readout readout,
+            boolean ship) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("x", centre.x);
         out.put("y", centre.y);
@@ -103,11 +106,14 @@ public final class OrbitReadings {
         change.put("prograde", burn.prograde());
         change.put("radial", burn.radial());
         change.put("size", burn.size());
-        putFinite(change, "seconds", burn.seconds());
+        if (!ship) {
+            putFinite(change, "seconds", burn.seconds());
+        }
         change.put("x", burn.change().x);
         change.put("y", burn.change().y);
         change.put("z", burn.change().z);
         out.put("burn", change);
+        out.put("ship", ship);
         return out;
     }
 
