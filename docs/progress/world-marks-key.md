@@ -5,7 +5,7 @@
 - The HUD screen (`HudSettingsScreen`) has a "World marks" row under the mode's, its button stepping Names, Pins and Off; a marker layer it hides says "Mode hides".
 - `WorldMarks` is listed under "Fixed sets" in `docs/design/extension-points.md`; ui.md's HUD modes text says it is built.
 - Tests: `WorldMarksTest` (5 cases): the order; names hides nothing; pins hides only the labels; off hides every mark and its label and no other piece; the action bar key. `tools/fault.py`: 3 of 3 faults caught (pins hiding the marks, off keeping the labels, off hiding every layer of ours).
-- Client look: see below.
+- Client look: in the test client (`vrtest`, w86) with `/vrphoto markers true`, at GUI scale 2: names showed every fake mark with its label; one Alt+F6 said "World marks: pins only" and every label went, the dust echoes' words too, the marks staying; a second said "World marks: off" and every mark went, the HUD's other pieces staying. Plain F6 then stepped the HUD mode alone (`mode = "NO_HINTS"`, `worldMarks` still `"OFF"`). Shift+F6's screen showed the World marks row ("Off") under the mode's, the marker rows saying "Mode hides", with no overlaps; its buttons stepped both back to Full and Names.
 - Known issues: none.
 - Ref: `world-marks-key`.
 
