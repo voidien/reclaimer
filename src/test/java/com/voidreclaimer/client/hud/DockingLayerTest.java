@@ -179,4 +179,28 @@ class DockingLayerTest {
             return JsonParser.parseReader(in).getAsJsonObject();
         }
     }
+
+    /**
+     * The block's plate holds every row (centred, with the text's shadow), stays clear of the crosshair's 15 px sprite, and ends where the
+     * block does, so the action bar and the hint card that keep under the block keep under its plate too: seeded over screen sizes.
+     */
+    @Test
+    void thePlateHoldsTheRowsAndKeepsTheBlocksPlace() {
+        java.util.Random random = new java.util.Random(1211);
+        for (int run = 0; run < 5000; run++) {
+            int width = 320 + random.nextInt(1600);
+            int height = 240 + random.nextInt(900);
+            int widest = random.nextInt(DockingLayer.WIDEST + 1);
+            int[] plate = DockingLayer.plate(width, height, widest);
+            for (int rowWidth : new int[] {widest, random.nextInt(widest + 1)}) {
+                int x = width / 2 - rowWidth / 2;
+                assertTrue(plate[0] <= x - HudPlate.PAD && x + rowWidth + 1 + HudPlate.PAD <= plate[2],
+                        "a row and its shadow inside the plate, its pad round them: " + rowWidth + " at " + width);
+            }
+            assertTrue(plate[1] < DockingLayer.top(height), "over the first row");
+            assertTrue(plate[1] > height / 2 + 7, "clear of the crosshair");
+            assertEquals(DockingLayer.bottom(height), plate[3], "ends where the block does");
+            assertTrue(plate[3] >= DockingLayer.top(height) + (DockingLayer.ROWS - 1) * HudPiece.ROW + 9, "under the last row's text and shadow");
+        }
+    }
 }

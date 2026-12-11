@@ -41,8 +41,8 @@ public final class DockingLayer {
             "#.........#",
             "###.....###");
     /**
-     * The block's first row, this far under the screen's middle: 4 px clear of the crosshair, and high enough that its five rows end over
-     * vanilla's armour row at its highest (a huge health bar on a 240 px tall screen; HudSlotsTest).
+     * The block's first row, this far under the screen's middle: 4 px clear of the crosshair (its plate 2), and high enough that its five
+     * rows end over vanilla's armour row at its highest (a huge health bar on a 240 px tall screen; HudSlotsTest).
      */
     static final int BELOW_CENTRE = 12;
     /** The block's rows: the station, the closing speed, the sideways drift, the alignment, the verdict. */
@@ -86,10 +86,20 @@ public final class DockingLayer {
         int height = graphics.guiHeight();
         Font font = mc.font;
         int room = room(width, height, PilotHudLayer.widestRow(font));
+        List<Row> rows = rows(approach);
+        List<net.minecraft.util.FormattedCharSequence> shown = new java.util.ArrayList<>();
+        int widest = 0;
+        for (Row row : rows) {
+            var line = HudPiece.cut(font, row.in(font, room), room);
+            shown.add(line);
+            widest = Math.max(widest, font.width(line));
+        }
+        // The kit 3 plate behind the rows, so they read over a bright clamp or a sun (the UI redo); its alpha in its own colour.
+        int[] plate = plate(width, height, widest);
+        HudPlate.draw(graphics, plate[0] + HudPlate.PAD, plate[1] + HudPlate.PAD, plate[2] - HudPlate.PAD, plate[3] - HudPlate.PAD);
         int y = top(height);
-        for (Row row : rows(approach)) {
-            var shown = HudPiece.cut(font, row.in(font, room), room);
-            graphics.drawString(font, shown, width / 2 - font.width(shown) / 2, y, row.colour());
+        for (int i = 0; i < rows.size(); i++) {
+            graphics.drawString(font, shown.get(i), width / 2 - font.width(shown.get(i)) / 2, y, rows.get(i).colour());
             y += HudPiece.ROW;
         }
         // The target last, over the rows: close in, the clamp's front cell is often just under the crosshair, where the block is. Text is
@@ -117,6 +127,17 @@ public final class DockingLayer {
             room = Math.min(room, 2 * (width / 2 - rowsRight) - 4);
         }
         return Math.max(0, room);
+    }
+
+    /**
+     * The block's plate as {x0, y0, x1, y1} (x1 and y1 not included), its {@link HudPlate#PAD} taken in: round rows at most
+     * {@code widest} px wide, centred, from {@link HudPlate#PAD} over the first row to {@link #bottom}, so the block keeps the place the
+     * action bar and the hint card make room for and stays clear of the crosshair.
+     */
+    static int[] plate(int width, int height, int widest) {
+        int x0 = width / 2 - widest / 2;
+        // A pixel more on the right for the text's shadow.
+        return new int[] {x0 - HudPlate.PAD, top(height) - HudPlate.PAD, x0 + widest + 1 + HudPlate.PAD, bottom(height)};
     }
 
     /** Whether the block is drawn this frame: at a Helm, with a clamp's way in ahead, the GUI and the debug screen not over it. */
