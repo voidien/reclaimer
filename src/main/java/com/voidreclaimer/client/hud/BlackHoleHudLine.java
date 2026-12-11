@@ -19,7 +19,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A flying body's black hole row, in the stack right of the hotbar over the flight readout (black holes Phase 2): in a black hole's
+ * A flying body's black hole row, in the warning band over the body's cluster at the bottom left (black holes Phase 2; the UI redo's band,
+ * {@link BodyClusterLayer}, 2026-12-11), marked ▲ amber or ■ red ({@link #marked}), its smallest form dropping the unit so the mark fits on
+ * the smallest GUI: in a black hole's
  * reach, amber with the distance to its edge and to this body's own point of no return, where the pull (GM over the distance squared)
  * is as strong as the body's thrust, sqrt(GM / thrust), so a body with twice a starter Drone's thrust can go in to about 2.1 edge radii
  * and not only 3; red past that point, with the distance to the edge, since the dampener holds no body against the pull and its thrust
@@ -50,7 +52,16 @@ public final class BlackHoleHudLine {
             return;
         }
         out.add(HudPiece.fitted(room, state == 1 ? COLOR_CAUTION : COLOR_WARNING, false,
-                forms(state, distance, hole.edge(), noReturn).toArray(Component[]::new)));
+                forms(state, distance, hole.edge(), noReturn).stream().map(form -> marked(state, form)).toArray(Component[]::new)));
+    }
+
+    /**
+     * {@code form} with the style guide's shape for the row's {@code state} ({@link #state}, not 0) before it, so it reads without its
+     * colour, as the G-force meter beside it in the warning band has it: ▲ (caution) in the reach, ■ (critical) at or past the point of
+     * no return and in the inner band.
+     */
+    static Component marked(int state, Component form) {
+        return Component.literal(state == 1 ? "▲ " : "■ ").append(form);
     }
 
     /**
@@ -70,14 +81,17 @@ public final class BlackHoleHudLine {
                 band.add(Component.translatable("hud.void_reclaimer.black_hole_band", toEdge));
                 band.add(Component.translatable("hud.void_reclaimer.black_hole_band.mid", toEdge));
                 band.add(Component.translatable("hud.void_reclaimer.black_hole_band.short", toEdge));
+                band.add(Component.translatable("hud.void_reclaimer.black_hole_band.tiny", toEdge));
                 yield band;
             }
             case 2 -> List.of(Component.translatable("hud.void_reclaimer.black_hole_past", toEdge),
                     Component.translatable("hud.void_reclaimer.black_hole_past.mid", toEdge),
-                    Component.translatable("hud.void_reclaimer.black_hole_past.short", toEdge));
+                    Component.translatable("hud.void_reclaimer.black_hole_past.short", toEdge),
+                    Component.translatable("hud.void_reclaimer.black_hole.tiny", toEdge));
             default -> List.of(Component.translatable("hud.void_reclaimer.black_hole", toEdge, toPoint),
                     Component.translatable("hud.void_reclaimer.black_hole.mid", toPoint),
-                    Component.translatable("hud.void_reclaimer.black_hole.short", toEdge));
+                    Component.translatable("hud.void_reclaimer.black_hole.short", toEdge),
+                    Component.translatable("hud.void_reclaimer.black_hole.tiny", toEdge));
         };
     }
 
