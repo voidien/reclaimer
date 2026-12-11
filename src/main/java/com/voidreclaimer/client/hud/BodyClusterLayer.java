@@ -16,8 +16,10 @@ import net.minecraft.world.entity.player.Player;
  * toggles ({@link ToggleIcons}, hidden alone by {@code toggle_icons}; not while seated), on a dim plate
  * ({@link HudPlate}), from the screen's left edge towards the hotbar. The chat rises over it ({@link ChatClearance}), the action bar keeps
  * right of it ({@link ActionBarClearance}) and the marks keep off it ({@link HudKeepOut}); it grows up no higher than the pinned
- * objective's foot ({@link HudSlots#fitting}), leaving out its top pieces, the toggles and then the dust meter, on a short screen. Hidden by its id {@code bottom_left}
- * ({@link HiddenLayers}).
+ * objective's foot ({@link HudSlots#fitting}), leaving out its top pieces, the toggles and then the dust meter, on a short screen. Over it,
+ * on a plate of its own, stands the warning band (the UI redo, 2026-12-11; {@link HudSlots#warningBandBottom}): the G-force meter, flying
+ * or seated, in rows of a fixed order that never take each other's place; the cluster leaves its top pieces out before the band.
+ * Hidden by its id {@code bottom_left} ({@link HiddenLayers}).
  */
 public final class BodyClusterLayer {
     public static final ResourceLocation ID = VoidReclaimer.id("bottom_left");
@@ -27,6 +29,8 @@ public final class BodyClusterLayer {
     private static int right = Integer.MIN_VALUE / 2;
     /** The stack's pieces, gathered once a tick for the room there: their lines are made and measured then. */
     private static final PerTick<List<HudPiece>> PIECES = new PerTick<>();
+    /** The warning band's rows, gathered the same way. */
+    private static final PerTick<List<HudPiece>> BAND = new PerTick<>();
 
     private BodyClusterLayer() {}
 
@@ -51,7 +55,13 @@ public final class BodyClusterLayer {
             }
             return out;
         });
-        if (pieces.isEmpty()) {
+        // The warning band's rows, lowest first, in a fixed order: each warning keeps its row, never taking another's place.
+        List<HudPiece> band = BAND.get(player, room, () -> {
+            List<HudPiece> out = new ArrayList<>(4);
+            GForceHudLine.piece(room, out);
+            return out;
+        });
+        if (pieces.isEmpty() && band.isEmpty()) {
             return;
         }
         // Over the attitude indicator while it shows (at a Helm, or the held down mark in its place): it stands bottom left of the hotbar.
@@ -60,24 +70,48 @@ public final class BodyClusterLayer {
         boolean attitude = piloting || self != null && HeldDownLayer.shows(self);
         boolean onShip = piloting && com.voidreclaimer.client.input.ClientPilotController.readout().onShip();
         int bottom = HudSlots.bodyClusterBottom(graphics.guiHeight(), attitude, onShip);
-        int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
-        // No higher than the pinned objective's foot, its plate and a pixel: on a short screen the top pieces (the toggles, the dust meter) wait.
-        int kept = HudSlots.fitting(bottom, PinnedObjectiveLayer.bottom() + HudPlate.PAD + 1, heights);
-        if (kept < pieces.size()) {
-            pieces = pieces.subList(0, kept);
-        }
-        int[] tops = HudSlots.up(bottom, heights);
+        int bandHeight = band.stream().mapToInt(HudPiece::height).sum();
         int x = HudSlots.EDGE;
-        int widest = Math.min(room, pieces.stream().mapToInt(HudPiece::width).max().orElse(0));
-        int last = pieces.size() - 1;
-        int bottomEdge = tops[0] + pieces.get(0).height() - 1;
-        HudPlate.draw(graphics, x, tops[last], x + widest, bottomEdge);
-        HudKeepOut.claim("bottom_left", graphics, 0, tops[last] - HudPlate.PAD, x + widest + HudPlate.PAD, bottomEdge + HudPlate.PAD);
-        for (int i = 0; i < pieces.size(); i++) {
-            pieces.get(i).drawer().draw(graphics, x, tops[i], room);
+        int stackTop = Integer.MAX_VALUE;
+        int stackRight = Integer.MIN_VALUE / 2;
+        Integer clusterTop = null;
+        if (!pieces.isEmpty()) {
+            int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
+            // No higher than the pinned objective's foot, its plate and a pixel, with the warning band's room over it: on a short screen
+            // the top pieces (the toggles, the dust meter) wait, and a warning never does.
+            int kept = HudSlots.fitting(bottom, HudSlots.bodyClusterCeiling(PinnedObjectiveLayer.bottom(), bandHeight), heights);
+            if (kept < pieces.size()) {
+                pieces = pieces.subList(0, kept);
+            }
+            int[] tops = HudSlots.up(bottom, heights);
+            int widest = Math.min(room, pieces.stream().mapToInt(HudPiece::width).max().orElse(0));
+            int last = pieces.size() - 1;
+            int bottomEdge = tops[0] + pieces.get(0).height() - 1;
+            HudPlate.draw(graphics, x, tops[last], x + widest, bottomEdge);
+            HudKeepOut.claim("bottom_left", graphics, 0, tops[last] - HudPlate.PAD, x + widest + HudPlate.PAD, bottomEdge + HudPlate.PAD);
+            for (int i = 0; i < pieces.size(); i++) {
+                pieces.get(i).drawer().draw(graphics, x, tops[i], room);
+            }
+            clusterTop = tops[last] - HudPlate.PAD;
+            stackTop = clusterTop;
+            stackRight = x + widest + HudPlate.PAD;
         }
-        top = tops[last] - HudPlate.PAD;
-        right = x + widest + HudPlate.PAD;
+        if (!band.isEmpty()) {
+            int bandBottom = HudSlots.warningBandBottom(bottom, clusterTop);
+            int[] tops = HudSlots.up(bandBottom, band.stream().mapToInt(HudPiece::height).toArray());
+            int widest = Math.min(room, band.stream().mapToInt(HudPiece::width).max().orElse(0));
+            int last = band.size() - 1;
+            int bottomEdge = tops[0] + band.get(0).height() - 1;
+            HudPlate.draw(graphics, x, tops[last], x + widest, bottomEdge);
+            HudKeepOut.claim("warning_band", graphics, 0, tops[last] - HudPlate.PAD, x + widest + HudPlate.PAD, bottomEdge + HudPlate.PAD);
+            for (int i = 0; i < band.size(); i++) {
+                band.get(i).drawer().draw(graphics, x, tops[i], room);
+            }
+            stackTop = tops[last] - HudPlate.PAD;
+            stackRight = Math.max(stackRight, x + widest + HudPlate.PAD);
+        }
+        top = stackTop;
+        right = stackRight;
     }
 
     /** A frame it is hidden in or draws nothing ({@link HiddenLayers}): the chat and the action bar make no room for it. */

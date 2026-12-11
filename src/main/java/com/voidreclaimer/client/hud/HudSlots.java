@@ -121,23 +121,40 @@ public final class HudSlots {
     /**
      * At a Helm the stack right of the hotbar has room at its top for one more line on the smallest screen (320 x 240 under a boss bar,
      * {@code HudSlotsTest}), the Leave Seat line's place. The hull row takes it while it warns ({@code hull}: the vessel's load near its
-     * limit, n1118c-hud-ship-g, the default taken on n1120z-hull-load-slot), since the body's meter would take it from 5 g, which is the
-     * hull's limit too, and a hull row that gave way would vanish just as the hull reached it; else the G-force meter while it shows
-     * ({@code gForce}); else the gravity felt while the Helm stands in a field ({@code gravity}): the reminder of how to get up can wait.
-     * True while the Leave Seat line shows.
+     * limit, n1118c-hud-ship-g, the default taken on n1120z-hull-load-slot); else the gravity felt while the Helm stands in a field
+     * ({@code gravity}): the reminder of how to get up can wait. The G-force meter no longer takes it: it stands in the warning band at the
+     * bottom left (the UI redo, {@link #warningBandBottom}). True while the Leave Seat line shows.
      */
-    public static boolean leaveLineShows(boolean hull, boolean gForce, boolean gravity) {
-        return !hull && !gForce && !gravity;
+    public static boolean leaveLineShows(boolean hull, boolean gravity) {
+        return !hull && !gravity;
     }
 
-    /** At a Helm, whether the G-force meter shows: it gives way to the hull row ({@link #leaveLineShows}). */
-    public static boolean gForceShowsAtHelm(boolean hull) {
+    /** At a Helm, whether the gravity felt shows: it gives way to the hull row ({@link #leaveLineShows}). */
+    public static boolean gravityShowsAtHelm(boolean hull) {
         return !hull;
     }
 
-    /** At a Helm, whether the gravity felt shows: it gives way to the hull row and the G-force meter ({@link #leaveLineShows}). */
-    public static boolean gravityShowsAtHelm(boolean hull, boolean gForce) {
-        return !hull && !gForce;
+    /** Between the warning band's plate and the body's cluster's plate under it. */
+    public static final int WARNING_GAP = 1;
+
+    /**
+     * Where the warning band's lowest row ends (the UI redo's warning band, {@link BodyClusterLayer}): over the body's cluster on a plate of
+     * its own, {@link #WARNING_GAP} clear of the cluster's plate, whose top (its pad included) is {@code clusterTop}; at {@code bottom},
+     * where the cluster would start, when the cluster shows nothing ({@code clusterTop} null). Its rows stack upward from there in a
+     * fixed order, so a warning that comes or goes never moves the cluster under it or takes another's row.
+     */
+    public static int warningBandBottom(int bottom, Integer clusterTop) {
+        return clusterTop == null ? bottom : clusterTop - WARNING_GAP - HudPlate.PAD;
+    }
+
+    /**
+     * The ceiling the body's cluster grows up to ({@link #fitting}) under the pinned objective's foot {@code objectiveBottom}, with the
+     * warning band {@code band} px tall over it (0 when no warning shows): the band's plate and its gap are kept free, so the cluster leaves
+     * out its top pieces before a warning goes.
+     */
+    public static int bodyClusterCeiling(int objectiveBottom, int band) {
+        int ceiling = objectiveBottom + HudPlate.PAD + 1;
+        return band > 0 ? ceiling + band + 2 * HudPlate.PAD + WARNING_GAP : ceiling;
     }
 
     /** The tops of pieces {@code heights} tall, stacked upward in order from {@code bottom}: the first is the lowest. */

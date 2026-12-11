@@ -23,10 +23,13 @@ class HudSlotsTest {
     /** Width and height of each GUI size checked. */
     private static final int[][] SCREENS = {{320, 240}, {480, 270}, {960, 540}};
     /**
-     * Right of the hotbar at its tallest: a black hole's row, the gravity felt, the G-force meter, the tether, then the orbit camera's line.
-     * The flight readout and the tool module moved to the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}).
+     * Right of the hotbar at its tallest: a black hole's row, the gravity felt, the tether, then the orbit camera's line. The flight
+     * readout and the tool module moved to the body's cluster at the bottom left (the UI redo, {@link #BODY_FLYING}), and the G-force meter
+     * to the warning band over it ({@link #WARNING_BAND}).
      */
-    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT, HudPiece.ROW, HudPiece.ROW};
+    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW};
+    /** The warning band over the body's cluster at its tallest (the UI redo, 2026-12-11): the G-force meter. */
+    private static final int[] WARNING_BAND = {GForceHudLine.HEIGHT};
     /** The dust meter with the four built-in kinds, at the top of the body's cluster. */
     private static final int METER_KINDS = 4;
     /**
@@ -44,8 +47,8 @@ class HudSlotsTest {
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
      * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
-     * place) and the Leave Seat line wrapped into two (or in its place the G-force meter or the gravity felt, each shorter: there is room
-     * for one of the three at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}), then the tether (the tool module is in
+     * place) and the Leave Seat line wrapped into two (or in its place the hull row or the gravity felt, each shorter: there is room
+     * for one of them at 320 x 240 under a boss bar, {@link #theSeatLineHoldsOneLineAtAHelm}), then the tether (the tool module is in
      * the body's cluster now, {@link #BODY_PILOTING}).
      */
     private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
@@ -159,11 +162,6 @@ class HudSlotsTest {
         assertTrue(tight.left() + tight.room() <= 240 - HudSlots.BESIDE_METER && tight.room() >= 240 - 2 * HudSlots.BESIDE_METER - meter - 1,
                 "to the map and no further: " + tight);
         assertEquals(0, HudSlots.topCentreBand(200, 100, 150, 120).room(), "no room between the two: nothing, never a negative width");
-    }
-
-    @Test
-    void theGForceMeterFitsTheLeaveSeatLinesPlace() {
-        assertTrue(GForceHudLine.HEIGHT <= 2 * HudPiece.ROW, "at a Helm the meter takes the Leave Seat line's place, so it must be no taller");
     }
 
     @Test
@@ -286,23 +284,49 @@ class HudSlotsTest {
     }
 
     /**
-     * At a Helm the Leave Seat line's place holds one line: the G-force meter while it shows, else the gravity felt, else the Leave Seat
-     * line. Two of them would run the stack into the top centre at 320 x 240 under a boss bar (measured 2026-11-19: a GRAV row on top of the
-     * tallest stack above met the top centre's last line).
+     * At a Helm the Leave Seat line's place holds one line: the hull row while it warns, else the gravity felt, else the Leave Seat line.
+     * Two of them would run the stack into the top centre at 320 x 240 under a boss bar (measured 2026-11-19: a GRAV row on top of the
+     * tallest stack above met the top centre's last line). The G-force meter is in the warning band at the bottom left now, so it takes
+     * no one's place.
      */
     @Test
     void theSeatLineHoldsOneLineAtAHelm() {
-        assertTrue(HudSlots.leaveLineShows(false, false, false), "nothing else to show: how to get up");
-        assertFalse(HudSlots.leaveLineShows(true, false, false), "the hull row takes its place");
-        assertFalse(HudSlots.leaveLineShows(false, true, false), "the G-force meter takes its place");
-        assertFalse(HudSlots.leaveLineShows(false, false, true), "the gravity felt takes its place");
-        assertFalse(HudSlots.leaveLineShows(true, true, true));
-        assertTrue(HudSlots.gForceShowsAtHelm(false));
-        assertFalse(HudSlots.gForceShowsAtHelm(true), "the G-force meter gives way to the hull row: the hull's limit is where the meter starts");
-        assertTrue(HudSlots.gravityShowsAtHelm(false, false));
-        assertFalse(HudSlots.gravityShowsAtHelm(false, true), "the gravity felt gives way to the G-force meter");
-        assertFalse(HudSlots.gravityShowsAtHelm(true, false), "the gravity felt gives way to the hull row");
-        assertTrue(GForceHudLine.HEIGHT <= 2 * HudPiece.ROW && HudPiece.ROW <= 2 * HudPiece.ROW, "each fits the place the stack above allows");
+        assertTrue(HudSlots.leaveLineShows(false, false), "nothing else to show: how to get up");
+        assertFalse(HudSlots.leaveLineShows(true, false), "the hull row takes its place");
+        assertFalse(HudSlots.leaveLineShows(false, true), "the gravity felt takes its place");
+        assertFalse(HudSlots.leaveLineShows(true, true));
+        assertTrue(HudSlots.gravityShowsAtHelm(false));
+        assertFalse(HudSlots.gravityShowsAtHelm(true), "the gravity felt gives way to the hull row");
+    }
+
+    /**
+     * The warning band stands over the body's cluster on a plate of its own, a gap clear of the cluster's plate, or where the cluster would
+     * start when it shows nothing; the cluster's ceiling keeps the band's room free under the pinned objective, so a warning never waits
+     * on the cluster. Seeded.
+     */
+    @Test
+    void theWarningBandStandsOverTheBodysCluster() {
+        Random random = new Random(1211_2);
+        for (int n = 0; n < 20_000; n++) {
+            int bottom = 120 + random.nextInt(900);
+            int clusterTop = bottom - 1 - random.nextInt(100);
+            int objective = random.nextInt(clusterTop);
+            int band = random.nextInt(3) == 0 ? 0 : 1 + random.nextInt(40);
+            String at = " for a cluster from " + clusterTop + " to " + bottom + ", the objective's foot at " + objective + ", a band " + band + " tall";
+            int bandBottom = HudSlots.warningBandBottom(bottom, clusterTop);
+            assertEquals(clusterTop - HudSlots.WARNING_GAP, bandBottom + HudPlate.PAD, "the band's plate ends a gap over the cluster's" + at);
+            assertEquals(bottom, HudSlots.warningBandBottom(bottom, null), "no cluster: the band starts where it would" + at);
+            int ceiling = HudSlots.bodyClusterCeiling(objective, band);
+            int clusterTextTop = ceiling + random.nextInt(50);
+            int bandPlateTop = HudSlots.warningBandBottom(bottom, clusterTextTop - HudPlate.PAD) - band - HudPlate.PAD;
+            if (band == 0) {
+                assertEquals(objective + HudPlate.PAD + 1, ceiling, "no band: the cluster's plate keeps a pixel under the objective" + at);
+            } else {
+                assertTrue(bandPlateTop > objective, "the band's plate meets the pinned objective" + at);
+                assertEquals(objective + 1, HudSlots.warningBandBottom(bottom, ceiling - HudPlate.PAD) - band - HudPlate.PAD,
+                        "at the ceiling the band's plate keeps exactly a pixel under the objective" + at);
+            }
+        }
     }
 
     @Test
@@ -400,8 +424,10 @@ class HudSlotsTest {
         for (int[] screen : SCREENS) {
             for (float maxHealth : MAX_HEALTH) {
                 for (int pilot = 0; pilot < 3; pilot++) {
-                    for (HudScale corner : topLeftScales(screen[0], screen[1])) {
-                        checkBottom(screen[0], screen[1], maxHealth, pilot, corner);
+                    for (int[] band : new int[][] {{}, WARNING_BAND}) {
+                        for (HudScale corner : topLeftScales(screen[0], screen[1])) {
+                            checkBottom(screen[0], screen[1], maxHealth, pilot, band, corner);
+                        }
                     }
                 }
             }
@@ -411,9 +437,9 @@ class HudSlotsTest {
     /**
      * The bottom of the screen with everything showing; {@code pilot} 0 flying, 1 at a Helm off a ship, 2 on one; with the pinned objective
      * at its lowest (under the top centre's tallest stack and a boss bar), the top left drawn at {@code corner}: the body's cluster, with
-     * the dust meter in it, grows up towards it.
+     * the dust meter in it, grows up towards it, under the warning band's rows {@code band} (none when empty), which always show whole.
      */
-    private static void checkBottom(int width, int height, float maxHealth, int pilot, HudScale corner) {
+    private static void checkBottom(int width, int height, float maxHealth, int pilot, int[] band, HudScale corner) {
         List<Rect> rects = new ArrayList<>();
         int[] downs = HudSlots.down(HudSlots.topCentreTop(BOSS_TOP + HudSlots.BOSS_BAR), TOP_CENTRE);
         int centreBottom = downs[downs.length - 1] + TOP_CENTRE[TOP_CENTRE.length - 1];
@@ -449,7 +475,8 @@ class HudSlotsTest {
         int[] body = pilot > 0 ? BODY_PILOTING : BODY_FLYING;
         int bodyBottom = HudSlots.bodyClusterBottom(height, pilot > 0, pilot == 2);
         Rect objective = rects.get(0);
-        int kept = HudSlots.fitting(bodyBottom, objective.y + objective.height + HudPlate.PAD + 1, body);
+        int bandHeight = java.util.Arrays.stream(band).sum();
+        int kept = HudSlots.fitting(bodyBottom, HudSlots.bodyClusterCeiling(objective.y + objective.height, bandHeight), body);
         int[] bodyTops = HudSlots.up(bodyBottom, body);
         int bodyRoom = HudSlots.leftOfHotbarRoom(width);
         for (int i = 0; i < kept; i++) {
@@ -457,11 +484,22 @@ class HudSlotsTest {
             int pad = i == kept - 1 ? HudPlate.PAD : 0;
             rects.add(new Rect("body's cluster " + i, HudSlots.EDGE, bodyTops[i] - pad, bodyRoom, body[i] + pad));
         }
-        if (pilot == 0) {
+        if (pilot == 0 && band.length == 0) {
             assertEquals(body.length, kept, "the body's cluster leaves out its top pieces while flying at " + width + "x" + height);
         }
         int bodyTop = bodyTops[kept - 1] - HudPlate.PAD;
         int bodyRight = HudSlots.EDGE + bodyRoom + HudPlate.PAD;
+        if (band.length > 0) {
+            // The warning band on its own plate over the cluster's, every row as wide as the room.
+            int[] bandTops = HudSlots.up(HudSlots.warningBandBottom(bodyBottom, bodyTop), band);
+            for (int i = 0; i < band.length; i++) {
+                int pad = i == band.length - 1 ? HudPlate.PAD : 0;
+                int under = i == 0 ? HudPlate.PAD : 0;
+                rects.add(new Rect("body's cluster's warning band " + i, HudSlots.EDGE - HudPlate.PAD, bandTops[i] - pad, bodyRoom + 2 * HudPlate.PAD,
+                        band[i] + pad + under));
+            }
+            bodyTop = bandTops[band.length - 1] - HudPlate.PAD;
+        }
 
         List<HudSlots.Below> below = new ArrayList<>();
         below.add(new HudSlots.Below(HudSlots.EDGE, bodyTop));
