@@ -10,4 +10,4 @@ Closes: n1210p-idea-body-gpu-plan
 - None.
 
 Known issues: none.
-Client look: LOOKS
+Client look: the GPU client, `perf_parked` frozen, each with the switch on, then off: every shell glowing (`/effect give ... glowing`): the same picture to the pixel (the outlines come from the frame's buffer); the player's own body in third person: the same but for its idle sway (the player is not frozen). Not caught in a shot: the hurt flash (the shells cannot be hurt, and the player's flash had passed before the shot); the overlay is written into the mesh by the same `reRender` as before, one mesh for each overlay. Step 1's looks (the parked bodies, the inventory screen's body) stand.
