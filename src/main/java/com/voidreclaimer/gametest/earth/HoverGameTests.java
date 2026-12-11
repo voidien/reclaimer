@@ -12,6 +12,7 @@ import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -182,6 +183,26 @@ public final class HoverGameTests {
                             chassis.location().getPath() + " spends all its thrust on weight");
                 }
             }
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A server with {@code allow-flight} off (a dedicated server's default) kicks a player who floats longer than its gravity allows; a body
+     * hovering on its thrusters on Earth is never kicked ({@code FlyingKickMixin}), and the limit stays vanilla's for one that is not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyOnItsThrustersIsNeverKickedForFlying(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, 8.5, 120, 136.5);
+        try {
+            ServerGamePacketListenerImplAccessor connection = (ServerGamePacketListenerImplAccessor) player.connection;
+            helper.assertTrue(ThrusterFlight.isActive(player), "the starter body does not fly on Earth");
+            helper.assertValueEqual(connection.void_reclaimer$maxFlyingTicks(player), Integer.MAX_VALUE, "ticks a hovering body may float");
+            player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            helper.assertFalse(ThrusterFlight.isActive(player), "a creative player is on thrusters");
+            helper.assertValueEqual(connection.void_reclaimer$maxFlyingTicks(player), 80, "vanilla's limit off thrusters, at Earth's gravity");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
