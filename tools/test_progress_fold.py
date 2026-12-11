@@ -421,6 +421,32 @@ class SectionTag(unittest.TestCase):
         self.assertIn("no short id", said)
         self.assertIn("said only", said)
 
+    def write_pending(self, pending):
+        self.note.write_text("## A: done (2026-12-04, a)\n- A.\n\n## Decisions pending (for the owner)\n" + pending + "\n")
+
+    def test_a_pending_bullet_naming_no_row_in_a_note_the_branch_adds_fails_the_check(self):
+        self.write_pending("- Decided alone (wording): the words.\n  More words.\n- (n1204q-da-y) **One with a row.** Words.")
+        status, said = self.run_main(["--check", str(self.note)], [self.note])
+        self.assertEqual(1, status)
+        self.assertIn("a.md", said)
+        self.assertIn("names no Running page row", said)
+        self.assertIn("Decided alone (wording)", said)
+        self.assertNotIn("One with a row", said)
+        self.assertIn("refuses", said)
+
+    def test_a_pending_bullet_naming_no_row_in_a_note_already_on_main_only_warns(self):
+        self.write_pending("- Decided alone (wording): the words.")
+        status, said = self.run_main(["--check", str(self.note)], [])
+        self.assertEqual(0, status)
+        self.assertIn("names no Running page row", said)
+        self.assertIn("said only", said)
+
+    def test_a_row_anywhere_in_a_pending_bullet_or_none_passes_the_check(self):
+        for pending in ("- None.", "- (n1204q-da-x) Words.", "- Words (row `n1204q-da-x`).", "- Words\n  on the row n1204q-da-x.",
+                        "- `n1204q-da-x` (decided alone): words."):
+            self.write_pending(pending)
+            self.assertEqual((0, ""), self.run_main(["--check", str(self.note)], [self.note]), pending)
+
     def test_ids_bare_or_in_backticks_pass_the_check(self):
         for idea in ("- `n1204q-i-x`: **An idea.**", "- n1204q-i-x: **An idea.**", "- (n1204q-i-x, i113) **An idea.**"):
             self.write(idea)
