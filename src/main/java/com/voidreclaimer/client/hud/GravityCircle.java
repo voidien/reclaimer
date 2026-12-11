@@ -18,6 +18,11 @@ final class GravityCircle {
     private static final double RADIUS = DIAMETER / 2.0;
     /** Under this share of normal gravity the circle still fills its edge, so a weak pull still shows its way. */
     static final double LEAST = 0.15;
+    /**
+     * The share that fills while a frame holds the body (the held row, {@link GravityHudLine}): half, from the frame's floor side, so the
+     * filled half reads as the floor and the empty half as the room over it whatever the pull, which a full circle could not show.
+     */
+    static final double HELD = 0.5;
     private static final int RING = Kit.DIM;
     private static final int FILL = Kit.ACCENT;
     private static final int FILL_BEHIND = Kit.DIM;
@@ -57,7 +62,11 @@ final class GravityCircle {
 
     /** Draws the circle with its top left at {@code x}, {@code y}: the fill, then the ring's pixels that did not fill. */
     static void draw(GuiGraphics graphics, int x, int y, HeldDownMark.Mark mark, double g) {
-        double fill = fill(g);
+        drawShare(graphics, x, y, mark, fill(g));
+    }
+
+    /** Draws the circle with {@code fill} of it filled ({@link #filled}), as {@link #draw} does for a pull. */
+    static void drawShare(GuiGraphics graphics, int x, int y, HeldDownMark.Mark mark, double fill) {
         int colour = mark.kind() == HeldDownMark.Kind.BEHIND ? FILL_BEHIND : FILL;
         for (int py = 0; py < DIAMETER; py++) {
             for (int px = 0; px < DIAMETER; px++) {
