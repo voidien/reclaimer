@@ -2,6 +2,10 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 1 answers
+
+- `n1210s-q-ideas-cap` Docs: "Ideas for the owner" in PROGRESS.md is nearly at its cap: **Move ideas older than about three weeks to docs/history/, word for word (recommended)** Built as `progress_fold.py --archive-ideas` (archive-ideas) and run in the docs PR at the stretch end: 347 ideas of 2026-11-07 to 11-17 moved word for word.
+
 ## Moved 2026-12-10: 2 answers
 
 - `n1210r-idea-held-client-worst` Performance: find the last 1.1 ms worst tick of HeldClient with parked bodies: **Build it** Being built in the 12-10 stretch: the worst frames of Holds.placeOnClient timed step by step, then the fix.
