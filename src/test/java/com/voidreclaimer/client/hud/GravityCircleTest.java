@@ -106,4 +106,44 @@ class GravityCircleTest {
         assertFalse(GravityCircle.edge(D / 2, D / 2));
         assertFalse(GravityCircle.edge(0, 0), "a corner is outside the circle");
     }
+
+    /**
+     * Held in a frame, the circle is half full on the floor's side at any heading, so it always shows which way the floor is (a full one,
+     * as 1 g's, could not): every filled pixel lies on the floor's side of the middle, the far side's edge stays empty, and about half fills.
+     */
+    @Test
+    void heldTheCircleIsHalfFullOnTheFloorsSide() {
+        Random random = new Random(1211L);
+        for (int i = 0; i < 500; i++) {
+            double angle = random.nextDouble() * 2 * Math.PI;
+            HeldDownMark.Mark mark = arrow(angle);
+            int filled = 0;
+            for (int py = 0; py < D; py++) {
+                for (int px = 0; px < D; px++) {
+                    if (!GravityCircle.filled(px, py, mark, GravityCircle.HELD)) {
+                        continue;
+                    }
+                    filled++;
+                    double along = (px + 0.5 - D / 2.0) * mark.x() + (py + 0.5 - D / 2.0) * mark.y();
+                    assertTrue(along >= -1.0e-9, "a filled pixel on the floor's side at angle " + angle);
+                }
+            }
+            int farX = (int) Math.floor(D / 2.0 - mark.x() * (D / 2.0 - 0.5));
+            int farY = (int) Math.floor(D / 2.0 - mark.y() * (D / 2.0 - 0.5));
+            assertFalse(GravityCircle.filled(farX, farY, mark, GravityCircle.HELD), "the far side stays empty at angle " + angle);
+            assertTrue(filled >= inside() * 0.35 && filled <= inside() * 0.65, filled + " of " + inside() + " at angle " + angle);
+        }
+    }
+
+    /** The held row takes the gravity row's place while a frame holds the body, unless the HUD screen hides it; then a field's row is back. */
+    @Test
+    void theHeldRowTakesTheGravityRowsPlace() {
+        assertEquals(GravityHudLine.Row.HELD, GravityHudLine.row(true, false, true, true));
+        assertEquals(GravityHudLine.Row.HELD, GravityHudLine.row(true, false, false, true), "held by boots with no field");
+        assertEquals(GravityHudLine.Row.GRAV, GravityHudLine.row(true, true, true, true), "the mark hidden: the field's row");
+        assertEquals(GravityHudLine.Row.NONE, GravityHudLine.row(true, true, false, true));
+        assertEquals(GravityHudLine.Row.GRAV, GravityHudLine.row(false, false, true, true));
+        assertEquals(GravityHudLine.Row.NONE, GravityHudLine.row(false, false, true, false), "a Helm's hull row");
+        assertEquals(GravityHudLine.Row.NONE, GravityHudLine.row(false, false, false, true));
+    }
 }

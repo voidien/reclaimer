@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
  * Raises the chat over the HUD at the bottom of the screen (docs/design/ui.md, "HUD slots"). Vanilla draws it 40 px over the bottom
  * whatever is there, so on most GUI sizes it covered the health numbers, and while piloting the attitude indicator. It now ends a pixel
  * over each thing it reaches: the stacks over the hotbar's two halves (the health bar and its numbers, vanilla's armour; the energy
- * cells), the stack right of the hotbar, and the attitude indicator or the held down mark in its place. It never goes lower than
+ * cells), the stack right of the hotbar, and the attitude indicator. It never goes lower than
  * vanilla or another mod put it. While the chat is open for typing, vanilla draws it in its own place.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -53,9 +53,6 @@ public final class ChatClearance {
         if (player != null && ClientPilotController.isPiloting(player)) {
             boolean onShip = ClientPilotController.readout().onShip();
             below.add(new HudSlots.Below(PilotHudLayer.attitudeLeft(mc.font, width, onShip), HudSlots.attitudeTop(height, onShip)));
-        } else if (player != null && HeldDownLayer.shows(player)) {
-            // The held down mark takes the attitude box's place, never wider or taller.
-            below.add(new HudSlots.Below(PilotHudLayer.attitudeLeft(mc.font, width, false), HudSlots.attitudeTop(height, false)));
         }
         int bottom = HudSlots.chatBottom(HudSlots.chatRight(event.getPosX(), chat.getWidth(), scale), height, below);
         event.setPosY(HudSlots.chatPosY(event.getPosY(), height, bottom, scale));
