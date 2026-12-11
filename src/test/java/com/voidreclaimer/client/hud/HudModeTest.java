@@ -70,4 +70,16 @@ class HudModeTest {
         assertFalse(HudMode.MINIMAL.showsIdleLines());
         assertFalse(HudMode.HIDDEN.showsIdleLines());
     }
+
+    @Test
+    void theModesGoRoundInFourAsQuickShGuiCounts() {
+        // tools/client-test/quick.sh gui presses F6 twice with no screen open, then twice more to bring the HUD mode back round:
+        // that holds only while there are four modes and F6 steps one at a time.
+        assertEquals(4, HudMode.values().length, "quick.sh gui's four presses no longer bring the mode back round");
+        HudMode mode = HudMode.MINIMAL;
+        for (int i = 0; i < 4; i++) {
+            mode = mode.next();
+        }
+        assertEquals(HudMode.MINIMAL, mode);
+    }
 }

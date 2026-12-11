@@ -15,14 +15,6 @@ final class DustMeterAmount {
         return amount >= 1f ? Integer.toString((int) Math.floor(amount)) : "0." + tenths(amount);
     }
 
-    /** A number that changes exactly when {@link #text} does, for the meter's wake on a change. */
-    static int step(float amount) {
-        if (amount <= 0f) {
-            return 0;
-        }
-        return amount >= 1f ? (int) Math.floor(amount) * 10 : tenths(amount);
-    }
-
     private static int tenths(float amount) {
         return Math.max(1, Math.min(9, (int) Math.floor(amount * 10f + 1e-4f)));
     }
