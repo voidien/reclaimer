@@ -122,6 +122,12 @@ public final class FrameCost {
     public static final String TOP_CENTRE_BOSS_BAR = "hud/TopCentreLayer boss bar";
     public static final String GOGGLES_CLAIM_TOOLTIP_COLOUR = "hud/GogglesClaim tooltip colour";
     public static final String TOOLTIP_WIDTH = "TooltipWidth tooltip";
+    public static final String TANK_TOOLTIPS_TOOLTIP = "TankTooltips tooltip";
+    public static final String ARCHIVE_TOOLTIPS_TOOLTIP = "ArchiveTooltips tooltip";
+    public static final String KEPT_UNREAD_TOOLTIPS_TOOLTIP = "KeptUnreadTooltips tooltip";
+    public static final String ISSUED_PART_TOOLTIPS_TOOLTIP = "IssuedPartTooltips tooltip";
+    public static final String BLOCK_ITEM_TOOLTIPS_TOOLTIP = "registry/BlockItemTooltips tooltip";
+    public static final String CLIENT_NANITE_CONTROLLER_TOOLTIP = "input/ClientNaniteController tooltip";
     public static final String GUI_DEBUG_SCREEN = "debug/GuiDebug screen";
     public static final String DEATH_SCREEN_CORES_SCREEN = "screen/DeathScreenCores screen";
     public static final String BODY_CONTAINER_BACKGROUND = "input/ClientBodyController container background";
@@ -227,6 +233,11 @@ public final class FrameCost {
     // Common handlers of an entity, player or level tick (or a living thing's breath, once a tick), timed when they run on the client's
     // own thread: for the client's player, its entities and its level. Their calls on the integrated server's thread are not counted.
     public static final String DRILLING_ON_CLIENT = "asteroid/Drilling player tick on the client";
+    public static final String DRILLING_BREAK_SPEED_ON_CLIENT = "asteroid/Drilling break speed on the client";
+    public static final String DRILLING_HARVEST_CHECK_ON_CLIENT = "asteroid/Drilling harvest check on the client";
+    public static final String MODULES_BREAK_SPEED_ON_CLIENT = "body/Modules break speed on the client";
+    public static final String ZERO_G_MINING_BREAK_SPEED_ON_CLIENT = "space/ZeroGMining break speed on the client";
+    public static final String HEAVY_SALVAGE_BREAK_SPEED_ON_CLIENT = "salvage/HeavySalvage break speed on the client";
     public static final String BLACK_HOLE_LOOSE_ON_CLIENT = "blackhole/BlackHoleLoose entity tick on the client";
     public static final String MATTER_EXTRACTORS_ON_CLIENT = "blackhole/MatterExtractors level tick on the client";
     public static final String BODY_HARM_BREATHE_ON_CLIENT = "body/BodyHarm breathe on the client";
@@ -258,6 +269,7 @@ public final class FrameCost {
             HUD_KEEP_OUT_START, MARK_LABELS_START, LAYER_CENSUS_END, LAYER_CENSUS_BEFORE_LAYER, ACTION_BAR_BEFORE_LAYER, ACTION_BAR_HUD_START,
             GOGGLES_CLAIM_BEFORE_LAYER, GOGGLES_CLAIM_AFTER_LAYER, GOGGLES_FIT_BEFORE_LAYER, GOGGLES_FIT_AFTER_LAYER,
             HIDDEN_LAYERS_BEFORE_LAYER, CHAT_CLEARANCE, TOP_CENTRE_BOSS_BAR, GOGGLES_CLAIM_TOOLTIP_COLOUR, TOOLTIP_WIDTH, GUI_DEBUG_SCREEN,
+            TANK_TOOLTIPS_TOOLTIP, ARCHIVE_TOOLTIPS_TOOLTIP, KEPT_UNREAD_TOOLTIPS_TOOLTIP, ISSUED_PART_TOOLTIPS_TOOLTIP, BLOCK_ITEM_TOOLTIPS_TOOLTIP, CLIENT_NANITE_CONTROLLER_TOOLTIP,
             DEATH_SCREEN_CORES_SCREEN, BODY_CONTAINER_BACKGROUND, BODY_CONTAINER_FOREGROUND, VANILLA_KIT, VANILLA_KIT_LABELS,
             RIDER_TICKS_TICK, ORBIT_CAMERA_TICK, PHOTO_DEBUG_TICK, PHOTO_MODE_TICK, COMMAND_FILE_TICK, CONTROL_HISTORY_TICK, GRAVITY_OVERLAY_TICK, TWIN_SHEET_TICK, TWIN_SHEET_SCREEN, REPLICATOR_LAG_TICK, BOXED_IN_TICK,
             HELD_CLIENT_TICK, HELD_STUCK_TICK, BLACK_HOLE_MARK_TICK, BOOT_TICK, G_FORCE_HUD_TICK, RING_STOP_HUD_TICK, ORE_PROSPECTOR_TICK, PER_TICK_TICK_START,
@@ -273,7 +285,8 @@ public final class FrameCost {
             REPLICATOR_BACKDROP,
             DRILLING_ON_CLIENT, BLACK_HOLE_LOOSE_ON_CLIENT, MATTER_EXTRACTORS_ON_CLIENT, BODY_HARM_BREATHE_ON_CLIENT,
             DUST_SPILLS_LEVEL_START_ON_CLIENT, DUST_SPILLS_LEVEL_END_ON_CLIENT, ENERGY_TICKER_ON_CLIENT, G_FORCE_METER_ON_CLIENT,
-            SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, HELD_TRAVEL_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT);
+            SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, HELD_TRAVEL_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT,
+            DRILLING_BREAK_SPEED_ON_CLIENT, DRILLING_HARVEST_CHECK_ON_CLIENT, MODULES_BREAK_SPEED_ON_CLIENT, ZERO_G_MINING_BREAK_SPEED_ON_CLIENT, HEAVY_SALVAGE_BREAK_SPEED_ON_CLIENT);
 
     /** The HUD layers timed, by {@link #layer} name, in the order they were registered. */
     private static final List<String> LAYERS = new CopyOnWriteArrayList<>();

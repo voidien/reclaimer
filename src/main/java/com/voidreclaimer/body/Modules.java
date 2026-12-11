@@ -140,6 +140,12 @@ public final class Modules {
 
     @SubscribeEvent
     static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onBreakSpeedTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.MODULES_BREAK_SPEED_ON_CLIENT, framed);
+    }
+
+    private static void onBreakSpeedTimed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
         ToolModuleType type = activeType(player);
         if (type != null) {

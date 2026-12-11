@@ -28,6 +28,12 @@ public final class ZeroGMining {
     /** High priority, so the tool modules and the asteroid rules (which set or zero the speed) see the corrected value. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onBreakSpeedTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.ZERO_G_MINING_BREAK_SPEED_ON_CLIENT, framed);
+    }
+
+    private static void onBreakSpeedTimed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
         if (!player.onGround() && (event.getPosition().filter(pos -> ZeroGravity.isZeroG(player.level(), pos)).isPresent() || heldUp(player))) {
             event.setNewSpeed(event.getNewSpeed() * AIRBORNE_PENALTY);

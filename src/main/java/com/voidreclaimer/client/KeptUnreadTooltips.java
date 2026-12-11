@@ -17,6 +17,12 @@ public final class KeptUnreadTooltips {
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onTooltipTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.KEPT_UNREAD_TOOLTIPS_TOOLTIP, framed);
+    }
+
+    private static void onTooltipTimed(ItemTooltipEvent event) {
         int carried = SavedStacks.carriedUnread(event.getItemStack());
         if (carried > 0) {
             List<Component> tooltip = event.getToolTip();

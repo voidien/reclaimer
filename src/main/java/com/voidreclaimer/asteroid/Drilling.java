@@ -105,6 +105,12 @@ public final class Drilling {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onBreakSpeedTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.DRILLING_BREAK_SPEED_ON_CLIENT, framed);
+    }
+
+    private static void onBreakSpeedTimed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
         if (event.getState().is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) && !player.isCreative() && !canDig(player)) {
             event.setNewSpeed(0f);
@@ -119,6 +125,12 @@ public final class Drilling {
      */
     @SubscribeEvent
     static void onHarvestCheck(PlayerEvent.HarvestCheck event) {
+        long framed = com.voidreclaimer.debug.FrameCost.start();
+        onHarvestCheckTimed(event);
+        com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.DRILLING_HARVEST_CHECK_ON_CLIENT, framed);
+    }
+
+    private static void onHarvestCheckTimed(PlayerEvent.HarvestCheck event) {
         if (!event.canHarvest() && !(event.getEntity() instanceof FakePlayer) && canDig(event.getEntity())) {
             event.setCanHarvest(true);
         }
