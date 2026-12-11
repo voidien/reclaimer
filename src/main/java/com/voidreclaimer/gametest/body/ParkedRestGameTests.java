@@ -504,8 +504,8 @@ public final class ParkedRestGameTests {
 
     /**
      * Three parked Shuttle shells (held mobs, as the perf scene's) set on one deck on one tick come to rest together, and each rest's
-     * safety sweep falls on a tick of its own: a rest not begun after a safety sweep gives {@code RECHECK} less the body's id modulo
-     * {@code RECHECK} answers, and the rest after its safety sweep gives {@code RECHECK}, so they stay apart (the idea row
+     * safety sweep falls on a tick of its own: a rest not begun after a safety sweep ends on a game tick of the body's slot (its id
+     * modulo {@code RECHECK}), and the rest after its safety sweep gives {@code RECHECK}, so they stay apart (the idea row
      * n1210p-idea-held-stagger-safety). Before, all three were swept anew on one tick once in {@code RECHECK}.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
@@ -542,7 +542,7 @@ public final class ParkedRestGameTests {
         for (int i = 0; i < shells.size(); i++) {
             int answers = Holds.restAnswers(shells.get(i));
             if (answers == 0 && last[i] > 0 && last[i] >= lastLimit[i]) {
-                sweptAt.get(i).add(at);
+                sweptAt.get(i).add((int) space.getGameTime());
                 limits.get(i).add(lastLimit[i]);
             }
             last[i] = answers;
@@ -558,10 +558,10 @@ public final class ParkedRestGameTests {
         boolean shared = false;
         for (int i = 0; i < shells.size(); i++) {
             int id = shells.get(i).getId();
-            int shortened = RECHECK - Math.floorMod(id, RECHECK);
-            facts.append(String.format(Locale.ROOT, "shell %d (id %d, first limit %d): swept anew at %s after %s; ", i, id, shortened, sweptAt.get(i), limits.get(i)));
+            int slot = Math.floorMod(id, RECHECK);
+            facts.append(String.format(Locale.ROOT, "shell %d (id %d, slot %d): swept anew at game ticks %s after %s; ", i, id, slot, sweptAt.get(i), limits.get(i)));
             java.util.List<Integer> own = limits.get(i);
-            if (own.size() < 2 || own.get(0) != shortened || own.subList(1, own.size()).stream().anyMatch(limit -> limit != RECHECK)) {
+            if (own.size() < 2 || Math.floorMod(sweptAt.get(i).get(0), RECHECK) != slot || own.subList(1, own.size()).stream().anyMatch(limit -> limit != RECHECK)) {
                 wrong.add("shell " + i);
             }
             for (int tick : sweptAt.get(i)) {
@@ -571,7 +571,7 @@ public final class ParkedRestGameTests {
         VoidReclaimer.LOGGER.info("HOLD parked shells stagger: {}", facts);
         shells.forEach(net.minecraft.world.entity.Entity::discard);
         deck.remove(space);
-        helper.assertTrue(wrong.isEmpty(), "a shell's rests did not run its shortened limit, then RECHECK each (" + wrong + "): " + facts);
+        helper.assertTrue(wrong.isEmpty(), "a shell's first safety sweep did not fall on its slot (its id modulo RECHECK) or its rests after did not run RECHECK each (" + wrong + "): " + facts);
         helper.assertTrue(!shared, "two shells were swept anew for safety on one tick: " + facts);
         helper.succeed();
     }

@@ -25,21 +25,29 @@ class HoldReadoutRestTest {
         assertEquals("a safety sweep, after 37 answers in a row", RestSweep.endedSafety(37));
     }
 
-    /** n1210p-idea-held-stagger-safety: a first rest's limit, by the body's id, from 1 to RECHECK, different for ids in a row. */
+    /**
+     * n1210p-idea-held-stagger-safety: a rest not begun after a safety sweep gives as many answers, 1 to RECHECK, as bring its safety
+     * sweep (the tick after its last answer) onto a game tick of the body's slot, its id modulo RECHECK, whenever it began; so 8 bodies
+     * in a row, coming to rest on ticks a little apart, are swept anew on 8 ticks.
+     */
     @Test
-    void firstRestsOfBodiesTakenTogetherEndOnDifferentTicks() {
-        assertEquals(RestSweep.RECHECK, RestSweep.firstLimit(0));
-        assertEquals(RestSweep.RECHECK - 37, RestSweep.firstLimit(37));
-        assertEquals(RestSweep.RECHECK - 37, RestSweep.firstLimit(RestSweep.RECHECK + 37));
-        assertEquals(1, RestSweep.firstLimit(-1 + RestSweep.RECHECK));
-        assertEquals(RestSweep.RECHECK - 99, RestSweep.firstLimit(-1));
-        java.util.Set<Integer> limits = new java.util.HashSet<>();
-        for (int id = 1234; id < 1234 + 8; id++) {
-            int limit = RestSweep.firstLimit(id);
-            org.junit.jupiter.api.Assertions.assertTrue(limit >= 1 && limit <= RestSweep.RECHECK, "limit " + limit + " for id " + id);
-            limits.add(limit);
+    void aRestNotBegunAfterASafetySweepEndsOnItsBodysSlot() {
+        for (int id : new int[] {0, 37, 886, 887, -1, Integer.MAX_VALUE}) {
+            for (long begun : new long[] {0L, 1L, 6L, 7L, 99L, 100L, 12_345_678L}) {
+                int limit = RestSweep.slottedLimit(id, begun);
+                org.junit.jupiter.api.Assertions.assertTrue(limit >= 1 && limit <= RestSweep.RECHECK, "limit " + limit + " for id " + id + " from " + begun);
+                assertEquals(Math.floorMod(id, RestSweep.RECHECK), Math.floorMod(begun + limit + 1, RestSweep.RECHECK), "id " + id + " from " + begun);
+            }
         }
-        assertEquals(8, limits.size(), "8 bodies taken in a row shared a first limit: " + limits);
+        assertEquals(1, RestSweep.slottedLimit(2, 0L));
+        assertEquals(RestSweep.RECHECK, RestSweep.slottedLimit(1, 0L));
+        java.util.Set<Long> swept = new java.util.HashSet<>();
+        java.util.Random random = new java.util.Random(1210);
+        for (int id = 886; id < 886 + 8; id++) {
+            long begun = 6 + random.nextInt(3);
+            swept.add((begun + RestSweep.slottedLimit(id, begun) + 1) % RestSweep.RECHECK);
+        }
+        assertEquals(8, swept.size(), "8 bodies in a row shared a safety tick: " + swept);
     }
 
     @Test

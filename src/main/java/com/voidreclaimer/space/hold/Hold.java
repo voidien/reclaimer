@@ -152,7 +152,7 @@ public final class Hold {
     public boolean neverRests;
     /**
      * For a test that counts a rest's answers over fixed ticks: every rest runs {@code RestSweep.RECHECK} answers, none shortened by the
-     * body's id ({@code RestSweep.firstLimit}), so where its safety sweeps fall does not change with the id the test's body was given.
+     * body's slot ({@code RestSweep.slottedLimit}), so where its safety sweeps fall does not change with the id the test's body was given.
      */
     public boolean restsInStep;
 
