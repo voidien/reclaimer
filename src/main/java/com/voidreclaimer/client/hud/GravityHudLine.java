@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The gravity a body feels in deep space, in the stack right of the hotbar above the flight readout: "GRAV 0.2 g" inside a field, a big
  * asteroid's own or a Gravity Generator's, and nothing in free space (the owner's answer of 2026-11-10). It is how a pilot learns why a
- * rock draws the body in, and where its pull ends. At a Helm it takes the Leave Seat line's place, and gives way to the G-force meter.
+ * rock draws the body in, and where its pull ends. At a Helm it takes the Leave Seat line's place, and gives way to the hull row.
  */
 public final class GravityHudLine {
     private static final int COLOR = Kit.TEXT & 0xFFFFFF;
@@ -22,8 +22,8 @@ public final class GravityHudLine {
 
     static void piece(Player player, int room, List<HudPiece> out) {
         String share = share(player);
-        // At a Helm it takes the Leave Seat line's place, and gives way to the hull row and the G-force meter there (HudSlots.leaveLineShows).
-        if (share != null && (!atHelm(player) || HudSlots.gravityShowsAtHelm(PilotHudLayer.hullWarns(player), GForceHudLine.shows()))) {
+        // At a Helm it takes the Leave Seat line's place, and gives way to the hull row there (HudSlots.leaveLineShows).
+        if (share != null && (!atHelm(player) || HudSlots.gravityShowsAtHelm(PilotHudLayer.hullWarns(player)))) {
             out.add(HudPiece.fitted(room, COLOR, false, Component.translatable("hud.void_reclaimer.gravity", share)));
         }
     }

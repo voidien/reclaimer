@@ -18,8 +18,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * The G-force meter in the stack right of the hotbar, above the gravity felt (G-force, step 4; docs/design/ui.md, "G-force meter"): from
- * 5 g, "G-FORCE 7.4 g" (short "G 7.4 g"), the reading the server last told, held two seconds after a peak, and under it a bar of the held
+ * The G-force meter in the warning band over the body's cluster at the bottom left (G-force, step 4; the UI redo's warning band,
+ * {@link BodyClusterLayer}; docs/design/ui.md, "G-force meter"), flying or at a Helm, so it never takes another row's place: from 5 g, "G-FORCE 7.4 g" (short "G 7.4 g"), the reading the server last told, held two seconds after a peak, and under it a bar of the held
  * load against the held limit. Nothing under 5 g, so flying a body alone never shows it. When it shows is {@link GForceShown}'s.
  * Near a limit ({@link GForceWarning}, step 4c) it turns amber with a ▲, then red with a ■ at the limit, the screen's edge shows
  * ({@link GForceEdgeLayer}) and a tone sounds; it then shows under 5 g too, for a server whose limits are set low.
@@ -36,7 +36,7 @@ public final class GForceHudLine {
     private static final float TONE_VOLUME = 0.6f;
     /** The load bar's length at most, and its height. */
     static final int BAR_WIDTH = 48;
-    static final int BAR_HEIGHT = 2;
+    static final int BAR_HEIGHT = 3;
     /** The text's row, then the bar and a pixel under it: the meter's height in the stack. */
     public static final int HEIGHT = HudPiece.ROW + BAR_HEIGHT + 1;
     private static final GForceShown SHOWN = new GForceShown();
@@ -77,7 +77,7 @@ public final class GForceHudLine {
         }
     }
 
-    /** Whether the meter shows this tick; at a Helm it then takes the Leave Seat line's place ({@link PilotHudLayer#pieces}). */
+    /** Whether the meter shows this tick. */
     static boolean shows() {
         return SHOWN.shows() || level() != GForceWarning.NONE;
     }
@@ -107,8 +107,7 @@ public final class GForceHudLine {
     }
 
     static void piece(int room, List<HudPiece> out) {
-        // At a Helm it gives way to the hull row while that warns (HudSlots.leaveLineShows): the edge and the tone still warn for the body.
-        if (!shows() || !HudSlots.gForceShowsAtHelm(PilotHudLayer.hullWarns(Minecraft.getInstance().player))) {
+        if (!shows()) {
             return;
         }
         int level = level();
