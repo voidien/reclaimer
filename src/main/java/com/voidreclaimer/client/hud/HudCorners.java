@@ -6,8 +6,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.LayeredDraw;
 
 /**
- * Draws the HUD's corner layers at the client config's {@code hud.hudScale} ({@link HudScale}): wraps each as it is registered
- * (VoidReclaimerClient), so the layer draws as it always does and the pose makes it bigger or smaller about its corner.
+ * Draws the HUD's corner layers at the client config's {@code hud.hudScale} ({@link HudScale}), or a cluster's own size in
+ * {@code hud.clusterScales}: wraps each top corner as it is registered (VoidReclaimerClient), so the layer draws as it always does and the
+ * pose makes it bigger or smaller about its corner. The bottom clusters set their own pose ({@link BodyClusterLayer}, {@link RightOfHotbarLayer}).
  */
 public final class HudCorners {
     private HudCorners() {}
@@ -15,13 +16,32 @@ public final class HudCorners {
     /** The top left corner's scale this frame: the pinned objective. */
     public static HudScale topLeftScale() {
         Window window = Minecraft.getInstance().getWindow();
-        return HudScale.topLeft(guiScale(window), ClientConfig.HUD_SCALE.get(), window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        return HudScale.topLeft(guiScale(window), setting(HudScale.TOP_LEFT, ClientConfig.HUD_SCALE.get()), window.getGuiScaledWidth(),
+                window.getGuiScaledHeight());
     }
 
     /** The top right corner's scale this frame: the signal bars and the map. */
     public static HudScale topRightScale() {
         Window window = Minecraft.getInstance().getWindow();
-        return HudScale.topRight(guiScale(window), ClientConfig.HUD_SCALE.get(), window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        return HudScale.topRight(guiScale(window), setting(HudScale.TOP_RIGHT, ClientConfig.HUD_SCALE.get()), window.getGuiScaledWidth(),
+                window.getGuiScaledHeight());
+    }
+
+    /** The body's cluster's scale this frame (bottom left): the GUI scale unless {@code hud.clusterScales} sets one. */
+    public static HudScale bottomLeftScale() {
+        Window window = Minecraft.getInstance().getWindow();
+        return HudScale.bottomLeft(guiScale(window), setting(HudScale.BOTTOM_LEFT, 0), window.getGuiScaledWidth(), window.getGuiScaledHeight());
+    }
+
+    /** The vessel's cluster's scale this frame (bottom right). */
+    public static HudScale bottomRightScale() {
+        Window window = Minecraft.getInstance().getWindow();
+        return HudScale.bottomRight(guiScale(window), setting(HudScale.BOTTOM_RIGHT, 0), window.getGuiScaledWidth(), window.getGuiScaledHeight());
+    }
+
+    /** {@code cluster}'s size set in {@code hud.clusterScales}, else {@code fallback}. */
+    public static int setting(String cluster, int fallback) {
+        return HudScale.clusterSetting(ClientConfig.HUD_CLUSTER_SCALES.get(), cluster, fallback);
     }
 
     private static int guiScale(Window window) {

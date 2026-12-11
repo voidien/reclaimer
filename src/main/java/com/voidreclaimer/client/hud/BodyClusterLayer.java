@@ -19,7 +19,8 @@ import net.minecraft.world.entity.player.Player;
  * objective's foot ({@link HudSlots#fitting}), leaving out its top pieces, the toggles and then the dust meter, on a short screen. Over it,
  * on a plate of its own, stands the warning band (the UI redo, 2026-12-11; {@link HudSlots#warningBandBottom}), lowest first: the flight's
  * "LOW POWER" or "THRUSTERS OFF" ({@link FlightHudLayer#bandPieces}), the tether ({@link TetherHudLayer}), a flying body's black hole row (not at a Helm, where the vessel's cluster says it for the vessel), then the G-force meter, flying or seated, in rows of a fixed order that never take each other's place; the cluster leaves its top pieces out before the band.
- * Hidden by its id {@code bottom_left} ({@link HiddenLayers}).
+ * Drawn at its own size when {@code hud.clusterScales} sets {@code bottom_left} ({@link HudScale#bottomLeft}). Hidden by its id
+ * {@code bottom_left} ({@link HiddenLayers}).
  */
 public final class BodyClusterLayer {
     public static final ResourceLocation ID = VoidReclaimer.id("bottom_left");
@@ -40,7 +41,11 @@ public final class BodyClusterLayer {
         if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player)) {
             return;
         }
-        int room = HudSlots.leftOfHotbarRoom(graphics.guiWidth());
+        int guiHeight = graphics.guiHeight();
+        // At its own size (hud.clusterScales): it lays out in its frame, measured from the GUI's height, and the pose scales it about the
+        // screen's bottom left; what it tells the chat and the action bar is in GUI pixels.
+        HudScale scale = HudCorners.bottomLeftScale();
+        int room = scale.clusterRoom(HudScale.leftGap(graphics.guiWidth()));
         List<HudPiece> pieces = PIECES.get(player, room, () -> {
             List<HudPiece> out = new ArrayList<>(8);
             FlightHudLayer.pieces(player, room, out);
@@ -74,22 +79,36 @@ public final class BodyClusterLayer {
         boolean piloting = self != null && com.voidreclaimer.client.input.ClientPilotController.isPiloting(self);
         boolean attitude = piloting;
         boolean onShip = piloting && com.voidreclaimer.client.input.ClientPilotController.readout().onShip();
-        int bottom = HudSlots.bodyClusterBottom(graphics.guiHeight(), attitude, onShip);
+        int bottom = scale.frameAbove(guiHeight, HudSlots.bodyClusterBottom(guiHeight, attitude, onShip));
         int bandHeight = band.stream().mapToInt(HudPiece::height).sum();
-        int x = HudSlots.EDGE;
-        int stackTop = Integer.MAX_VALUE;
-        int stackRight = Integer.MIN_VALUE / 2;
-        Integer clusterTop = null;
         if (!pieces.isEmpty()) {
             int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
             // No higher than the pinned objective's foot, its plate and a pixel, with the warning band's room over it: on a short screen
             // the top pieces (the toggles, the dust meter) wait, even the lowest while a warning needs its room, and a warning never does.
-            int kept = HudSlots.bodyClusterKept(bottom, HudSlots.bodyClusterCeiling(PinnedObjectiveLayer.bottom(), bandHeight), !band.isEmpty(),
-                    heights);
+            int ceiling = HudSlots.bodyClusterCeiling(scale.frameBelow(guiHeight, PinnedObjectiveLayer.bottom()), bandHeight);
+            int kept = HudSlots.bodyClusterKept(bottom, ceiling, !band.isEmpty(), heights);
             if (kept < pieces.size()) {
                 pieces = pieces.subList(0, kept);
             }
         }
+        graphics.pose().pushPose();
+        try {
+            if (!scale.none()) {
+                graphics.pose().translate(0f, scale.rightShift(guiHeight), 0f);
+                graphics.pose().scale(scale.factor(), scale.factor(), 1f);
+            }
+            draw(graphics, scale, guiHeight, room, bottom, pieces, band);
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
+    /** Draws the cluster and its band in the cluster's frame, and keeps where they reach in GUI pixels. */
+    private static void draw(GuiGraphics graphics, HudScale scale, int guiHeight, int room, int bottom, List<HudPiece> pieces, List<HudPiece> band) {
+        int x = HudSlots.EDGE;
+        int stackTop = Integer.MAX_VALUE;
+        int stackRight = Integer.MIN_VALUE / 2;
+        Integer clusterTop = null;
         if (!pieces.isEmpty()) {
             int[] tops = HudSlots.up(bottom, pieces.stream().mapToInt(HudPiece::height).toArray());
             int widest = Math.min(room, pieces.stream().mapToInt(HudPiece::width).max().orElse(0));
@@ -118,8 +137,10 @@ public final class BodyClusterLayer {
             stackTop = tops[last] - HudPlate.PAD;
             stackRight = Math.max(stackRight, x + widest + HudPlate.PAD);
         }
-        top = stackTop;
-        right = stackRight;
+        if (stackTop != Integer.MAX_VALUE) {
+            top = scale.guiTop(guiHeight, stackTop);
+            right = scale.guiFar(stackRight);
+        }
     }
 
     /** A frame it is hidden in or draws nothing ({@link HiddenLayers}): the chat and the action bar make no room for it. */

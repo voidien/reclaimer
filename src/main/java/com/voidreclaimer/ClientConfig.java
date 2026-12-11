@@ -33,6 +33,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
     public static final ModConfigSpec.IntValue HUD_SCALE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> HUD_CLUSTER_SCALES;
     public static final ModConfigSpec.IntValue PLATE_OPACITY;
     public static final ModConfigSpec.IntValue SCREEN_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
@@ -94,10 +95,15 @@ public final class ClientConfig {
                         + " at low power, the lost signal's countdown, the static of a weak link or a storm, and a body's fast Running Lights (steps under a quarter second), which hold their brightest.")
                 .define("reduceFlashing", false);
         HUD_SCALE = BUILDER
-                .comment("Size of the HUD's corners (the dust meter and the pinned objective at the top left, the signal bars and map at the top"
-                        + " right), as the GUI scale they are drawn at, 1 to 6, whatever the GUI scale is. A corner grows only as far as its"
-                        + " quarter of the screen. Whole steps keep every pixel sharp. 0 follows the GUI scale.")
+                .comment("Size of the HUD's top corners (the pinned objective at the top left, the signal bars and map at the top right), as the"
+                        + " GUI scale they are drawn at, 1 to 6, whatever the GUI scale is. A corner grows only as far as its quarter of the screen."
+                        + " Whole steps keep every pixel sharp. 0 follows the GUI scale. clusterScales can size each corner on its own.")
                 .defineInRange("hudScale", 0, 0, 6);
+        HUD_CLUSTER_SCALES = BUILDER
+                .comment("Each HUD cluster's own size, as \"cluster=size\" with a size from 1 to 6 (the GUI scale it is drawn at): top_left, top_right,"
+                        + " bottom_left (the body's cluster) and bottom_right (the vessel's). A cluster with none, or 0, keeps hudScale at the top"
+                        + " and the GUI scale at the bottom. A bottom cluster grows only as far as its room beside the hotbar allows.")
+                .defineListAllowEmpty("clusterScales", List.of(), () -> "", o -> o instanceof String);
         PLATE_OPACITY = BUILDER
                 .comment("How solid the dim plates behind the HUD's groups of readings are, in percent from 0 (none) to 100 (solid), and the box behind"
                         + " the signal map and the planetary grid's backdrop. The bars, the icons, the text and the marks stay solid.")
