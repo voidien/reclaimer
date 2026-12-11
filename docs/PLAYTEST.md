@@ -133,6 +133,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - **One config for everyone:** `config/void_reclaimer-common.toml` is not sent from the server to the players, and flight is worked out on each player's own machine from it. Leave it at the defaults everywhere, or copy the server's (the LAN host's) file to every player. A player whose file differs flies by other numbers than the server checks, and is pulled back.
 - **Commands:** everything under `/void_reclaimer` needs op: on LAN, cheats on; on a server, `/op NAME` in its console.
 - **Spawning:** every new player starts at the same point in deep space. Move apart before building.
+- **Teleporting from a server console:** the console's commands run in the Overworld, so a plain `/tp` there says "Navigation error: no viable route". Name the dimension: `/execute in void_reclaimer:deep_space run tp NAME x y z`, or `tp NAME OTHER` from a player's chat.
 
 **Check.**
 - [ ] Each player spawns in deep space with a starter body, and sees the others' bodies, with their parts and size, moving smoothly.

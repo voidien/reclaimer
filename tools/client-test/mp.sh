@@ -12,6 +12,8 @@
 #   tools/client-test/mp.sh second shot NAME its screen, to build/client-shots/NAME.png
 #   tools/client-test/mp.sh second stop      close the second client
 #
+# A console command runs in the Overworld, where our dimension lock refuses a teleport ("Navigation error"): name the dimension,
+#   mp.sh server cmd "/execute in void_reclaimer:deep_space run teleport Tester2 1.5 71 38.5 180 0" (or "... run teleport Tester2 Dev").
 # Both players start without op: `server cmd "/op Dev"` (the test client's name) and `server cmd "/op Tester2"` give them commands.
 # The server keeps vanilla's defaults a player's server would have (allow-flight false among them), so what a play test meets is met here.
 set -u
