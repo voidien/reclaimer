@@ -3,6 +3,7 @@ package com.voidreclaimer.client.screen;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.hud.HudMode;
 import com.voidreclaimer.client.hud.HudModes;
+import com.voidreclaimer.client.hud.HudScale;
 import com.voidreclaimer.client.hud.HudPieces;
 import com.voidreclaimer.client.hud.WorldMarks;
 import com.voidreclaimer.client.input.ModKeyMappings;
@@ -24,7 +25,7 @@ import net.minecraft.util.Mth;
  * behind the see-through panel changes as it is pressed. Laid out as a block's settings column is: the name dim on the left, its button on
  * the right; the list scrolls with the wheel when the window is short. Above the list, the HUD mode's row steps the mode as F6 does; a
  * piece the mode hides says "Mode hides" rather than "Shown"; the world marks' row steps names, pins and off as Alt+F6 does, and a marker
- * layer it hides says "Mode hides" too. Each cluster's scale comes in a later PR. Opened with Shift+F6.
+ * layer it hides says "Mode hides" too; the corners' size row steps {@code hud.hudScale}. Each cluster's own scale comes in a later PR. Opened with Shift+F6.
  */
 public final class HudSettingsScreen extends Screen {
     static final String KEY = "screen.void_reclaimer.hud_settings.";
@@ -38,8 +39,10 @@ public final class HudSettingsScreen extends Screen {
     private static final int MODE_Y = TITLE;
     /** The world marks' row, under the mode's. */
     private static final int MARKS_Y = MODE_Y + LINE;
-    /** The title, the mode's row and a gap above the list's rows. */
-    private static final int HEAD = MARKS_Y + LINE + 5;
+    /** The corners' size row ({@code hud.hudScale}), under the world marks'. */
+    private static final int SIZE_Y = MARKS_Y + LINE;
+    /** The title, the mode's, the marks' and the size's rows and a gap above the list's rows. */
+    private static final int HEAD = SIZE_Y + LINE + 5;
     /** The gap and Done below the rows. */
     private static final int FOOT = 22;
     private static final int MARGIN = 8;
@@ -49,6 +52,7 @@ public final class HudSettingsScreen extends Screen {
     private final List<Line> lines = new ArrayList<>();
     private KitButton modeButton;
     private KitButton marksButton;
+    private KitButton sizeButton;
     private int scroll;
     private int shown;
     private int left;
@@ -88,6 +92,8 @@ public final class HudSettingsScreen extends Screen {
                 Component.empty(), button -> stepMode(), () -> false).thin());
         marksButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + MARKS_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
                 Component.empty(), button -> stepMarks(), () -> false).thin());
+        sizeButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + SIZE_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
+                Component.empty(), button -> stepSize(), () -> false).thin());
         addRenderableWidget(KitButton.of(CommonComponents.GUI_DONE, button -> onClose(), left + (WIDTH - 60) / 2,
                 top + panelHeight - FOOT + 6, 60, 14).thin());
         scroll = Mth.clamp(scroll, 0, HudPieces.ALL.size() - shown);
@@ -109,6 +115,9 @@ public final class HudSettingsScreen extends Screen {
         WorldMarks marks = HudModes.worldMarks();
         marksButton.setMessage(Component.translatable(KEY + "marks." + marks.name().toLowerCase(Locale.ROOT)));
         marksButton.setTooltip(Tooltip.create(Component.translatable(KEY + "marks.tip", ModKeyMappings.WORLD_MARKS.getTranslatedKeyMessage())));
+        int size = ClientConfig.HUD_SCALE.get();
+        sizeButton.setMessage(size <= 0 ? Component.translatable(KEY + "size.auto") : Component.translatable(KEY + "size.step", size));
+        sizeButton.setTooltip(Tooltip.create(Component.translatable(KEY + "size.tip")));
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
             line.piece = HudPieces.ALL.get(scroll + i);
@@ -126,6 +135,13 @@ public final class HudSettingsScreen extends Screen {
     private void stepMarks() {
         ClientConfig.WORLD_MARKS.set(HudModes.worldMarks().next());
         ClientConfig.WORLD_MARKS.save();
+        fill();
+    }
+
+    /** The corners' size button: the next size, saved; the corners draw at it from the next frame. */
+    private void stepSize() {
+        ClientConfig.HUD_SCALE.set(HudScale.next(ClientConfig.HUD_SCALE.get()));
+        ClientConfig.HUD_SCALE.save();
         fill();
     }
 
@@ -179,6 +195,7 @@ public final class HudSettingsScreen extends Screen {
         PaneHeader.title(graphics, font, left + 4, top + 2, left + WIDTH - 4, title);
         graphics.drawString(font, Component.translatable(KEY + "mode"), left + 8, top + MODE_Y + 2, Kit.TEXT, false);
         graphics.drawString(font, Component.translatable(KEY + "marks"), left + 8, top + MARKS_Y + 2, Kit.TEXT, false);
+        graphics.drawString(font, Component.translatable(KEY + "size"), left + 8, top + SIZE_Y + 2, Kit.TEXT, false);
         int room = WIDTH - BUTTON_WIDTH - 20;
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
