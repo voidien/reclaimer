@@ -951,8 +951,7 @@ public final class Holds {
         Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         if (hold.grounded) {
-            Vec3 normal = up.scale(velocity.dot(up));
-            velocity = normal.add(velocity.subtract(normal).scale(GROUND_FRICTION));
+            velocity = HeldWalk.groundFriction(velocity, up);
         }
         hold.velocity = sweep(entity, hold, velocity, 0.0, true);
         noteDeck(entity, hold, true);
@@ -1968,7 +1967,7 @@ public final class Holds {
             // Walking sets the speed across up, as a vanilla walk settles at its pace; a walk's own share along up is dropped.
             velocity = normal.add(hold.walk.subtract(up.scale(hold.walk.dot(up))));
         } else if (hold.grounded) {
-            velocity = normal.add(velocity.subtract(normal).scale(GROUND_FRICTION));
+            velocity = HeldWalk.groundFriction(velocity, up);
         }
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;

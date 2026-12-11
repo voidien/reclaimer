@@ -185,4 +185,25 @@ class HeldWalkTest {
             assertEquals(0.1, up2.dot(side), 1.0E-9, "and keeps its speed across, up " + up);
         }
     }
+
+    @Test
+    void aStandingMobSlowsByGroundFrictionThenStopsUnderVanillasLeast() {
+        for (Vec3 up : new Vec3[] {new Vec3(0, 1, 0), new Vec3(-1, 0, 0), new Vec3(0.3, 0.9, -0.2).normalize()}) {
+            Vec3 velocity = new Vec3(0.2, -0.05, 0.13);
+            Vec3 normal = up.scale(velocity.dot(up));
+            // Above the stop, the friction as before, to the bit.
+            assertEquals(normal.add(velocity.subtract(normal).scale(Holds.GROUND_FRICTION)), HeldWalk.groundFriction(velocity, up), "up " + up);
+            int ticks = 0;
+            while (velocity.subtract(up.scale(velocity.dot(up))).lengthSqr() > 0.0 && ticks < 100) {
+                velocity = HeldWalk.groundFriction(velocity.subtract(up.scale(velocity.dot(up))).add(up.scale(0.07)), up);
+                ticks++;
+            }
+            // From 0.24 blocks a tick it stops in a few ticks, not after the minute pure friction took, and keeps its speed along up.
+            assertTrue(ticks <= 8, ticks + " ticks to stop along up " + up);
+            assertEquals(0.07, velocity.dot(up), 1e-12, "along up " + up);
+        }
+        Vec3 slow = new Vec3(0.0054, 0, 0);
+        assertEquals(Vec3.ZERO, HeldWalk.groundFriction(slow, new Vec3(0, 1, 0)), "0.0054 slows to 0.0029, under 0.003: it stops");
+        assertTrue(HeldWalk.groundFriction(new Vec3(0.0056, 0, 0), new Vec3(0, 1, 0)).x > 0, "0.0056 slows to 0.00306, over 0.003: it goes on");
+    }
 }
