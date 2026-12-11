@@ -177,6 +177,9 @@ From the agents' reads; none built.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
 - (n1210s-idea-held-sweep-cells) **A parked big body's safety sweep could read fewer cells still** (from held-client-worst): it reads the 20,000 cells near a Colossus's boxes (it was 49,000), most of them air above the deck at about 15 ns each, and the worst `HeldClient` tick in perf_parked is 0.6 to 0.8 ms (it was 1.1). Reading by the boxes' own turned shapes rather than their upright bounds, and adding the half block for a tall shape's top only below a box, would cut about a third more; the sweeps' answers stay the same (`HeldPartsGameTests` compares them). Later recommended: the tick is under a millisecond now, once every few seconds. (section: perf)
+- (n1210t-idea-orbit-log) **`debug orbit log <ship> <laps>`: an orbit measured, not judged.** A read-only command that writes a ship's radius, speed, specific energy and angular momentum about the nearest hole (or the debug attractor) each tick to a CSV under `run/logs/`, for N laps. The audit found orbits held for the 4 laps the spike measured (39.39 to 40.65 blocks at r = 40), but nothing measures 20 laps, a save and reload, or a chunk wake's catch-up. Speeds: any question about orbit drift, and a baseline before any orbit change. Size: small (one debug command and a unit test of the sums); touches no save.
+- (n1210t-idea-frame-speed-readout) **`debug held` splits a held body's world speed.** One line more: the ship's translation, omega × r at the feet, and the body's own speed in the ship's frame, which sum to the world speed `Holds.worldSpeed` reports. Speeds: boarding, jumping and leaving an orbiting deck, where the frame composition is the question and is now implicit in successive placements. Size: small (`HoldReadout`); read-only.
+- (n1210t-idea-blackhole-matched-shots) **A matched-shot script for the black holes.** `tools/client-test` places a hole of each kind and takes the same views of each (face-on, 10° and edge-on, at 3, 10 and 30 edge radii), so the owner's IDEA-002 (glow and contrast against older shots) compares like with like in one command. Speeds: every black-hole look change, and the audit's first step for IDEA-001 and IDEA-002. Size: small to medium (a script over `/vrphoto blackhole` and `quick.sh shot`); no game code.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -12723,6 +12726,12 @@ Not seen in a client: a tool, no player text.
 
 Known issues: none.
 Not seen in a client: a debug row's timing only, no player text.
+
+## Docs: the black-hole audit's three tool ideas (2026-12-10, ideas-1210t)
+- The owner asked for a read-only audit of the black holes' physics and looks (their brief of 2026-12-10: gravity, orbits, Sable, the player's frame, capture, rendering and cost, and a decision matrix). It is kept outside the repo in `~/Projects/reclaimer-audit/blackhole-1210/BLACK_HOLE_CURRENT_IMPLEMENTATION_AUDIT.md` and was sent to the owner. Nothing was built from it: the brief keeps every change for the owner's choice. Its three readers each raised one tool idea, listed below and on the Running page.
+
+Known issues: none.
+Not seen in a client: ideas only, no player text.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
