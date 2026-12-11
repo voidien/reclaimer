@@ -12700,6 +12700,17 @@ Closes: n1210n-idea-pending-bullet-ids
 Known issues: none.
 Not seen in a client: a tool, no player text.
 
+## Tools: `ab_swap.py`, a perf PR's before and after in one test client (2026-12-10, ab-swap)
+- `python3 tools/client-test/ab_swap.py SCENE PATTERN [--rounds N] [--base REF] [--jitter S]`, built under the standing yes for read-only debug tools (the backlog's `n1202b-framecost-ab-swap-script`). For every Java file under `src/main/java` this checkout changed from REF (`origin/main` by default), it writes REF's copy into the checkout, runs `quick.sh swap`, waits a random 0 to S seconds (5) and runs `perf-sweep.sh --scenes SCENE`. Then it does the same with this checkout's copy. It repeats this for N rounds (3), and the side that goes first alternates. It prints each round's table lines matching PATTERN, then the median mean and worst of each side for every path. The files are always put back and the game is left on this checkout's code. Shape changes are refused before any round, because `swap` changes only method bodies. A file the branch added stays as it is, and one it deleted is refused. Listed in `docs/debug-commands.md` beside `perf-sweep.sh`, wired into `tools/verify.sh` and the full CI's tool tests (`.github/workflows/build.yml`), and its line is gone from `docs/debug-tools-backlog.md`'s "Next".
+- Why `--jitter`: in the first real runs (perf_parked, "HeldClient tick", 2026-12-10), the parked Colossus's safety sweep (`RestSweep`, every 100 ticks) landed in every window of one side and none of the other, 14 rounds running, and the split flipped when logging changed the timing. Logging showed both copies running the same rest cycle. The cause was aliasing between the 100-tick period and rounds of nearly equal length, not a change in behaviour. A random wait before each sweep breaks the lockstep.
+- A real run with the jitter (perf_parked, "HeldClient tick", 3 rounds, 1 min 41 s). The base was `origin/main` and the new side was a trial edit that put back the full block gather of the parked sweep, from before held-client-worst; it was never committed. The safety sweep fell in windows of both sides: old 30.6 µs mean and 112 µs worst as medians, with 619 µs in the one round the sweep landed in; new 52.0 µs mean (+70%) and 1,021 µs worst, with 126 µs in the one round it missed. That matches held-client-worst's own before-and-after worsts (about 1.1 ms before, 0.6 to 0.8 ms after). Medians over 3 rounds still depend on which windows the sweep lands in: use more rounds for a worst.
+- Tests: 5 in `tools/test_ab_swap.py`, run in a scratch git repository with stand-ins for `quick.sh` and `perf-sweep.sh` (`VR_AB_QUICK`, `VR_AB_SWEEP`). They cover rounds alternating and the medians comparing old and new; a base of another shape refused with the files put back; a deleted file refused before any swap; nothing to swap and bad arguments refused; and the table lines read by the pattern. Faults, 5 of 5 caught: no alternation, no final swap back to this checkout's code, files the branch added swapped too, the pattern not applied, and a deleted file not refused.
+
+Closes: n1202b-framecost-ab-swap-script
+
+Known issues: none.
+Not seen in a client: a tool, no player text.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

@@ -21,7 +21,6 @@ From "The rest": the known-issue fields `status:`, `waits:` and `checked:` and `
 
 - (n1124e-debug-held-jammed) **debug held says "jammed (no face)".** Left out of held-readout-lines on 2026-12-02: `TurnedSweep.Swept` does not say a jam was its answer, so it needs the jam bit first (idea n1202i-held-jam-bit, a space/hold change: set where the sweep gives up), then the line is one more in `HoldReadout`.
 - n1201g-framecost-mining-events (line 365): the BreakSpeed, HarvestCheck and five tooltip probes; touches FrameCost.java like the screen-ticks pick and gameplay classes (Modules, ZeroGMining), so a follow-up PR after it lands
-- n1202b-framecost-ab-swap-script (line 402): a medium A/B hot-swap tool for perf PRs; best built on the perf sweep's tables once that lands, and it needs the one test client
 - n1130y-heavy-chain (line 386): one ticket for chained steps; same heavy.sh as the job-log pick
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
 - n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands
