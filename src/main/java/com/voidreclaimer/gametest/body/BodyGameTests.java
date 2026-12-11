@@ -75,7 +75,8 @@ public final class BodyGameTests {
     /**
      * {@code body fit <player> <module> <socket> <index>} (p1116-debug-batch): with a Signal Mapper fitted by the plain form on the first
      * sensor mount, a Storm Scanner named into the second goes there and leaves the Mapper on, which the plain form cannot (it takes the
-     * first mount that takes it, replacing the Mapper); a mount the body has not got changes nothing.
+     * first mount that takes it, replacing the Mapper); a mount the body has not got changes nothing; a module named with components
+     * ({@code gravimeter[void_reclaimer:orbital_computer={}]}) is fitted carrying them.
      */
     @GameTest(template = "empty")
     public static void theFitCommandPutsAModuleInANamedMount(GameTestHelper helper) {
@@ -107,6 +108,10 @@ public final class BodyGameTests {
             String before = fittedItems(Bodies.data(player));
             commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:storm_scanner no_such_socket 0");
             helper.assertTrue(fittedItems(Bodies.data(player)).equals(before), "a mount the body has not got changed it: " + fittedItems(Bodies.data(player)));
+            helper.assertFalse(com.voidreclaimer.blackhole.OrbitalComputer.fitted(player), "the Orbital Computer was fitted before it was asked for");
+            commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:gravimeter[void_reclaimer:orbital_computer={}]");
+            helper.assertTrue(com.voidreclaimer.blackhole.OrbitalComputer.fitted(player),
+                    "a Gravimeter named with its upgrade's component was not fitted carrying it: " + Bodies.data(player).modules());
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
