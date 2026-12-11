@@ -979,11 +979,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.black_hole.short", "HOLE %s b");
         add("hud.void_reclaimer.pilot.black_hole_close", "BLACK HOLE CLOSE: EDGE %s b");
         add("hud.void_reclaimer.pilot.black_hole_close.short", "HOLE %s b");
-        add("hud.void_reclaimer.pilot.black_hole_orbit", "ORBIT: CLOSEST %1$s r, LAP %2$s");
+        add("hud.void_reclaimer.pilot.black_hole_orbit", "ORBIT: CLOSEST %1$s RADII, LAP %2$s");
         add("hud.void_reclaimer.pilot.black_hole_orbit.short", "ORBIT %1$s r");
         add("hud.void_reclaimer.pilot.black_hole_held", "HELD BY ANCHOR: EDGE %s b");
         add("hud.void_reclaimer.pilot.black_hole_held.short", "HELD %s b");
-        add("hud.void_reclaimer.pilot.black_hole_falling", "FALLING: CLOSEST PASS %s r");
+        add("hud.void_reclaimer.pilot.black_hole_falling", "FALLING: CLOSEST PASS %s RADII");
         add("hud.void_reclaimer.pilot.black_hole_falling.short", "FALL %s r");
         add("hud.void_reclaimer.pilot.lap_seconds", "%s s");
         add("hud.void_reclaimer.pilot.lap_minutes", "%s min");
@@ -1327,9 +1327,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.tether.blocked", "No room to arrive at the anchor.");
         add("message.void_reclaimer.tether.teleported", "Recalled to anchor.");
         add("hud.void_reclaimer.tether.length", "TETHER %s/%s b");
+        add("hud.void_reclaimer.tether.length.short", "%s/%s b");
+        add("hud.void_reclaimer.tether.length.tiny", "%s/%s");
         add("hud.void_reclaimer.tether.recalling", "RECALLING %s b");
+        add("hud.void_reclaimer.tether.recalling.short", "RCL %s b");
         add("hud.void_reclaimer.tether.hold_recall", "RECALL %s%%");
+        add("hud.void_reclaimer.tether.hold_recall.short", "RCL %s%%");
         add("hud.void_reclaimer.tether.hold_teleport", "TELEPORT %s%%");
+        add("hud.void_reclaimer.tether.hold_teleport.short", "TP %s%%");
 
         add(ModBlocks.BACKUP_CORE.get(), "Backup Core");
         add("block.void_reclaimer.backup_core.default_name", "Core %s");
