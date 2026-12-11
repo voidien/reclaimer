@@ -32,15 +32,42 @@ interface MarkSource {
     }
 
     /**
-     * One mark: where it is, how it is drawn, its label and the label's width, or no label, and the colour of a one-pixel ring round it
-     * ({@link MarkerShape#drawOutlined}), or {@link #NO_OUTLINE}.
+     * {@code mark} as it is drawn this frame, seen from {@code eyes}, before {@link #at}: the tick's by default. A mark whose look follows
+     * the camera changes here (the prograde mark turns to retrograde, at the opposite point, while the way it marks is behind the camera).
      */
-    record Mark(Vec3 at, MarkerShape shape, int colour, @Nullable Component label, int labelWidth, int outline) {
+    default Mark frame(Mark mark, Vec3 eyes, DeltaTracker deltaTracker) {
+        return mark;
+    }
+
+    /**
+     * Whether the layer's marks stand apart from the frame's other marks: each moved along its row off those drawn before it, taking its
+     * spot, and handed to the label placer. False for a mark drawn exactly where it points, over whatever is there, as the prograde mark
+     * is; such a mark has no label. Both are kept out of the HUD's pieces.
+     */
+    default boolean apart() {
+        return true;
+    }
+
+    /**
+     * One mark: where it is, how it is drawn, its label and the label's width, or no label, the colour of a one-pixel ring round it
+     * ({@link MarkerShape#drawOutlined}), or {@link #NO_OUTLINE}, and its colour while pinned at the screen's edge (its own colour, but
+     * for a mark that dims there).
+     */
+    record Mark(Vec3 at, MarkerShape shape, int colour, @Nullable Component label, int labelWidth, int outline, int edgeColour) {
         /** No ring round the mark: the shape alone. */
         static final int NO_OUTLINE = 0;
 
+        Mark(Vec3 at, MarkerShape shape, int colour, @Nullable Component label, int labelWidth, int outline) {
+            this(at, shape, colour, label, labelWidth, outline, colour);
+        }
+
         Mark(Vec3 at, MarkerShape shape, int colour, @Nullable Component label, int labelWidth) {
             this(at, shape, colour, label, labelWidth, NO_OUTLINE);
+        }
+
+        /** Its colour where it is drawn: on the screen, or pinned at the edge. */
+        int colour(boolean onScreen) {
+            return onScreen ? colour : edgeColour;
         }
 
         boolean outlined() {

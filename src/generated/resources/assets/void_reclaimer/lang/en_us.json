@@ -4102,6 +4102,8 @@
   "void_reclaimer.configuration.spoolTicks.tooltip": "Ticks a vessel spools before it jumps, while the far end loads. Its rules are looked at again as it spools.\nDefault: 200",
   "void_reclaimer.configuration.spoutCasting": "Spout casting",
   "void_reclaimer.configuration.spoutCasting.tooltip": "Spouts can cast Liquid Silicon into a Quartz Wafer on a Depot that holds a Wafer Mould.\nRecipes read this when they load: restart or /reload after changing it.",
+  "void_reclaimer.configuration.spread": "Spread",
+  "void_reclaimer.configuration.spread.tooltip": "Blocks apart that players arriving at the spawn are placed when another player stands there, on rings round it, so two bodies never start inside each other. 0 puts everyone on the spawn itself.\nDefault: 4.0",
   "void_reclaimer.configuration.starter": "Starter",
   "void_reclaimer.configuration.starter.tooltip": "Dust a new body starts with: enough for the Dust Sensor, Scaffold, Thruster Mk I and Rotor Arm. Granted once, when a player first wakes up.",
   "void_reclaimer.configuration.staticBand": "Static band",
