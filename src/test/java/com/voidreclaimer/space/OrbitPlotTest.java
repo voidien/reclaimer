@@ -146,6 +146,12 @@ class OrbitPlotTest {
         for (Vec3 point : falling.points()) {
             assertTrue(point.distanceTo(CENTRE) >= EDGE - 1e-6);
         }
+        OrbitPlot.Path diving = OrbitPlot.path(HOLE, at(r), new Vec3(-10, 0, 0.2 * OrbitMath.circularSpeed(GM, r)), 64);
+        assertTrue(diving.meetsEdge(), "coming in, before its closest pass");
+        assertEquals(EDGE, diving.points().getLast().distanceTo(CENTRE), 1e-6);
+        for (Vec3 point : diving.points()) {
+            assertTrue(point.distanceTo(CENTRE) >= EDGE - 1e-6, "never inside the edge");
+        }
         OrbitPlot.Path leaving = OrbitPlot.path(HOLE, at(r), across(2 * OrbitMath.circularSpeed(GM, r), 0), 64);
         assertTrue(leaving.leavesReach());
         assertFalse(leaving.meetsEdge());
