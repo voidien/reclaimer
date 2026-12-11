@@ -29,6 +29,17 @@ class CodexViewTest {
     }
 
     @Test
+    void aHeadingsRuleStaysInItsOwnRow() {
+        // The list's rows, the Controls table's and a page's lines: the rule under a heading's name (PaneHeader.title, 10 px down) is the
+        // row's last line, and the name starts at most 1 px above the row, in the gap a row leaves above its text.
+        for (int height : new int[] {CodexView.ROW, CodexView.KEY_ROW, CodexView.LINE}) {
+            int y = CodexView.headingY(100, height);
+            assertEquals(100 + height - 1, y + 10, "the rule in a row " + height + " tall");
+            assertTrue(y >= 99, "the name in a row " + height + " tall starts at " + y);
+        }
+    }
+
+    @Test
     void systemsIsTheFirstChip() {
         assertEquals(CodexView.Page.SYSTEMS, CodexView.Page.values()[0]);
         assertEquals(CodexView.Page.SYSTEMS, CodexView.lastPage(), "the Codex opens on its first chip");
