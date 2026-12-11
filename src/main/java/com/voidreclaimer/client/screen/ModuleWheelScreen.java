@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.ClientConfig;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
@@ -104,10 +105,9 @@ public final class ModuleWheelScreen extends Screen {
             int ix = cx + (int) Math.round(Math.cos(a) * RADIUS);
             int iy = cy + (int) Math.round(Math.sin(a) * RADIUS);
             boolean active = i == view.data().activeTool();
-            // A kit cell: the dark outline, a steel rim (cyan on the active tool), the plum inside (the selected row's blue under the mouse).
-            graphics.fill(ix - 14, iy - 14, ix + 14, iy + 14, Kit.OUTLINE);
-            graphics.fill(ix - 13, iy - 13, ix + 13, iy + 13, i == hovered ? Kit.ROW_SELECTED : Kit.INSET);
-            graphics.renderOutline(ix - 13, iy - 13, 26, 26, active ? Kit.CYAN : Kit.RIM);
+            // A kit 3 cell (the UI redo's small screens): the thin look a button has, the active tool chosen (cyan), the one under the
+            // mouse lit, as see-through as the screens' opacity says.
+            Kit.thin(graphics, ix - 14, iy - 14, ix + 14, iy + 14, cellLook(active, i == hovered), ClientConfig.SCREEN_OPACITY.get());
             ItemStack tool = view.data().module(tools.get(i));
             if (!tool.isEmpty()) {
                 graphics.renderItem(tool, ix - 8, iy - 8);
@@ -118,6 +118,11 @@ public final class ModuleWheelScreen extends Screen {
             }
         }
         graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFFFFFFFF);
+    }
+
+    /** A cell's look: the active tool chosen, the one under the mouse lit, the rest at rest. */
+    static ThinLook cellLook(boolean active, boolean hovered) {
+        return ThinLook.of(true, active, hovered);
     }
 
     @Override
