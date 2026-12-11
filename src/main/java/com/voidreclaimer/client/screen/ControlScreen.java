@@ -13,7 +13,6 @@ import com.voidreclaimer.network.ControlSettingAnswerPayload;
 import com.voidreclaimer.network.ControlSettingPayload;
 import com.voidreclaimer.network.GridDronesPayload;
 import com.voidreclaimer.network.OpenFarScreenPayload;
-import com.voidreclaimer.network.OpenInventoryPayload;
 import com.voidreclaimer.network.PinBlockPayload;
 import com.voidreclaimer.network.RenameBlockPayload;
 import com.voidreclaimer.registry.ModAttachments;
@@ -528,11 +527,11 @@ public final class ControlScreen extends Screen {
         com.voidreclaimer.debug.FrameCost.end(com.voidreclaimer.debug.FrameCost.CONTROL_SCREEN_TICK, started);
     }
 
-    /** Another tab of the bar: the Inventory from the server, as the Replicator's tab click asks for it; the others' own screens. */
+    /** Another tab of the bar: the Inventory as the keys open it (the body's from the server, vanilla's creative one in creative); the others' own screens. */
     private void openTab(int index) {
         AiTabs.Target target = AiTabs.route(index);
         if (target == AiTabs.Target.INVENTORY) {
-            PacketDistributor.sendToServer(OpenInventoryPayload.INSTANCE);
+            ClientInventoryController.open(minecraft);
         } else if (target != AiTabs.Target.CONTROL) {
             minecraft.setScreen(AiTabs.screen(target));
         }
