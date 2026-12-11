@@ -93,8 +93,8 @@ public final class ActionBarClearance {
         LocalPlayer player = mc.player;
         boolean piloting = player != null && ClientPilotController.isPiloting(player);
         boolean onShip = piloting && ClientPilotController.readout().onShip();
-        // The attitude indicator, or the held down mark in its place; its rows end at the box's right edge unless the screen is too narrow.
-        if ((piloting || player != null && HeldDownLayer.shows(player)) && HudSlots.attitudeTop(height, onShip) < bottom) {
+        // The attitude indicator; its rows end at the box's right edge unless the screen is too narrow.
+        if (piloting && HudSlots.attitudeTop(height, onShip) < bottom) {
             clearLeft = PilotHudLayer.attitudeRight(mc.font, width, onShip);
         }
         // The body's cluster at the bottom left (the UI redo), drawn earlier this frame or the last: the action bar keeps right of it.

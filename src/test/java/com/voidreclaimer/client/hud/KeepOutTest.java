@@ -327,4 +327,38 @@ class KeepOutTest {
         int[][] stacked = KeepOut.labels(List.of(new int[] {200, 150}), new int[] {40}, 427, 240, one, List.of(), 10, 9);
         assertEquals(128, stacked[0][1], "one label in the way: a line up, the way it was sent");
     }
+
+    /**
+     * A mark under a cluster's plate on the screen's foot goes up over it and stays on the screen, at every size and place along the plate,
+     * while a mark under a top piece still goes down past it (known issue of the vessel cluster, 2026-12-11: both went down, off the screen).
+     */
+    @Test
+    void aMarkUnderAFootPlateGoesUpOverItAndStaysOnTheScreen() {
+        java.util.Random random = new java.util.Random(1211L);
+        for (int i = 0; i < 2000; i++) {
+            int width = 320 + random.nextInt(640);
+            int height = 240 + random.nextInt(300);
+            int plateTop = height - 20 - random.nextInt(60);
+            int[] plate = {width - 60 - random.nextInt(60), plateTop, width, height};
+            int[] meter = {0, 0, 80, 20 + random.nextInt(30)};
+            List<int[]> pieces = List.of(meter, plate);
+            int x = plate[0] + random.nextInt(plate[2] - plate[0]) - 4;
+            int y = plate[1] + random.nextInt(plate[3] - plate[1]) - 4;
+            int top = KeepOut.clear(x, y, 9, 9, pieces, height, 1);
+            String at = " at " + x + "," + y + " on " + width + "x" + height;
+            assertTrue(top + 9 <= plate[1], "over the plate" + at);
+            assertTrue(top >= 0 && top + 9 <= height, "on the screen" + at);
+            int mx = random.nextInt(70);
+            assertEquals(meter[3] + 1, KeepOut.clear(mx, 5, 9, 9, pieces, height, 1), "under the meter, down past it" + at);
+        }
+    }
+
+    /** A mark's label that would lie on a foot plate steps up over it, and one clear of it stays where it starts. */
+    @Test
+    void aLabelOnAFootPlateStepsUpOverIt() {
+        int[] plate = {200, 300, 320, 360};
+        int y = KeepOut.label(230, 310, 40, false, new java.util.ArrayList<>(), List.of(), List.of(plate), 10, 9, 360);
+        assertTrue(y + 9 <= 300, "over the plate: " + y);
+        assertEquals(100, KeepOut.label(230, 100, 40, false, new java.util.ArrayList<>(), List.of(), List.of(plate), 10, 9, 360), "clear of it");
+    }
 }

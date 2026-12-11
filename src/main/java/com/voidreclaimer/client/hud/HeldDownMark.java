@@ -5,7 +5,7 @@ import org.joml.Vector3dc;
 /**
  * Where a held body's down lies from the camera (held bodies plan, step 2.7): across the screen as an arrow, or, when down points nearly
  * into the screen (looking at the floor) or out of it (looking up, the floor behind the camera), a mark for each. Pure, so it is unit
- * tested; {@link HeldDownLayer} draws it.
+ * tested; the gravity circle ({@link GravityCircle}) draws it, in the held row's place and for any field's pull.
  */
 public final class HeldDownMark {
     /** Under this share of down lying across the screen, an arrow would point nowhere useful: down is ahead or behind instead. */
@@ -44,15 +44,10 @@ public final class HeldDownMark {
         return new Mark(Kind.ARROW, right / across, screenDown / across, Math.min(1.0, across));
     }
 
-    /** The arrow's length in pixels for a mark whose share across the screen is {@code across}, up to {@code longest}: never under 4. */
-    static int length(double across, int longest) {
-        return Math.max(4, (int) Math.round(across * longest));
-    }
-
-    /** The label over the box: its lang key and colour. */
+    /** The held row's word: its lang key and colour. */
     public record Label(String key, int colour) {}
 
-    /** What stands over the box: "BOOTS", bright, while the body's Mag Boots are what holds it; "DOWN", dim, otherwise. */
+    /** The held row's word: "BOOTS", bright, while the body's Mag Boots are what holds it; "DOWN", dim, otherwise. */
     public static Label label(boolean boots) {
         return boots ? new Label("hud.void_reclaimer.held_boots", com.voidreclaimer.client.screen.Kit.ACCENT)
                 : new Label("hud.void_reclaimer.held_down", com.voidreclaimer.client.screen.Kit.DIM);
