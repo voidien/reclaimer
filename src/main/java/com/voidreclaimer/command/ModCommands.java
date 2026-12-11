@@ -212,6 +212,13 @@ public final class ModCommands {
         return docks.size();
     }
 
+    /** Why the player's body would dock into its parked frame or is refused, by the dock's own gate (debug/DockGateReadout). Returns how many lines. */
+    private static int linkDockGate(CommandSourceStack source, ServerPlayer player) {
+        java.util.List<String> lines = com.voidreclaimer.debug.DockGateReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** Each of the player's helper drones as the link state holds it, beside the live drone (debug/DroneTagReadout). Returns how many lines. */
     private static int linkDrone(CommandSourceStack source, ServerPlayer player) {
         java.util.List<String> lines = com.voidreclaimer.debug.DroneTagReadout.lines(player);
@@ -2044,6 +2051,9 @@ public final class ModCommands {
                         .then(Commands.literal("docks")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> linkDocks(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("dockgate")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> linkDockGate(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("drone")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> linkDrone(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))

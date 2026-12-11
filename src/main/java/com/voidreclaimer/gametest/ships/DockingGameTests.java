@@ -372,7 +372,13 @@ public final class DockingGameTests {
             UUID id = nearer.getUUID();
             nearer.xo = nearer.getX() - 0.5;
             helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.SPEEDS_DIFFER, "the key docked into a Mech going 10 blocks a second");
+            // link dockgate reads the key's frame and the dock's own gate (n1120f-dock-readout).
+            List<String> why = com.voidreclaimer.debug.DockGateReadout.lines(player);
+            helper.assertTrue(why.get(1).equals("  frame " + id.toString().substring(0, 8) + ", the one the key picks")
+                    && why.get(why.size() - 1).equals("  the gate: refused, speeds_differ"), "link dockgate read " + why);
             nearer.setOldPosAndRot();
+            why = com.voidreclaimer.debug.DockGateReadout.lines(player);
+            helper.assertTrue(why.get(why.size() - 1).equals("  the gate: would dock (an addon may still say no)"), "link dockgate read " + why);
             helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.DOCKED, "the key did not dock");
             helper.assertTrue(nearer.isRemoved() && !mech.isRemoved() && Links.state(player).docks().size() == 1
                     && Links.state(player).docks().get(0).frame().equals(id), "the key did not dock into the nearer Mech");
