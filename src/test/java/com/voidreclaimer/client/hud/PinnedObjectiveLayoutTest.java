@@ -87,7 +87,8 @@ class PinnedObjectiveLayoutTest {
     }
 
     @Test
-    void itsHeightHoldsTheTitleTwoLinesAndTheBar() {
-        assertEquals((1 + PinnedObjectiveLayout.MOST_LINES) * PinnedObjectiveLayout.LINE + 2, PinnedObjectiveLayout.HEIGHT);
+    void itsHeightHoldsTheTitleTwoLinesAndTheThreePixelBarItsPlateEndsAt() {
+        assertEquals(3, PinnedObjectiveLayout.BAR);
+        assertEquals((1 + PinnedObjectiveLayout.MOST_LINES) * PinnedObjectiveLayout.LINE + 3, PinnedObjectiveLayout.HEIGHT);
     }
 }

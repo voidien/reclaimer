@@ -23,8 +23,13 @@ public final class PinnedObjectiveLayout {
      * (first-hour pass, 2026-11-21: Starship's "0 of 4 items made; next: Cool..." had lost the name of the item to make).
      */
     public static final int MOST_LINES = 2;
-    /** The title, the line with the numbers on up to {@link #MOST_LINES} lines, then a 2 px bar: the most it takes. */
-    public static final int HEIGHT = (1 + MOST_LINES) * LINE + 2;
+    /** The progress bar's height (the UI redo's audit: 3 px, as the warning band's G-force bar; it was 2). */
+    public static final int BAR = 3;
+    /**
+     * The title, the line with the numbers on up to {@link #MOST_LINES} lines, then the bar: the most it takes. Its plate reaches a
+     * {@link HudPlate#PAD} past the text on the top and sides only; the bar is its foot, so the body's cluster loses no room to it.
+     */
+    public static final int HEIGHT = (1 + MOST_LINES) * LINE + BAR;
 
     private PinnedObjectiveLayout() {}
 
