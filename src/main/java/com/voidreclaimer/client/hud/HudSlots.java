@@ -110,6 +110,15 @@ public final class HudSlots {
     }
 
     /**
+     * The left edge of the vessel's cluster at the bottom right (the UI redo, {@link RightOfHotbarLayer}), its widest piece {@code widest}
+     * wide: against the screen's right edge, {@link #EDGE} clear, as SE's ship cluster stands, and no wider than the room right of the
+     * hotbar, so it never reaches left of {@link #rightOfHotbarX}.
+     */
+    public static int vesselClusterX(int guiWidth, int widest) {
+        return guiWidth - EDGE - Math.clamp(widest, 0, rightOfHotbarRoom(guiWidth));
+    }
+
+    /**
      * At a Helm the stack right of the hotbar has room at its top for one more line on the smallest screen (320 x 240 under a boss bar,
      * {@code HudSlotsTest}), the Leave Seat line's place. The hull row takes it while it warns ({@code hull}: the vessel's load near its
      * limit, n1118c-hud-ship-g, the default taken on n1120z-hull-load-slot), since the body's meter would take it from 5 g, which is the
