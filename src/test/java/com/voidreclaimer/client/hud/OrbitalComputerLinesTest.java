@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.asteroid.AsteroidBody;
@@ -54,6 +55,26 @@ public class OrbitalComputerLinesTest {
     }
 
     @Test
+    void aPathThatMeetsTheEdgeFallsInUnlessItLeavesTheReachOnTheWayOut() {
+        OrbitPlot.Readout meets = readout(-5, false, false, NONE);
+        assertTrue(OrbitalComputerLines.fallsIn(meets, false, 500), "heading in, or at rest");
+        assertTrue(OrbitalComputerLines.fallsIn(meets, true, 500), "heading out, its farthest pass in the reach");
+        assertFalse(OrbitalComputerLines.fallsIn(meets, true, 200), "heading out past the reach first");
+        assertFalse(OrbitalComputerLines.fallsIn(readout(80, false, false, NONE), false, 500), "never meets the edge: it leaves");
+        assertFalse(OrbitalComputerLines.fallsIn(readout(-5, true, false, NONE), false, 500), "comes round");
+        List<Component> falls = OrbitalComputerLines.rows(meets, true, true).get(1);
+        assertEquals("hud.void_reclaimer.orbital.falls", key(falls));
+        assertEquals(List.of("0", "300"), List.of(contents(falls.get(0)).getArgs()));
+    }
+
+    @Test
+    void aBurnsTimeIsRoundedUpSoItIsEnough() {
+        assertEquals(3L, contents(OrbitalComputerLines.burnTime(2.1)).getArgs()[0]);
+        assertEquals(1L, contents(OrbitalComputerLines.burnTime(0.2)).getArgs()[0]);
+        assertEquals(11L, contents(OrbitalComputerLines.burnTime(601)).getArgs()[0], "minutes, rounded up too");
+    }
+
+    @Test
     void aLapOfTenMinutesOrMoreIsSaidInMinutes() {
         assertEquals("hud.void_reclaimer.orbital.seconds", contents(OrbitalComputerLines.lap(599)).getKey());
         Component minutes = OrbitalComputerLines.lap(600);
@@ -103,10 +124,11 @@ public class OrbitalComputerLinesTest {
 
     @Test
     void roundARockThePassesAndTheWarningSayTheRock() {
-        assertEquals("hud.void_reclaimer.orbital.passes_rock", key(OrbitalComputerLines.rows(readout(80, true, false, NONE), true, true).get(1)));
-        assertEquals("hud.void_reclaimer.orbital.passes_away_rock", key(OrbitalComputerLines.rows(readout(80, false, false, NONE), true, true).get(1)));
+        assertEquals("hud.void_reclaimer.orbital.passes_rock", key(OrbitalComputerLines.rows(readout(80, true, false, NONE), true, false, true).get(1)));
+        assertEquals("hud.void_reclaimer.orbital.passes_away_rock", key(OrbitalComputerLines.rows(readout(80, false, false, NONE), true, false, true).get(1)));
         assertEquals("hud.void_reclaimer.orbital.meets_rock",
                 contents(OrbitalComputerLines.warning(readout(-5, true, false, NONE), true).get(0).getSiblings().get(0)).getKey());
+        assertEquals("hud.void_reclaimer.orbital.falls_rock", key(OrbitalComputerLines.rows(readout(-5, false, false, NONE), true, true, true).get(1)));
     }
 
     @Test

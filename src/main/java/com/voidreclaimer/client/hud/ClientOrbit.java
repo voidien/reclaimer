@@ -40,6 +40,14 @@ public final class ClientOrbit {
         public OrbitPlot.Path path(int points) {
             return hole != null ? OrbitPlot.path(hole, at, velocity, points) : OrbitPlot.path(rock, at, velocity);
         }
+
+        /** Whether its path, if it does not come round, falls in to the edge or the rock rather than leaving the reach ({@link OrbitalComputerLines#fallsIn}). */
+        public boolean fallsIn() {
+            Vec3 centre = hole != null ? hole.centre() : rock.centre();
+            double reachOff = hole != null ? hole.reach() - hole.edge() : rock.reach() - rock.radius();
+            boolean outbound = velocity.dot(at.subtract(centre)) > 0.0;
+            return OrbitalComputerLines.fallsIn(readout, outbound, reachOff);
+        }
     }
 
     private static final PerTick<Reading> READING = new PerTick<>();

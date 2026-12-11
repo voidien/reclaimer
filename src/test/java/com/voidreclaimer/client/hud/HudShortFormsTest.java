@@ -122,6 +122,8 @@ public class HudShortFormsTest {
                 "hud.void_reclaimer.orbital.speed.short", new Object[] {"99.9", "99.9"},
                 "hud.void_reclaimer.orbital.passes.short", new Object[] {"1.3k"},
                 "hud.void_reclaimer.orbital.passes_away.short", new Object[] {"1.3k"},
+                "hud.void_reclaimer.orbital.falls.short", new Object[] {"1.3k"},
+                "hud.void_reclaimer.orbital.falls_rock.short", new Object[] {"1.3k"},
                 "hud.void_reclaimer.orbital.circle.short", new Object[0],
                 "hud.void_reclaimer.orbital.burn.short", new Object[] {"99.9"},
                 "hud.void_reclaimer.orbital.burn_time.short", new Object[] {"99.9"});
