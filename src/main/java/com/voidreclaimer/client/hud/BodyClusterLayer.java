@@ -62,12 +62,14 @@ public final class BodyClusterLayer {
         });
         // The warning band's rows, lowest first, in a fixed order: each warning keeps its row, never taking another's place.
         List<HudPiece> band = BAND.get(player, room, () -> {
-            List<HudPiece> out = new ArrayList<>(4);
+            List<HudPiece> out = new ArrayList<>(9);
             // The lasting warnings lowest, so a G-force spike that comes and goes never shifts them: the flight's word (LOW POWER or
             // THRUSTERS OFF) lowest of all, since it stays until the body acts.
             FlightHudLayer.bandPieces(player, room, out);
             TetherHudLayer.piece(player, room, out);
             BlackHoleHudLine.piece(player, room, out);
+            // The Orbital Computer's panel right over the black hole row it reads beside.
+            OrbitalComputerHudLine.pieces(player, room, out);
             GForceHudLine.piece(room, out);
             return out;
         });

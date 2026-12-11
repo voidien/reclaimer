@@ -88,4 +88,11 @@ public class OrbitalComputerLinesTest {
         assertEquals("hud.void_reclaimer.orbital.no_return", contents(OrbitalComputerLines.warning(readout(80, true, true, NONE)).get(0).getSiblings().get(0)).getKey());
         assertEquals("hud.void_reclaimer.orbital.meets_edge", contents(OrbitalComputerLines.warning(readout(-5, true, true, NONE)).get(0).getSiblings().get(0)).getKey());
     }
+
+    @Test
+    void theComputerShowsOnlyInAHolesReach() {
+        assertTrue(ClientOrbit.shows(20, 400, 400));
+        assertTrue(!ClientOrbit.shows(20, 400, 400.5), "past the reach");
+        assertTrue(!ClientOrbit.shows(0, 0, 0), "no hole near");
+    }
 }
