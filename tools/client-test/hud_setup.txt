@@ -46,3 +46,14 @@
 /void_reclaimer dyson set satellites 64
 /void_reclaimer dyson set reached 2
 /void_reclaimer weather start void_reclaimer:solar_flare
+
+# The warning band over the body's cluster (warning-band): flying held still beside a clipped Tether Anchor, a made-up black hole past
+# its point of no return and a red G-force reading, so the tether, black hole and G-force rows all stand, lowest first. The made-up
+# readings hold while the body is at rest (debug still). LOW POWER can't be held (the body recharges at once), so it is not here. The
+# vrtest world loads seated at the test ship's Helm, where the band shows a pilot's rows instead: `quick.sh key BackSpace` first.
+[band]
+/void_reclaimer debug still on
+/setblock ~3 ~ ~ void_reclaimer:tether_anchor
+/void_reclaimer debug use ~3 ~ ~
+/vrphoto blackhole 150 100
+/vrphoto gforce 12 11
