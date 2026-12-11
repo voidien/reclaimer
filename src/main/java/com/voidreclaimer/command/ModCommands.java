@@ -1028,13 +1028,19 @@ public final class ModCommands {
     /** {@code scene orbit hole [aboard|shell [radius]]}: the orbit scene round the nearest small real black hole ({@code OrbitScene.goToHole}). */
     private static int sceneHole(CommandSourceStack source, String name, @javax.annotation.Nullable com.voidreclaimer.debug.OrbitScene.Ride ride)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return sceneHole(source, name, ride, false);
+    }
+
+    /** {@code scene orbit hole ...}, or with {@code launch} {@code scene orbit launch}: one deck at rest by that hole that burns itself into orbit. */
+    private static int sceneHole(CommandSourceStack source, String name, @javax.annotation.Nullable com.voidreclaimer.debug.OrbitScene.Ride ride, boolean launch)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         if (!name.equals(com.voidreclaimer.debug.TestScenes.Scene.ORBIT.id())) {
-            source.sendFailure(Component.literal("The test scene " + name + " has no hole variant: only orbit has"));
+            source.sendFailure(Component.literal("The test scene " + name + " has no " + (launch ? "launch" : "hole") + " variant: only orbit has"));
             return 0;
         }
         ServerPlayer player = source.getPlayerOrException();
         net.minecraft.server.level.ServerLevel space = source.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
-        return space == null ? 0 : com.voidreclaimer.debug.OrbitScene.goToHole(source, player, space, ride);
+        return space == null ? 0 : com.voidreclaimer.debug.OrbitScene.goToHole(source, player, space, ride, launch);
     }
 
     /** {@code scene orbit hole aboard|shell [radius]}: a radius of 0 (none given) is the innermost deck; suggested, the nearest small hole's. */
@@ -2079,6 +2085,8 @@ public final class ModCommands {
                                         .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null))
                                         .then(sceneHoleRide("aboard", false))
                                         .then(sceneHoleRide("shell", true)))
+                                .then(Commands.literal("launch")
+                                        .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null, true)))
                                 .then(Commands.literal("tilted")
                                         .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false, null,
                                                 com.voidreclaimer.debug.RingScene.DEFAULT_TILT))
