@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.debug.FrameCost;
@@ -135,12 +136,11 @@ public final class DeathScreenCores {
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             boolean chosen = choice.equals(selected);
-            // The kit's colours: a card is a small inset, steel-edged, lit when chosen.
-            int back = chosen ? Kit.ROW_SELECTED : active && isHoveredOrFocused() ? Kit.ROW : Kit.INSET;
-            graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xF0000000 | (back & 0xFFFFFF));
-            graphics.renderOutline(getX(), getY(), width, height, chosen ? Kit.ACCENT : Kit.RIM);
+            // Kit 3's thin look (the UI redo's small screens): the face and edge a thin button has, chosen cyan, lit under the mouse.
+            ThinLook look = ThinLook.of(active, chosen, isHoveredOrFocused());
+            Kit.thin(graphics, getX(), getY(), getX() + width, getY() + height, look, ClientConfig.SCREEN_OPACITY.get());
             Font font = Minecraft.getInstance().font;
-            graphics.drawString(font, name, getX() + 6, getY() + 5, active ? Kit.TEXT : Kit.DIM, false);
+            graphics.drawString(font, name, getX() + 6, getY() + 5, look.text(), false);
             graphics.drawString(font, detail, getX() + 6, getY() + 16, Kit.DIM, false);
         }
 
@@ -180,8 +180,8 @@ public final class DeathScreenCores {
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xF0000000 | ((isHoveredOrFocused() ? Kit.ROW : Kit.INSET) & 0xFFFFFF));
-            graphics.renderOutline(getX(), getY(), width, height, isHoveredOrFocused() ? Kit.ACCENT : Kit.RIM);
+            Kit.thin(graphics, getX(), getY(), getX() + width, getY() + height, ThinLook.of(true, false, isHoveredOrFocused()),
+                    ClientConfig.SCREEN_OPACITY.get());
             Font font = Minecraft.getInstance().font;
             graphics.drawCenteredString(font, getMessage(), getX() + width / 2, getY() + 2, Kit.ACCENT);
         }
