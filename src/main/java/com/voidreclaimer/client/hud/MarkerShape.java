@@ -7,11 +7,14 @@ import net.minecraft.client.gui.GuiGraphics;
 /**
  * The shape of a mark on the HUD, five pixels square and centred on the mark. Each kind of mark has its own shape, so a
  * mark reads by its shape as well as its colour (`docs/design/ui.md`, "Marker shapes"). A label goes 5 px under the mark
- * or 12 px over it, clear of the shape either way.
+ * or 12 px over it, clear of the shape either way. The flight marks (prograde, retrograde, the docking target) are larger,
+ * {@link #FLIGHT_SIZE} px square, and carry no label.
  */
 public final class MarkerShape {
     public static final int SIZE = 5;
     public static final int HALF = SIZE / 2;
+    /** The flight marks' size: a flight instrument's mark, larger than a thing's. */
+    public static final int FLIGHT_SIZE = 11;
 
     public static final MarkerShape DOT = of("dot", ".....", ".###.", ".###.", ".###.", ".....");
     public static final MarkerShape SQUARE = of("square", "#####", "#####", "#####", "#####", "#####");
@@ -53,6 +56,33 @@ public final class MarkerShape {
 
     /** Where the Orbital Computer says to point the thrust for a circle: a hollow diamond round a dot, a target to put the nose on. */
     public static final MarkerShape BURN = of("burn", "..#..", ".#.#.", "#.#.#", ".#.#.", "..#..");
+    /** The prograde mark (where a piloted ship is going): a ring with a dot and three fins, as a flight instrument draws it. */
+    public static final MarkerShape PROGRADE = of("prograde", FLIGHT_SIZE,
+            ".....#.....",
+            ".....#.....",
+            "....###....",
+            "...#...#...",
+            "..#.....#..",
+            "###..#..###",
+            "..#.....#..",
+            "...#...#...",
+            "....###....",
+            "...........",
+            "...........");
+    /** The retrograde mark (where a piloted ship comes from): the prograde ring crossed through, without the fins. */
+    public static final MarkerShape RETROGRADE = of("retrograde", FLIGHT_SIZE,
+            "...........",
+            "...........",
+            "....###....",
+            "...#...#...",
+            "..#.#.#.#..",
+            "..#..#..#..",
+            "..#.#.#.#..",
+            "...#...#...",
+            "....###....",
+            "...........",
+            "...........");
+
     /** Every kind of mark, each of which must have a shape of its own. */
     public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE, PIN, BURN);
 
@@ -67,11 +97,16 @@ public final class MarkerShape {
     }
 
     private static MarkerShape of(String name, String... rows) {
-        if (rows.length != SIZE) {
-            throw new IllegalArgumentException(name + " has " + rows.length + " rows, not " + SIZE);
+        return of(name, SIZE, rows);
+    }
+
+    /** A shape {@code size} px square (odd, so it centres on its mark), its rows top first, '#' for a set pixel. */
+    static MarkerShape of(String name, int size, String... rows) {
+        if (rows.length != size) {
+            throw new IllegalArgumentException(name + " has " + rows.length + " rows, not " + size);
         }
         for (String row : rows) {
-            if (row.length() != SIZE || !row.matches("[.#]+")) {
+            if (row.length() != size || !row.matches("[.#]+")) {
                 throw new IllegalArgumentException(name + " has a bad row: " + row);
             }
         }
@@ -80,20 +115,22 @@ public final class MarkerShape {
 
     /** Each run of set pixels in a row as {left, row, right}, offsets from the mark, right exclusive. */
     private static List<int[]> spans(List<String> rows) {
+        int size = rows.size();
+        int half = size / 2;
         List<int[]> out = new ArrayList<>();
-        for (int y = 0; y < SIZE; y++) {
+        for (int y = 0; y < size; y++) {
             String row = rows.get(y);
             int x = 0;
-            while (x < SIZE) {
+            while (x < size) {
                 if (row.charAt(x) != '#') {
                     x++;
                     continue;
                 }
                 int start = x;
-                while (x < SIZE && row.charAt(x) == '#') {
+                while (x < size && row.charAt(x) == '#') {
                     x++;
                 }
-                out.add(new int[] {start - HALF, y - HALF, x - HALF});
+                out.add(new int[] {start - half, y - half, x - half});
             }
         }
         return List.copyOf(out);
@@ -101,6 +138,11 @@ public final class MarkerShape {
 
     public String name() {
         return name;
+    }
+
+    /** How many pixels square it is: {@link #SIZE}, or {@link #FLIGHT_SIZE} for a flight mark. */
+    public int size() {
+        return rows.size();
     }
 
     /** The rows top first, '#' for a set pixel. */
