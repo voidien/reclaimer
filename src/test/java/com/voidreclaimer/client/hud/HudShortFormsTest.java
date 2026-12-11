@@ -111,6 +111,33 @@ public class HudShortFormsTest {
     }
 
     /**
+     * The Orbital Computer's panel ({@link OrbitalComputerLines}) in the warning band: on the smallest GUI its short forms fit on one row
+     * with their widest numbers, its red rows with their ■ too.
+     */
+    @Test
+    void theOrbitalComputersShortFormsFitOnTheSmallestGui() throws Exception {
+        JsonObject lang = lang();
+        int room = HudSlots.leftOfHotbarRoom(SMALLEST_GUI);
+        Map<String, Object[]> plain = Map.of("hud.void_reclaimer.orbital.title.short", new Object[0],
+                "hud.void_reclaimer.orbital.speed.short", new Object[] {"99.9", "99.9"},
+                "hud.void_reclaimer.orbital.passes.short", new Object[] {"1.3k"},
+                "hud.void_reclaimer.orbital.passes_away.short", new Object[] {"1.3k"},
+                "hud.void_reclaimer.orbital.circle.short", new Object[0],
+                "hud.void_reclaimer.orbital.burn.short", new Object[] {"99.9"},
+                "hud.void_reclaimer.orbital.burn_time.short", new Object[] {"99.9"});
+        for (Map.Entry<String, Object[]> form : plain.entrySet()) {
+            String text = String.format(lang.get(form.getKey()).getAsString(), form.getValue());
+            assertTrue(width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px) is wider than the " + room + " px at GUI "
+                    + SMALLEST_GUI);
+        }
+        for (String key : List.of("hud.void_reclaimer.orbital.meets_edge.short", "hud.void_reclaimer.orbital.no_return.short")) {
+            String text = lang.get(key).getAsString();
+            assertTrue(MARK + width(text) <= room, key + " (\"" + text + "\", " + width(text) + " px and its mark) is wider than the " + room
+                    + " px at GUI " + SMALLEST_GUI);
+        }
+    }
+
+    /**
      * The vessel's row over the attitude box gets the room of the widest row there, pitch and roll at their widest: on the smallest GUI
      * the words it falls back on fit whole.
      */

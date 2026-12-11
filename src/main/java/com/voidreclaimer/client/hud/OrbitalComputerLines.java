@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.space.OrbitPlot;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -19,7 +20,12 @@ public final class OrbitalComputerLines {
 
     private OrbitalComputerLines() {}
 
-    /** The rows, lowest first is not meant: in reading order, top first. {@code burnTime} false for a ship, whose thrust is not modelled. */
+    /** The panel's title, "ORBITAL COMPUTER", and its short form. */
+    public static List<Component> title() {
+        return List.of(Component.translatable("hud.void_reclaimer.orbital.title"), Component.translatable("hud.void_reclaimer.orbital.title.short"));
+    }
+
+    /** The rows in reading order, top first. {@code burnTime} false for a ship, whose thrust is not modelled. */
     public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime) {
         List<List<Component>> rows = new ArrayList<>(4);
         String speed = tenths(readout.speed());
@@ -30,12 +36,19 @@ public final class OrbitalComputerLines {
         return rows;
     }
 
-    /** The red row's forms, or none: the path meets the edge, or dips to the point of no return. */
+    /**
+     * The red row's forms, each marked ■ as the warning band's red rows are ({@link BlackHoleHudLine#marked}), or none: the path meets the
+     * edge, or dips to the point of no return.
+     */
     public static List<Component> warning(OrbitPlot.Readout readout) {
         if (readout.closest() < 0) {
-            return forms("meets_edge");
+            return marked(forms("meets_edge"));
         }
-        return readout.dipsNoReturn() ? forms("no_return") : List.of();
+        return readout.dipsNoReturn() ? marked(forms("no_return")) : List.of();
+    }
+
+    private static List<Component> marked(List<Component> forms) {
+        return forms.stream().map(form -> BlackHoleHudLine.marked(2, form)).toList();
     }
 
     static List<Component> passes(OrbitPlot.Readout readout) {
@@ -75,7 +88,7 @@ public final class OrbitalComputerLines {
     }
 
     private static String tenths(double value) {
-        return value >= 100 ? PilotHudLayer.compact(value) : String.format("%.1f", value);
+        return value >= 100 ? PilotHudLayer.compact(value) : String.format(Locale.ROOT, "%.1f", value);
     }
 
     /** The row's forms under {@code hud.void_reclaimer.orbital.<name>}: the full one, {@code .mid} and {@code .short}. */

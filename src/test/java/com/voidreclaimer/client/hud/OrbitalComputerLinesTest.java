@@ -1,0 +1,91 @@
+package com.voidreclaimer.client.hud;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.space.OrbitPlot;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** The Orbital Computer's readout rows ({@link OrbitalComputerLines}): which row says what, from an orbit's readout. */
+public class OrbitalComputerLinesTest {
+    private static final OrbitPlot.Burn NONE = new OrbitPlot.Burn(0, 0, Vec3.ZERO, 0);
+
+    private static OrbitPlot.Readout readout(double closest, boolean returns, boolean dips, OrbitPlot.Burn burn) {
+        return new OrbitPlot.Readout(4.25, 5.0, closest, 300, 125, returns, 40, dips, burn);
+    }
+
+    private static TranslatableContents contents(Component form) {
+        return (TranslatableContents) form.getContents();
+    }
+
+    private static String key(List<Component> forms) {
+        return contents(forms.get(0)).getKey();
+    }
+
+    @Test
+    void theSpeedRowSetsTheSpeedBesideTheCirclesInTenths() {
+        List<Component> speed = OrbitalComputerLines.rows(readout(80, true, false, NONE), true).get(0);
+        assertEquals("hud.void_reclaimer.orbital.speed", key(speed));
+        assertEquals(List.of("4.3", "5.0"), List.of(contents(speed.get(0)).getArgs()));
+        assertEquals(3, speed.size(), "the full form, the middle one and the short one");
+    }
+
+    @Test
+    void aReturningPathGivesBothPassesAndTheLapAnOpenOneOnlyItsClosest() {
+        List<Component> passes = OrbitalComputerLines.rows(readout(80, true, false, NONE), true).get(1);
+        assertEquals("hud.void_reclaimer.orbital.passes", key(passes));
+        Object[] args = contents(passes.get(0)).getArgs();
+        assertEquals("80", args[0]);
+        assertEquals("300", args[1]);
+        assertEquals("hud.void_reclaimer.orbital.seconds", contents((Component) args[2]).getKey());
+        assertEquals(125L, contents((Component) args[2]).getArgs()[0]);
+        List<Component> away = OrbitalComputerLines.rows(readout(80, false, false, NONE), true).get(1);
+        assertEquals("hud.void_reclaimer.orbital.passes_away", key(away));
+        assertEquals(1, contents(away.get(0)).getArgs().length);
+    }
+
+    @Test
+    void aLapOfTenMinutesOrMoreIsSaidInMinutes() {
+        assertEquals("hud.void_reclaimer.orbital.seconds", contents(OrbitalComputerLines.lap(599)).getKey());
+        Component minutes = OrbitalComputerLines.lap(600);
+        assertEquals("hud.void_reclaimer.orbital.minutes", contents(minutes).getKey());
+        assertEquals(10L, contents(minutes).getArgs()[0]);
+    }
+
+    @Test
+    void underFiveHundredthsOfABlockASecondToAddTheOrbitIsACircle() {
+        OrbitPlot.Burn tiny = new OrbitPlot.Burn(0.03, 0, new Vec3(0.03, 0, 0), 0.1);
+        assertEquals("hud.void_reclaimer.orbital.circle", key(OrbitalComputerLines.burn(tiny, true)));
+        OrbitPlot.Burn some = new OrbitPlot.Burn(0.06, 0, new Vec3(0.06, 0, 0), 0.2);
+        assertEquals("hud.void_reclaimer.orbital.burn_time", key(OrbitalComputerLines.burn(some, true)));
+    }
+
+    @Test
+    void theBurnSaysItsTimeOnlyForABodyAndOnlyWhenThrustGivesOne() {
+        OrbitPlot.Burn timed = new OrbitPlot.Burn(-2, 0.5, new Vec3(2, 0, 0.5), 3);
+        assertEquals("hud.void_reclaimer.orbital.burn_time", key(OrbitalComputerLines.burn(timed, true)));
+        assertEquals("hud.void_reclaimer.orbital.burn", key(OrbitalComputerLines.burn(timed, false)), "a ship's thrust is not modelled");
+        OrbitPlot.Burn noThrust = new OrbitPlot.Burn(-2, 0.5, new Vec3(2, 0, 0.5), Double.POSITIVE_INFINITY);
+        assertEquals("hud.void_reclaimer.orbital.burn", key(OrbitalComputerLines.burn(noThrust, true)));
+    }
+
+    @Test
+    void theBurnsWayIsItsBiggerPart() {
+        assertEquals("prograde", OrbitalComputerLines.way(new OrbitPlot.Burn(2, -1, Vec3.ZERO, 1)));
+        assertEquals("retrograde", OrbitalComputerLines.way(new OrbitPlot.Burn(-2, 1, Vec3.ZERO, 1)));
+        assertEquals("out", OrbitalComputerLines.way(new OrbitPlot.Burn(1, 2, Vec3.ZERO, 1)));
+        assertEquals("in", OrbitalComputerLines.way(new OrbitPlot.Burn(-1, -2, Vec3.ZERO, 1)));
+    }
+
+    @Test
+    void theWarningIsTheEdgeFirstThenNoReturnElseNone() {
+        assertTrue(OrbitalComputerLines.warning(readout(80, true, false, NONE)).isEmpty());
+        assertTrue(OrbitalComputerLines.warning(readout(80, true, true, NONE)).get(0).getString().startsWith("■ "), "red rows carry ■");
+        assertEquals("hud.void_reclaimer.orbital.no_return", contents(OrbitalComputerLines.warning(readout(80, true, true, NONE)).get(0).getSiblings().get(0)).getKey());
+        assertEquals("hud.void_reclaimer.orbital.meets_edge", contents(OrbitalComputerLines.warning(readout(-5, true, true, NONE)).get(0).getSiblings().get(0)).getKey());
+    }
+}
