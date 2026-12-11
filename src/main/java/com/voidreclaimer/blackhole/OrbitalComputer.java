@@ -7,6 +7,12 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.space.NaturalFields;
+import com.voidreclaimer.space.OrbitPlot;
+import com.voidreclaimer.station.MassPull;
+import com.voidreclaimer.station.MassRules;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
@@ -27,15 +33,45 @@ public final class OrbitalComputer {
     }
 
     /**
-     * The orbit of the vessel {@code player} is aboard ({@link BlackHoleShips#vesselOf}: the Helm's seat, a seat or a deck, a frame), as
-     * {@link BlackHoleOrbits#plot} last judged it; none while aboard none, or the vessel is in no black hole's reach or not judged yet.
+     * The orbit of the vessel {@code player} is aboard ({@link BlackHoleShips#vesselOf}: the Helm's seat, a seat or a deck, a frame): round
+     * a black hole, as {@link BlackHoleOrbits#plot} last judged it; else, its middle out of every black hole's reach, round the big rock
+     * whose natural gravity holds its middle ({@link #rockOf}). None while aboard none, in a black hole's reach but not judged yet, or
+     * neither.
      */
     public static Optional<GravimeterPayload.Vessel> vessel(ServerPlayer player) {
         if (!(BlackHoleShips.vesselOf(player) instanceof ServerSubLevel ship) || ship.isRemoved()) {
             return Optional.empty();
         }
-        BlackHoleOrbits.Plot plot = BlackHoleOrbits.plot(player.serverLevel(), ship.getUniqueId());
-        return plot == null ? Optional.empty() : Optional.of(new GravimeterPayload.Vessel(plot.hole(), plot.at(), plot.velocity()));
+        ServerLevel level = player.serverLevel();
+        BlackHoleOrbits.Plot plot = BlackHoleOrbits.plot(level, ship.getUniqueId());
+        if (plot != null) {
+            return Optional.of(new GravimeterPayload.Vessel(plot.hole(), plot.at(), plot.velocity()));
+        }
+        Vector3d middle = ship.logicalPose().position();
+        Vec3 at = new Vec3(middle.x, middle.y, middle.z);
+        if (inReach(level, at)) {
+            return Optional.empty();
+        }
+        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+        double kilograms = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
+        OrbitPlot.Rock rock = rockOf(NaturalFields.at(level, at), at, NaturalFields.rules().reach(), MassRules.share(MassPull.pulledKilograms(level, ship), kilograms));
+        if (rock == null || handle == null || !handle.isValid()) {
+            return Optional.empty();
+        }
+        Vector3d v = handle.getLinearVelocity(new Vector3d());
+        return Optional.of(new GravimeterPayload.Vessel(rock, at, new Vec3(v.x, v.y, v.z)));
+    }
+
+    /**
+     * The big rock a vessel whose middle is at {@code at} goes round, from the natural fields there ({@link NaturalFields#at}), as the
+     * vessel feels it: the one {@link OrbitPlot#nearestRock} picks for a body (its field {@code reach} times the farthest its rock reaches), its pull times {@code share}, since a field pulls a vessel
+     * only at its running Artificial Mass blocks ({@code station/MassPull}; {@link MassRules#share}, what they weigh over the vessel's
+     * weight). None with no rock there or no share: a vessel without a running mass block is never pulled, so it has no orbit. Pure.
+     */
+    @Nullable
+    public static OrbitPlot.Rock rockOf(List<GravityFields.Field> natural, Vec3 at, double reach, double share) {
+        OrbitPlot.Rock rock = share > 0.0 ? OrbitPlot.nearestRock(natural, at, reach) : null;
+        return rock == null ? null : rock.pulling(share);
     }
 
     /**

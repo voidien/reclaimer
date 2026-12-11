@@ -34,4 +34,13 @@ public final class MassRules {
     public static net.minecraft.world.phys.Vec3 impulse(net.minecraft.world.phys.Vec3 pull, double mass, double kilograms, double seconds) {
         return pull.scale(TICKS_SQUARED * mass(mass) * Math.max(0.0, kilograms) * Math.max(0.0, seconds));
     }
+
+    /**
+     * The share of normal pull a vessel of {@code vesselKilograms} feels from a field that pulls only its mass blocks, which weigh
+     * {@code pulledKilograms} at their settings (a field pulls no other block): what the whole vessel gains, as a share of what each
+     * mass block is pulled by. Over 1 for a vessel lighter than its mass blocks' weight; nothing for no mass or a vessel weighed as none.
+     */
+    public static double share(double pulledKilograms, double vesselKilograms) {
+        return pulledKilograms > 0.0 && vesselKilograms > 0.0 ? pulledKilograms / vesselKilograms : 0.0;
+    }
 }

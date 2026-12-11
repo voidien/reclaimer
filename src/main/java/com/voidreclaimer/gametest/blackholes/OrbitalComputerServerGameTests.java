@@ -22,7 +22,9 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.NaturalFields;
 import com.voidreclaimer.space.NaturalGravity;
+import com.voidreclaimer.space.OrbitPlot;
 import com.voidreclaimer.space.SpawnHandler;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
 import net.minecraft.core.BlockPos;
@@ -285,6 +287,80 @@ public final class OrbitalComputerServerGameTests {
                         deck.remove(space);
                     }
                 });
+            });
+        });
+    }
+
+    /**
+     * A pilot seated at the Helm of a deck in a big rock's natural gravity, out of every black hole's reach, with a running Artificial
+     * Mass aboard, is sent the deck's orbit round that rock with the Orbital Computer fitted: the rock as a body there reads it, its pull
+     * times what the mass block weighs over the deck's weight (a field pulls a vessel only at its mass blocks). With the mass set to
+     * nothing, the deck is pulled by nothing and is sent no orbit (ship-orbit-rock).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "natural_gravity_orbital_computer")
+    public static void aPilotIsSentItsVesselsOrbitRoundABigRockOnlyWhileItsMassRuns(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidBody big = bigRock(space);
+        helper.assertTrue(big != null, "no big rock with a field of its own near the origin");
+        BlockPos pos = BlockPos.containing(edgeOf(big).add(-6.0, 0.0, 0.0));
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {
+                level.setBlock(top.east(2), ModBlocks.HELM.get().defaultBlockState(), 3);
+                level.setBlock(top.west(2), ModBlocks.ARTIFICIAL_MASS.get().defaultBlockState(), 3);
+                if (level.getBlockEntity(top.west(2)) instanceof ArtificialMassBlockEntity mass) {
+                    mass.energy().receiveEnergy(mass.energyCapacity(), false);
+                }
+            });
+            helper.runAfterDelay(20, () -> {
+                ArtificialMassBlockEntity mass = null;
+                HelmBlockEntity helm = null;
+                for (BlockPos at : Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(at) instanceof ArtificialMassBlockEntity found) {
+                        mass = found;
+                    } else if (space.getBlockEntity(at) instanceof HelmBlockEntity found) {
+                        helm = found;
+                    }
+                }
+                if (mass == null || helm == null) {
+                    deck.remove(space);
+                    helper.fail("no Artificial Mass and Helm aboard the deck: " + mass + ", " + helm);
+                    return;
+                }
+                mass.energy().receiveEnergy(mass.energyCapacity(), false);
+                Vec3 chair = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
+                ServerPlayer made = TestPlayers.survivalInDeepSpace(helper, chair.x, chair.y + 1, chair.z);
+                ServerPlayer current = space.getServer().getPlayerList().getPlayer(made.getUUID());
+                ServerPlayer pilot = current != null ? current : made;
+                NaturalFields.pause(false);
+                try {
+                    helper.assertTrue(helm.seat(pilot), "the pilot could not sit at the Helm at " + helm.getBlockPos());
+                    TestPlayers.installModule(pilot, ModuleKind.SENSOR, 0, carrying(new ItemStack(ModItems.GRAVIMETER.get())));
+                    var middle = deck.ship().logicalPose().position();
+                    Vec3 at = new Vec3(middle.x(), middle.y(), middle.z());
+                    helper.assertTrue(!OrbitalComputer.inReach(space, at), "the deck at " + at + " lies in a black hole's reach");
+                    OrbitPlot.Rock whole = OrbitPlot.nearestRock(NaturalFields.at(space, at), at, NaturalFields.rules().reach());
+                    helper.assertTrue(whole != null && whole.centre().distanceTo(big.center()) < 1.0,
+                            "the deck's middle " + at + " is not in the rock's field round " + big.center() + ": " + whole);
+                    double share = mass.pulledMass() * Config.MASS_KILOGRAMS.get() / deck.ship().getMassTracker().getMass();
+                    GravimeterPayload running = Gravimeter.second(pilot);
+                    GravimeterPayload.Vessel vessel = running.vessel().orElse(null);
+                    helper.assertTrue(vessel != null && vessel.hole() == null && vessel.rock() != null
+                                    && vessel.rock().centre().equals(whole.centre()) && vessel.rock().radius() == whole.radius()
+                                    && Math.abs(vessel.rock().acceleration() - whole.acceleration() * share) < 1e-6 * whole.acceleration()
+                                    && share > 0.0 && vessel.at().distanceTo(at) < 1.0,
+                            "with its mass running the pilot was sent " + running.vessel() + ", the deck being at " + at + " round " + whole
+                                    + " pulled at a share of " + share);
+
+                    mass.setMass(0.0);
+                    GravimeterPayload still = Gravimeter.second(pilot);
+                    helper.assertTrue(still.vessel().isEmpty(), "with its mass set to nothing the pilot was sent " + still.vessel());
+                    helper.succeed();
+                } finally {
+                    NaturalFields.pause(true);
+                    pilot.stopRiding();
+                    TestPlayers.remove(pilot);
+                    deck.remove(space);
+                }
             });
         });
     }

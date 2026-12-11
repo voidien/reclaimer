@@ -135,6 +135,23 @@ public class OrbitalComputerLinesTest {
     }
 
     @Test
+    void aRiddenVesselRoundARockIsReadRoundTheRockWithNoBurnTime() {
+        OrbitPlot.Rock rock = new OrbitPlot.Rock(new Vec3(100, 0, 0), 0.5, 20, 60);
+        Vec3 at = new Vec3(140, 0, 0);
+        Vec3 velocity = new Vec3(0, 0, 0.9 * OrbitPlot.rockCircleSpeed(0.5, 40));
+        ClientOrbit.Reading ship = ClientOrbit.ofVessel(new GravimeterPayload.Vessel(rock, at, velocity));
+        assertTrue(ship.ship());
+        assertTrue(ship.aroundRock(), "its words say the rock");
+        assertFalse(ship.burnTime());
+        assertEquals(rock, ship.rock());
+        assertEquals(OrbitPlot.readout(rock, at, velocity, Double.POSITIVE_INFINITY), ship.readout(), "the rock's readout at a boundless thrust");
+        assertTrue(ship.readout().returns(), "a little under a circle's speed comes round");
+        assertTrue(ship.readout().burn().change().length() > 0.1, "a burn to a circle is needed");
+        assertEquals(0.0, ship.readout().burn().seconds(), "a boundless thrust burns it in no time");
+        assertFalse(ship.path(64).points().isEmpty(), "a rock's run to draw");
+    }
+
+    @Test
     void theComputerShowsOnlyInAHolesReach() {
         assertTrue(ClientOrbit.shows(20, 400, 400));
         assertTrue(!ClientOrbit.shows(20, 400, 400.5), "past the reach");
@@ -156,12 +173,12 @@ public class OrbitalComputerLinesTest {
         GravityFields.Field near = point(new Vec3(30, 0, 0), 60);
         GravityFields.Field plane = new GravityFields.Field(GravityMode.PLANE, Vec3.ZERO, new Vec3(0, 1, 0), 64, GravityField.pullOnly(1.0), null,
                 Direction.UP, Vec3.ZERO, null);
-        OrbitPlot.Rock rock = ClientOrbit.nearestRock(List.of(plane, far, near), Vec3.ZERO, 1.5);
+        OrbitPlot.Rock rock = OrbitPlot.nearestRock(List.of(plane, far, near), Vec3.ZERO, 1.5);
         assertEquals(new Vec3(30, 0, 0), rock.centre());
         assertEquals(40.0 / AsteroidBody.OUTER, rock.radius(), 1e-9, "a field 1.5 times the farthest its rock reaches, less the bulges");
         assertEquals(60.0, rock.reach(), 1e-9);
         assertEquals(near.pull(Vec3.ZERO).length() * 400, rock.acceleration(), 1e-9, "blocks a second squared");
-        assertTrue(ClientOrbit.nearestRock(List.of(plane), Vec3.ZERO, 1.5) == null);
+        assertTrue(OrbitPlot.nearestRock(List.of(plane), Vec3.ZERO, 1.5) == null);
     }
 
     private static GravityFields.Field point(Vec3 centre, double radius) {

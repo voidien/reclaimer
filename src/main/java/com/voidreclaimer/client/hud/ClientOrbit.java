@@ -1,6 +1,5 @@
 package com.voidreclaimer.client.hud;
 
-import com.voidreclaimer.asteroid.AsteroidBody;
 import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.client.input.ClientPilotController;
@@ -8,11 +7,8 @@ import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.network.GravimeterPayload;
 import com.voidreclaimer.space.ModDimensions;
-import com.voidreclaimer.space.GravityFields;
-import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.space.NaturalFields;
 import com.voidreclaimer.space.OrbitPlot;
-import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
@@ -87,7 +83,7 @@ public final class ClientOrbit {
         Vec3 centre = new Vec3(near.x(), near.y(), near.z());
         Vec3 at = player.getBoundingBox().getCenter();
         boolean nearHole = shows(near.edge(), near.reach(), at.distanceTo(centre));
-        OrbitPlot.Rock rock = nearHole ? null : nearestRock(NaturalFields.at(player.level(), at), at, NaturalFields.rules().reach());
+        OrbitPlot.Rock rock = nearHole ? null : OrbitPlot.nearestRock(NaturalFields.at(player.level(), at), at, NaturalFields.rules().reach());
         if (!nearHole && rock == null || !OrbitalComputer.fitted(player)) {
             return null;
         }
@@ -102,35 +98,14 @@ public final class ClientOrbit {
     }
 
     /**
-     * The reading of a ridden vessel's orbit as the server sent it. Its thrust is not modelled ({@code n1211b-orbq-ship-burn}), so it is
+     * The reading of a ridden vessel's orbit as the server sent it, round a black hole or a big rock. Its thrust is not modelled ({@code n1211b-orbq-ship-burn}), so it is
      * read as boundless: no burn time, and its point of no return at the edge, so its only red row is a path that meets the edge.
      */
     static Reading ofVessel(GravimeterPayload.Vessel vessel) {
-        OrbitPlot.Readout readout = OrbitPlot.readout(vessel.hole(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY);
-        return new Reading(vessel.hole(), null, vessel.at(), vessel.velocity(), readout, true);
-    }
-
-    /**
-     * The big rock whose natural gravity holds a body at {@code at}, from the fields there ({@code space/NaturalFields}; the plan's PR (7)),
-     * as the computer sees it: the one with the nearest middle, its pull in blocks a second squared, its size its smooth shape's
-     * (its field's radius over the field's reach as a multiple of the farthest its rock reaches, {@code reach}, over the surface
-     * noise's most, {@link AsteroidBody#OUTER}), its reach its field's radius. None with no field there. The farthest a bulge reaches
-     * would put a body flying low over the rest of the rock inside it, with no path to draw.
-     */
-    @Nullable
-    static OrbitPlot.Rock nearestRock(List<GravityFields.Field> fields, Vec3 at, double reach) {
-        GravityFields.Field nearest = null;
-        for (GravityFields.Field field : fields) {
-            if (field.mode() == GravityMode.POINT && field.box() == null
-                    && (nearest == null || field.centre().distanceToSqr(at) < nearest.centre().distanceToSqr(at))) {
-                nearest = field;
-            }
-        }
-        if (nearest == null || !(reach > 0.0)) {
-            return null;
-        }
-        double perSecond = FlightStats.TICKS_PER_SECOND;
-        return new OrbitPlot.Rock(nearest.centre(), nearest.pull(at).length() * perSecond * perSecond, nearest.radius() / reach / AsteroidBody.OUTER, nearest.radius());
+        OrbitPlot.Readout readout = vessel.hole() != null
+                ? OrbitPlot.readout(vessel.hole(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY)
+                : OrbitPlot.readout(vessel.rock(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY);
+        return new Reading(vessel.hole(), vessel.rock(), vessel.at(), vessel.velocity(), readout, true);
     }
 
     /** Whether the computer shows for a body {@code distance} blocks from a black hole's middle: in its reach, and a hole near at all. */
