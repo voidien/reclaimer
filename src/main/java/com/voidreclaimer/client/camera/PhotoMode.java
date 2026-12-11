@@ -39,8 +39,13 @@ public final class PhotoMode {
         return STATE.position();
     }
 
-    /** Starts at the current camera and opens the control screen. */
+    /** Starts at the current camera and opens the control screen, with no key strip (a script's entry). */
     public static void enter(Minecraft mc) {
+        enter(mc, false);
+    }
+
+    /** Starts at the current camera and opens the control screen; {@code withStrip} shows its key strip ({@link PhotoStrip}). */
+    static void enter(Minecraft mc, boolean withStrip) {
         if (active || mc.player == null) {
             return;
         }
@@ -49,7 +54,7 @@ public final class PhotoMode {
         hudWasHidden = mc.options.hideGui;
         mc.options.hideGui = true;
         active = true;
-        mc.setScreen(new PhotoModeScreen());
+        mc.setScreen(new PhotoModeScreen(withStrip));
     }
 
     /** Opens chat without leaving photo mode. */
@@ -98,7 +103,7 @@ public final class PhotoMode {
         }
         while (ModKeyMappings.PHOTO_MODE.consumeClick()) {
             if (!active && mc.screen == null) {
-                enter(mc);
+                enter(mc, true);
             }
         }
     }
