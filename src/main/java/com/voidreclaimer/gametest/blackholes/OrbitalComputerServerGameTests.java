@@ -1,0 +1,171 @@
+package com.voidreclaimer.gametest.blackholes;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.Gravimeter;
+import com.voidreclaimer.blackhole.OrbitalComputer;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.network.GravimeterPayload;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+
+/**
+ * The Orbital Computer's server side (the Orbital Computer PR 2): its energy, drawn only while its readout shows, and the ridden vessel's
+ * orbit in the Gravimeter's payload, only with the computer fitted.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class OrbitalComputerServerGameTests {
+    private OrbitalComputerServerGameTests() {}
+
+    private static ItemStack carrying(ItemStack stack) {
+        stack.set(ModDataComponents.ORBITAL_COMPUTER.get(), Unit.INSTANCE);
+        return stack;
+    }
+
+    /** What one second of {@code player}'s Gravimeter drains. */
+    private static float drained(ServerPlayer player) {
+        float before = player.getData(ModAttachments.ENERGY).energy();
+        Gravimeter.second(player);
+        return before - player.getData(ModAttachments.ENERGY).energy();
+    }
+
+    /**
+     * A body in a black hole's reach with a plain Gravimeter pays the Gravimeter's drain alone; with one carrying the Orbital Computer it
+     * pays {@code orbitalComputerEnergy} more, its readout showing; past the reach, the readout gone, the Gravimeter's alone again. Aboard
+     * nothing, it is sent no vessel's orbit.
+     */
+    @GameTest(template = "empty")
+    public static void theOrbitalComputerDrawsOnlyWhileItsReadoutShows(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 41);
+        helper.assertTrue(hole != null, "no black hole forty-one regions east of spawn");
+        Vec3 in = hole.centre().add(hole.reach() - 20.0, 0.0, 0.0);
+        Vec3 out = hole.centre().add(hole.reach() + 20.0, 0.0, 0.0);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, in.x, in.y, in.z);
+        float meter = Config.GRAVIMETER_ENERGY.get().floatValue();
+        float computer = Config.ORBITAL_COMPUTER_ENERGY.get().floatValue();
+        try {
+            helper.assertTrue(computer > 0.01f, "the Orbital Computer's energy is " + computer + ", too little to tell apart");
+            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.GRAVIMETER.get()));
+            float plain = drained(player);
+            helper.assertTrue(Math.abs(plain - meter) < 0.01f, "a plain Gravimeter in the reach drained " + plain + ", not " + meter);
+
+            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, carrying(new ItemStack(ModItems.GRAVIMETER.get())));
+            helper.assertTrue(OrbitalComputer.fitted(player), "the Gravimeter carrying it did not count");
+            GravimeterPayload[] told = new GravimeterPayload[1];
+            float before = player.getData(ModAttachments.ENERGY).energy();
+            told[0] = Gravimeter.second(player);
+            float shown = before - player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(Math.abs(shown - (meter + computer)) < 0.01f,
+                    "the Orbital Computer in the reach drained " + shown + " with its Gravimeter, not " + (meter + computer));
+            helper.assertTrue(told[0].vessel().isEmpty(), "a body aboard nothing was sent a vessel's orbit: " + told[0]);
+
+            player.teleportTo(out.x, out.y, out.z);
+            float past = drained(player);
+            helper.assertTrue(Math.abs(past - meter) < 0.01f, "the Orbital Computer past the reach drained " + past + " with its Gravimeter, not " + meter);
+            helper.succeed();
+        } finally {
+            BlackHoles.forget(space, hole.spot());
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A pilot seated at the Helm of a station its charged Anchor holds in a black hole's reach is sent the station's orbit, as its last
+     * judged look saw it, while a Gravimeter carrying the Orbital Computer is fitted: that black hole, the station's middle and its speed,
+     * still. With a plain Gravimeter fitted in its place, none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "orbital_computer_ride")
+    public static void aPilotIsSentItsVesselsOrbitOnlyWithTheOrbitalComputerFitted(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        BlockPos pos = BlockPos.containing(hole.centre().add(0, 0, -8 * hole.edge()));
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+                level.setBlock(top.east(2), ModBlocks.HELM.get().defaultBlockState(), 3);
+            });
+            helper.runAfterDelay(20, () -> {
+                StationAnchorBlockEntity anchor = null;
+                HelmBlockEntity helm = null;
+                for (BlockPos at : Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(at) instanceof StationAnchorBlockEntity found) {
+                        anchor = found;
+                    } else if (space.getBlockEntity(at) instanceof HelmBlockEntity found) {
+                        helm = found;
+                    }
+                }
+                if (anchor == null || helm == null) {
+                    deck.remove(space);
+                    helper.fail("no Station Anchor and Helm aboard the deck: " + anchor + ", " + helm);
+                    return;
+                }
+                StationAssembly.mark(deck.ship(), anchor);
+                anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+                Vec3 chair = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
+                ServerPlayer made = TestPlayers.survivalInDeepSpace(helper, chair.x, chair.y + 1, chair.z);
+                // A cross-dimension teleport can hand the server a fresh ServerPlayer for the same player (AeronauticsGameTests.pilot).
+                ServerPlayer current = space.getServer().getPlayerList().getPlayer(made.getUUID());
+                ServerPlayer pilot = current != null ? current : made;
+                if (!helm.seat(pilot)) {
+                    TestPlayers.remove(pilot);
+                    deck.remove(space);
+                    helper.fail("the pilot could not sit at the Helm at " + helm.getBlockPos());
+                    return;
+                }
+                boolean[] once = new boolean[1];
+                // Past two looks: the station has been judged at least once.
+                helper.runAfterDelay(60, () -> {
+                    // Scheduled from inside a scheduled step, a step can be run twice (the gametest skill, "Writing GameTests"): once is enough.
+                    if (once[0]) {
+                        return;
+                    }
+                    once[0] = true;
+                    try {
+                        TestPlayers.installModule(pilot, ModuleKind.SENSOR, 0, carrying(new ItemStack(ModItems.GRAVIMETER.get())));
+                        GravimeterPayload fitted = Gravimeter.second(pilot);
+                        var middle = deck.ship().logicalPose().position();
+                        Vec3 at = new Vec3(middle.x(), middle.y(), middle.z());
+                        GravimeterPayload.Vessel vessel = fitted.vessel().orElse(null);
+                        helper.assertTrue(vessel != null && vessel.hole().centre().equals(hole.centre()) && vessel.hole().gm() == hole.strength()
+                                        && vessel.hole().edge() == hole.edge() && vessel.hole().reach() == hole.reach()
+                                        && vessel.at().distanceTo(at) < 1.0 && vessel.velocity().length() < 0.5,
+                                "with the Orbital Computer the pilot was sent " + fitted.vessel() + ", the station being at " + at + " round " + hole.centre());
+
+                        TestPlayers.installModule(pilot, ModuleKind.SENSOR, 0, new ItemStack(ModItems.GRAVIMETER.get()));
+                        GravimeterPayload plain = Gravimeter.second(pilot);
+                        helper.assertTrue(plain.vessel().isEmpty(), "with a plain Gravimeter the pilot was sent " + plain.vessel());
+                        helper.assertTrue(plain.reading().isPresent(), "a plain Gravimeter beside the black hole read nothing");
+                        helper.succeed();
+                    } finally {
+                        TestPlayers.remove(pilot);
+                        deck.remove(space);
+                    }
+                });
+            });
+        });
+    }
+}

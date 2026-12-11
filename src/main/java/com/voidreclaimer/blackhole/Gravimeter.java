@@ -75,27 +75,41 @@ public final class Gravimeter {
 
     /** One reading: the black hole, and whether it is near enough for a full mark. */
     public record Reading(BlackHoles.Hole hole, boolean full) {
-        GravimeterPayload payload() {
-            return new GravimeterPayload(Optional.of(new GravimeterPayload.Reading(hole.centre(), hole.edge(), hole.kindId(), full)));
+        GravimeterPayload.Reading sent() {
+            return new GravimeterPayload.Reading(hole.centre(), hole.edge(), hole.kindId(), full);
         }
     }
 
     /**
-     * One second of {@code player}'s Gravimeter: nothing unless one is fitted; else its drain, and, with power for it, its reading in deep
-     * space, a full one finding its black hole. Returns what the player is told.
+     * One second of {@code player}'s Gravimeter and Orbital Computer: nothing unless one is fitted; else the Gravimeter's drain, and, with
+     * power for it, its reading in deep space, a full one finding its black hole. With the Orbital Computer fitted (on any module,
+     * {@link OrbitalComputer#fitted}), the orbit of the vessel the player is aboard ({@link OrbitalComputer#vessel}), and, while its readout
+     * shows (that vessel's orbit is known, or the body is in a black hole's reach), {@code orbitalComputerEnergy} more drained. Returns what
+     * the player is told.
      */
     public static GravimeterPayload second(ServerPlayer player) {
-        if (!has(player)) {
+        boolean meter = has(player);
+        boolean computer = OrbitalComputer.fitted(player);
+        if (!meter && !computer) {
             return GravimeterPayload.NONE;
         }
-        Energy.consume(player, Config.GRAVIMETER_ENERGY.get().floatValue());
+        if (meter) {
+            Energy.consume(player, Config.GRAVIMETER_ENERGY.get().floatValue());
+        }
         if (!Energy.canPowerSystems(player)) {
             return GravimeterPayload.NONE;
         }
         ServerLevel level = player.serverLevel();
-        Optional<Reading> reading = reading(level, player.position(), Config.GRAVIMETER_RANGE.get(), Config.GRAVIMETER_MARK_RANGE.get());
+        Optional<Reading> reading = meter
+                ? reading(level, player.position(), Config.GRAVIMETER_RANGE.get(), Config.GRAVIMETER_MARK_RANGE.get())
+                : Optional.empty();
         reading.filter(Reading::full).ifPresent(full -> BlackHoles.find(level, full.hole(), BlackHoleFoundEvent.SENSED, player));
-        return reading.map(Reading::payload).orElse(GravimeterPayload.NONE);
+        Optional<GravimeterPayload.Vessel> vessel = computer ? OrbitalComputer.vessel(player) : Optional.empty();
+        if (computer && (vessel.isPresent() || OrbitalComputer.inReach(level, player.position()))) {
+            Energy.consume(player, Config.ORBITAL_COMPUTER_ENERGY.get().floatValue());
+        }
+        return reading.isEmpty() && vessel.isEmpty() ? GravimeterPayload.NONE
+                : new GravimeterPayload(reading.map(Reading::sent), vessel);
     }
 
     @SubscribeEvent
