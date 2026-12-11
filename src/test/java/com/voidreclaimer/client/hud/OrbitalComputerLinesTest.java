@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.asteroid.AsteroidBody;
+import com.voidreclaimer.network.GravimeterPayload;
 import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravityMode;
@@ -113,6 +114,24 @@ public class OrbitalComputerLinesTest {
         assertTrue(OrbitalComputerLines.warning(readout(80, true, true, NONE)).get(0).getString().startsWith("■ "), "red rows carry ■");
         assertEquals("hud.void_reclaimer.orbital.no_return", contents(OrbitalComputerLines.warning(readout(80, true, true, NONE)).get(0).getSiblings().get(0)).getKey());
         assertEquals("hud.void_reclaimer.orbital.meets_edge", contents(OrbitalComputerLines.warning(readout(-5, true, true, NONE)).get(0).getSiblings().get(0)).getKey());
+    }
+
+    @Test
+    void aRiddenVesselIsReadAsTheShipWithNoBurnTimeAndNoPointOfNoReturnButTheEdge() {
+        OrbitPlot.Hole hole = new OrbitPlot.Hole(new Vec3(100, 0, 0), 10_000, 20, 400);
+        Vec3 at = new Vec3(160, 0, 0);
+        Vec3 velocity = new Vec3(0, 0, 10);
+        assertTrue(OrbitPlot.readout(hole, at, velocity, 1.0).dipsNoReturn(), "a body of this thrust would dip past its point of no return");
+        ClientOrbit.Reading ship = ClientOrbit.ofVessel(new GravimeterPayload.Vessel(hole, at, velocity));
+        assertTrue(ship.ship());
+        assertFalse(ship.burnTime(), "a ship's thrust is not modelled: no burn time (n1211b-orbq-ship-burn)");
+        assertFalse(ship.aroundRock());
+        assertEquals(hole, ship.hole());
+        assertEquals(at, ship.at());
+        assertFalse(ship.readout().dipsNoReturn(), "its periapsis, about 26 b out, is past the 20 b edge");
+        assertTrue(ship.readout().returns());
+        assertEquals("hud.void_reclaimer.orbital.title_ship", key(OrbitalComputerLines.title(ship.ship())));
+        assertEquals("hud.void_reclaimer.orbital.title", key(OrbitalComputerLines.title(false)));
     }
 
     @Test
