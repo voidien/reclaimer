@@ -48,7 +48,7 @@ public final class HiddenLayers {
             event.setCanceled(true);
             return;
         }
-        if (!hidden().contains(event.getName())) {
+        if (!hides(event.getName())) {
             return;
         }
         event.setCanceled(true);
@@ -70,9 +70,9 @@ public final class HiddenLayers {
      */
     static final ResourceLocation GOGGLE_INFO = ResourceLocation.fromNamespaceAndPath("create", "goggle_info");
 
-    /** Whether {@code hud.hiddenLayers} names {@code id}: a piece drawn inside another layer (the dust meter in the body's cluster) asks. */
+    /** Whether {@code hud.hiddenLayers} names {@code id}, or the HUD mode ({@link HudModes}) hides it: a piece drawn inside another layer (the dust meter in the body's cluster) asks. */
     public static boolean hides(ResourceLocation id) {
-        return hidden().contains(id);
+        return hidden().contains(id) || HudModes.current().hides(id);
     }
 
     /**
