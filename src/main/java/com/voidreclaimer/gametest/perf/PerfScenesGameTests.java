@@ -147,11 +147,12 @@ public final class PerfScenesGameTests {
 
     // ---- what each part has ----
 
-    /** One hangar ship: two whole shut 16 x 16 Sliding Hatch doors and four shut 3 x 3 Iris Hatches. */
+    /** One hangar ship: two whole shut 16 x 16 Sliding Hatch doors and four shut 3 x 3 Iris Hatches, each one iris. */
     private static void checkHangar(GameTestHelper helper, ServerLevel space, ServerSubLevel hangar) {
         int sliding = 0;
         int iris = 0;
         int open = 0;
+        List<String> drawers = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         List<Integer> doors = new ArrayList<>();
         for (BlockPos at : Ships.blocksOf(space, hangar)) {
@@ -167,6 +168,9 @@ public final class PerfScenesGameTests {
             } else if (state.getBlock() instanceof IrisHatchBlock) {
                 iris++;
                 open += state.getValue(IrisHatchBlock.OPEN) ? 1 : 0;
+                if (space.getBlockEntity(at) instanceof com.voidreclaimer.hull.IrisHatchBlockEntity segment && segment.drawer()) {
+                    drawers.add(segment.width() + " x " + segment.height());
+                }
             }
         }
         int door = PerfScenes.DOOR * PerfScenes.DOOR;
@@ -174,6 +178,10 @@ public final class PerfScenesGameTests {
                 "the hangar has " + sliding + " Sliding Hatch blocks in doors of " + doors + ", not two doors of " + door);
         helper.assertTrue(iris == PerfScenes.AIRLOCKS * PerfScenes.AIRLOCK * PerfScenes.AIRLOCK, "the hangar has " + iris + " Iris Hatch segments");
         helper.assertTrue(open == 0, open + " hatch blocks are open, where every door is shut");
+        // Each airlock sized as a hand placing it sizes it: one iris of AIRLOCK x AIRLOCK, drawn from one segment, not one iris a segment.
+        String airlock = PerfScenes.AIRLOCK + " x " + PerfScenes.AIRLOCK;
+        helper.assertTrue(drawers.size() == PerfScenes.AIRLOCKS && drawers.stream().allMatch(airlock::equals),
+                "the hangar's Iris Hatches draw as " + drawers + ", not " + PerfScenes.AIRLOCKS + " irises of " + airlock);
     }
 
     /**
