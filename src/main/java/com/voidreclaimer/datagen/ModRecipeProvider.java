@@ -307,7 +307,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         orbitalComputer.set(ModDataComponents.ORBITAL_COMPUTER.get(), net.minecraft.util.Unit.INSTANCE);
         output.accept(VoidReclaimer.id("replicator/orbital_computer"), new ReplicatorRecipe(List.of(orbitalComputer), DustCost.of(40, 50, 20, 40), 90 * 20,
                 ReplicatorCategories.MODULES, Milestones.STARSHIP, Optional.of(Component.translatable("recipe.void_reclaimer.orbital_computer")), Optional.empty(),
-                List.of(SizedIngredient.of(ModItems.GRAVIMETER.get(), 1), SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 1))), null);
+                // A plain Gravimeter only (strict, no components): never one already carrying it, a worn one or a named one.
+                List.of(new SizedIngredient(net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true,
+                                net.minecraft.core.component.DataComponentPredicate.EMPTY, ModItems.GRAVIMETER.get()), 1),
+                        SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 1))), null);
         replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         // A placeholder price (CC track item 9): the real one is the owner's to set, as the others of this stretch.
         replicator(output, "cortex", ModItems.CORTEX.get(), 1, DustCost.of(60, 60, 30, 60), Take.none().circuits(2), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);

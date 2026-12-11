@@ -151,6 +151,25 @@ public record ReplicatorRecipe(List<ItemStack> results, DustCost cost, int ticks
         return count;
     }
 
+    /**
+     * Whether this recipe is a way to make {@code item}: it gives some and takes none. One that takes the item it gives (the Orbital
+     * Computer's, which puts an upgrade on a Gravimeter) is an upgrade of the item, and never prices or makes it: a part's salvage refund and
+     * repair cost ({@code salvage/Salvage.refundFor}) and a blueprint's queue pass over it.
+     */
+    public boolean makes(Item item) {
+        if (count(item) <= 0) {
+            return false;
+        }
+        for (SizedIngredient input : inputs) {
+            for (ItemStack stack : input.ingredient().getItems()) {
+                if (stack.is(item)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** Items one job makes, in total. */
     public int totalCount() {
         int count = 0;

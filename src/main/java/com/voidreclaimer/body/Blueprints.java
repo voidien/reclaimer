@@ -111,7 +111,7 @@ public final class Blueprints {
         List<RecipeHolder<ReplicatorRecipe>> recipes = player.serverLevel().getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get());
         for (Map.Entry<Item, Integer> entry : missing.entrySet()) {
             Optional<RecipeHolder<ReplicatorRecipe>> recipe = recipes.stream()
-                    .filter(h -> h.value().count(entry.getKey()) > 0)
+                    .filter(h -> h.value().makes(entry.getKey()))
                     .filter(h -> Replicator.data(player).isUnlocked(h.value().milestone()))
                     // A blueprint spends dust; it never takes a player's items for them: a recipe that takes items is paid in dust alone at its second price.
                     .filter(h -> h.value().priceInDustAlone().isPresent())

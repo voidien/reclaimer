@@ -181,10 +181,13 @@ public final class ObtainabilityGameTests {
         helper.succeed();
     }
 
-    /** The recipe a player would use for {@code item}: the one with the fewest other parts, then the cheapest. */
+    /**
+     * The recipe a player would use for {@code item}: the one with the fewest other parts, then the cheapest; never an upgrade that takes
+     * the item it gives ({@link ReplicatorRecipe#makes}).
+     */
     private static Optional<RecipeHolder<ReplicatorRecipe>> recipeFor(ServerPlayer player, Item item) {
         return player.server.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()).stream()
-                .filter(holder -> holder.value().count(item) > 0)
+                .filter(holder -> holder.value().makes(item))
                 .min(Comparator.<RecipeHolder<ReplicatorRecipe>>comparingInt(h -> h.value().totalCount())
                         .thenComparingDouble(h -> h.value().cost().total()));
     }

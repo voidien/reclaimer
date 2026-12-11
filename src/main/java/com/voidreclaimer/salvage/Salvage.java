@@ -150,14 +150,15 @@ public final class Salvage {
     }
 
     /**
-     * Per-item refund: the cheapest Replicator recipe that makes only {@code item}, its cost divided by the output count.
+     * Per-item refund: the cheapest Replicator recipe that makes only {@code item}, its cost divided by the output count. A recipe that
+     * takes the item it gives (an upgrade, {@link ReplicatorRecipe#makes}) is not a way to make it, and never counts.
      * Kits (several different items) count only when no such recipe exists; their cost is then shared evenly over every
      * part, so a kit never prices one part by the whole kit.
      */
     public static DustCost refundFor(RecipeManager recipes, Item item, float fraction) {
         Optional<ReplicatorRecipe> recipe = recipes.getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()).stream()
                 .map(holder -> holder.value())
-                .filter(r -> r.count(item) > 0)
+                .filter(r -> r.makes(item))
                 .min(Comparator.comparing((ReplicatorRecipe r) -> r.count(item) < r.totalCount())
                         .thenComparingDouble(Salvage::totalPerItem));
         return recipe.map(r -> r.cost().scale(fraction / r.totalCount())).orElse(DustCost.NONE);

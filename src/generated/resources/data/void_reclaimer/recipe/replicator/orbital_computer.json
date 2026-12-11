@@ -11,7 +11,10 @@
     {
       "count": 1,
       "ingredient": {
-        "item": "void_reclaimer:gravimeter"
+        "type": "neoforge:components",
+        "components": {},
+        "items": "void_reclaimer:gravimeter",
+        "strict": true
       }
     },
     {

@@ -1,7 +1,6 @@
 package com.voidreclaimer.api.blackhole;
 
 import com.voidreclaimer.api.body.BodyParts;
-import com.voidreclaimer.api.body.ModuleKind;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,13 +28,9 @@ public final class OrbitalComputerUpgrade {
         return type != null && stack.has(type);
     }
 
-    /** Whether a module of any kind that carries the Orbital Computer works in {@code body} ({@link BodyParts#hasInstalled}). */
+    /** Whether a module of any kind that carries the Orbital Computer works in {@code body} ({@link BodyParts#hasInstalledAny}). */
     public static boolean fitted(BodyParts body) {
-        for (ModuleKind kind : ModuleKind.values()) {
-            if (body.hasInstalled(kind, OrbitalComputerUpgrade::carries)) {
-                return true;
-            }
-        }
-        return false;
+        DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(KEY);
+        return type != null && body.hasInstalledAny(stack -> stack.has(type));
     }
 }

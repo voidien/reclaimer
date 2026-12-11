@@ -410,6 +410,20 @@ public final class BodyData implements BodyParts {
         return Docking.working(this).stream().anyMatch(fitted -> fitted.mount().kind() == kind && test.test(fitted.stack()));
     }
 
+    /** Whether a module of any kind that passes {@code test} works in this body, in one walk over its modules (or its docked body's working ones). */
+    @Override
+    public boolean hasInstalledAny(Predicate<ItemStack> test) {
+        if (docked == null) {
+            for (ItemStack stack : modules.values()) {
+                if (test.test(stack)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return Docking.working(this).stream().anyMatch(fitted -> test.test(fitted.stack()));
+    }
+
     // ---- stats cache --------------------------------------------------------------------------------------
 
     @Nullable

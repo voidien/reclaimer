@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.blackholes;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blackhole.OrbitalComputerUpgrade;
 import com.voidreclaimer.api.body.ModuleKind;
@@ -7,12 +8,14 @@ import com.voidreclaimer.blackhole.Gravimeter;
 import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
+import com.voidreclaimer.salvage.Salvage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -65,6 +68,31 @@ public final class OrbitalComputerGameTests {
                 "it does not take one plain Gravimeter: " + recipe.inputs());
         helper.assertTrue(recipe.inputs().stream().anyMatch(input -> input.test(new ItemStack(ModMaterials.VOID_ALLOY.get(), 64))),
                 "it takes no Void Alloy: " + recipe.inputs());
+        ItemStack marked = carrying(new ItemStack(ModItems.GRAVIMETER.get()));
+        ItemStack worn = new ItemStack(ModItems.GRAVIMETER.get());
+        worn.set(ModDataComponents.CONDITION.get(), 0.5f);
+        helper.assertTrue(recipe.inputs().stream().noneMatch(input -> input.test(marked)), "it takes a Gravimeter already carrying the Orbital Computer");
+        helper.assertTrue(recipe.inputs().stream().noneMatch(input -> input.test(worn)), "it takes a worn Gravimeter, and would give it back new");
+        helper.assertFalse(recipe.makes(ModItems.GRAVIMETER.get()), "the upgrade counts as a way to make a Gravimeter");
+        helper.succeed();
+    }
+
+    /**
+     * The upgrade gives a Gravimeter for half the Gravimeter's own dust, but it is not a way to make one: a Gravimeter's salvage refund and
+     * repair cost still come from {@code replicator/gravimeter}, as the body test's recipe for it does.
+     */
+    @GameTest(template = "empty")
+    public static void aGravimetersRefundAndRepairStillComeFromItsOwnRecipe(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        ReplicatorRecipe own = (ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/gravimeter")).orElseThrow().value();
+        helper.assertTrue(own.makes(ModItems.GRAVIMETER.get()), "replicator/gravimeter is not a way to make a Gravimeter");
+        float refund = Salvage.refundFor(recipes, ModItems.GRAVIMETER.get(), 1f).total();
+        helper.assertTrue(Math.abs(refund - own.cost().total()) < 0.01f, "a Gravimeter's refund is " + refund + " of dust, its own recipe's " + own.cost().total());
+        ItemStack broken = new ItemStack(ModItems.GRAVIMETER.get());
+        broken.set(ModDataComponents.CONDITION.get(), 0f);
+        float repair = Wear.repairCost(recipes, broken).total();
+        float expected = own.cost().total() * Config.REPAIR_COST_FRACTION.get().floatValue();
+        helper.assertTrue(Math.abs(repair - expected) < 0.01f, "a worn-out Gravimeter's repair costs " + repair + " of dust, not " + expected);
         helper.succeed();
     }
 
