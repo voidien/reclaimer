@@ -7,8 +7,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The HUD's pieces as the HUD screen lists them (docs/design/ui.md, "HUD screen", row {@code n1202k-ui-hud-editor}): each layer of ours
- * that {@code hud.hiddenLayers} can hide, by where it sits on the screen (the bottom left, the bottom right, the middle (the flight layer: a big body's nose marker and a
- * walking Mech's fall warning; the speed lines are the bottom left's), the top, the
+ * that {@code hud.hiddenLayers} can hide, by where it sits on the screen (the bottom left, the bottom right, the middle (the flight layer: a big body's nose marker, the speed
+ * lines being the bottom left's; the centre notification slot, a walking Mech's fall warning), the top, the
  * marks in the world, the effects over everything), and the health bar, the energy cells and the capacity bar, which take vanilla's
  * {@code minecraft:player_health}, {@code minecraft:food_level} and {@code minecraft:experience_bar} slots and hide by those. A new layer goes here as well as in the
  * option's comment; {@code HudPiecesTest} checks the two name the same. Pure, so the toggle is tested without a game.
@@ -18,7 +18,7 @@ public final class HudPieces {
     static final List<String> OURS = List.of(
             "bottom_left", "dust_meter", "toggle_icons",
             "right_of_hotbar", "pilot", "held_down",
-            "flight", "prograde", "docking", "planetary_grid",
+            "flight", "falling", "prograde", "docking", "planetary_grid",
             "top_centre", "pinned_objective", "hint", "signal_bars", "signal_mapper", "swarm_status",
             "rock_markers", "wreck_finder", "black_hole_marks", "gravimeter", "relic_scanner", "ore_prospector", "death_marker", "way_home",
             "station_markers", "pinned_blocks", "dust_sensor",
