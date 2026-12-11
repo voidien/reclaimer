@@ -85,6 +85,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.orbital.way.out", "OUT");
         add("hud.void_reclaimer.orbital.way.in", "IN");
         add("hud.void_reclaimer.orbital.seconds", "%s s");
+        add("hud.void_reclaimer.orbit_burn", "BURN %s b/s");
+        add("hud.void_reclaimer.orbit_burn.time", "BURN %s b/s, %s s");
         add("hud.void_reclaimer.orbital.minutes", "%s min");
         add("hud.void_reclaimer.orbital.meets_edge", "PATH MEETS THE EDGE");
         add("hud.void_reclaimer.orbital.meets_edge.mid", "PATH MEETS EDGE");
@@ -2723,6 +2725,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.death_marker", "Death mark");
         add("hud.void_reclaimer.layer.way_home", "Way home mark");
         add("hud.void_reclaimer.layer.station_markers", "Station marks");
+        add("hud.void_reclaimer.layer.orbit_burn", "Burn mark");
         add("hud.void_reclaimer.layer.pinned_blocks", "Pinned blocks");
         add("hud.void_reclaimer.layer.dust_sensor", "Dust cloud marks");
         add("hud.void_reclaimer.layer.g_force_edge", "G-force edge");
