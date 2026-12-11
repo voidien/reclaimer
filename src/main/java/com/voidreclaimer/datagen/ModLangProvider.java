@@ -471,6 +471,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.cargo_relay.ready", "Ready: a Launch Complex puts it in orbit");
         add("tooltip.void_reclaimer.issued", "Came with a new body: fits only your main body, and is lost if it is wrecked");
         add("tooltip.void_reclaimer.issued_old", "From an old body: it no longer fits");
+        add("tooltip.void_reclaimer.orbital_computer", "Orbital Computer fitted");
         add("tooltip.void_reclaimer.kept_unread", "Keeps %s stack(s) for a missing mod: set down, it holds them again");
         add(com.voidreclaimer.machine.TankLines.KEY, "%s mB %s");
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
@@ -1458,6 +1459,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("recipe.void_reclaimer.titan_core_kit", "Titan Core Kit");
         add("recipe.void_reclaimer.shuttle_core_kit", "Shuttle Core Kit");
         add("recipe.void_reclaimer.colossus_core_kit", "Colossus Core Kit");
+        add("recipe.void_reclaimer.orbital_computer", "Orbital Computer");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
         add("milestone.void_reclaimer.starship", "Starship");
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
@@ -3258,6 +3260,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 2,600.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.gravimeter", "A sensor that feels mass: the nearest black hole's bearing at the HUD's edge from 30,000 blocks off, and within 5,000 a full mark with its kind and distance, which keeps it marked for good. It drains a little energy all the time it is fitted. An ion storm blinds it.");
+        add("replicator.void_reclaimer.description.orbital_computer", "An upgrade for a Gravimeter: the Gravimeter goes in and comes back with an Orbital Computer fitted, which stays on it wherever it goes.");
         add("replicator.void_reclaimer.description.swarm_uplink", "A sensor that hears the Dyson swarm: the live satellites and the tier in the top right of the HUD, and a solar flare's countdown while its warning runs. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.relic_scanner", "A sensor that pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
