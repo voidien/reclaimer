@@ -525,7 +525,10 @@ public final class SpaceGameTests {
                 assertAtDeepSpaceSpawn(helper, player);
             }
             double apart = first.position().distanceTo(second.position());
-            helper.assertTrue(apart >= 4.0 - 0.01, "the two arrivals stand " + apart + " blocks apart, under the spread of 4");
+            double spread = Config.SPAWN_SPREAD.get();
+            helper.assertTrue(Config.SPAWN_SPREAD.getDefault() == 8.0,
+                    "the spread's default is 8 blocks (the owner's answer n1211w-q-spawn-spread-config), not " + Config.SPAWN_SPREAD.getDefault());
+            helper.assertTrue(apart >= spread - 0.01, "the two arrivals stand " + apart + " blocks apart, under the spread of " + spread);
             helper.succeed();
         } finally {
             TestPlayers.remove(first);
