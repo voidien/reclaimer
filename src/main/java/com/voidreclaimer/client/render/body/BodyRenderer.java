@@ -30,6 +30,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.cache.GeckoLibCache;
@@ -37,6 +38,7 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 import software.bernie.geckolib.util.Color;
+import software.bernie.geckolib.util.RenderUtil;
 
 /**
  * Draws anything that wears a body: the chassis rig, with every installed section and module plugged into its bones
@@ -440,6 +442,29 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean.
         if (!lean.isNone() && held == null) {
             applyLean(poseStack, entity, lean, yaw, partialTick, nativeScale);
+        }
+    }
+
+    /**
+     * One cube, as GeckoLib draws it, but its turn about its pivot made only on the axes it is turned on (the idea row
+     * n1210o-idea-cube-rotation-skip, the owner's Build it): most of a body's cubes are not turned, and a turn by zero is an exact
+     * identity, so leaving it out gives every vertex to the bit while sparing three quaternions and six matrix products a cube. The pivot's
+     * moves stay, as their rounding is part of where the vertices fall ({@link CubeTurn}).
+     */
+    @Override
+    public void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer, int packedLight, int packedOverlay, int colour) {
+        RenderUtil.translateToPivotPoint(poseStack, cube);
+        CubeTurn.turn(poseStack, cube.rotation());
+        RenderUtil.translateAwayFromPivotPoint(poseStack, cube);
+        org.joml.Matrix3f normals = poseStack.last().normal();
+        Matrix4f pose = new Matrix4f(poseStack.last().pose());
+        for (GeoQuad quad : cube.quads()) {
+            if (quad == null) {
+                continue;
+            }
+            Vector3f normal = normals.transform(new Vector3f(quad.normal()));
+            RenderUtil.fixInvertedFlatCube(cube, normal);
+            createVerticesOfQuad(quad, pose, normal, buffer, packedLight, packedOverlay, colour);
         }
     }
 
