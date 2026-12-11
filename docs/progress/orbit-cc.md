@@ -19,10 +19,20 @@
   - `CCRealPocketGameTests.aComputerNoBodyHoldsIsToldSoByEveryReadingButIsHeld` now covers `getOrbit` too.
   - `FlightTrackerMotionTest` (new): the averaged motion paired with `motionMiddle()` reads no radial speed on a circle, and with the place now it does.
   - `OrbitComputerReadingsTest` (new, 3 tests): an ellipse that comes round, with every key and number; what is infinite is left out; a falling body is told to push outward.
-- Seen to fail: `tools/fault.py`, 7 of 7 caught, each failure read:
-  - Unit faults (4): `circularSpeed` renamed; infinities kept; the radial burn's sign flipped; the burn's `x` taken from `z`.
-  - The radial sign was missed at first, because the first two tests only met a radial of 0, so `aFallingBodyIsToldToPushOutward` was added and then caught it ("expected 3.0 but was -3.0").
-  - GameTest faults (3): the fitted check skipped ("a body with a plain Gravimeter was told" a table); the reach check dropped ("a body out of the pull was told" a table); the body's feet read in place of the middle of its box ("it read another black hole or place").
+- Seen to fail: `tools/fault.py`, 10 of 10 caught, each failure read:
+  - Unit faults (5):
+    - `circularSpeed` renamed.
+    - Infinite numbers kept.
+    - The radial burn's sign flipped. It was missed at first, because the first two tests only met a radial of 0, so `aFallingBodyIsToldToPushOutward` was added and then caught it ("expected 3.0 but was -3.0").
+    - The burn's `x` taken from `z`.
+    - `motionMiddle()` giving the last place ("expected 0.0 but was 0.0797").
+  - GameTest faults, after the review (5), each on a large black hole of edge 64:
+    - The velocity not scaled to a second ("a circle at 52.58 blocks a second read 2.63").
+    - The thrust scaled by 20 for 400 ("its point of no return is 940.6, not 210.3").
+    - The speed paired with the place now again (the circle "was told to push in or out").
+    - The fitted check skipped ("a body with a plain Gravimeter was told" a table).
+    - The reach check dropped ("a body out of the pull was told" a table).
+  - Before the review, the body's feet read for the middle of its box was caught too ("it read another black hole or place").
 - Not seen in a client: a CC call, read by a GameTest through the real peripheral; no screen or text a player reads changes.
 - Known issues: none new.
 - Ref: `orbit-cc`, rows `n1211b-orb-cc`, `n1211b-orbq-whom`.
