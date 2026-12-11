@@ -29,6 +29,7 @@ What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02
 - **Swap the agents to their own Forgejo user** (row `n1128c-forge-agent-user` on the Running Decisions page; the five steps: `docs/machine.md`). Open until the owner has done it: name it in every close.
 - **The open rows on the owner's pages** are the questions (owner, 2026-11-13): the Running Decisions page above, and the 11-30 audit page while it has open rows (https://claude.ai/artifact/Mrz4mZH6uvA3py87zA8MiC). `PROGRESS.md`'s "Decisions pending" keeps the bullets of rows not yet answered; the old unattended defaults it once listed (hover flight, the RCS block, Earth's wind and the rest) were accepted and moved to `docs/history/decisions-accepted.md` on 2026-11-08.
 - **A report is owed:** the away-work terms end on 2026-12-05 (`CLAUDE.md`, the owner's standing rules). The decide-and-log trial was reported on 2026-12-04 and the rule stays, widened.
+- **"Decisions pending" is at its cap** (2026-12-11): five notes (`orbit-stale-decks`, `slow-ticks`, `band-low-power`, `hud-band-state`, `quick-gui-hud-mode`) fold once the page's 12-11 rows are answered (`progress_fold.py --move-answered`).
 - Hazards: the level of danger is settled (`docs/design/plans.md`, "Danger"), but each hazard needs its own interview before it is built.
 - The owner has no time to playtest: do not wait for feedback, but list what to look at.
 
