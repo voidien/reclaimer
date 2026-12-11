@@ -147,7 +147,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] The server's config reaches everyone: a player's log says `[config] flying on the server's void_reclaimer-common.toml` on joining, and `[config] back on this game's own` on leaving.
 - [ ] A guest standing on the deck of a fast-moving vessel (the Helm at full speed): no "moved too quickly" in the server log, no snapping back.
 
-Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; a small body (Drone, Mech) of another player never banks as it turns; the station marks show every player's stations.
+Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; a small body (Drone, Mech) of another player never banks as it turns; the station marks show every player's stations. A guest stepping or thrusting off a fast deck may snap back once at that moment under real lag (`mp-held-release-snap`): note the ping and the ship's speed if it happens.
 
 ## 9e. Sharing the play-test pack
 - **The mod:** `./gradlew build` makes `build/libs/void_reclaimer-0.1.0.jar`.
