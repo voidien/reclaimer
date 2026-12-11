@@ -2632,6 +2632,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.marks.names", "Names");
         add("screen.void_reclaimer.hud_settings.marks.pins", "Pins");
         add("screen.void_reclaimer.hud_settings.marks.off", "Off");
+        add("screen.void_reclaimer.hud_settings.size", "Corner size");
+        add("screen.void_reclaimer.hud_settings.size.auto", "Auto");
+        add("screen.void_reclaimer.hud_settings.size.step", "%s");
+        add("screen.void_reclaimer.hud_settings.size.tip", "The top corners (the dust meter and pinned objective, the signal bars and map) at this GUI scale, as big as their quarter of the screen allows. Auto follows the GUI scale.");
         add("screen.void_reclaimer.hud_settings.mode.tip", "Full, no hints, minimal or hidden. Press %s in the game to step it too.");
         add("screen.void_reclaimer.hud_settings.mode.full", "Full");
         add("screen.void_reclaimer.hud_settings.mode.no_hints", "No hints");

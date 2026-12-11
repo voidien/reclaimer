@@ -19,6 +19,11 @@ public record HudScale(int drawn, int gui) {
     static final int TOP_LEFT_WIDTH = PinnedObjectiveLayout.X + PinnedObjectiveLayout.WIDTH;
     static final int TOP_LEFT_HEIGHT = PinnedObjectiveLayout.y(0, Integer.MAX_VALUE) + PinnedObjectiveLayout.HEIGHT;
 
+    /** The setting after {@code setting}, as the HUD Settings screen's corner size steps it: 0 (following the GUI scale), then 1 to {@link #MAX}, then 0 again. */
+    public static int next(int setting) {
+        return setting < 0 || setting >= MAX ? 0 : setting + 1;
+    }
+
     /** The corners' scale for the setting {@code setting} (0 to {@link #MAX}, 0 following it) at the GUI scale {@code guiScale}. */
     public static HudScale of(int guiScale, int setting) {
         if (setting <= 0 || guiScale <= 0 || setting == guiScale) {

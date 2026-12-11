@@ -72,4 +72,15 @@ class HudScaleTest {
         assertEquals(3, HudScale.topLeft(2, 6, 960, 540).factor(), 1e-6, "1080p at GUI 2 has room for the biggest");
         assertTrue(HudScale.topLeft(3, 6, 320, 240).none(), "the smallest GUI has none to grow into");
     }
+
+    @Test
+    void theCornerSizeStepsFromAutoThroughEverySizeAndBack() {
+        int setting = 0;
+        StringBuilder seen = new StringBuilder();
+        for (int i = 0; i < HudScale.MAX + 2; i++) {
+            seen.append(setting).append(' ');
+            setting = HudScale.next(setting);
+        }
+        assertEquals("0 1 2 3 4 5 6 0 ", seen.toString());
+    }
 }
