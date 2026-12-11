@@ -6,6 +6,8 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.network.HeldMovePayload;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Hold;
@@ -50,6 +52,7 @@ public final class ParkedRestGameTests {
     private static final BlockPos DRIFT = new BlockPos(707_008, 230, 3_008);
     private static final BlockPos WALL = new BlockPos(708_008, 230, 3_008);
     private static final BlockPos READOUT = new BlockPos(709_008, 230, 3_008);
+    private static final BlockPos SNAP = new BlockPos(710_008, 230, 3_008);
     /** The most a rest answers in a row before it is swept anew ({@code RestSweep.RECHECK}). */
     private static final int RECHECK = 100;
 
@@ -63,6 +66,7 @@ public final class ParkedRestGameTests {
             HeldDecks.removeShipsNear(space, DRIFT, 80);
             HeldDecks.removeShipsNear(space, WALL, 80);
             HeldDecks.removeShipsNear(space, READOUT, 80);
+            HeldDecks.removeShipsNear(space, SNAP, 80);
         }
     }
 
@@ -440,6 +444,62 @@ public final class ParkedRestGameTests {
     }
 
     /** {@code debug held}'s rest line for {@code player}, the one that starts as a rest line does. */
+    /**
+     * A parked Shuttle shell (a held mob, as the perf scene's and the hold rule's) at rest, knocked 0.3 blocks a tick across its deck,
+     * slides, stops dead once its speed across is under {@code HeldWalk.STOP} as vanilla's mobs do, and rests again within a few ticks:
+     * without the stop its speed only ever shrank by the ground's friction, and each tick's new speed ended its rest for a minute or more
+     * (the idea row n1210p-idea-held-snap-drift).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aKnockedParkedShellStopsDeadAndRestsAgainSoon(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, SNAP, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, SNAP, HALF, CLEAR, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                BodyHost shell = BodyHost.spawn(space, deck.world(deck.local(0.0, 1.6, 0.0)), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
+                // [the tick it rested before the knock, the tick of the knock, the tick it rested again]
+                int[] ticks = {-1, -1, -1};
+                Vec3[] feet = new Vec3[2];
+                Vec3[] speed = new Vec3[1];
+                watchKnock(helper, space, deck, shell, 0, ticks, feet, speed);
+            });
+        });
+    }
+
+    /** Each tick: waits for the shell to rest a few answers, knocks it, then waits for it to rest again; ends the test after 60 ticks of that. */
+    private static void watchKnock(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, BodyHost shell, int at, int[] ticks, Vec3[] feet,
+            Vec3[] speed) {
+        Hold hold = Holds.of(shell);
+        int answers = Holds.restAnswers(shell);
+        if (hold != null && ticks[0] < 0 && answers >= 5) {
+            ticks[0] = at;
+            ticks[1] = at;
+            feet[0] = hold.feet;
+            hold.velocity = hold.velocity.add(0.3, 0.0, 0.0);
+        } else if (hold != null && ticks[1] >= 0 && ticks[2] < 0 && at > ticks[1] && answers > 0) {
+            ticks[2] = at;
+            feet[1] = hold.feet;
+            speed[0] = hold.velocity;
+        }
+        boolean over = ticks[1] >= 0 ? at >= ticks[1] + 60 : at >= 200;
+        if (!over) {
+            helper.runAfterDelay(1, () -> watchKnock(helper, space, deck, shell, at + 1, ticks, feet, speed));
+            return;
+        }
+        double slid = feet[0] == null || feet[1] == null ? Double.NaN : feet[1].subtract(feet[0]).x;
+        String facts = String.format(Locale.ROOT, "held %s, rested at tick %d, knocked at %d, rested again at %d, slid %.4f, its speed then %s",
+                hold != null, ticks[0], ticks[1], ticks[2], slid, speed[0]);
+        VoidReclaimer.LOGGER.info("HOLD parked shell knock: {}", facts);
+        shell.discard();
+        deck.remove(space);
+        helper.assertTrue(ticks[0] >= 0, "the parked shell never rested before the knock: " + facts);
+        helper.assertTrue(ticks[2] >= 0 && ticks[2] - ticks[1] <= 30, "the knocked shell did not rest again within 30 ticks: " + facts);
+        helper.assertTrue(slid >= 0.3 && slid <= 0.45, "the knock did not slide the shell about 0.36 blocks (0.3 by 0.546 a tick, friction before each move): " + facts);
+        helper.assertTrue(speed[0] != null && Math.abs(speed[0].x) + Math.abs(speed[0].z) == 0.0, "the shell rested with speed left across: " + facts);
+        helper.succeed();
+    }
+
     private static String restLine(ServerPlayer player) {
         return com.voidreclaimer.space.hold.HoldReadout.lines(player).stream().filter(line -> line.startsWith("  at rest") || line.startsWith("  not at rest"))
                 .findFirst().orElse(null);

@@ -99,9 +99,8 @@ class DeckRideTest {
             } else {
                 // A held mob's tick (Holds): the pull along down, the ground's friction across up when it stands, then the move.
                 Vec3 velocity = hold.velocity.add(up.scale(-PULL));
-                Vec3 normal = up.scale(velocity.dot(up));
                 if (hold.grounded) {
-                    velocity = normal.add(velocity.subtract(normal).scale(Holds.GROUND_FRICTION));
+                    velocity = HeldWalk.groundFriction(velocity, up);
                 }
                 hold.velocity = move(now, velocity, up);
             }

@@ -134,6 +134,23 @@ public final class HeldWalk {
     }
 
     /**
+     * Below this speed across up, in blocks a tick, a held mob standing on its floor stops, as vanilla stops a mob whose speed on an axis
+     * is under 0.003: else ground friction only ever shrinks it, and a parked body's rest ({@code RestSweep}) broke every tick for a minute
+     * or more while its last drift died away (the idea row n1210p-idea-held-snap-drift, the owner's Build it).
+     */
+    public static final double STOP = 0.003;
+
+    /**
+     * A held mob standing on its floor: across up its speed slows by the ground's friction ({@link Holds#GROUND_FRICTION}) and stops
+     * once under {@link #STOP}; along up it is kept.
+     */
+    public static Vec3 groundFriction(Vec3 velocity, Vec3 up) {
+        Vec3 normal = up.scale(velocity.dot(up));
+        Vec3 across = velocity.subtract(normal).scale(Holds.GROUND_FRICTION);
+        return across.lengthSqr() < STOP * STOP ? normal : normal.add(across);
+    }
+
+    /**
      * After the move: across up the speed slows by the ground's friction or the air's ({@code grounded} being whether it stood before the
      * move), and along up the pull adds and drag slows it.
      */
