@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blockwear.WearCensus;
 import com.voidreclaimer.ship.DockingApproach;
@@ -267,7 +268,8 @@ public final class HelmPeripheral implements GenericPeripheral {
 
     /**
      * The orbit of the Helm's vessel round the black hole that pulls it (item 14 of the CC track; the owner's go of 2026-11-14): the
-     * nearest found black hole whose pull reaches the vessel, and nil where none does. The table has that black hole's {@code x},
+     * one the HUD's readout and the pull name ({@link BlackHolePull#pulling}: the nearest across the plane, if its pull reaches the
+     * vessel), and nil where none does or it is not found. The table has that black hole's {@code x},
      * {@code y}, {@code z} (its middle), {@code kind}, {@code edge} and {@code reach}, as {@link #getBlackHoles} gives them, and the
      * orbit the vessel would keep if nothing but the pull acted on it from now on (a thruster's push, or leaving the reach, changes it):
      * {@code distance} from the middle, {@code speed} and {@code radialSpeed} (negative while it falls in), {@code circularSpeed} and
@@ -297,16 +299,9 @@ public final class HelmPeripheral implements GenericPeripheral {
         if (at == null) {
             return null;
         }
-        BlackHoles.Hole pulling = null;
-        double nearest = Double.POSITIVE_INFINITY;
-        for (BlackHoles.Hole hole : BlackHoles.foundHoles(level)) {
-            double distance = hole.centre().distanceTo(at);
-            if (distance <= hole.reach() && distance < nearest && hole.strength() > 0) {
-                pulling = hole;
-                nearest = distance;
-            }
-        }
-        if (pulling == null) {
+        // The black hole the HUD's readout and the pull name (n1211w-idea-one-pulling); nil while it is one not found.
+        BlackHoles.Hole pulling = BlackHolePull.pulling(level, at);
+        if (pulling == null || !BlackHoles.found(level, pulling.spot())) {
             return null;
         }
         Map<String, Object> row = OrbitReadings.row(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(),

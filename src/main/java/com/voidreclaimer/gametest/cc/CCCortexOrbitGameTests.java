@@ -4,10 +4,13 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
+import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.compat.cc.CortexPocketUpgrade;
+import com.voidreclaimer.compat.cc.HelmPeripheral;
 import com.voidreclaimer.flight.Handling;
+import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.gametest.blackholes.BlackHoleOrbitGameTests;
@@ -29,6 +32,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -237,5 +241,62 @@ public final class CCCortexOrbitGameTests {
                         }
                     });
                 });
+    }
+
+    /**
+     * One black hole counts for every reader (n1211w-idea-one-pulling): between two found black holes, nearer one across the plane but
+     * beyond its reach and within the other's (grown to reach that far), nothing pulls the body or a Helm there, as the HUD's readout
+     * and the pull have it ({@code BlackHolePull.pulling}); the Helm's and the Cortex's {@code getOrbit()}, which used to name the
+     * farther one, read none too, and the Orbital Computer draws nothing for it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void betweenTwoBlackHolesEveryReaderNamesTheOneThatPulls(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole near = BlackHoleKnownGameTests.eastOfSpawn(space, 51);
+        BlackHoles.Hole far = BlackHoleKnownGameTests.eastOfSpawn(space, 52);
+        helper.assertTrue(near != null && far != null, "no black holes 51 and 52 regions east of spawn");
+        // Short of halfway across the plane, at the near one's height: the near one is nearest across the plane, and beyond its reach.
+        Vec3 flat = new Vec3(far.centre().x - near.centre().x, 0.0, far.centre().z - near.centre().z);
+        Vec3 at = near.centre().add(flat.scale(0.45));
+        BlockPos pos = BlockPos.containing(at).east(2);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+            try {
+                space.setBlock(pos, ModBlocks.HELM.get().defaultBlockState(), 3);
+                HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(pos);
+                Vec3 body = player.getBoundingBox().getCenter();
+                double farthest = Math.max(body.distanceTo(far.centre()), helm.worldSpot().distanceTo(far.centre()));
+                BlackHoles.setMass(space, far, far.mass() * (farthest + 200.0) / far.reach());
+                BlackHoles.Hole grown = BlackHoles.of(space, far.spot());
+                BlackHoles.find(space, near, BlackHoleFoundEvent.SENSED, null);
+                BlackHoles.find(space, grown, BlackHoleFoundEvent.SENSED, null);
+                for (Vec3 spot : new Vec3[] {body, helm.worldSpot()}) {
+                    helper.assertTrue(BlackHolePull.nearest(space, spot.x, spot.z).spot().equals(near.spot())
+                            && spot.distanceTo(near.centre()) > near.reach() && spot.distanceTo(grown.centre()) < grown.reach()
+                            && spot.distanceTo(grown.centre()) > grown.edge(),
+                            "the spot " + spot + " is not nearer the near black hole and in only the far one's reach");
+                    helper.assertTrue(BlackHolePull.pulling(space, spot) == null && !OrbitalComputer.inReach(space, spot),
+                            "a black hole beyond its reach pulls " + spot);
+                }
+                IPocketUpgrade upgrade = space.registryAccess().registryOrThrow(IPocketUpgrade.REGISTRY).getHolder(VoidReclaimer.id("cortex")).orElseThrow().value();
+                CortexPocketUpgrade.Peripheral cortex = (CortexPocketUpgrade.Peripheral) upgrade.createPeripheral(CCRealPocketGameTests.heldBy(space, player));
+                ItemStack computer = new ItemStack(ModItems.GRAVIMETER.get());
+                computer.set(ModDataComponents.ORBITAL_COMPUTER.get(), Unit.INSTANCE);
+                TestPlayers.installModule(player, ModuleKind.SENSOR, 0, computer);
+                Object[] told = call(cortex);
+                helper.assertTrue(told.length == 2 && told[0] == null && "no_black_hole".equals(told[1]),
+                        "the Cortex named a black hole that does not pull the body: " + Arrays.toString(told));
+                Map<String, Object> helmOrbit = new HelmPeripheral().getOrbit(helm);
+                helper.assertTrue(helmOrbit == null, "the Helm named a black hole that does not pull it: " + helmOrbit);
+                helper.succeed();
+            } catch (LuaException e) {
+                helper.fail("getOrbit() gave the error " + e.getMessage());
+            } finally {
+                BlackHoles.forget(space, near.spot());
+                BlackHoles.forget(space, far.spot());
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+        });
     }
 }
