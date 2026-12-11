@@ -97,6 +97,7 @@ jobs:
           python3 tools/test_old_wording.py
           python3 tools/test_mods_refusals.py
           python3 tools/test_perf_diff.py
+          python3 tools/test_ab_swap.py
           python3 tools/test_progression.py
           python3 tools/test_region_stats.py
           python3 tools/test_pseudo_locale.py

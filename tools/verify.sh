@@ -195,6 +195,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^(tools/(client-test/perf|test_perf_diff)|src/main/java/com/voidreclaimer/debug/TestScenes\.java)'; then
     run perf-sweep python3 tools/test_perf_diff.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/ab_swap|test_ab_swap)'; then
+    run ab-swap python3 tools/test_ab_swap.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(ci_post|test_ci_post|ci-local)'; then
     run ci-post python3 tools/test_ci_post.py
 fi
