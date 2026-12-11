@@ -227,6 +227,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.client.debug.FrameCostClient.Layers event = com.voidreclaimer.client.debug.FrameCostClient.timed(registering);
         event.replaceLayer(VanillaGuiLayers.FOOD_LEVEL, EnergyBarLayer::render);
         event.replaceLayer(VanillaGuiLayers.PLAYER_HEALTH, com.voidreclaimer.client.hud.HealthBarLayer::render);
+        event.replaceLayer(VanillaGuiLayers.EXPERIENCE_BAR, com.voidreclaimer.client.hud.CapacityBarLayer::render);
         // Over the camera's overlays (the vignette and the pumpkin) and under the rest of the HUD, as a vignette of its own.
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, com.voidreclaimer.client.hud.GForceEdgeLayer.ID, com.voidreclaimer.client.hud.GForceEdgeLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("link_static"), com.voidreclaimer.client.hud.StaticLayer::render);

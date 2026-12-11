@@ -37,7 +37,7 @@ class HudPiecesTest {
         assertEquals(named, new TreeSet<>(HudPieces.OURS), "the HUD screen and the option's comment name the same layers");
         assertEquals(HudPieces.OURS.size(), Set.copyOf(HudPieces.OURS).size(), "no piece twice");
         assertEquals(HudPieces.OURS.size() + HudPieces.VANILLA_SLOTS.size(), HudPieces.ALL.size());
-        assertTrue(HudPieces.ALL.containsAll(HudPieces.VANILLA_SLOTS), "the health bar and the energy cells are listed by vanilla's slots");
+        assertTrue(HudPieces.ALL.containsAll(HudPieces.VANILLA_SLOTS), "the health bar, the energy cells and the capacity bar are listed by vanilla's slots");
     }
 
     @Test
