@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.OrbitPlot;
 import com.voidreclaimer.space.OrbitRules;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -68,6 +69,54 @@ public final class OrbitReadings {
     }
 
     /** {@code blocks} in edge radii; 0 for a black hole with no edge, which none has. */
+    /**
+     * The table the Cortex's {@code getOrbit()} gives for a body with the Orbital Computer {@code distance} blocks from the middle of the
+     * black hole of {@code kind} at {@code centre} (the owner's answer n1211b-orb-cc, "one call on the body's peripheral with the same
+     * numbers"): the black hole's {@code x}, {@code y}, {@code z}, {@code kind}, {@code edge} and {@code reach} and the body's
+     * {@code distance}, under the Helm's {@code getOrbit()} names, then the Orbital Computer's readouts ({@code space/OrbitPlot}):
+     * {@code speed} and {@code circularSpeed} (the Helm's names), {@code closest} and {@code farthest}, the passes in blocks out from the
+     * edge (under 0 when it meets it), {@code period}, the seconds a lap takes (the Helm's name), {@code returns}, {@code noReturn}, the
+     * point of no return in blocks from the middle for the body's thrust, {@code dipsNoReturn}, and {@code burn}, the speed to add for a
+     * circle here: {@code prograde}, {@code radial} (over 0 outward), {@code size}, {@code seconds} at the body's thrust and {@code x},
+     * {@code y}, {@code z}, the same change in world axes. An infinite number ({@code farthest} and {@code period} of a path that does not
+     * come round, {@code seconds} with no thrust) is left out: Lua is better off told it as nothing.
+     */
+    public static Map<String, Object> computer(String kind, Vec3 centre, double edge, double reach, double distance, OrbitPlot.Readout readout) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("x", centre.x);
+        out.put("y", centre.y);
+        out.put("z", centre.z);
+        out.put("kind", kind);
+        out.put("edge", edge);
+        out.put("reach", reach);
+        out.put("distance", distance);
+        out.put("speed", readout.speed());
+        out.put("circularSpeed", readout.circleSpeed());
+        out.put("closest", readout.closest());
+        putFinite(out, "farthest", readout.farthest());
+        putFinite(out, "period", readout.lap());
+        out.put("returns", readout.returns());
+        out.put("noReturn", readout.noReturn());
+        out.put("dipsNoReturn", readout.dipsNoReturn());
+        OrbitPlot.Burn burn = readout.burn();
+        Map<String, Object> change = new LinkedHashMap<>();
+        change.put("prograde", burn.prograde());
+        change.put("radial", burn.radial());
+        change.put("size", burn.size());
+        putFinite(change, "seconds", burn.seconds());
+        change.put("x", burn.change().x);
+        change.put("y", burn.change().y);
+        change.put("z", burn.change().z);
+        out.put("burn", change);
+        return out;
+    }
+
+    private static void putFinite(Map<String, Object> out, String key, double value) {
+        if (Double.isFinite(value)) {
+            out.put(key, value);
+        }
+    }
+
     static double radii(double blocks, double edge) {
         return edge > 0.0 ? blocks / edge : 0.0;
     }

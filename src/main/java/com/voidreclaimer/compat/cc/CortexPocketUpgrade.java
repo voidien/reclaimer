@@ -1,14 +1,21 @@
 package com.voidreclaimer.compat.cc;
 
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.OrbitPlot;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.pocket.AbstractPocketUpgrade;
 import dan200.computercraft.api.pocket.IPocketAccess;
@@ -185,6 +192,50 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
         @LuaFunction(mainThread = true)
         public final Map<String, Object> getGravity() throws LuaException {
             return CortexReadings.gravity(com.voidreclaimer.space.GravityAt.on(body()));
+        }
+
+        /**
+         * The body's orbit round the black hole that pulls it, as its Orbital Computer reads it (the owner's answer n1211b-orb-cc): with
+         * a module carrying the Orbital Computer fitted ({@code api.blackhole.OrbitalComputerUpgrade}), power for its systems, and the
+         * body within the pull of a black hole it has found (the nearest such), the table {@link OrbitReadings#computer} gives. Else nil
+         * and why: {@code "no_orbital_computer"}, {@code "low_power"}, {@code "nowhere"} (in a vessel's plot with no vessel loaded there)
+         * or {@code "no_black_hole"}. The body's place is the middle of its box in the world, where the pull takes it; its velocity is
+         * the server's, how far it went a tick over the last few ticks (a ship's carrying included); its thrust its handling's
+         * acceleration now.
+         */
+        @LuaFunction(mainThread = true)
+        public final MethodResult getOrbit() throws LuaException {
+            ServerPlayer player = body();
+            if (!OrbitalComputer.fitted(player)) {
+                return MethodResult.of(null, "no_orbital_computer");
+            }
+            if (!Energy.canPowerSystems(player)) {
+                return MethodResult.of(null, "low_power");
+            }
+            ServerLevel level = player.serverLevel();
+            Vec3 middle = player.getBoundingBox().getCenter();
+            Vec3 at = Ships.inWorld(level, BlockPos.containing(middle), middle);
+            if (at == null) {
+                return MethodResult.of(null, "nowhere");
+            }
+            BlackHoles.Hole pulling = null;
+            double nearest = Double.POSITIVE_INFINITY;
+            for (BlackHoles.Hole hole : BlackHoles.foundHoles(level)) {
+                double distance = hole.centre().distanceTo(at);
+                if (distance <= hole.reach() && distance < nearest && hole.strength() > 0) {
+                    pulling = hole;
+                    nearest = distance;
+                }
+            }
+            if (pulling == null) {
+                return MethodResult.of(null, "no_black_hole");
+            }
+            Vec3 velocity = player.getData(ModAttachments.FLIGHT_TRACKER).motion().scale(FlightStats.TICKS_PER_SECOND);
+            double thrust = Handling.of(player).acceleration() * FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND;
+            OrbitPlot.Readout readout = OrbitPlot.readout(new OrbitPlot.Hole(pulling.centre(), pulling.strength(), pulling.edge(), pulling.reach()),
+                    at, velocity, thrust);
+            return MethodResult.of(OrbitReadings.computer(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(), nearest,
+                    readout));
         }
 
         @Nullable
