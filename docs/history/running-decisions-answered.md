@@ -2,6 +2,11 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-10: 2 answers
+
+- `n1210o-da-bh-look-strips` Rendering: the full black hole look is drawn as triangle strips, its motes in batches of their own: **Keep (recommended)** Kept as built (bh-look-strips, 51cd8cb77).
+- `n1210o-da-dev-ab-switches` Tools: <code>VR_NO_SODIUM=1</code> and <code>VR_GPU=1</code> for <code>quick.sh start</code>: **Keep (recommended)** Kept as built (dev-ab-switches, d16a1ff57).
+
 ## Moved 2026-12-10: 1 answers
 
 - `n1210n-idea-blackhole-far-sodium` Idea: find why <code>BlackHoleFar</code> costs 20 to 34% more with Sodium loaded: **Build it (the owner in chat)** Investigated: llvmpipe contention, not Sodium (on the GPU Sodium costs nothing measurable); the look is now triangle strips, 28% faster at the large view (bh-look-strips).
