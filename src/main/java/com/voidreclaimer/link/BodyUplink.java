@@ -279,13 +279,9 @@ public final class BodyUplink {
             return;
         }
         Vec3 at = ship.logicalPose().transformPosition(aboard.local());
-        // A tick's travel of the spot at the ship's own speed (Sable's, which a teleport does not change), which a wake after the ship's
-        // step and before the ride trails by: not ShipMotion's speed read over a second, which a teleport in that second makes as long
-        // as the jump.
-        Vec3 real = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(level, aboard.ship(), at).scale(1.0 / 20.0);
-        double trail = real.length();
+        double trail = trail(level, aboard.ship(), at);
         Vec3 from = link.from().position();
-        if (player.position().distanceToSqr(from) > ON_SPOT * ON_SPOT || at.distanceTo(from) > trail + ON_SPOT || inPull(level, at)) {
+        if (!wokeOnSpot(player.position(), from, at, trail, inPull(level, at))) {
             return;
         }
         if (at.distanceToSqr(player.position()) > CARRIED * CARRIED) {
@@ -300,6 +296,32 @@ public final class BodyUplink {
             return;
         }
         holdOrSetDown(player, ship, net.minecraft.core.Direction.UP, at);
+    }
+
+    /**
+     * The wake's first choice ({@link #standAboard}): whether a body woken at {@code body} woke on its spot on the ship, so that the wake
+     * stands it there. It did when it is within {@link #ON_SPOT} of where its link was ({@code from}), that place is within a tick's travel
+     * of the spot ({@code trail}, {@link #trail}) and {@link #ON_SPOT} of the spot as the ship lies now ({@code at}), and the spot is out of
+     * a black hole's pull ({@code inPull}). Pure: the wake and {@code link status} ({@code debug/UplinkRideReadout}) both ask it.
+     */
+    public static boolean wokeOnSpot(Vec3 body, Vec3 from, Vec3 at, double trail, boolean inPull) {
+        return !(body.distanceToSqr(from) > ON_SPOT * ON_SPOT || at.distanceTo(from) > trail + ON_SPOT || inPull);
+    }
+
+    /**
+     * A tick's travel, in blocks, of {@code at} on the ship {@code ship} at the ship's own speed (Sable's, which a teleport does not change),
+     * which a wake after the ship's step and before the ride trails by: not ShipMotion's speed read over a second, which a teleport in that
+     * second makes as long as the jump. Read only.
+     */
+    public static double trail(ServerLevel level, UUID ship, Vec3 at) {
+        return ShipHistory.pointVelocity(level, ship, at).scale(1.0 / 20.0).length();
+    }
+
+    /** The mirror standing for {@code player}'s main body left through its own Uplink, or null where none is loaded. Read only. */
+    @javax.annotation.Nullable
+    public static LivingEntity mirror(UUID player) {
+        BodyHost mirror = MIRRORS.get(player);
+        return mirror == null || mirror.isRemoved() ? null : mirror;
     }
 
     /**
