@@ -8,8 +8,10 @@ import com.voidreclaimer.network.RelicScanPayload;
 import com.voidreclaimer.relic.RelicScanner;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -21,11 +23,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** What a Relic Scanner's last ping found: a mark on or at the edge of the screen for the nearest wreck of each size, until the next ping can be sent. */
+/**
+ * What a Relic Scanner's last ping found: a mark on or at the edge of the screen for the nearest wreck of each size, until the next ping
+ * can be sent, drawn by {@link MarkLayer}.
+ */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
-public final class RelicScannerLayer {
-    private static final int MARGIN = 24;
-    private static final int BOTTOM_MARGIN = 72;
+public final class RelicScannerLayer implements MarkSource {
     static final int COLOUR = 0xFFFFC36B;
     private static final int TICKS_PER_SECOND = 20;
 
@@ -35,8 +38,7 @@ public final class RelicScannerLayer {
         com.voidreclaimer.client.ClientResets.register("relic marks", () -> marks.size(), () -> marks = List.of());
     }
     private static long heardAt;
-    /** The marks and their labels, measured once a tick. */
-    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
+    private static final MarkLayer LAYER = new MarkLayer(new RelicScannerLayer());
 
     private RelicScannerLayer() {}
 
@@ -57,25 +59,28 @@ public final class RelicScannerLayer {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft mc = Minecraft.getInstance();
-        if (shownMarks(mc).isEmpty() || !(mc.getCameraEntity() instanceof Player player)) {
-            return;
-        }
-        Vec3 eyes = player.getEyePosition();
-        List<EdgeMark> shown = SHOWN.get(player, () -> EdgeMark.nearestFirst(marks, eyes, marks.size(), mark -> Vec3.atCenterOf(mark.at()), mark -> COLOUR,
-                (mark, distance) -> Component.translatable("hud.void_reclaimer.relic_scanner", Component.translatable("hud.void_reclaimer.relic_scanner." + size(mark)), distance),
-                mc.font::width));
-        for (EdgeMark mark : shown) {
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(),
-                    graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.mark(point);
-            MarkerShape.RELIC.draw(graphics, point.x(), point.y(), COLOUR);
-            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), COLOUR);
-        }
+        LAYER.render(graphics, deltaTracker);
+    }
+
+    @Override
+    public boolean shown(Minecraft mc, Player player) {
+        return !shownMarks(mc).isEmpty();
+    }
+
+    @Override
+    public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
+        return marksOf(marks, eyes, font::width);
+    }
+
+    /** {@code found} as marks, nearest first, every one labelled with its wreck's size and distance. */
+    static List<Mark> marksOf(List<RelicScanner.Mark> found, Vec3 eyes, ToIntFunction<Component> width) {
+        return MarkLayer.nearestFirst(found, eyes, found.size(), mark -> Vec3.atCenterOf(mark.at()), MarkerShape.RELIC, mark -> COLOUR,
+                (mark, distance) -> Component.translatable("hud.void_reclaimer.relic_scanner",
+                        Component.translatable("hud.void_reclaimer.relic_scanner." + size(mark)), distance), width);
     }
 
     /** The wreck's size as its lang key ends, the largest for a size this version doesn't know. */
-    private static String size(RelicScanner.Mark mark) {
+    static String size(RelicScanner.Mark mark) {
         return RelicScanner.Size.values()[Mth.clamp(mark.size(), 0, RelicScanner.Size.values().length - 1)].name().toLowerCase(Locale.ROOT);
     }
 

@@ -11,8 +11,10 @@ import com.voidreclaimer.network.OreProspectorPayload;
 import com.voidreclaimer.registry.ModSounds;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -28,12 +30,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * An Ore Prospector's marks: a dot on or at the edge of the screen for each ore, in its own colour, with its name and how far off it is, and a
- * ping that quickens as the nearest comes closer, or the nearest of the ore picked with its key. An ion storm blinds it, as it does any sensor.
+ * ping that quickens as the nearest comes closer, or the nearest of the ore picked with its key, the marks drawn by {@link MarkLayer}. An ion
+ * storm blinds it, as it does any sensor.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
-public final class OreProspectorLayer {
-    private static final int MARGIN = 24;
-    private static final int BOTTOM_MARGIN = 72;
+public final class OreProspectorLayer implements MarkSource {
     private static final int LABELLED = 8;
     /** A map colour is drawn for the map: this much white keeps a dark one readable on black space. */
     private static final float PALER = 0.4f;
@@ -51,8 +52,7 @@ public final class OreProspectorLayer {
 
     private static List<OreProspector.Mark> marks = List.of();
     private static long heardAt;
-    /** The marks nearest first, the nearest few labelled: sorted, coloured and measured once a tick. */
-    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
+    private static final MarkLayer LAYER = new MarkLayer(new OreProspectorLayer());
     private static int pingIn;
 
     static {
@@ -80,23 +80,23 @@ public final class OreProspectorLayer {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || !showing(mc)) {
-            return;
-        }
-        Vec3 eyes = mc.getCameraEntity().getEyePosition();
-        List<EdgeMark> shown = SHOWN.get(mc.getCameraEntity(), () -> EdgeMark.nearestFirst(marks, eyes, LABELLED, mark -> Vec3.atCenterOf(mark.at()),
-                mark -> colour(mark.block()),
-                (mark, distance) -> Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), distance), mc.font::width));
-        int width = graphics.guiWidth();
-        int height = graphics.guiHeight();
-        // The labels come after every layer's marks: a label keeps clear of every dot as well as of the labels before it (MarkLabels).
-        for (EdgeMark mark : shown) {
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
-            point = HudKeepOut.mark(point);
-            MarkerShape.ORE.draw(graphics, point.x(), point.y(), mark.colour());
-            MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
-        }
+        LAYER.render(graphics, deltaTracker);
+    }
+
+    @Override
+    public boolean shown(Minecraft mc, Player player) {
+        return showing(mc);
+    }
+
+    @Override
+    public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
+        return marksOf(marks, eyes, font::width);
+    }
+
+    /** {@code found} as marks, nearest first, each in its ore's colour, the nearest {@link #LABELLED} labelled with the ore's name and distance. */
+    static List<Mark> marksOf(List<OreProspector.Mark> found, Vec3 eyes, ToIntFunction<Component> width) {
+        return MarkLayer.nearestFirst(found, eyes, LABELLED, mark -> Vec3.atCenterOf(mark.at()), MarkerShape.ORE, mark -> colour(mark.block()),
+                (mark, distance) -> Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), distance), width);
     }
 
     /** The ore the ping follows, a line in the stack at the top centre ({@link TopCentreLayer}) under the Dust Sensor's. */
