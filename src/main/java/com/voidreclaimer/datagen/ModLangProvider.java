@@ -2622,7 +2622,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.mode.minimal", "Minimal");
         add("screen.void_reclaimer.hud_settings.mode.hidden", "Hidden");
         add("hud.void_reclaimer.layer.bottom_left", "Bottom left cluster");
-        add("hud.void_reclaimer.layer.flight", "Flight readout");
+        add("hud.void_reclaimer.layer.flight", "Nose mark, fall alert");
         add("hud.void_reclaimer.layer.dust_meter", "Dust meter");
         add("hud.void_reclaimer.layer.toggle_icons", "Body toggle icons");
         add("hud.void_reclaimer.layer.player_health", "Health bar");

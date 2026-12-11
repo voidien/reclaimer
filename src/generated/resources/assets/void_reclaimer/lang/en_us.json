@@ -937,7 +937,7 @@
   "hud.void_reclaimer.layer.docking": "Docking guide",
   "hud.void_reclaimer.layer.dust_meter": "Dust meter",
   "hud.void_reclaimer.layer.dust_sensor": "Dust cloud marks",
-  "hud.void_reclaimer.layer.flight": "Flight readout",
+  "hud.void_reclaimer.layer.flight": "Nose mark, fall alert",
   "hud.void_reclaimer.layer.food_level": "Energy cells",
   "hud.void_reclaimer.layer.g_force_edge": "G-force edge",
   "hud.void_reclaimer.layer.gravimeter": "Gravimeter marks",
