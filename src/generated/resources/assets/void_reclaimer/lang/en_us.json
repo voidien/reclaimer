@@ -4148,7 +4148,7 @@
   "void_reclaimer.configuration.workDrain": "Work drain",
   "void_reclaimer.configuration.workDrain.tooltip": "Charge spent per tick of digging or gathering at full power.\nDefault: 0.5",
   "void_reclaimer.configuration.worldMarks": "World marks",
-  "void_reclaimer.configuration.worldMarks.tooltip": "How the marks of things in the world show, stepped by Alt and the HUD mode key (Alt+F6): NAMES (the marks and their labels), PINS (the marks alone) or OFF (none). It adds to hiddenLayers and the mode.\nAllowed Values: NAMES, PINS, OFF",
+  "void_reclaimer.configuration.worldMarks.tooltip": "How the marks of things in the world show, stepped by the Cycle World Marks key: NAMES (the marks and their labels), PINS (the marks alone) or OFF (none). It adds to hiddenLayers and the mode.\nAllowed Values: NAMES, PINS, OFF",
   "void_reclaimer.configuration.x": "X",
   "void_reclaimer.configuration.x.tooltip": "Default: 0",
   "void_reclaimer.configuration.y": "Y",

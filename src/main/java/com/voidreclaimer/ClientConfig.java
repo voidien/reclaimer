@@ -112,7 +112,7 @@ public final class ClientConfig {
                         + " screen-edge effects). It adds to hiddenLayers.")
                 .defineEnum("mode", com.voidreclaimer.client.hud.HudMode.FULL);
         WORLD_MARKS = BUILDER
-                .comment("How the marks of things in the world show, stepped by Alt and the HUD mode key (Alt+F6): NAMES (the marks and their labels),"
+                .comment("How the marks of things in the world show, stepped by the Cycle World Marks key: NAMES (the marks and their labels),"
                         + " PINS (the marks alone) or OFF (none). It adds to hiddenLayers and the mode.")
                 .defineEnum("worldMarks", com.voidreclaimer.client.hud.WorldMarks.NAMES);
         HIDDEN_LAYERS = BUILDER
