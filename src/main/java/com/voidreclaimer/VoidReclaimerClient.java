@@ -259,6 +259,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("way_home"), com.voidreclaimer.client.hud.WayHomeLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);
+        // The Orbital Computer's burn hint: where to point for a circle (its plan's PR (5)).
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.OrbitBurnLayer.ID, com.voidreclaimer.client.hud.OrbitBurnLayer::render);
         // The blocks shown on the HUD from the Control tab (the Control Panel plan's PR 52).
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.PinnedBlockSource.ID, com.voidreclaimer.client.hud.PinnedBlockSource::render);
         // After every real marker layer, so the fake marks of /vrphoto markers stack their labels with the real ones.

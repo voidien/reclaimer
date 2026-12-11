@@ -125,7 +125,7 @@ public final class ClientConfig {
                 .comment("HUD layers to hide, by id; a bare name is ours: dust_meter, toggle_icons, pinned_objective, top_centre, bottom_left, right_of_hotbar,"
                         + " pilot, prograde, docking, held_down, hint, link_static, g_force_edge, flight, planetary_grid, rock_markers, signal_bars, signal_mapper,"
                         + " swarm_status, wreck_finder, black_hole_marks, gravimeter, relic_scanner, ore_prospector, death_marker, way_home, station_markers,"
-                        + " pinned_blocks, dust_sensor, boot. Others by full id, such as minecraft:experience_bar.")
+                        + " pinned_blocks, dust_sensor, orbit_burn, boot. Others by full id, such as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
         GOGGLES_AT_HELM = BUILDER
                 .comment("Show Create's goggles readout for the block looked at while seated at a Helm. Off hides it there, since its panel"
