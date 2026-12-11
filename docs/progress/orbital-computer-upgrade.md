@@ -7,7 +7,7 @@
 - The CC call (`getOrbit()` on the body's peripheral) is PR (6) of the plan, so the owner's rule on a peripheral for every item with state is met there, not here.
 - Docs: `docs/design/extension-points.md` (the component's row), `docs/progression.md` (its line under the Gravimeter's), `docs/design/plans.md` (1b marked built).
 - Tests: `OrbitalComputerGameTests.theRecipeGivesTheGravimeterBackCarryingTheOrbitalComputer` (the recipe as loaded: one Gravimeter carrying the mark, at Starship, its title, a plain Gravimeter and Void Alloy taken; the api's id is the registered one) and `aBodyHasTheOrbitalComputerWhileAModuleCarryingItIsFittedAndKeepsItThroughASave` (none on a starter body or with a plain Gravimeter; one with a Gravimeter carrying it, and with a Dust Sensor carrying it; a round trip through `BodyData.CODEC` keeps the mark and the check). No unit test: the only logic is the loop over module kinds on items, which needs the mod's registries.
-- FAULTS_LINE
+- Seen to fail: `tools/fault.py`, 3 of 3 caught: the component dropped from the generated recipe's result ("does not carry the Orbital Computer"), the check ignoring the mark (a starter body had it), and the component not saved (the body's save lost it, and the recipe no longer loaded).
 - Not seen in a client: the only thing a player sees is one tooltip line and a Replicator row with a title; the client check of the Orbital Computer comes with its readout, PR (3), and the plan's PR (8) is its client look.
 - Known issues: none new.
 - Ref: `orbital-computer-upgrade`, rows `n1211b-orbq-form`, `n1211b-orb-*`.
