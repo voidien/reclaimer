@@ -4,31 +4,57 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-/** The rest line of {@code debug held} ({@link HoldReadout#rest(int, String, String, long)}; the idea row n1201d-held-readout-rest). */
+/** The rest line of {@code debug held} ({@link HoldReadout#rest(int, int, String, String, long)}; the idea row n1201d-held-readout-rest). */
 class HoldReadoutRestTest {
     @Test
     void aRestSaysItsAnswersAndWhenTheSafetySweepFalls() {
         assertEquals("  at rest: its sweep answered from its rest 37 times in a row, a safety sweep after 63 more (one in 100)",
-                HoldReadout.rest(37, null, null, 0L));
+                HoldReadout.rest(37, RestSweep.RECHECK, null, null, 0L));
         assertEquals("  at rest: its sweep answered from its rest 1 time in a row, a safety sweep after 99 more (one in 100)",
-                HoldReadout.rest(1, null, null, 0L));
+                HoldReadout.rest(1, RestSweep.RECHECK, null, null, 0L));
         assertEquals("  at rest: its sweep answered from its rest 100 times in a row, its next sweep is a safety sweep (one in 100)",
-                HoldReadout.rest(RestSweep.RECHECK, null, null, 0L));
+                HoldReadout.rest(RestSweep.RECHECK, RestSweep.RECHECK, null, null, 0L));
+    }
+
+    @Test
+    void aFirstRestShortenedByItsIdSaysItsOwnLimit() {
+        assertEquals("  at rest: its sweep answered from its rest 30 times in a row, a safety sweep after 7 more (one in 37)",
+                HoldReadout.rest(30, 37, null, null, 0L));
+        assertEquals("  at rest: its last sweep, made anew, moved it nowhere, so the next is answered from it; a safety sweep after 37 answers",
+                HoldReadout.rest(0, 37, null, null, 0L));
+        assertEquals("a safety sweep, after 37 answers in a row", RestSweep.endedSafety(37));
+    }
+
+    /** n1210p-idea-held-stagger-safety: a first rest's limit, by the body's id, from 1 to RECHECK, different for ids in a row. */
+    @Test
+    void firstRestsOfBodiesTakenTogetherEndOnDifferentTicks() {
+        assertEquals(RestSweep.RECHECK, RestSweep.firstLimit(0));
+        assertEquals(RestSweep.RECHECK - 37, RestSweep.firstLimit(37));
+        assertEquals(RestSweep.RECHECK - 37, RestSweep.firstLimit(RestSweep.RECHECK + 37));
+        assertEquals(1, RestSweep.firstLimit(-1 + RestSweep.RECHECK));
+        assertEquals(RestSweep.RECHECK - 99, RestSweep.firstLimit(-1));
+        java.util.Set<Integer> limits = new java.util.HashSet<>();
+        for (int id = 1234; id < 1234 + 8; id++) {
+            int limit = RestSweep.firstLimit(id);
+            org.junit.jupiter.api.Assertions.assertTrue(limit >= 1 && limit <= RestSweep.RECHECK, "limit " + limit + " for id " + id);
+            limits.add(limit);
+        }
+        assertEquals(8, limits.size(), "8 bodies taken in a row shared a first limit: " + limits);
     }
 
     @Test
     void aRestJustBegunIsAnsweredNext() {
         assertEquals("  at rest: its last sweep, made anew, moved it nowhere, so the next is answered from it; a safety sweep after 100 answers",
-                HoldReadout.rest(0, null, null, 0L));
+                HoldReadout.rest(0, RestSweep.RECHECK, null, null, 0L));
     }
 
     @Test
     void noRestSaysWhyAndHowTheLastOneEnded() {
-        assertEquals("  not at rest, swept anew each move: " + Holds.NO_REST_MOVED, HoldReadout.rest(-1, Holds.NO_REST_MOVED, null, 0L));
+        assertEquals("  not at rest, swept anew each move: " + Holds.NO_REST_MOVED, HoldReadout.rest(-1, RestSweep.RECHECK, Holds.NO_REST_MOVED, null, 0L));
         assertEquals("  not at rest, swept anew each move: " + Holds.NO_REST_MOVED + "; its last rest ended 12 ticks ago: " + RestSweep.ENDED_SPEED,
-                HoldReadout.rest(-1, Holds.NO_REST_MOVED, RestSweep.ENDED_SPEED, 12L));
+                HoldReadout.rest(-1, RestSweep.RECHECK, Holds.NO_REST_MOVED, RestSweep.ENDED_SPEED, 12L));
         assertEquals("  at rest: its sweep answered from its rest 3 times in a row, a safety sweep after 97 more (one in 100); its last rest ended 1 tick ago: "
-                + RestSweep.ENDED_SAFETY, HoldReadout.rest(3, null, RestSweep.ENDED_SAFETY, 1L));
+                + RestSweep.ENDED_SAFETY, HoldReadout.rest(3, RestSweep.RECHECK, null, RestSweep.ENDED_SAFETY, 1L));
     }
 
     @Test
@@ -56,7 +82,7 @@ class HoldReadoutRestTest {
         assertEquals("1 parked big body held in void_reclaimer:deep_space: 0 at rest, 1 not", HoldReadout.restsHead("void_reclaimer:deep_space", 1, 0));
         assertEquals("8 parked big bodies held in void_reclaimer:deep_space: 5 at rest, 3 not", HoldReadout.restsHead("void_reclaimer:deep_space", 8, 5));
         assertEquals("Tess at 1.0 230.5 -3.3 in vr_test_709008: at rest: its sweep answered from its rest 37 times in a row, a safety sweep after 63 more (one in 100)",
-                HoldReadout.restsLine("Tess", new net.minecraft.world.phys.Vec3(1.0, 230.5, -3.25), "vr_test_709008", HoldReadout.rest(37, null, null, 0L)));
+                HoldReadout.restsLine("Tess", new net.minecraft.world.phys.Vec3(1.0, 230.5, -3.25), "vr_test_709008", HoldReadout.rest(37, RestSweep.RECHECK, null, null, 0L)));
     }
 
     @Test

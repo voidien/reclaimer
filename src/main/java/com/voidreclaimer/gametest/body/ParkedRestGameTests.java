@@ -50,6 +50,7 @@ public final class ParkedRestGameTests {
     private static final BlockPos DRIFT = new BlockPos(707_008, 230, 3_008);
     private static final BlockPos WALL = new BlockPos(708_008, 230, 3_008);
     private static final BlockPos READOUT = new BlockPos(709_008, 230, 3_008);
+    private static final BlockPos STAGGER = new BlockPos(711_008, 230, 3_008);
     /** The most a rest answers in a row before it is swept anew ({@code RestSweep.RECHECK}). */
     private static final int RECHECK = 100;
 
@@ -63,6 +64,7 @@ public final class ParkedRestGameTests {
             HeldDecks.removeShipsNear(space, DRIFT, 80);
             HeldDecks.removeShipsNear(space, WALL, 80);
             HeldDecks.removeShipsNear(space, READOUT, 80);
+            HeldDecks.removeShipsNear(space, STAGGER, 80);
         }
     }
 
@@ -440,6 +442,80 @@ public final class ParkedRestGameTests {
     }
 
     /** {@code debug held}'s rest line for {@code player}, the one that starts as a rest line does. */
+    /**
+     * Three parked Shuttle shells (held mobs, as the perf scene's) set on one deck on one tick come to rest together, and each rest's
+     * safety sweep falls on a tick of its own: a rest not begun after a safety sweep gives {@code RECHECK} less the body's id modulo
+     * {@code RECHECK} answers, and the rest after its safety sweep gives {@code RECHECK}, so they stay apart (the idea row
+     * n1210p-idea-held-stagger-safety). Before, all three were swept anew on one tick once in {@code RECHECK}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void parkedShellsThatCameToRestTogetherAreSweptAnewOnTicksOfTheirOwn(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, STAGGER, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, STAGGER, HALF, CLEAR, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                java.util.List<com.voidreclaimer.link.BodyHost> shells = new java.util.ArrayList<>();
+                for (double x : new double[] {-16.0, 0.0, 16.0}) {
+                    var shell = com.voidreclaimer.link.BodyHost.spawn(space, deck.world(deck.local(x, 1.6, 0.0)), com.voidreclaimer.link.HostRole.SHELL,
+                            Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                    Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
+                    shells.add(shell);
+                }
+                // Per shell: the ticks its safety sweeps fell on, and the limit of each rest that ended so
+                java.util.List<java.util.List<Integer>> sweptAt = new java.util.ArrayList<>();
+                java.util.List<java.util.List<Integer>> limits = new java.util.ArrayList<>();
+                int[] last = new int[shells.size()];
+                int[] lastLimit = new int[shells.size()];
+                for (int i = 0; i < shells.size(); i++) {
+                    sweptAt.add(new java.util.ArrayList<>());
+                    limits.add(new java.util.ArrayList<>());
+                    last[i] = -1;
+                }
+                watchStagger(helper, space, deck, shells, 0, last, lastLimit, sweptAt, limits);
+            });
+        });
+    }
+
+    /** Each tick for 330 ticks: notes each shell whose rest gave all its answers and began anew; then checks the ticks apart. */
+    private static void watchStagger(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, java.util.List<com.voidreclaimer.link.BodyHost> shells,
+            int at, int[] last, int[] lastLimit, java.util.List<java.util.List<Integer>> sweptAt, java.util.List<java.util.List<Integer>> limits) {
+        for (int i = 0; i < shells.size(); i++) {
+            int answers = Holds.restAnswers(shells.get(i));
+            if (answers == 0 && last[i] > 0 && last[i] >= lastLimit[i]) {
+                sweptAt.get(i).add(at);
+                limits.get(i).add(lastLimit[i]);
+            }
+            last[i] = answers;
+            lastLimit[i] = Holds.restLimit(shells.get(i));
+        }
+        if (at < 330) {
+            helper.runAfterDelay(1, () -> watchStagger(helper, space, deck, shells, at + 1, last, lastLimit, sweptAt, limits));
+            return;
+        }
+        StringBuilder facts = new StringBuilder();
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        java.util.Set<Integer> ticks = new java.util.HashSet<>();
+        boolean shared = false;
+        for (int i = 0; i < shells.size(); i++) {
+            int id = shells.get(i).getId();
+            int shortened = RECHECK - Math.floorMod(id, RECHECK);
+            facts.append(String.format(Locale.ROOT, "shell %d (id %d, first limit %d): swept anew at %s after %s; ", i, id, shortened, sweptAt.get(i), limits.get(i)));
+            java.util.List<Integer> own = limits.get(i);
+            if (own.size() < 2 || own.get(0) != shortened || own.subList(1, own.size()).stream().anyMatch(limit -> limit != RECHECK)) {
+                wrong.add("shell " + i);
+            }
+            for (int tick : sweptAt.get(i)) {
+                shared |= !ticks.add(tick);
+            }
+        }
+        VoidReclaimer.LOGGER.info("HOLD parked shells stagger: {}", facts);
+        shells.forEach(net.minecraft.world.entity.Entity::discard);
+        deck.remove(space);
+        helper.assertTrue(wrong.isEmpty(), "a shell's rests did not run its shortened limit, then RECHECK each (" + wrong + "): " + facts);
+        helper.assertTrue(!shared, "two shells were swept anew for safety on one tick: " + facts);
+        helper.succeed();
+    }
+
     private static String restLine(ServerPlayer player) {
         return com.voidreclaimer.space.hold.HoldReadout.lines(player).stream().filter(line -> line.startsWith("  at rest") || line.startsWith("  not at rest"))
                 .findFirst().orElse(null);
@@ -485,6 +561,8 @@ public final class ParkedRestGameTests {
             ServerPlayer rests = parked(helper, deck, restsX, above);
             ServerPlayer never = parked(helper, deck, neverX, above);
             Holds.of(never).neverRests = true;
+            // Its rests counted over fixed ticks: every one RECHECK answers, whatever id it was given (the stagger has its own test).
+            Holds.of(rests).restsInStep = true;
             return new Twins(helper, deck, rests, never, restsX, neverX);
         }
 

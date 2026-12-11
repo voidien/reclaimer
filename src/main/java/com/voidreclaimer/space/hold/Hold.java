@@ -150,6 +150,11 @@ public final class Hold {
      * {@link RestSweep} and {@link KeptBoxes}, for a test to set beside one that rests.
      */
     public boolean neverRests;
+    /**
+     * For a test that counts a rest's answers over fixed ticks: every rest runs {@code RestSweep.RECHECK} answers, none shortened by the
+     * body's id ({@code RestSweep.firstLimit}), so where its safety sweeps fall does not change with the id the test's body was given.
+     */
+    public boolean restsInStep;
 
     /** Whether this is a big body's hold: it moves by its several hit boxes, parked, and never walks. */
     public boolean big() {
