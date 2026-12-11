@@ -6,7 +6,7 @@
 - Docs: `docs/design/ui.md` (the warning band bullet, the plan's "other HUD clusters" step, the low power and thrusters off bullets).
 - Tests: `LowPowerWordTest.theBandShowsLowPowerFirstAndNothingWhileFlying` (new: every case of the six inputs); `LowPowerWordTest` and `ThrustersOffWordTest` measure their forms in the room left of the hotbar, where the band is, not right of it; `HudSlotsTest`'s `WARNING_BAND` has the word's row, lowest, for the bottom check at every size.
 - Seen to fail: `tools/fault.py`, 3 of 3 caught: the word shown while flying, a rider's THRUSTERS OFF, the room left of the hotbar 12 px narrower.
-- Not seen in a client: the test client was taken by another worktree's look for this builder's whole time (w86); the band's look (LOW POWER under the tether, black hole row and G-force meter at GUI 320 x 240 and larger) waits for the stretch's batch look. No new text: the words and their short forms are unchanged, and `HudSlotsTest` places the four-row band at every size.
+- Client look: the test client, flying held still (`debug still on`) beside a clipped Tether Anchor, with `/vrphoto blackhole 150 100` and `gforce 12 11`, three boss bars and the ion storm. At 1280 x 720 at 3 with energy set to 0: four rows lowest first, "LOW POWER: no thrust. Find sunlight" red, "TETHER 4/16 b", "■ PAST NO RETURN: EDGE 150 b", "G-FORCE 12.0 g" (`blp-c`). Once recharged, on Mag Boots, the `quick.sh hud` sheet (`hud-blp`): "THR OFF: X" dim under the tether at every size; at GUI 320 x 240 "■ HOLE 150", "4/16 b", "THR OFF: X", nothing cut, the cluster's toggles and meter under it (`blp-320-crop`), and at GUI 427 x 240 "TETHER 4/16 b" whole (`blp-427-crop`).
 - Known issues: none new.
 - Ref: `band-low-power`, after `warning-band-tether` (e1a1b656c).
 
