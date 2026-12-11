@@ -30,6 +30,8 @@ public final class ShipDustDragGameTests {
     private static final double SPIN = 30.0;
     /** How long they go, in ticks. */
     private static final int TICKS = 40;
+    /** How far along z from the slowed deck the deck named as an orbit scene's sits, in the same cloud. */
+    private static final int SCENE_OFF = 14;
 
     private ShipDustDragGameTests() {}
 
@@ -88,11 +90,15 @@ public final class ShipDustDragGameTests {
         TestAreas.inEntityTickingArea(helper, space, inCloud, 2, () -> TestAreas.inEntityTickingArea(helper, space, outside, 2, () -> {
             clear(space, inCloud);
             clear(space, outside);
+            clear(space, inCloud.offset(0, 0, SCENE_OFF));
             HeldDecks.Deck slowed = HeldDecks.build(space, inCloud, 2, new Quaterniond(), (level, top) -> {});
             HeldDecks.Deck free = HeldDecks.build(space, outside, 2, new Quaterniond(), (level, top) -> {});
+            // Named as an orbit scene's deck: the scenes' decks feel no cloud drag (known issue client-looks-1202).
+            HeldDecks.Deck scene = HeldDecks.build(space, inCloud.offset(0, 0, SCENE_OFF), 2, new Quaterniond(), (level, top) -> {});
+            scene.ship().setName(com.voidreclaimer.debug.OrbitScene.deckName(30));
             helper.runAfterDelay(20, () -> {
                 double density = field.sample(ShipHistory.centreOfMass(slowed.ship())).density();
-                for (HeldDecks.Deck deck : new HeldDecks.Deck[] {slowed, free}) {
+                for (HeldDecks.Deck deck : new HeldDecks.Deck[] {slowed, free, scene}) {
                     ShipSpeed.set(deck.ship(), new Vec3(DRIFT, 0, 0));
                     ShipSpeed.spin(deck.ship(), new Vec3(0, SPIN, 0));
                 }
@@ -101,21 +107,25 @@ public final class ShipDustDragGameTests {
                     double slowedSpin = Math.toDegrees(RigidBodyHandle.of(slowed.ship()).getAngularVelocity(new Vector3d()).length());
                     double freeSpeed = RigidBodyHandle.of(free.ship()).getLinearVelocity(new Vector3d()).length();
                     double freeSpin = Math.toDegrees(RigidBodyHandle.of(free.ship()).getAngularVelocity(new Vector3d()).length());
+                    double sceneSpeed = RigidBodyHandle.of(scene.ship()).getLinearVelocity(new Vector3d()).length();
+                    double sceneDensity = field.sample(ShipHistory.centreOfMass(scene.ship())).density();
                     // As a body: dust.drag (0.04) a tick at full density. It drifts off the centre, where the cloud is thinner, so at least half that.
                     double most = DRIFT * Math.pow(1.0 - 0.04 * density * 0.5, TICKS);
                     double least = DRIFT * Math.pow(1.0 - 0.04, TICKS);
                     var facts = new java.util.ArrayList<String>();
                     com.voidreclaimer.debug.ShipOverlay.add(space, slowed.world(slowed.top()), 16, new com.voidreclaimer.debug.DebugShapes(), facts);
-                    String text = String.format(Locale.ROOT, "density %.2f at the start: in the cloud %.3f b/s and %.2f deg/s (expected %.3f to %.3f), outside %.3f b/s and %.2f deg/s; overlay %s",
-                            density, slowedSpeed, slowedSpin, least, most, freeSpeed, freeSpin, facts);
+                    String text = String.format(Locale.ROOT, "density %.2f at the start: in the cloud %.3f b/s and %.2f deg/s (expected %.3f to %.3f), outside %.3f b/s and %.2f deg/s; a scene's deck %.3f b/s in density %.2f; overlay %s",
+                            density, slowedSpeed, slowedSpin, least, most, freeSpeed, freeSpin, sceneSpeed, sceneDensity, facts);
                     VoidReclaimer.LOGGER.info("SHIPDUST: {}", text);
                     helper.assertTrue(density > 0.3, "the deck isn't in a dense cloud: " + text);
                     helper.assertTrue(slowedSpeed < most && slowedSpeed > least && slowedSpin < SPIN * most / DRIFT && slowedSpin > SPIN * least / DRIFT,
                             "a ship in a dust cloud is slowed as a body would be: " + text);
                     helper.assertTrue(Math.abs(freeSpeed - DRIFT) < 0.01 && Math.abs(freeSpin - SPIN) < 0.1, "a ship outside clouds kept its speed: " + text);
+                    helper.assertTrue(sceneDensity > 0.1 && Math.abs(sceneSpeed - DRIFT) < 0.01, "an orbit scene's deck in the cloud did not keep its speed: " + text);
                     helper.assertTrue(facts.stream().anyMatch(line -> line.contains("in a dust cloud")), "the overlay doesn't say it's in a cloud: " + text);
                     slowed.remove(space);
                     free.remove(space);
+                    scene.remove(space);
                     helper.succeed();
                 });
             });

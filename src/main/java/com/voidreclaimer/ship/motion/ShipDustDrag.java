@@ -40,10 +40,25 @@ public final class ShipDustDrag {
             return;
         }
         ships.put(ship.getUniqueId(), density);
+        if (sceneDeck(ship)) {
+            return;
+        }
         double keep = keep(Config.CLOUD_DRAG.get() * scale, density, seconds);
         Vector3d linear = handle.getLinearVelocity(new Vector3d());
         Vector3d angular = handle.getAngularVelocity(new Vector3d());
         handle.addLinearAndAngularVelocity(linear.mul(keep - 1.0), angular.mul(keep - 1.0));
+    }
+
+    /**
+     * Whether {@code ship} is a deck of an orbit test scene ({@code debug/OrbitScene}: {@code scene orbit}, {@code scene orbit hole},
+     * {@code scene orbit launch}), by the name the scene gives it: those feel no cloud drag, so a scene's orbits hold where a cloud lies
+     * over them (known issue client-looks-1202: a cloud over the test-hole scene took its decks out of orbit in seconds). Its density is
+     * still read for the readout.
+     */
+    static boolean sceneDeck(ServerSubLevel ship) {
+        String name = ship.getName();
+        return name != null && (name.startsWith(com.voidreclaimer.debug.OrbitScene.PREFIX) || name.startsWith(com.voidreclaimer.debug.OrbitScene.HOLE_PREFIX)
+                || name.startsWith(com.voidreclaimer.debug.OrbitScene.LAUNCH_PREFIX));
     }
 
     /**
