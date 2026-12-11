@@ -1462,5 +1462,95 @@ class Room(unittest.TestCase):
         self.assertEqual(["ideas", "pending"], labels[3:])
 
 
+ARCHIVE_IDEAS = """# Progress
+
+## Ideas for the owner
+The list's intro, which stays.
+- **An old one (2026-11-07):** words.
+  - its sub-line.
+- **No day of its own:** goes with the one above.
+
+From the reviewer:
+- (n1112a-reviewed) **A reviewed one.** Words.
+- n1125b-newer: a newer one, where the move stops.
+- (n1110c-folded-late) **Older, but folded after the newer one:** stays.
+
+## Decisions pending (for the owner)
+- None.
+"""
+
+
+class ArchiveIdeas(unittest.TestCase):
+    """--archive-ideas: the oldest ideas at the top of the list leave for docs/history/ word for word (n1210s-q-ideas-cap)."""
+
+    def test_an_idea_s_day_is_its_row_id_s_else_the_earliest_written(self):
+        self.assertEqual("2026-11-18", progress_fold.idea_date(["- (n1118g-ox-co2) **A thing.** On 2026-11-20."], "2026-12-10"))
+        self.assertEqual("2026-11-23", progress_fold.idea_date(["- `t1123b-lost-shell`: words"], "2026-12-10"))
+        # An id's month and day after today are last year's.
+        self.assertEqual("2026-12-03", progress_fold.idea_date(["- n1203s-x: words"], "2027-01-05"))
+        self.assertEqual("2026-11-07", progress_fold.idea_date(["- **Two days (2026-11-09):**", "  - and 2026-11-07."], "2026-12-10"))
+        self.assertIsNone(progress_fold.idea_date(["- **No day at all.**"], "2026-12-10"))
+
+    def test_the_top_run_before_the_day_leaves_with_the_lines_between(self):
+        lines = ARCHIVE_IDEAS.splitlines()
+        taken, count, first, last = progress_fold.archive_ideas(lines, "2026-11-20", "2026-12-10")
+        self.assertEqual(3, count)
+        self.assertEqual(("2026-11-07", "2026-11-12"), (first, last))
+        self.assertEqual(["- **An old one (2026-11-07):** words.", "  - its sub-line.", "- **No day of its own:** goes with the one above.",
+                          "", "From the reviewer:", "- (n1112a-reviewed) **A reviewed one.** Words."], taken)
+        rest = "\n".join(lines)
+        self.assertIn("## Ideas for the owner\nThe list's intro, which stays.\n- n1125b-newer", rest)
+        self.assertIn("(n1110c-folded-late)", rest)
+
+    def test_an_undated_idea_at_the_top_stops_the_move(self):
+        lines = ARCHIVE_IDEAS.replace("- **An old one (2026-11-07):** words.", "- **An old one:** words.").splitlines()
+        self.assertEqual(([], 0, None, None), progress_fold.archive_ideas(lines, "2026-11-20", "2026-12-10"))
+        self.assertEqual(ARCHIVE_IDEAS.replace("- **An old one (2026-11-07):** words.", "- **An old one:** words."), "\n".join(lines) + "\n")
+
+
+class ArchiveIdeasMain(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "PROGRESS.md").write_text(ARCHIVE_IDEAS)
+
+    def run_main(self, args, today="2026-12-10"):
+        said, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(err):
+            status = main(args, self.root, today=today)
+        return status, said.getvalue() + err.getvalue()
+
+    def test_three_weeks_ago_by_default_word_for_word_with_a_line_naming_the_file(self):
+        # Three weeks before 2026-12-10 is 2026-11-19.
+        status, said = self.run_main(["--archive-ideas"])
+        self.assertEqual(0, status)
+        self.assertIn("moved 3 idea(s) dated 2026-11-07 to 2026-11-12", said)
+        moved = (self.root / "docs" / "history" / "ideas-2026-11-07-to-12.md").read_text()
+        self.assertTrue(moved.startswith("# Ideas for the owner: 2026-11-07 to 2026-11-12\n\nMoved out of"))
+        self.assertTrue(moved.endswith("\n\n- **An old one (2026-11-07):** words.\n  - its sub-line.\n- **No day of its own:** goes with the "
+                                       "one above.\n\nFrom the reviewer:\n- (n1112a-reviewed) **A reviewed one.** Words.\n"))
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertIn("The list's intro, which stays.\nIdeas dated 2026-11-07 to 2026-11-12 (3) moved word for word to "
+                      "`docs/history/ideas-2026-11-07-to-12.md` on 2026-12-10.\n- n1125b-newer", progress)
+        self.assertEqual(sorted(ARCHIVE_IDEAS.splitlines()),
+                         sorted([line for line in progress.splitlines() if not line.startswith("Ideas dated ")]
+                                + moved.split("\n\n", 2)[2].splitlines()))
+
+    def test_a_day_given_moves_up_to_it_and_nothing_is_said_once_moved(self):
+        self.assertEqual(0, self.run_main(["--archive-ideas", "2026-11-08"])[0])
+        self.assertTrue((self.root / "docs" / "history" / "ideas-2026-11-07.md").is_file())
+        self.assertIn("(n1112a-reviewed)", (self.root / "PROGRESS.md").read_text())
+        status, said = self.run_main(["--archive-ideas", "2026-11-08"])
+        self.assertEqual(0, status)
+        self.assertIn("nothing to move", said)
+
+    def test_a_bad_day_is_refused_before_anything_is_written(self):
+        self.assertEqual(2, self.run_main(["--archive-ideas", "soon"])[0])
+        self.assertEqual(2, self.run_main(["--archive-ideas", "2026-11-08", "more"])[0])
+        self.assertEqual(ARCHIVE_IDEAS, (self.root / "PROGRESS.md").read_text())
+        self.assertFalse((self.root / "docs").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
