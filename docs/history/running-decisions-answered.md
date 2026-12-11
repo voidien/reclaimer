@@ -2,6 +2,14 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 5 answers
+
+- `n1210w-idea-orbit-instrument` An orbit instrument: a module, a ship block or a computer upgrade to see and make orbits: **Plan it: a page of its design questions (recommended)** Plan it (the owner took the recommended answers at the 12-11 briefing): its design-questions page is written in the 12-11 stretch, nothing built.
+- `n1211a-idea-summary-guessed-cites` Mission Control summaries: mark sentences that rest on a guessed cite: **Later (recommended)** Later (the owner took the recommended answers at the 12-11 briefing).
+- `n1210w-da-launch-aboard-wait` Debug: <code>scene orbit launch aboard</code> burns a second after you are held: **Keep (recommended)** Kept as built (the owner took the recommended answers at the 12-11 briefing).
+- `n1210w-da-burn-own-way` Debug: the burn keeps the way a vessel already goes round: **Keep (recommended)** Kept as built (the owner took the recommended answers at the 12-11 briefing).
+- `n1210u-da-scene-decks-no-drag` Debug: the orbit scenes' decks feel no dust-cloud drag: **Keep (recommended)** Kept as built (the owner took the recommended answers at the 12-11 briefing).
+
 ## Moved 2026-12-10: 2 answers
 
 - `n1210u-idea-launch-aboard` Debug: <code>scene orbit launch aboard</code>: **Build it** Built: scene orbit launch aboard (launch-aboard, a67ac114c): you stand held on the deck, and the burn starts a second after the hold (row n1210w-da-launch-aboard-wait); seen in the test client, held through the burn and counted in orbit.
