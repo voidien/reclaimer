@@ -29,10 +29,17 @@ final class HoloMeshBuffer implements AutoCloseable {
     @Nullable
     private final MeshData.SortState sort;
     private final ByteBufferBuilder indices;
+    /** The mesh's middle, in its own coordinates. */
+    private final Vector3f middle;
+    /** Where the camera stood, in the mesh's coordinates, when its quads were last sorted; null before the first. */
+    @Nullable
+    private Vector3f sortedAt;
 
     private HoloMeshBuffer(HoloMesh mesh) {
         float[] values = mesh.values();
         int vertices = mesh.vertices();
+        float[] box = mesh.box();
+        this.middle = new Vector3f((box[0] + box[3]) / 2f, (box[1] + box[4]) / 2f, (box[2] + box[5]) / 2f);
         try (ByteBufferBuilder bytes = new ByteBufferBuilder(vertices * DefaultVertexFormat.NEW_ENTITY.getVertexSize())) {
             BufferBuilder builder = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (int i = 0; i < vertices * HoloMesh.STRIDE; i += HoloMesh.STRIDE) {
@@ -68,11 +75,15 @@ final class HoloMeshBuffer implements AutoCloseable {
         buffer.bind();
         if (sort != null) {
             // Far to near from the camera, found in the mesh's own coordinates: the same order the distances in the camera's give, for a
-            // pose that scales alike on every axis.
+            // pose that scales alike on every axis. Sorted again only once the camera has moved a little in those coordinates
+            // (HoloGpuMath.resortDue): a sort of every quad each frame was most of a frame with a few big pictures (perf-1212b).
             Vector3f camera = HoloGpuMath.cameraInMesh(pose);
-            ByteBufferBuilder.Result order = sort.buildSortedIndexBuffer(indices, VertexSorting.byDistance(camera));
-            if (order != null) {
-                buffer.uploadIndexBuffer(order);
+            if (HoloGpuMath.resortDue(sortedAt, camera, middle)) {
+                ByteBufferBuilder.Result order = sort.buildSortedIndexBuffer(indices, VertexSorting.byDistance(camera));
+                if (order != null) {
+                    buffer.uploadIndexBuffer(order);
+                }
+                sortedAt = camera;
             }
         }
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());

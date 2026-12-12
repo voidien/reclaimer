@@ -2,6 +2,8 @@ package com.voidreclaimer.client.render.holo;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.VertexSorting;
 import java.util.Random;
@@ -58,5 +60,27 @@ class HoloGpuMathTest {
                 assertEquals(met, new Vector3f(0f, meets, 0f).dot(new Vector3f(0f, 1f, 0f)), 1e-6f, "light " + light[0] + " " + light[1] + " " + light[2] + ", up " + up);
             }
         }
+    }
+
+    /** Where a level camera 30 blocks from a picture's middle stands in its mesh once the picture has spun {@code degrees}. */
+    private static Vector3f spunCamera(Vector3f middle, float degrees) {
+        double turn = Math.toRadians(degrees);
+        return new Vector3f((float) (30.0 * Math.sin(turn)), 0f, (float) (30.0 * Math.cos(turn))).add(middle);
+    }
+
+    @Test
+    void aSpinningPictureIsSortedAgainOnlyOnceItHasTurnedAboutTwoDegrees() {
+        Vector3f middle = new Vector3f(12f, 8f, 20f);
+        Vector3f sortedAt = spunCamera(middle, 0f);
+        assertTrue(HoloGpuMath.resortDue(null, sortedAt, middle), "a mesh never sorted is sorted");
+        for (float degrees : new float[] {0f, 0.17f, 1f, 1.9f}) {
+            assertFalse(HoloGpuMath.resortDue(sortedAt, spunCamera(middle, degrees), middle), "sorted again after a turn of " + degrees + " degrees");
+        }
+        for (float degrees : new float[] {2.2f, 10f, 180f}) {
+            assertTrue(HoloGpuMath.resortDue(sortedAt, spunCamera(middle, degrees), middle), "not sorted again after a turn of " + degrees + " degrees");
+        }
+        Vector3f nearer = new Vector3f(sortedAt).sub(middle).mul(0.95f).add(middle);
+        assertTrue(HoloGpuMath.resortDue(sortedAt, nearer, middle), "not sorted again after a step a twentieth nearer");
+        assertTrue(HoloGpuMath.resortDue(sortedAt, new Vector3f(middle), middle), "not sorted again with the camera at the middle");
     }
 }
