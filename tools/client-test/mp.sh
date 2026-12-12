@@ -21,6 +21,9 @@
 #   tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--lan] [--keep]   lag, server (or LAN), both
 #                                             clients, Tester2 let go N times from a fast deck; prints debug speedcheck's pull backs and
 #                                             PASS or WARN (check_held.py; run it as VR_HEAVY_WHOLE=1 tools/heavy.sh ...)
+#   tools/client-test/mp.sh check-held-loop N [--out DIR] [--min-free GB] [check-held's options]   check-held N times; each run's
+#                                             output and recordings kept in DIR/run-NN, a line of both players' pull backs per run, a total
+#                                             (check_held_loop.py; as VR_HEAVY_WHOLE=1 tools/heavy.sh ...)
 #
 # A console command runs in the Overworld, where our dimension lock refuses a teleport ("Navigation error"): name the dimension,
 #   mp.sh server cmd "/execute in void_reclaimer:deep_space run teleport Tester2 1.5 71 38.5 180 0" (or "... run teleport Tester2 Dev").
@@ -204,12 +207,16 @@ lan|"lan "*)
     mkdir -p build && echo "$port" > "$LAN_FILE"
     [ -n "$(lan_port)" ] && echo "LAN game open on localhost:$port: second start and lag aim at it" || { echo "nothing listens on $port" >&2; exit 1; }
     ;;
+check-held-loop*)
+    shift
+    exec python3 -I tools/client-test/check_held_loop.py "$@"
+    ;;
 check-held*)
     shift
     exec python3 -I tools/client-test/check_held.py "$@"
     ;;
 *)
-    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac
