@@ -221,6 +221,22 @@ public final class TestPlayers {
         ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$setAwaitingPosition(null);
     }
 
+    /**
+     * One tick of the player's client as a real one sends it: it accepts the teleport the server waits for (a real client does once the packet
+     * has reached it, a second or so after a login), as the server's own handler takes it, then a riding one sends its look, which also moves
+     * its chunks to where the server has it. A test player has no client, so the server never hears a late accept without this.
+     */
+    public static void clientTick(ServerPlayer player) {
+        var listener = (com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection;
+        if (listener.void_reclaimer$awaitingPosition() != null) {
+            player.connection.handleAcceptTeleportPacket(
+                    new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(listener.void_reclaimer$awaitingTeleport()));
+        }
+        if (player.isPassenger()) {
+            player.connection.handleMovePlayer(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(), false));
+        }
+    }
+
     /** Whether the server has pulled the player back since the last {@link #acceptTeleports}: it teleports it and waits for a confirmation. */
     public static boolean pulledBack(ServerPlayer player) {
         return ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$awaitingPosition() != null;

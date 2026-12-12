@@ -342,8 +342,9 @@ public final class HoldReadout {
         Holds.waiting(level).forEach((entity, waited) -> {
             SavedHold saved = entity.getExistingDataOrNull(ModAttachments.SAVED_HOLD);
             if (saved != null) {
-                out.add(String.format(Locale.ROOT, "%s at %s waits for ship %s, face %s%s", entity.getName().getString(), vec(entity.position()), saved.ship(),
-                        saved.up().getName(), waited(waited)));
+                net.minecraft.world.level.ChunkPos loading = Holds.loading(entity);
+                out.add(String.format(Locale.ROOT, "%s at %s waits for ship %s, face %s%s%s", entity.getName().getString(), vec(entity.position()), saved.ship(),
+                        saved.up().getName(), waited(waited), loading == null ? "" : "; its login loads the ship's last place, chunk " + loading.x + ", " + loading.z));
             }
         });
         if (out.isEmpty()) {

@@ -323,4 +323,52 @@ public final class HeldSaveGameTests {
                 })
                 .thenSucceed();
     }
+
+    /**
+     * A player whose saved hold is taken up again after its deck moved on (a login on a deck another player kept going) is told the place
+     * the server put it at, as a teleport tells it: the server waits for its client to accept that place, not the one it waited at, and
+     * the client's moves from the old place are not checked (join-on-moving-deck; 18 "moved too quickly" in a second on the orbit scene).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_save_player")
+    public static void aPlayerHeldAgainFromItsSaveIsToldItsPlaceOnTheMovedDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_000, 230, 21_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> { });
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(0.5, 0.0, 0.5));
+                net.minecraft.server.level.ServerPlayer player = com.voidreclaimer.gametest.TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                HeldDecks.heldAt(space, deck, player, deck.local(0.5, 0.0, 0.5));
+                Hold before = Holds.of(player);
+                helper.assertTrue(before != null, "the player was not held on the deck");
+                Vec3 feet = before.feet;
+                SavedHold saved = SavedHold.of(before);
+                // As a login leaves it: not held, a saved hold, standing where it saved, and its client told that place.
+                Holds.release(player);
+                player.setPos(at.x, at.y, at.z);
+                player.setData(ModAttachments.SAVED_HOLD, saved);
+                com.voidreclaimer.gametest.TestPlayers.acceptTeleports(player);
+                RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(deck.ship().logicalPose().position()).add(0.0, 0.0, 4.0), new Quaterniond());
+                helper.runAfterDelay(3, () -> {
+                    // Its hold is taken up again on the server's own pass, in the first tick (Holds.decide).
+                    Vec3 waitedAt = at;
+                    Hold hold = Holds.of(player);
+                    Vec3 told = ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$awaitingPosition();
+                    String facts = String.format(Locale.ROOT, "held %s, feet %s (saved %s), at %s (waited at %s), the place its client must accept %s",
+                            hold != null, hold == null ? null : hold.feet, feet, player.position(), waitedAt, told);
+                    try {
+                        helper.assertTrue(hold != null && hold.feet.distanceTo(feet) < 0.1, "the player was not held again at its saved feet: " + facts);
+                        helper.assertTrue(player.position().distanceTo(waitedAt) > 3.0, "the deck did not move the player on: " + facts);
+                        helper.assertTrue(told != null && told.distanceTo(player.position()) < 1.0E-6,
+                                "the player's client was not told the place on the moved deck: " + facts);
+                    } finally {
+                        Holds.release(player);
+                        com.voidreclaimer.gametest.TestPlayers.remove(player);
+                        deck.remove(space);
+                    }
+                    helper.succeed();
+                });
+            });
+        });
+    }
 }

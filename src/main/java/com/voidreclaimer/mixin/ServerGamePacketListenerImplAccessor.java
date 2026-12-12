@@ -20,6 +20,10 @@ public interface ServerGamePacketListenerImplAccessor {
     @Accessor("awaitingPositionFromClient")
     void void_reclaimer$setAwaitingPosition(Vec3 position);
 
+    /** The id of the teleport the server waits for the client to accept. */
+    @Accessor("awaitingTeleport")
+    int void_reclaimer$awaitingTeleport();
+
     /** How many ticks {@code entity} may float over nothing before a server without {@code allow-flight} kicks it. */
     @Invoker("getMaximumFlyingTicks")
     int void_reclaimer$maxFlyingTicks(Entity entity);

@@ -3394,13 +3394,26 @@ public final class Holds {
     /** Each waiting body's wait; the server thread's own. Side: server. */
     private static final Map<Entity, Waiting> WAITING = new java.util.WeakHashMap<>();
 
-    /** How long a body has waited for its ship, and where it began to wait: a body that has moved away from there no longer waits. */
+    /**
+     * How long a body has waited for its ship, and where it began to wait: a body that has moved away from there no longer waits. A player
+     * back from a login has its ship's last place held loaded while it waits ({@code loading}, {@link LoginLoad}), null for any other.
+     */
     private static final class Waiting {
         int waited;
         final Vec3 parkedAt;
+        @Nullable
+        net.minecraft.world.level.ChunkPos loading;
 
         Waiting(Vec3 parkedAt) {
             this.parkedAt = parkedAt;
+        }
+
+        /** Takes off its ticket at once, if it holds one. */
+        void letGo(Entity entity) {
+            if (loading != null && entity.level() instanceof ServerLevel server) {
+                LoginLoad.release(server, loading, entity.getUUID());
+            }
+            loading = null;
         }
     }
 
@@ -3428,7 +3441,8 @@ public final class Holds {
         });
     }
 
-    private static boolean gone(Level level, UUID ship) {
+    /** Whether {@code ship} was removed for good from {@code level} this session (not just unloaded): it will not come back. */
+    public static boolean gone(Level level, UUID ship) {
         Set<UUID> gone = GONE.get(level);
         return gone != null && gone.contains(ship);
     }
@@ -3475,7 +3489,10 @@ public final class Holds {
         if (entity.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD)) {
             entity.removeData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
         }
-        WAITING.remove(entity);
+        Waiting waiting = WAITING.remove(entity);
+        if (waiting != null) {
+            waiting.letGo(entity);
+        }
     }
 
     /**
@@ -3521,19 +3538,35 @@ public final class Holds {
      * it waits, and is held again at its saved feet as soon as its ship is loaded, wherever the ship has gone meanwhile; one that has moved
      * more than {@link #MOST_MOVE} from where it began to wait floats free instead ({@link SavedHold#step}). A hold of the rule's own is then
      * kept {@link SavedHold#WAIT_FIELD} ticks for the ship's field to reach it ({@link #decide}). The hold event may refuse it, when its
-     * leaving was posted; a hold taken again from the disk posts nothing, as it was never left.
+     * leaving was posted; a hold taken again from the disk posts nothing, as it was never left. A player back from a login whose ship isn't
+     * loaded has the ship's last place held loaded while it waits ({@link LoginLoad}), so it lands on the deck wherever the ship went.
      */
     private static void waitForShip(Entity entity, SavedHold saved) {
         Level level = entity.level();
+        // Begun here, not by lost(): the body came back from the disk with its hold saved (for a player, a login).
+        boolean fromSave = !WAITING.containsKey(entity);
         Waiting waiting = WAITING.computeIfAbsent(entity, key -> new Waiting(entity.position()));
         Pose3dc pose = pose(level, saved.ship());
+        if (fromSave && level instanceof ServerLevel server) {
+            net.minecraft.world.level.ChunkPos last = isWorld(saved.ship()) ? null : LoginLoad.lastPlace(server, saved.ship());
+            if (LoginLoad.wants(entity instanceof net.minecraft.server.level.ServerPlayer, fromSave, pose != null, gone(level, saved.ship()), last != null)) {
+                waiting.loading = last;
+            }
+        }
         // Carried off by another mod (a tube) counts as moved: holding it still would stall the trip.
         boolean moved = entity.position().distanceToSqr(waiting.parkedAt) > MOST_MOVE * MOST_MOVE
                 || com.voidreclaimer.api.CarriedEntities.isCarried(entity);
         SavedHold.Step step = SavedHold.step(gone(level, saved.ship()), pose != null, moved, waiting.waited++);
         if (step == SavedHold.Step.WAIT) {
             entity.setDeltaMovement(Vec3.ZERO);
+            if (waiting.loading != null && level instanceof ServerLevel server) {
+                LoginLoad.hold(server, waiting.loading, entity.getUUID());
+            }
             return;
+        }
+        if (step == SavedHold.Step.RESUME) {
+            // Left to lapse, not taken off: the player's own chunks take its vessel over in a tick or two, before the ticket goes.
+            waiting.loading = null;
         }
         forgetSaved(entity);
         if (step == SavedHold.Step.DROP) {
@@ -3558,9 +3591,29 @@ public final class Holds {
         HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
         liftOutOfShip(entity, hold);
         place(entity, pose, hold, true);
+        tellResumedPlace(entity);
         // Placed by the server, from its save and lifted out of what was built since: its client takes these feet (ServerPlaced).
         started(entity, hold, true, true);
         sync(entity, hold, true, true, true);
+    }
+
+    /**
+     * A player held again from its save is told the place the server just put it at, as a teleport tells it (join-on-moving-deck). Its
+     * client was last told where the body waited: at a login, where it stood when it saved; a deck that went on meanwhile (another player
+     * kept it loaded, or a login's ticket found it far off, {@link LoginLoad}) is far from there. That client can't place the body by the
+     * hold until the ship reaches it, so it sent its moves from the old place, which vanilla's "moved too quickly" check refused; and its
+     * accepting the login's position put the server's body back there for a tick. This position replaces the one the server waits for it to
+     * accept, so the login's is never taken. This is a server teleport of a held body, as any other the server makes (a wake, a pull-back):
+     * the hold's own words still carry no world position. Its chunks follow it at once (hold-login-load): its client sends no move from a
+     * place it has no chunk for, so nothing else would move them, and the vessel would unload once the login's ticket lapsed.
+     */
+    private static void tellResumedPlace(Entity entity) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
+            player.serverLevel().getChunkSource().move(player);
+            if (player.connection != null) {
+                player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+            }
+        }
     }
 
     /**
@@ -3589,6 +3642,13 @@ public final class Holds {
             }
         });
         return out;
+    }
+
+    /** The chunk whose ticket loads the last place of the ship {@code entity} waits for since its login ({@link LoginLoad}), or null. */
+    @Nullable
+    public static net.minecraft.world.level.ChunkPos loading(Entity entity) {
+        Waiting waiting = WAITING.get(entity);
+        return waiting == null ? null : waiting.loading;
     }
 
     /**

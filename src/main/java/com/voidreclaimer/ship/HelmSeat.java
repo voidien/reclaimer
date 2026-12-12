@@ -31,6 +31,16 @@ public class HelmSeat extends Entity {
      */
     @Nullable
     private java.util.UUID ship;
+    /**
+     * Read from a save (with its pilot, a login: a player is never saved in a chunk): while its vessel is not loaded yet, it waits for it
+     * ({@link #waitsForVessel}) instead of going at once. Not saved.
+     */
+    private boolean restored;
+    /** The game tick its wait for its vessel began, or -1 before any. Not saved. */
+    private long waitingSince = -1;
+    /** The chunk of its vessel's last place, held loaded while it waits ({@code space/hold/LoginLoad}), or null. Not saved. */
+    @Nullable
+    private net.minecraft.world.level.ChunkPos loading;
 
     public HelmSeat(EntityType<?> type, Level level) {
         super(type, level);
@@ -135,15 +145,62 @@ public class HelmSeat extends Entity {
         }
     }
 
+    /**
+     * A seat back from a save with its pilot (a login), whose vessel is not loaded yet, neither removed for good nor waited for
+     * {@link com.voidreclaimer.space.hold.SavedHold#WAIT_UNLOADED} ticks, stays where it is with its pilot, as a body held on a deck waits
+     * for its ship; the vessel's last place is held loaded meanwhile ({@code space/hold/LoginLoad}), so the vessel loads wherever it went
+     * and the seat goes to its Helm there (hold-login-load). Before, such a seat went at once and left its pilot floating where they had
+     * logged out. True while it waits.
+     */
+    private boolean waitsForVessel() {
+        if (!restored || ship == null || !(getFirstPassenger() instanceof ServerPlayer) || !(level() instanceof net.minecraft.server.level.ServerLevel server)) {
+            return false;
+        }
+        boolean loaded = com.voidreclaimer.space.hold.Holds.ship(server, ship) != null;
+        long now = server.getGameTime();
+        if (waitingSince < 0) {
+            waitingSince = now;
+            net.minecraft.world.level.ChunkPos last = com.voidreclaimer.space.hold.LoginLoad.lastPlace(server, ship);
+            if (com.voidreclaimer.space.hold.LoginLoad.wants(true, true, loaded, com.voidreclaimer.space.hold.Holds.gone(server, ship), last != null)) {
+                loading = last;
+            }
+        }
+        // Loaded with no Helm of its own at this place (broken while away, or in another plot), gone, or waited out: it goes, as before.
+        if (loaded || com.voidreclaimer.space.hold.Holds.gone(server, ship) || now - waitingSince >= com.voidreclaimer.space.hold.SavedHold.WAIT_UNLOADED) {
+            restored = false;
+            return false;
+        }
+        if (loading != null) {
+            com.voidreclaimer.space.hold.LoginLoad.hold(server, loading, getUUID());
+        }
+        return true;
+    }
+
+    /** Takes its wait's ticket off at once: the wait gave up. */
+    private void stopLoading() {
+        if (loading != null && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            com.voidreclaimer.space.hold.LoginLoad.release(server, loading, getUUID());
+        }
+        loading = null;
+    }
+
     public void follow() {
         if (isRemoved()) {
             return;
         }
         if (getPassengers().isEmpty() || !(level().getBlockEntity(helmPos()) instanceof HelmBlockEntity)) {
+            if (waitsForVessel()) {
+                return;
+            }
+            stopLoading();
             tellOfLostHelm();
             discard();
             return;
         }
+        // At its Helm: a wait is over, and its ticket is left to lapse while the pilot's own chunks take the vessel over.
+        boolean back = restored;
+        restored = false;
+        loading = null;
         if (!onItsVessel()) {
             discard();
             return;
@@ -160,6 +217,25 @@ public class HelmSeat extends Entity {
         if (spot.distanceToSqr(position()) > 1.0e-8) {
             setPos(spot.x, spot.y, spot.z);
             carryPassengers();
+            if (back) {
+                tellPilotsTheirPlace();
+            }
+        }
+    }
+
+    /**
+     * A pilot back from a login, carried to the Helm wherever its vessel loaded, is told that place, as a teleport tells it (as
+     * {@code Holds.tellResumedPlace} tells a body held again). At the login vanilla seated them by a teleport to the seat's saved place
+     * ({@code ServerPlayer.startRiding}), which their client accepts only a second or so later; its accepting put the server's pilot back
+     * at the logout spot, far from the seat, and its next move took their chunks there with it, so the vessel was held only by the login's
+     * ticket, unloaded when that lapsed, and the seat, finding no Helm, set the pilot down at the logout spot (a real two-player login,
+     * hold-login-load). This place replaces the one the server waits for the client to accept, so the login's is never taken.
+     */
+    private void tellPilotsTheirPlace() {
+        for (Entity passenger : getPassengers()) {
+            if (passenger instanceof ServerPlayer player && player.connection != null) {
+                player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+            }
         }
     }
 
@@ -186,8 +262,16 @@ public class HelmSeat extends Entity {
         return getPassengers().isEmpty();
     }
 
+    /**
+     * The Helm's dismount spot, in its plot on a ship ({@link #dismountSpot}); but where the Helm is nowhere in the world (its vessel not
+     * loaded, a seat waiting for it after a login, {@link #waitsForVessel}), the seat's own place: Sable carries a plot spot to the world
+     * only through a vessel it finds there, and with none the pilot would be set down in the plot, millions of blocks out.
+     */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        if (worldSpot(level(), helmPos()) == null) {
+            return position();
+        }
         return dismountSpot(level(), helmPos(), passenger);
     }
 
@@ -239,6 +323,7 @@ public class HelmSeat extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         NbtUtils.readBlockPos(tag, "helm").ifPresent(pos -> entityData.set(HELM, pos));
         ship = tag.hasUUID("ship") ? tag.getUUID("ship") : null;
+        restored = true;
         HelmSeats.track(this);
     }
 
