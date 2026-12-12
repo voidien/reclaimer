@@ -201,7 +201,7 @@ printf '## A: done\n- A.\n\n### Ideas for the owner\n- An idea.\n' > docs/progre
 out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) && fail "a ship with a note the fold refuses went on: $out"
 grep -q "bad.md.*would refuse" <<< "$out" || fail "the refused note is named: $out"
 grep -q "landed bad-note" <<< "$out" && fail "a refused note landed: $out"
-printf '## A: done\n- A.\n\n## Ideas for the owner\n- An idea.\n' > docs/progress/bad.md
+printf '## A: done\n- A.\n\n## Ideas for the owner\n- (n1211w-fixture-idea) An idea.\n' > docs/progress/bad.md
 out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) || fail "a ship with the note fixed: $out"
 grep -q "landed bad-note" <<< "$out" || fail "the fixed note lands: $out"
 
