@@ -99,6 +99,25 @@ def percent(then, now):
     return '%+d%%' % round((now - then) / then * 100.0)
 
 
+def renderer(folder):
+    """The renderer a sweep's client drew with (its renderer.txt, perf-sweep.sh writes it), or None when not kept."""
+    path = os.path.join(folder, 'renderer.txt') if folder else ''
+    if not path or not os.path.isfile(path):
+        return None
+    with open(path, encoding='utf-8') as source:
+        return source.read().strip() or None
+
+
+def renderer_lines(then, now):
+    """A line when the two runs drew with different renderers, or the later one on the CPU: their drawing does not compare."""
+    out = []
+    if then and now and then != now:
+        out.append('renderers differ: %s then, %s now: the drawing and the paths that wait on it do not compare' % (then, now))
+    if now and ('llvmpipe' in now or 'softpipe' in now):
+        out.append('drawn on the CPU (%s): start the client with VR_GPU=1 for a card\'s numbers (docs/machine.md)' % now)
+    return out
+
+
 def report(then_tables, now_tables, min_percent=20.0, min_micros=50.0):
     """The comparison's lines."""
     out = []
@@ -142,7 +161,8 @@ def main(argv):
     parser.add_argument('--min-percent', type=float, default=20.0)
     parser.add_argument('--min-micros', type=float, default=50.0)
     args = parser.parse_args(argv)
-    for line in report(read_run(args.then), read_run(args.now), args.min_percent, args.min_micros):
+    for line in renderer_lines(renderer(args.then), renderer(args.now)) + report(read_run(args.then), read_run(args.now), args.min_percent,
+                                                                                 args.min_micros):
         print(line)
     return 0
 
