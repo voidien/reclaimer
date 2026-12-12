@@ -493,12 +493,38 @@ def unpack(bundles, into, systems=None):
         if not dest.is_dir():
             continue
         for folder in sorted(p for p in dest.rglob("*") if p.is_dir() and is_recording(p)):
-            servers.setdefault(folder.name, folder)
+            if folder.name not in servers or fullness(folder) > fullness(servers[folder.name]):
+                servers[folder.name] = folder
         # The bundle's name is <YYYYMMDD-HHMMSS>-<player>.zip: its player heads each of its clients.
         player = bundle.stem.split("-", 2)[2] if bundle.stem.count("-") >= 2 else bundle.stem
         for stamp, client in client_files([dest]).items():
-            clients[f"{stamp} ({player})"] = client
+            heading = f"{stamp} ({player})"
+            same = next((h for h, c in clients.items() if h.startswith(stamp + " (") and one_copy(c, client)), None)
+            if same is None:
+                clients[heading] = client
+                continue
+            fuller = client if len(client["rows"]) + len(client["events"]) > len(clients[same]["rows"]) + len(clients[same]["events"]) else clients[same]
+            # A player's own bundle names the copy rather than a server bundle beside it: a LAN host's game dir holds both.
+            keep = heading if same.endswith("(server)") and player != "server" else same
+            del clients[same]
+            clients[keep] = fuller
     return servers, clients
+
+
+def fullness(folder):
+    """How much of a recording a bundle's copy holds, to pick among copies of one stamp: a LAN host's own bundle is made while the
+    recording runs and its server bundle as the server stops, so both hold it. The copy with the stop line wins, then the longer."""
+    events = folder / "events.jsonl"
+    stopped = events.exists() and any(e.get("type") == "stop" for e in read_jsonl(events))
+    return stopped, sum((folder / n).stat().st_size for n in ("samples.csv", "events.jsonl") if (folder / n).exists())
+
+
+def one_copy(a, b):
+    """Whether two clients of one stamp are copies of one recording, one taken later (its rows and events go on from the other's),
+    rather than two players who started recording in the same second (the first lines name the player)."""
+    short, long_ = (a, b) if len(a["rows"]) + len(a["events"]) <= len(b["rows"]) + len(b["events"]) else (b, a)
+    # The shorter copy's last line may have been cut while it was written: it is left out of the match.
+    return all(short[k][:-1] == long_[k][: len(short[k]) - 1] for k in ("rows", "events"))
 
 
 def bundle_section(systems):
