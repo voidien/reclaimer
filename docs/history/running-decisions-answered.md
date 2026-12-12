@@ -2,6 +2,12 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 3 answers
+
+- `n1211w-idea-scene-orbit-rock-aboard` A <code>scene orbit rock aboard</code> variant: **Build it** Built: /void_reclaimer scene orbit rock aboard, a lit deck seated at the Helm on its circle round a big rock (scene-orbit-rock-aboard, c3dd68c5f). The client look at the VESSEL panel by a rock is still owed.
+- `n1211w-idea-join-on-moving-deck` Place a player who joins on a fast-moving deck with the deck: **Build it** Built, not landed: branch join-on-moving-deck (w82, d2cfdc21c): a player held again from its save is told its place on the moved deck by a teleport (Holds.tellResumedPlace). Waits on verify, a fault check and a review next stretch: it sends a world position for a held body, which space/hold/CLAUDE.md says its hold words never do.
+- `n1211w-q-spawn-spread-config` The spawn spread is a config number, <code>spawn.spread</code>: **Wider (8)** Done: spawn.spread defaults to 8; an old config file keeps its 4 and the log warns of it (spawn-spread-8, 81920ce53).
+
 ## Moved 2026-12-11: 28 answers
 
 - `n1211w-q-rock-orbit-lever` Which lever for orbiting a big rock?: **no box ticked; note** Your note: "Spike, test both. See which makes more sense." Spiked (branch spike-rock-orbit-lever, parked): the computer showed a body 2.9 times the circle speed it needs, fixed in orbit-body-felt-pull; with that, only a giant's outer band needs a lever. The follow-up is n1211w-q-rock-orbit-lever-2.
