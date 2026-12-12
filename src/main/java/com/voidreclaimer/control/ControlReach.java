@@ -158,14 +158,15 @@ public final class ControlReach {
     }
 
     /**
-     * Whether {@code place} is a row of the census's own kind, naming a block {@code names} takes, on the ship {@code player} is aboard
-     * (on it, held in it or on a rock it holds, {@link Grids#of}; a world station beside the body is no ship): in reach without the
-     * network, as the body is on it (row {@code n1211w-idea-cp-reach-aboard}). The Control tab shows such a row in reach
+     * Whether {@code place} is a row of the census's own kind, naming a block {@code names} takes, on the grid {@code player} is in
+     * ({@link Grids#of}: the ship they are on, held in or on a rock it holds, or the world station whose heart stands within its range of
+     * them): in reach without the network, as the body is there (rows {@code n1211w-idea-cp-reach-aboard} and, for a station's grid,
+     * {@code n1212b-q-station-reach}, the owner's answer of 2026-12-12). The Control tab shows such a row in reach
      * ({@link com.voidreclaimer.link.FarScreenRow#aboard}), and a far open of one passes its reach gate. Loads nothing. Server thread only.
      */
     public static boolean aboard(ServerPlayer player, GlobalPos place, Predicate<ResourceLocation> names) {
         Grids.GridRef grid = Grids.of(player);
-        return grid != null && grid.ship() != null && gridBlock(player, grid, place, names) != null;
+        return grid != null && gridBlock(player, grid, place, names) != null;
     }
 
     @Nullable
@@ -263,9 +264,9 @@ public final class ControlReach {
         public boolean listed() {
             boolean far = FarScreenPlaces.checked(player).has(place);
             Grids.GridRef grid = Grids.of(player);
-            // On the far list, the census is asked only to learn whether the ship the player is aboard has it.
-            if (grid != null && (!far || grid.ship() != null) && gridBlock(player, grid, place, block::equals) != null) {
-                aboard = grid.ship() != null;
+            // On the far list too, the census is asked, to learn whether the grid the player is in (aboard a ship or at a station) has it.
+            if (grid != null && gridBlock(player, grid, place, block::equals) != null) {
+                aboard = true;
                 return true;
             }
             if (far) {

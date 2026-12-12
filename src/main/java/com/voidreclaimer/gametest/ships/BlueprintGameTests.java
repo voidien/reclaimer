@@ -200,6 +200,51 @@ public final class BlueprintGameTests {
     }
 
     /**
+     * blueprint-file-ask-unlimited: a client's asks for files get one answer per {@code BlueprintFilePayload.ANSWER_TICKS} ticks, each file
+     * once and in the order asked: the first ask is answered at once, the rest wait in turn, and a repeat of one that waits is not sent twice.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aClientsAsksForFilesAreAnsweredOneAWindowEachOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(544_500, 230, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            String owner = player.getGameProfile().getName();
+            String file = "asked_544500.nbt";
+            Path path = ShipBlueprints.folder(owner).resolve(file);
+            try {
+                Files.createDirectories(path.getParent());
+                try (java.io.OutputStream out = Files.newOutputStream(path)) {
+                    NbtIo.writeCompressed(new StructureTemplate().save(new CompoundTag()), out);
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            player.getInventory().setItem(20, schematic(owner, file));
+            List<CustomPacketPayload> sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
+            BlueprintFilePayload.ask(player, owner, file);
+            BlueprintFilePayload.ask(player, owner, "gone_544500.nbt");
+            BlueprintFilePayload.ask(player, owner, "gone_544500.nbt");
+            BlueprintFilePayload.ask(player, owner, file);
+            int atOnce = sent.size();
+            int window = BlueprintFilePayload.ANSWER_TICKS;
+            helper.runAfterDelay(window * 4L, () -> {
+                List<String> told = sent.stream().map(BlueprintGameTests::describe).toList();
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                TestPlayers.remove(player);
+                helper.assertTrue(atOnce == 1, "answered at once: " + atOnce + " of 4 asks");
+                helper.assertTrue(told.size() == 3 && told.get(1).equals(owner + "/gone_544500.nbt: refused") && told.get(2).startsWith(owner + "/" + file)
+                        && !told.get(2).endsWith("refused"), "four asks, three of them different, were answered " + told);
+                helper.assertFalse(BlueprintFilePayload.waiting(player.getUUID()), "an ask still waits");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A client is sent a blueprint's file when it asks for one it lacks (Create's client reads only its own folder), but only one its
      * player carries, by a plain name in its owner's folder, that exists.
      */

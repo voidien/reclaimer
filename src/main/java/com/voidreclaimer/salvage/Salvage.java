@@ -76,9 +76,9 @@ public final class Salvage {
 
     /**
      * What the block at {@code pos} lets go of as it is taken apart: what its own loot gives beside the block itself, rolled as a player's break
-     * with an empty hand rolls it, so a block that drops what it kept through its loot (an Uplink Seat's or a Relay's ion shields,
-     * {@code IonShields.withUpgrade}) loses none of it to the Salvage Tool or the Salvage Turtle (saves-1, the 12-03 audit). What drops as it
-     * is removed ({@code onRemove}: a container's contents, {@code SavedStacks.dropKept}) drops there as before. Nothing for a block whose loot
+     * with an empty hand rolls it, so a block that drops what it kept through its loot loses none of it to the Salvage Tool or the Salvage
+     * Turtle (saves-1, the 12-03 audit). What drops as it is removed ({@code onRemove}: a container's contents, {@code SavedStacks.dropKept},
+     * an Uplink Seat's or a Relay's ion shields since salvage-keeps-kept, {@code IonShields.dropAsItGoes}) drops there as before. Nothing for a block whose loot
      * does not hold its own item (a Relic Core's shard, an ore's raw ore): that loot is the block itself, which salvage takes as dust or whole.
      * "The block itself" is as many of its own item as its loot gives with no block entity to read, so a kept stack that happens to be the
      * same item still lets go. Null when that own item comes out carrying something (a filled shulker box, a machine whose item keeps its
@@ -120,9 +120,10 @@ public final class Salvage {
     /**
      * Puts down {@code stack}, which a block taken apart at {@code pos} let go of: in zero-G at rest in the middle of where it stood, as a body's
      * digging tool's drops are (the owner's row {@code n1125d-drops-fly-ten-blocks}: the game's toss of 0.2 blocks a tick carries a drop about
-     * 10 blocks out of the Tractor Beam's reach with no gravity); under gravity tossed as any block's drop.
+     * 10 blocks out of the Tractor Beam's reach with no gravity); under gravity tossed as any block's drop. A Relay's and an Uplink Seat's ion
+     * shields go down this way as the block goes ({@code IonShields.dropAsItGoes}).
      */
-    static void putDown(ServerLevel level, BlockPos pos, ItemStack stack) {
+    public static void putDown(ServerLevel level, BlockPos pos, ItemStack stack) {
         if (!com.voidreclaimer.space.ZeroGravity.isZeroG(level, pos)) {
             net.minecraft.world.level.block.Block.popResource(level, pos, stack);
             return;

@@ -56,7 +56,7 @@ public final class RelayGameTests {
         return ((TranslatableContents) relay.readout().getContents()).getKey();
     }
 
-    /** An upgrade goes on once, shows in the list and the readout, stays through a save of the block, and comes back when the block breaks. */
+    /** An upgrade goes on once, shows in the list and the readout, stays through a save of the block, and comes back when the block goes. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anIonShieldUpgradeGoesOnOnceAndComesBack(GameTestHelper helper) {
         BlockPos pos = new BlockPos(176_400, 80, 0);
@@ -83,9 +83,12 @@ public final class RelayGameTests {
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(row(level, id).filter(RelayList.Entry::shielded).isPresent(), "the list doesn't know: " + row(level, id)))
                     .thenExecute(() -> {
-                        var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, relay);
-                        helper.assertTrue(drops.stream().anyMatch(stack -> stack.is(com.voidreclaimer.registry.ModTags.ION_SHIELD_UPGRADES)), "it did not come back: " + drops);
+                        // It drops as the block goes, however it goes (shields-on-remove): here a removal that rolls no loot.
                         level.removeBlock(pos, false);
+                        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2));
+                        helper.assertTrue(drops.stream().anyMatch(item -> item.getItem().is(com.voidreclaimer.registry.ModTags.ION_SHIELD_UPGRADES)),
+                                "it did not come back: " + drops.stream().map(item -> item.getItem().toString()).toList());
+                        drops.forEach(net.minecraft.world.entity.Entity::discard);
                         level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, Relays.of(level).without(id));
                         TestPlayers.remove(player);
                         helper.succeed();

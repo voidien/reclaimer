@@ -40,6 +40,11 @@ class OwedLooksTest(unittest.TestCase):
         self.assertNotIn('new-mark', self.owed(TEXT))
         self.assertNotIn('old-thing', self.owed(TEXT))
 
+    def test_a_batch_look_of_the_same_date_pays_even_when_it_comes_first(self):
+        text = ("# Progress\n## Docs: the batch (2026-12-12, look-batch)\n- Client look: `late-thing`: seen.\n"
+                "## Late: a thing (2026-12-12, late-thing)\n- Not seen in a client: owed to the batch look.\n")
+        self.assertNotIn('late-thing', self.owed(text))
+
     def test_a_look_left_unpaid_is_listed(self):
         self.assertIn('new-mark', self.owed(TEXT.split('## Docs: batch look')[0]))
 
