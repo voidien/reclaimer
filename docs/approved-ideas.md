@@ -153,22 +153,23 @@ The debug and development-speed tools among these that are not built yet, ranked
 
 ### Moved from "Ideas for the owner" on 2026-12-06
 
-- n1205f-idea-probe-goggles-load: give the Probe Launcher's goggles its payload and casings lines, as its readout now has. (section: control)
+- ~~n1205f-idea-probe-goggles-load: give the Probe Launcher's goggles its payload and casings lines, as its readout now has. (section: control)~~ **Built (2026-12-06, `probe-goggles-load`, merge db3e6392a).**
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-probe-goggles-load`): **Build it**
-- n1205f-idea-light-lane-same-checkout: `tools/light.sh` waits while a heavy job runs in the same checkout; the two broke each other's compile once this stretch. (section: tooling)
+- ~~n1205f-idea-light-lane-same-checkout: `tools/light.sh` waits while a heavy job runs in the same checkout; the two broke each other's compile once this stretch. (section: tooling)~~ **Built (2026-12-06: `tools/light.sh` waits for a heavy job in the same checkout, `docs/machine.md`).**
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-light-lane-same-checkout`): **Build it**
 - n1205f-idea-monolith-raise-debug: a debug command that raises an unraised Data Monolith on the spot, so its raised readout lines get a GameTest and a look. (section: tests)
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-monolith-raise-debug`): **Build it**
-- n1205f-idea-extension-list-skip-singletons: `ExtensionPointsListedTest` skips single-instance enums (one constant, `INSTANCE`); a Jade provider enum cost names-jade a whole ship run. (section: tests)
+  - *Note 2026-12-12 (wrap-1212b):* `debug village raise` (2026-11-02) already fills a village's shape so its Monolith rises within a second; what may be left of the idea is a GameTest and a look of the raised readout lines.
+- ~~n1205f-idea-extension-list-skip-singletons: `ExtensionPointsListedTest` skips single-instance enums (one constant, `INSTANCE`); a Jade provider enum cost names-jade a whole ship run. (section: tests)~~ **Built (2026-12-06, `extension-list-skip-singletons`, merge 6f19de334).**
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-extension-list-skip-singletons`): **Build it**
-- n1205f-idea-control-tab-live: the Control tab asks for its rows again every second or so while a row is picked, so the detail pane shows live state. (section: control)
+- ~~n1205f-idea-control-tab-live: the Control tab asks for its rows again every second or so while a row is picked, so the detail pane shows live state. (section: control)~~ **Built (2026-12-06, `control-tab-live`: the tab asks again every 2 s, `docs/design/ui.md`).**
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-control-tab-live`): **Build it**
 
 ### Moved from "Ideas for the owner" on 2026-12-10
 
-- (n1210u-idea-debug-burn) **`debug burn <ship>`: circularize any vessel.** Arms `OrbitBurn` on the nearest or a named ship round the nearest black hole, so a player-built vessel can be put on a circle without flying it; `debug burn off` stops it. Speeds orbit tests of real vessels (crew aboard, Mag Clamps, a station). Small; a debug command, touches no save.
+- ~~(n1210u-idea-debug-burn) **`debug burn <ship>`: circularize any vessel.** Arms `OrbitBurn` on the nearest or a named ship round the nearest black hole, so a player-built vessel can be put on a circle without flying it; `debug burn off` stops it. Speeds orbit tests of real vessels (crew aboard, Mag Clamps, a station). Small; a debug command, touches no save.~~ **Built (2026-12-10, `debug-burn`, merge faf1a4cfd).**
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-debug-burn`): **Build it**
-- (n1210u-idea-launch-aboard) **`scene orbit launch aboard`.** The launch deck with a Gravity Generator and you held on it, as `scene orbit aboard`, to feel the burn (about a third of a g) and see whether the hold keeps you through it. Small; reuses the scene's ride.
+- ~~(n1210u-idea-launch-aboard) **`scene orbit launch aboard`.** The launch deck with a Gravity Generator and you held on it, as `scene orbit aboard`, to feel the burn (about a third of a g) and see whether the hold keeps you through it. Small; reuses the scene's ride.~~ **Built (2026-12-10, `launch-aboard`, merge a67ac114c).**
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-launch-aboard`): **Build it**
 
 ## Waiting on the owner
