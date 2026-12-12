@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -94,7 +95,8 @@ public final class PlaytestRecorder {
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("record")
                 .then(Commands.literal("start").executes(ctx -> reply(ctx.getSource(), start(ctx.getSource().getServer(), ctx.getSource().getTextName()))))
-                .then(Commands.literal("stop").executes(ctx -> reply(ctx.getSource(), stop("command"))))
+                .then(Commands.literal("stop").executes(ctx -> reply(ctx.getSource(), stopAndBundle(ctx.getSource().getServer(), "command", false,
+                        line -> ctx.getSource().getServer().execute(() -> ctx.getSource().sendSuccess(() -> line, false))))))
                 .then(Commands.literal("status").executes(ctx -> reply(ctx.getSource(), status())))
                 .then(PlaytestServerBundle.node())
                 .then(Commands.literal("mark")
@@ -171,6 +173,20 @@ public final class PlaytestRecorder {
         }
         VoidReclaimer.LOGGER.info("Play-test recorder stopped: {} ({} rows)", recording.folder, recording.rows);
         return List.of("Stopped. " + recording.rows + " rows and " + recording.lines + " events in " + recording.folder + ".");
+    }
+
+    /**
+     * {@link #stop}, then, when the JVM runs with {@code -D}{@link #PROPERTY} and a recording was running, the operator's server bundle
+     * ({@link PlaytestServerBundle#auto}); {@code wait} on the server's stop. With nothing recording no bundle is made, so a stop command
+     * followed by the server's stop makes one.
+     */
+    public static List<String> stopAndBundle(MinecraftServer server, String reason, boolean wait, Consumer<Component> done) {
+        boolean was = running != null;
+        List<String> lines = new ArrayList<>(stop(reason));
+        if (was && Boolean.getBoolean(PROPERTY)) {
+            lines.add(PlaytestServerBundle.auto(server, wait, done));
+        }
+        return lines;
     }
 
     /** The folder, the rows and events written and the players seen. */
@@ -264,7 +280,12 @@ public final class PlaytestRecorder {
 
     @SubscribeEvent
     static void onServerStopping(ServerStoppingEvent event) {
-        stop("server stop");
+        try {
+            stopAndBundle(event.getServer(), "server stop", true, line -> {});
+            PlaytestServerBundle.await(PlaytestServerBundle.STOP_WAIT_MS);
+        } catch (RuntimeException e) {
+            VoidReclaimer.LOGGER.warn("[playtest] stopping the recording with the server failed", e);
+        }
     }
 
     @SubscribeEvent
