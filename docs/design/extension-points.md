@@ -326,6 +326,7 @@ An addon compiles against the api jar alone, so whatever the api package names o
 ## Fixed sets (enums by design)
 
 An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rule 2). Moved from `CLAUDE.md` on 2026-11-06.
+- `TestTickets.Change` (`gametest`; ADDED, REMOVED, TIMED_OUT): how a chunk ticket a GameTest records came or went, the three ways `DistanceManager` changes a level's tickets (an add, a removal, a time-out in `purgeStaleTickets`); test harness only, which no addon sees.
 - `OrbitRules.Band` (`space`; INSIDE, INNER, WORKING, OUTER, BEYOND): which of a black hole's bands a distance lies in, the bands a black hole kind's data names (`inner_band`, `working_band`, `reach`) in the order its codec holds them to (black holes Phase 5); a kind's numbers are data, the set of bands is not. Never saved.
 - `OrbitWatch.State` (`space`; NONE, ORBIT, HELD): where a vessel stands round a black hole over time, in none of these, in orbit, or held still by its Station Anchor: the standings the owner's answer of 2026-11-08 names (black holes Phase 5); how long a run of samples it takes to change is the caller's.
 - `ShipCatchUpRules.Reason` (`ship/motion`; NO_STAMP, NO_TIME, OFF, AWAY_FROM_ROW, CANCELLED, ATTRACTOR, ANCHOR_HOLDS, JOINED, TOUCHING, NO_HOLE, OUT_OF_REACH, DUST, BAD_PLAN, NOT_READY, BURIED, SPARED): why an unloaded vessel does not catch up its orbit when it wakes, the ways the owner's answers n1129j-catchup-* and n1129k-wake-* let it stay frozen; a datapack adds no new reason.
