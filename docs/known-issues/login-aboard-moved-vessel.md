@@ -1,0 +1,6 @@
+area: Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)
+status: blocked
+waits: the seated half of the parked branch hold-login-load passing a two-player check
+checked: 2026-12-11
+
+A player who logs out aboard a vessel (held on its deck, or seated at its Helm) that then moves on without them, far enough that its new place is not loaded, comes back where they logged out, floating in space, not on the vessel; the vessel stays unloaded where it went until someone comes near. The fix is built on the parked branch `hold-login-load` (a login loads the vessel's last place for a moment, `space/hold/LoginLoad`, with the parked `join-on-moving-deck` stacked in): its GameTests pass and, in a real two-player run (`mp.sh`, 2026-12-11, `~/Projects/reclaimer-audit/solo-1211b/login-check/`), a player held on the deck came back held on it 500 blocks on and followed it on a further jump; but a player seated at the Helm came back floating where they had logged out, not seated, the vessel not loaded 28 s later. Parked (the owner's answer of 2026-12-11: park it if the real-client check fails after the review's must-fixes); the weekend play test's checklist tells players not to log out aboard a moving vessel (`docs/PLAYTEST.md` §9d) (hold-login-load, 2026-12-11)
