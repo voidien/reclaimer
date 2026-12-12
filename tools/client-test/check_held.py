@@ -1,6 +1,6 @@
 """One multiplayer check of a held player let go from a fast deck under real lag (tools/client-test/mp.sh check-held).
 
-    tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--keep]
+    tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--lan] [--keep]
 
 It starts the lag proxy (mp.sh lag MS), the dedicated server, the usual test client (Dev) and the second (Tester2) through it, then N
 times: builds `scene orbit aboard` round Tester2 (held on the 30-block deck), sets that deck going at BPS blocks a second (debug shipspeed,
@@ -8,7 +8,8 @@ straight up; 0 keeps the orbit's own ~16 b/s), lets Tester2 go (`debug thrusters
 release`), and reads `debug speedcheck Tester2` before and 2 s after. It prints each let-go's pull backs, the totals, the last vanilla pull
 back, a PASS or WARN line (WARN on any pull back within 2 s of a let-go: vanilla's, held or not, or the mod's own speed check), and where the
 recorders wrote (mp.sh starts every game recording; the server's `debug record start` and Tester2's `/vrclient record start` are
-sent too, for VR_MP_RECORD=0). It stops all it started unless --keep.
+sent too, for VR_MP_RECORD=0). It stops all it started unless --keep. --lan plays it in a LAN game: Dev hosts its world (mp.sh lan) and
+Tester2 joins it through the lag, the host's chat standing in for the server's console.
 
 Run it as a whole-machine heavy job: VR_HEAVY_WHOLE=1 tools/heavy.sh tools/client-test/mp.sh check-held
 The parsing and the PASS/WARN rule are pure (tools/test_check_held.py).
@@ -108,7 +109,14 @@ def report_digest(report):
     return out
 
 
+# --lan: the usual test client (Dev) hosts its world opened to LAN (mp.sh lan), and its chat stands in for the server's console.
+LAN = {'on': False}
+
+
 def rcon(command):
+    if LAN['on']:
+        result = subprocess.run([QUICK, 'cmd', command], cwd=ROOT, text=True, capture_output=True)
+        return result.stdout + result.stderr
     sys.path.insert(0, HERE)
     import rcon as client  # noqa: E402 (rcon.py beside this file)
     try:
@@ -187,6 +195,7 @@ def build_parser():
     parser.add_argument('--speed', type=float, default=60.0, help='the deck\'s speed in b/s, straight up (debug shipspeed); 0 keeps its orbit')
     parser.add_argument('--spin', type=float, default=0.0, help='also turn the deck at DEG a second about the world\'s up (debug shipspin); 0, the default, does not')
     parser.add_argument('--how', choices=('thrusters', 'release'), default='thrusters', help='let go by the thruster switch (X), or debug hold release')
+    parser.add_argument('--lan', action='store_true', help='a LAN game instead of the dedicated server: Dev hosts its world (mp.sh lan), Tester2 joins it through the lag')
     parser.add_argument('--keep', action='store_true', help='leave the server, clients and lag running')
     return parser
 
@@ -194,14 +203,22 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
 
-    print('check-held: lag %d ms, %d let-gos, deck at %s%s, let go by %s' % (args.lag, args.letgos,
+    print('check-held%s: lag %d ms, %d let-gos, deck at %s%s, let go by %s' % (' (LAN)' if args.lan else '', args.lag, args.letgos,
           '%g b/s' % args.speed if args.speed > 0 else 'its orbit', ', turning %g°/s' % args.spin if args.spin else '', args.how), flush=True)
-    mp('lag', str(args.lag))
+    LAN['on'] = args.lan
+    if not args.lan:
+        mp('lag', str(args.lag))
     windows = []
     server_dir = None
     try:
-        mp('server', 'start')
-        mp('join')
+        if args.lan:
+            # The host plays its own world with no lag; the lag proxy stands between it and Tester2 only.
+            subprocess.run([QUICK, 'start'], cwd=ROOT, env=dict(os.environ, VR_RECORD='1'), check=True)
+            mp('lan')
+            mp('lag', str(args.lag))
+        else:
+            mp('server', 'start')
+            mp('join')
         mp('second', 'start', DECK_PLAYER)
         rec = rcon('/void_reclaimer debug record start')
         mp('second', 'cmd', '/vrclient record start', check=False)
@@ -213,7 +230,7 @@ def main(argv=None):
         print('debug speedcheck %s at the end:' % DECK_PLAYER)
         print('\n'.join('  ' + line for line in final.strip().splitlines()))
         folder = record_dir(status) or record_dir(rec)
-        server_dir = os.path.normpath(os.path.join(ROOT, 'run-server', folder)) if folder and not os.path.isabs(folder) else folder
+        server_dir = os.path.normpath(os.path.join(ROOT, 'run' if args.lan else 'run-server', folder)) if folder and not os.path.isabs(folder) else folder
         print('Server recording: %s' % (server_dir or rec.strip()))
         print('Clients\' recordings: %s (Dev), %s (Tester2)' % (os.path.join(ROOT, 'run', 'void_reclaimer', 'playtest'),
                                                                os.path.join(ROOT, 'run-2', 'void_reclaimer', 'playtest')))

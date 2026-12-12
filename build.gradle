@@ -99,6 +99,11 @@ neoForge {
             if (project.hasProperty('playtestRecord')) {
                 systemProperty 'void_reclaimer.record', 'true'
             }
+            // -PlanOffline: a world this client opens to LAN lets players in without checking their accounts (debug/LanOffline; the test
+            // clients have no real session, so quick.sh start passes it for mp.sh lan).
+            if (project.hasProperty('lanOffline')) {
+                systemProperty 'void_reclaimer.lanOffline', 'true'
+            }
         }
 
         server {
