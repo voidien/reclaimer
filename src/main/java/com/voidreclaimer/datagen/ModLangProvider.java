@@ -202,6 +202,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.separate.docked", "Docked. My core runs the frame.");
         add("message.void_reclaimer.separate.undocked", "Undocked. The frame stays parked here.");
         add("message.void_reclaimer.separate.dock_refused", "Can't: %s.");
+        add("message.void_reclaimer.separate.dock_refused_speed", "Can't: %s (%s of %s b/s).");
+        add("message.void_reclaimer.separate.dock_refused_far", "Can't: %s (%s of %s blocks).");
         add("key.void_reclaimer.unlink", "Leave Shell");
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
         // The HUD mode key's line on the action bar (the UI redo's HUD modes, n1202k-ui-hud-modes); %s is the key.

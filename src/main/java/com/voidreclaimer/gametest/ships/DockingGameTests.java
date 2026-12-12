@@ -256,6 +256,24 @@ public final class DockingGameTests {
 
     private static final BlockPos REFUSALS = new BlockPos(398_400, 300, 0);
 
+    /**
+     * What the player is told of a dock into {@code frame} refused for {@code result}: the message {@code key} with the reason and the two
+     * numbers, what was measured over the most allowed; and the measure is over the most, as the rule the message states says.
+     */
+    private static void assertSaid(GameTestHelper helper, ServerPlayer player, Links.Result result, BodyHost frame, String key, String measured, String most) {
+        List<net.minecraft.network.protocol.Packet<?>> sent = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+        Docks.say(player, result, frame);
+        TestPlayers.stopRecording(player);
+        Docks.Gate gate = Docks.gate(player, frame);
+        String said = sent.isEmpty() ? "nothing" : ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) sent.get(0)).content().getContents().toString();
+        boolean right = sent.size() == 1 && ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) sent.get(0)).overlay()
+                && ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) sent.get(0)).content().getContents()
+                instanceof net.minecraft.network.chat.contents.TranslatableContents words && words.getKey().equals(key) && words.getArgs().length == 3
+                && measured.equals(words.getArgs()[1]) && most.equals(words.getArgs()[2]);
+        helper.assertTrue(right, "the refusal said " + said + ", not " + key + " with " + measured + " of " + most);
+        helper.assertTrue(gate.refusal() == result && gate.measured() > gate.most(), "the gate's numbers " + gate + " do not refuse it");
+    }
+
     /** Each rule that can refuse a dock or an undock, one at a time, and the core of a frame with a body docked in it stays as it is. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDockIsRefusedUnlessEveryRuleHolds(GameTestHelper helper) {
@@ -281,6 +299,8 @@ public final class DockingGameTests {
             outside.setPos(player.getBoundingBox().maxX + 2.5 + outside.getBbWidth() / 2.0, outside.getY(), outside.getZ());
             outside.setOldPosAndRot();
             helper.assertTrue(Docks.dock(player, outside) == Links.Result.FRAME_TOO_FAR, "docked from two and a half blocks off, box to box");
+            // The "Can't: ..." says the gate's own numbers (dock-refusal-number): the gap it measured over the reach it allows.
+            assertSaid(helper, player, Links.Result.FRAME_TOO_FAR, outside, "message.void_reclaimer.separate.dock_refused_far", "2.5", "2.0");
             outside.discard();
 
             BodyHost mech = frame(player, near, Bodies.preset(BuiltinBodies.MECH));
@@ -289,6 +309,7 @@ public final class DockingGameTests {
             // The most is a block a second since 2026-11-21 (it was 2).
             mech.xo = mech.getX() - 0.075;
             helper.assertTrue(Docks.dock(player, mech) == Links.Result.SPEEDS_DIFFER, "docked into a Mech going a block and a half a second");
+            assertSaid(helper, player, Links.Result.SPEEDS_DIFFER, mech, "message.void_reclaimer.separate.dock_refused_speed", "1.5", "1.0");
             mech.setOldPosAndRot();
             // The player's own speed, as the server sees it tick by tick: a block and a half in a tick is 30 blocks a second, and at least 7.5
             // over the five ticks the server keeps, whatever the player did before.
