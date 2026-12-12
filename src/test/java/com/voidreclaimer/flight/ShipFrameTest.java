@@ -90,9 +90,15 @@ class ShipFrameTest {
     @Test
     void aCarriedFrameCoastsForItsFirstThreeSecondsThenReadsTheVessel() {
         // A client's copy of a vessel moved in one step glides for about two seconds: the frame coasts on the hull's speed until then.
-        assertEquals(true, ShipFrame.settling(0), "the tick of the carry");
-        assertEquals(true, ShipFrame.settling(ShipFrame.SETTLE_TICKS - 1), "the last tick it coasts");
-        assertEquals(false, ShipFrame.settling(ShipFrame.SETTLE_TICKS), "from then on, the vessel's own poses");
-        assertEquals(false, ShipFrame.settling(-1), "a clock gone back (another world) does not coast");
+        // Counted down a tick at a time, not read off the game clock, which a client's time packet can set back past the carry.
+        int left = ShipFrame.SETTLE_TICKS;
+        int coasted = 0;
+        while (ShipFrame.settling(left) && coasted <= ShipFrame.SETTLE_TICKS) {
+            left = ShipFrame.nextCoast(left);
+            coasted++;
+        }
+        assertEquals(ShipFrame.SETTLE_TICKS, coasted, "it coasts for exactly its ticks, from the carry on");
+        assertEquals(false, ShipFrame.settling(left), "from then on, the vessel's own poses");
+        assertEquals(0, ShipFrame.nextCoast(0), "and the count stays at nothing");
     }
 }

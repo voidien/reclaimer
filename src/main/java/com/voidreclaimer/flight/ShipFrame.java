@@ -35,12 +35,13 @@ public final class ShipFrame {
     private UUID carried;
     /** How the last carried frame ended, for {@code debug flight} and the photo facts: empty while none has. */
     private String carriedEnd = "";
-    /** The game tick, on this side, the body was carried at. */
-    private long carriedAt;
     /** While a carried frame settles, its speed, blocks a tick: the hull's at the carry, falling as the body would ({@link #SETTLE_TICKS}). */
     private Vec3 coast = Vec3.ZERO;
-    /** The last game tick the coast fell by a tick's pull. */
-    private long coastTick;
+    /**
+     * Ticks the carried frame still coasts, counted down once a {@link #tick}: not read off the game clock, which a client's time packet
+     * sets outright every 20 server ticks, so a client a few ticks ahead of a slow host would see its clock go back past the carry.
+     */
+    private int coastLeft;
 
     /**
      * For this many ticks after a carry, a carried frame coasts rather than read the vessel's poses: a client's copy of a vessel moved in
@@ -74,13 +75,13 @@ public final class ShipFrame {
             frame.endCarried(level, aboard != null ? "Sable tracks the body to a ship" : "the first steer");
         }
         SubLevel ship = aboard != null ? aboard : frame.held(level);
-        if (frame.carried != null && aboard == null && settling(level.getGameTime() - frame.carriedAt)) {
+        if (frame.carried != null && aboard == null && settling(frame.coastLeft)) {
             // The hull's speed at the carry, falling as the body would: a body coasting with the hull under the same pull keeps with it.
             frame.ship = frame.carried;
-            if (level.getGameTime() > frame.coastTick) {
+            if (frame.coastLeft < SETTLE_TICKS) {
                 frame.coast = frame.coast.add(com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player));
-                frame.coastTick = level.getGameTime();
             }
+            frame.coastLeft = nextCoast(frame.coastLeft);
             frame.speed = frame.coast;
             return;
         }
@@ -100,9 +101,14 @@ public final class ShipFrame {
         frame.speed = ship == null ? Vec3.ZERO : ShipMotion.speedAt(level, ship, player.position());
     }
 
-    /** Whether a carried frame {@code age} ticks old still coasts ({@link #SETTLE_TICKS}): pure. */
-    static boolean settling(long age) {
-        return age >= 0 && age < SETTLE_TICKS;
+    /** Whether a carried frame with {@code left} ticks of its coast to go still coasts ({@link #SETTLE_TICKS}): pure. */
+    static boolean settling(int left) {
+        return left > 0;
+    }
+
+    /** A coast's ticks to go after one more {@link #tick}: pure. */
+    static int nextCoast(int left) {
+        return Math.max(0, left - 1);
     }
 
     private void endCarried(Level level, String why) {
@@ -143,8 +149,7 @@ public final class ShipFrame {
         frame.carried = vessel;
         frame.ship = vessel;
         frame.carriedEnd = "";
-        frame.carriedAt = player.level().getGameTime();
-        frame.coastTick = frame.carriedAt;
+        frame.coastLeft = SETTLE_TICKS;
         frame.coast = hullPerTick;
         frame.speed = hullPerTick;
     }
