@@ -229,6 +229,46 @@ class Report(unittest.TestCase):
         self.assertNotIn("Reporting the newest", out)
         self.assertIn("## Client 20261212-195950 (Kim)", out)
 
+    def test_all_and_recording_report_each_session_with_its_own_clients(self):
+        """A weekend: a morning session an hour before this one, each with its server recording and one client of its own."""
+        early = T0 - 3600_000
+        morning = [CLIENT_HEADER] + [f"{early + s * 1000},Kim,60,20,0,100,0,5.0,0,0,40" for s in range(5)]
+        evening = [CLIENT_HEADER] + [f"{T0 + s * 1000},Alex,60,20,0,100,0,5.0,0,0,40" for s in range(5)]
+        host = self.root / "20261212-203000-server.zip"
+        with zipfile.ZipFile(host, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("void_reclaimer/playtest/20261212-190000/events.jsonl",
+                       "\n".join([event(early, "", "start", by="Server"), event(early + 5000, "", "stop", reason="command", rows=0)]) + "\n")
+        kim = self.root / "20261212-191000-Kim.zip"
+        with zipfile.ZipFile(kim, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-185950-client.csv", "\n".join(morning) + "\n")
+            z.writestr("system.txt", "player: Kim\nserver: remote\nmods:\n  void_reclaimer 0.9.1\n")
+        alex = self.root / "20261212-201500-Alex.zip"
+        with zipfile.ZipFile(alex, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(evening) + "\n")
+        out = self.run_tool(host, kim, alex, "--all")
+        first, second = out.split("\n---\n\n")
+        self.assertIn("# Play test 20261212-190000", first)
+        self.assertIn("## Client 20261212-185950 (Kim)", first)
+        self.assertNotIn("(Alex)", first)
+        self.assertIn("## Bundles", first)
+        self.assertIn("# Play test 20261212-200000", second)
+        self.assertIn("## Client 20261212-195950 (Alex)", second)
+        self.assertNotIn("(Kim)", second)
+        self.assertNotIn("## Bundles", second)
+        self.assertNotIn("Reporting the newest", out)
+        out = self.run_tool(host, kim, alex, "--recording", "20261212-190000")
+        self.assertIn("# Play test 20261212-190000", out)
+        self.assertNotIn("# Play test 20261212-200000", out)
+        newest = self.run_tool(host, kim, alex)
+        self.assertIn("# Play test 20261212-200000", newest)
+        self.assertNotIn("(Kim)", newest)
+        self.assertIn("`--recording STAMP` reports one, `--all` each in turn", newest)
+        result = subprocess.run([sys.executable, str(TOOL), str(host), "--recording", "20261212-000000"], capture_output=True, text=True)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("they hold: 20261212-190000, 20261212-200000", result.stderr)
+
     def test_bundles_with_no_server_recording_are_refused(self):
         bundle = self.root / "20261212-201500-Sam.zip"
         with zipfile.ZipFile(bundle, "w") as z:
