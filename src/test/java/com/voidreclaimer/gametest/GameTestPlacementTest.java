@@ -27,7 +27,7 @@ class GameTestPlacementTest {
     /** The harness classes the root of {@code gametest/} keeps. A new harness class joins this list in the PR that adds it. */
     static final Set<String> HARNESS = Set.of("ChestRead", "GameTestFilter", "GameTestHolders", "GameTestMemoryTests", "GameTestPack",
             "GameTestShuffle", "GameTestWatchdog", "HeldDecks", "KeptHandlerChecks", "LeftBehind", "LeftPlayers", "MenuFuzz",
-            "RestartTests", "Rigs", "ShipWatch", "ShowcaseChecks", "StepThrows", "TestAreas", "TestEventListeners", "TestGrids",
+            "RestartTests", "Rigs", "ShipWatch", "ShowcaseChecks", "StepThrows", "PlotTicks", "TestAreas", "TestEventListeners", "TestGrids",
             "TestCommands", "TestPlayers", "TickReporter", "WaitSpots", "WarmRuns");
 
     private static final String HINT = " (the gametest skill, \"Where a new class goes\"; `ls src/main/java/com/voidreclaimer/gametest/` lists them)";
