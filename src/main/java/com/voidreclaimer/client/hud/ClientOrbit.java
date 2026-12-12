@@ -83,7 +83,8 @@ public final class ClientOrbit {
         Vec3 centre = new Vec3(near.x(), near.y(), near.z());
         Vec3 at = player.getBoundingBox().getCenter();
         boolean nearHole = shows(near.edge(), near.reach(), at.distanceTo(centre));
-        OrbitPlot.Rock rock = nearHole ? null : OrbitPlot.nearestRock(NaturalFields.at(player.level(), at), at, NaturalFields.rules().reach());
+        OrbitPlot.Rock rock = nearHole ? null : felt(OrbitPlot.nearestRock(NaturalFields.at(player.level(), at), at, NaturalFields.rules().reach()),
+                com.voidreclaimer.Config.HOVER_WEIGHT_FACTOR.get());
         if (!nearHole && rock == null || !OrbitalComputer.fitted(player)) {
             return null;
         }
@@ -106,6 +107,16 @@ public final class ClientOrbit {
                 ? OrbitPlot.readout(vessel.hole(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY)
                 : OrbitPlot.readout(vessel.rock(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY);
         return new Reading(vessel.hole(), vessel.rock(), vessel.at(), vessel.velocity(), readout, true);
+    }
+
+    /**
+     * A big rock as a flying body feels it: its pull times {@code weightFactor} ({@code hoverWeightFactor}), since a rock reaches a
+     * flying body only as the weight its thrusters cancel ({@code flight/ThrusterFlight.weight}), not with the field's whole pull. Read
+     * with the whole pull, the circle speed shown was about 2.9 times what a body needs (the rock-orbit spike, 2026-12-11). None for none.
+     */
+    @Nullable
+    static OrbitPlot.Rock felt(@Nullable OrbitPlot.Rock rock, double weightFactor) {
+        return rock == null ? null : rock.pulling(weightFactor);
     }
 
     /** Whether the computer shows for a body {@code distance} blocks from a black hole's middle: in its reach, and a hole near at all. */

@@ -39,10 +39,11 @@ proc_locks=${VR_HEAVY_PROC_LOCKS:-/proc/locks}
 # test_ci_post.py starts a local HTTP server on port 0, runs ci_post.py as a child and writes only to its own temp folders (2026-12-04).
 # test_spots_first.sh works in its own temp git repo with a stand-in for the light run and a temp heavy lock (2026-12-06).
 # test_region_stats.py writes and reads only its own temp folders (2026-12-10).
+# test_lagproxy.py starts an echo server and lagproxy.py's proxy on free local ports in its own process, for under a second (2026-12-11).
 # A new tool test is heavy until it is read and added here.
 LIGHT_TOOL_TESTS="test_bench_report.py test_ci_due.py test_ci_post.py test_ci_lanes.sh test_ci_reset.py test_client_probe.sh test_config_stale_check.py
 test_datagen_cache.py test_fault.py test_fresh_world.py test_gametest.sh test_heavy.sh test_ideas_built.py test_install_mods.sh
-test_known_issues.py test_land.sh test_light.sh test_long_lines.py test_look_lib.sh test_mission_collect.py test_mission_server.py
+test_known_issues.py test_lagproxy.py test_land.sh test_light.sh test_long_lines.py test_look_lib.sh test_mission_collect.py test_mission_server.py
 test_mission_look.py test_mission_phone_width.py test_mission_sections.py test_mission_summaries.py test_mission_timeline.py test_mods_refusals.py test_plan_progress.py test_progress_fold.py
 test_progression.py test_pseudo_locale.py test_quick_gui.py test_quick_idle.py test_reachability.py test_region_stats.py test_restart_batch.sh test_run_log.py
 test_ship.sh test_spots_first.sh test_stretch_status.py test_verified.sh test_verify_order.py test_warm_weight.sh"

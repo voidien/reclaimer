@@ -7,6 +7,17 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-11: 6 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- n1211w-da-debug-hold-floorless-look (decided alone, yours to undo): the deck check looks 32 blocks down along the hold's up and only warns; the hold is still made, so a test that wants a floorless hold keeps it.
+- n1211w-da-mp-held-position: a held player's vanilla move packet gives its look and not its position (the server's own), and is never "too quick" (implementation of the hold's "no world position crosses the network" rule; decided alone).
+- n1211w-q-mp-held-walk-stats: vanilla's distance statistics no longer count anything for a held player. Before, they counted the gap between the client's lagging position and the server's, which was noise of up to 5 blocks a tick on a fast ship. A walk in the frame was never counted. Count the frame walk (`Holds.acceptMove`) as walked distance? Options: Later (recommended), Yes, No.
+- n1211w-da-held-release-grace: after the server lets a held player go, vanilla's "moved too quickly" check spares a packet for 10 server ticks (500 ms) while its gap is at most the carried world speed times 10 ticks (50 blocks at 100 b/s); past either it is checked as before (implementation of the let-go; decided alone).
+- None (a bug fix; the lever question is `n1211w-q-rock-orbit-lever-2` on the Running page).
+- n1211w-da-scene-rock-name: the variant is `scene orbit rock aboard` (beside `scene orbit hole` and `scene orbit launch`, with `aboard` as theirs, no bare `rock` and no `shell`) and its deck `Rock Orbit Test N`, N its distance from the rock's middle; the deck is launched on the circle rather than left at rest, so the VESSEL panel shows an orbit and the deck does not fall into the rock. (Decided alone: a debug tool's naming and set-up.)
+
 ## Moved 2026-12-11: 11 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

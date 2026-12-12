@@ -133,7 +133,7 @@ public final class FarMenus {
             "the body is alive and not spectating",
             "the machine is on the player's list, or a block row of their grid naming a block in #void_reclaimer:far_screens",
             "its dimension is loaded, and the ship it stands on",
-            "the network reaches it from the body",
+            "it is a block row of the ship the body is aboard, or the network reaches it from the body",
             "its block is in #void_reclaimer:far_screens, and through a grid row the one the row named",
             "its block entity is a FarScreenHost",
             "the host's farRefusal() lets it open",
@@ -195,7 +195,8 @@ public final class FarMenus {
         }
         // Reach first: a place in the world needs no chunk for it, and a refused open must load nothing (a client can send this again
         // and again).
-        if (!reaches(player, level, pos)) {
+        // A block of the ship the body is aboard is in reach without the network (n1211w-idea-cp-reach-aboard), as the Control tab shows it.
+        if (!ControlReach.aboard(player, place, FarMenus::farScreenBlock) && !reaches(player, level, pos)) {
             return Opened.at(3, "out_of_reach");
         }
         if (!plot) {

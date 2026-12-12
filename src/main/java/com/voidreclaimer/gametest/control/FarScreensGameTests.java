@@ -310,7 +310,7 @@ public final class FarScreensGameTests {
                 helper.assertTrue(dark.size() == 6 && dark.get(0).startsWith("Row 1: void_reclaimer:probe_launcher at void_reclaimer:deep_space 179100 80 0: ")
                         && dark.get(1).startsWith("  the network from the body: does not reach it, strength ") && dark.get(1).endsWith(" on the chain; no storm")
                         && dark.get(2).equals("  passed: " + FarMenus.GATES.get(0)) && dark.get(4).equals("  passed: " + FarMenus.GATES.get(2))
-                        && dark.get(5).startsWith("  stopped at: the network reaches it from the body (the player is told \""),
+                        && dark.get(5).startsWith("  stopped at: " + FarMenus.GATES.get(3) + " (the player is told \""),
                         "with no relay, debug far 1 read " + dark);
                 helper.assertFalse(player.containerMenu instanceof ProbeMenu, "a screen opened with no relay");
 

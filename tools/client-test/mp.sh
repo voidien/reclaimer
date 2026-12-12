@@ -13,6 +13,9 @@
 #   tools/client-test/mp.sh second cmd "/x"  a command or chat line from the second player (its debug/commands.txt)
 #   tools/client-test/mp.sh second shot NAME its screen, to build/client-shots/NAME.png
 #   tools/client-test/mp.sh second stop      close the second client
+#   tools/client-test/mp.sh lag MS [JITTER]  real lag: a proxy on port 25571 holds every byte MS ms back each way (+ up to JITTER ms);
+#                                             join and second start go through it while it runs (a player already in rejoins)
+#   tools/client-test/mp.sh lag off | lag    stop the proxy | say whether it runs and at what delay
 #
 # A console command runs in the Overworld, where our dimension lock refuses a teleport ("Navigation error"): name the dimension,
 #   mp.sh server cmd "/execute in void_reclaimer:deep_space run teleport Tester2 1.5 71 38.5 180 0" (or "... run teleport Tester2 Dev").
@@ -28,6 +31,8 @@ SERVER_LOG=build/mp-server.log
 SECOND_LOG=build/mp-second.log
 SECOND_DISPLAY=:98
 QUICK=tools/client-test/quick.sh
+LAG_PORT=25571
+LAG_LOG=build/mp-lag.log
 
 # This checkout's dedicated server.
 server_pid() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "serverRunVmArgs" | grep -v grep | awk '{print $1}'; }
@@ -39,13 +44,18 @@ second_pid() {
     done
 }
 
+# This checkout's lag proxy (lagproxy.py), and the port a client joins: the proxy's while it runs, else the server's.
+lag_pid() { pgrep -f "lagproxy.py $LAG_PORT $PORT " || true; }
+join_port() { if [ -n "$(lag_pid)" ]; then echo "$LAG_PORT"; else echo "$PORT"; fi; }
+
 rcon() { python3 -I tools/client-test/rcon.py "$RCON_PORT" "$RCON_PASSWORD" "$1"; }
 
 # Waits for a line in a log, giving up when the process is gone or the time is out.
+# Waits for LINE in LOG, read past its first FROM lines (0: the whole log), so a line an earlier run left there does not count.
 await() {
-    local log=$1 line=$2 seconds=$3 pidf=$4
+    local log=$1 line=$2 seconds=$3 pidf=$4 from=${5:-0}
     SECONDS=0
-    until grep -aq "$line" "$log" 2>/dev/null; do
+    until tail -n +$((from + 1)) "$log" 2>/dev/null | grep -aq "$line"; do
         if grep -aq "BUILD FAILED\|Crash report saved to\|Failed to start the minecraft server" "$log" 2>/dev/null; then
             grep -aE "Exception|Caused by|FAILED|Failed to start" "$log" | head -6 >&2; return 1
         fi
@@ -108,7 +118,7 @@ case "${1:-} ${2:-}" in
     main_run="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/run"
     mkdir -p run
     [ -e run/options.txt ] || cp "$main_run/options.txt" run/options.txt 2>/dev/null || true
-    VR_JOIN="localhost:$PORT" VR_JOIN_LOG="$SERVER_LOG" exec $QUICK start
+    VR_JOIN="localhost:$(join_port)" VR_JOIN_LOG="$SERVER_LOG" exec $QUICK start
     ;;
 "second start")
     name=${3:-Tester2}
@@ -119,8 +129,10 @@ case "${1:-} ${2:-}" in
     [ -e run-2/options.txt ] || cp run/options.txt run-2/options.txt 2>/dev/null
     [ -d run-2/config ] || cp -r run/config run-2/config 2>/dev/null
     : > "$SECOND_LOG"
-    DISPLAY=$SECOND_DISPLAY nohup ./gradlew runClient -PjoinServer="localhost:$PORT" -PclientUser="$name" -PclientDir=run-2 -PclientSize=1280x720 >> "$SECOND_LOG" 2>&1 &
-    await "$SERVER_LOG" "$name joined the game" 200 second_pid && echo "$name in the server after ${SECONDS}s"
+    # The server's log keeps the last join's line: a rejoin waits for a new one (n1211w-idea from join-on-moving-deck).
+    joins_before=$(wc -l < "$SERVER_LOG" 2>/dev/null || echo 0)
+    DISPLAY=$SECOND_DISPLAY nohup ./gradlew runClient -PjoinServer="localhost:$(join_port)" -PclientUser="$name" -PclientDir=run-2 -PclientSize=1280x720 >> "$SECOND_LOG" 2>&1 &
+    await "$SERVER_LOG" "$name joined the game" 200 second_pid "$joins_before" && echo "$name in the server after ${SECONDS}s"
     ;;
 "second cmd")
     mkdir -p run-2/debug
@@ -139,8 +151,32 @@ case "${1:-} ${2:-}" in
     for _ in $(seq 1 60); do kill -0 "$p" 2>/dev/null || { echo "stopped"; exit 0; }; sleep 0.5; done
     kill -9 "$p"; echo "killed"
     ;;
+"lag "*)
+    case "${2:-}" in
+    "")
+        p=$(lag_pid)
+        if [ -n "$p" ]; then echo "lag on: $(tail -n 1 "$LAG_LOG" 2>/dev/null) (pid $p)"; else echo "lag off"; fi
+        ;;
+    off)
+        p=$(lag_pid)
+        [ -n "$p" ] || { echo "lag off"; exit 0; }
+        kill $p && echo "lag off (a player joined through it is cut off: rejoin)"
+        ;;
+    *[!0-9]*) echo "lag MS [JITTER], lag off, or lag" >&2; exit 2 ;;
+    *)
+        p=$(lag_pid)
+        [ -z "$p" ] || kill $p
+        mkdir -p build
+        : > "$LAG_LOG"
+        nohup python3 -I tools/client-test/lagproxy.py "$LAG_PORT" "$PORT" "$2" "${3:-0}" >> "$LAG_LOG" 2>&1 &
+        for _ in $(seq 1 20); do grep -q '^lagproxy: localhost' "$LAG_LOG" && break; sleep 0.1; done
+        tail -n 1 "$LAG_LOG"
+        echo "join and second start go through it; a player already in must rejoin"
+        ;;
+    esac
+    ;;
 *)
-    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

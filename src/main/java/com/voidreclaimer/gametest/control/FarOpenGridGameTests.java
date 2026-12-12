@@ -74,8 +74,8 @@ public final class FarOpenGridGameTests {
     }
 
     /**
-     * Held on a {@link TestGrids} deck, with an empty far screens list: the deck's Gravity Generator (in {@code far_screens}) is refused
-     * as out of reach with no relay, and opens from afar over one, as controls only, without joining the list; the deck's chest, also a
+     * Held on a {@link TestGrids} deck, with an empty far screens list: the deck's Gravity Generator (in {@code far_screens}) opens with
+     * no relay, the ship being the one the body is aboard (n1211w-idea-cp-reach-aboard), and from afar over one, as controls only, without joining the list; the deck's chest, also a
      * grid row but outside the tag, is not listed, so it loads nothing. A Gravity Generator in the world beside the deck, on no grid and no
      * list, is not listed; once a {@code GridGatherEvent} listener adds a block row for it, it opens through that row when the row names it,
      * and not when the row names another far-screens block or one outside the tag.
@@ -109,7 +109,11 @@ public final class FarOpenGridGameTests {
                     }
                     helper.assertTrue(generator != null && chest != null, "the deck has no generator or no chest: " + generator + ", " + chest);
                     GlobalPos generatorAt = GlobalPos.of(space.dimension(), generator);
-                    refused(helper, player, generatorAt, 3, "out_of_reach", "the grid's generator with no relay");
+                    // The ship the body is aboard is in reach with no relay (n1211w-idea-cp-reach-aboard).
+                    FarMenus.Opened aboard = FarMenus.attempt(player, generatorAt);
+                    helper.assertTrue(aboard.refusal() == null && aboard.stoppedAt() == FarMenus.GATES.size(),
+                            "the generator of the ship the body is aboard, with no relay, was refused at gate " + aboard.stoppedAt() + ": " + key(aboard.refusal()));
+                    player.closeContainer();
 
                     Relays.note(space, new RelayList.Entry(RELAY, new BlockPos((int) at.x, 80, 900_000), player.position(), true, Optional.empty()));
                     refused(helper, player, GlobalPos.of(space.dimension(), chest), 1, "not_listed", "the grid's chest, outside the tag");
