@@ -68,11 +68,7 @@ Keep a session's start light and lose nothing. This file: rules, the owner's sta
 Versions, the generated `neoforge.mods.toml` and the Gradle commands (`build`, `runGameTestServer`, `runClient`, `runData`): `docs/toolchain.md`. The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFast** (always in dev runs; Iris unsupported). Their rules are in `docs/toolchain.md`: read them before touching rendering, the HUD, screens, models, resource loading or block states.
 
 ## Testing
-- Unit tests: pure logic only. Keep simulation math in config-free functions (`FlightPhysics`, `EnergyTicker.simulate` with `EnergyRules`) so it can be tested here. **Before you write, run or read a GameTest, load the `gametest` skill.** Unit tests, `fastTest` and CI: `docs/testing.md`.
-- Every phase adds unit tests and GameTests for its logic.
-- Verify new tests can fail: break the feature and check that the test catches it, with `tools/fault.py`, which reads the failure and restores the code.
-- Run `./gradlew fastTest` before each commit: a filtered GameTest run doesn't compile or run the unit tests. `tools/ship.sh` does it, then verifies and lands.
-- In-game client checks still happen for visuals, input, and HUD (the `client-test` skill).
+**Before you write, run or read a GameTest, load the `gametest` skill.** Every test is seen to fail first (`tools/fault.py`; "The owner's standing rules", "Tests"). Pure-logic unit tests, `fastTest` before each commit, client checks and CI: `docs/testing.md`.
 
 ## Debug tools
 **Every debug command, key and script is listed in `docs/debug-commands.md` (the owner's rule, 2026-11-01). Before you click through a screen, write a throwaway test or suggest a new tool, find it with `python3 tools/debug_lookup.py <what you want to do>` and read the rows it names (owner, 2026-12-02): what you want may already exist.** A new one goes in the list in the same PR, and `DebugCommandsListedTest` fails otherwise. Whoever spawns an agent passes this on. Use these before guessing from pixels. If one is missing, say so (workflow rule 10).
