@@ -183,6 +183,16 @@ class Report(unittest.TestCase):
         self.assertIn("pull backs: 2 (biggest gap 199.00 blocks", lee)
         self.assertIn("- snaps: 2 (biggest 30.0 blocks", lee)
 
+    def test_the_join_s_own_move_to_deep_space_is_no_hint_of_an_old_build(self):
+        """Every join sends the player from the Overworld to deep space in its own tick; a later change of dimension still counts."""
+        events = [event(T0, "", "start", by="Server"), event(T0 + 100, "Kim", "join", dim="minecraft:overworld"),
+                  event(T0 + 112, "Kim", "dimension", **{"from": "minecraft:overworld"}, to=DIM), event(T0 + 10_500, "", "stop", reason="command")]
+        (self.rec / "events.jsonl").write_text("\n".join(events) + "\n")
+        self.assertNotIn("No teleport lines", self.run_tool(self.rec))
+        events.insert(3, event(T0 + 5000, "Kim", "dimension", **{"from": DIM}, to="void_reclaimer:ruined_earth"))
+        (self.rec / "events.jsonl").write_text("\n".join(events) + "\n")
+        self.assertIn("No teleport lines, but 1 pull back, respawn or dimension lines", self.run_tool(self.rec))
+
     def test_pull_backs_with_no_teleport_lines_warn_of_an_old_server_build(self):
         self.assertIn("No teleport lines, but 2 pull back, respawn or dimension lines", self.run_tool(self.rec))
         lines = (self.rec / "events.jsonl").read_text().splitlines()

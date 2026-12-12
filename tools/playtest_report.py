@@ -668,7 +668,10 @@ def report(folder, client_paths=(), clients=None, notes=(), systems=(), problems
     stop = [e for e in events if e.get("type") == "stop"]
     if not stop:
         out.append("No stop line: the server ended without a clean stop (a crash?), or the recording still runs.")
-    moved = [e for e in events if e.get("type") in ("pullback", "respawn", "dimension")]
+    # Joining sends every player from the Overworld to deep space in the join's own tick: no sampled move, so not a hint of an old build.
+    joins = [(e.get("player"), e["t"]) for e in events if e.get("type") == "join"]
+    moved = [e for e in events if e.get("type") in ("pullback", "respawn", "dimension")
+             and not (e.get("type") == "dimension" and any(p == e.get("player") and 0 <= e["t"] - t <= 1000 for p, t in joins))]
     if moved and not any(e.get("type") == "teleport" for e in events):
         out.append(f"No teleport lines, but {len(moved)} pull back, respawn or dimension lines: if the server's build is from "
                    "before record-teleports (2026-12-11), its /tp, respawns and other deliberate moves read as snaps and pull backs here.")
