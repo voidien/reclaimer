@@ -2012,6 +2012,8 @@
   "message.void_reclaimer.sensor_low_power": "Not enough power for a sensor pulse.",
   "message.void_reclaimer.sensor_missing": "No Dust Sensor installed.",
   "message.void_reclaimer.separate.dock_refused": "Can't: %s.",
+  "message.void_reclaimer.separate.dock_refused_far": "Can't: %s (%s of %s blocks).",
+  "message.void_reclaimer.separate.dock_refused_speed": "Can't: %s (%s of %s b/s).",
   "message.void_reclaimer.separate.docked": "Docked. My core runs the frame.",
   "message.void_reclaimer.separate.no_half_near": "The other half is too far off to join.",
   "message.void_reclaimer.separate.no_room": "The whole body won't fit where the other half is parked.",

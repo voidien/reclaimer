@@ -35,7 +35,7 @@ public record SeparateBodyPayload() implements CustomPacketPayload {
     public static Links.Result apply(ServerPlayer player) {
         Optional<Links.Result> docking = Docks.byKey(player);
         if (docking.isPresent()) {
-            Docks.say(player, docking.get());
+            Docks.say(player, docking.get(), Docks.nearest(player).orElse(null));
             return docking.get();
         }
         Links.Result result = Links.separate(player);

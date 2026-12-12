@@ -72,11 +72,21 @@ public final class Docks {
      * What {@link #dock} asks before an addon has its say, in the same order and with nothing changed: {@code refusal} the first no, or
      * null where the dock goes on to fire {@link BodyDockEvent.Dock}; {@code whole} the two as one body, where the gate got that far; and
      * {@code spot}, where the frame stands parked on a deck, the place the two take there. {@code link dockgate} reads it too
-     * ({@code debug/DockGateReadout}), so the readout can never tell another rule than the dock's.
+     * ({@code debug/DockGateReadout}), so the readout can never tell another rule than the dock's. A refusal by a number (too far, speeds
+     * that differ) keeps what was {@code measured} and the {@code most} allowed, which the "Can't: ..." message shows ({@link #say}); NaN
+     * for every other gate.
      */
-    public record Gate(@Nullable Links.Result refusal, @Nullable BodyView whole, @Nullable Vec3 spot) {
+    public record Gate(@Nullable Links.Result refusal, @Nullable BodyView whole, @Nullable Vec3 spot, double measured, double most) {
+        public Gate(@Nullable Links.Result refusal, @Nullable BodyView whole, @Nullable Vec3 spot) {
+            this(refusal, whole, spot, Double.NaN, Double.NaN);
+        }
+
         static Gate no(Links.Result refusal) {
             return new Gate(refusal, null, null);
+        }
+
+        static Gate no(Links.Result refusal, double measured, double most) {
+            return new Gate(refusal, null, null, measured, most);
         }
     }
 
@@ -103,11 +113,16 @@ public final class Docks {
         if (!Bodies.chassisKey(body).filter(Bodies.view(frame).chassis()::takes).isPresent()) {
             return Gate.no(Links.Result.WRONG_FRAME);
         }
-        if (frame.level() != player.level() || gap(player.getBoundingBox(), frame.getBoundingBox()) > Config.LINK_DOCK_REACH.get()) {
+        if (frame.level() != player.level()) {
             return Gate.no(Links.Result.FRAME_TOO_FAR);
         }
-        if (speedAgainst(player, frame) > Config.LINK_DOCK_MOST_SPEED.get()) {
-            return Gate.no(Links.Result.SPEEDS_DIFFER);
+        double gap = gap(player.getBoundingBox(), frame.getBoundingBox());
+        if (gap > Config.LINK_DOCK_REACH.get()) {
+            return Gate.no(Links.Result.FRAME_TOO_FAR, gap, Config.LINK_DOCK_REACH.get());
+        }
+        double speed = speedAgainst(player, frame);
+        if (speed > Config.LINK_DOCK_MOST_SPEED.get()) {
+            return Gate.no(Links.Result.SPEEDS_DIFFER, speed, Config.LINK_DOCK_MOST_SPEED.get());
         }
         BodyView whole = whole(player, frame);
         if (!BodyRules.coreRuns(whole.stats().coreTier(), frameBody)) {
@@ -384,12 +399,34 @@ public final class Docks {
 
     /** Tells {@code player} on the action bar what a dock or an undock by key or by hand did: done, or "Can't:" and why. */
     public static void say(ServerPlayer player, Links.Result result) {
+        say(player, result, null);
+    }
+
+    /**
+     * {@link #say(ServerPlayer, Links.Result)} for a dock into {@code frame} (null where none was tried): a refusal by a number says it too,
+     * what the gate measured and the most it allows ("Can't: match the frame's speed to dock (3.5 of 2.0 b/s)."), asked of {@link #gate}
+     * again, which a refused dock left as it was; where the gate now says otherwise, only the reason.
+     */
+    public static void say(ServerPlayer player, Links.Result result, @Nullable BodyHost frame) {
         Component message = switch (result) {
             case DOCKED -> Component.translatable("message.void_reclaimer.separate.docked");
             case UNDOCKED -> Component.translatable("message.void_reclaimer.separate.undocked");
-            default -> Component.translatable("message.void_reclaimer.separate.dock_refused", result.text());
+            default -> refused(player, result, frame);
         };
         player.displayClientMessage(message, true);
+    }
+
+    private static Component refused(ServerPlayer player, Links.Result result, @Nullable BodyHost frame) {
+        String key = result == Links.Result.SPEEDS_DIFFER ? "message.void_reclaimer.separate.dock_refused_speed"
+                : result == Links.Result.FRAME_TOO_FAR ? "message.void_reclaimer.separate.dock_refused_far" : null;
+        if (key != null && frame != null) {
+            Gate gate = gate(player, frame);
+            if (gate.refusal() == result && !Double.isNaN(gate.measured())) {
+                String[] shown = DockNumbers.shown(gate.measured(), gate.most());
+                return Component.translatable(key, result.text(), shown[0], shown[1]);
+            }
+        }
+        return Component.translatable("message.void_reclaimer.separate.dock_refused", result.text());
     }
 
     /** The nearest parked frame of {@code player}'s within {@code link.dockReach}, box to box, whose chassis takes the player's body. */
