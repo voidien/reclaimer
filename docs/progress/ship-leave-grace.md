@@ -9,3 +9,6 @@
   - Built under the owner's "make multiplayer smoother" (2026-12-12): the grace's reach and slack are the let-go's (`ReleaseGrace.TICKS`, `gravity.letGoSlack`), no new number. A modified client could take one jump back along a ship's carry each time Sable stops carrying it, as it already can at a let-go; Sable itself turns the whole check off while it carries one.
 - Not seen in a client: no text a player reads changed.
 - Ref: `ship-leave-grace`.
+
+## Decisions pending (for the owner)
+- (n1212a-q-ship-leave-grace) Networking, taken as the safest default until answered: when Sable stops carrying a player on a moving ship, the server spares one lagging "moved too quickly" packet within 10 ticks, by the let-go grace's own rule and numbers (`ReleaseGrace.TICKS`, `gravity.letGoSlack`), so a player leaving a moving deck under lag is not pulled back about 18 blocks. Keep (recommended) or Undo it.
