@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.debug;
 
+import com.mojang.blaze3d.platform.GlUtil;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.voidreclaimer.VoidReclaimer;
@@ -19,17 +20,22 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.ChatFormatting;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforgespi.language.IModInfo;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -60,6 +66,8 @@ public final class PlaytestRecorder {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
 
     private static PlaytestWriter writer;
+    /** A bundle being written; a second {@code record bundle} waits for it. */
+    private static final AtomicBoolean BUNDLING = new AtomicBoolean();
     private static Path csvFile;
     private static PlaytestSecond second = new PlaytestSecond();
     private static long startedMs;
@@ -113,7 +121,74 @@ public final class PlaytestRecorder {
                             : "Not recording.";
                     c.getSource().sendSuccess(() -> Component.literal(line), false);
                     return running() ? rows : 0;
-                }));
+                }))
+                .then(Commands.literal("bundle").executes(c -> bundle(c.getSource())));
+    }
+
+    /**
+     * {@code /vrclient record bundle}: one zip of the recordings, the log, recent crash reports, our config and a system line
+     * ({@link PlaytestBundle}), written on its own thread so the game never waits on the disk; the chat line after links its folder.
+     */
+    private static int bundle(CommandSourceStack source) {
+        if (!BUNDLING.compareAndSet(false, true)) {
+            source.sendFailure(Component.literal("Already making a bundle."));
+            return 0;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        Path game = mc.gameDirectory.toPath();
+        String player = mc.player == null ? "" : mc.player.getGameProfile().getName();
+        Path zip = game.resolve(PlaytestBundle.OUT).resolve(PlaytestBundle.zipName(PlaytestLines.stamp(LocalDateTime.now()), player));
+        String system = systemText(mc, player);
+        boolean recording = running();
+        source.sendSuccess(() -> Component.literal("Making a bundle" + (recording ? " (still recording: the last few seconds may not be in it)" : "") + "..."), false);
+        Thread thread = new Thread(() -> {
+            Component line;
+            try {
+                PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, System.currentTimeMillis()), system);
+                String folder = zip.getParent().toString();
+                line = Component.literal(String.format(Locale.ROOT, "Bundle: %d files, %.1f MB%s, in ", made.files(), made.bytes() / 1_048_576.0,
+                                made.skipped().isEmpty() ? "" : ", " + made.skipped().size() + " could not be read"))
+                        .append(Component.literal(game.relativize(zip).toString().replace('\\', '/')).withStyle(style -> style.withUnderlined(true)
+                                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, folder))))
+                        .append(Component.literal(". Send that file."));
+                VoidReclaimer.LOGGER.info("[playtest] bundle: {} files, {} bytes, in {}", made.files(), made.bytes(), zip);
+            } catch (IOException | RuntimeException e) {
+                line = Component.literal("Could not make the bundle: " + e).withStyle(ChatFormatting.RED);
+                VoidReclaimer.LOGGER.warn("[playtest] bundle failed", e);
+            } finally {
+                BUNDLING.set(false);
+            }
+            Component said = line;
+            mc.execute(() -> {
+                if (mc.player != null) {
+                    mc.player.displayClientMessage(said, false);
+                }
+            });
+        }, "void_reclaimer-bundle");
+        thread.setDaemon(true);
+        thread.start();
+        return 1;
+    }
+
+    /** The bundle's system.txt, read on the game thread: game, mod and Java versions, OS, CPU, GPU, memory, the server kind, the mods loaded. */
+    private static String systemText(Minecraft mc, String player) {
+        StringBuilder out = new StringBuilder();
+        out.append("player: ").append(player).append('\n');
+        out.append("made: ").append(LocalDateTime.now()).append('\n');
+        out.append("minecraft: ").append(SharedConstants.getCurrentVersion().getName()).append('\n');
+        out.append("server: ").append(mc.isLocalServer() ? "integrated" : mc.getConnection() != null ? "remote" : "none").append('\n');
+        out.append("java: ").append(System.getProperty("java.version")).append(' ').append(System.getProperty("java.vendor")).append('\n');
+        out.append("os: ").append(System.getProperty("os.name")).append(' ').append(System.getProperty("os.version")).append(' ')
+                .append(System.getProperty("os.arch")).append('\n');
+        out.append("cpu: ").append(GlUtil.getCpuInfo()).append('\n');
+        out.append("gpu: ").append(GlUtil.getRenderer()).append(" (").append(GlUtil.getVendor()).append(", ").append(GlUtil.getOpenGLVersion()).append(")\n");
+        Runtime runtime = Runtime.getRuntime();
+        out.append(String.format(Locale.ROOT, "memory: %d MB max, %d MB in use%n", runtime.maxMemory() >> 20, (runtime.totalMemory() - runtime.freeMemory()) >> 20));
+        out.append("mods:\n");
+        ModList.get().getMods().stream()
+                .sorted(java.util.Comparator.comparing(IModInfo::getModId))
+                .forEach(mod -> out.append("  ").append(mod.getModId()).append(' ').append(mod.getVersion()).append('\n'));
+        return out.toString();
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> markCommand() {
