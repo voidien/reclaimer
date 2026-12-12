@@ -1,3 +1,0 @@
-area: UI and HUD
-
-Marker labels near the screen's top edge can pile onto one spot: two wreck labels and an ore label over each other, seen once in a geode's cavern (look-batch-1212b, 2026-12-12, `~/Projects/reclaimer-audit/solo-1212b/looks/geode-hidden-wreck.png`, a small shot). `KeepOut.labels` steps each label past the labels, marks and top pieces before it and gives up after `2 * (labels + dots + pieces) + 1` rounds wherever it then is, and nothing keeps a label on the screen at its top, so a crowd that a top piece sends down and another label sends up may end where it started; which of these it was is not known. A look with `debug markers` in a crowded cavern, or a seeded case in `KeepOutTest`, shows it. (look-batch-1212b, 2026-12-12)
