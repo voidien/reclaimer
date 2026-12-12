@@ -55,6 +55,19 @@ public final class PlaytestLines {
         return data;
     }
 
+    /** The ticks after a let-go at which the client writes a {@code letgo_after} line with its place and velocity then. */
+    public static final int[] LETGO_AFTER_TICKS = {5, 20};
+
+    /** Whether {@code ticks} after a let-go is one of {@link #LETGO_AFTER_TICKS}. */
+    public static boolean letGoAfter(int ticks) {
+        for (int at : LETGO_AFTER_TICKS) {
+            if (at == ticks) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static String eventsName(String stamp) {
         return stamp + "-client-events.jsonl";
     }

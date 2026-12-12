@@ -80,6 +80,8 @@ public final class PlaytestRecorder {
     private static Vec3 beforeMove;
     private static boolean movedByServer;
     private static Boolean wasHeld;
+    /** Ticks since this client's last let-go, for its letgo_after lines ({@link PlaytestLines#LETGO_AFTER_TICKS}); -1 when none is followed. */
+    private static int sinceLetGo = -1;
     private static String lastDimension;
     private static int lastLevel = GForceWarning.NONE;
 
@@ -233,6 +235,7 @@ public final class PlaytestRecorder {
         beforeMove = null;
         movedByServer = false;
         wasHeld = null;
+        sinceLetGo = -1;
         lastDimension = player.level().dimension().location().toString();
         lastLevel = GForceHudLine.level();
         writer.csv(PlaytestLines.HEADER);
@@ -389,6 +392,19 @@ public final class PlaytestRecorder {
         if (wasHeld != null && held != wasHeld) {
             Vec3 v = player.getDeltaMovement();
             event("held", PlaytestLines.heldData(held, pos.x, pos.y, pos.z, v.x, v.y, v.z));
+            sinceLetGo = held ? -1 : 0;
+        } else if (sinceLetGo >= 0) {
+            sinceLetGo++;
+            if (PlaytestLines.letGoAfter(sinceLetGo)) {
+                Vec3 v = player.getDeltaMovement();
+                Map<String, Object> data = PlaytestLines.heldData(false, pos.x, pos.y, pos.z, v.x, v.y, v.z);
+                data.remove("held");
+                data.put("ticks", sinceLetGo);
+                event("letgo_after", data);
+            }
+            if (sinceLetGo >= PlaytestLines.LETGO_AFTER_TICKS[PlaytestLines.LETGO_AFTER_TICKS.length - 1]) {
+                sinceLetGo = -1;
+            }
         }
         wasHeld = held;
         String dimension = player.level().dimension().location().toString();
