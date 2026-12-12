@@ -338,8 +338,9 @@ public final class FlightGameTests {
             helper.assertTrue(stats.closest() != null && Math.abs(stats.closest().share() - 20 * top / allowed) < 1.0E-6,
                     "the closest pass " + stats.closest() + ", the formula says " + 20 * top / allowed);
             List<String> said = say(player, "void_reclaimer debug speedcheck");
-            helper.assertTrue(said.size() == 4 && said.get(0).contains(stats.checks() + " checks, 0 pulled back") && said.get(1).contains("closest pass: ")
-                    && said.get(2).endsWith("last pull back: none") && said.get(3).endsWith("vanilla pull backs: none"), "debug speedcheck said " + said);
+            helper.assertTrue(said.size() == 5 && said.get(0).contains(stats.checks() + " checks, 0 pulled back") && said.get(1).contains("closest pass: ")
+                    && said.get(2).endsWith("last pull back: none") && said.get(3).endsWith("vanilla pull backs: none")
+                    && said.get(4).endsWith("carried by: nothing (judged in the world)"), "debug speedcheck said " + said);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
@@ -372,7 +373,8 @@ public final class FlightGameTests {
             helper.assertTrue(stats.lastPullBack() != null && stats.lastPullBack().share() > 1.0 && Math.abs(stats.lastPullBack().moved() - 40 * top) < 1.0E-6,
                     "the last pull back " + stats.lastPullBack());
             List<String> said = say(player, "void_reclaimer debug speedcheck @s");
-            helper.assertTrue(said.size() == 4 && said.get(0).contains("1 check, 1 pulled back") && said.get(1).contains("none yet") && said.get(2).contains("last pull back: moved "),
+            helper.assertTrue(said.size() == 5 && said.get(0).contains("1 check, 1 pulled back") && said.get(1).contains("none yet") && said.get(2).contains("last pull back: moved ")
+                    && said.get(4).endsWith("carried by: nothing (judged in the world)"),
                     "debug speedcheck said " + said);
             helper.succeed();
         } finally {
@@ -416,8 +418,8 @@ public final class FlightGameTests {
                     && quick.sinceLetGo() == -1, "the too-quick pull back: " + facts);
             helper.assertTrue(wrongPulled && stats.wrongly() == 1 && stats.tooQuick() == 1 && wrong != null && !wrong.tooQuick() && wrong.gap() > 0.25
                     && wrong.gap() < 1.0 && !wrong.held(), "the moved-wrongly pull back: " + facts);
-            helper.assertTrue(said.size() == 5 && said.get(3).contains("vanilla pull backs: 2 (1 moved too quickly, 1 moved wrongly; 0 held, 0 within")
-                    && said.get(4).contains("last vanilla pull back: moved wrongly, ") && said.get(4).contains("never let go"), "debug speedcheck: " + facts);
+            helper.assertTrue(said.size() == 6 && said.get(3).contains("vanilla pull backs: 2 (1 moved too quickly, 1 moved wrongly; 0 held, 0 within")
+                    && said.get(4).contains("last vanilla pull back: moved wrongly, ") && said.get(4).contains("never let go") && said.get(5).endsWith("carried by: nothing (judged in the world)"), "debug speedcheck: " + facts);
             helper.succeed();
         } finally {
             for (int up = 0; up < 3; up++) {

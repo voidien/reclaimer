@@ -23,6 +23,8 @@ public final class FlightTracker {
      */
     private Vec3 drift = Vec3.ZERO;
     private boolean framed;
+    /** How many ticks the body has gone on at {@link #drift} out of a frame: {@code debug speedcheck}'s carry line. */
+    private int driftTicks;
     /** Where the body's boxes were last clear of everything, and what body that was: a different one proves nothing about this place. */
     private Vec3 clearAt;
     private Chassis clearChassis;
@@ -59,9 +61,13 @@ public final class FlightTracker {
         this.framed = framed;
         if (framed) {
             drift = frameSpeed;
+            driftTicks = 0;
         } else if (drift.lengthSqr() > 0.0 && seen.size() >= 2 && motion().length() <= top * DRIFT_END_SLACK) {
             drift = Vec3.ZERO;
+            driftTicks = 0;
             restartWindow();
+        } else if (drift.lengthSqr() > 0.0) {
+            driftTicks++;
         }
         return drift;
     }
@@ -228,5 +234,24 @@ public final class FlightTracker {
         deepTicks = 0;
         settled = null;
         drift = Vec3.ZERO;
+    }
+
+    /** {@code debug speedcheck}'s line on what the check takes off the body's moves now: a vessel's frame, a kept drift, or nothing. */
+    public String carryLine() {
+        return carryLine(framed, drift, driftTicks);
+    }
+
+    /** The carry line for a body {@code framed} or not, carried at {@code carry} blocks a tick, out of a frame for {@code driftTicks}. Pure. */
+    static String carryLine(boolean framed, Vec3 carry, int driftTicks) {
+        double bps = carry.length() * 20.0;
+        if (framed) {
+            return bps > 0.0 ? String.format(java.util.Locale.ROOT, "  carried by: a vessel's frame, %.1f b/s", bps)
+                    : "  carried by: a vessel's frame, at rest";
+        }
+        if (bps > 0.0) {
+            return String.format(java.util.Locale.ROOT, "  carried by: the drift kept from a lost frame, %.1f b/s, for %.1f s (it ends once the body"
+                    + " goes no faster than its top in the world, or slows off it)", bps, driftTicks / 20.0);
+        }
+        return "  carried by: nothing (judged in the world)";
     }
 }
