@@ -229,6 +229,37 @@ class Report(unittest.TestCase):
         self.assertNotIn("Reporting the newest", out)
         self.assertIn("## Client 20261212-195950 (Kim)", out)
 
+    def test_a_lan_host_s_two_bundles_give_the_full_recording_and_each_client_once(self):
+        """A LAN host's /vrclient bundle, made while recording (cut short, its last line half written), and its server's bundle
+        made on the stop hold the same recording and client file; Kim's client started in the same second as the host's."""
+        samples = (self.rec / "samples.csv").read_text().splitlines()
+        events = (self.rec / "events.jsonl").read_text().splitlines()[:-1]
+        dev = [CLIENT_HEADER] + [f"{T0 + s * 1000},Dev,60,20,0,100,0,5.0,0,0,40" for s in range(8)]
+        kim = [CLIENT_HEADER] + [f"{T0 + s * 1000},Kim,30,20,0,100,0,5.0,0,0,90" for s in range(8)]
+        own = self.root / "20261212-200008-Dev.zip"
+        with zipfile.ZipFile(own, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-200000/samples.csv", "\n".join(samples[:20]) + "\n" + samples[20][:9])
+            z.writestr("void_reclaimer/playtest/20261212-200000/events.jsonl", "\n".join(events[:5]) + "\n")
+            z.writestr("void_reclaimer/playtest/20261212-195959-client.csv", "\n".join(dev[:5]) + "\n" + dev[5][:12])
+            z.writestr("system.txt", "player: Dev\nserver: integrated\nmods:\n  void_reclaimer 0.9.1\n")
+        stop = self.root / "20261212-200012-server.zip"
+        with zipfile.ZipFile(stop, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-200000/samples.csv", "\n".join(samples) + "\n")
+            z.writestr("void_reclaimer/playtest/20261212-200000/events.jsonl", "\n".join(events) + "\n")
+            z.writestr("void_reclaimer/playtest/20261212-195959-client.csv", "\n".join(dev) + "\n")
+            z.writestr("system.txt", "player: Dev\nserver: integrated\nmods:\n  void_reclaimer 0.9.1\n")
+        guest = self.root / "20261212-200010-Kim.zip"
+        with zipfile.ZipFile(guest, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-195959-client.csv", "\n".join(kim) + "\n")
+        for order in ((own, guest, stop), (stop, guest, own)):
+            out = self.run_tool(*order)
+            self.assertIn("33 samples of 3 players", out)
+            self.assertNotIn("No stop line", out)
+            self.assertEqual(1, out.count("## Client 20261212-195959 (Dev)"), out)
+            self.assertNotIn("(server)", out)
+            self.assertEqual(1, out.count("## Client 20261212-195959 (Kim)"), out)
+            self.assertIn("8 s sampled", self.section(out, "## Client 20261212-195959 (Dev)"))
+
     def test_all_and_recording_report_each_session_with_its_own_clients(self):
         """A weekend: a morning session an hour before this one, each with its server recording and one client of its own."""
         early = T0 - 3600_000
