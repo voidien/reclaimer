@@ -239,14 +239,14 @@ class Report(unittest.TestCase):
 
     def carried_recording(self, riding_column):
         """Dev sits at a Helm whose ship flies at 18 b/s (his body's top is 10), and Lee is held on a deck that speeds up 3 b/s a second,
-        then jumps 30 blocks while still held. With `riding_column` the rows end in `riding` (Dev's seat from the second second)."""
+        then jumps 30 blocks while still held. With `riding_column` the rows end in `riding` (Dev sits down in the second second and stands up, still carried, in the last)."""
         header = HEADER + (",riding" if riding_column else "")
         rows = [header]
         dx = lx = 0.0
         for second in range(8):
             t = T0 + second * 1000
             dx += 0.0 if second == 0 else 18.0
-            seat = "void_reclaimer:helm_seat" if second >= 1 else ""
+            seat = "void_reclaimer:helm_seat" if 1 <= second <= 6 else ""
             lee_speed = 9.0 + 3.0 * second
             lx += 0.0 if second == 0 else lee_speed + (30.0 if second == 7 else 0.0)
             dev = f"{t},{second * 20},Dev,{DIM},{dx:.2f},100.00,0.00,{'' if second == 0 else '18.00'},10.00,0,,0,40,20.00,8.00"
