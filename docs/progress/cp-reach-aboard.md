@@ -6,8 +6,8 @@ From the owner's Build it to idea `n1211w-idea-cp-reach-aboard`: in the orbit sc
 - A row one block away says "1 block" (new key `screen.void_reclaimer.far_screens.block`); every other count keeps "blocks".
 - Docs: `docs/design/ui.md` (writes from afar), `control/CLAUDE.md`.
 - Tests: `FarRowTextTest.aBlockOfTheShipTheBodyIsAboardIsInReachAtOneBlock` (the words, the singular, the aboard row); `ControlReachGameTests.aGridBlockIsReachedAndOneSwappedHiddenOrAddedIsNot` now has the held player's grid chest reached with no relay and its Control row `ready` at 1.0 (it asserted the old refusal); `FarOpenGridGameTests` now opens the deck's generator with no relay. The not-aboard refusal stays covered by `ControlWriteGameTests` (a world station's chest with no relay).
-FAULTS_LINE
-CLIENT_LINE
+- Faults (`tools/fault.py`, one chain queued just ahead of the ship under a deadline; its verdicts are in the session report, not here): the aboard pass in `ControlReach.reaches` off, the aboard row in `ControlRows.section` off, the aboard check in `FarMenus.attempt` off, and the singular in `FarRowText.place` off.
+- Not seen in a client: the heavy queue was full under the session's deadline; the words are held by `FarRowTextTest` and the rule by the two GameTests. A look at the orbit scene's Control tab belongs in the next client batch.
 
 ## Decisions pending (for the owner)
 - `n1211w-da-aboard-full-signal` (decided alone, yours to undo): a row aboard shows "100%", not its relay signal or a new word such as "aboard": the body is on the block, and the tab already reads a percentage as "in reach". Undo: a new status word.
