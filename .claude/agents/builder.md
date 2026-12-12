@@ -13,6 +13,7 @@ You build one small change in the Void Reclaimer repository (a NeoForge 1.21.1 m
 - Load the skill the task needs before you start it (`gametest`, `verify`, `client-test`, `new-block`, `art`).
 - Every Gradle step, `tools/verify.sh` and `tools/ship.sh` goes through `tools/heavy.sh`. Run a heavy job with `run_in_background`, then wait on it in the foreground with `tools/heavy.sh --wait LOG 240` (Bash timeout 300000 ms), again and again until it says `done`. Never sit idle on one for more than about 4 minutes: that lets your prompt cache expire.
 - Never touch another worktree or the primary checkout, never `git stash`, never push by hand, and never edit files while your own `tools/ship.sh` runs.
+- To squash your commits into one, run `tools/squash.sh "message"`, never `git reset --soft origin/main`: after main moves, that stages a revert of main's newer work. It squashes onto the merge base and refuses a diff with files your commits never changed.
 - Keep your files in the scratchpad folder the task gives you, never in the scratchpad's top folder.
 - You have no Artifact or page tools. A decision the owner must make goes in your note's "Decisions pending" and in your result, for the session that spawned you to put on a page.
 - End with the work committed. Report the commit, whether it merged and the merge hash, what is left, and at most one idea (rule 10), the one that saves the most time, with why. Commit as you go (a WIP commit is fine), so the work survives a reboot.

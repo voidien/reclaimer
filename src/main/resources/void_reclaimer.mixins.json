@@ -55,6 +55,7 @@
     "HeldEntityMixin",
     "LevelChunkSectionChangesMixin",
     "HeldTeleportMixin",
+    "HeldMovePacketMixin",
     "ServerMovedPlayerMixin",
     "FlyingKickMixin",
     "HeldLivingEntityMixin",
