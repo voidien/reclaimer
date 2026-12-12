@@ -1,11 +1,11 @@
 package com.voidreclaimer.space.hold;
 
+import com.google.common.collect.MapMaker;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.space.ZeroGravity;
 import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -25,10 +25,12 @@ public final class Drift {
     public static final double MOST_OWN = 0.3;
 
     /**
-     * The bodies drifting. Side: both, and a known issue (docs/known-issues/drift-host-shared-map.md): keyed by Entity.equals, the id, so a
-     * singleplayer host's client and server player share one mark.
+     * The bodies drifting, on both sides. Keyed by the entity object itself, never by its {@code equals}: an entity's {@code equals}
+     * compares its id, and a singleplayer host's own client player has its server player's id, so a set keyed so let the server's
+     * {@link #stop} clear the mark the host's client reads (as {@code BroughtIn}'s record once did). Weak keys, so a body gone is
+     * forgotten; Guava's map is safe across the two sides' threads.
      */
-    private static final Set<Entity> DRIFTING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<Entity> DRIFTING = Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
 
     private Drift() {}
 

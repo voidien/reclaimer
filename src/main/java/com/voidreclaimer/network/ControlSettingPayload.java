@@ -31,7 +31,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * (a Shift-click's big step for a number), the way the machine screens' - and + work, so a row never sends back a number it read a while
  * ago over a change made since by a computer or the block's own screen (the owner's answer {@code cp-setting-writes}: steps, the server
  * snapping); or a value of the setting's own kind, on or off, an option id, a number. A client can send anything, so the server checks,
- * in order: the player's write budget ({@link AskLimit.Budget}, {@link #WRITES_PER_TICK} a tick; a write past it is dropped unanswered),
+ * in order: the player's write budget ({@link AskLimit.Budget}, {@link #WRITES_PER_TICK} a tick, shared with renames and pins ({@link #spend}); a
+ * write past it is dropped unanswered),
  * every gate of {@link ControlReach#check} (loading nothing), then {@link Controls#apply}: the setting exists, is for this block, is shown
  * and active, the value is of its kind, finite and offered, a number snapped and kept in the range read now. Anyone the block is listed
  * for may write (the owner's answer {@code cp-who-writes}). Each write that is checked is answered with a
@@ -135,10 +136,19 @@ public record ControlSettingPayload(GlobalPos place, ResourceLocation block, Res
      */
     @Nullable
     public static ControlSettingAnswerPayload receive(ServerPlayer player, ControlSettingPayload payload) {
-        if (!BUDGET.take(player.getUUID(), player.server.getTickCount())) {
+        if (!spend(player)) {
             return null;
         }
         return write(player, payload);
+    }
+
+    /**
+     * Takes one write from {@code player}'s budget for this tick ({@link #WRITES_PER_TICK}), shared by every Control Panel write: a
+     * setting, a rename ({@link RenameBlockPayload#receive}) and a pin ({@link PinBlockPayload#receive}). False when it is spent: the
+     * write is then dropped unanswered, before any gate runs. Server thread only.
+     */
+    public static boolean spend(ServerPlayer player) {
+        return BUDGET.take(player.getUUID(), player.server.getTickCount());
     }
 
     /**
