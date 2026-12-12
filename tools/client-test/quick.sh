@@ -183,7 +183,7 @@ start)
     hashes > "$STAMP"
     SECONDS=0
     if [ -n "${VR_JOIN:-}" ]; then play=(-PjoinServer="$VR_JOIN"); else play=(-PquickPlay="$world"); fi
-    nohup ./gradlew runClient "${play[@]}" -PclientSize=1280x720 -PhotSwap ${VR_NO_SODIUM:+-PnoSodium} ${VR_GPU:+-PvglGpu} ${VR_RECORD:+-PplaytestRecord} >> "$LOG" 2>&1 &
+    nohup ./gradlew runClient "${play[@]}" -PclientSize=1280x720 -PhotSwap ${VR_NO_SODIUM:+-PnoSodium} ${VR_GPU:+-PvglGpu} ${VR_RECORD:+-PplaytestRecord} -PlanOffline >> "$LOG" 2>&1 &
     wait_world && echo "in the world after ${SECONDS}s" && respawn_if_dead
     ;;
 window)
