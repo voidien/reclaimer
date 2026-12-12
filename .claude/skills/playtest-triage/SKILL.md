@@ -7,7 +7,7 @@ The testers send one zip each (`docs/PLAYTEST.md` §10); a LAN host may send two
 
 1. **One report for the whole weekend:** `python3 tools/playtest_report.py --all ZIPS/*.zip > report.md` from a checkout of `main`. Each server recording is a report of its own, oldest first, split by `---`, with only the clients whose times overlap it. Read it with `sed -n` or `grep`, a section at a time; never print it whole.
 2. **Read in this order** (`docs/debug-commands.md`, the report's paragraph, says what each line means):
-   - "At a glance": who was pulled back, snapped, kicked or died, and their ping.
+   - "At a glance": who was pulled back, snapped, kicked or died, and their ping; under it, "No client recording from:" names whose `/vrclient record bundle` is missing: ask them for it (with the record option on, leaving the world made one: the newest zip in their `void_reclaimer/playtest-bundles/`).
    - "Problems": crash reports (is our code in the trace?) and the log lines naming the mod. A crash or an exception through our code comes first, before any lag finding. For a line's context, read the zip's own logs: `logs/latest.log`, the last two games' `logs/<date>-N.log.gz` (a crashed game's log is there once the tester started again) and `crash-reports/`, e.g. `unzip -p Z logs/latest.log | grep -n -m 20 -iE 'void_?reclaimer'` or `unzip -p Z 'logs/*.gz' | zcat | grep -n -m 20 ...`.
    - "Bundles": a tester on another jar of ours, or a mod version that differs.
    - Each player's section, then "Marks": what the testers flagged and the numbers around it.
