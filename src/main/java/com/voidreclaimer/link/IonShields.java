@@ -47,15 +47,33 @@ public final class IonShields {
      * kept that can be read now, and lets go of them; those it can't read stay for its own item, whole (its loot copies {@code kept_unread},
      * L134). Every removal drops them, a creative break and another mod's {@code removeBlock} too, as a container drops its contents; a ship
      * taking the block aboard empties it first ({@link net.minecraft.world.Clearable}), so nothing drops and the copy keeps them
-     * (salvage-keeps-kept). Server only.
+     * (salvage-keeps-kept). In zero-G they lie at rest where the block stood, as its loot did ({@code Salvage.putDown}, the owner's row
+     * n1125d: the game's toss carries a drop out of the Tractor Beam's reach). A placement undone (a protection mod's veto puts the old block
+     * back) drops nothing: the item goes back to the player carrying them. Server only.
      */
     public static void dropAsItGoes(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, IonShieldable block, String what) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || level.restoringBlockSnapshots) {
+            return;
+        }
         if (block.shielded()) {
-            net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), block.ionShield());
+            com.voidreclaimer.salvage.Salvage.putDown(server, pos, block.ionShield());
             block.setIonShield(ItemStack.EMPTY);
         }
         if (!block.keptIonShields().isEmpty()) {
-            block.setKeptIonShields(com.voidreclaimer.registry.SavedStacks.dropKept(level, pos, block.keptIonShields(), entry -> entry, what));
+            java.util.List<net.minecraft.nbt.CompoundTag> unread = new java.util.ArrayList<>();
+            for (net.minecraft.nbt.CompoundTag entry : block.keptIonShields()) {
+                java.util.Optional<ItemStack> stack = com.voidreclaimer.registry.SavedStacks.readWhole(level.registryAccess(), entry);
+                if (stack.isPresent()) {
+                    com.voidreclaimer.salvage.Salvage.putDown(server, pos, stack.get());
+                } else {
+                    unread.add(entry.copy());
+                }
+            }
+            if (!unread.isEmpty()) {
+                com.voidreclaimer.VoidReclaimer.LOGGER.warn("{} at {} went keeping {} ion shield(s) it can't read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break), they are lost",
+                        what, pos.toShortString(), unread.size());
+            }
+            block.setKeptIonShields(unread);
         }
     }
 }

@@ -120,9 +120,10 @@ public final class Salvage {
     /**
      * Puts down {@code stack}, which a block taken apart at {@code pos} let go of: in zero-G at rest in the middle of where it stood, as a body's
      * digging tool's drops are (the owner's row {@code n1125d-drops-fly-ten-blocks}: the game's toss of 0.2 blocks a tick carries a drop about
-     * 10 blocks out of the Tractor Beam's reach with no gravity); under gravity tossed as any block's drop.
+     * 10 blocks out of the Tractor Beam's reach with no gravity); under gravity tossed as any block's drop. A Relay's and an Uplink Seat's ion
+     * shields go down this way as the block goes ({@code IonShields.dropAsItGoes}).
      */
-    static void putDown(ServerLevel level, BlockPos pos, ItemStack stack) {
+    public static void putDown(ServerLevel level, BlockPos pos, ItemStack stack) {
         if (!com.voidreclaimer.space.ZeroGravity.isZeroG(level, pos)) {
             net.minecraft.world.level.block.Block.popResource(level, pos, stack);
             return;
