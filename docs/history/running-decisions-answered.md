@@ -2,6 +2,32 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 23 answers
+
+- `n1211w-da-dock-refusal-format` How the dock refusal's numbers read: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-dock-refusal-far` The "too far" dock refusal shows its number too: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-wake-dry-hold-body` The wake dry run reads the body from its mirror: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-wake-dry-hold-lines` The wake line's two new endings: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-speedcheck-near-letgo` "Near a let-go" means within 2 s: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-speedcheck-vanilla-lines` <code>debug speedcheck</code> shows vanilla's pull-backs in two lines: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-lagproxy-light` The lag proxy's tool test runs in the light lane: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-mp-lag-proxy` The lag switch is a small Python proxy started by <code>mp.sh lag MS [JITTER]</code>: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-orbit-felt-share` The Orbital Computer shows its rock even with the speed raise off: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-rock-top-ease-shape` The ease takes the same share off each tick, on both sides: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-q-rock-top-ease` How long the raised speed takes to ease off past a rock's field: **0.75 s (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-mark-key-backslash` The play-test mark key is Backslash by default: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-report-mp-ipv4` <code>mp.sh</code> joins on 127.0.0.1: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-report-mp-record` <code>mp.sh</code> records every run: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-report-layout` The report's layout: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-report-bounds` The report's thresholds: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-report-snap` What the report calls a snap: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-rec-writer-thread` The server recording's writer thread: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-rec-server-events` The server recording's event types: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-rec-vessel` Which vessel a sample names: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-rec-pullback-count` The recording counts pull-backs per recording: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-rec-property` Recording starts at server start with a JVM flag, not a config: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+- `n1211w-da-rec-folder` Server recordings go to <code>void_reclaimer/playtest/&lt;stamp&gt;/</code>: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
+
 ## Moved 2026-12-11: 5 answers
 
 - `n1211w-da-mark-key` The "Mark This Moment" key: unbound, and it starts recording if off: **Keep, note: "For now make it tilde or similar key"** Changed: the key is Backslash by default (mark-key-backslash); the grave key already opens the Module Wheel and the jump list.
