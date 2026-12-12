@@ -87,8 +87,13 @@ public final class GForceHudLine {
         return share;
     }
 
-    /** The warning's level this tick. */
-    static int level() {
+    /** The meter's shown reading this tick, in g; also the play-test recorder's ({@code client/debug/PlaytestRecorder}). */
+    public static double reading() {
+        return SHOWN.reading();
+    }
+
+    /** The warning's level this tick ({@link GForceWarning#NONE}, {@code CAUTION} or {@code CRITICAL}); also the play-test recorder's. */
+    public static int level() {
         return GForceWarning.level(share);
     }
 

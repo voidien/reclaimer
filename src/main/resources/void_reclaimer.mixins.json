@@ -82,6 +82,7 @@
     "CameraPhotoMixin",
     "ClientServerMovedMixin",
     "ClientTeleportGForceMixin",
+    "ClientPlaytestCorrectionMixin",
     "DeathScreenAccessor",
     "GuiOverlayAccessor",
     "HeldPickMixin",
