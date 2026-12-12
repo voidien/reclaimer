@@ -25,6 +25,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -42,8 +43,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (the owner's multiplayer play test of
  * 2026-12-12/13): while it runs, the server writes {@code <server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/samples.csv}, one row per
  * online player per second ({@link PlaytestFormat#HEADER}), and {@code events.jsonl}, one line per moment worth a look (start, stop, join,
- * leave, hold, release, pullback, teleport, death, respawn, dimension, mark, crash, dock, undock, ship_docked, ship_undocked). Both are flushed every
- * second, so a crash keeps all but the last second. {@code tools/playtest_report.py} sums a recording up.
+ * leave with why, hold, release, pullback, grace, teleport, death, respawn, dimension, mark, crash, dock, undock, ship_docked,
+ * ship_undocked). Both are flushed every second, so a crash keeps all but the last second. {@code tools/playtest_report.py} sums a recording up.
  *
  * <p>No disk on the server thread (the owner, 2026-12-11): a tick only builds the second's rows and any event lines and hands them to
  * {@link PlaytestWriter}, whose own daemon thread opens the folder and does every write and flush; a stop drains it with a bounded wait
@@ -71,6 +72,8 @@ public final class PlaytestRecorder {
         final Map<UUID, Long> pullbacks = new HashMap<>();
         final Set<String> players = new LinkedHashSet<>();
         final List<ServerPlayer> releases = new ArrayList<>();
+        /** Why each closing connection ends, from its {@code onDisconnect} until that player's leave line takes it. */
+        final Map<UUID, Component> leaving = new HashMap<>();
         long rows;
         long lines;
 
@@ -254,6 +257,27 @@ public final class PlaytestRecorder {
         write(name(player), "teleport", data);
     }
 
+    /**
+     * {@code player}'s connection is ending for {@code reason}, the text the player reads ({@code mixin/PlaytestDisconnectMixin}, at the head
+     * of the connection's {@code onDisconnect}, just before the logout event): kept for that player's {@code leave} line. Returns at once
+     * with no recording running.
+     */
+    public static void disconnect(ServerPlayer player, Component reason) {
+        Recording recording = running;
+        if (recording != null && reason != null) {
+            recording.leaving.put(player.getUUID(), reason);
+        }
+    }
+
+    /** A leave line's reason fields: the text as the player reads it and, for a translated one, its key; none for no reason known. */
+    static void putReason(Map<String, Object> data, @Nullable Component reason) {
+        if (reason == null) {
+            return;
+        }
+        data.put("reason", reason.getString());
+        data.put("reason_key", reason.getContents() instanceof TranslatableContents translated ? translated.getKey() : "");
+    }
+
     @SubscribeEvent
     static void onServerStarted(ServerStartedEvent event) {
         if (Boolean.getBoolean(PROPERTY)) {
@@ -329,7 +353,9 @@ public final class PlaytestRecorder {
     static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (running != null && event.getEntity() instanceof ServerPlayer player) {
             running.sampler.forget(player.getUUID());
-            write(name(player), "leave", place(player));
+            Map<String, Object> data = place(player);
+            putReason(data, running.leaving.remove(player.getUUID()));
+            write(name(player), "leave", data);
         }
     }
 

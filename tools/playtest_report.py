@@ -9,7 +9,8 @@ client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-c
 is lined up with the server's by its `t_ms`. Prints, per player: time online, top and average speed, time held, pull backs (count,
 biggest gap, how many within half a second of a release), snaps (a jump of over 8 blocks between two samples that the body's speed does
 not explain; one made riding something, or held with its gap the vessel's last speed, is counted as carried instead), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
-that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
+that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; the let-go grace's decisions (asked, spared, refused by why, each refused one beside the nearest pull back);
+each leave by kind, kicks standing out with the text the player read; each mark with what every player was doing 5 s either side; and for client files the low-FPS
 stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
 
 BUNDLE.zip is a zip `/vrclient record bundle` wrote (`<stamp>-<player>.zip`, or a server's `<stamp>-server.zip`): the whole weekend's
@@ -181,6 +182,72 @@ def pullback_stats(events, player, pullbacks=None):
     return {"count": len(pullbacks), "biggest": max(gaps) if gaps else None, "near_release": near, "held": held}
 
 
+# A leave's reason key (`reason_key`, vanilla's translation key) by the kind of leave; any other key, or a reason with no key (a mod's
+# literal text), is a kick. A leave with no reason is from a build before record-kicks-grace (2026-12-11).
+LEAVE_KINDS = {
+    "disconnect.endOfStream": "quit", "disconnect.disconnected": "quit", "disconnect.quitting": "quit",
+    "multiplayer.disconnect.generic": "quit", "disconnect.timeout": "timeout", "disconnect.genericReason": "error",
+    "multiplayer.disconnect.invalid_packet": "error", "multiplayer.disconnect.server_shutdown": "server stop",
+}
+
+
+def leave_kind(data):
+    """A leave line's kind: quit, timeout, error, server stop, kick, or unknown (no reason written)."""
+    if "reason" not in data:
+        return "unknown"
+    return LEAVE_KINDS.get(data.get("reason_key") or "", "kick")
+
+
+def leave_lines(events, player):
+    """The player's leaves: a count by kind, then each kick (and error) with its text, kicks first."""
+    leaves = [e for e in events if e.get("type") == "leave" and e.get("player") == player]
+    if not leaves:
+        return []
+    kinds = {}
+    for e in leaves:
+        kind = leave_kind(e.get("data", {}))
+        kinds[kind] = kinds.get(kind, 0) + 1
+    out = [f"- left: {len(leaves)} ({', '.join(f'{n} {k}' for k, n in sorted(kinds.items()))})"]
+    shown = [e for e in leaves if leave_kind(e.get("data", {})) in ("kick", "error")]
+    for e in sorted(shown, key=lambda e: (leave_kind(e["data"]) != "kick", e["t"])):
+        data = e["data"]
+        out.append(f"  - **{leave_kind(data).upper()}** t_ms {e['t']}: \"{data.get('reason', '')}\"" + (f" ({data['reason_key']})" if data.get("reason_key") else ""))
+    return out
+
+
+GRACE_SHOWN = 10
+
+
+def grace_lines(events, player):
+    """The let-go grace's decisions on the player's too-quick packets (`grace` lines): asked, spared, refused by why, and each refused
+    one set beside the nearest pull back of the player within MATCH_MS."""
+    asked = [e for e in events if e.get("type") == "grace" and e.get("player") == player]
+    if not asked:
+        return []
+    refused = [e for e in asked if e.get("data", {}).get("spared") is not True]
+    whys = {}
+    for e in refused:
+        why = e.get("data", {}).get("why", "?")
+        whys[why] = whys.get(why, 0) + 1
+    out = [f"- let-go grace: asked {len(asked)}, spared {len(asked) - len(refused)}"
+           + (f", refused {len(refused)} ({', '.join(f'{w} {n}' for w, n in sorted(whys.items()))})" if refused else "")]
+    pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == player]
+    for e in refused[:GRACE_SHOWN]:
+        data = e.get("data", {})
+        line = (f"  - t_ms {e['t']}: {data.get('why', '?')}, gap {fmt(data.get('gap'), 2)} (carry {fmt(data.get('carry_bpt'), 2)} b/t,"
+                f" slack {fmt(data.get('slack'), 2)}, {data.get('since_let_go_ticks', '-')} ticks after the let-go)")
+        near = [p for p in pullbacks if abs(p["t"] - e["t"]) <= MATCH_MS]
+        if near:
+            best = min(near, key=lambda p: abs(p["t"] - e["t"]))
+            line += f"; pull back {best['t'] - e['t']:+d} ms, gap {fmt(best.get('data', {}).get('gap'), 2)}"
+        else:
+            line += f"; no pull back within {MATCH_MS} ms"
+        out.append(line)
+    if len(refused) > GRACE_SHOWN:
+        out.append(f"  - {len(refused) - GRACE_SHOWN} more refused")
+    return out
+
+
 # The per-player event counts: a crash line is a body's impact (`debug record`'s `crash`), not the game's.
 EVENT_COUNTS = {"death": "deaths", "crash": "crashes (body impacts)"}
 
@@ -241,6 +308,8 @@ def player_section(name, rows, events):
         count = sum(1 for e in events if e.get("type") == kind and e.get("player") == name)
         if count and kind in ("death", "crash"):
             out.append(f"- {EVENT_COUNTS[kind]}: {count}")
+    out += grace_lines(events, name)
+    out += leave_lines(events, name)
     return out
 
 
