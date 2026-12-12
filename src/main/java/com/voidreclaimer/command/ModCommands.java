@@ -1463,6 +1463,7 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> speedCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(com.voidreclaimer.debug.PlaytestRecorder.node())
+                        .then(com.voidreclaimer.debug.VesselReadout.node())
                         .then(Commands.literal("gforce")
                                 .executes(ctx -> gforce(ctx.getSource(), ctx.getSource().getEntityOrException()))
                                 .then(Commands.literal("ship")

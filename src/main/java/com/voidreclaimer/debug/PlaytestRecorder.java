@@ -555,12 +555,23 @@ public final class PlaytestRecorder {
         return deck == null ? "" : deck.toString();
     }
 
-    /**
-     * The id of a ship with a solid block within {@link #DECK_PROBE} blocks under {@code entity}'s feet (under its box's footprint), looked
-     * at in each nearby ship's own coordinates; null for none. Read only, and cheap: a few block reads for each ship whose box meets the probe.
-     */
+    /** The id of the ship {@link #deckProbe} finds under {@code entity}'s feet, null for none. */
     @Nullable
     static UUID deckUnder(Entity entity) {
+        DeckHit hit = deckProbe(entity);
+        return hit == null ? null : hit.ship().getUniqueId();
+    }
+
+    /** What {@link #deckProbe} hit: the ship, the block's position in the ship's own coordinates and its state. */
+    public record DeckHit(dev.ryanhcode.sable.sublevel.SubLevel ship, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {}
+
+    /**
+     * The first ship with a solid block within {@link #DECK_PROBE} blocks under {@code entity}'s feet (under its box's footprint), looked at
+     * in each nearby ship's own coordinates, with the block it hit; null for none. Read only, and cheap: a few block reads for each ship whose
+     * box meets the probe. Shared by the recorder's {@code vessel} column and {@code debug vessel} ({@link VesselReadout}).
+     */
+    @Nullable
+    public static DeckHit deckProbe(Entity entity) {
         net.minecraft.world.level.Level level = entity.level();
         net.minecraft.world.phys.AABB box = entity.getBoundingBox();
         net.minecraft.world.phys.AABB probe = new net.minecraft.world.phys.AABB(box.minX, box.minY - DECK_PROBE, box.minZ, box.maxX, box.minY + 0.1, box.maxZ);
@@ -584,8 +595,9 @@ public final class PlaytestRecorder {
             }
             for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.util.Mth.floor(minX), net.minecraft.util.Mth.floor(minY),
                     net.minecraft.util.Mth.floor(minZ), net.minecraft.util.Mth.floor(maxX), net.minecraft.util.Mth.floor(maxY), net.minecraft.util.Mth.floor(maxZ))) {
-                if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
-                    return ship.getUniqueId();
+                net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+                if (!state.getCollisionShape(level, pos).isEmpty()) {
+                    return new DeckHit(ship, pos.immutable(), state);
                 }
             }
         }
