@@ -360,10 +360,10 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> ASTEROID_CARBON = asteroid("asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_METALLIC = asteroid("asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
     /** Glowing crystal clusters, one for each built-in kind, grown rarely against an asteroid's rock (asteroid-crystals). */
-    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_SILICATE = crystal("crystal_silicate", DustKinds.SILICATE, MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_SILICATE = crystal("crystal_silicate", DustKinds.SILICATE, MapColor.COLOR_ORANGE);
     public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_ICE = crystal("crystal_ice", DustKinds.ICE, MapColor.ICE);
     public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_CARBON = crystal("crystal_carbon", DustKinds.CARBON, MapColor.COLOR_PURPLE);
-    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_METALLIC = crystal("crystal_metallic", DustKinds.METALLIC, MapColor.COLOR_ORANGE);
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_METALLIC = crystal("crystal_metallic", DustKinds.METALLIC, MapColor.COLOR_LIGHT_GRAY);
     /** Rock with ore in it. */
     public static final TagKey<Block> ASTEROID_ORES = BlockTags.create(VoidReclaimer.id("asteroid_ores"));
     /** Rock that gives more dust when ground up. */
