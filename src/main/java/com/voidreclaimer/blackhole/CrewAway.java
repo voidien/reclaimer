@@ -409,8 +409,8 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
 
     /**
      * A player back whose line is not lost: if its vessel is here and caught up, the line ends, as whoever is aboard it is its crew; if not,
-     * or if it is here but still waits for its catch-up ({@code ShipCatchUp.isBehind}: woken in the same tick or two as the login), they
-     * are armed, so the catch-up carries them as its crew (crew-login-behind). One whose line is lost is taken at the end of the tick
+     * or if it is here but may still be caught up ({@link #behind}: loaded in the same tick or few as the login), they are armed, so the
+     * catch-up carries them as its crew (crew-login-behind). One whose line is lost is taken at the end of the tick
      * ({@link #onServerTickTake}).
      */
     @SubscribeEvent
@@ -553,9 +553,15 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
 
     /** Whether {@code line}'s vessel is loaded in its level, and so stepping, here. */
     /** Whether the line's vessel has woken behind and is not caught up yet ({@code ShipCatchUp}): it may still cross the edge. */
+    /**
+     * Whether the line's vessel, loaded, may still be caught up: woken behind and not caught up yet, or not woken yet at all, its row
+     * still to be handed back ({@code ShipResume.waking}). A vessel loads a tick or few before the step that wakes it, and an arm ended
+     * then left a guest back from a logout to be passed over by the catch-up that followed (crew-login-behind, seen in a client).
+     */
     private static boolean behind(MinecraftServer server, Aboard line) {
         ServerLevel level = server.getLevel(line.level());
-        return level != null && com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, line.vessel());
+        return level != null && (com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, line.vessel())
+                || com.voidreclaimer.ship.motion.ShipResume.waking(level, line.vessel()));
     }
 
     private static boolean loaded(MinecraftServer server, Aboard line) {

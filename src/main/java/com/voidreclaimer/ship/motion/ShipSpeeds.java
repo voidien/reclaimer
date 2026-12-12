@@ -102,6 +102,15 @@ public final class ShipSpeeds {
         return Optional.ofNullable(row(ship));
     }
 
+    /**
+     * Whether {@code ship}, there now, has yet to come back: it has a remembered row and was not there last step nor has come back this
+     * step ({@link #arrived}), so its wake, and with it any catch-up it is owed, is still to come. A vessel Sable has just loaded is in
+     * this state for the tick or few before the step that hands its speeds back (crew-login-behind).
+     */
+    public boolean waitsToArrive(UUID ship) {
+        return !present.contains(ship) && row(ship) != null;
+    }
+
     /** The speeds last remembered for {@code ship}, for a readout; asking counts as seeing it, for which ships are kept. */
     public Optional<Speeds> remembered(UUID ship) {
         return Optional.ofNullable(row(ship));
