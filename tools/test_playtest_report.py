@@ -183,6 +183,22 @@ class Report(unittest.TestCase):
         self.assertIn("pull backs: 2 (biggest gap 199.00 blocks", lee)
         self.assertIn("- snaps: 2 (biggest 30.0 blocks", lee)
 
+    def test_a_player_s_own_marks_from_their_client_count_beside_the_server_s(self):
+        """The Backslash key and /vrclient mark write to the client's events only: the Marks section and the table count them."""
+        kim = self.root / "20261212-201600-Kim.zip"
+        with zipfile.ZipFile(kim, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv",
+                       "\n".join([CLIENT_HEADER] + [f"{T0 + s * 1000},Kim,60,20,0,100,0,5.0,0,0,40" for s in range(11)]) + "\n")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client-events.jsonl", event(T0 + 3000, "Kim", "mark", text="the deck jumped") + "\n")
+        out = self.run_tool(kim)
+        row = next(l for l in self.section(out, "## At a glance").splitlines() if l.startswith("| Kim |"))
+        self.assertEqual("1", row.split("|")[8].strip())  # the Marks column
+        marks = out[out.index("## Marks"):]
+        self.assertIn(f'### t_ms {T0 + 3000}: "the deck jumped" (by Kim)', marks)
+        self.assertLess(marks.index("the deck jumped"), marks.index("Alex snapped, try 2"))  # in time with the server's own
+
     def test_the_join_s_own_move_to_deep_space_is_no_hint_of_an_old_build(self):
         """Every join sends the player from the Overworld to deep space in its own tick; a later change of dimension still counts."""
         events = [event(T0, "", "start", by="Server"), event(T0 + 100, "Kim", "join", dim="minecraft:overworld"),

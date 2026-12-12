@@ -681,8 +681,12 @@ def report(folder, client_paths=(), clients=None, notes=(), systems=(), problems
         out.append(f"No teleport lines, but {len(moved)} pull back, respawn or dimension lines: if the server's build is from "
                    "before record-teleports (2026-12-11), its /tp, respawns and other deliberate moves read as snaps and pull backs here.")
     out.append("")
+    # A player's own marks (the Backslash key, /vrclient mark) are in their client's events, not the server's: both count.
+    client_marks = [{**e, "data": {**e.get("data", {}), "by": e.get("data", {}).get("by") or e.get("player", "")}}
+                    for client in clients.values() for e in client.get("events", []) if e.get("type") == "mark" and isinstance(e.get("t"), int)]
+    marks = sorted([e for e in events if e.get("type") == "mark"] + client_marks, key=lambda e: e["t"])
     if players:
-        out += glance_section(players, events, clients) + [""]
+        out += glance_section(players, events + client_marks, clients) + [""]
     if systems:
         out += bundle_section(systems) + [""]
     if problems:
@@ -692,7 +696,7 @@ def report(folder, client_paths=(), clients=None, notes=(), systems=(), problems
     for name, prows in sorted(players.items()):
         out += player_section(name, prows, events)
     out.append("")
-    out += mark_section([e for e in events if e.get("type") == "mark"], players, events, clients)
+    out += mark_section(marks, players, events, clients)
     for stamp, client in sorted(clients.items()):
         out.append("")
         out += client_section(stamp, client, events)
