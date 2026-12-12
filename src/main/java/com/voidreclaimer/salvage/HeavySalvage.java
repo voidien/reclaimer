@@ -13,12 +13,15 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * Heavy parts ({@code #void_reclaimer:heavy_salvage}): only a tool that {@link ToolModuleType#cutsHeavyParts() cuts heavy parts} breaks one,
  * the Heavy Salvage Tool, Mech and up (the owner's answers, rows n1207c-heavy-cutter and n1207c-heavy-name). Anything else in a survival hand
- * makes no headway on it, and a break that gets through anyway (another mod's) is refused. Creative breaks it as anything.
+ * makes no headway on it, and a break that gets through anyway (another mod's) is refused. Creative breaks it as anything. A player who starts
+ * on one without the tool hears why at once, in the action bar, as a refused break says (heavy-part-says-why: a drill made no headway with no
+ * word, so the block looked broken).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class HeavySalvage {
@@ -48,11 +51,24 @@ public final class HeavySalvage {
         }
     }
 
+    /** Says why a heavy part will not give, as {@code player} starts on it without a tool that cuts it. */
+    @SubscribeEvent
+    static void onStartBreaking(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && event.getEntity() instanceof ServerPlayer player
+                && !mayBreak(player, event.getLevel().getBlockState(event.getPos()))) {
+            sayWhy(player);
+        }
+    }
+
+    private static void sayWhy(ServerPlayer player) {
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.heavy_salvage.needs_cutter").withStyle(ChatFormatting.GRAY), true);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onBreak(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !mayBreak(player, event.getState())) {
             event.setCanceled(true);
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.heavy_salvage.needs_cutter").withStyle(ChatFormatting.GRAY), true);
+            sayWhy(player);
         }
     }
 }
