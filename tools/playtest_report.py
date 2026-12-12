@@ -2,6 +2,7 @@
 """Sums up a play-test recording as Markdown (playtest-report, 2026-12-11).
 
     python3 tools/playtest_report.py DIR [CLIENT_FILES...]
+    python3 tools/playtest_report.py BUNDLE.zip... [DIR] [CLIENT_FILES...]
 
 DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jsonl`; `debug/PlaytestRecorder`). CLIENT_FILES are the
 client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
@@ -10,12 +11,20 @@ biggest gap, how many within half a second of a release), snaps (a jump of over 
 not explain), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
 that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
 stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
+
+BUNDLE.zip is a zip `/vrclient record bundle` wrote (`<stamp>-<player>.zip`, or a server's `<stamp>-server.zip`): the whole weekend's
+files can be given as they came in. Each bundle's `void_reclaimer/playtest/` is read: its server recordings (a LAN host's, or the
+server's own) and its client files, each client headed with the bundle's player. With no DIR the newest server recording found in the
+bundles is the one reported (the same recording in two bundles counts once); the others are named at the top.
 """
 import csv
 import json
 import math
 import pathlib
+import shutil
 import sys
+import tempfile
+import zipfile
 
 SNAP_BLOCKS = 8.0
 NEAR_RELEASE_MS = 500
@@ -342,13 +351,45 @@ def client_files(paths):
     return clients
 
 
-def report(folder, client_paths=()):
+def is_recording(folder):
+    return (folder / "samples.csv").exists() or (folder / "events.jsonl").exists()
+
+
+def unpack(bundles, into):
+    """Unpacks each bundle's `void_reclaimer/playtest/` under `into`: ({stamp: server folder}, {heading: client})."""
+    servers, clients = {}, {}
+    for index, bundle in enumerate(map(pathlib.Path, bundles)):
+        dest = pathlib.Path(into) / str(index)
+        try:
+            with zipfile.ZipFile(bundle) as zipped:
+                for info in zipped.infolist():
+                    parts = pathlib.PurePosixPath(info.filename).parts
+                    if info.is_dir() or len(parts) < 3 or parts[:2] != ("void_reclaimer", "playtest") or ".." in parts:
+                        continue
+                    target = dest.joinpath(*parts[2:])
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with zipped.open(info) as source, open(target, "wb") as sink:
+                        shutil.copyfileobj(source, sink)
+        except (OSError, zipfile.BadZipFile) as error:
+            raise SystemExit(f"not a readable bundle: {bundle} ({error})")
+        if not dest.is_dir():
+            continue
+        for folder in sorted(p for p in dest.rglob("*") if p.is_dir() and is_recording(p)):
+            servers.setdefault(folder.name, folder)
+        # The bundle's name is <YYYYMMDD-HHMMSS>-<player>.zip: its player heads each of its clients.
+        player = bundle.stem.split("-", 2)[2] if bundle.stem.count("-") >= 2 else bundle.stem
+        for stamp, client in client_files([dest]).items():
+            clients[f"{stamp} ({player})"] = client
+    return servers, clients
+
+
+def report(folder, client_paths=(), clients=None, notes=()):
     folder = pathlib.Path(folder)
     rows = read_csv(folder / "samples.csv") if (folder / "samples.csv").exists() else []
     events = read_jsonl(folder / "events.jsonl") if (folder / "events.jsonl").exists() else []
-    clients = client_files(client_paths)
+    clients = {**(clients or {}), **client_files(client_paths)}
     players = by_player(rows)
-    out = [f"# Play test {folder.name}", ""]
+    out = [f"# Play test {folder.name}", ""] + list(notes)
     if rows:
         span = (int(max(r["t_ms"] for r in rows)) - int(min(r["t_ms"] for r in rows))) / 60000.0
         out.append(f"{len(rows)} samples of {len(players)} players over {span:.1f} min; {len(events)} events.")
@@ -378,11 +419,29 @@ def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__.strip())
         return 0 if len(argv) >= 2 else 2
-    folder = pathlib.Path(argv[1])
-    if not folder.is_dir():
-        print(f"no such recording folder: {folder}", file=sys.stderr)
-        return 2
-    sys.stdout.write(report(folder, argv[2:]))
+    bundles = [a for a in argv[1:] if a.endswith(".zip")]
+    rest = [a for a in argv[1:] if not a.endswith(".zip")]
+    if not bundles:
+        folder = pathlib.Path(argv[1])
+        if not folder.is_dir():
+            print(f"no such recording folder: {folder}", file=sys.stderr)
+            return 2
+        sys.stdout.write(report(folder, argv[2:]))
+        return 0
+    with tempfile.TemporaryDirectory() as into:
+        servers, clients = unpack(bundles, into)
+        notes = []
+        if rest and pathlib.Path(rest[0]).is_dir() and is_recording(pathlib.Path(rest[0])):
+            folder = pathlib.Path(rest.pop(0))
+        elif servers:
+            folder = servers[max(servers)]
+            if len(servers) > 1:
+                notes.append(f"Reporting the newest of {len(servers)} server recordings in the bundles; the others: "
+                             f"{', '.join(sorted(s for s in servers if s != folder.name))} (unzip a bundle and pass its folder to report one).")
+        else:
+            print("no server recording in the bundles: pass the server's recording folder (or its bundle) too", file=sys.stderr)
+            return 2
+        sys.stdout.write(report(folder, rest, clients, notes))
     return 0
 
 
