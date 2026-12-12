@@ -39,6 +39,22 @@ abstract class HeldEntityMixin implements HeldEntity {
         void_reclaimer$serverMoved = gameTime;
     }
 
+    /** The server's last let-go of this body ({@link com.voidreclaimer.space.hold.ReleaseGrace}); none yet. */
+    @Unique
+    @Nullable
+    private com.voidreclaimer.space.hold.ReleaseGrace.Mark void_reclaimer$released;
+
+    @Override
+    @Nullable
+    public com.voidreclaimer.space.hold.ReleaseGrace.Mark void_reclaimer$released() {
+        return void_reclaimer$released;
+    }
+
+    @Override
+    public void void_reclaimer$setReleased(@Nullable com.voidreclaimer.space.hold.ReleaseGrace.Mark mark) {
+        void_reclaimer$released = mark;
+    }
+
     @Override
     @Nullable
     public Hold void_reclaimer$hold() {

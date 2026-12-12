@@ -42,10 +42,11 @@ second_pid() {
 rcon() { python3 -I tools/client-test/rcon.py "$RCON_PORT" "$RCON_PASSWORD" "$1"; }
 
 # Waits for a line in a log, giving up when the process is gone or the time is out.
+# Waits for LINE in LOG, read past its first FROM lines (0: the whole log), so a line an earlier run left there does not count.
 await() {
-    local log=$1 line=$2 seconds=$3 pidf=$4
+    local log=$1 line=$2 seconds=$3 pidf=$4 from=${5:-0}
     SECONDS=0
-    until grep -aq "$line" "$log" 2>/dev/null; do
+    until tail -n +$((from + 1)) "$log" 2>/dev/null | grep -aq "$line"; do
         if grep -aq "BUILD FAILED\|Crash report saved to\|Failed to start the minecraft server" "$log" 2>/dev/null; then
             grep -aE "Exception|Caused by|FAILED|Failed to start" "$log" | head -6 >&2; return 1
         fi
@@ -119,8 +120,10 @@ case "${1:-} ${2:-}" in
     [ -e run-2/options.txt ] || cp run/options.txt run-2/options.txt 2>/dev/null
     [ -d run-2/config ] || cp -r run/config run-2/config 2>/dev/null
     : > "$SECOND_LOG"
+    # The server's log keeps the last join's line: a rejoin waits for a new one (n1211w-idea from join-on-moving-deck).
+    joins_before=$(wc -l < "$SERVER_LOG" 2>/dev/null || echo 0)
     DISPLAY=$SECOND_DISPLAY nohup ./gradlew runClient -PjoinServer="localhost:$PORT" -PclientUser="$name" -PclientDir=run-2 -PclientSize=1280x720 >> "$SECOND_LOG" 2>&1 &
-    await "$SERVER_LOG" "$name joined the game" 200 second_pid && echo "$name in the server after ${SECONDS}s"
+    await "$SERVER_LOG" "$name joined the game" 200 second_pid "$joins_before" && echo "$name in the server after ${SECONDS}s"
     ;;
 "second cmd")
     mkdir -p run-2/debug
