@@ -146,6 +146,22 @@ class Report(unittest.TestCase):
         marks = self.section(out, f"### t_ms {T0 + 8000}")
         self.assertIn("client fps 20 to 60", marks)
 
+    def test_a_hold_the_samples_show_with_no_hold_or_release_line_is_named(self):
+        rec = self.root / "20261212-220000"
+        rec.mkdir()
+        rows = [HEADER]
+        for second in range(8):
+            held = "1" if 3 <= second <= 5 else "0"
+            rows.append(f"{T0 + second * 1000},{second * 20},Lee,{DIM},0.00,100.00,0.00,{'' if second == 0 else '0.00'},30.00,{held},,0,40,20.00,8.00")
+        (rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        (rec / "events.jsonl").write_text(event(T0, "", "start", by="Server") + "\n")
+        lee = self.section(self.run_tool(rec), "### Lee")
+        self.assertIn("held: 3 s of 8; the samples show 1 hold begin and 1 end, the recording has 0 hold lines and 0 release lines:"
+                      " a hold with no event", lee)
+        # Alex's hold has its lines: nothing to say.
+        alex = self.section(self.run_tool(self.rec), "### Alex")
+        self.assertNotIn("a hold with no event", alex)
+
     def teleported(self):
         """A recording of Lee, still at 0 until a console /tp of 200 blocks at 4.5 s, a lag snap of 30 at 8 s and a correction of 25 at 10 s."""
         rec = self.root / "20261212-210000"
