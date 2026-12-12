@@ -48,7 +48,9 @@ def owed(all_entries, since=None):
     """{slug: (date, line)} of the looks still owed. all_entries: (date, slug, lines), any order."""
     known = {slug for _, slug, _ in all_entries}
     state = {}
-    order = sorted(range(len(all_entries)), key=lambda i: (all_entries[i][0], i))
+    # A batch look (an entry whose "Client look" names another entry's slug) is read after the other entries of its date, so it pays what
+    # they owe whichever comes first in the file (look-1212c sorted before station-reach, the look it paid).
+    order = sorted(range(len(all_entries)), key=lambda i: (all_entries[i][0], pays_others(all_entries[i], known), i))
     for i in order:
         date, slug, lines = all_entries[i]
         marks = {}
@@ -74,6 +76,18 @@ def owed(all_entries, since=None):
             else:
                 state.pop(s, None)
     return {s: v for s, v in state.items() if since is None or v[0] >= since}
+
+
+def pays_others(entry, known):
+    """Whether an entry's "Client look" marks name a known slug other than its own."""
+    _, slug, lines = entry
+    for line in lines:
+        for m in MARK.finditer(line):
+            if m.group(1) == 'Client look':
+                head = line[m.end():].split(':', 1)[0]
+                if any(s in known and s != slug for s in TICKED.findall(head)):
+                    return True
+    return False
 
 
 def read(root, today):
