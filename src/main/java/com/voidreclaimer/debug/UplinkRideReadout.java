@@ -49,13 +49,17 @@ public final class UplinkRideReadout {
         boolean inPull = now != null && BodyUplink.inPull(level, now);
         return List.of(line(aboard.ship(), aboard.local(), link.from().position(), now, inPull),
                 facing(aboard.facing().orElse(null), ship == null ? null : ship.logicalPose().orientation()),
-                ship == null ? wake(Double.NaN, false, 0.0, false, null, false, 0.0) : wakeNow(player, link, ship, level, now, inPull));
+                ship == null ? wake(Double.NaN, false, 0.0, false, null, false, 0.0, null) : wakeNow(player, link, ship, level, now, inPull));
     }
 
     /**
      * What a wake now would do with the body on {@code ship}, read as the wake reads it ({@code BodyUplink.standAboard}), taking it to wake
      * where it was left: on its spot by {@link BodyUplink#wokeOnSpot}, and in the hull or not by {@link Holds#inShip} asked of its mirror,
-     * which stands for it there; a set-down's lift by {@link Holds#setDownLift}, the wake's own reckoning.
+     * which stands for it there; a set-down's lift by {@link Holds#setDownLift}, the wake's own reckoning; and whether the hold rule keeps it
+     * stood on the deck by {@link Holds#keptOnStand}, a dry run of the rule's first pass asked of the mirror (wake-dry-hold). The rule's
+     * own checks of the body are read as the woken body's: it may be taken when it walks or has its thrusters switched off (they are not
+     * engaged as it wakes), and its Mag Boots are on with its thrusters switched off and legs or a Mag Boots module; its energy is not
+     * asked.
      */
     private static String wakeNow(ServerPlayer player, LinkState.Link link, SubLevel ship, ServerLevel level, Vec3 now, boolean inPull) {
         Vec3 from = link.from().position();
@@ -65,7 +69,14 @@ public final class UplinkRideReadout {
         Boolean inHull = onSpot && mirror != null ? Holds.inShip(mirror, ship) : null;
         boolean ruleOn = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
         double lift = Boolean.TRUE.equals(inHull) ? Holds.setDownLift(mirror, ship.logicalPose(), Direction.UP) : 0.0;
-        return wake(tilt(ship.logicalPose().orientation()), onSpot, now.distanceTo(from), inPull, inHull, ruleOn, lift);
+        String keptBy = null;
+        if (Boolean.TRUE.equals(inHull) && ruleOn) {
+            boolean walks = com.voidreclaimer.body.Bodies.walks(mirror);
+            boolean off = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS).thrustersOff();
+            boolean booted = off && (walks || com.voidreclaimer.flight.BootModules.of(mirror) != null);
+            keptBy = Holds.keptOnStand(mirror, ship, Direction.UP, walks || off, booted);
+        }
+        return wake(tilt(ship.logicalPose().orientation()), onSpot, now.distanceTo(from), inPull, inHull, ruleOn, lift, keptBy);
     }
 
     /** How far, in degrees, a vessel turned by {@code orientation} has its own up from the world's: 0 level, 180 turned over. */
@@ -79,9 +90,10 @@ public final class UplinkRideReadout {
      * left would be on its spot ({@link BodyUplink#wokeOnSpot}), {@code off} how far that place is from the spot and {@code inPull} whether
      * the spot is in a black hole's pull; {@code inHull} whether its box standing upright would be in the hull, null where its mirror isn't
      * here to ask; {@code ruleOn} whether the hold rule works here at all ({@code gravity.holdBodies}, deep space); {@code lift} how far a
-     * set-down would move it, 0 for no move, NaN where it can't be cleared.
+     * set-down would move it, 0 for no move, NaN where it can't be cleared; {@code keptBy} what keeps it held once stood on the deck ("a
+     * field", "its Mag Boots", "the vessel's spin"), null where the rule would keep it by nothing and it is set down.
      */
-    static String wake(double tilt, boolean onSpot, double off, boolean inPull, @Nullable Boolean inHull, boolean ruleOn, double lift) {
+    static String wake(double tilt, boolean onSpot, double off, boolean inPull, @Nullable Boolean inHull, boolean ruleOn, double lift, @Nullable String keptBy) {
         if (Double.isNaN(tilt)) {
             return "A wake now: the vessel isn't loaded, so the body is left as it wakes.";
         }
@@ -105,8 +117,11 @@ public final class UplinkRideReadout {
         if (!ruleOn) {
             return head + "on its spot with the hull in its upright box, and the hold rule is off here, so it " + down + ".";
         }
-        return head + "on its spot with the hull in its upright box, so it is stood on the deck: held where a field, its Mag Boots or the"
-                + " vessel's spin keeps it, else it " + down + ".";
+        if (keptBy != null) {
+            return head + "on its spot with the hull in its upright box, so it is stood on the deck and held there by " + keptBy + ".";
+        }
+        return head + "on its spot with the hull in its upright box, so it is stood on the deck, but no field, Mag Boots or spin would keep"
+                + " it there, so it " + down + ".";
     }
 
     /**

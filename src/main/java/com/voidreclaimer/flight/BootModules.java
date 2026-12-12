@@ -17,7 +17,7 @@ public final class BootModules {
 
     /** The body's Mag Boots module, if a section that still works holds one; the one that costs least counts. */
     @Nullable
-    public static ModuleStats.MagBoots of(Player player) {
+    public static ModuleStats.MagBoots of(net.minecraft.world.entity.LivingEntity player) {
         BodyData body = Bodies.data(player);
         ModuleStats.MagBoots best = null;
         for (com.voidreclaimer.body.Docking.Fitted entry : com.voidreclaimer.body.Docking.working(body)) {

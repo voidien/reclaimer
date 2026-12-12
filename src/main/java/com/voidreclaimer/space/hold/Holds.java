@@ -1393,6 +1393,45 @@ public final class Holds {
     }
 
     /**
+     * What {@link #standOn} would make of a body stood where {@code stand} stands, on {@code ship}'s face {@code up}, worked out without holding,
+     * moving or telling anything ({@code link status}'s wake line, {@code debug/UplinkRideReadout}, asks it of a body's mirror): the rule's
+     * first pass on the hold {@code standOn} makes, as {@link #decide} takes it. {@code may} whether the rule may take that body at all (the
+     * config, the dimension and {@link #eligible}'s rules, for the body {@code stand} stands for), {@code booted} whether its Mag Boots are
+     * on. Returns what keeps it held, "a field", "its Mag Boots" or "the vessel's spin", or null where nothing does and it is set down. No
+     * event is posted, so an addon that refuses {@code BodyHoldEvent.Enter} is not seen here (as {@link #whyNot}). Server only.
+     */
+    @Nullable
+    public static String keptOnStand(Entity stand, SubLevel ship, Direction up, boolean may, boolean booted) {
+        Level level = stand.level();
+        UUID id = ship.getUniqueId();
+        Pose3dc pose = pose(level, id);
+        if (pose == null || !may) {
+            return null;
+        }
+        Vec3 feet = pose.transformPositionInverse(stand.position());
+        // Its middle as it would stand on that face, which is where a held body's fields are read (centre).
+        Vec3 middle = pose.transformPosition(feet.add(HoldRule.axis(up).scale(stand.getBbHeight() / 2.0)));
+        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(level, middle);
+        boolean big = hasBoxes(stand);
+        if (big && Double.isNaN(parkLift(stand, new HoldRule.Frame(id, up, com.voidreclaimer.space.GravityField.NORMAL), fields))) {
+            return null;
+        }
+        HoldRule.Frame current = new HoldRule.Frame(id, up, com.voidreclaimer.space.GravityField.NORMAL);
+        List<HoldRule.Pull> pulls = pulls(level, fields, middle);
+        if (HoldRule.frameFor(big ? flat(pulls) : pulls, current) != null) {
+            return "a field";
+        }
+        // A fresh hold's boots, still drawing it in: as far as they draw, never under how far they keep it.
+        if (booted && !big && magneticUnder(level, feet, up, Math.max(BOOTS_KEEP, bootsDraw(stand)), stand.getBbWidth() / 2.0 + BOOTS_MARGIN)) {
+            return "its Mag Boots";
+        }
+        if (!big && HoldRule.frameFor(spinPulls(level, middle, id, up), current) != null) {
+            return "the vessel's spin";
+        }
+        return null;
+    }
+
+    /**
      * Whether any box {@code entity} has standing as it is, not held ({@link #uprightBoxes}), is in a block of {@code ship}: a body woken
      * on a deck that has turned since it was left ({@code link/BodyUplink}). Touching is not in. Read only; false where the ship's pose is
      * not here.
@@ -1832,8 +1871,12 @@ public final class Holds {
      * need only be those that reach its centre ({@code GravityFields.at}).
      */
     private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
+        return pulls(level, fields, centre(entity));
+    }
+
+    /** {@link #pulls(Level, List, Entity)} for a body whose middle is {@code at}. */
+    private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Vec3 at) {
         List<HoldRule.Pull> out = new ArrayList<>();
-        Vec3 at = centre(entity);
         for (com.voidreclaimer.space.GravityFields.Field field : fields) {
             Vec3 pull = field.pull(at);
             if (pull.lengthSqr() == 0.0) {
@@ -1863,22 +1906,27 @@ public final class Holds {
      * body's up there is toward the axis, exactly, and the face of the ship nearest that.
      */
     private static List<HoldRule.Pull> spinPulls(Level level, Entity entity) {
-        List<com.voidreclaimer.space.SpinFields.Spun> spun = com.voidreclaimer.space.SpinFields.at(level, centre(entity));
+        Hold hold = of(entity);
+        return spinPulls(level, centre(entity), hold == null ? null : hold.ship, hold == null ? null : hold.up);
+    }
+
+    /** {@link #spinPulls(Level, Entity)} for a body whose middle is {@code at}, held on face {@code heldUp} of frame {@code heldShip} (both null: not held). */
+    private static List<HoldRule.Pull> spinPulls(Level level, Vec3 at, @Nullable UUID heldShip, @Nullable Direction heldUp) {
+        List<com.voidreclaimer.space.SpinFields.Spun> spun = com.voidreclaimer.space.SpinFields.at(level, at);
         if (spun.isEmpty()) {
             return List.of();
         }
         List<HoldRule.Pull> out = new ArrayList<>();
-        Hold hold = of(entity);
         double least = com.voidreclaimer.Config.SPIN_HOLD_SHARE.get() * com.voidreclaimer.space.GravityField.NORMAL;
         for (com.voidreclaimer.space.SpinFields.Spun one : spun) {
             Pose3dc pose = pose(level, one.ship());
-            boolean heldThere = hold != null && hold.ship.equals(one.ship());
+            boolean heldThere = heldShip != null && heldShip.equals(one.ship());
             // A weak pull only pushes: a ship that is steering, not spinning for gravity, does not take hold of its crew.
             if (pose == null || !HoldRule.spinHolds(one.pull().length(), least, heldThere)) {
                 continue;
             }
             Vec3 away = pose.transformNormalInverse(one.pull().scale(-1.0));
-            out.add(new HoldRule.Pull(one.ship(), HoldRule.spinUp(away.x, away.y, away.z, heldThere ? hold.up : null), one.pull().length(), away));
+            out.add(new HoldRule.Pull(one.ship(), HoldRule.spinUp(away.x, away.y, away.z, heldThere ? heldUp : null), one.pull().length(), away));
         }
         return out;
     }
