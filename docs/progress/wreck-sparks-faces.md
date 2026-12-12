@@ -1,8 +1,0 @@
-## Relics: a Sparking Panel's sparks start outside it (2026-12-12, wreck-sparks-faces)
-Found in the look-rest-1212b client look: a Sparking Panel never showed a spark. It threw vanilla `electric_spark` particles at random points inside its own cube, and a spark lives 2 or 3 ticks at a quarter of the speed it is given (`GlowParticle.ElectricSparkProvider`), so none got out of the opaque panel. Now each spark starts 0.55 from the block's middle on one of its six faces, at a random spot across it, as vanilla's `ParticleUtils.spawnParticleOnFace` does, and a face against a solid block throws none. The rate (one tick in 6, 1 to 3 sparks) and the particle are unchanged.
-
-- Unit test `WreckSparksTest` (2): every spark starts just outside the face it leaves, within that face's square; the two numbers across reach both edges. Seen to fail with the start pulled back inside (1/1).
-- Client look: in a closed stone box, the panel 2 blocks ahead, the sparks' chance per tick forced to 1 by a hot swap (the rate is too low to catch in a few stills: a block near the player gets its random display tick a few times a second, then one in 6 of them sparks): started inside, no spark in 8 shots; started on the faces, sparks at the panel's edges in 2 of 6 (~/Projects/reclaimer-audit/solo-1212b/looks-rest/sparks-inside-every-tick.png, sparks-on-faces-every-tick.png). The shipped rate was not watched again.
-
-## Decisions pending (for the owner)
-- (n1212b-da-wreck-sparks-faces) A Sparking Panel's sparks start just outside one of its open faces instead of inside its cube, where they never showed; rate and particle unchanged. Keep / Undo it.
