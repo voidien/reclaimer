@@ -408,8 +408,10 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     }
 
     /**
-     * A player back whose line is not lost: if its vessel is here, the line ends, as whoever is aboard it is its crew; if not, they are
-     * armed. One whose line is lost is taken at the end of the tick ({@link #onServerTickTake}).
+     * A player back whose line is not lost: if its vessel is here and caught up, the line ends, as whoever is aboard it is its crew; if not,
+     * or if it is here but still waits for its catch-up ({@code ShipCatchUp.isBehind}: woken in the same tick or two as the login), they
+     * are armed, so the catch-up carries them as its crew (crew-login-behind). One whose line is lost is taken at the end of the tick
+     * ({@link #onServerTickTake}).
      */
     @SubscribeEvent
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -424,7 +426,8 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         }
         if (line.get().lost().isPresent()) {
             BACK.put(player.getUUID(), server.getTickCount());
-        } else if (loaded(server, line.get())) {
+        } else if (loaded(server, line.get()) && !behind(server, line.get())) {
+            // Loaded and still behind, its catch-up is yet to come and carries its armed crew: armed, as the tick keeps one (crew-login-behind).
             set(server, ledger.without(player.getUUID()));
         } else {
             ARMED.put(player.getUUID(), new Armed(server.getTickCount(), player.level().dimension(), player.position()));
