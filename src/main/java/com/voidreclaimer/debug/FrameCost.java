@@ -252,6 +252,7 @@ public final class FrameCost {
     public static final String ENERGY_TICKER_ON_CLIENT = "energy/EnergyTicker player tick on the client";
     public static final String G_FORCE_METER_ON_CLIENT = "flight/GForceMeter entity tick on the client";
     public static final String SHIP_FRAME_ON_CLIENT = "flight/ShipFrame player tick on the client";
+    public static final String HANDLING_EASE_ON_CLIENT = "flight/Handling rock raise ease on the client";
     public static final String HOLDS_ENTITY_TICK_ON_CLIENT = "space/hold/Holds entity tick on the client";
     /**
      * A held player's own move in its ship's frame ({@code space/hold/Holds.travel}), which its client runs from
@@ -291,7 +292,7 @@ public final class FrameCost {
             REPLICATOR_BACKDROP,
             DRILLING_ON_CLIENT, BLACK_HOLE_LOOSE_ON_CLIENT, MATTER_EXTRACTORS_ON_CLIENT, BODY_HARM_BREATHE_ON_CLIENT,
             DUST_SPILLS_LEVEL_START_ON_CLIENT, DUST_SPILLS_LEVEL_END_ON_CLIENT, ENERGY_TICKER_ON_CLIENT, G_FORCE_METER_ON_CLIENT,
-            SHIP_FRAME_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, HELD_TRAVEL_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT,
+            SHIP_FRAME_ON_CLIENT, HANDLING_EASE_ON_CLIENT, HOLDS_ENTITY_TICK_ON_CLIENT, HELD_TRAVEL_ON_CLIENT, VOID_BOUNDARY_ON_CLIENT,
             DRILLING_BREAK_SPEED_ON_CLIENT, DRILLING_HARVEST_CHECK_ON_CLIENT, MODULES_BREAK_SPEED_ON_CLIENT, ZERO_G_MINING_BREAK_SPEED_ON_CLIENT, HEAVY_SALVAGE_BREAK_SPEED_ON_CLIENT);
 
     /** The HUD layers timed, by {@link #layer} name, in the order they were registered. */

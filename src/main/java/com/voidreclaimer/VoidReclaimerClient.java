@@ -27,6 +27,9 @@ public final class VoidReclaimerClient {
     public VoidReclaimerClient(IEventBus modBus, ModContainer container) {
         net.createmod.ponder.foundation.PonderIndex.addPlugin(new com.voidreclaimer.client.ponder.VoidReclaimerPonderPlugin());
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        // flight/Handling is both sides' (it keeps the server's players too), so the client registers its share here.
+        com.voidreclaimer.client.ClientResets.register("rock raise looks (flight/Handling)", com.voidreclaimer.flight.Handling::clientKept,
+                com.voidreclaimer.flight.Handling::forgetClient);
         // Mods > Void Reclaimer > Config: lists the client and common settings.
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
