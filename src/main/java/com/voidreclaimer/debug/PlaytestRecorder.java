@@ -527,14 +527,69 @@ public final class PlaytestRecorder {
         return root == player ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(root.getType()).toString();
     }
 
-    /** The vessel {@code player} goes with: the held body's frame ship or deck, else the ship Sable tracks it on; empty for none. */
-    private static String vessel(ServerPlayer player) {
+    /** How far under a standing player's feet {@link #deckUnder} looks for a ship's block, in blocks. */
+    static final double DECK_PROBE = 1.25;
+
+    /**
+     * The vessel {@code player} goes with, empty for none: the held body's frame ship or deck; else the ship of the Helm it sits at (our code
+     * moves the seat, so Sable tracks neither it nor its pilot); else the ship Sable tracks it on; else the ship whose blocks lie just under
+     * its feet ({@link #deckUnder}: a player's moves are made on its client, and the server's Sable tracks a player standing on a deck on no
+     * ship). Read only.
+     */
+    public static String vessel(ServerPlayer player) {
         var held = Holds.vesselOf(player);
         if (held != null) {
             return held.getUniqueId().toString();
         }
+        if (player.getRootVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat) {
+            UUID helm = seat.vesselId();
+            if (helm != null) {
+                return helm.toString();
+            }
+        }
         var tracked = dev.ryanhcode.sable.Sable.HELPER.getTrackingOrVehicleSubLevel(player);
-        return tracked == null ? "" : tracked.getUniqueId().toString();
+        if (tracked != null) {
+            return tracked.getUniqueId().toString();
+        }
+        UUID deck = deckUnder(player);
+        return deck == null ? "" : deck.toString();
+    }
+
+    /**
+     * The id of a ship with a solid block within {@link #DECK_PROBE} blocks under {@code entity}'s feet (under its box's footprint), looked
+     * at in each nearby ship's own coordinates; null for none. Read only, and cheap: a few block reads for each ship whose box meets the probe.
+     */
+    @Nullable
+    static UUID deckUnder(Entity entity) {
+        net.minecraft.world.level.Level level = entity.level();
+        net.minecraft.world.phys.AABB box = entity.getBoundingBox();
+        net.minecraft.world.phys.AABB probe = new net.minecraft.world.phys.AABB(box.minX, box.minY - DECK_PROBE, box.minZ, box.maxX, box.minY + 0.1, box.maxZ);
+        for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
+                new dev.ryanhcode.sable.companion.math.BoundingBox3d(probe))) {
+            if (!(access instanceof dev.ryanhcode.sable.sublevel.SubLevel ship) || ship.isRemoved()) {
+                continue;
+            }
+            var pose = ship.logicalPose();
+            double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
+            double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+            for (int corner = 0; corner < 8; corner++) {
+                Vec3 at = pose.transformPositionInverse(new Vec3((corner & 1) == 0 ? probe.minX : probe.maxX, (corner & 2) == 0 ? probe.minY : probe.maxY,
+                        (corner & 4) == 0 ? probe.minZ : probe.maxZ));
+                minX = Math.min(minX, at.x);
+                minY = Math.min(minY, at.y);
+                minZ = Math.min(minZ, at.z);
+                maxX = Math.max(maxX, at.x);
+                maxY = Math.max(maxY, at.y);
+                maxZ = Math.max(maxZ, at.z);
+            }
+            for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.util.Mth.floor(minX), net.minecraft.util.Mth.floor(minY),
+                    net.minecraft.util.Mth.floor(minZ), net.minecraft.util.Mth.floor(maxX), net.minecraft.util.Mth.floor(maxY), net.minecraft.util.Mth.floor(maxZ))) {
+                if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                    return ship.getUniqueId();
+                }
+            }
+        }
+        return null;
     }
 
     private static String frame(UUID frame) {

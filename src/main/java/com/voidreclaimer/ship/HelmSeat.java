@@ -82,6 +82,15 @@ public class HelmSeat extends Entity {
         return Ships.sameShipAt(level(), helmPos(), ship);
     }
 
+    /**
+     * The id of the ship this seat's Helm stands on, or null off a ship and for a seat whose plot now holds another vessel ({@link #onItsVessel}).
+     * Read only (the play-test recorder's vessel column: our code moves the seat, so Sable tracks neither it nor its pilot).
+     */
+    @Nullable
+    public java.util.UUID vesselId() {
+        return ship != null && onItsVessel() ? ship : null;
+    }
+
     /** The Helm has moved to {@code helm} on {@code to}, by docking or being released: the pilot stays in the chair. */
     public void moveTo(BlockPos helm, dev.ryanhcode.sable.sublevel.SubLevel to) {
         entityData.set(HELM, helm.immutable());
