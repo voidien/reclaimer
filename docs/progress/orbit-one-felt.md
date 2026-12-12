@@ -1,0 +1,13 @@
+## Orbital Computer: its rock is the one the raised top speed reads (2026-12-11, orbit-one-felt)
+
+- Closes: n1211w-idea-orbit-one-felt (the owner's "Build it", 2026-12-11). The Orbital Computer (`client/hud/ClientOrbit`) read its big rock on its own, the nearest rock times `hoverWeightFactor`; it now reads `Handling.felt(player)`, the rock rock-orbit lever A's raised top speed reads, from the same per-tick, per-place look. One place says how a flying body feels a rock (`Handling.felt(rock, weightFactor)`, moved from `ClientOrbit.felt`), so the circle the computer shows and the top it raises to cannot drift apart, and the client reads the fields once a tick for both, not again each frame.
+- `Handling.felt` no longer returns none at `flight.rockOrbitTopShare` 0: the share now gates only the raise (`Handling.raise` leaves at once), so the computer still reads a rock with the raise turned off. `debug flight`'s rock line drops "(or flight.rockOrbitTopShare is 0)" to match; at 0 it shows the rock and "times rockOrbitTopShare 0.00".
+- Tests: `ClientOrbitFeltTest` reads through `Handling.felt`; new `theShownCircleIsTheOneTheRaisedTopIsSizedBy`: from the same felt rock, at a share of 1 the raised top 165, 247 and 297 blocks out is the circle speed shown, to a billionth.
+- Results: `fastTest` green; `tools/verify.sh` on the branch, stacked on rock-orbit-lever-a (the stack's one check, covering both).
+- Seen to fail (`tools/fault.py`, 2 of 2 caught): `Handling.felt` taking the whole pull ("the circle speed shown 40.0 blocks out: expected 5.54 but was 16.0"); `FlightPhysics.rockTop` sized by another pull than the felt one ("the raised top 165.0 blocks out is the circle shown: expected 11.26 but was 32.50"). The one-line call in `ClientOrbit` is client-only and has no test of its own: a unit test cannot build a client player.
+- Client look: 2026-12-11, `look-1211e` (seated at the Helm of the rock orbit scene, 165 blocks round a giant rock, Orbital Computer fitted): the VESSEL panel read "SPEED 10.3 b/s, CIRCLE 10.3 b/s / PASSES 79 TO 79 B OFF THE ROCK, LAP 100 s / ON A CIRCLE: NO BURN NEEDED" 10 s in, the same numbers the scene launched it at (10.33 b/s, a lap of about 100 s); no player text changes.
+- The look it reads is the one the review of 2026-12-11 fixed on rock-orbit-lever-a: `Handling.Kept` holds its levels weakly and a level's unload forgets its players, so the computer's per-frame reads keep no old client level alive either.
+- Known issues: none new.
+
+## Decisions pending (for the owner)
+- (n1211w-da-orbit-felt-share) `Handling.felt` reads a rock whatever `flight.rockOrbitTopShare` is, and the share gates only the raise: a datapack or config that turns the raise off keeps the Orbital Computer's rock readings.
