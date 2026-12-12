@@ -72,6 +72,7 @@ jobs:
           python3 tools/test_jfr_top.py
           python3 tools/test_lagproxy.py
           python3 tools/test_quick_idle.py
+          python3 tools/test_playtest_report.py
           python3 tools/test_quick_hud.py
           python3 tools/test_ideas_built.py
           python3 tools/test_plan_progress.py

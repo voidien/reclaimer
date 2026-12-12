@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Sums up a play-test recording as Markdown (playtest-report, 2026-12-11).
+
+    python3 tools/playtest_report.py DIR [CLIENT_FILES...]
+
+DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jsonl`; `debug/PlaytestRecorder`). CLIENT_FILES are the
+client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
+is lined up with the server's by its `t_ms`. Prints, per player: time online, top and average speed, time held, pull backs (count,
+biggest gap, how many within half a second of a release), snaps (a jump of over 8 blocks between two samples that the body's speed does
+not explain), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
+stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
+"""
+import csv
+import json
+import math
+import pathlib
+import sys
+
+SNAP_BLOCKS = 8.0
+NEAR_RELEASE_MS = 500
+MARK_WINDOW_MS = 5000
+LOW_FPS = 30.0
+LOW_FPS_SECONDS = 3
+SPIKE_MS = 100.0
+MATCH_MS = 1000
+
+
+def number(text):
+    """A CSV field as a float, or None when empty or not a number."""
+    if text is None or text == "":
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def read_jsonl(path):
+    lines = []
+    with open(path, encoding="utf-8") as handle:
+        for raw in handle:
+            raw = raw.strip()
+            if not raw:
+                continue
+            try:
+                lines.append(json.loads(raw))
+            except json.JSONDecodeError:
+                # A crash can cut the last line short: the rest is still worth reading.
+                continue
+    return lines
+
+
+def percentile(values, share):
+    """The nearest-rank percentile of `values` (0 < share <= 1), or None for none."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(1, math.ceil(share * len(ordered)))
+    return ordered[rank - 1]
+
+
+def fmt(value, places=1):
+    return "-" if value is None else f"{value:.{places}f}"
+
+
+def by_player(rows):
+    players = {}
+    for row in rows:
+        players.setdefault(row.get("player", ""), []).append(row)
+    for list_ in players.values():
+        list_.sort(key=lambda row: int(row["t_ms"]))
+    return players
+
+
+def snaps(rows):
+    """Jumps of over SNAP_BLOCKS between two samples in one dimension that neither the body's top speed nor its last speed explain."""
+    found = []
+    # The speed a jump is set against: the last second's, or after a snap the second's before it (a snap's own speed explains nothing).
+    expected = None
+    for before, after in zip(rows, rows[1:]):
+        if before["dim"] != after["dim"]:
+            expected = None
+            continue
+        if not found or found[-1]["t_ms"] != int(before["t_ms"]):
+            expected = number(before.get("speed_bps"))
+        seconds = (int(after["t_ms"]) - int(before["t_ms"])) / 1000.0
+        if seconds <= 0:
+            continue
+        gap = math.dist([float(before[k]) for k in "xyz"], [float(after[k]) for k in "xyz"])
+        if gap <= SNAP_BLOCKS:
+            continue
+        top = number(after.get("top_bps"))
+        too_fast = top is not None and gap > top * seconds * 1.1
+        sudden = expected is not None and abs(gap - expected * seconds) > SNAP_BLOCKS
+        if too_fast or sudden:
+            found.append({"t_ms": int(after["t_ms"]), "gap": gap, "held": after.get("held") == "1"})
+    return found
+
+
+def pullback_stats(events, player):
+    pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == player]
+    releases = [e["t"] for e in events if e.get("type") == "release" and e.get("player") == player]
+    gaps = [g for g in (e.get("data", {}).get("gap") for e in pullbacks) if isinstance(g, (int, float))]
+    near = sum(1 for e in pullbacks if any(0 <= e["t"] - r <= NEAR_RELEASE_MS for r in releases))
+    held = sum(1 for e in pullbacks if e.get("data", {}).get("held") is True)
+    return {"count": len(pullbacks), "biggest": max(gaps) if gaps else None, "near_release": near, "held": held}
+
+
+def player_section(name, rows, events):
+    out = [f"### {name or '(no name)'}"]
+    speeds = [s for s in (number(r.get("speed_bps")) for r in rows) if s is not None]
+    pings = [p for p in (number(r.get("ping_ms")) for r in rows) if p is not None and p >= 0]
+    held = sum(1 for r in rows if r.get("held") == "1")
+    first, last = int(rows[0]["t_ms"]), int(rows[-1]["t_ms"])
+    tops = [t for t in (number(r.get("top_bps")) for r in rows) if t is not None]
+    pb = pullback_stats(events, name)
+    found = snaps(rows)
+    dims = sorted({r["dim"] for r in rows})
+    out.append(f"- online: {len(rows)} s sampled, {fmt((last - first) / 60000.0)} min from first to last sample; dimensions: {', '.join(dims)}")
+    out.append(f"- speed: top {fmt(max(speeds) if speeds else None)} b/s, average {fmt(sum(speeds) / len(speeds) if speeds else None)} b/s"
+               f" (body's top speed {fmt(max(tops) if tops else None)} b/s)")
+    out.append(f"- held: {held} s of {len(rows)}")
+    out.append(f"- pull backs: {pb['count']} (biggest gap {fmt(pb['biggest'], 2)} blocks, {pb['held']} held,"
+               f" {pb['near_release']} within {NEAR_RELEASE_MS} ms of a release)")
+    if found:
+        biggest = max(found, key=lambda s: s["gap"])
+        out.append(f"- snaps: {len(found)} (biggest {fmt(biggest['gap'])} blocks at t_ms {biggest['t_ms']}, {sum(1 for s in found if s['held'])} held)")
+    else:
+        out.append("- snaps: none")
+    out.append(f"- ping: min {fmt(min(pings) if pings else None, 0)} ms, p95 {fmt(percentile(pings, 0.95), 0)} ms,"
+               f" max {fmt(max(pings) if pings else None, 0)} ms")
+    for kind in ("death", "crash", "hold", "release", "dock", "undock", "dimension", "join", "leave"):
+        count = sum(1 for e in events if e.get("type") == kind and e.get("player") == name)
+        if count and kind in ("death", "crash"):
+            out.append(f"- {kind}s: {count}")
+    return out
+
+
+def server_section(rows):
+    seconds = {}
+    for row in rows:
+        seconds.setdefault(row["tick"], row)
+    tps = [t for t in (number(r.get("tps")) for r in seconds.values()) if t is not None]
+    mspt = [m for m in (number(r.get("mspt")) for r in seconds.values()) if m is not None]
+    out = ["## Server"]
+    if not tps:
+        out.append("- no seconds sampled")
+        return out
+    low = sorted(seconds.values(), key=lambda r: number(r.get("tps")) or 0.0)[0]
+    out.append(f"- TPS: min {fmt(min(tps))} (at t_ms {low['t_ms']}), p5 {fmt(percentile(tps, 0.05))}, mean {fmt(sum(tps) / len(tps))};"
+               f" {sum(1 for t in tps if t < 18.0)} s under 18")
+    out.append(f"- MSPT: p95 {fmt(percentile(mspt, 0.95))}, max {fmt(max(mspt) if mspt else None)}")
+    return out
+
+
+def mark_section(marks, players, events, clients):
+    out = ["## Marks"]
+    if not marks:
+        out.append("- none")
+        return out
+    for mark in marks:
+        t = mark["t"]
+        data = mark.get("data", {})
+        out.append(f"### t_ms {t}: \"{data.get('text', '')}\" (by {data.get('by', mark.get('player', ''))})")
+        for name, rows in sorted(players.items()):
+            near = [r for r in rows if abs(int(r["t_ms"]) - t) <= MARK_WINDOW_MS]
+            if not near:
+                continue
+            speeds = [s for s in (number(r.get("speed_bps")) for r in near) if s is not None]
+            held = sum(1 for r in near if r.get("held") == "1")
+            vessels = sorted({r.get("vessel", "") for r in near if r.get("vessel")})
+            happened = [e["type"] for e in events if e.get("player") == name and abs(e["t"] - t) <= MARK_WINDOW_MS and e.get("type") != "mark"]
+            last_ping = number(near[-1].get("ping_ms"))
+            line = (f"- {name}: speed {fmt(min(speeds) if speeds else None)} to {fmt(max(speeds) if speeds else None)} b/s,"
+                    f" held {held}/{len(near)} s, vessel {', '.join(v[:8] for v in vessels) or 'none'}, ping {fmt(last_ping, 0) if last_ping is not None and last_ping >= 0 else '-'} ms")
+            if happened:
+                line += f"; events: {', '.join(happened)}"
+            for client in clients.values():
+                crow = [r for r in client["rows"] if r.get("player") == name and abs(int(r["t_ms"]) - t) <= MARK_WINDOW_MS]
+                fps = [f for f in (number(r.get("fps")) for r in crow) if f is not None]
+                if fps:
+                    line += f"; client fps {fmt(min(fps), 0)} to {fmt(max(fps), 0)}"
+            out.append(line)
+    return out
+
+
+def stretches(rows, test):
+    """Runs of consecutive rows where test(row) holds: (first t_ms, last t_ms, rows)."""
+    runs, current = [], []
+    for row in rows:
+        if test(row):
+            current.append(row)
+        else:
+            if current:
+                runs.append(current)
+            current = []
+    if current:
+        runs.append(current)
+    return [(int(run[0]["t_ms"]), int(run[-1]["t_ms"]), run) for run in runs]
+
+
+def client_section(stamp, client, server_events):
+    out = [f"## Client {stamp}"]
+    rows = sorted(client["rows"], key=lambda r: int(r["t_ms"]))
+    events = client["events"]
+    names = sorted({r.get("player", "") for r in rows} | {e.get("player", "") for e in events if e.get("player")})
+    out.append(f"- player: {', '.join(names) or '(unknown)'}; {len(rows)} s sampled")
+    fps = [f for f in (number(r.get("fps")) for r in rows) if f is not None]
+    if fps:
+        out.append(f"- FPS: min {fmt(min(fps), 0)}, p5 {fmt(percentile(fps, 0.05), 0)}, mean {fmt(sum(fps) / len(fps), 0)}")
+    low = [s for s in stretches(rows, lambda r: (number(r.get("fps")) or 0.0) < LOW_FPS) if len(s[2]) >= LOW_FPS_SECONDS]
+    out.append(f"- low-FPS stretches (under {LOW_FPS:.0f} for {LOW_FPS_SECONDS} s or more): {len(low)}")
+    for first, last, run in low[:10]:
+        worst = min(number(r.get("fps")) or 0.0 for r in run)
+        out.append(f"  - t_ms {first} to {last} ({len(run)} s, lowest {worst:.0f})")
+    spikes = [r for r in rows if (number(r.get("frame_ms_max")) or 0.0) >= SPIKE_MS]
+    out.append(f"- frame spikes (a frame of {SPIKE_MS:.0f} ms or more in a second): {len(spikes)}")
+    for row in sorted(spikes, key=lambda r: -(number(r.get("frame_ms_max")) or 0.0))[:5]:
+        out.append(f"  - t_ms {row['t_ms']}: {row['frame_ms_max']} ms")
+    counts = [c for c in (number(r.get("corrections")) for r in rows) if c is not None]
+    corrections = [e for e in events if e.get("type") == "correction"]
+    total = int(max(counts) - min(counts)) if counts else 0
+    out.append(f"- corrections: {len(corrections)} lines, the running count rose by {total}")
+    pullbacks = [e for e in server_events if e.get("type") == "pullback"]
+    matched = 0
+    for correction in corrections[:20]:
+        who = correction.get("player")
+        near = [p for p in pullbacks if (not who or p.get("player") == who) and abs(p["t"] - correction["t"]) <= MATCH_MS]
+        gap = correction.get("data", {}).get("gap")
+        if near:
+            matched += 1
+            best = min(near, key=lambda p: abs(p["t"] - correction["t"]))
+            out.append(f"  - t_ms {correction['t']}: gap {fmt(gap, 2) if isinstance(gap, (int, float)) else '-'}; server pull back"
+                       f" {best['t'] - correction['t']:+d} ms, gap {fmt(best.get('data', {}).get('gap'), 2)}")
+        else:
+            out.append(f"  - t_ms {correction['t']}: gap {fmt(gap, 2) if isinstance(gap, (int, float)) else '-'}; no server pull back within {MATCH_MS} ms")
+    if corrections:
+        out.append(f"- {matched} of {min(len(corrections), 20)} corrections shown had a server pull back within {MATCH_MS} ms")
+    long_frames = [e for e in events if e.get("type") == "long_frame"]
+    if long_frames:
+        out.append(f"- long frames (the client's own lines): {len(long_frames)}")
+    gforce = [e for e in events if e.get("type") == "gforce"]
+    if gforce:
+        peak = max((e.get("data", {}).get("g") or 0.0) for e in gforce)
+        out.append(f"- G-force lines: {len(gforce)}, peak {fmt(peak)} g")
+    return out
+
+
+def client_files(paths):
+    """The client files among `paths` (files or folders), by stamp: {stamp: {"rows": [...], "events": [...]}}."""
+    files = []
+    for path in map(pathlib.Path, paths):
+        if path.is_dir():
+            files.extend(sorted(path.glob("*-client.csv")) + sorted(path.glob("*-client-events.jsonl")))
+        else:
+            files.append(path)
+    clients = {}
+    for path in files:
+        name = path.name
+        if name.endswith("-client.csv"):
+            clients.setdefault(name[: -len("-client.csv")], {"rows": [], "events": []})["rows"] += read_csv(path)
+        elif name.endswith("-client-events.jsonl"):
+            clients.setdefault(name[: -len("-client-events.jsonl")], {"rows": [], "events": []})["events"] += read_jsonl(path)
+        else:
+            raise SystemExit(f"not a client recording: {path} (want *-client.csv or *-client-events.jsonl)")
+    return clients
+
+
+def report(folder, client_paths=()):
+    folder = pathlib.Path(folder)
+    rows = read_csv(folder / "samples.csv") if (folder / "samples.csv").exists() else []
+    events = read_jsonl(folder / "events.jsonl") if (folder / "events.jsonl").exists() else []
+    clients = client_files(client_paths)
+    players = by_player(rows)
+    out = [f"# Play test {folder.name}", ""]
+    if rows:
+        span = (int(max(r["t_ms"] for r in rows)) - int(min(r["t_ms"] for r in rows))) / 60000.0
+        out.append(f"{len(rows)} samples of {len(players)} players over {span:.1f} min; {len(events)} events.")
+    else:
+        out.append(f"No samples; {len(events)} events.")
+    stop = [e for e in events if e.get("type") == "stop"]
+    if not stop:
+        out.append("No stop line: the server ended without a clean stop (a crash?), or the recording still runs.")
+    out.append("")
+    out += server_section(rows) + [""]
+    out.append("## Players")
+    for name, prows in sorted(players.items()):
+        out += player_section(name, prows, events)
+    out.append("")
+    out += mark_section([e for e in events if e.get("type") == "mark"], players, events, clients)
+    for stamp, client in sorted(clients.items()):
+        out.append("")
+        out += client_section(stamp, client, events)
+    return "\n".join(out) + "\n"
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if len(argv) >= 2 else 2
+    folder = pathlib.Path(argv[1])
+    if not folder.is_dir():
+        print(f"no such recording folder: {folder}", file=sys.stderr)
+        return 2
+    sys.stdout.write(report(folder, argv[2:]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
