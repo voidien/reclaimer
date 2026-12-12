@@ -129,7 +129,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 **Hosting.**
 - **Open to LAN** (Esc > Open to LAN, with cheats on for the commands above): the simplest. The host's game is the server; guests join from Multiplayer.
 - **A dedicated server:** a NeoForge 21.1.265 (or newer 21.1) server with the same mods as the players, but not the client-only ones (Sodium, ImmediatelyFast; ModernFix and FerriteCore are fine on both). Accept the EULA, start it once, then stop it and edit `server.properties`.
-- **Flying:** a server with `allow-flight=false` (the default) kicks a player who floats too long where there is gravity. Deep space has none, so it never kicks there; a body hovering on Earth or in a Gravity Generator's field was kicked before the fix `flying-kick`. With an older build, set `allow-flight=true`.
+- **Flying:** a server with `allow-flight=false` (the default) kicks a player who floats too long where there is gravity. Nobody in deep space is ever kicked for it (a body coasting round a big rock, or held on a deck, was, before the fix `deep-space-no-float-kick`); a body hovering on Earth on its thrusters was kicked before the fix `flying-kick`. With an older build, set `allow-flight=true`.
 - **One config for everyone:** a server sends the values of its `config/void_reclaimer-common.toml` to every player who joins (and again when it reloads), and their games fly by those while connected; their own files are never written, and they are back on their own numbers when they leave (`config-sync`). Only the server's (the LAN host's) file matters. With an older build, copy the server's file to every player.
 - **Commands:** everything under `/void_reclaimer` needs op: on LAN, cheats on; on a server, `/op NAME` in its console.
 - **Spawning:** new players arriving at the deep space spawn take the first free place on square rings round it, 8 blocks apart (`spawn.spread` in the config, 8 by default since `spawn-spread-8`; a config file written before keeps its 4), so two bodies never start inside each other.
@@ -151,6 +151,8 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] A guest standing on the deck of a fast-moving vessel (the Helm at full speed): no "moved too quickly" in the server log, no snapping back.
   Before the test, `tools/client-test/mp.sh check-held` runs this on the dev machine under 150 ms of lag: a second player let go three times from a deck at 60 b/s, then `PASS` or `WARN` from `debug speedcheck`'s pull-back counts.
 
+Don't log out aboard a vessel that someone else will fly on without you: when you come back you are left floating where you logged out, not on it (`docs/known-issues/login-aboard-moved-vessel.md`). Step off first, or log out while it stays put.
+
 Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; a small body (Drone, Mech) of another player never banks as it turns; the station marks show every player's stations.
 
 ## 9e. Sharing the play-test pack
@@ -161,5 +163,7 @@ Known, so you don't report them again: another player's thrusters show no exhaus
 
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
+
+After a multiplayer test, each player runs `/vrclient record bundle` before leaving the world: it zips their recordings, `logs/latest.log`, recent crash reports, the mod's config and a list of their system and mods into one file in `void_reclaimer/playtest-bundles/` (click the path in chat to open the folder). Send that one file; whoever ran the server also sends its `void_reclaimer/playtest/` folder.
 
 Known gaps, so you don't report them again: the Mass Driver, machines and the Titan have static models (no spinning), first person still shows the vanilla hand for the Drone and the Mech, sounds are vanilla stand-ins, and some item icons are placeholders (`docs/art/ASSETS.md`).

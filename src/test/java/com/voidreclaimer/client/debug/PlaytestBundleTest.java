@@ -1,0 +1,116 @@
+package com.voidreclaimer.client.debug;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class PlaytestBundleTest {
+    private static final long NOW = 1_765_530_000_000L;
+
+    @TempDir
+    Path game;
+
+    private Path file(String name, String text) throws IOException {
+        Path p = game.resolve(name);
+        Files.createDirectories(p.getParent());
+        Files.writeString(p, text);
+        return p;
+    }
+
+    private void aged(Path p, long days) throws IOException {
+        Files.setLastModifiedTime(p, FileTime.fromMillis(NOW - TimeUnit.DAYS.toMillis(days)));
+    }
+
+    private void aWholeGameFolder() throws IOException {
+        file("void_reclaimer/playtest/20261212-090507-client.csv", "t_ms\n1\n");
+        file("void_reclaimer/playtest/20261212-090507-client-events.jsonl", "{}\n");
+        file("void_reclaimer/playtest/20261212-090000/samples.csv", "server\n");
+        file("void_reclaimer/playtest-bundles/20261211-200000-Ada.zip", "an earlier bundle");
+        file("logs/latest.log", "the log\n");
+        file("logs/debug.log", "too big to send\n");
+        aged(file("crash-reports/crash-new-client.txt", "crash"), 1);
+        aged(file("crash-reports/crash-old-client.txt", "old crash"), 4);
+        file("config/void_reclaimer-common.toml", "a = 1\n");
+        file("config/void_reclaimer-client.toml", "b = 2\n");
+        file("config/sodium-options.json", "{}");
+        file("saves/world/level.dat", "never");
+    }
+
+    @Test
+    void theBundleTakesTheRecordingsTheLogRecentCrashesAndOurConfig() throws IOException {
+        aWholeGameFolder();
+        assertEquals(List.of(
+                "config/void_reclaimer-client.toml",
+                "config/void_reclaimer-common.toml",
+                "crash-reports/crash-new-client.txt",
+                "logs/latest.log",
+                "void_reclaimer/playtest/20261212-090000/samples.csv",
+                "void_reclaimer/playtest/20261212-090507-client-events.jsonl",
+                "void_reclaimer/playtest/20261212-090507-client.csv"), PlaytestBundle.pick(game, NOW));
+    }
+
+    @Test
+    void anEmptyGameFolderGivesNothingToPick() throws IOException {
+        assertEquals(List.of(), PlaytestBundle.pick(game, NOW));
+    }
+
+    @Test
+    void theZipHoldsSystemTextFirstAndEachFileAsItWas() throws IOException {
+        aWholeGameFolder();
+        Path zip = game.resolve(PlaytestBundle.OUT).resolve("b.zip");
+        PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, NOW), "minecraft: 1.21.1\n");
+        Map<String, String> read = read(zip);
+        assertEquals("system.txt", read.keySet().iterator().next());
+        assertEquals("minecraft: 1.21.1\n", read.get("system.txt"));
+        assertEquals("t_ms\n1\n", read.get("void_reclaimer/playtest/20261212-090507-client.csv"));
+        assertEquals("server\n", read.get("void_reclaimer/playtest/20261212-090000/samples.csv"));
+        assertEquals(8, read.size());
+        assertEquals(7, made.files());
+        assertEquals(Files.size(zip), made.bytes());
+        assertTrue(made.skipped().isEmpty());
+        assertFalse(Files.exists(zip.resolveSibling("b.zip.part")));
+    }
+
+    @Test
+    void aFileGoneSinceThePickIsListedAndTheRestStillGoIn() throws IOException {
+        file("logs/latest.log", "the log\n");
+        Path zip = game.resolve("out/b.zip");
+        PlaytestBundle.Result made = PlaytestBundle.write(game, zip, List.of("logs/gone.log", "logs/latest.log"), "s");
+        Map<String, String> read = read(zip);
+        assertEquals("the log\n", read.get("logs/latest.log"));
+        assertTrue(read.get("skipped.txt").startsWith("logs/gone.log: "), read.get("skipped.txt"));
+        assertEquals(1, made.files());
+        assertEquals(1, made.skipped().size());
+    }
+
+    @Test
+    void theZipIsNamedByWhenAndWhoseGame() {
+        assertEquals("20261212-090507-Ada_1.zip", PlaytestBundle.zipName("20261212-090507", "Ada_1"));
+        assertEquals("20261212-090507-a_b_.zip", PlaytestBundle.zipName("20261212-090507", "a/b:"));
+        assertEquals("20261212-090507-player.zip", PlaytestBundle.zipName("20261212-090507", ""));
+    }
+
+    private static Map<String, String> read(Path zip) throws IOException {
+        Map<String, String> out = new LinkedHashMap<>();
+        try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
+            for (ZipEntry e = in.getNextEntry(); e != null; e = in.getNextEntry()) {
+                out.put(e.getName(), new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        return out;
+    }
+}

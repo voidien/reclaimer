@@ -8,6 +8,8 @@ import net.minecraft.world.phys.Vec3;
 /** Server-side ring of a player's recent positions, one per tick, used by the speed check. */
 public final class FlightTracker {
     private final ArrayDeque<Vec3> positions = new ArrayDeque<>();
+    /** The top speed the server gave the body at each of {@link #positions}, blocks a tick (NaN: not noted). */
+    private final ArrayDeque<Double> tops = new ArrayDeque<>();
     private double lastSpeed;
     /** How far ships have carried this body. The positions here have it taken off, so a body keeping up with a ship is judged by its own speed. */
     private Vec3 carried = Vec3.ZERO;
@@ -49,10 +51,31 @@ public final class FlightTracker {
 
     /** Records this tick's position, dropping the oldest beyond {@code window} entries. */
     public void record(Vec3 position, int window) {
+        record(position, Double.NaN, window);
+    }
+
+    /** Records this tick's position and the body's top speed there ({@code top}, blocks a tick), dropping the oldest beyond {@code window}. */
+    public void record(Vec3 position, double top, int window) {
         positions.addLast(position);
+        tops.addLast(top);
         while (positions.size() > window) {
             positions.removeFirst();
+            tops.removeFirst();
         }
+    }
+
+    /**
+     * The highest top speed noted over the positions kept, blocks a tick, or 0 with none noted: a body's top can fall within the window
+     * (leaving a big rock's field it eases off, {@code Handling}), and the distance it went was flown under the higher ones.
+     */
+    double mostTop() {
+        double most = 0.0;
+        for (double top : tops) {
+            if (top > most) {
+                most = top;
+            }
+        }
+        return most;
     }
 
     /** Notes where the player is this tick, flying or not. */
@@ -148,6 +171,7 @@ public final class FlightTracker {
 
     public void clear() {
         positions.clear();
+        tops.clear();
         lastSpeed = 0.0;
         clearAt = null;
         clearChassis = null;

@@ -147,6 +147,7 @@ public final class FlightReport {
                 + one(player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND) + " b/s (the client's own frame: photo facts, `Client: flies in`)");
         lines.add(OutsidePush.line(player));
         lines.add(AddedSpeed.line(player));
+        lines.add(Handling.rockLine(player));
         return lines;
     }
 }

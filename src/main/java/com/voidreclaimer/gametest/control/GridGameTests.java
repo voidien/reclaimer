@@ -14,6 +14,7 @@ import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.world.AsteroidTugGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.ships.StationGameTests;
+import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestGrids;
@@ -349,6 +350,7 @@ public final class GridGameTests {
                 TestPlayers.remove(player);
             };
             helper.startSequence()
+                    .thenWaitUntil(() -> PlotTicks.assertAboard(helper, grid.deck().ship(), "the deck"))
                     .thenIdle(5)
                     .thenExecute(() -> {
                         Vec3 at = grid.deck().world(grid.deck().local(1.0, 0.0, 1.0));

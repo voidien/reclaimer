@@ -62,6 +62,48 @@ public final class PlaytestRecordGameTests {
                 .thenSucceed();
     }
 
+    /** A console {@code /tp} of a test player is written as a teleport line with where from, where to and the command as its cause. */
+    // A batch of its own: one recording runs at a time, so it must not run beside the other recorder test.
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "playtest_record_teleport")
+    public static void aTeleportCommandIsRecordedAsATeleport(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        AtomicReference<ServerPlayer> joined = new AtomicReference<>();
+        AtomicReference<Path> folder = new AtomicReference<>();
+        helper.startSequence()
+                .thenExecute(() -> {
+                    helper.assertFalse(PlaytestRecorder.recording(), "a recording was already running");
+                    TestCommands.run(server, "void_reclaimer debug record start");
+                    folder.set(PlaytestRecorder.folder());
+                    joined.set(TestPlayers.survivalInDeepSpace(helper, 962_000, 120, 0));
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ServerPlayer player = joined.get();
+                    String name = player.getGameProfile().getName();
+                    // Decimal coordinates, which the command does not move to a block's middle.
+                    List<String> said = TestCommands.run(server, "execute in void_reclaimer:deep_space run tp " + name + " 962040.0 130.0 0.0");
+                    net.minecraft.world.phys.Vec3 at = player.position();
+                    TestPlayers.remove(player);
+                    TestCommands.run(server, "void_reclaimer debug record stop");
+                    helper.assertTrue(at.distanceTo(new net.minecraft.world.phys.Vec3(962_040, 130, 0)) < 0.01,
+                            "the tp did not move the player: " + said + ", at " + at);
+                    List<String> events;
+                    try {
+                        events = Files.readAllLines(folder.get().resolve("events.jsonl"), StandardCharsets.UTF_8);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                    List<String> teleports = events.stream()
+                            .filter(line -> line.contains("\"type\":\"teleport\"") && line.contains("\"player\":\"" + name + "\"")).toList();
+                    helper.assertTrue(teleports.stream().anyMatch(line -> line.contains("\"cause\":\"command\"")
+                                    && line.contains("\"site\":\"TeleportCommand.performTeleport\"") && line.contains("\"to\":\"962040.00 130.00 0.00\"")
+                                    && line.contains("\"distance\":")),
+                            "no command teleport line: " + teleports);
+                    delete(folder.get());
+                })
+                .thenSucceed();
+    }
+
     private static void check(GameTestHelper helper, Path folder, String name) {
         List<String> samples;
         List<String> events;

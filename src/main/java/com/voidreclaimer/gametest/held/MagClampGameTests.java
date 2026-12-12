@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.ships.ShipSpeedLimitGameTests;
 import com.voidreclaimer.gametest.ships.StationGameTests;
 import com.voidreclaimer.gametest.TestAreas;
@@ -81,7 +82,8 @@ public final class MagClampGameTests {
             ServerSubLevel other = assemble(space, pos.offset(2, 0, 0));
             helper.assertTrue(other != null && other != ship, "the other ship was not made");
             clamp.setComputerOn(true);
-            helper.runAfterDelay(12, () -> {
+            // The clamp looks for a ship only once its new ship's plot ticks (PlotTicks); then it has 12 ticks.
+            PlotTicks.whenAboardTicks(helper, () -> ship, 12, () -> {
                 helper.assertTrue(clamp.isLocked() && other.getUniqueId().equals(clamp.held()) && clamp.status() == Status.LOCKED,
                         "turned on, the clamp did not lock to the other ship: " + clamp.status());
                 helper.assertTrue(clamp.jointHolds(), "no joint holds the other ship");
@@ -341,7 +343,7 @@ public final class MagClampGameTests {
             ServerSubLevel other = assemble(space, pos.offset(2, 0, 0));
             helper.assertTrue(other != null && other != ship, "the other ship was not made");
             clamps.forEach(clamp -> clamp.setComputerOn(true));
-            helper.runAfterDelay(15, () -> {
+            PlotTicks.whenAboardTicks(helper, () -> ship, 15, () -> {
                 List<MagClampBlockEntity> locked = clamps.stream().filter(clamp -> clamp.isLocked() && clamp.jointHolds()).toList();
                 helper.assertTrue(locked.size() == 1 && other.getUniqueId().equals(locked.get(0).held()),
                         "one clamp should hold the other ship; the two say " + clamps.get(0).status() + " and " + clamps.get(1).status());
@@ -395,7 +397,7 @@ public final class MagClampGameTests {
             MagClampBlockEntity theirs = clampOf(space, other);
             helper.assertTrue(mine != null && theirs != null, "a clamp is missing: this ship's " + mine + ", the other's " + theirs);
             theirs.setComputerOn(true);
-            helper.runAfterDelay(15, () -> {
+            PlotTicks.whenAboardTicks(helper, () -> other, 15, () -> {
                 helper.assertTrue(theirs.isLocked() && theirs.jointHolds() && ship.getUniqueId().equals(theirs.held()),
                         "the other ship's clamp should hold this ship: " + theirs.status());
                 int full = mine.energyCapacity();
@@ -613,7 +615,8 @@ public final class MagClampGameTests {
             space.setBlock(pos.offset(3 + gap, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
             ServerSubLevel other = assemble(space, pos.offset(2 + gap, 0, 0));
             helper.assertTrue(other != null && other != ship, "the other ship was not made");
-            then.run(ship, other, clamp);
+            // Handed over only once the clamp's new ship's plot ticks, so every count of ticks after this is the clamp's own (PlotTicks).
+            PlotTicks.whenAboardTicks(helper, () -> ship, 0, () -> then.run(ship, other, clamp));
         });
     }
 

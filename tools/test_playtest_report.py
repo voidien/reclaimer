@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 TOOL = pathlib.Path(__file__).resolve().parent / "playtest_report.py"
 HEADER = "t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt"
@@ -136,6 +137,105 @@ class Report(unittest.TestCase):
         self.assertEqual(client, self.section(self.run_tool(self.rec, self.root), "## Client 20261212-195950"))
         marks = self.section(out, f"### t_ms {T0 + 8000}")
         self.assertIn("client fps 20 to 60", marks)
+
+    def teleported(self):
+        """A recording of Lee, still at 0 until a console /tp of 200 blocks at 4.5 s, a lag snap of 30 at 8 s and a correction of 25 at 10 s."""
+        rec = self.root / "20261212-210000"
+        rec.mkdir()
+        rows = [HEADER]
+        for second in range(12):
+            x = 0.0 if second < 5 else 200.0 if second < 8 else 230.0 if second < 10 else 255.0
+            rows.append(f"{T0 + second * 1000},{second * 20},Lee,{DIM},{x:.2f},100.00,0.00,{'' if second == 0 else '0.00'},30.00,0,,0,40,20.00,8.00")
+        (rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        (rec / "events.jsonl").write_text("\n".join([
+            event(T0, "", "start", by="Server"),
+            event(T0 + 4500, "Lee", "teleport", cause="command", site="TeleportCommand.performTeleport", dim=DIM, **{"from": "0.00 100.00 0.00"},
+                  to="200.00 100.00 0.00", distance=200.0),
+            event(T0 + 4600, "Lee", "pullback", kind="moved_too_quickly", gap=199.0, held=False, since_let_go_ticks=-1),
+            event(T0 + 7600, "Lee", "pullback", kind="moved_too_quickly", gap=30.0, held=False, since_let_go_ticks=-1),
+            event(T0 + 9500, "Lee", "teleport", cause="correction", site="ServerFlightHandler.pullBack", dim=DIM, to="255.00 100.00 0.00",
+                  distance=25.0),
+            event(T0 + 11_500, "", "stop", reason="command", rows=12),
+        ]) + "\n")
+        return rec
+
+    def test_a_snap_and_a_pull_back_that_line_up_with_a_teleport_are_listed_under_it(self):
+        lee = self.section(self.run_tool(self.teleported()), "### Lee")
+        self.assertIn("- snaps: 2 (biggest 30.0 blocks", lee)
+        self.assertIn("; 1 more line up with a teleport", lee.split("- snaps:")[1].splitlines()[0])
+        self.assertIn("pull backs: 1 (biggest gap 30.00 blocks, 0 held, 0 within 500 ms of a release); 1 more line up with a teleport", lee)
+        self.assertIn("- teleports: 2 (command 1, correction 1)", lee)
+        self.assertIn(f"t_ms {T0 + 4500}: command (TeleportCommand.performTeleport), 200.0 blocks to 200.00 100.00 0.00; explains 1 snap, 1 pull back", lee)
+        # A correction is no deliberate move: its snap stays a snap.
+        self.assertIn(f"t_ms {T0 + 9500}: correction (ServerFlightHandler.pullBack), 25.0 blocks to 255.00 100.00 0.00\n", lee + "\n")
+
+    def test_a_teleport_far_off_in_time_or_distance_explains_nothing(self):
+        rec = self.teleported()
+        text = (rec / "events.jsonl").read_text().replace('"distance": 200.0', '"distance": 90.0')
+        (rec / "events.jsonl").write_text(text)
+        lee = self.section(self.run_tool(rec), "### Lee")
+        self.assertIn("- snaps: 3 (biggest 200.0 blocks", lee)
+        self.assertIn("pull backs: 2 (biggest gap 199.00 blocks", lee)
+        text = text.replace('"distance": 90.0', '"distance": 200.0').replace(f'"t": {T0 + 4600}', f'"t": {T0 + 6600}')
+        (rec / "events.jsonl").write_text(text)
+        lee = self.section(self.run_tool(rec), "### Lee")
+        self.assertIn("pull backs: 2 (biggest gap 199.00 blocks", lee)
+        self.assertIn("- snaps: 2 (biggest 30.0 blocks", lee)
+
+    def test_pull_backs_with_no_teleport_lines_warn_of_an_old_server_build(self):
+        self.assertIn("No teleport lines, but 2 pull back, respawn or dimension lines", self.run_tool(self.rec))
+        lines = (self.rec / "events.jsonl").read_text().splitlines()
+        lines.insert(2, event(T0 + 200, "Sam", "teleport", cause="command", distance=3.0))
+        (self.rec / "events.jsonl").write_text("\n".join(lines) + "\n")
+        self.assertNotIn("No teleport lines", self.run_tool(self.rec))
+
+    def test_bundles_give_the_newest_server_recording_and_each_player_s_client(self):
+        client = [CLIENT_HEADER] + [f"{T0 + s * 1000},Alex,{20 if 2 <= s <= 5 else 60},20,0,100,0,5.0,0,0,40" for s in range(11)]
+        kim = [CLIENT_HEADER] + [f"{T0 + s * 1000},Kim,60,{250 if s == 3 else 20},0,100,0,5.0,0,0,40" for s in range(11)]
+        alex = self.root / "20261212-201500-Alex.zip"
+        with zipfile.ZipFile(alex, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(client) + "\n")
+            z.writestr("system.txt", "player: Alex\nserver: integrated\njava: 21.0.5 Eclipse\nmemory: 8192 MB max, 3000 MB in use\n"
+                       "gpu: Radeon (AMD, 4.6)\nmods:\n  create 6.0.6\n  sodium 0.6.13\n  void_reclaimer 0.9.1\n")
+            z.writestr("logs/latest.log", "not a recording")
+            z.writestr("void_reclaimer/playtest/sub/../dotdot-client.csv", CLIENT_HEADER + "\n")
+        kim_zip = self.root / "20261212-201600-Kim.zip"
+        with zipfile.ZipFile(kim_zip, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-190000/events.jsonl", event(T0 - 3600_000, "", "start", by="Server") + "\n")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(kim) + "\n")
+            z.writestr("system.txt", "player: Kim\nserver: remote\njava: 21.0.5 Eclipse\nmods:\n  create 6.0.6\n  void_reclaimer 0.9.0\n")
+        out = self.run_tool(alex, kim_zip)
+        bundles = self.section(out, "## Bundles")
+        self.assertIn("- Alex (20261212-201500-Alex.zip): server integrated, java 21.0.5 Eclipse, memory 8192 MB max, 3000 MB in use, gpu Radeon (AMD, 4.6); 3 mods", bundles)
+        self.assertIn("- Kim (20261212-201600-Kim.zip): server remote, java 21.0.5 Eclipse; 2 mods", bundles)
+        self.assertIn("Mods not the same in all 2 bundles: 2", bundles)
+        self.assertIn("- sodium: Alex 0.6.13, Kim none", bundles)
+        self.assertIn("- void_reclaimer: Alex 0.9.1, Kim 0.9.0", bundles)
+        self.assertNotIn("- create:", bundles)
+        self.assertIn("# Play test 20261212-200000", out)
+        self.assertIn("Reporting the newest of 2 server recordings in the bundles; the others: 20261212-190000", out)
+        self.assertIn("## Players", out)
+        self.assertIn("low-FPS stretches (under 30 for 3 s or more): 1", self.section(out, "## Client 20261212-195950 (Alex)"))
+        self.assertIn("frame spikes (a frame of 100 ms or more in a second): 1", self.section(out, "## Client 20261212-195950 (Kim)"))
+        self.assertNotIn("dotdot", out)  # a name with ".." in it is never unpacked
+        # A folder given beside the bundles is the one reported.
+        older = self.root / "20261212-190000"
+        older.mkdir()
+        (older / "events.jsonl").write_text(event(T0, "", "start", by="Server") + "\n")
+        out = self.run_tool(kim_zip, older)
+        self.assertIn("# Play test 20261212-190000", out)
+        self.assertNotIn("Reporting the newest", out)
+        self.assertIn("## Client 20261212-195950 (Kim)", out)
+
+    def test_bundles_with_no_server_recording_are_refused(self):
+        bundle = self.root / "20261212-201500-Sam.zip"
+        with zipfile.ZipFile(bundle, "w") as z:
+            z.writestr("logs/latest.log", "x")
+        result = subprocess.run([sys.executable, str(TOOL), str(bundle)], capture_output=True, text=True)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("no server recording in the bundles", result.stderr)
 
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
