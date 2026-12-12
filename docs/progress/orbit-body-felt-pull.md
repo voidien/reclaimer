@@ -1,0 +1,9 @@
+## Black holes: the Orbital Computer's circle round a big rock is one a body can fly (2026-12-11, orbit-body-felt-pull)
+
+- Bug fix, found by the rock-orbit spike (the owner's note on `n1211w-q-rock-orbit-lever`: "Spike, test both"; findings in `~/Projects/reclaimer-audit/solo-1211b/rock-orbit-spike.md`, branch `spike-rock-orbit-lever` parked): a big rock reaches a flying body only as the weight its thrusters cancel, the field's pull times `hoverWeightFactor` (0.12; `ThrusterFlight.weight`), but the computer read a body's orbit with the field's whole pull. Its circle speed was about 2.9 times what a body needs ("CIRCLE 30.4 b/s" 33 blocks over a giant, really about 10.5), its path and lap likewise. Now `ClientOrbit.felt` takes that share for a body. A vessel's reading (its Artificial Mass share) was right and is unchanged; a black hole's is unchanged.
+- What it means for play: a Drone (10 b/s) can already fly a circle round every large rock to its reach, and round a giant to about 130 blocks from its middle; only a giant's outer band needs more speed. That is the open question now (`n1211w-q-rock-orbit-lever-2`).
+- Tests: `ClientOrbitFeltTest`: the circle speed shown at 40, 80 and 120 blocks equals the felt pull's, and a Drone started at it, flown through `FlightPhysics.step` as `ThrusterFlight` flies it there, keeps within 5% of its radius for a whole lap. Seen to fail: the share left out is caught (`tools/fault.py`).
+- Not seen in a client: a number on the Orbital Computer's panel; the unit test flies the physics against it. Known issues: the readout reads `hoverWeightFactor` from the config the client has (the server's, through config sync, on a server).
+
+## Decisions pending (for the owner)
+- None (a bug fix; the lever question is `n1211w-q-rock-orbit-lever-2` on the Running page).
