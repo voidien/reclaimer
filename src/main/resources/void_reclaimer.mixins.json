@@ -23,6 +23,7 @@
     "GameTestChunkTasksMixin",
     "GameTestChunkDelayMixin",
     "GameTestPlotDelayMixin",
+    "GameTestTicketRecordMixin",
     "ChunkMapAccessor",
     "DimensionDataStorageAccessor",
     "DistanceManagerAccessor",
