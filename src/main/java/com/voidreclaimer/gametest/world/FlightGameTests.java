@@ -338,8 +338,8 @@ public final class FlightGameTests {
             helper.assertTrue(stats.closest() != null && Math.abs(stats.closest().share() - 20 * top / allowed) < 1.0E-6,
                     "the closest pass " + stats.closest() + ", the formula says " + 20 * top / allowed);
             List<String> said = say(player, "void_reclaimer debug speedcheck");
-            helper.assertTrue(said.size() == 3 && said.get(0).contains(stats.checks() + " checks, 0 pulled back") && said.get(1).contains("closest pass: ")
-                    && said.get(2).endsWith("last pull back: none"), "debug speedcheck said " + said);
+            helper.assertTrue(said.size() == 4 && said.get(0).contains(stats.checks() + " checks, 0 pulled back") && said.get(1).contains("closest pass: ")
+                    && said.get(2).endsWith("last pull back: none") && said.get(3).endsWith("vanilla pull backs: none"), "debug speedcheck said " + said);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
@@ -372,10 +372,57 @@ public final class FlightGameTests {
             helper.assertTrue(stats.lastPullBack() != null && stats.lastPullBack().share() > 1.0 && Math.abs(stats.lastPullBack().moved() - 40 * top) < 1.0E-6,
                     "the last pull back " + stats.lastPullBack());
             List<String> said = say(player, "void_reclaimer debug speedcheck @s");
-            helper.assertTrue(said.size() == 3 && said.get(0).contains("1 check, 1 pulled back") && said.get(1).contains("none yet") && said.get(2).contains("last pull back: moved "),
+            helper.assertTrue(said.size() == 4 && said.get(0).contains("1 check, 1 pulled back") && said.get(1).contains("none yet") && said.get(2).contains("last pull back: moved "),
                     "debug speedcheck said " + said);
             helper.succeed();
         } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * {@code debug speedcheck} counts vanilla's own pull backs (speedcheck-pullbacks): a move packet 12 blocks off is pulled back as "moved too quickly" with
+     * its gap, and one into a wall half a block away as "moved wrongly"; the player was never held or let go, and the command says so.
+     */
+    @GameTest(template = "empty")
+    public static void theSpeedCheckCountsVanillasOwnPullBacks(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 947_000.5, 80, 0.5);
+        net.minecraft.server.level.ServerLevel space = player.serverLevel();
+        net.minecraft.core.BlockPos wall = net.minecraft.core.BlockPos.containing(player.getX() + 1.0, player.getY(), player.getZ());
+        try {
+            player.connection.tick();
+            TestPlayers.acceptTeleports(player);
+            net.minecraft.world.phys.Vec3 at = player.position();
+            player.connection.handleMovePlayer(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(at.x, at.y, at.z - 12.0, false));
+            boolean fastPulled = TestPlayers.pulledBack(player);
+            TestPlayers.acceptTeleports(player);
+            var stats = player.getData(ModAttachments.FLIGHT_TRACKER).stats();
+            long quickAfter = stats.tooQuick();
+            var quick = stats.lastVanilla();
+            // A wall just ahead: the server's own move stops at it, short of where the packet says the player is.
+            for (int up = 0; up < 3; up++) {
+                space.setBlock(wall.above(up), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            }
+            player.connection.tick();
+            TestPlayers.acceptTeleports(player);
+            at = player.position();
+            player.connection.handleMovePlayer(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(at.x + 1.0, at.y, at.z, false));
+            boolean wrongPulled = TestPlayers.pulledBack(player);
+            TestPlayers.acceptTeleports(player);
+            var wrong = stats.lastVanilla();
+            List<String> said = say(player, "void_reclaimer debug speedcheck");
+            String facts = "too quick pulled back " + fastPulled + ", wrongly pulled back " + wrongPulled + "; stats " + quick + " then " + wrong + "; said " + said;
+            helper.assertTrue(fastPulled && quickAfter == 1 && quick != null && quick.tooQuick() && Math.abs(quick.gap() - 12.0) < 1.0E-6 && !quick.held()
+                    && quick.sinceLetGo() == -1, "the too-quick pull back: " + facts);
+            helper.assertTrue(wrongPulled && stats.wrongly() == 1 && stats.tooQuick() == 1 && wrong != null && !wrong.tooQuick() && wrong.gap() > 0.25
+                    && wrong.gap() < 1.0 && !wrong.held(), "the moved-wrongly pull back: " + facts);
+            helper.assertTrue(said.size() == 5 && said.get(3).contains("vanilla pull backs: 2 (1 moved too quickly, 1 moved wrongly; 0 held, 0 within")
+                    && said.get(4).contains("last vanilla pull back: moved wrongly, ") && said.get(4).contains("never let go"), "debug speedcheck: " + facts);
+            helper.succeed();
+        } finally {
+            for (int up = 0; up < 3; up++) {
+                space.removeBlock(wall.above(up), false);
+            }
             TestPlayers.remove(player);
         }
     }

@@ -9,6 +9,8 @@ import javax.annotation.Nullable;
  * What the server's speed check has made of one player since the player's tracker began (login or respawn), for {@code /void_reclaimer debug speedcheck}
  * (idea i111): how many checks ran, how many ended in a pull back, how near the limit a passing check came, and the last pull back. A body pulled back in
  * legal flight shows as a pull back that went only a little over; a limit set too tight shows as a closest pass near 100% with no pull back at all. Not saved.
+ * It also counts vanilla's own pull backs of a moving player, "moved too quickly" and "moved wrongly" ({@code mixin/VanillaPullBackCountMixin}), with the
+ * gap and whether the player was held or just let go, so a multiplayer check reads a number, not the server log (speedcheck-pullbacks, 2026-12-11).
  */
 public final class SpeedCheckStats {
     /** One check: how far the body moved over the window, how far it was allowed to, the window's length in ticks, and the game time. */
@@ -19,12 +21,32 @@ public final class SpeedCheckStats {
         }
     }
 
+    /** How many server ticks after a let-go a vanilla pull back counts as near it: two seconds, four times {@code ReleaseGrace.TICKS}. */
+    public static final long NEAR_LET_GO_TICKS = 40L;
+
+    /**
+     * One of vanilla's own pull backs: "moved too quickly" ({@code tooQuick}) or "moved wrongly", how far off the packet was ({@code gap}, in blocks), whether
+     * the player was held, the server ticks since the server last let it go (-1 for never), and the game time.
+     */
+    public record VanillaPullBack(boolean tooQuick, double gap, boolean held, long sinceLetGo, long at) {
+        /** Whether it came a few ticks after a let-go, the player no longer held. */
+        public boolean nearLetGo() {
+            return !held && sinceLetGo >= 0L && sinceLetGo <= NEAR_LET_GO_TICKS;
+        }
+    }
+
     private long checks;
     private long pullBacks;
     @Nullable
     private Check closest;
     @Nullable
     private Check lastPullBack;
+    private long tooQuick;
+    private long wrongly;
+    private long vanillaHeld;
+    private long vanillaNearLetGo;
+    @Nullable
+    private VanillaPullBack lastVanilla;
 
     /** One check over a full window; {@code pulledBack} when it broke the limit. */
     public void record(double moved, double allowed, int ticks, long at, boolean pulledBack) {
@@ -36,6 +58,47 @@ public final class SpeedCheckStats {
         } else if (closest == null || check.share() > closest.share()) {
             closest = check;
         }
+    }
+
+    /** One of vanilla's own pull backs (see {@link VanillaPullBack}). */
+    public void recordVanilla(boolean tooQuick, double gap, boolean held, long sinceLetGo, long at) {
+        VanillaPullBack pullBack = new VanillaPullBack(tooQuick, gap, held, sinceLetGo, at);
+        if (tooQuick) {
+            this.tooQuick++;
+        } else {
+            wrongly++;
+        }
+        if (held) {
+            vanillaHeld++;
+        } else if (pullBack.nearLetGo()) {
+            vanillaNearLetGo++;
+        }
+        lastVanilla = pullBack;
+    }
+
+    /** Vanilla's "moved too quickly" pull backs. */
+    public long tooQuick() {
+        return tooQuick;
+    }
+
+    /** Vanilla's "moved wrongly" pull backs. */
+    public long wrongly() {
+        return wrongly;
+    }
+
+    /** Vanilla's pull backs of the player while held. */
+    public long vanillaHeld() {
+        return vanillaHeld;
+    }
+
+    /** Vanilla's pull backs of the player within {@link #NEAR_LET_GO_TICKS} of a let-go. */
+    public long vanillaNearLetGo() {
+        return vanillaNearLetGo;
+    }
+
+    @Nullable
+    public VanillaPullBack lastVanilla() {
+        return lastVanilla;
     }
 
     public long checks() {
@@ -67,6 +130,16 @@ public final class SpeedCheckStats {
         lines.add(lastPullBack == null ? "  last pull back: none"
                 : "  last pull back: moved " + number(lastPullBack.moved()) + " of " + number(lastPullBack.allowed()) + " blocks allowed in "
                         + lastPullBack.ticks() + " ticks (" + percent(lastPullBack) + "), " + ago(now, lastPullBack.at()));
+        long vanilla = tooQuick + wrongly;
+        if (vanilla == 0L) {
+            lines.add("  vanilla pull backs: none");
+        } else {
+            lines.add("  vanilla pull backs: " + vanilla + " (" + tooQuick + " moved too quickly, " + wrongly + " moved wrongly; " + vanillaHeld + " held, "
+                    + vanillaNearLetGo + " within " + NEAR_LET_GO_TICKS + " ticks of a let-go)");
+            lines.add("  last vanilla pull back: " + (lastVanilla.tooQuick() ? "moved too quickly" : "moved wrongly") + ", " + number(lastVanilla.gap())
+                    + " blocks off, " + (lastVanilla.held() ? "held" : lastVanilla.sinceLetGo() < 0L ? "never let go" : lastVanilla.sinceLetGo() + " ticks after a let-go")
+                    + ", " + ago(now, lastVanilla.at()));
+        }
         return lines;
     }
 
