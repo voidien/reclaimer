@@ -137,6 +137,50 @@ class Report(unittest.TestCase):
         marks = self.section(out, f"### t_ms {T0 + 8000}")
         self.assertIn("client fps 20 to 60", marks)
 
+    def teleported(self):
+        """A recording of Lee, still at 0 until a console /tp of 200 blocks at 4.5 s, a lag snap of 30 at 8 s and a correction of 25 at 10 s."""
+        rec = self.root / "20261212-210000"
+        rec.mkdir()
+        rows = [HEADER]
+        for second in range(12):
+            x = 0.0 if second < 5 else 200.0 if second < 8 else 230.0 if second < 10 else 255.0
+            rows.append(f"{T0 + second * 1000},{second * 20},Lee,{DIM},{x:.2f},100.00,0.00,{'' if second == 0 else '0.00'},30.00,0,,0,40,20.00,8.00")
+        (rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        (rec / "events.jsonl").write_text("\n".join([
+            event(T0, "", "start", by="Server"),
+            event(T0 + 4500, "Lee", "teleport", cause="command", site="TeleportCommand.performTeleport", dim=DIM, **{"from": "0.00 100.00 0.00"},
+                  to="200.00 100.00 0.00", distance=200.0),
+            event(T0 + 4600, "Lee", "pullback", kind="moved_too_quickly", gap=199.0, held=False, since_let_go_ticks=-1),
+            event(T0 + 7600, "Lee", "pullback", kind="moved_too_quickly", gap=30.0, held=False, since_let_go_ticks=-1),
+            event(T0 + 9500, "Lee", "teleport", cause="correction", site="ServerFlightHandler.pullBack", dim=DIM, to="255.00 100.00 0.00",
+                  distance=25.0),
+            event(T0 + 11_500, "", "stop", reason="command", rows=12),
+        ]) + "\n")
+        return rec
+
+    def test_a_snap_and_a_pull_back_that_line_up_with_a_teleport_are_listed_under_it(self):
+        lee = self.section(self.run_tool(self.teleported()), "### Lee")
+        self.assertIn("- snaps: 2 (biggest 30.0 blocks", lee)
+        self.assertIn("; 1 more line up with a teleport", lee.split("- snaps:")[1].splitlines()[0])
+        self.assertIn("pull backs: 1 (biggest gap 30.00 blocks, 0 held, 0 within 500 ms of a release); 1 more line up with a teleport", lee)
+        self.assertIn("- teleports: 2 (command 1, correction 1)", lee)
+        self.assertIn(f"t_ms {T0 + 4500}: command (TeleportCommand.performTeleport), 200.0 blocks to 200.00 100.00 0.00; explains 1 snap, 1 pull back", lee)
+        # A correction is no deliberate move: its snap stays a snap.
+        self.assertIn(f"t_ms {T0 + 9500}: correction (ServerFlightHandler.pullBack), 25.0 blocks to 255.00 100.00 0.00\n", lee + "\n")
+
+    def test_a_teleport_far_off_in_time_or_distance_explains_nothing(self):
+        rec = self.teleported()
+        text = (rec / "events.jsonl").read_text().replace('"distance": 200.0', '"distance": 90.0')
+        (rec / "events.jsonl").write_text(text)
+        lee = self.section(self.run_tool(rec), "### Lee")
+        self.assertIn("- snaps: 3 (biggest 200.0 blocks", lee)
+        self.assertIn("pull backs: 2 (biggest gap 199.00 blocks", lee)
+        text = text.replace('"distance": 90.0', '"distance": 200.0').replace(f'"t": {T0 + 4600}', f'"t": {T0 + 6600}')
+        (rec / "events.jsonl").write_text(text)
+        lee = self.section(self.run_tool(rec), "### Lee")
+        self.assertIn("pull backs: 2 (biggest gap 199.00 blocks", lee)
+        self.assertIn("- snaps: 2 (biggest 30.0 blocks", lee)
+
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
         self.assertEqual(2, result.returncode)
