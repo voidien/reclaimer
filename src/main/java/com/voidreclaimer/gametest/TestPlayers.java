@@ -284,4 +284,14 @@ public final class TestPlayers {
         MADE_BY.remove(player.getUUID());
         player.getServer().getPlayerList().remove(player);
     }
+
+    /**
+     * Takes a test player off the server as a real disconnect does, through its connection's {@code onDisconnect} with {@code reason} (a
+     * kick's, a time out's): what reads the reason there sees it, then the player leaves the list as {@link #remove} leaves it.
+     */
+    public static void disconnect(ServerPlayer player, net.minecraft.network.chat.Component reason) {
+        stopRecording(player);
+        MADE_BY.remove(player.getUUID());
+        player.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(reason));
+    }
 }

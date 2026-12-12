@@ -10,6 +10,7 @@ import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.space.hold.ReleaseGrace;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -219,6 +220,26 @@ public final class PlaytestRecorder {
         data.put("since_let_go_ticks", sinceLetGo);
         data.put("total", recording.pullbacks.get(player.getUUID()));
         write(name(player), "pullback", data);
+    }
+
+    /**
+     * The let-go grace was asked about a packet of {@code player} that vanilla would pull back as "moved too quickly" ({@code Holds.inReleaseGrace},
+     * only after a let-go since login): a {@code grace} line with the gap, the frame's carry at the let-go in blocks a tick, the slack,
+     * the ticks since the let-go, whether it was spared, and why ({@code ReleaseGrace.why}). Read only: the decision {@code spared} was taken
+     * before and is only written down. Returns at once with no recording running.
+     */
+    public static void grace(ServerPlayer player, ReleaseGrace.Mark mark, long now, Vec3 gap, double slack, boolean spared) {
+        if (running == null) {
+            return;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("gap", gap.length());
+        data.put("carry_bpt", mark.carry().length());
+        data.put("slack", slack);
+        data.put("since_let_go_ticks", now - mark.at());
+        data.put("spared", spared);
+        data.put("why", ReleaseGrace.why(mark, now, gap, slack));
+        write(name(player), "grace", data);
     }
 
     /**
