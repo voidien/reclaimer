@@ -277,6 +277,43 @@ class Report(unittest.TestCase):
         self.assertIn("- crashes (body impacts): 1", lee)
         self.assertNotIn("crashs", lee)
 
+    def with_events(self, *extra):
+        lines = (self.rec / "events.jsonl").read_text().splitlines()[:-2]
+        (self.rec / "events.jsonl").write_text("\n".join(lines + list(extra)) + "\n")
+        return self.run_tool(self.rec)
+
+    def test_leaves_are_counted_by_kind_and_a_kick_stands_out_with_its_text(self):
+        out = self.with_events(
+            event(T0 + 3000, "Sam", "leave", reason="Disconnected", reason_key="disconnect.endOfStream"),
+            event(T0 + 4000, "Sam", "leave", reason="Timed out", reason_key="disconnect.timeout"),
+            event(T0 + 9000, "Sam", "leave", reason="Flying is not enabled on this server", reason_key="multiplayer.disconnect.flying"),
+            event(T0 + 9500, "Kim", "leave", dim=DIM))
+        sam = self.section(out, "### Sam")
+        self.assertIn("- left: 3 (1 kick, 1 quit, 1 timeout)", sam)
+        self.assertIn(f'  - **KICK** t_ms {T0 + 9000}: "Flying is not enabled on this server" (multiplayer.disconnect.flying)', sam)
+        self.assertNotIn("Timed out", sam)
+        # A leave with no reason is from an older server build: unknown, not a kick.
+        self.assertIn("- left: 1 (1 unknown)", self.section(out, "### Kim"))
+
+    def test_a_kick_by_a_mod_s_own_text_is_a_kick(self):
+        sam = self.section(self.with_events(event(T0 + 9000, "Sam", "leave", reason="Kicked by an operator", reason_key="")), "### Sam")
+        self.assertIn('**KICK** t_ms', sam)
+
+    def test_grace_lines_are_summed_and_each_refused_one_sits_beside_the_nearest_pull_back(self):
+        out = self.with_events(
+            event(T0 + 7000, "Alex", "grace", gap=11.0, carry_bpt=1.5, slack=1.0, since_let_go_ticks=2, spared=True, why="spared"),
+            event(T0 + 7150, "Alex", "grace", gap=12.5, carry_bpt=1.5, slack=1.0, since_let_go_ticks=5, spared=False, why="used_up"),
+            event(T0 + 7180, "Alex", "grace", gap=17.0, carry_bpt=1.5, slack=1.0, since_let_go_ticks=5, spared=False, why="over_bound"),
+            event(T0 + 9800, "Alex", "grace", gap=16.0, carry_bpt=1.5, slack=1.0, since_let_go_ticks=60, spared=False, why="out_of_window"))
+        alex = self.section(out, "### Alex")
+        self.assertIn("- let-go grace: asked 4, spared 1, refused 3 (out_of_window 1, over_bound 1, used_up 1)", alex)
+        self.assertIn(f"  - t_ms {T0 + 7150}: used_up, gap 12.50 (carry 1.50 b/t, slack 1.00, 5 ticks after the let-go); pull back +50 ms, gap 12.50",
+                      alex)
+        self.assertIn(f"  - t_ms {T0 + 7180}: over_bound, gap 17.00", alex)
+        self.assertIn(f"  - t_ms {T0 + 9800}: out_of_window, gap 16.00 (carry 1.50 b/t, slack 1.00, 60 ticks after the let-go); no pull back within 1000 ms",
+                      alex)
+        self.assertNotIn("let-go grace", self.section(out, "### Sam"))
+
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
         self.assertEqual(2, result.returncode)
