@@ -1,0 +1,3 @@
+area: Black holes
+
+A carried frame coasts on the hull's speed for its first 60 ticks (`ShipFrame.SETTLE_TICKS`, rejoin-dampener-frame, 2026-12-12) only while Sable does not track the guest: if Sable tracks them to the vessel (on the client or the server) within those ticks, the carried frame ends at once and the frame reads the speeds the coast exists to avoid, the client's gliding copy of the moved vessel (read as 510 b/s, then 85 falling to 27 b/s) or the server's 20-tick `ShipMotion` history across the jump, which can fling the guest off the deck as before the coast. Found by the review of rejoin-dampener-frame, not seen in the LAN look (Sable did not track the guest there). (rejoin-dampener-frame, 2026-12-12)
