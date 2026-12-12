@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * source, so it is a net, not a proof: a gate in another file is a reason on the list.
  */
 class PayloadGatesTest {
-    private static final Path SOURCES = Path.of("src/main/java");
+    private static final Path SOURCES = root().resolve("src/main/java");
     private static final Path REGISTRY = SOURCES.resolve("com/voidreclaimer/network/ModPayloads.java");
 
     /** Payloads with no gate token, each with why a spamming or lying client gains nothing. */
@@ -176,6 +176,15 @@ class PayloadGatesTest {
             out.append(source, matcher.start(), end < 0 ? source.length() : end).append('\n');
         }
         return out.isEmpty() ? null : out.toString();
+    }
+
+    /** The checkout's top folder: the test task runs in another folder than fastTest does. */
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
     }
 
     /** Every top-level type's simple name in the main sources, mapped to its file. */
