@@ -98,4 +98,20 @@ class ShipCatchUpRulesTest {
         assertEquals(32, asked.size(), "32 looks");
         assertTrue(asked.stream().allMatch(t -> t > 0 && t <= CIRCLE_LAP + 1e-9), "one lap at most: " + asked.get(asked.size() - 1));
     }
+
+    /**
+     * An armed guest's client came back from the logout at rest, so the catch-up sends them the hull's speed less what they have made
+     * since, not the hull's change of speed (bh5-rejoin-kick): one still at rest gets the whole of the hull's speed, and one already
+     * keeping up with it gets nothing.
+     */
+    @Test
+    void anArmedGuestIsGivenTheHullsSpeedLessTheirOwn() {
+        Vec3 hull = new Vec3(-13.7, 0.0, -7.6);
+        Vec3 atRest = ShipCatchUp.guestKick(hull, Vec3.ZERO);
+        assertTrue(atRest.distanceTo(hull) < 1e-9, "a guest at rest was sent " + atRest + ", not the hull's speed " + hull);
+        Vec3 keeping = ShipCatchUp.guestKick(hull, hull.scale(1 / 20.0));
+        assertTrue(keeping.length() < 1e-9, "a guest keeping up with the hull was sent " + keeping);
+        Vec3 half = ShipCatchUp.guestKick(hull, new Vec3(0.5, 0.0, 0.0));
+        assertTrue(half.distanceTo(new Vec3(-23.7, 0.0, -7.6)) < 1e-9, "a guest going 10 b/s along x was sent " + half);
+    }
 }

@@ -460,7 +460,8 @@ public final class ShipCatchUp {
     /**
      * Moves {@code ship}, whose hull's box is {@code box}, middle {@code from} and speed {@code speed}, to {@code end}: its middle there,
      * turned as it was, at the orbit's speed there, its spin kept, with every loose thing in the box and its armed crew wherever they stand,
-     * each given the hull's change of speed so it keeps its speed relative to the hull (a player on their client, {@link Jumps#carry}); what
+     * each given the hull's change of speed so it keeps its speed relative to the hull (a player on their client, {@link Jumps#carry}; an
+     * armed guest the hull's speed less their own, {@link #guestKick}); what
      * reads its motion forgets the move as soon as it is made, but for {@code ShipMotion}'s 20-tick average (known issue
      * ship-move-frame-spike). The orbit watch is left alone: its next look judges the vessel at its true
      * speed on the same orbit, and forgetting it would tell addons it was removed.
@@ -485,7 +486,13 @@ public final class ShipCatchUp {
                 riders.add(guest);
             }
         }
-        Jumps.carry(riders, to.subtract(from), end.velocity().subtract(speed), () -> {
+        // Each is given the hull's change of speed, to add to the speed they had with it; but an armed guest came back to a client at rest,
+        // holding none of the hull's speed, and is given the hull's speed now less what they have made since the login (their motion as
+        // the server sees it), so they go on with the hull rather than drift off it at its speed before (bh5-rejoin-kick: in solo 12-12b's
+        // LAN look a guest so carried round a black hole fell in 4 s later).
+        Vec3 change = end.velocity().subtract(speed);
+        Jumps.carry(riders, to.subtract(from), rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
+                ? guestKick(end.velocity(), guest.getData(ModAttachments.FLIGHT_TRACKER).motion()) : change, () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
             ShipCrash.forget(id);
@@ -493,6 +500,15 @@ public final class ShipCatchUp {
             ShipG.reset(ship);
         });
         ShipSpeed.set(ship, end.velocity());
+    }
+
+    /**
+     * The speed an armed guest's client is sent to add, blocks a second: the hull's speed after the catch-up, {@code hullSpeed}, less the
+     * guest's own, {@code ownPerTick} (blocks a tick, as {@code FlightTracker.motion} reads it), as their client came back from the logout at
+     * rest and holds none of the hull's (bh5-rejoin-kick).
+     */
+    static Vec3 guestKick(Vec3 hullSpeed, Vec3 ownPerTick) {
+        return hullSpeed.subtract(ownPerTick.scale(20.0));
     }
 
     /**

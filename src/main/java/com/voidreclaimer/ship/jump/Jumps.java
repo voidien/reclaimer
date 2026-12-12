@@ -528,11 +528,20 @@ public final class Jumps {
      * Vec3, Vec3, Runnable)} says, sent after their teleport, so their client adds it to the speed the relative teleport kept). How many went.
      */
     public static int carry(List<? extends Entity> riders, Vec3 by, Vec3 kick, Runnable move) {
+        return carry(riders, by, rider -> kick, move);
+    }
+
+    /**
+     * As {@link #carry(List, Vec3, Vec3, Runnable)}, each rider gaining its own kick, {@code kickOf} read before the move: the orbit
+     * catch-up's, whose guest back from a logout has a client holding none of the hull's speed (bh5-rejoin-kick).
+     */
+    public static int carry(List<? extends Entity> riders, Vec3 by, java.util.function.Function<Entity, Vec3> kickOf, Runnable move) {
         List<Vec3> before = riders.stream().map(Entity::position).toList();
+        List<Vec3> kicks = riders.stream().map(kickOf).toList();
         move.run();
-        Vec3 perTick = kick.scale(1 / 20.0);
         for (int i = 0; i < riders.size(); i++) {
             Entity rider = riders.get(i);
+            Vec3 perTick = kicks.get(i).scale(1 / 20.0);
             move(rider, before.get(i).add(by));
             if (perTick.lengthSqr() == 0) {
                 continue;
