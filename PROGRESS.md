@@ -12827,6 +12827,55 @@ und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard
 - Folds the 8 notes merged after the first wrap (felt pull, rejoin wait, cp-reach-aboard, mp-lag, the 16 answers and others) and names in `HANDOFF.md` what is open at the stretch's end.
 - Known issues: none. Not seen in a client: docs only.
 
+## Docs: the flight paragraph of world-and-dust.md in labelled lines (2026-12-12, design-flight-split)
+- `docs/design/world-and-dust.md`'s "Hard top speed" bullet had grown to one 2,200-character paragraph with rock-orbit lever A; it is now the top speed's sentence and five labelled lines under it (Black holes, Rock orbits, Past the field's edge, A flown drone's, Acceleration), word for word but for the labels and the full stops between them (a builder's idea while Lever A was built; wording and layout, decided alone).
+- Tests: none needed (docs).
+- Decisions pending (for the owner):
+  - None.
+- Not seen in a client: docs only.
+- Ref: `design-flight-split`.
+
+## Docs: PLAYTEST §9d sends the bundle, not the folders (2026-12-12, playtest-send-bundle)
+- `docs/PLAYTEST.md` §9d still told the host to "send that folder" and each player to send their recording files, written before the bundles; §10 now has one zip each (`/vrclient record bundle`, the server's `debug record bundle`). Both §9d lines now point at §10's bundle.
+- Tests: none needed (docs).
+- Decisions pending (for the owner):
+  - None.
+- Not seen in a client: docs only.
+- Ref: `playtest-send-bundle`.
+
+## Tool: the play-test report opens with a table of every player (2026-12-12, report-at-a-glance)
+- With 4 to 8 testers over hours, the report's "Players" section is a long block a player; comparing who was pulled back, snapped, kicked or lagged meant reading each one. Now an "At a glance" table under the heading gives a row a player: minutes online, pull backs, snaps (less those a teleport explains), carried moves, kicks and errors, deaths and ping p95, worked out by the same functions as the player's own section so the two cannot disagree. Rehearsal 3's zips: Dev 0/0/50 carried, Tester2 3 snaps, 15 carried, 1 kick, as in their sections. Under the owner's yes to play-test data tools.
+- Test: `tools/test_playtest_report.py` `test_at_a_glance_gives_each_player_s_numbers_of_their_section`. Seen to fail (`tools/fault.py`): 6 of 6 caught (snaps a teleport explains counted, every leave counted as a kick, deaths dropped, the pull back column fed the snaps, the table left out, ping p5 for p95).
+- Decisions pending (for the owner):
+  - (n1211w-da-report-at-a-glance) the table's columns and its place under the heading, before "Bundles" and "Problems" (tool; decided alone).
+- Not seen in a client: a tool's text.
+- Ref: `report-at-a-glance`.
+
+## Tool: the play-test report reads a LAN host's two bundles once (2026-12-12, report-lan-host-copies)
+- Lag rehearsal 4, on LAN (main 904cdef89; the test client, recording, hosts its world with `/publish true survival 25570`, a second client joins through the lag proxy at 120±30 ms): the LAN host's own `/vrclient record bundle` holds its integrated server's recording (`void_reclaimer/playtest/<stamp>/`, in the game folder, not the world's), as `docs/PLAYTEST.md` §10 says; as the world closed, the recording's auto bundle wrote a second zip, `<date-time>-server.zip`, beside it in the same folder. Given both, `tools/playtest_report.py` read the host's copy, made while recording (241 samples, "No stop line"), not the server zip's full one (252 samples and the stop line), and showed the host's client file twice, once as `(server)`. Now one recording in several bundles is read from the copy with the stop line, then the longer; a client file whose copy is the start of another's (its last, maybe half-written, line left out of the match) is read once, the fuller copy, under its player's bundle rather than `(server)`; two players' client files of one stamp stay apart. Rehearsal 3's zips report the same as before. `docs/PLAYTEST.md` §10: a LAN host sends both zips. Under the owner's yes to play-test data tools.
+- The second client could not join the LAN world: the host logged "Tester2 lost connection: Disconnected" during login. A LAN world checks each player's account with Mojang and the dev clients are offline accounts, so this is the harness, not the mod; testers with real accounts join as usual. The host-only half of the rehearsal stands. Files: `~/Projects/reclaimer-audit/solo-1211b/rehearsal4/` (`run.sh`, `out/`), report `rehearsal-report-4.md`.
+- Test: `tools/test_playtest_report.py` `test_a_lan_host_s_two_bundles_give_the_full_recording_and_each_client_once` (both orders of the bundles). Seen to fail (`tools/fault.py`): 5 of 5 caught (the first copy kept, every client copy kept, every same-stamp client merged, the `(server)` heading kept, a cut last line breaking the match).
+- Decisions pending (for the owner):
+  - (n1211w-da-report-lan-host-copies) among copies of one recording the one with the stop line wins, then the longer; client copies match when one is the start of the other, less its last line; the heading is the player's bundle's (tool; decided alone).
+- Not seen in a client: a tool's text.
+- Ref: `report-lan-host-copies`.
+
+## Tool: the play-test report gives each bundle's crash reports and the log lines naming the mod (2026-12-12, report-problems)
+- Every bundle carries its game's crash reports of the last 3 days and its `logs/latest.log`, but `tools/playtest_report.py` read neither: a crash or an error of ours at the weekend's play test meant unzipping each bundle and reading its log. Now a "Problems" section, beside "Bundles" (the first report only, with `--all`), gives each bundle's crash reports (the description, the exception line, NeoForge's "Suspected Mods" and whether our code is in the first trace) and the lines of its log worth a look, each counted once and the 8 most frequent shown: ERROR or FATAL lines naming the mod, WARN or worse from its own loggers, and the first line of an exception whose trace runs through `com.voidreclaimer`. Other mods' noise (JEI's subtype errors from TFMG, missing vanilla models, a texture of ours named in a WARN) stays out. Rehearsals 3 and 4's zips: "none in 4 bundles" and "none in 2 bundles"; a bundle made from 6 real crash reports and a GameTest server's log of the worktrees listed all 6, 2 with our code in the trace. Under the owner's yes to play-test data tools.
+- Test: `tools/test_playtest_report.py` `test_problems_give_each_bundle_s_crash_reports_and_the_log_lines_naming_the_mod`. Seen to fail (`tools/fault.py`): 6 of 6 caught (our logger not matched, a WARN naming the mod from another logger counted, any exception counted, a crash's later sections read as its trace, the section left out, repeats not counted).
+- Decisions pending (for the owner):
+  - (n1211w-da-report-problems) what counts as worth a look: ERROR or FATAL naming the mod, WARN or worse from our loggers, exceptions through our code; 8 kinds shown per bundle, then "and N more kinds"; the section heads the first report only (tool; decided alone).
+- Not seen in a client: a tool's text.
+- Ref: `report-problems`.
+
+## Tools: the playtest-triage skill (2026-12-12, skill-playtest-triage)
+- The weekend's zips will reach a session that did not build the play-test tools. `.claude/skills/playtest-triage/SKILL.md` says what to do with them: one `playtest_report.py --all` report kept out of the repo, read section by section (At a glance, Problems, Bundles, the players, the marks), each finding matched against `docs/known-issues.md` and §9d's known lines before it counts as new, reproduced with `mp.sh` and the debug commands, then a note, a known issue each, small fix PRs and Running-page rows for design questions. `HANDOFF.md`'s play-test line points at it in place of the report's command (the skill carries it). A workflow tool, decided alone.
+- Tests: `ContextSizeTest` checks the skill's front matter (fastTest).
+- Decisions pending (for the owner):
+  - (n1211w-da-skill-playtest-triage) a skill for reading the play test's bundles, and HANDOFF's play-test line pointing at it (tool; decided alone).
+- Not seen in a client: docs only.
+- Ref: `skill-playtest-triage`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
