@@ -2,6 +2,62 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-12: 53 answers
+
+- `n1211w-idea-debug-hold-recorded` Record holds made by debug hold in the play-test recording: **Later (recommended)** Later: stays in the ideas list.
+- `n1211w-idea-bundle-after-crash` Make the play-test bundle on the next launch after a crash: **Later (recommended)** Later: stays in the ideas list.
+- `n1211w-idea-vessel-via-column` Idea: the recorder writes which lookup step found each vessel, a <code>vessel_via</code> column: **Later (recommended)** Later: stays in the ideas list.
+- `n1211w-idea-vessel-after-letgo` Idea: a player just let go from a vessel keeps that vessel in the recording while it drifts beside the hull: **Later (recommended)** Later: stays in the ideas list.
+- `n1211w-q-let-go-slack-id` The let-go slack's config name: <code>gravity.letGoSlack</code>: **Keep the name (recommended)** Kept as built.
+- `n1211w-idea-client-ends-hold` Idea: the client ends its own hold the moment the server's let-go arrives: **Later (recommended)** Later: stays in the ideas list.
+- `n1211w-idea-ship-closes-branch` Idea: <code>ship.sh</code> fills the note's <code>Closes:</code> line from the branch name: **Later (recommended)** Later: stays in the ideas list.
+- `n1211w-idea-fake-teleport-accept` Idea: the GameTest fake connections accept a teleport late, like a real client: **Later (recommended)** Later: stays in the ideas list.
+- `n1211w-da-record-letgo-motion` The play-test recorders write where and how fast each let-go happened: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-client-letgo` The play-test report sets each client's let-go beside the server's release: **Keep (recommended)** Kept as built.
+- `n1211w-da-bundle-on-leave` With every game recorded, leaving a world makes the play-test bundle on its own: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-missing-clients` The play-test report names the players whose client recording no bundle holds: **Keep (recommended)** Kept as built.
+- `n1211w-da-bundle-earlier-logs` A play-test bundle takes the newest 2 earlier game logs of the last 3 days, beside <code>latest.log</code>: **Keep (recommended)** Kept as built.
+- `n1211w-da-skill-playtest-triage` A <code>playtest-triage</code> skill says how a session reads the weekend's zips, and HANDOFF's play-test line points at it: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-at-a-glance` The play-test report opens with an "At a glance" table, one row a player: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-problems` The play-test report adds a "Problems" section: each bundle's crash reports and the log lines that name the mod: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-lan-host-copies` When the same recording is in several bundles, the play-test report reads the copy with the stop line, then the longer one, and each client file once: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-each-recording-split` The play-test report gives every session in the weekend's bundles, with <code>--all</code>, as one Markdown stream: **Keep (recommended)** Kept as built.
+- `n1211w-da-debug-vessel-answer` <code>debug vessel</code>'s last line prints what the recorder itself returns, and names the first step that found a ship: **Keep (recommended)** Kept as built.
+- `n1211w-da-debug-vessel-label` <code>debug vessel</code> names a ship as "Vessel &lt;name&gt; (&lt;first 8 of its id&gt;)": **Keep (recommended)** Kept as built.
+- `n1211w-da-record-vessel-carried` The play-test report counts a jump on one vessel as carried when it is within 8 blocks of the last second's speed: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-vessel-probe` The deck probe looks 1.25 blocks under the player's feet for a ship's block with a collision shape: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-vessel-order` The recorder's <code>vessel</code> is found by the held body's vessel, then the Helm seat's ship, then Sable's tracking, then a probe under the feet: **Keep (recommended)** Kept as built.
+- `n1211w-da-bundle-name-free` A second bundle in the same second gets "-2", "-3" before ".zip": **Keep (recommended)** Kept as built.
+- `n1211w-da-record-auto-bundle-busy` A recording that stops while a bundle is being written makes no second one: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-auto-bundle-wait` The server's stop waits at most 60 s for the automatic bundle: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-auto-bundle-when` With autorecord on, the server writes its bundle on its own when a recording stops: **Keep (recommended)** Kept as built.
+- `n1211w-da-check-held-digest-lines` <code>mp.sh check-held</code> ends by printing the recording's let-go grace and leaves lines: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-kicks-grace-after-letgo` A <code>grace</code> line is written only once a player has been let go since login: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-kicks-kinds` The play-test report sorts leaves into quit, time out, error, server stop and kick: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-kicks-leave-field` Why a player left rides on the recorder's <code>leave</code> line: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-riding-held-sudden` A held body's jump counts as carried only when it is within 8 blocks of the last second's speed: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-riding-either-end` The report counts a jump as carried when either of its two samples rides something: **Keep (recommended)** Kept as built.
+- `n1211w-da-record-riding-no-speed` The recorder's new <code>riding</code> column comes with no carried-speed column: **Keep (recommended)** Kept as built.
+- `n1211w-da-server-bundle-lan` On a LAN host the server bundle still works, and says the host's own bundle already holds the recordings: **Keep (recommended)** Kept as built.
+- `n1211w-da-server-bundle-place` The server bundle is <code>/void_reclaimer debug record bundle</code>, written to <code>void_reclaimer/playtest-bundles/</code>: **Keep (recommended)** Kept as built.
+- `n1211w-da-server-bundle-contents` The server's play-test bundle holds what a client's does, plus the server's own config and state: **Keep (recommended)** Kept as built.
+- `n1211w-da-deep-space-no-float-kick` Nobody in deep space is kicked "for floating too long": **Keep (recommended)** Kept as built.
+- `n1211w-da-report-bundle-mods-all` The play-test report's mod comparison lists every mod that differs between bundles: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-bundles-newest` Given only bundle zips, the play-test report takes the newest server recording in them: **Keep (recommended)** Kept as built.
+- `n1211w-da-report-no-tp-warn` The play-test report warns when a recording has pull-backs but no teleport lines: **Keep (recommended)** Kept as built.
+- `n1211w-da-ticket-recorder-mixin` The chunk-ticket recorder hooks the game's ticket manager with a test-only mixin: **Keep (recommended)** Kept as built.
+- `n1211w-da-plot-ticks-launch-left` The orbit launch-aboard test that fails under a 20-tick chunk delay is left as it is: **Keep (recommended)** Kept as built.
+- `n1211w-da-plot-ticks-class` The real-time plot wait is its own test-harness class, <code>PlotTicks</code>: **Keep (recommended)** Kept as built.
+- `n1211w-idea-orbit-top-readout` Idea: a "top here" line beside the Orbital Computer's circle speed: **Build it** Built: `orbit-top-here` (de7075c95), a row "TOP SPEED HERE X b/s" under the speeds; it lands once the heavy jobs resume.
+- `n1211w-q-rock-top-drone` Should a flown drone get the raised top speed in a rock's gravity?: **Keep the cap (recommended)** Kept as built.
+- `n1211w-da-tp-match` When the report puts a snap down to a teleport: **Keep (recommended)** Kept as built.
+- `n1211w-da-tp-stack` How a teleport's cause is found: **Keep (recommended)** Kept as built.
+- `n1211w-da-tp-correction` Our flight check's pull-out of a stuck body counts as a felt correction: **Keep (recommended)** Kept as built.
+- `n1211w-da-bundle-place` Where bundles go, and the command's name: **Keep (recommended)** Kept as built.
+- `n1211w-da-bundle-contents` What <code>/vrclient record bundle</code> puts in the zip: **Keep (recommended)** Kept as built.
+- `n1211w-da-check-held-rule` When <code>check-held</code> says WARN: **Keep (recommended)** Kept as built.
+- `n1211w-da-check-held-deck` <code>mp.sh check-held</code>'s test deck: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-11: 23 answers
 
 - `n1211w-da-dock-refusal-format` How the dock refusal's numbers read: **Keep (recommended)** Kept as built (answered as recommended, 2026-12-12).
