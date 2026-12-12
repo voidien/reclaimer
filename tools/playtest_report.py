@@ -332,8 +332,8 @@ def glance_section(players, events, clients=None):
     it, the players on the server's recording whom no client recording beside it names (by its rows or its bundle's name): whoever
     collects the zips knows whose bundle to ask for."""
     out = ["## At a glance", "",
-           "| Player | Online | Pull backs | Snaps | Carried | Kicks, errors | Deaths | Ping p95 |",
-           "|---|---|---|---|---|---|---|---|"]
+           "| Player | Online | Pull backs | Snaps | Carried | Kicks, errors | Deaths | Marks | Ping p95 |",
+           "|---|---|---|---|---|---|---|---|---|"]
     for name, rows in sorted(players.items()):
         all_snaps, carried = snaps(rows)
         all_pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == name]
@@ -341,8 +341,9 @@ def glance_section(players, events, clients=None):
         pings = [p for p in (number(r.get("ping_ms")) for r in rows) if p is not None and p >= 0]
         left = [leave_kind(e.get("data", {})) for e in events if e.get("type") == "leave" and e.get("player") == name]
         deaths = sum(1 for e in events if e.get("type") == "death" and e.get("player") == name)
+        marked = sum(1 for e in events if e.get("type") == "mark" and e.get("data", {}).get("by", e.get("player")) == name)
         out.append(f"| {name or '(no name)'} | {fmt(len(rows) / 60.0)} min | {pullback_stats(events, name, pullbacks)['count']} | {len(found)}"
-                   f" | {len(carried)} | {sum(1 for k in left if k in ('kick', 'error'))} | {deaths} | {fmt(percentile(pings, 0.95), 0)} ms |")
+                   f" | {len(carried)} | {sum(1 for k in left if k in ('kick', 'error'))} | {deaths} | {marked} | {fmt(percentile(pings, 0.95), 0)} ms |")
     if clients is not None:
         named = {r.get("player") for c in clients.values() for r in c.get("rows", [])}
         # An empty client file (0 s sampled) lists under every session of a weekend: it names no one.
