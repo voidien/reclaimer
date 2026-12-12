@@ -55,7 +55,8 @@ public final class ConfigStale {
                 new Changed(Config.BLACK_HOLE_HEIGHT_RANGE, 200, "2026-11-13"), new Changed(Config.RELIC_HEIGHT_RANGE, 160, "2026-11-13"),
                 new Changed(Config.TUG_MOST_BLOCKS, 500, "2026-11-13"), new Changed(Config.HELPER_SHIP_SPEED, 4.0, "2026-11-14"),
                 new Changed(Config.DUST_COLLECTOR_TURTLE_SCOOP, 0.2, "2026-11-16"), new Changed(Config.FABRICATOR_CABLE_BLOCKS, 32, "2026-11-17"),
-                new Changed(Config.BLOCK_WEAR_CRASH_STEP, 0.1, "2026-11-18"), new Changed(Config.HEATER_FUEL_TICKS, 800, "2026-11-25"));
+                new Changed(Config.BLOCK_WEAR_CRASH_STEP, 0.1, "2026-11-18"), new Changed(Config.HEATER_FUEL_TICKS, 800, "2026-11-25"),
+                new Changed(Config.SPAWN_SPREAD, 4.0, "2026-12-11"));
     }
 
     @SubscribeEvent

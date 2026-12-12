@@ -1050,6 +1050,17 @@ public final class ModCommands {
         return space == null ? 0 : com.voidreclaimer.debug.OrbitScene.goToHole(source, player, space, ride, launch);
     }
 
+    /** {@code scene orbit rock aboard}: a deck by the nearest big rock, its Artificial Mass lit, you at its Helm ({@code OrbitRockScene.goTo}). */
+    private static int sceneRock(CommandSourceStack source, String name) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (!name.equals(com.voidreclaimer.debug.TestScenes.Scene.ORBIT.id())) {
+            source.sendFailure(Component.literal("The test scene " + name + " has no rock variant: only orbit has"));
+            return 0;
+        }
+        ServerPlayer player = source.getPlayerOrException();
+        net.minecraft.server.level.ServerLevel space = source.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        return space == null ? 0 : com.voidreclaimer.debug.OrbitRockScene.goTo(source, player, space);
+    }
+
     /** {@code scene orbit hole aboard|shell [radius]}: a radius of 0 (none given) is the innermost deck; suggested, the nearest small hole's. */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneHoleRide(String word, boolean shell) {
         return Commands.literal(word)
@@ -2140,6 +2151,10 @@ public final class ModCommands {
                                         .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null))
                                         .then(sceneHoleRide("aboard", false))
                                         .then(sceneHoleRide("shell", true)))
+                                // A deck with a lit Artificial Mass by a big rock, you at its Helm (the owner's Build it, n1211w-idea-scene-orbit-rock-aboard).
+                                .then(Commands.literal("rock")
+                                        .then(Commands.literal("aboard")
+                                                .executes(ctx -> sceneRock(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name")))))
                                 .then(Commands.literal("launch")
                                         .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null, true))
                                         // You stood on the launch deck through its burn (the owner's Build it, n1210u-idea-launch-aboard).

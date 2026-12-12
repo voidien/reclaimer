@@ -67,6 +67,8 @@ public final class OrbitScene {
     public static final String HOLE_PREFIX = "Hole Orbit Test ";
     /** The name of {@code scene orbit launch}'s deck, before its radius in blocks. */
     public static final String LAUNCH_PREFIX = "Launch Test ";
+    /** {@code scene orbit rock aboard}'s deck ({@link OrbitRockScene}), named this and its distance from the rock's middle. */
+    public static final String ROCK_PREFIX = "Rock Orbit Test ";
     /** Edge radii out {@code scene orbit launch} sets its deck at rest: where the pull (about 1.7 blocks a second squared round a small hole) leaves the Drone's thrust the most room. */
     public static final double LAUNCH_EDGES = 8;
     /** Ticks from the rider standing held on the launch deck to its burn ({@code scene orbit launch aboard}): a second to stand at rest first. */

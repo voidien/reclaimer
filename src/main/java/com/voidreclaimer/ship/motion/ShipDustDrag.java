@@ -51,14 +51,14 @@ public final class ShipDustDrag {
 
     /**
      * Whether {@code ship} is a deck of an orbit test scene ({@code debug/OrbitScene}: {@code scene orbit}, {@code scene orbit hole},
-     * {@code scene orbit launch}), by the name the scene gives it: those feel no cloud drag, so a scene's orbits hold where a cloud lies
+     * {@code scene orbit launch}, {@code scene orbit rock aboard}), by the name the scene gives it: those feel no cloud drag, so a scene's orbits hold where a cloud lies
      * over them (known issue client-looks-1202: a cloud over the test-hole scene took its decks out of orbit in seconds). Its density is
      * still read for the readout.
      */
     static boolean sceneDeck(ServerSubLevel ship) {
         String name = ship.getName();
         return name != null && (name.startsWith(com.voidreclaimer.debug.OrbitScene.PREFIX) || name.startsWith(com.voidreclaimer.debug.OrbitScene.HOLE_PREFIX)
-                || name.startsWith(com.voidreclaimer.debug.OrbitScene.LAUNCH_PREFIX));
+                || name.startsWith(com.voidreclaimer.debug.OrbitScene.LAUNCH_PREFIX) || name.startsWith(com.voidreclaimer.debug.OrbitScene.ROCK_PREFIX));
     }
 
     /**
