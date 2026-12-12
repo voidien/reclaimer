@@ -1,4 +1,4 @@
-package com.voidreclaimer.client.debug;
+package com.voidreclaimer.debug;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -10,22 +10,25 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * One zip a play tester sends after the test ({@code /vrclient record bundle}, {@code PlaytestRecorder}): everything under
+ * One zip a play tester sends after the test ({@code /vrclient record bundle}, the client's {@code PlaytestRecorder}; and a server
+ * operator's {@code /void_reclaimer debug record bundle}, {@link PlaytestRecorder}, which also takes the world's
+ * {@code serverconfig/void_reclaimer*}): everything under
  * {@code <game dir>/void_reclaimer/playtest/} (the client's recordings, and a host's {@code debug record} folders, which an integrated
  * server writes there too), {@code logs/latest.log}, the crash reports of the last {@link #CRASH_DAYS} days, our {@code config/void_reclaimer*}
  * files, and a {@code system.txt} the caller writes (game, Java, OS, GPU, loaded mods). Written to {@code void_reclaimer/playtest-bundles/},
- * outside the folder it reads, so a second bundle never holds the first. No Minecraft class here: the command gathers the system text on the
- * game thread and calls {@link #write} on its own thread.
+ * outside the folder it reads, so a second bundle never holds the first. No Minecraft class here (it is shared by the client and the
+ * server command): the command gathers the system text on the game thread and calls {@link #write} on its own thread.
  */
 public final class PlaytestBundle {
     /** How old a crash report may be and still go in. */
-    static final long CRASH_DAYS = 3;
+    public static final long CRASH_DAYS = 3;
     /** Where the zips go, under the game folder. */
-    static final String OUT = "void_reclaimer/playtest-bundles";
+    public static final String OUT = "void_reclaimer/playtest-bundles";
 
     /** What a bundle wrote: the zip, how many files went in (system.txt not counted), its size, and the files it could not read. */
     public record Result(Path zip, int files, long bytes, List<String> skipped) {
@@ -35,7 +38,15 @@ public final class PlaytestBundle {
     }
 
     /** The files a bundle takes from GAME_DIR, relative to it with "/" between names, sorted. */
-    static List<String> pick(Path gameDir, long nowMs) throws IOException {
+    public static List<String> pick(Path gameDir, long nowMs) throws IOException {
+        return pick(gameDir, nowMs, null);
+    }
+
+    /**
+     * As {@link #pick(Path, long)}, and the {@code serverconfig/void_reclaimer*} files of the world at WORLD_DIR when it lies inside
+     * GAME_DIR (a dedicated server's {@code world/}, a LAN host's {@code saves/<name>/}); null or a world elsewhere adds nothing.
+     */
+    public static List<String> pick(Path gameDir, long nowMs, @Nullable Path worldDir) throws IOException {
         List<String> out = new ArrayList<>();
         Path playtest = gameDir.resolve("void_reclaimer").resolve("playtest");
         if (Files.isDirectory(playtest)) {
@@ -65,12 +76,22 @@ public final class PlaytestBundle {
                         .forEach(p -> out.add(name(gameDir, p)));
             }
         }
+        if (worldDir != null) {
+            Path root = gameDir.toAbsolutePath().normalize();
+            Path serverConfig = worldDir.toAbsolutePath().normalize().resolve("serverconfig");
+            if (serverConfig.startsWith(root) && Files.isDirectory(serverConfig)) {
+                try (Stream<Path> files = Files.list(serverConfig)) {
+                    files.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().startsWith("void_reclaimer"))
+                            .forEach(p -> out.add(name(root, p)));
+                }
+            }
+        }
         out.sort(Comparator.naturalOrder());
         return out;
     }
 
     /** The zip's file name: when it was made and whose game it is, the name kept to letters, digits, "_" and "-". */
-    static String zipName(String stamp, String player) {
+    public static String zipName(String stamp, String player) {
         String safe = player == null || player.isEmpty() ? "player" : player.replaceAll("[^A-Za-z0-9_-]", "_");
         return stamp + "-" + safe + ".zip";
     }
@@ -80,7 +101,7 @@ public final class PlaytestBundle {
      * {@code .part} and moved into place, so a half-written zip never has the final name. A file that cannot be read (gone since the pick)
      * is listed in {@code skipped.txt} and the rest still go in.
      */
-    static Result write(Path gameDir, Path zip, List<String> files, String system) throws IOException {
+    public static Result write(Path gameDir, Path zip, List<String> files, String system) throws IOException {
         Files.createDirectories(zip.getParent());
         Path part = zip.resolveSibling(zip.getFileName() + ".part");
         List<String> skipped = new ArrayList<>();
