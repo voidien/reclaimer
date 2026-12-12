@@ -515,7 +515,7 @@ def unpack(bundles, into, systems=None, problems=None):
             with zipfile.ZipFile(bundle) as zipped:
                 if systems is not None and "system.txt" in zipped.namelist():
                     keys, mods = read_system(zipped.read("system.txt").decode("utf-8", "replace"))
-                    systems.append((bundle.name, keys.get("player", bundle.stem), keys, mods))
+                    systems.append((bundle.name, keys.get("player") or bundle_player(bundle), keys, mods))
                 if problems is not None:
                     problems.append(read_problems(bundle, zipped))
                 for info in zipped.infolist():
@@ -534,7 +534,7 @@ def unpack(bundles, into, systems=None, problems=None):
             if folder.name not in servers or fullness(folder) > fullness(servers[folder.name]):
                 servers[folder.name] = folder
         # The bundle's name is <YYYYMMDD-HHMMSS>-<player>.zip: its player heads each of its clients.
-        player = bundle.stem.split("-", 2)[2] if bundle.stem.count("-") >= 2 else bundle.stem
+        player = bundle_player(bundle)
         for stamp, client in client_files([dest]).items():
             heading = f"{stamp} ({player})"
             same = next((h for h, c in clients.items() if h.startswith(stamp + " (") and one_copy(c, client)), None)
@@ -571,11 +571,16 @@ LOG_LINE = re.compile(r"^(?:\[[^\]]*\] )?\[([^\]]*)/(WARN|ERROR|FATAL)\] \[([^\]
 EXCEPTION = re.compile(r"^(?:Caused by: )?[\w.$]+(?:Exception|Error|Throwable)\b")
 
 
+def bundle_player(bundle):
+    """Whose a bundle is, by its name `<YYYYMMDD-HHMMSS>-<player>.zip`: a player's name, or `server` for a server's bundle."""
+    return bundle.stem.split("-", 2)[2] if bundle.stem.count("-") >= 2 else bundle.stem
+
+
 def read_problems(bundle, zipped):
     """A bundle's crash reports, each (file, description, exception line, Suspected Mods line, our code in its first trace), and
     the lines of its latest.log worth a look, counted: an ERROR or FATAL line naming the mod, a WARN or worse from the mod's own
     logger, and the first line of an exception whose trace runs through the mod's code."""
-    player = bundle.stem.split("-", 2)[2] if bundle.stem.count("-") >= 2 else bundle.stem
+    player = bundle_player(bundle)
     crashes, lines = [], collections.Counter()
     for name in sorted(zipped.namelist()):
         if name.startswith("crash-reports/") and name.endswith(".txt"):
