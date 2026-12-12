@@ -101,6 +101,32 @@ public final class CrashGameTests {
         });
     }
 
+    /**
+     * One push and one crash report per player a tick (push-rate-gate): a crash that hurts is read, a second the same tick (with the hurt's
+     * grace ticks taken away) is dropped and hurts nothing more; a push report after them that tick is still read (each kind has its own count), and a second push
+     * that tick is dropped.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSecondImpactReportInOneTickIsDropped(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(466_000, 300, 1_200), BuiltinBodies.SHIP, player -> {
+            float fresh = player.getHealth();
+            var hit = com.voidreclaimer.network.BodyCrashPayload.of(new Vec3(0.0, 0.0, top(player) * 0.3));
+            boolean first = com.voidreclaimer.network.BodyCrashPayload.receive(player, hit);
+            float once = player.getHealth();
+            // A hurt's grace ticks would hide a second crash's harm: without them, only the gate keeps it out.
+            player.invulnerableTime = 0;
+            boolean second = com.voidreclaimer.network.BodyCrashPayload.receive(player, hit);
+            float after = player.getHealth();
+            helper.assertTrue(first && once < fresh, "the first crash report of the tick was not read: health " + fresh + " to " + once);
+            helper.assertTrue(!second && after == once, "a second crash report in the same tick was read: health " + once + " to " + after);
+            var push = com.voidreclaimer.network.BodyPushPayload.of(new Vec3(0.0, 0.0, 0.2));
+            boolean pushed = com.voidreclaimer.network.BodyPushPayload.receive(player, push);
+            boolean pushedAgain = com.voidreclaimer.network.BodyPushPayload.receive(player, push);
+            helper.assertTrue(pushed && !pushedAgain, "push reports in one tick: the first " + (pushed ? "read" : "dropped") + ", the second "
+                    + (pushedAgain ? "read" : "dropped") + "; want the first read and the second dropped");
+        });
+    }
+
     /** A burn raises the top speed, and the rule goes by the top speed, so a burn must not make the same hit cost less. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBurnDoesNotSoftenAHit(GameTestHelper helper) {

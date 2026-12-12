@@ -247,13 +247,18 @@ def grace_lines(events, player):
     for e in refused:
         why = e.get("data", {}).get("why", "?")
         whys[why] = whys.get(why, 0) + 1
+    # A grace opened by Sable's last tick carrying the player on a ship (`after` ship_leave) rather than by a let-go.
+    left = [e for e in asked if e.get("data", {}).get("after") == "ship_leave"]
+    left_spared = sum(1 for e in left if e.get("data", {}).get("spared") is True)
     out = [f"- let-go grace: asked {len(asked)}, spared {len(asked) - len(refused)}"
-           + (f", refused {len(refused)} ({', '.join(f'{w} {n}' for w, n in sorted(whys.items()))})" if refused else "")]
+           + (f", refused {len(refused)} ({', '.join(f'{w} {n}' for w, n in sorted(whys.items()))})" if refused else "")
+           + (f"; {len(left)} of them on leaving a ship, {left_spared} spared" if left else "")]
     pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == player]
     for e in refused[:GRACE_SHOWN]:
         data = e.get("data", {})
         line = (f"  - t_ms {e['t']}: {data.get('why', '?')}, gap {fmt(data.get('gap'), 2)} (carry {fmt(data.get('carry_bpt'), 2)} b/t,"
-                f" slack {fmt(data.get('slack'), 2)}, {data.get('since_let_go_ticks', '-')} ticks after the let-go)")
+                f" slack {fmt(data.get('slack'), 2)}, {data.get('since_let_go_ticks', '-')} ticks after "
+                + ("Sable last carried it on a ship)" if data.get("after") == "ship_leave" else "the let-go)"))
         near = [p for p in pullbacks if abs(p["t"] - e["t"]) <= MATCH_MS]
         if near:
             best = min(near, key=lambda p: abs(p["t"] - e["t"]))
@@ -264,6 +269,23 @@ def grace_lines(events, player):
     if len(refused) > GRACE_SHOWN:
         out.append(f"  - {len(refused) - GRACE_SHOWN} more refused")
     return out
+
+
+def track_lines(tracks, releases, whose):
+    """Sable's tracking of the player on a ship (`sable_track` lines, record-sable-track): starts and ends, and how many releases found
+    the player tracked at the release or within LETGO_MS after (the ship-leave grace needs that). No lines: none written, or older."""
+    tracks = sorted(tracks, key=lambda e: e["t"])
+    if not tracks:
+        return []
+    starts = [e for e in tracks if e.get("data", {}).get("ship")]
+    line = f"- Sable tracking ({whose}): {plural(len(starts), 'start')}, {plural(len(tracks) - len(starts), 'end')}"
+    if releases:
+        def tracked(release):
+            before = [e for e in tracks if e["t"] <= release["t"]]
+            return bool(before and before[-1].get("data", {}).get("ship")) or any(
+                0 <= e["t"] - release["t"] <= LETGO_MS for e in starts)
+        line += f"; {sum(1 for r in releases if tracked(r))} of {plural(len(releases), 'release')} tracked at it or within {LETGO_MS} ms after"
+    return [line]
 
 
 # The per-player event counts: a crash line is a body's impact (`debug record`'s `crash`), not the game's.
@@ -340,6 +362,8 @@ def player_section(name, rows, events):
         count = sum(1 for e in events if e.get("type") == kind and e.get("player") == name)
         if count and kind in ("death", "crash"):
             out.append(f"- {EVENT_COUNTS[kind]}: {count}")
+    out += track_lines([e for e in events if e.get("type") == "sable_track" and e.get("player") == name],
+                       [e for e in events if e.get("type") == "release" and e.get("player") == name], "server")
     out += grace_lines(events, name)
     out += leave_lines(events, name)
     return out
@@ -474,6 +498,9 @@ def client_section(stamp, client, server_events):
     if corrections:
         out.append(f"- {matched} of {min(len(corrections), 20)} corrections shown had a server pull back within {MATCH_MS} ms")
     out.extend(letgo_lines(names, events, server_events))
+    out.extend(track_lines([e for e in events if e.get("type") == "sable_track"],
+                           [e for e in server_events if e.get("type") == "release" and e.get("player") in set(names) - {""}],
+                           "client, two machines' clocks"))
     long_frames = [e for e in events if e.get("type") == "long_frame"]
     if long_frames:
         out.append(f"- long frames (the client's own lines): {len(long_frames)}")

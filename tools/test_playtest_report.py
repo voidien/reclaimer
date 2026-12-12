@@ -589,6 +589,41 @@ class Report(unittest.TestCase):
                       alex)
         self.assertNotIn("let-go grace", self.section(out, "### Sam"))
 
+    def test_a_grace_after_leaving_a_ship_is_counted_and_named(self):
+        out = self.with_events(
+            event(T0 + 7000, "Alex", "grace", gap=14.0, carry_bpt=2.8, slack=4.0, since_let_go_ticks=0, spared=True, why="spared",
+                  after="let_go"),
+            event(T0 + 7900, "Alex", "grace", gap=18.0, carry_bpt=2.8, slack=4.0, since_let_go_ticks=1, spared=True, why="spared",
+                  after="ship_leave"),
+            event(T0 + 9000, "Alex", "grace", gap=40.0, carry_bpt=2.8, slack=4.0, since_let_go_ticks=1, spared=False, why="over_bound",
+                  after="ship_leave"))
+        alex = self.section(out, "### Alex")
+        self.assertIn("- let-go grace: asked 3, spared 2, refused 1 (over_bound 1); 2 of them on leaving a ship, 1 spared", alex)
+        self.assertIn(f"  - t_ms {T0 + 9000}: over_bound, gap 40.00 (carry 2.80 b/t, slack 4.00, 1 ticks after Sable last carried it on a ship)",
+                      alex)
+    def test_sable_s_tracking_is_counted_and_each_release_is_checked_for_it(self):
+        out = self.with_events(
+            event(T0 + 5000, "Alex", "sable_track", ship="s1", pos="0 100 0"),
+            # The release at 6.9 s finds Alex tracked on s1.
+            event(T0 + 7000, "Alex", "sable_track", ship="", pos="0 100 5"),
+            event(T0 + 8500, "Alex", "release", speed_bps=5.0),
+            # Tracked on s2 500 ms after the second release: within 3000 ms.
+            event(T0 + 9000, "Alex", "sable_track", ship="s2", pos="0 100 9"),
+            event(T0 + 9100, "Alex", "sable_track", ship="", pos="0 100 9"),
+            event(T0 + 9200, "Alex", "release", speed_bps=5.0))
+        self.assertIn("- Sable tracking (server): 2 starts, 2 ends; 2 of 3 releases tracked at it or within 3000 ms after",
+                      self.section(out, "### Alex"))
+        self.assertNotIn("Sable tracking", self.section(out, "### Sam"))
+
+    def test_a_client_s_sable_tracking_is_set_beside_the_server_s_releases(self):
+        # Tracked 3.1 s after the server let Alex go at 6.9 s: too late to count.
+        (self.root / "20261212-195950-client.csv").write_text(f"{CLIENT_HEADER}\n{T0 + 1000},Alex,60,20,0,100,0,5.0,0,0,40\n")
+        (self.root / "20261212-195950-client-events.jsonl").write_text(
+            event(T0 + 10_000, "Alex", "sable_track", held=False, x=0.0, y=100.0, z=0.0, ship="s1") + "\n")
+        out = self.run_tool(self.rec, self.root / "20261212-195950-client.csv", self.root / "20261212-195950-client-events.jsonl")
+        self.assertIn("- Sable tracking (client, two machines' clocks): 1 start, 0 ends; 0 of 1 release tracked at it or within 3000 ms after",
+                      self.section(out, "## Client 20261212-195950"))
+
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
         self.assertEqual(2, result.returncode)

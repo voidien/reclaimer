@@ -42,6 +42,19 @@ public class OrbitalComputerLinesTest {
     }
 
     @Test
+    void aBodysTopSpeedHereIsTheRowUnderTheSpeedsAndAVesselHasNone() {
+        List<List<Component>> rows = OrbitalComputerLines.rows(readout(80, true, false, NONE), true, false, true, 24.04);
+        assertEquals(4, rows.size());
+        List<Component> top = rows.get(1);
+        assertEquals("hud.void_reclaimer.orbital.top", key(top));
+        assertEquals(List.of("24.0"), List.of(contents(top.get(0)).getArgs()));
+        assertEquals(3, top.size(), "the full form, the middle one and the short one");
+        assertEquals("hud.void_reclaimer.orbital.passes_rock", key(rows.get(2)), "the passes follow it");
+        assertEquals(3, OrbitalComputerLines.rows(readout(80, true, false, NONE), false, false, false, Double.NaN).size(), "a vessel's: no top");
+        assertEquals(3, OrbitalComputerLines.rows(readout(80, true, false, NONE), true).size(), "the older form: no top");
+    }
+
+    @Test
     void aReturningPathGivesBothPassesAndTheLapAnOpenOneOnlyItsClosest() {
         List<Component> passes = OrbitalComputerLines.rows(readout(80, true, false, NONE), true).get(1);
         assertEquals("hud.void_reclaimer.orbital.passes", key(passes));

@@ -74,6 +74,8 @@ public final class PlaytestRecorder {
         final Map<UUID, Long> pullbacks = new HashMap<>();
         final Set<String> players = new LinkedHashSet<>();
         final List<ServerPlayer> releases = new ArrayList<>();
+        /** The ship Sable tracked each player on at the last tick, empty for none ({@code sable_track} lines). */
+        final Map<UUID, String> tracking = new HashMap<>();
         /** Why each closing connection ends, from its {@code onDisconnect} until that player's leave line takes it. */
         final Map<UUID, Component> leaving = new HashMap<>();
         long rows;
@@ -241,11 +243,13 @@ public final class PlaytestRecorder {
 
     /**
      * The let-go grace was asked about a packet of {@code player} that vanilla would pull back as "moved too quickly" ({@code Holds.inReleaseGrace},
-     * only after a let-go since login): a {@code grace} line with the gap, the frame's carry at the let-go in blocks a tick, the slack,
-     * the ticks since the let-go, whether it was spared, and why ({@code ReleaseGrace.why}). Read only: the decision {@code spared} was taken
+     * only after a let-go since login, or once Sable has carried the player on a ship): a {@code grace} line with the gap, the frame's carry
+     * at the let-go in blocks a tick, the slack, the ticks since the let-go, whether it was spared, why ({@code ReleaseGrace.why}) and
+     * {@code after}, what opened it: {@code let_go}, or {@code ship_leave} ({@code space.hold.ShipLeave}: the carry and the ticks are then
+     * the ship's at Sable's last tick carrying the player). Read only: the decision {@code spared} was taken
      * before and is only written down. Returns at once with no recording running.
      */
-    public static void grace(ServerPlayer player, ReleaseGrace.Mark mark, long now, Vec3 gap, double slack, boolean spared) {
+    public static void grace(ServerPlayer player, ReleaseGrace.Mark mark, long now, Vec3 gap, double slack, boolean spared, String after) {
         if (running == null) {
             return;
         }
@@ -256,6 +260,9 @@ public final class PlaytestRecorder {
         data.put("since_let_go_ticks", now - mark.at());
         data.put("spared", spared);
         data.put("why", ReleaseGrace.why(mark, now, gap, slack));
+        // What opened the grace: the server's let-go ("let_go", and since_let_go_ticks counts from it) or Sable's last tick carrying the
+        // player on a ship ("ship_leave", counted from that tick; space.hold.ShipLeave).
+        data.put("after", after);
         write(name(player), "grace", data);
     }
 
@@ -361,6 +368,18 @@ public final class PlaytestRecorder {
                 write(name(player), "release", data);
             }
             recording.releases.clear();
+        }
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            // Sable carries a player it tracks on a ship by the ship's pose and turns vanilla's "moved too quickly" off meanwhile: a line
+            // each time that starts, ends or changes ship (record-sable-track), to set beside a pull back.
+            var ship = dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player);
+            String track = ship == null ? "" : ship.getUniqueId().toString();
+            if (PlaytestFormat.trackChanged(recording.tracking.put(player.getUUID(), track), track)) {
+                Map<String, Object> data = new LinkedHashMap<>();
+                data.put("ship", track);
+                data.put("pos", position(player));
+                write(name(player), "sable_track", data);
+            }
         }
         long tick = event.getServer().getTickCount();
         if (!recording.sampler.due(tick)) {
