@@ -13,6 +13,16 @@ public final class FlightTracker {
     private double lastSpeed;
     /** How far ships have carried this body. The positions here have it taken off, so a body keeping up with a ship is judged by its own speed. */
     private Vec3 carried = Vec3.ZERO;
+    /**
+     * The speed of the vessel the body last flew relative to, blocks a tick, kept after its frame goes ({@link ShipFrame}: out of range, or the
+     * vessel gone) while the body drifts on at it. The server's copy of a vessel is ahead of its client's by the network's delay, so the
+     * server drops a frame first, and a client still flying in it goes on at the vessel's speed: judged in the world, that is many times its
+     * top speed. So the drift goes on carrying the body as its frame did, with no time limit, until the body slows off it ({@link #leftDrift}:
+     * its client dropped the frame too and keeps no more than its top speed, or it hit something or was held), a new frame comes, or the
+     * tracker is cleared (a teleport, a pull back, thrusters off). Never set for a body that flew in no frame.
+     */
+    private Vec3 drift = Vec3.ZERO;
+    private boolean framed;
     /** Where the body's boxes were last clear of everything, and what body that was: a different one proves nothing about this place. */
     private Vec3 clearAt;
     private Chassis clearChassis;
@@ -36,6 +46,46 @@ public final class FlightTracker {
     Vec3 inFrame(Vec3 position, Vec3 shipSpeed) {
         carried = carried.add(shipSpeed);
         return position.subtract(carried);
+    }
+
+    /**
+     * What carries the body this tick, blocks a tick: the frame's {@code frameSpeed} while it flies in a vessel's frame ({@code framed}),
+     * else the drift kept from the last frame (zero with none). Out of a frame, the drift ends on any tick the body goes no faster than its
+     * own {@code top} in the world ({@link #motion}, over two ticks seen at least, with {@link #DRIFT_END_SLACK}): judged in the world from
+     * then on is right, and a drift kept past it read a body going its top speed back against a slow deck's way as too fast, and a parked
+     * body as moving at the drift. Only the window restarts then ({@link #restartWindow}), as its places were taken in the drift's frame.
+     */
+    Vec3 carry(boolean framed, Vec3 frameSpeed, double top) {
+        this.framed = framed;
+        if (framed) {
+            drift = frameSpeed;
+        } else if (drift.lengthSqr() > 0.0 && seen.size() >= 2 && motion().length() <= top * DRIFT_END_SLACK) {
+            drift = Vec3.ZERO;
+            restartWindow();
+        }
+        return drift;
+    }
+
+    /** How far over its top speed a body may go in the world and still end its drift: a client capped to its top reads a little over it. */
+    static final double DRIFT_END_SLACK = 1.1;
+
+    /** Forgets the speed check's window of places, and nothing else {@link #clear()} forgets. */
+    private void restartWindow() {
+        positions.clear();
+        tops.clear();
+    }
+
+    /** Whether the body has slowed off the drift kept from its last frame: not in a frame, and {@link #leftDrift(Vec3, Vec3, double)}. */
+    boolean leftDrift(double top) {
+        return !framed && leftDrift(motion(), drift, top);
+    }
+
+    /**
+     * Whether a body going {@code motion} in the world (blocks a tick, {@link #motion}) has slowed off a {@code drift}: it goes slower than
+     * the drift by more than its own {@code top} speed. Going faster, or as fast another way, is not leaving it. Pure.
+     */
+    static boolean leftDrift(Vec3 motion, Vec3 drift, double top) {
+        return motion.length() + top < drift.length();
     }
 
     /** How fast the body has gone on average to {@code position}, as this tracker keeps it, or 0 if that is under {@code stopped}. */
@@ -177,5 +227,6 @@ public final class FlightTracker {
         clearChassis = null;
         deepTicks = 0;
         settled = null;
+        drift = Vec3.ZERO;
     }
 }
