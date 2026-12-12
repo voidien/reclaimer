@@ -177,6 +177,7 @@ From the agents' reads; none built.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
 - (n1211w-idea-bundle-after-crash) **Make the play-test bundle on the next launch after a crash:** with `-Dvoid_reclaimer.record=true`, a crash report newer than the last bundle, found when the game reaches the title screen, would make the zip there (the crashed game's log is in `logs/*.log.gz` by then), so a tester who crashed and gives up for the night still has one to send. Now they must start again, join a world and leave it (`bundle-on-leave`), or run the command. Debug only, client only. (section: tooling)
+- (n1211w-idea-debug-hold-recorded) **Record holds made by `debug hold`:** the play-test recorder writes `hold` and `release` from `BodyHoldEvent`, which only the hold rules post, so a hold you make with `debug hold` while reproducing a tester's report leaves no hold or release line and its let-go cannot be timed. Either the recorder also writes the command's holds (debug only), or `Holds.hold`/`release` post the events (an API change: addons would see debug holds too). The first is the small one. Testers don't use the command, so the weekend's data is not short of it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -13004,6 +13005,9 @@ und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard
   - None (a how-to line).
 - Not seen in a client: no text a player reads changed.
 - Ref: `triage-letgo-line`.
+
+## Docs: an idea from reading rehearsal 3's let-gos (2026-12-12, ideas-1212-debug-hold)
+- One idea from trying the report's new let-go line on the night's zips: Tester2's client recorded a 14 s hold, the server's `held` column too, but the server's events had no `hold` or `release` line, because `debug hold` (`Holds.hold`, `holdParked`, `release`) posts no `BodyHoldEvent`. Row `n1211w-idea-debug-hold-recorded` on the Running page (Later recommended).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
