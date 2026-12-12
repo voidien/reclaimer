@@ -126,8 +126,12 @@ public final class Handling {
 
     /** How far, blocks a tick, a big rock's gravity raises a top speed of {@code own} where the body is now: 0 out of every field. */
     private static double raise(Player player, Kept kept, double own) {
+        double share = Config.ROCK_ORBIT_TOP_SHARE.get();
+        if (!(share > 0.0)) {
+            return 0.0;
+        }
         Vec3 at = player.getBoundingBox().getCenter();
-        return top(own, looked(player, kept, at), at, Config.ROCK_ORBIT_TOP_SHARE.get()) - own;
+        return top(own, looked(player, kept, at), at, share) - own;
     }
 
     /**
@@ -189,17 +193,34 @@ public final class Handling {
     }
 
     /**
-     * The big rock whose natural gravity holds {@code at} ({@link OrbitPlot#nearestRock}), its pull as a flying body feels it: the field's
-     * times {@code hoverWeightFactor}, since a rock reaches a flying body only as the weight its thrusters cancel ({@link ThrusterFlight#weight}).
-     * None outside deep space, out of every rock's field, or with {@code flight.rockOrbitTopShare} at 0.
+     * The big rock whose natural gravity holds the player's body now, as a flying body feels it ({@link #felt(Level, Vec3)}), read once for
+     * each tick and place on each side: the raised top speed and the Orbital Computer's circle (client/hud/ClientOrbit) read this one rock.
+     */
+    @Nullable
+    public static OrbitPlot.Rock felt(Player player) {
+        return looked(player, kept(player), player.getBoundingBox().getCenter());
+    }
+
+    /**
+     * The big rock whose natural gravity holds {@code at} ({@link OrbitPlot#nearestRock}), as a flying body feels it ({@link #felt(OrbitPlot.Rock,
+     * double)}). None outside deep space or out of every rock's field.
      */
     @Nullable
     static OrbitPlot.Rock felt(Level level, Vec3 at) {
-        if (!ModDimensions.isDeepSpace(level) || !(Config.ROCK_ORBIT_TOP_SHARE.get() > 0.0)) {
+        if (!ModDimensions.isDeepSpace(level)) {
             return null;
         }
-        OrbitPlot.Rock rock = OrbitPlot.nearestRock(NaturalFields.at(level, at), at, NaturalFields.rules().reach());
-        return rock == null ? null : rock.pulling(Config.HOVER_WEIGHT_FACTOR.get());
+        return felt(OrbitPlot.nearestRock(NaturalFields.at(level, at), at, NaturalFields.rules().reach()), Config.HOVER_WEIGHT_FACTOR.get());
+    }
+
+    /**
+     * A big rock as a flying body feels it: its pull times {@code weightFactor} ({@code hoverWeightFactor}), since a rock reaches a flying
+     * body only as the weight its thrusters cancel ({@link ThrusterFlight#weight}), not with the field's whole pull. Read with the whole
+     * pull, the Orbital Computer's circle speed was about 2.9 times what a body needs (the rock-orbit spike, 2026-12-11). None for none.
+     */
+    @Nullable
+    public static OrbitPlot.Rock felt(@Nullable OrbitPlot.Rock rock, double weightFactor) {
+        return rock == null ? null : rock.pulling(weightFactor);
     }
 
     /** {@code debug flight}'s line on a big rock's gravity raising the top speed. */
@@ -212,7 +233,7 @@ public final class Handling {
         double top = of(player).maxSpeed();
         String easing = kept.carried > 0.0 ? String.format(Locale.ROOT, ", easing off from %.1f over its own", kept.carried * perSecond) : "";
         if (rock == null) {
-            return String.format(Locale.ROOT, "Top speed in a rock's gravity: %.1f b/s, no big rock's field here (or flight.rockOrbitTopShare is 0); its own %.1f%s",
+            return String.format(Locale.ROOT, "Top speed in a rock's gravity: %.1f b/s, no big rock's field here; its own %.1f%s",
                     top * perSecond, own * perSecond, easing);
         }
         double distance = at.distanceTo(rock.centre());
