@@ -46,7 +46,11 @@ public record BlueprintFilePayload(String owner, String file) implements CustomP
      * once, so no ask is dropped but a repeat of one already waiting, and asks past {@link #MAX_WAITING} different files (a client that lies).
      */
     public static void ask(ServerPlayer player, String owner, String file) {
-        java.util.LinkedHashSet<Ask> queue = WAITING.computeIfAbsent(player.getUUID(), id -> new java.util.LinkedHashSet<>());
+        java.util.LinkedHashSet<Ask> queue = WAITING.get(player.getUUID());
+        if (queue == null) {
+            queue = new java.util.LinkedHashSet<>();
+            WAITING.put(player.getUUID(), queue);
+        }
         if (queue.size() < MAX_WAITING) {
             queue.add(new Ask(owner, file));
         }
@@ -60,8 +64,8 @@ public record BlueprintFilePayload(String owner, String file) implements CustomP
     /** The most different files one player's asks wait for at once; one past it is dropped. */
     public static final int MAX_WAITING = 32;
     private static final AskLimit LIMIT = new AskLimit(ANSWER_TICKS);
-    /** Each player's asks not answered yet, oldest first. Server thread only. */
-    private static final java.util.Map<java.util.UUID, java.util.LinkedHashSet<Ask>> WAITING = new java.util.HashMap<>();
+    /** Each player's asks not answered yet, oldest first; forgotten at logout and emptied at the server's stop. Server thread only. */
+    private static final PlayerCache<java.util.LinkedHashSet<Ask>> WAITING = PlayerCache.create("blueprint file asks");
 
     private record Ask(String owner, String file) {
     }
@@ -95,7 +99,7 @@ public record BlueprintFilePayload(String owner, String file) implements CustomP
                 answerNext(player);
             }
         }
-        for (java.util.UUID id : java.util.List.copyOf(WAITING.keySet())) {
+        for (java.util.UUID id : WAITING.players()) {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player == null) {
                 WAITING.remove(id);
@@ -108,13 +112,11 @@ public record BlueprintFilePayload(String owner, String file) implements CustomP
     @net.neoforged.bus.api.SubscribeEvent
     static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         LIMIT.forget(event.getEntity().getUUID());
-        WAITING.remove(event.getEntity().getUUID());
     }
 
     @net.neoforged.bus.api.SubscribeEvent
     static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         LIMIT.clear();
-        WAITING.clear();
     }
 
     /**
