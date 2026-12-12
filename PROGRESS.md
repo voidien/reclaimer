@@ -176,6 +176,7 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
+- (n1211w-idea-bundle-after-crash) **Make the play-test bundle on the next launch after a crash:** with `-Dvoid_reclaimer.record=true`, a crash report newer than the last bundle, found when the game reaches the title screen, would make the zip there (the crashed game's log is in `logs/*.log.gz` by then), so a tester who crashed and gives up for the night still has one to send. Now they must start again, join a world and leave it (`bundle-on-leave`), or run the command. Debug only, client only. (section: tooling)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -12961,6 +12962,9 @@ und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard
   - None (a bug in a tool's report).
 - Not seen in a client: no text a player reads changed.
 - Ref: `report-join-dimension`.
+
+## Docs: an idea from the play-test bundle checks (2026-12-12, ideas-1212-late)
+- One idea from checking `bundle-on-leave` in a real client and on a dedicated server: a game that crashes makes no bundle until the tester plays again and leaves a world (or runs `/vrclient record bundle`). Row `n1211w-idea-bundle-after-crash` on the Running page (Later recommended).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
