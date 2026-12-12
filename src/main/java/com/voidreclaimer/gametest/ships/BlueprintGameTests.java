@@ -205,11 +205,11 @@ public final class BlueprintGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aClientsAsksForFilesAreAnsweredOneAWindowEachOnce(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(545_000, 230, 3_000);
+        BlockPos pos = new BlockPos(544_500, 230, 3_000);
         TestAreas.inLoadedArea(helper, pos, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             String owner = player.getGameProfile().getName();
-            String file = "asked_545000.nbt";
+            String file = "asked_544500.nbt";
             Path path = ShipBlueprints.folder(owner).resolve(file);
             try {
                 Files.createDirectories(path.getParent());
@@ -222,8 +222,8 @@ public final class BlueprintGameTests {
             player.getInventory().setItem(20, schematic(owner, file));
             List<CustomPacketPayload> sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
             BlueprintFilePayload.ask(player, owner, file);
-            BlueprintFilePayload.ask(player, owner, "gone_545000.nbt");
-            BlueprintFilePayload.ask(player, owner, "gone_545000.nbt");
+            BlueprintFilePayload.ask(player, owner, "gone_544500.nbt");
+            BlueprintFilePayload.ask(player, owner, "gone_544500.nbt");
             BlueprintFilePayload.ask(player, owner, file);
             int atOnce = sent.size();
             int window = BlueprintFilePayload.ANSWER_TICKS;
@@ -236,7 +236,7 @@ public final class BlueprintGameTests {
                 }
                 TestPlayers.remove(player);
                 helper.assertTrue(atOnce == 1, "answered at once: " + atOnce + " of 4 asks");
-                helper.assertTrue(told.size() == 3 && told.get(1).equals(owner + "/gone_545000.nbt: refused") && told.get(2).startsWith(owner + "/" + file)
+                helper.assertTrue(told.size() == 3 && told.get(1).equals(owner + "/gone_544500.nbt: refused") && told.get(2).startsWith(owner + "/" + file)
                         && !told.get(2).endsWith("refused"), "four asks, three of them different, were answered " + told);
                 helper.assertFalse(BlueprintFilePayload.waiting(player.getUUID()), "an ask still waits");
                 helper.succeed();
