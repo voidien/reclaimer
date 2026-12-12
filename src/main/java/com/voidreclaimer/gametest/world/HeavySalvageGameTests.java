@@ -13,6 +13,10 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import java.util.List;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -94,5 +99,47 @@ public final class HeavySalvageGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    private static final String NEEDS_CUTTER = "message.void_reclaimer.heavy_salvage.needs_cutter";
+
+    /**
+     * Starting on a heavy part without a tool that cuts it says why at once, in the action bar (heavy-part-says-why, decided alone,
+     * n1212b-da-heavy-part-says-why): a drill or a Salvage Tool makes no headway, and with no word the block looked broken. With the Heavy
+     * Salvage Tool nothing is said.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void startingOnAHeavyPartWithoutTheToolSaysWhy(GameTestHelper helper) {
+        BlockPos at = new BlockPos(211_600, 300, 1_000);
+        TestAreas.inLoadedArea(helper, at, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+            try {
+                space.setBlock(at, HEAVY, 3);
+                mechWith(helper, player, ModItems.SALVAGE_TOOL.get());
+                List<String> said = startOn(player, space, at);
+                helper.assertTrue(said.equals(List.of(NEEDS_CUTTER)), "starting on a heavy part with a Salvage Tool said " + said + " in the action bar, want " + NEEDS_CUTTER);
+                helper.assertTrue(space.getBlockState(at).equals(HEAVY), "the Salvage Tool's start broke the heavy part");
+                mechWith(helper, player, ModItems.HEAVY_SALVAGE_TOOL.get());
+                said = startOn(player, space, at);
+                helper.assertTrue(said.isEmpty(), "starting on it with the Heavy Salvage Tool said " + said);
+                helper.succeed();
+            } finally {
+                TestPlayers.stopRecording(player);
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** The action-bar lines' keys sent as {@code player} starts breaking {@code at}, as a client's first left click does. */
+    private static List<String> startOn(ServerPlayer player, ServerLevel level, BlockPos at) {
+        var sent = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+        player.gameMode.handleBlockBreakAction(at, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, level.getMaxBuildHeight(), 0);
+        player.gameMode.handleBlockBreakAction(at, ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, Direction.UP, level.getMaxBuildHeight(), 0);
+        List<String> keys = sent.stream().map(ClientboundSystemChatPacket.class::cast).filter(ClientboundSystemChatPacket::overlay)
+                .map(packet -> packet.content().getContents() instanceof TranslatableContents words ? words.getKey() : packet.content().getString()).toList();
+        TestPlayers.stopRecording(player);
+        return keys;
     }
 }

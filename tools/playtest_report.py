@@ -247,13 +247,18 @@ def grace_lines(events, player):
     for e in refused:
         why = e.get("data", {}).get("why", "?")
         whys[why] = whys.get(why, 0) + 1
+    # A grace opened by Sable's last tick carrying the player on a ship (`after` ship_leave) rather than by a let-go.
+    left = [e for e in asked if e.get("data", {}).get("after") == "ship_leave"]
+    left_spared = sum(1 for e in left if e.get("data", {}).get("spared") is True)
     out = [f"- let-go grace: asked {len(asked)}, spared {len(asked) - len(refused)}"
-           + (f", refused {len(refused)} ({', '.join(f'{w} {n}' for w, n in sorted(whys.items()))})" if refused else "")]
+           + (f", refused {len(refused)} ({', '.join(f'{w} {n}' for w, n in sorted(whys.items()))})" if refused else "")
+           + (f"; {len(left)} of them on leaving a ship, {left_spared} spared" if left else "")]
     pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == player]
     for e in refused[:GRACE_SHOWN]:
         data = e.get("data", {})
         line = (f"  - t_ms {e['t']}: {data.get('why', '?')}, gap {fmt(data.get('gap'), 2)} (carry {fmt(data.get('carry_bpt'), 2)} b/t,"
-                f" slack {fmt(data.get('slack'), 2)}, {data.get('since_let_go_ticks', '-')} ticks after the let-go)")
+                f" slack {fmt(data.get('slack'), 2)}, {data.get('since_let_go_ticks', '-')} ticks after "
+                + ("Sable last carried it on a ship)" if data.get("after") == "ship_leave" else "the let-go)"))
         near = [p for p in pullbacks if abs(p["t"] - e["t"]) <= MATCH_MS]
         if near:
             best = min(near, key=lambda p: abs(p["t"] - e["t"]))
