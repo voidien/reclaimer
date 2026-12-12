@@ -84,6 +84,14 @@ public final class ShipResume {
     }
 
     /**
+     * Whether the loaded {@code ship} in {@code level} has yet to wake with its remembered row ({@link ShipSpeeds#waitsToArrive}): its
+     * catch-up, if it is owed one, has not been planned yet. False with {@code resumeSpeeds} off, when no row is handed back.
+     */
+    public static boolean waking(ServerLevel level, UUID ship) {
+        return Config.SHIP_RESUME_SPEEDS.get() && of(level).waitsToArrive(ship);
+    }
+
+    /**
      * Before a step: a ship that was away, and has speeds remembered from where it is now, gets them back. Asked again after the step
      * for a ship whose body wasn't ready before it; it never gets them twice. Each way it wakes with its row, the catch-up hears of it
      * ({@link ShipCatchUp#woke}); with {@code resumeSpeeds} off there is none, as its speeds are Sable's.
