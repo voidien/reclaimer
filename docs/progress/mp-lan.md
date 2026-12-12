@@ -4,7 +4,8 @@
 - Why: the owner asked for a LAN check before the weekend play test (2026-12-12). The checks had only run on a dedicated server.
 - What the LAN check showed (2026-12-12, this branch): Tester2 joins the host's LAN game, spawns in deep space at 0.5 64 0.5, and the two see each other. `mp.sh check-held --lan` (150 ms each way, 3 let-gos at 60 b/s): WARN, each let-go pulled back by vanilla's "moved too quickly", 17.5 to 18.7 blocks off, 17 ticks after it, the same as on the dedicated server (`mp-held-release-late-packet`). Log: `~/Projects/reclaimer-audit/solo-1211b/lan-check-held.log`.
 - Tests: `LanOfflineTest` (a client world with the property, without it, a dedicated server with it).
-- Decisions pending (for the owner):
-  - Decided alone (a test aid, owner's yes to editing the script and a second client, 2026-12-12): the LAN mode and the `-PlanOffline` switch for test clients; row `n1212a-da-mp-lan`.
 - Not seen in a client: no text a player reads changed (one log line, at the host's start, only with the property).
 - Ref: `mp-lan`.
+
+## Decisions pending (for the owner)
+- (n1212a-da-mp-lan) Decided alone (a test aid, owner's yes to editing the script and a second client, 2026-12-12): the LAN mode (`mp.sh lan`, `check-held --lan`) and the dev-only `-PlanOffline` switch, which lets a test client's LAN game take a second test player without a real session; never on a dedicated server. Keep or Undo it.
