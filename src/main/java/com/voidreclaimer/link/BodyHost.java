@@ -283,7 +283,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
             if (scrap) {
                 Wrecks.scrap(server, this);
             } else if (role() == HostRole.SHELL) {
-                Docks.say(server, Docks.dock(server, this));
+                Docks.say(server, Docks.dock(server, this), this);
             } else {
                 Wrecks.salvage(server, this);
             }
