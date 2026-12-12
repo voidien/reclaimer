@@ -20,12 +20,16 @@ bundles is the one reported (the same recording in two bundles counts once); the
 reports that one instead, and `--all` reports each in turn, oldest first, split by `---`. Beside a server recording go only the client
 files whose times overlap it, so a weekend's other sessions stay out of it. A "Bundles" section
 gives each bundle's player, server kind, Java, memory and GPU from its `system.txt`, and every mod whose version is not the same in all of
-them (a tester on an older jar of ours shows there; a mod one bundle lacks reads "none", as client-only mods do on a server).
+them (a tester on an older jar of ours shows there; a mod one bundle lacks reads "none", as client-only mods do on a server). A "Problems" section gives each bundle's crash reports (description, exception, Suspected Mods,
+whether our code is in the first trace) and the lines of its logs/latest.log worth a look, counted: ERROR or FATAL lines naming the mod,
+WARN or worse from its own loggers, and exceptions whose trace runs through com.voidreclaimer.
 """
+import collections
 import csv
 import json
 import math
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -469,9 +473,10 @@ def read_system(text):
     return keys, mods
 
 
-def unpack(bundles, into, systems=None):
+def unpack(bundles, into, systems=None, problems=None):
     """Unpacks each bundle's `void_reclaimer/playtest/` under `into`: ({stamp: server folder}, {heading: client}).
-    Each bundle's system.txt, read, goes on `systems` as (bundle name, player, keys, mods)."""
+    Each bundle's system.txt, read, goes on `systems` as (bundle name, player, keys, mods); its crash reports and the lines of its
+    `logs/latest.log` that name the mod go on `problems` as (bundle name, player, [crash], {line: count}) (`read_problems`)."""
     servers, clients = {}, {}
     for index, bundle in enumerate(map(pathlib.Path, bundles)):
         dest = pathlib.Path(into) / str(index)
@@ -480,6 +485,8 @@ def unpack(bundles, into, systems=None):
                 if systems is not None and "system.txt" in zipped.namelist():
                     keys, mods = read_system(zipped.read("system.txt").decode("utf-8", "replace"))
                     systems.append((bundle.name, keys.get("player", bundle.stem), keys, mods))
+                if problems is not None:
+                    problems.append(read_problems(bundle, zipped))
                 for info in zipped.infolist():
                     parts = pathlib.PurePosixPath(info.filename).parts
                     if info.is_dir() or len(parts) < 3 or parts[:2] != ("void_reclaimer", "playtest") or ".." in parts:
@@ -527,6 +534,72 @@ def one_copy(a, b):
     return all(short[k][:-1] == long_[k][: len(short[k]) - 1] for k in ("rows", "events"))
 
 
+# The mod's own code, in a stack frame; its logger, in a log line's [logger/marker] (Log4j may shorten it to co.vo.VoidReclaimer).
+OUR_FRAME = "com.voidreclaimer."
+LOG_LINE = re.compile(r"^(?:\[[^\]]*\] )?\[([^\]]*)/(WARN|ERROR|FATAL)\] \[([^\]]*)\]: ?(.*)$")
+EXCEPTION = re.compile(r"^(?:Caused by: )?[\w.$]+(?:Exception|Error|Throwable)\b")
+
+
+def read_problems(bundle, zipped):
+    """A bundle's crash reports, each (file, description, exception line, Suspected Mods line, our code in its first trace), and
+    the lines of its latest.log worth a look, counted: an ERROR or FATAL line naming the mod, a WARN or worse from the mod's own
+    logger, and the first line of an exception whose trace runs through the mod's code."""
+    player = bundle.stem.split("-", 2)[2] if bundle.stem.count("-") >= 2 else bundle.stem
+    crashes, lines = [], collections.Counter()
+    for name in sorted(zipped.namelist()):
+        if name.startswith("crash-reports/") and name.endswith(".txt"):
+            text = zipped.read(name).decode("utf-8", "replace").splitlines()
+            described = next((l.split(":", 1)[1].strip() for l in text if l.startswith("Description:")), "")
+            at = next((i for i, l in enumerate(text) if l.startswith("Description:")), -1)
+            thrown = next((l.strip() for l in text[at + 1:] if l.strip()), "") if at >= 0 else ""
+            start = text.index(thrown) if thrown in text else at + 1
+            first_trace = []
+            for l in text[start + 1:]:
+                if not l.strip():
+                    break
+                first_trace.append(l)
+            suspected = next((l.split(":", 1)[1].strip() for l in text if l.strip().startswith("Suspected Mods:")), "")
+            crashes.append((name.split("/", 1)[1], described, thrown, suspected, any(OUR_FRAME in l for l in first_trace)))
+    if "logs/latest.log" in zipped.namelist():
+        header = None
+        for raw in zipped.read("logs/latest.log").decode("utf-8", "replace").splitlines():
+            line = raw.rstrip()
+            found = LOG_LINE.match(line)
+            if found:
+                header = None
+                _, level, logger, text = found.groups()
+                ours = "voidreclaimer" in logger.lower()
+                if ours or (level != "WARN" and re.search(r"void_?reclaimer", text, re.I)):
+                    lines[f"{level} [{logger}]: {text}"[:200]] += 1
+            elif EXCEPTION.match(line):
+                header = line[:200]
+            elif header and line.lstrip().startswith("at ") and OUR_FRAME in line:
+                lines[header] += 1
+                header = None
+    return bundle.name, player, crashes, lines
+
+
+def problem_section(problems):
+    """Each bundle's crash reports and the log lines worth a look (`read_problems`); a line in a bundle's log shows once, counted."""
+    out = ["## Problems"]
+    if not any(crashes or lines for _, _, crashes, lines in problems):
+        return out + [f"- none in {len(problems)} bundles: no crash report, no log line naming the mod at WARN or worse, no exception through its code"]
+    for name, player, crashes, lines in problems:
+        if not crashes and not lines:
+            out.append(f"- {player} ({name}): none")
+            continue
+        out.append(f"- {player} ({name}): {len(crashes)} crash reports, {sum(lines.values())} log lines worth a look ({len(lines)} kinds)")
+        for file, described, thrown, suspected, ours in crashes:
+            said = "; ".join(x for x in (described and f'"{described}"', thrown, suspected and f"suspected: {suspected}",
+                                          "our code in the trace" if ours else "") if x)
+            out.append(f"  - crash {file}: {said}")
+        for line, count in lines.most_common(8):
+            out.append(f"  - {count}x {line}")
+        if len(lines) > 8:
+            out.append(f"  - and {len(lines) - 8} more kinds: the bundle's logs/latest.log")
+    return out
+
+
 def bundle_section(systems):
     out = ["## Bundles"]
     for name, player, keys, mods in systems:
@@ -541,7 +614,7 @@ def bundle_section(systems):
     return out
 
 
-def report(folder, client_paths=(), clients=None, notes=(), systems=()):
+def report(folder, client_paths=(), clients=None, notes=(), systems=(), problems=()):
     folder = pathlib.Path(folder)
     rows = read_csv(folder / "samples.csv") if (folder / "samples.csv").exists() else []
     events = read_jsonl(folder / "events.jsonl") if (folder / "events.jsonl").exists() else []
@@ -563,6 +636,8 @@ def report(folder, client_paths=(), clients=None, notes=(), systems=()):
     out.append("")
     if systems:
         out += bundle_section(systems) + [""]
+    if problems:
+        out += problem_section(problems) + [""]
     out += server_section(rows) + [""]
     out.append("## Players")
     for name, prows in sorted(players.items()):
@@ -629,8 +704,8 @@ def main(argv):
         sys.stdout.write(report(folder, rest[1:]))
         return 0
     with tempfile.TemporaryDirectory() as into:
-        systems = []
-        servers, clients = unpack(bundles, into, systems)
+        systems, problems = [], []
+        servers, clients = unpack(bundles, into, systems, problems)
         notes = []
         if rest and pathlib.Path(rest[0]).is_dir() and is_recording(pathlib.Path(rest[0])):
             folders = [pathlib.Path(rest.pop(0))]
@@ -653,7 +728,7 @@ def main(argv):
         for index, folder in enumerate(folders):
             mine = clients_of(folder, clients)
             # The bundles' systems are the same for every recording: they head the first report only.
-            parts.append(report(folder, rest, mine, notes, systems if index == 0 else ()))
+            parts.append(report(folder, rest, mine, notes, systems if index == 0 else (), problems if index == 0 else ()))
         sys.stdout.write("\n---\n\n".join(parts))
     return 0
 
