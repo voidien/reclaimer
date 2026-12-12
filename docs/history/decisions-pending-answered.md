@@ -7,6 +7,50 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-12: 39 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- `n1211w-da-aboard-full-signal` (decided alone, yours to undo): a row aboard shows "100%", not its relay signal or a new word such as "aboard": the body is on the block, and the tab already reads a percentage as "in reach". Undo: a new status word.
+- `n1211w-da-aboard-scope` (decided alone, yours to undo): "aboard" is every row of the own grid's section when that grid is a ship (its held rocks and clamped ships too, which are joined to it), and never a world station's grid (the body is only beside it). Far opens of a grid row follow the same rule, so a lit row never refuses.
+- `n1211w-da-one-block` (decided alone, yours to undo): the singular is by the rounded count, so 0.6 blocks reads "1 block" and 0 reads "0 blocks".
+- n1211w-da-mp-lag-proxy: the lag switch is a small Python TCP proxy started by `mp.sh lag MS [JITTER]` on port 25571, the same delay each way, which `join` and `second start` use while it runs (no root needed, unlike `tc netem`; decided alone).
+- n1211w-da-lagproxy-light: `tools/test_lagproxy.py` goes on `tools/light.sh`'s list of light tool tests (it starts no game or Gradle, only local sockets for under a second; decided alone).
+- n1211w-da-rec-folder: recordings go in `<server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/` (the server's own folder, the game folder on LAN), a second start in the same second getting `-2` (a path; decided alone).
+- n1211w-da-rec-property: the JVM option `-Dvoid_reclaimer.record=true` starts a recording at server start, in place of a config id (a test and debug aid; decided alone).
+- n1211w-da-rec-pullback-count: the `pullbacks` column counts in the recorder, per recording, from the same mixin spot as `debug speedcheck`, rather than reading speedcheck's count, which starts over at each login and respawn (decided alone).
+- n1211w-da-rec-vessel: `vessel` is the held body's vessel (`Holds.vesselOf`), else the ship Sable tracks the player on, else empty (decided alone).
+- n1211w-da-rec-events: event types and data keys as listed above (`hold` has frame, up, speed, pos; `release` speed and pos read at the tick's end; `crash`, `dock`, `undock`, `ship_docked`, `ship_undocked` added as cheap extras; no ship load or unload line: no event of ours fires for it) (decided alone).
+- n1211w-da-rec-writer-thread: one daemon writer thread `void_reclaimer-record` with an unbounded queue, a flush queued each second and a 2 s drain on stop (the owner's no-lag ask; the numbers are a tool's; decided alone).
+- n1211w-da-dock-refusal-far: the "too far" refusal says its number too ("(2.5 of 2.0 blocks)"), not only the speed one the idea named (wording; decided alone).
+- n1211w-da-dock-refusal-format: the numbers show "X of Y b/s" / "X of Y blocks" at one decimal, two where one would hide that X is over Y (wording; decided alone).
+- (n1211w-da-grace-frame-carry) Kept (the owner, 2026-12-11). The let-go grace is bounded by the frame's own carry at the feet (the pose now applied to the last placing's feet, less where they were placed), never the hold's world speed; a body held in the world's own frame takes its deck's carry, as its drift does; a fresh hold has none until its second placing (implementation of the let-go; decided alone).
+- (n1211w-da-grace-used-up) Kept (the owner, 2026-12-11). The grace is used up by the first server tick that spared a packet: every packet of that tick is spared (bunched packets), none after (implementation; decided alone).
+- (n1211w-q-grace-slack) Answered (the owner, 2026-12-11: "Let's go for 3-5. Can we make it tweakable?"): the slack is config `gravity.letGoSlack`, default 4 (the middle of 3 to 5), 0 to 10.
+- n1211w-da-mark-key-backslash: the mark key defaults to Backslash, the nearest free key to the one asked for: tilde (grave) opens the Module Wheel and, at a Helm, the jump list (a debug key's default, from the owner's note; decided alone).
+- (n1211w-da-orbit-felt-share) `Handling.felt` reads a rock whatever `flight.rockOrbitTopShare` is, and the share gates only the raise: a datapack or config that turns the raise off keeps the Orbital Computer's rock readings.
+- n1211w-da-report-snap: a snap is a jump of over 8 blocks between two samples, in one dimension, that is either over 1.1 times the body's top speed for the time between them or over 8 blocks off what the last second's speed predicts (a tool's rule; decided alone).
+- n1211w-da-report-bounds: "near a release" is a pull back within 500 ms after a release; low FPS is under 30 for 3 s or more; a spike is a frame of 100 ms or more; a correction matches a server pull back within 1 s; a TPS dip counts seconds under 18 (a tool's numbers; decided alone).
+- n1211w-da-report-layout: the report's sections and order: Server, Players, Marks, then one per client recording, Markdown on stdout (layout; decided alone).
+- n1211w-da-report-mp-record: `mp.sh` records by default through a Gradle property `-PplaytestRecord` (client and server runs) and `quick.sh`'s `VR_RECORD`, with `VR_MP_RECORD=0` to opt out (a test tool's default; decided alone).
+- n1211w-da-report-mp-ipv4: `mp.sh join` and `second start` join `127.0.0.1`, so a client reaches the lag proxy, which listens on IPv4 only (a test tool's bug fix; decided alone).
+- (n1211w-q-rock-top-share) Answered 2026-12-11: `flight.rockOrbitTopShare` defaults to 1.2 (0 to 4), a fifth over the felt circle's speed.
+- (n1211w-q-rock-top-ease) A new config number, `flight.rockOrbitEaseSeconds`, default 0.75 (0 to 5): the seconds by which 95% of the raise has eased off past a field's edge. The middle of the owner's "roughly half a second to a second": the first tick takes under a fifth of the raise (1 b/s for a Drone leaving at 15.7, about a third of a g), which reads as a cushion and not a cut, and it is all but over inside the speed check's one-second window. 0.5 feels firmer; 1 floatier.
+- (n1211w-da-rock-top-cache) Kept by the owner: the field lookup is cached per player object, by level, game tick and the body's exact middle (a weak-keyed identity map, `MapMaker().weakKeys()`: a singleplayer host's client and server players are equal by id but two objects on two threads).
+- (n1211w-da-rock-top-window) Kept by the owner, and widened for the ease: the server's speed check allows the highest top it gave the body over its window, not only where the body is now.
+- (n1211w-da-rock-top-edge) Undone by the owner ("Not instant, but not slow. Make it feel almost cushioned."): past a field's edge the raise now eases off over `flight.rockOrbitEaseSeconds` (`n1211w-q-rock-top-ease`).
+- (n1211w-da-rock-top-report) Kept by the owner: `debug flight` gains a line for the raise.
+- (n1211w-da-rock-top-ease-shape) The ease takes the same share off the raise each tick (fast at first, gentle at the end), counted from the raise of the tick before, once a tick on `PlayerTickEvent.Pre` on both sides, so the client's step and the server's check see the same top; a client eases only its own player.
+- n1211w-da-speedcheck-vanilla-lines: `debug speedcheck` gives vanilla's pull backs two lines under the speed check's own (counts by kind, held and near a let-go; then the last one), and one line "vanilla pull backs: none" before any (wording and layout; decided alone).
+- n1211w-da-speedcheck-near-letgo: "near a let-go" is within 40 server ticks (2 s, four times `ReleaseGrace.TICKS`) of the server's last let-go, the player not held (a readout's bound only; decided alone).
+- n1211w-da-rec-paths: the client's files are `<game dir>/void_reclaimer/playtest/YYYYMMDD-HHMMSS-client.csv` and `-client-events.jsonl`, the stamp being when recording began (as asked; decided alone where the brief left room).
+- n1211w-da-mark-key: the key is "Mark This Moment (play-test recording)", unbound, in our category; pressed while not recording, it starts the recording first, so a mark is never lost; the action bar says "Moment marked (14:02:31)" or "...; recording started" (name and wording; decided alone).
+- n1211w-da-rec-events: extra event types beside those asked: `held` (the hold taken or lost), `dimension` (a change) and `long_frame` (a frame of 250 ms or more, with its ms); `gforce` carries `level` (caution or critical) beside `g` (a debug aid; decided alone).
+- n1211w-da-rec-cells: in the CSV, `ping_ms` is -1 when the tab list doesn't know it; `speed_bps` is the mean of the second's client ticks, a tick the server moved the body in left out; a `correction` also carries `from_*`, `x` `y` `z` and `held` (a debug aid; decided alone).
+- n1211w-da-rec-writer: all disk work on one daemon thread, flushed every 5 s and at each mark, drained at most 2 s on stop (the owner's threading ask; the numbers decided alone).
+- n1211w-da-wake-dry-hold-lines: the wake line's two endings, "stood on the deck and held there by a field / its Mag Boots / the vessel's spin" and "stood on the deck, but no field, Mag Boots or spin would keep it there, so it is set down ..." (wording; decided alone).
+- n1211w-da-wake-dry-hold-body: the dry run reads the woken body's checks from its mirror's body (legs, a Mag Boots module) and the player's thruster switch, taking its thrusters as not engaged at the wake and leaving its energy and an addon's refusal unasked (a readout's reading only, no effect on the hold; decided alone).
+
 ## Moved 2026-12-11: 6 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

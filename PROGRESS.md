@@ -295,11 +295,35 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - `n1209n-da-pins-same-block` (implementation detail, decided alone): a pin is "the same block" as another by its stable id when both have one, else by its place; pinning it again replaces it in its spot (a moved ship's block keeps its order on the HUD) and is never refused at the cap.
 - `n1209n-da-pins-tests-folder` (tools and tests, decided alone): `HudMarksGameTests` is in `gametest/control/`, as the GameTest placement rule wants, and the restart pair in `gametest/control/RestartGameTests`.
 - (Decided alone: test aid.) The GameTest server runs with no derelicts (`derelictShare` 0), as it does with drifting rocks.
-- `n1211w-da-aboard-full-signal` (decided alone, yours to undo): a row aboard shows "100%", not its relay signal or a new word such as "aboard": the body is on the block, and the tab already reads a percentage as "in reach". Undo: a new status word.
-- `n1211w-da-aboard-scope` (decided alone, yours to undo): "aboard" is every row of the own grid's section when that grid is a ship (its held rocks and clamped ships too, which are joined to it), and never a world station's grid (the body is only beside it). Far opens of a grid row follow the same rule, so a lit row never refuses.
-- `n1211w-da-one-block` (decided alone, yours to undo): the singular is by the rounded count, so 0.6 blocks reads "1 block" and 0 reads "0 blocks".
-- n1211w-da-mp-lag-proxy: the lag switch is a small Python TCP proxy started by `mp.sh lag MS [JITTER]` on port 25571, the same delay each way, which `join` and `second start` use while it runs (no root needed, unlike `tc netem`; decided alone).
-- n1211w-da-lagproxy-light: `tools/test_lagproxy.py` goes on `tools/light.sh`'s list of light tool tests (it starts no game or Gradle, only local sockets for under a second; decided alone).
+- n1211w-da-deep-space-no-float-kick: vanilla's floating kick is off for everyone in deep space, not only for a body on thrusters or under a pull that is not straight down: there vanilla's down is not a field's, and a hack that hovers in a Gravity Generator's field is left to the mod's own checks. Decided alone (a bug fix; the narrower rule would still kick a held body on a deck that points down).
+- (n1211w-da-check-held-deck) `mp.sh check-held` uses `scene orbit aboard 30` with the deck pushed to 60 b/s straight up by `debug shipspeed` (the fastest scene deck with a field and a held player; straight up leaves the test hole's plane), `--speed 0` for the orbit's own ~16 b/s (a test tool's setup; decided alone).
+- (n1211w-da-check-held-rule) WARN on any pull back in the 2 s after a let-go, vanilla's (held or not) or the mod's own speed check's, and on a let-go with no reading; Tester2 is the one let go, Dev watches beside it (a test tool's rule; decided alone).
+- n1211w-da-bundle-contents: a bundle holds the playtest folder, `latest.log` (not `debug.log`, too big), crash reports of the last 3 days, `config/void_reclaimer*` and a system and mod list; no saves, no screenshots (a debug tool's contents; decided alone).
+- n1211w-da-bundle-place: bundles go to `void_reclaimer/playtest-bundles/`, outside the folder they read, named by time and player, and the command lives under `/vrclient record` (a debug tool's layout; decided alone).
+- n1211w-da-plot-ticks-class: the helper is a new root harness class `PlotTicks` (beside `TestAreas`, which is about forced test areas, not ships' plots), and `AeronauticsGameTests.whenAboardTicks` stays as a one-line delegate so its 40-odd callers are untouched. Decided alone (test harness).
+- n1211w-da-plot-ticks-launch-left: the orbit launch-aboard test, which fails under `--chunk-delay 20` for a reason that is not the plot, is left as it is, named here; no known-issue file, since it passes without a delay and on CI. Decided alone (tests).
+- (n1211w-da-record-auto-bundle-when) with autorecord on, the bundle is made when a running recording stops, by `debug record stop` or the server's stop, and only then (no recording running, no bundle); a debug tool's behaviour, decided alone.
+- (n1211w-da-record-auto-bundle-wait) the server's stop waits at most 60 s for the bundle (and for one already being written), then logs a warning and goes on; the stop command does not wait (its zip is written on its own thread, as the hand-made one); decided alone.
+- (n1211w-da-record-auto-bundle-busy) a bundle already being written when a recording stops is not followed by a second one (logged); decided alone.
+- (n1211w-da-record-kicks-leave-field) The reason rides on the `leave` line (`reason`, `reason_key`), not a separate `disconnect` line: one line per leave, and older readers read on (tool; decided alone).
+- (n1211w-da-record-kicks-kinds) The report sorts leaves by vanilla's key: endOfStream, disconnected, quitting and generic are a quit, timeout a time out, genericReason and invalid_packet an error, server_shutdown a server stop; any other key or a literal text is a kick (tool; decided alone).
+- (n1211w-da-record-kicks-grace-after-letgo) A `grace` line is written only once the player was let go since login: before that the grace never applies and the `pullback` line already says it (tool; decided alone).
+- n1211w-da-record-riding-no-speed: no carried-speed column: `speed_bps` is already measured from the position a second before, so it is the carried speed, and a seat's own motion on a Sable ship is not certain to be the ship's. Decided alone (tools).
+- n1211w-da-record-riding-either-end: a jump counts as carried when either of its two samples rides something, so the seconds of sitting down and standing up from a moving Helm are not snaps either. Decided alone (tools).
+- n1211w-da-record-riding-held-sudden: a held body's jump is carried only when its gap is within 8 blocks of the last second's speed; a sudden one stays a snap, as a held body jumping is what the hold fixes look for. Decided alone (tools).
+- `n1211w-da-tp-correction` (decided alone, yours to undo): our flight check's pull-out of a stuck body (`ServerFlightHandler.pullBack`) is written as a teleport with cause `correction`, and the report does not excuse a snap or pull back beside it. Why: it is a correction a player feels, the kind of thing the report is for.
+- `n1211w-da-tp-stack` (decided alone, yours to undo): the cause is read from the teleport call's stack (a `StackWalker` of up to 96 frames, only while recording; the innermost frame that names a cause decides, so a debug scene run by command is a scene, and a measuring wrapper further out cannot take over) rather than from NeoForge's `EntityTeleportEvent`, which covers only `/tp`, pearls and chorus fruit. Why: one read spot covers every move, ours included, with no hook in each caller.
+- `n1211w-da-tp-match` (decided alone, yours to undo): a snap or pull back is a teleport's when within 1 s of it and its gap within 8 blocks plus a tenth of the teleport's distance (plus the snap's last speed over its seconds). Why: a console tp's pull back has the teleport's own gap; a lag snap beside it rarely matches.
+- n1211w-da-record-vessel-order: the vessel column takes, in order, the held body's vessel, the Helm seat's ship, Sable's tracking, then the deck probe; the first found wins. Decided alone (tools).
+- n1211w-da-record-vessel-probe: the deck probe looks 1.25 blocks under the feet, across the player's box footprint, in world-down (the player stands upright in the world), counting any block with a collision shape; the first nearby ship with one wins. Decided alone (tools).
+- n1211w-da-record-vessel-carried: in the report a jump on the same vessel at both samples is carried only when its gap is within 8 blocks of the last second's speed, as for a held body; a jump between two different vessels stays a snap. Decided alone (tools).
+- n1211w-da-report-bundle-mods-all: the mod comparison lists every mod that differs, client-only mods on a server bundle included (they read "none" there), rather than keeping a list of client-only mods to leave out: a list would go stale, and a few expected lines cost little. Decided alone (tools).
+- n1211w-da-report-bundles-newest: given only bundles, the report takes the newest server recording in them and names the others at the top, rather than one report per recording: one play test is one recording, and an older one in a host's folder is usually a rehearsal. Decided alone (tools).
+- (n1211w-q-rock-top-drone) Should a flown drone get the raise in a rock's gravity? Default: no, the written rule holds: a flown drone's body goes no faster than the drone itself (`helper.speed`, 7 b/s), so its raised top is capped there. Yes would let a flown drone orbit a giant's outer band (up to 16.6 b/s) like any Drone body.
+- (n1211w-da-server-bundle-contents) the server bundle holds the same kinds of file as the client's (playtest folder, `latest.log`, crash reports of the last 3 days, `config/void_reclaimer*`) plus the world's `serverconfig/void_reclaimer*`, and a `system.txt` with TPS/MSPT now, players, whether a recording runs and the mod list; no world files, no `debug.log` (a debug tool's contents; decided alone).
+- (n1211w-da-server-bundle-place) the zip goes to `<server dir>/void_reclaimer/playtest-bundles/<stamp>-server.zip`, the command is `debug record bundle` under the existing op-only `debug record`, and the zipping class moved from `client/debug/` to `debug/` so both bundles share it (a debug tool's layout; decided alone).
+- (n1211w-da-server-bundle-lan) on a LAN host the command still works, its reply saying the host's own `/vrclient record bundle` already holds the server's recordings, and the reply gives the zip's full path as text (a console has nothing to click) (wording; decided alone).
+- n1211w-da-ticket-recorder-mixin: a new test-only mixin on `DistanceManager` (an `@Inject` at the head of the private add and remove, and a `@WrapOperation` in `purgeStaleTickets`, which chains with other mods rather than replacing the call), loaded in every run like the other GameTest mixins and doing nothing while no recording is open. Decided alone (test tooling).
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -313,681 +337,7 @@ Entries older than two weeks leave this file at each fold, word for word, for `d
 - Entries dated 2026-11-23 to 2026-11-24 (168 sections) moved word for word to `docs/history/progress-2026-11-23-to-24.md` on 2026-12-09.
 - Entries dated 2026-11-25 to 2026-11-25 (35 sections) moved word for word to `docs/history/progress-2026-11-25.md` on 2026-12-10.
 - Entries dated 2026-11-26 to 2026-11-26 (57 sections) moved word for word to `docs/history/progress-2026-11-26.md` on 2026-12-11.
-
-## cog-beside-belt-test: test only: a flying body's Shift-click sets a Create cogwheel on a belt's top and against its side (2026-11-27)
-Replay finding 77 (`vrfirst6`, building the belt-fed graphite line) was not a fault of ours. A Shift-click with a Cogwheel in hand set nothing against a belt's north face, where a rock was set: the cell stood right under the crusher rig's Large Cogwheel, and Create refuses a small cog beside a large one of the same axis. Seen in a copy of the save: at the cell under the Large Cogwheel nothing is set (on a branch with a fix that turned out unneeded), and one cell east the same click sets the cog, on that branch and on main. The rule is read from Create's placement code (`CogWheelBlock.isValidCogwheelPosition`); the Large Cogwheel's axis was not read in the save. Create gives no word when it refuses.
-
-- Test only: `HandFeedingGameTests.aFlyingBodyHoldingThrustDownSetsABlockAgainstABelt` now also clicks a belt's top and its north face with two Cogwheels: one is set each time, one is left, and the belt carries nothing but the nuggets. No game code changed.
-- The fix first written for it (the item's use run with the sneak set, in `FlightSneakUse`) was dropped: with it switched off the test still passed, and in the client the cog is set without it.
-
-Faults caught: 1 of 1 (hand feeding made to take a cogwheel as a plain item again: "a click with 2 cogwheels on a belt's top: cogwheel set false, 0 left in the hand").
-
-Client look: in a copy of `vrfirst6` with real keys, on main: a Cogwheel Shift-clicked on the belt's north face is set at 1727 -279 -3747. On the dropped fix's branch the same click at 1726 -279 -3747, under the Large Cogwheel, set nothing. The copies were deleted.
-
-Known issues: none.
-
-## The gametest skill warns about one ItemStack in many slots (2026-11-27, `gametest-skill-itemstack-aliasing`)
-Docs only. The `gametest` skill, "Blocks with contents", now says never to fill a chest with `Arrays.fill(stacks, new ItemStack(...))`: one stack object sits in every slot, so the first take empties them all, and a drone's 27-slot ferry ends in about 20 ticks instead of about 230. This was the cause of the red CI on `9e8569328` (fixed test-only in `square-test-drone-work`, `ec7900288`). It also says what to do with a timeout that shows only beside other tests: probe the thing's state every tick (`helper.onEachTick`, from the test's top level) before blaming load.
-- No game code changed, so the merge counter does not move.
-
-## no-storm-in-space: the W crawl explained and ended: an addon's storm was pushing flying bodies in deep space (2026-11-27)
-Replay finding 69 ("thrust one way crawls, the other way doubles", seen three times since 2026-11-26 and never explained) showed again in `vrfirst6` and was read this time from the running client. It is not a ship's frame, not Sable and not our flight code.
-
-- **The cause:** the required addon Create: Advanced Electricity (mod id `light_bulb_addon_create_crafts_and__addions`) has a weather of its own, "stormy": it comes by itself every few days of game time and lasts minutes. While it lasts the addon's client (`StormClient.onClientTick`) pushes the player 0.015 of a block a tick along a slowly turning wind, blows gust particles and plays a wind sound, in every dimension with skylight and no ceiling where the player's eyes see the sky. Deep space is one. With the dampener on, the push is braked away each tick, so a body at rest shows nothing; thrust against the wind crawls (0.4 blocks in 1.5 s of W, against 12.2 with it) and with the dampener off the body runs away by itself, past its top speed (13 b/s at 10.6).
-- **How it was found:** `debug flight`, the photo facts, the speed check and the weather all read normal. A read-only Java agent attached to the running client read Sable's hand-on velocity (zero), the client's entities (none near), our flight step from rest (zero) and the player's velocity at rest (0.005 a tick, exactly level), then sampled the render thread's stack at the moment that velocity appeared each tick: inside the addon's `StormClient`. Its `Storm.isClientActive()` read true.
-- **The fix:** `space/StormInSpace.blows` (what the addon says, except in deep space: never) is asked by two mixins where the addon's client asks `Storm.hasWeather`: `mixin/StormInSpaceMixin` (the push and the gusts) and `mixin/StormSoundInSpaceMixin` (the wind sound). Both are in `void_reclaimer.compat.mixins.json`, not required, client only. Ruined Earth keeps the storm; the addon's wind turbines are untouched.
-- **Tests:** `StormInSpaceTest` (unit; reads the addon's classes as the build has them and fails when the hook is gone or the mixins leave the client list), `SpaceGameTests.theAddonsStormBlowsNowhereInDeepSpace`.
-- `frame-range-tracked` (2026-11-26) fixed a real fault in `ShipFrame.aboard` but was not this; the known-issues line is deleted.
-- Closes: n1126h-thrust-one-way-crawl
-
-Client look: in a copy of the replay's save with the fix, `/weather stormy 600` and `/stormy` saying "Stormy: 21 seconds left": dampener off and no key held, the Mech did not move in 5 s (before the fix, in the live save: 18 blocks in 3 s), and 2 s of W gave 8.5 blocks, the usual. Nothing to picture: it is a push that is gone.
-
-Faults caught (3 of 3, `tools/fault.py`): the deep-space exception taken out of `StormInSpace.blows` ("the addon's storm blows in deep space"), the addon's own answer dropped from it ("a storm blows where the addon says none does"), and `StormInSpaceMixin` taken off the config's client list (`StormInSpaceTest.bothMixinsAreListedForTheClient`).
-
-## replay-1127: a part line fed by a belt in `vrfirst6`: flakes in, High-Purity Graphite out, no hand between (2026-11-27)
-The owner's pick on row `n1126h-payload-costs-an-hour` (a payload's eight parts cost about 70 minutes of hand work each): one part line fed by belts, timed. Docs only; the log is `run/p19-notes.md` of the replay's worktree, the clip `belt-line-flakes-in.mp4`.
-
-- **The line:** the crusher's controller (facing down) drops Fine Carbon Powder straight onto a Mechanical Belt under it; the belt runs four blocks east and its last segment lies under a Mechanical Press; High-Purity Graphite comes off the belt's end. The crusher's wheels take all 256 SU of one Solar Tracker, so the belt and press have a tracker of their own (128 of 256 SU used).
-- **The time:** nine Carbon Flakes thrown into the wheels as one stack: powder on the belt after 15 s, the first graphite off the end at 25 s, then one every 6 to 7 s, the ninth at 79 s. By hand at the single-machine rig the same nine took two trips and about ten clicks.
-- **What it cost to build:** 12 andesite (26 minutes of mining in the hollow rock, the slow part), 12 nuggets, 6 ingots, 6 kelp, an Oak Log, and for the two trackers 20 Metallic and 40 Silicate dust; 11 placements by hand in about 6 minutes, with four frame rocks to give the belt's shafts and the press a north face to stand on (a shaft takes the axis of the face clicked).
-- **Where the graphite goes:** with nothing at the belt's end it drifts up and east and hangs as one stack 7 blocks east of the end and 7 above it. **A chest at the end catches nothing** (finding 78, a second run of twelve flakes, the last graphite off at about 100 s): a belt gives to a funnel, a depot or another belt, never to a chest, and all twelve went over it to the same hanging place. A funnel between belt and chest is the piece; its two Andesite Alloy cost 25 more minutes at the andesite rock.
-- **The funnel stood the wrong way round** (finding 80, fixed in `sneak-use-sneaks`, `5e3fef270`): Shift-clicked onto the chest's face by a flying body it was in its taking-out mode. With the fix in, the same click gave the putting-in mode in the live save.
-- **A funnel in the cell past the belt's end takes nothing and jams the belt** (finding 81; Create's rule): it must stand over the belt's last block with its mouth back along the belt, as our payload-line scene says. The Press stood over my last block, so the belt was lengthened by one (a plain click with a second Mechanical Belt on its end), the chest set one block up and the funnel over the new last block.
-- **Lengthening a belt stopped it** (finding 82; Create's own): the end shaft moves to the new end, so the Cogwheel on the old end's shaft turned nothing, with no word. A Shaft clicked into the old end block started it again.
-- **The chest fills, hands free** (clip `belt-line-into-chest.mp4`): twelve flakes thrown into the wheels, graphite into the chest from about 40 s, the twelfth at about 116 s; 24 in the chest after two batches, none loose. The catch cost 2 Oak Logs, 7 andesite (25 minutes), 4 nuggets, kelp and about an hour with three wrong tries; a player who had read the payload-line scene would have skipped two of them.
-
-Findings, with what became of each:
-
-- **Finding 69 again, and explained** (fixed, `no-storm-in-space`): flying to the hanging graphite, W crawled east. It is the storm of the required addon Create: Advanced Electricity pushing the player along its wind in deep space.
-- **Finding 77, not a fault** (`cog-beside-belt-test`, test only): a flying body's Shift-click with a Create Cogwheel in hand set nothing against a belt's side, where a rock was set. The cell stood right under the crusher rig's Large Cogwheel, and Create refuses a small cog beside a large one of the same axis, with no word. One cell along, the same click sets the cog. A plain click with cogs in hand lays the whole stack on the belt, as hand feeding means it to; an empty-hand click takes them back.
-- The Solar Tracker's Fabricator row made nothing on my first two clicks, with no word (the row read "you have 6" ingots); the same click a minute later worked. Not understood and not seen again: not followed up.
-- E opens no inventory in a flying body's build: the pack is the Replicator's Inventory tab (R). Known and meant (Q and E roll); noted because it cost a minute.
-- The Mech stopped four blocks short flying over my own frame rocks at their height, with no word; it was the storm's first minute, not the rocks.
-- **Finding 79, withdrawn:** on the andesite rock "Space lets go" seemed not to let my Mech go. Checked in a copy of the save on the same spot and hold: Space for 0.6 s and longer lets go every time. My presses had most likely gone into an open chat line left by a script I had stopped. One earlier case inside the rock's hollow (11-27 00:40, Space alone for 4 s) is not explained and was not repeated.
-- A Fabricator row counts the pack only ("you have 1") while eight planks lay in its own output slots; the click on the Chest row then made nothing and said nothing.
-
-## shaded-all-sun: the Solar Panel, the Greenhouse and the Backup Core say "Shaded" too (2026-11-27)
-The owner's answer on row `n1126h-shade-rule-for-all-sunlight` ("Keep: one rule for all sunlight" and "the panel and Greenhouse say Shaded too"; the Backup Core too, asked directly before the stretch). The shade rule of `tracker-shade-near` already covered everything that reads `Sunlight.at`; only the trackers said so.
-
-- `Sunlight.sayShaded` adds the one line, "Shaded: something stands above it" in gold, wherever part of the light is taken (`Sunlight.shaded`): under the sunlight line of a Solar Panel and of a Greenhouse (not when they are dark: the "No sunlight" line says that), and under a Backup Core's "Sunlight towards the next" line. Goggles and Jade both, as they share the lines.
-- One lang key for all, `goggles.void_reclaimer.shaded`; the trackers' own key `goggles.void_reclaimer.solar_tracker.shaded` is gone and they use the shared one, with the same words.
-- Test: `ShadedLineGameTests.aPanelAGreenhouseAndABackupCoreSayShadedUnderABlock` (open sky: none says it; a block four above each: all three do, and the panel's light is one step down). The tracker's test reads the shared key.
-- Closes: n1126h-shade-rule-for-all-sunlight
-
-Client look: in the test client with goggles on, a block four above each: the Solar Panel reads "Sunlight: 90% of full, 9 FE a tick" with "Shaded: something stands above it" in gold under it; the Greenhouse (dry) reads "Out of water: it makes nothing" and the Shaded line; the Backup Core reads its charges, "Sunlight towards the next: 2%" and the Shaded line; a panel under an open sky reads 100% and no such line. Picture `shaded-panel-greenhouse-core.png`.
-
-Faults caught (4 of 4, `tools/fault.py`, cold): the line taken out of the panel ("a panel under a block close above does not say Shaded"), out of the Greenhouse ("a greenhouse ... does not say Shaded (sun 0.9)"), out of the Backup Core ("a Backup Core ... does not say Shaded"), and `Sunlight.sayShaded` turned round ("under an open sky: panel true, greenhouse true, core true").
-
-Rides along: `n1126h-pad-missing-for-computers` (the owner: Later) goes on `docs/approved-ideas.md` under Later.
-
-Known issues: none. The Backup Core's screen does not say Shaded (its bar and its "why" line are as they were); the goggles and Jade do.
-
-## sneak-use-sneaks: a flying body's Shift-click sets a Create funnel in its putting-in mode, as a sneaking player's does (2026-11-27)
-Replay finding 80 (`vrfirst6`, a chest and funnel at the belt-fed graphite line's end): the funnel Shift-clicked onto the chest's face stood in its taking-out mode, so the chest could catch nothing. Create sets a funnel to put items in only when its player sneaks, and a flying body never has the sneak flag (Shift is thrust down). A walking player who Shift-clicks a funnel onto a chest gets the putting-in mode; a flying body had no way to get it without a Wrench.
-
-- `FlightSneakUse`: when a use is a flying body's sneaking use that sets a block (`setsABlock`), the item's own use now runs there with the sneak set for that call alone (the item's first say, then its use; a creative player's stack kept whole), on both sides, as the empty-hand half already did for a block's use. The clicked block's own use is skipped as before. The flag is cleared again before the handler returns, so it cannot stick on the server.
-- So every item that asks whether its player sneaks now gets "yes" from a flying body holding thrust down, as from a walking player holding Shift: a funnel puts in; a Create cogwheel or shaft is set against the face clicked and Create's own placement helper (which extends a line of cogs or shafts) is skipped.
-- Test: `HandFeedingGameTests.aFlyingBodyHoldingThrustDownSetsAFunnelThatPutsIn`: two funnels clicked on a chest's west face with thrust down held: one is set, facing west, `extracting=false`, one is left, and the sneak flag is not left set.
-- `docs/design/ui.md`: the Shift clause says so.
-
-Client look: in a copy of `vrfirst6` with real keys (the copy deleted after): on main the Shift-clicked funnel at 1729 -279 -3746 read `extracting=true`; on this branch, mined and Shift-clicked again on the same face, `extracting=false`, facing west.
-
-Faults caught: 2 of 2 (the sneaking use switched off: "a funnel set on a chest's west face: ... extracting=true"; the flag not cleared: "the sneak flag stayed set on the player after the click").
-
-Not tested: a creative player's stack kept whole.
-
-## replay-1127-correction: two lines of the replay note of 2026-11-27 were unfair to the Fabricator (docs only, 2026-11-27)
-The replay note `replay-1127` says a click on the Fabricator's Chest row "made nothing and said nothing" while eight planks lay in its output slots, and that the Solar Tracker's row "made nothing on my first two clicks, with no word". Both were my script clicking blind, not the screen keeping silent.
-
-- Read in `FabricatorScreen` after the note was written: a row the body cannot pay for stays in the list greyed, each missing ingredient of its tooltip is in the caution colour, and the tooltip ends "You haven't what this takes". A row counts the pack (and linked storage), not the Fabricator's own output slots: the planks, and on 11-27 00:45 most likely the Shafts the tracker wanted, lay there untaken.
-- Not seen in a client: I did not hover those rows in play, so the greyed row and its tooltip are from the code, not from a picture.
-- What is left of it as a finding: outputs waiting in the Fabricator's own slots do not count toward the next row, and the row does not say that what it lacks lies one click away. Not put on the Running page: small, and the tooltip already names what is missing.
-
-Known issues: none.
-
-## replay-1127b: the belt line's graphite reaches the payload line, and what the line is worth (docs only, 2026-11-27)
-A short fourth sitting in `vrfirst6` after `replay-1127` (the log is `run/p19-notes.md` of the replay's worktree).
-
-- The chest at the belt's end gave up its 24 High-Purity Graphite to an empty hand; with the pack's 12 they went to the payload line's two graphite Deployers, 18 each, by a click on each Deployer's hand. A Deployer takes the whole stack clicked onto it, so the stack was halved in the pack screen first (my first click gave all 36 to one; an empty-hand click took them back).
-- **What the line is worth, for row `n1126h-payload-costs-an-hour`:** one payload takes 2 graphite (the frame's two rounds), so the 44 payloads left to Dense Swarm want 88. The belt line makes 12 in about 116 s from one throw of flakes: 88 is eight throws and about 15 minutes of line time with no click between. The dust is 176 Carbon (22 Replicator jobs), which is trips to a Carbon cloud. The payload line now holds graphite for 18 payloads; its other parts (Micro-Alloy Sheet, Carbon Composite Plate, High-Efficiency Solar Cell, Liquid Silicon) are still made by hand.
-
-Known issues: none.
-
-## belt-end-catch-rig: test only: what catches the items at a belt's end, read from the game (2026-11-27)
-Groundwork for row `n1127a-belt-end-catch` (still yours: whether and how the game teaches it). The replay of 2026-11-27 lost everything a first belt line made, twice, to things Create does without a word (findings 78 and 81). `BeltEndCatchGameTests` now holds the three shapes on a real Create belt turned by a motor, in deep space, with a nugget on it:
-
-- `aChestPastABeltsEndCatchesNothing`: the nugget leaves the belt and hangs loose; the chest stays empty.
-- `aFunnelPastABeltsEndTakesNothingAndTheItemWaits`: a funnel in the cell past the end, mouth toward the belt and set to put in: for 200 ticks the nugget waits on the belt and the chest behind the funnel stays empty.
-- `aFunnelOverABeltsLastBlockFillsTheChest`: a funnel over the belt's last block, mouth back along the belt, on a chest one block up past the end: the nugget is in the chest.
-
-A scene or Codex line about a belt's end can rest on these, and a Create update that changes one fails here first. Listed under "Rigs" in `docs/ponder-catalog.md` (built in code, no structure file, no scene). No game code changed.
-
-Faults caught: 2 of 2, both in the test's own rig (the chest moved off the funnel: "0 in the chest, 1 on the belt"; the funnel moved out of the belt's way: "0 on the belt after 56 ticks"). The first test states a fact of Create's that nothing of ours can break, so it has no fault of its own.
-
-Known issues: none.
-
-## belt-end-basin-test: test only: a Basin past a belt's end takes what the belt carries (2026-11-27)
-Before the replay's plate line was built, the one unknown of its plan: whether a belt's end gives to a Basin on its own level. `BeltEndCatchGameTests.aBasinPastABeltsEndTakesTheItem` (spot 688_700): a real belt on a motor, a Basin in the cell past its end, the nugget ends in the Basin and none hangs loose. The replay then saw the same in play (five Fine Carbon Powder into the Basin within 12 s, a Carbon Paste made).
-
-Not seen in a client: a test only. Seen in play in the replay of 2026-11-27 (`run/p19-notes.md`).
-
-Faults caught: 1 of 1 (a chest in the Basin's place: the chest catches nothing).
-
-Known issues: none.
-
-## belt-end-scene: a Ponder scene on what catches the items at a belt's end (2026-11-27)
-The owner's answer of 2026-11-27 (row `n1127a-belt-end-catch`: "Build it", a Ponder scene). In the replay a first belt line lost all it made, and the catch took an hour and three wrong tries (findings 78 and 81).
-
-- `belt_end`, "Catching What a Belt Carries", on Create's Andesite Funnel and Mechanical Belt: a chest past the end catches nothing and the item hangs loose; a funnel in the cell past the end takes nothing and the item waits on the belt; a funnel over the belt's last block on a chest one block up fills the chest; a sneak-use sets the funnel on the chest's face, in flight too.
-- A new small scene, not a line in `payload_line`: that scene's last line already shows a funnel over a belt's end, and a player with a funnel in hand never opens the payload's scene.
-- Structure `ponder/belt_end.nbt` (`tools/ponder_structures.py`); the scene moves its items by script. Its claims are `BeltEndCatchGameTests` (merged earlier).
-- `docs/ponder-catalog.md` and `docs/design/machines-and-materials.md`: the scene's row and paragraph.
-
-Client look: the scene played from the Andesite Funnel (its seventh scene): the item rides the belt, goes on past the chest and hangs over it; with the funnel past the end it waits on the belt's last block; with the funnel over the last block it goes in, three times. All four lines read. The first draft put items on the belt itself and none showed (a belt from a structure with no saved data carries nothing in Ponder's level), and its text boxes covered the belt's end; both changed.
-
-No fault check: a scene's script has no test of its own; `PonderCatalogTest` and `BoundKeysInTextTest` read its row and its words (the second refused a line naming the Shift key).
-
-Known issues: none.
-
-## bigring-eight-chunks: the big ring scene waits for eight chunks (2026-11-27)
-Row `n1127d-bigring-eight-chunks` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"), from the
-known-issues sweep (`ki-sweep-1127c`).
-
-- **What was so:** `/void_reclaimer scene bigring` waited for six chunks each way (`SceneArrival.BIG_RING_RADIUS`), enough for
-  the ring's wall (81 blocks out) but not for its bounding box as it turns: 127 blocks out with a vessel docked, and Sable
-  unloads a ship whose box reaches a chunk that is not loaded. The scene's GameTest had found this and forced eight itself.
-- **Now:** `BIG_RING_RADIUS` is 8 (128 blocks), and the GameTest forces `SceneArrival.BIG_RING_RADIUS`, so the two cannot drift
-  apart. `SceneArrival.BIG_RING_BOX` (127) holds the measured number.
-- **Test:** `SceneArrivalTest.theBigRingWaitsForMoreChunksThanTheOthers` now asks that the chunks waited for reach past the box;
-  `RingSceneGameTests.theBigRingSceneIsAssembledWholeUnderTheRaisedCapAndTurnsAtItsOwnSpin` runs on the scene's own number.
-- **Known issue kept** (`docs/known-issues.md`): a player whose simulation distance is under eight chunks still loses the ring;
-  the line says what changed.
-
-Faults caught: 1 of 1 (`BIG_RING_RADIUS` back to 6: "the big ring's box at its widest (127 blocks out) reaches past the 6 chunks waited for: Sable unloads the ring as it turns").
-
-Not seen in a client: a debug scene's wait, a number; the scene's GameTest builds the ring with exactly the chunks the scene
-now waits for.
-
-## blocks-says-overstressed: debug blocks says when a kinetic block is stopped by overstress (2026-11-27)
-The owner's answer on row `n1127f-blocks-says-overstressed` of the Running Decisions page ("Build it: the line says overstressed, with stress of capacity"). In the replay a Mixer added to the plate line took its network to 352 of 230.4 SU and everything stopped, but `debug blocks` still printed "speed 32.0" for it: Create keeps the speed a block would turn at in its save while the network is overstressed.
-
-- `debug/BlocksReadout`: a line of a kinetic block whose network is overstressed (`KineticBlockEntity.isOverStressed`) ends "overstressed, 352 of 230.4 SU" in place of the speed, the two numbers read from the block's saved `Network` (`Stress`, `Capacity`). Every other line is as before.
-- Tests: `BlocksReadoutTest.anOverstressedBlockSaysSoWithItsStressOfItsCapacityInPlaceOfTheSpeedItSaved`; `PayloadLineGameTests.twoTrackersAreTooFewForTheHead` now reads the stopped machine's line too.
-- Docs: `docs/debug-commands.md`.
-
-Faults caught: 2 of 2 (the overstress check turned round: "debug blocks on the stopped machine: 238203 83 2 create:deployer [axis_along_first=true,facing=down] speed 16.0"; stress and capacity swapped in the line: "expected: <... overstressed, 352 of 230.4 SU>" in the unit test).
-
-Not seen in a client: a debug line. The GameTest reads it from a real stalled rig (two Solar Trackers under the payload line's head): "overstressed, 640 of 512 SU".
-
-Known issues: none new.
-
-## body-charging-shade: a body and a Helper Drone charge by the shade rule (2026-11-27)
-Row `n1127d-body-charging-shade` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"). It came from the
-known-issues sweep (`ki-sweep-1127c`).
-
-- **What was so:** `EnergyTicker.sunExposure`, which a body and a Helper Drone charge by, read the game's raw sky light. The game
-  takes one step off everything under a lone block at any height, so a ring block far overhead took a fifteenth of a body's
-  charge, while the trackers, the Solar Panel, the Greenhouse and the Backup Core had been let off that step since 2026-11-26.
-- **Now:** `Sunlight.litIn(level, cell)` gives the sky light of the cell a thing stands in, with the one step let off unless
-  something stands in the `sunShadeReach` (8) blocks straight above. `sunExposure` reads it. A block close above still costs a
-  fifteenth; a ship's hull overhead still shades fully (`Ships.hullOverhead`).
-- **Test:** `SolarTrackerGameTests.aBodysSunlightFollowsTheShadeRule`: open sky, a block 8 above (one fifteenth less), a lone
-  block 12 above (nothing less, though the game's light is 14).
-- **Docs:** `docs/design/machines-and-materials.md` ("Shade from a block overhead"), `docs/design/world-and-dust.md` (Charge).
-- `BackupCoreBlockEntity.skyLight` still reads raw sky light; only tests call it, so it is left alone.
-
-Faults caught: 1 of 1 (`sunExposure` put back on raw `getBrightness`: "a lone block 12 above left a body's sunlight at 9 of 10").
-
-Not seen in a client: the change is a server number with no new word or picture; the GameTest reads the same call a body and a
-drone charge by.
-
-## client-probe-tool: a read-only look inside the running test client (2026-11-27)
-The owner's "Build it" on row `n1127a-client-probe-tool`. Replay finding 69 (an addon's storm pushing a flying Mech) was found in the end by a hand-made Java agent attached to the running client; that agent is now a tool.
-
-- `tools/client-test/probe.sh read PATH...` prints values from the client's JVM: `mc` or `some.Class#staticMember`, then fields and no-argument methods joined by dots, private ones too.
-- `probe.sh watch PATH SECONDS [THREAD]` waits for the value to change and prints the client's main thread just before and just after, six times, then the frames seen most often around a change. This is what named the storm: the frame that writes a value nothing of ours writes.
-- `probe.sh threads` lists the JVM's threads.
-- `tools/client-test/probe/ClientProbe.java` is the agent and `Attach.java` loads it; the script compiles them once per version of the source into the temp folder and names the agent class after the source's hash, because a JVM keeps an agent class it has loaded.
-- `tools/test_client_probe.sh` runs all three modes against a small stand-in JVM (no game); `tools/verify.sh` runs it when the probe changes.
-- Listed in `docs/debug-commands.md` ("Scripts") and named in the `client-test` skill. Tools only: no game code.
-
-Client look: against the running test client (a copy of the save), `probe.sh threads` listed its threads, `probe.sh read mc.player.getDeltaMovement mc.player.tickCount` printed `(0.0, 0.0, 0.0)` and `137`, and `probe.sh watch mc.player.tickCount 2` printed each change (`264 -> 265`) with the render thread's stack before it and the most common frames at the end.
-
-Faults caught: 2 of 2, by the tool's own test (`tools/test_client_probe.sh`, 9 of 9 green before).
-
-Known issues: a method in a path is called on the probe's thread while the game runs, so a getter with a side effect is the caller's to avoid; the script says so.
-
-## close-1127: docs only: the stretch's close: shuffled orders run and one leak found, one idea filed as later, the answered archive trimmed, the notes folded (2026-11-27)
-The close of the solo stretch of 2026-11-27.
-
-- **The shuffle tool's first real runs** (`tools/gametest.sh --shuffle SEED`, `shuffled-batch-order`, 74e215d03), on main at 74e215d03, each a full suite on the usual world: the main suite with seeds 1127, 2, 3, 4, 5 and 7 passed (1,848 tests each), and the Aeronautics suite with seeds 1127 and 2 (219 each). **Seed 6 on the main suite fails one test, both times it was run:** `FarScreensGameTests.aMachineJoinsTheFarScreensListWhenPlacedOrOpenedByHand`, "a placed machine did not join: FarScreens[rows=[], unread=[]]". The machine is placed and its row is missing; the test is in the default batch, so an earlier batch in that order leaves something that decides it. Not found in the time left: it is a line in `docs/known-issues.md` ("Tests and tools") with the command that shows it, and the next thing to look at. `main`'s own order passes, so no check of a branch is red by it.
-- **Filed as later** (`docs/approved-ideas.md`, "Later", UI and HUD): the Swarm's one-block outline hides near a deployed schematic (the owner's answer on row `n1127e-swarm-outline-near-schematic`).
-- **`docs/known-issues.md`:** the line on a string or list config option whose default changed now says the common config has none today, and that the client config's one list is skipped whole.
-- **`docs/history/running-decisions-answered.md`:** the Running Decisions page's older answered lines, moved word for word by `build.py trim`.
-- The page stands at no open row: the owner kept the lift gap of `release-lift-margin` (71720fc07; row `n1127g-release-lift-gap`, answered 17:31).
-
-Known issues: the far-screens test in shuffled order 6 (above); in `docs/known-issues.md`.
-
-## codex-belt-click: the Codex's Machines page says what a click on a belt does (2026-11-27)
-The owner's answer on row `n1127f-block-on-belt-rides` of the Running Decisions page ("Build it: the Codex's belt page says a click puts the stack on the belt and a sneak-click places the block"; I had recommended Later). In the replay 39 rock in the hand, clicked on a belt to set a block against it, all went onto the belt and rode off: Create's own rule, which nothing of ours said.
-
-- The Codex has no page for belts alone, so the line is on its Machines page (`codex.void_reclaimer.machines.text`), after the Basin's: "A use on a belt puts what I hold onto it, the whole stack, a stack of blocks too: to set a block against a belt I sneak-use, and an empty hand takes a stack back off."
-- `ModLangProvider` and the generated `en_us.json`; `docs/design/machines-and-materials.md` ("Feeding Create's machines by hand", Belts too).
-
-Faults caught: 1 of 1 (datagen, "sneak-use" turned to "use" in the provider: "Caught: 1 files differ in src/generated", `en_us.json`).
-
-Seen in the client (`vrtest`, Diversified granted, `/vrphoto screen codex`, Systems, Machines, scrolled to the end; a 640 x 360 GUI): the sentence reads whole between the Basin's and the Solar Tracker's, six lines, nothing cut, and the page still ends inside its scroll.
-
-Known issues: none new.
-
-## debug-blocks-box: `debug blocks <from> <to>` lists every block in a box (2026-11-27)
-The owner's yes at the briefing of 2026-11-27. In the replay a hand-built rig could be read only one cell and one command at a time: 330 cells took four and a half minutes, and only block entities showed, so a Mixer was set on a rock nobody knew was there.
-
-- `debug/BlocksReadout`: `debug blocks <from> <to>` prints every block that is not air, in x, y, z order: place, id, state, and the saved `Speed` of a block entity that has one (every Create kinetic block). Reads only.
-- At most 32,768 cells; over 150 blocks it prints the count of each block, most first; an unloaded box is refused.
-- Tests: `BlocksReadoutTest` (the words), `BlocksReadoutGameTests` (a plain block, a log with its axis, a Create shaft with its speed, a block outside the box left out).
-- `docs/debug-commands.md`: the row.
-
-Client look: in a copy of the save, `/void_reclaimer debug blocks 1721 -281 -3748 1731 -276 -3744` listed the graphite line in one command: the belt's five blocks at -16, both Crushing Wheels at 16 and -16, the Press, the Andesite Belt Funnel with `shape=retracted`, the chest, and the plain rocks the old scan missed (a Basin, a Heater and a Deployer under the crusher among them).
-
-Faults caught: 2 of 2 (the saved speed not read: "the shaft with its state and its speed"; the sort taken out: the list's order).
-
-Known issues: none.
-
-## debug-outside-push: `debug flight` and the photo facts say what pushed a body from outside its flight step (2026-11-27)
-The owner's "Build it" on row `n1127a-debug-outside-push`. Replay finding 69 was an addon's storm adding speed to a flying Mech every tick; nothing of ours could say so, and it cost days.
-
-- `flight/OutsidePush`: `ThrusterFlight.travel` notes the speed it leaves the body with, and at the next step what the body carries in beyond that. Kept: the last step's push, a second of them (their sum is the speed gained in a second, with its way), and the largest single push of the last 10 s. A gap between steps (held, riding) starts it afresh; a measure older than 15 s is not shown.
-- `debug flight` ends with the line: "Pushed from outside the flight step: 0.20 b/s gained in the last step, 4.00 b/s over the last second toward -1.00 0.00 0.00; the largest single push in the last 10 s was 0.20 b/s, 3 steps ago", or "nothing in the last 10 s", or "not measured". The photo facts print it as `Client: pushed from outside ...`.
-- A body flies on its client, so the measure is the client's. It is kept by the player's id in a static map, so in singleplayer the server's `debug flight` reads the client's measure; a dedicated server says "not measured" and points at the photo facts. Debug only: nothing in the game reads it, and no packet was added.
-- Tests: `OutsidePushTest` (the words), `FlightReportGameTests` (two steps with nothing between read "nothing"; 0.05 b/tick added between two steps reads 1.00 b/s toward -x).
-- `docs/debug-commands.md`: the `debug flight` row.
-
-Client look: in a copy of `vrfirst6` (deleted after), a hovering Mech: `debug flight` ended "Pushed from outside the flight step: nothing in the last 10 s"; after a TNT blast three blocks off, "0.00 b/s gained in the last step, 11.63 b/s over the last second toward -0.83 0.56 0.00; the largest single push in the last 10 s was 11.63 b/s, 18 steps ago", and the photo facts printed the same after `Client: `.
-
-Faults caught: 2 of 2 (the measure at a step's start taken out: "a speed added between two steps: ... nothing in the last 10 s"; the note at a step's end taken out: "two steps with nothing between: ... not measured").
-
-Not tested: the largest push ageing out after 10 s; a dedicated server.
-
-Known issues: none.
-
-## flare-harm-test: a test holds a solar flare's harm on a Mech (2026-11-27)
-Row `n1127d-flare-harm-test` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"), from the
-known-issues sweep (`ki-sweep-1127c`). Test code only; the flare is unchanged.
-
-- `WeatherGameTests.aFlareTakesATwentiethOfAMechsHealthASecond` (in the cover test's batch, `weather_cover`: weather is the whole level's, and the two set and restore it within one tick each):
-  a preset Mech in the open, the shipped `solar_flare` set active by the level's weather state. Four seconds at full strength
-  take four twentieths of the body's health under its plating (4.0 of a Mech's 20.0), four seconds at half strength, the
-  weakest a flare comes, half that; and the flare still lasts 20 to 45 s. So the shortest weakest flare takes half a Mech's
-  health and the longest strongest more than all of it: the number is still the owner's to keep or change (idea
-  `n1123d-flare-harm`), and now a change to it, or to the weather code, shows.
-- A test player does not tick: the test ends its spawn protection first (`TestPlayers.endSpawnProtection`; without it the
-  flare took nothing) and ends the half second a hurt body is spared before each second's blow.
-- The known-issues line on the flare's harm no longer says that no test checks it.
-- **Found on the way: the suite depends on the order of its batches.** The test first had a batch of its own
-  (`weather_flare`). One more batch name changes the order every batch runs in, and in the new order two other tests failed,
-  twice in two verifies: `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked` (a pig kicked on letting go) and
-  `DustGameTests.flyingThroughCloudCollectsItsKind` (a new player holding 67.5 Ice it never gathered). Both pass alone. What an
-  earlier batch leaves behind is not found; the flare test shares `weather_cover` instead, so the order on `main` is the old
-  one. The known-issues line has the numbers, and the dust test's message now says both of its.
-
-Faults caught: 1 of 1 (`BuiltinWeather.damage` taking twice the share: "four seconds of a full flare took 8.0 of a Mech's 20.0 health, not four twentieths (4.0)").
-
-Not seen in a client: test code only.
-
-Known issues: the suite depends on its batch order (in `docs/known-issues.md`).
-
-## gclick-reads-scale: the test client's GUI clicks count by the run directory's own scale (2026-11-27)
-A tool fix from the replay sitting of 2026-11-27 (stretch 11-27). Tools and a skill only.
-
-- `tools/client-test/quick.sh gclick`, `gsclick`, `ghover` and `gdrag` multiplied GUI coordinates by 3 whatever the game's
-  GUI scale was. The replay's run directory has `guiScale:2` (a 640 x 360 GUI, which `quick.sh gui` prints): two clicks
-  there landed a third too far out, on nothing, and the search text typed after them went into JEI's box. Nothing said so.
-- They now multiply by `guiScale` from `run/options.txt`, and by 3 when the file is missing or says auto (0), which is 3
-  in the 1280 x 720 window. `quick.sh hud` puts that same scale back when its sheet is done.
-- `tools/test_quick_gui.py` runs `gclick 100 50` beside a stand-in for `xt.py`: 200 100 at scale 2, 300 150 with no
-  options, auto, or 3.
-- The `client-test` skill says where the scale comes from.
-- Not covered: `quick.sh scale N` changes the running game's scale until it closes, and `gclick` goes on counting by the
-  file's.
-
-Faults caught: 1 of 1 (the scale fixed at 3 again: "'click 300 150' != 'click 200 100'").
-
-Not seen in a client: a tool; its test runs without the game.
-
-## hole-edge-log-once: a shell that cannot wake is logged once (2026-11-27)
-Row `n1127d-hole-edge-log-once` on the Running Decisions page, the owner's answer of 2026-11-27 ("Build it"), from the
-known-issues sweep (`ki-sweep-1127c`).
-
-- **What was so:** `Links.onDeath` cancels a linked shell's death and queues a wake. When the wake fails (a home body that
-  cannot be read, on a broken save) the player stays in the shell, and inside a black hole's edge the edge kills it again the
-  next tick: "lost a shell and could not wake" was logged twenty times a second.
-- **Now:** `link/LostShellLog` remembers the shell each player was last warned about; the warning is logged once for a shell,
-  names the shell, and is logged again only after a wake, another shell or a restart.
-- **What it does not do:** the shell is still stuck inside the edge. The known-issues line stays, reworded.
-- **Test:** `LostShellLogTest` (three cases). No GameTest: the failing wake needs a broken save.
-
-Faults caught: 1 of 1 (`LostShellLog.first` answering true always: "the same shell was logged again on tick 0"; two tests failed).
-
-Not seen in a client: a server log line on a broken save only.
-
-## horse-landing-cover: a horse's, llama's or camel's landing is left to its fall, as any mob's (2026-11-27)
-From the known-issues sweep of 2026-11-27. A mob that lands is charged by vanilla for the fall, so the G-force of the stop is not charged on top: `GForceEntityHarm` hears `LivingFallEvent` and skips the instant harm for that tick and the next. Horses, donkeys, mules and camels (`AbstractHorse.causeFallDamage`) and llamas (their own) never reach the method that fires the event, so they paid twice. `mixin/HorseFallMixin` now calls the same cover at the head of both (checked against the 1.21.1 jar with `javap`: both are `causeFallDamage(float, float, DamageSource)`, and `Camel` has none of its own).
-
-- `flight/GForceEntityHarm.landed` (the event's body, shared); `mixin/HorseFallMixin`.
-- Test: `GForceGameTests.aHorsesLandingIsLeftToItsFallToo` (spot 499_600): a real horse, llama and camel, each landed through its own `causeFallDamage`.
-- Docs: `docs/design/plans.md`; the known-issues line keeps the two parts left (a steered mount, a mob landing on a Sable deck).
-
-Faults caught: 2 of 2 (the mixin off the list: "the tick a horse landed in hurt it by 13.25", the llama and the camel too; the mixin on `AbstractHorse` alone: "the tick a llama landed in hurt it by 13.25", so the llama's own target is needed).
-
-Not seen in a client: a server rule on mobs; the GameTest uses the real mobs and their real fall.
-
-Known issues: none new.
-
-## hull-shade-past-world-blocks: a hull over a glass roof shades what is under the glass (2026-11-27)
-From the known-issues sweep of 2026-11-27 ("Sunlight: the ray stops at the first block"). A Solar Panel, Solar Tracker, Greenhouse, Backup Core or body under a block of the world's own (a glass roof) kept its full sunlight with a ship's solid hull parked over the roof: the look for a hull (`Ships.hullOverhead`) stopped at the glass. Now a world block is not the end: the look goes on from its top, past up to eight of them, and a ship's occluding block above shades as it does over open space. A ship's own block still ends the look, as before. Nothing saved, nothing sent; the owner's answer of 2026-11-08 (a ship overhead shades) already covers it.
-
-- `ship/Ships.hullOverhead`: the loop. Cost: one more ray only where a world block stands overhead.
-- Test: `StationGameTests.aShipOverAGlassRoofStillShadesAPanel` (aero, spot 282_000): a panel under a pane of world glass reads light, and 0 once a stone ship stands over the glass, the world's sky light still open.
-- Docs: `docs/design/machines-and-materials.md` ("Shade from a ship"); the known-issues line rewritten to what is left.
-
-Faults caught: 2 of 2 (one pass only: "sees light 10 (10 before the ship)"; a ship's block never shades: both shade tests fail).
-
-Not seen in a client: a server rule read by machines; the two GameTests place real blocks and a real ship.
-
-Known issues: a ship's own glass under its own solid deck still ends the look (in `docs/known-issues.md`).
-
-## ki-docs-1127d: the thruster watch closed, four Later ideas filed (2026-11-27)
-Docs only. The owner's answers of 2026-11-27 (about 13:00) on the Running Decisions page.
-
-- **Row `n1127d-close-thruster-watch` ("Close the watch"):** the known-issues line that kept watch on the Aeronautics thruster
-  tests (`aChemicalThrusterPushesItsShip`, `anIonThrusterPushesItsShip`) is deleted: fourteen full CIs in a row were green
-  since the flaky run of 2026-11-23. The tests still write the thruster's state into a failure, so a new failure opens it
-  again with its log.
-- **Four ideas answered Later, now on `docs/approved-ideas.md` under "Later":** `n1127d-photo-fields-pose`,
-  `n1127d-debug-held-outside-push` (Debug tools), `n1127d-client-config-snapshot` (Workflow and tools),
-  `n1127c-heater-asks-by-recipe` (Drones and machines).
-- **Two known-issues lines made current,** from the read-only sweep agent of 2026-11-27 (read, not run): the G-force line on a
-  moved ship is wider than a `/tp` (the jump drive and `debug shipjump` too); `Ghosts.of`'s readers are few in practice.
-
-Not seen in a client: docs only.
-
-**The full CI's reset rides along:** `tools/ci-local.sh` ran green on `3025e1f10` (the Omen, 1183 s, 2026-11-27 12:57), which
-covers the twelve game-code merges counted since `ec7900288`. `HANDOFF.md`'s count goes to 3, the three game-code merges since that run (`body-charging-shade`, `bigring-eight-chunks`, `hole-edge-log-once`), and `docs/testing.md`'s record
-gains the run.
-
-## ki-sweep-1127a: known issues rechecked, Replicator and tools, Machines and materials, UI and HUD (2026-11-27)
-Docs only. The 24 lines of three areas of `docs/known-issues.md` read against the code, the replay log and the answered rows.
-
-- Corrected: the Tractor Beam line said the replay's lost Deployer (finding 63) was still unexplained; it was explained and fixed on 2026-11-26 (`baa12588b`).
-- Corrected: the Harvester's hanging drops line now says what has changed since (drops hang at rest, PACK FULL shows) and that the owner answered its idea Later.
-- Marked accepted: the arrival line over the red FALLING line (the owner's Keep on `n1123o-engage-title`).
-- Still so, by a grep of the code: the Replicator's 300 ms cancel gap, the Empty Schematic's placeholder price, the Probe Launcher's 59-pixel aim boxes, the Storage Link Cable not waterloggable.
-
-Not seen in a client: docs only.
-
-Known issues: none new.
-
-## ki-sweep-1127c: the rest of the known issues rechecked, twelve lines brought up to date (2026-11-27)
-Docs only. The second half of the stretch's sweep of `docs/known-issues.md`: every line of "World, flight and dust", "Held bodies", "Body", "Ships and stations", "Remote control", "Black holes", "Block wear", "CC", "Earth", "Extension points", "Tests and tools" and "Still to look at in a running game" read against the code at 351b66b3d by four read-only agents, each line's cited classes checked for commits since the recheck of 2026-11-23. About 150 lines: all but the ones below still stand as written, and none had been fixed without its line going.
-
-- **Brought up to date:** the two pocket lines (the owner's answer was the hint, built 8a2f6e9d0: `client/hold/BoxedIn`; the trap itself is unchanged); the far rock's kind (the Rock and ore page and the echo's dust name came since); the two sneaking uses out of a flying body's reach (the calls named rightly; the owner's Later); the warm server's reset list (`FarRocksGameTests` joined); the stale-config list (`heater.fuelTicks`); the art page (its ticked-row commands do run in node since f3d3f2ea5).
-- **Names put right:** `FlightAttitude.rollToward`; `RockJoints.isRock` and `AsteroidTugBlockEntity.ROCK_NAME`; the Anchor's `holds()`; "about seventy" static collections.
-- **Gone:** "A survival run with nothing stood in by command" (Still to look at): the vrfirst6 replay was played from a fresh spawn to the Starship milestone with nothing given or set by command (playtest-first-hours, replay-1125b to replay-1125d).
-- **Fixed in its own PR:** the hull over a glass roof (`hull-shade-past-world-blocks`).
-- **Small fixes the agents named, not built here** (each its own PR if taken): the scanner's cloud lookup once a tick (`PerTick`); a held stalactite that falls when a generator lights; landing cover for horses, llamas and camels; `AsteroidTugBench`'s settings put back in an `@AfterBatch`; a test that a worn vessel taken apart keeps its wear; an enum default in the stale-config snapshot; `/vrphoto scale` saying the scale it got; the in-a-block screen for a held body's own eyes; the held view's roll after the orbit camera's turn.
-
-Not seen in a client: docs only.
-
-Known issues: none new.
-
-## mag-clamp-held-aboard-test: a second clamp leaves a ship its own ship holds alone (2026-11-27)
-Test code only. From the read-only sweep agent of 2026-11-27 (its candidate 2), on the known-issues line "Mag Clamp: no
-GameTest flies a Helm ... or the held-aboard skip". No owner decision in it.
-
-- `MagClampGameTests.aSecondClampLeavesAShipItsOwnShipHoldsAlone` (batch `mag_clamp`): a ship with two clamps facing east, and
-  another ship against the first clamp's face that reaches round to one empty cell past the second's. The first locks; the
-  second, turned on and charged, says "nothing there", does not pull and keeps all its energy (`MagClampPull.heldAboard`).
-- The known-issues line keeps what is still untested (a Helm against a pull, an Anchor-held station's pull, two clamps on one
-  pair) and names the new test.
-
-Faults caught: 1 of 1 (the held-aboard branch of `MagClampBlockEntity.reachOut` switched off: "the second clamp did not leave the held ship alone: PULLING, pulling true, energy 3800 of 4000").
-
-Not seen in a client: test code only.
-
-## no-wind-in-space: the addon's wind turbines find no wind in deep space (2026-11-27)
-The owner's answer on row `n1127a-wind-turbines-in-space` ("No wind for the addon's turbines in deep space"). Create: Advanced Electricity's wind turbines worked out a wind from the game time, their height and the free air round the rotor, in any dimension, so a turbine in deep space made power from air that is not there.
-
-- `StormInSpace.wind(level)`: everywhere but deep space. `mixin/WindInSpaceMixin` asks it before a turbine's once-a-second sum: in deep space the wind is set to none (a turbine that had some tells its clients once, as the addon does) and the sum is skipped. What a turbine makes follows from its wind alone, so it makes nothing and its rotor stands.
-- Ruined Earth and every other dimension keep the addon's own sum.
-- Tests: `SpaceGameTests.theAddonsTurbinesFindNoWindInDeepSpace` (two real turbines, one in the overworld that must find wind, one in deep space that must find none); `StormInSpaceTest.theAddonsTurbineStillWorksItsWindOutInOnePlace` (the hooked method and fields are still in the addon's class, and the mixin is in the common list).
-- `docs/design/world-and-dust.md`: the rule, beside the storm's.
-
-Client look: in a copy of the save, a small wind turbine set in deep space read `Wind: 0.0f, Energy: 0` three seconds on; the same block set in the overworld at y 200 read `Wind: 0.6491905f, Energy: 500`.
-
-Faults caught: 2 of 2 (the rule answering "wind everywhere": "a turbine in deep space found wind 0.9511346"; the mixin off the list: the same, 0.9449895).
-
-Known issues: a turbine in deep space says nothing about why it stands still (the addon's own goggles text is not ours).
-
-## photo-scale-says-got: /vrphoto scale says the GUI scale the game took (2026-11-27)
-From the known-issues sweep of 2026-11-27. A debug command only. `/vrphoto scale 4` (and `quick.sh scale 4`) did nothing at 1280 x 720 and said nothing: the game takes the biggest scale at which the GUI is still 320 by 240, which is 3 there. Now the command says in chat and the log what the game took once the window has resized: `GUI scale 3`, `GUI scale auto: 3 at 1280 x 720`, or `GUI scale 3, not the 4 asked for: 1280 x 720 fits no more than 3`.
-
-- `client/camera/PhotoState.scaleWords` (pure); `client/camera/PhotoScript` says it.
-- Test: `PhotoStateTest.theScaleCommandSaysTheScaleTheGameTook`.
-- Docs: `docs/debug-commands.md`; the known-issues line keeps only what is left (JEI's item list stays where it was until the screen reopens).
-
-Faults caught: 1 of 1 (the words never name the scale asked for: "expected: <GUI scale 3, not the 4 asked for: 1280 x 720 fits no more than 3> but was: <GUI scale 3>").
-
-Client look: in the test client at 1280 x 720, `quick.sh scale 4`, `0`, `2` and `3` logged "Photo: GUI scale 3, not the 4 asked for: 1280 x 720 fits no more than 3", "GUI scale auto: 3 at 1280 x 720", "GUI scale 2" and "GUI scale 3".
-
-Known issues: none new.
-
-## release-lift-margin: a body lifted clear of a deck when let go gets a real gap, not a hair's (2026-11-27)
-The cause, on our side, of `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked` failing in some loaded runs (the known issue of flare-harm-test, 2026-11-27). A default taken alone during the solo stretch: row `n1127g-release-lift-gap` of the Running Decisions page.
-
-- **What was seen:** with a trace in the test (the deck's pose and speeds, the pig's place, each tick), a failing run and a passing run are the same to the last digit at the release and the tick after; only the pig ends 0.078 to 0.084 blocks higher, standing on the deck. The failing tick took 3.8 ms where the others take 1.2. `Holds.liftClear` stopped at the first 0.02 step that clears, which left the pig's box 0.015 blocks from the deck's plane, and the deck's spin and drift both lie in that plane. What Sable does with a body that near a moving deck was not read (its source is not ours to read); from our side, a hair's clearance is where the two runs part.
-- **The change:** `Holds.LIFT_GAP` (0.1): a body lifted clear is lifted that much further, where its box at that height is still clear of the ship, so a low ceiling is never hit; where it is not, the lift is as before. A body that needed no lift gets none.
-- **Shown:** without the gap 2 of 3 loaded tries failed (both suites side by side on fresh worlds, eight busy loops beside them, a test added in a batch `weather_flare` so that `held_lift` runs 91st: `tools/gametest.sh main` and `tools/gametest.sh aero` at once after deleting `run/world` and `run-aero/world`); with a 0.1 lift on top, five loaded tries in a row passed (all 1,847 tests of the main suite each time). The loop ran the plain form (0.1 always); what ships adds only the check for room, which on the test's open deck comes to the same lift.
-- Tests: `aStandingBodyLetGoIsLiftedClearNotKicked` now asks for a lift of at least 0.3 (the first clear step, 0.24, and the gap), so the gap is held by a test; the flake itself needs two suites side by side under load, which no single test makes.
-
-Faults caught: 1 of 1 (`LIFT_GAP` set to 0: "it was not lifted clear with a gap to the deck, or lifted too far: lifted 0.240, speed 0.0272, went 0.0272, 0.0000 off"; with the gap the test logs "lifted 0.340").
-
-Not seen in a client: 0.1 blocks more lift at the moment a tilted deck lets a standing body go.
-
-Known issues: the gap is shown by loaded runs, not explained (what Sable does there was not read), and under a ceiling too low for it the lift is as before; the line in `docs/known-issues.md` is rewritten to say so.
-
-## Replay vrfirst6: Carbon Paste hands free by the belt line, plates by three clicks, and the replay's first death (2026-11-27, `replay-1127`)
-Docs only. The stretch's plate leg, capped at 2.5 hours by the owner; it took 50 minutes over three sittings (11:05 to 11:54). The log is in the Omen's `run/p19-notes.md` ("11:05 on", "11:24 to 11:34", "11:36 to 11:50").
-
-- **Paste is hands free.** The graphite line's belt, one block longer and reversed, ends at the Basin under the Mechanical Mixer (a Basin in the cell past a belt's end takes what the belt carries: `aBasinPastABeltsEndTakesTheItem`, and seen in play). Four Raw Ice Shards and eight Carbon Flakes thrown into the Crushing Wheels came into the Basin as Crushed Cryo-Ice and Fine Carbon Powder within 12 s each; with the Heater fuelled (one click), 1,000 mB Water stood 16 s later and 8 Carbon Paste 47 s after the fuel. No click between the throw and the paste. From dust: 8 Ice and 18 Carbon for 8 paste, about 2.5 minutes.
-- **Plates by three clicks.** With the belt running west the press that stands on it presses whatever is put on east of it, and the Basin at the belt's end is the catch: the paste taken out of the Basin with an empty hand, clicked onto the belt past the press, and 8 Carbon Composite Plate taken out of the Basin 80 s later.
-- **A hands-free plate is not built.** The Basin gives its output only to a Depot or belt one below and beside it; the Heater is under it, the west Solar Tracker has 6.4 SU to spare and the crusher's none. It wants a second belt under the Basin's side, a press over it and a tracker of its own (andesite; the plan is in the log).
-- **The replay's first death, and a restore that is not play.** My flight script, asked to go 0.6 blocks down over the wheels, flew the Mech 3 blocks down into their gap: "Dev was processed by Crushing Wheels". I kept that save (`run/vrfirst6-death-1127`), put the live save back to its backup of 11:03 and built the lost steps again in ten minutes. Row `n1127c-replay-death-restored` asks whether the recovery is to be played.
-- **The throw.** Two throws from 4 blocks over the gap landed on a wheel's top and lay there; from 2.5 blocks over the wheels, half a block off the gap's middle and looking down into it, both stacks went in (as the note of 11-24 has it).
-- **The Heater's fuel.** It burnt four flakes in a row after the water was made: a Basin "with something in it" asks for heat, and this one kept 125 mB Water and then held the plates. As built (`n1125b-heater-idle-burn`); row `n1127c-heater-asks-by-recipe` has the idea.
-- **A check, not play (by command):** `debug blocks` and `data get` reads of the rig; the belt item moved to a hand key by command, which once overwrote a press just drawn in (one press given back by command).
-- **What stands in vrfirst6:** Mixer 1723 -277 -3746, Basin 1723 -279 -3746 (125 mB Water), belt 1724..1729 running west, cogs at 1729 -279 -3747 and 1729 -278 -3747 (the upper one off and one back at 1728 -279 -3747 gives the graphite line back); 8 plates in the pack.
-
-Not seen in a client: docs only; everything above was seen in play in the test client.
-
-## Known issues
-- A Heater under a Basin that keeps a rest of fluid, or that catches a belt's items, burns its whole fuel stack with nothing to heat: any content in the Basin asks for heat (replay 2026-11-27; row `n1127c-heater-asks-by-recipe`).
-- Nothing of ours says that Crushing Wheels kill a body that drifts into their gap (Create's rule; the replay's first death, 2026-11-27).
-
-## scanner-cloud-once-a-tick: the scanner outlines look up the clouds once a tick, not every frame (2026-11-27)
-From the known-issues sweep of 2026-11-27. Client only. `CloudScannerRenderer` asked `DustField.cloudsAround` for the clouds within 512 blocks on every frame (up to 27 cells of seeded lookups and a new list each time); only the shapes were cached. Now the list is held for the client tick through `client/hud/PerTick`, keyed by the field (a new world or seed makes a new field), looked up 64 blocks wider than the range so a body moving between ticks loses nothing, and each frame still keeps the clouds whose edge is within 512 blocks of the camera. What is drawn is the same.
-
-- `client/render/CloudScannerRenderer`: `AROUND`, `TICK_MARGIN`.
-- Docs: `docs/design/world-and-dust.md`; the known-issues line is deleted (fixed).
-- No new test: `PerTickTest` holds the cache's rule, and the renderer has no logic of its own to fault beyond it.
-
-Client look: in the test client, a Mech with a Dust Sensor 108 blocks outside a Carbon cloud (radius 371) at 21821 33 20221: the cloud's wire mesh and faint shell draw as before, whole and steady (`scanner-tick.png`).
-
-Known issues: none.
-
-## short-jump-held-test: test only: a pig held on a deck comes through a short jump unhurt (2026-11-27)
-Test only, after `short-jump-no-g-force` (1358263d1), whose GameTest had a loose pig and a seated pilot but nothing held on the deck by a Gravity Generator.
-
-- `ShipJumpGameTests.aShortJumpIsNoGForceForAPigHeldOnTheDeck` (spot 575_000): a held pig, `debug shipjump` by 10 blocks; it lives with its health, stays held and its meter reads nothing of the jump (1.0 g, its standing weight, before and after).
-- So all three ways of being aboard are held: loose, seated, held.
-
-Faults caught: 1 of 2 (the call out of the debug jump: "the short jump hurt the held pig, or its meter read it: pig alive false, health 0.0 of 10.0, read 125.0 g", so a held pig died of a 10-block jump before the fix too. Not caught, as in the first PR: `CARRIED_TICKS` 0, since the held pig was also moved by the next tick; the three ticks stay a margin only the unit test holds.)
-
-Seen in a client, for the fix itself (main 1358263d1, `vrtest`, survival): `scene ship`, `debug sit`, `debug shipjump by 0 0 10`: `debug gforce` read "Peak 0.00 g" for the seated player after the jump, and `debug gforce ship` "peak reading 0.00 g" for the vessel.
-
-Known issues: none new.
-
-## short-jump-no-g-force: a vessel's short jump is no G-force for those aboard (2026-11-27)
-From the known-issues sweep of 2026-11-27, and row `n1127e-short-jump-g-force` of the Running Decisions page, which was read from the code and not seen. A probe GameTest showed it: a jump drive's jump of 10 blocks killed the pig floating in the hull (125 g; a mob's limit is 30) and the seated pilot's meter read 125 g, by the drive and by `debug shipjump` alike. A move of over 16 blocks a tick is taken for a teleport, a shorter one read as flight, and a jump fires no teleport event for what it carries. Built alone as a fix of a death by a bug, the owner away; the row stays open for the rest (a shortest jump is still the owner's call), and reverting this is one PR.
-
-- `flight/GForceMeter.carried(level, box)`: everything in the hull's box that feels G-force has its track started again at every step for three ticks (`GForceTrack.carried`), since one seated or held aboard is may be carried a tick or two after the vessel itself is moved (in the GameTest it came by the next tick; the three ticks are a margin). Called by `ship/jump/Jumps.jump` and `debug/ShipJump.jump` before they move the vessel.
-- The cost: a real jolt in the three ticks after a jump reads nothing for those aboard.
-- Not saved (the track is a plain attachment), nothing sent to a client.
-- Tests: `JumpGoGameTests.aShortJumpIsNoGForceForThoseAboard` (spot 571_000: the drive's jump of 10 blocks, then the debug jump of 10 more, a loose pig and a seated pilot); `GForceTrackTest.whatAJumpCarriesReadsNothingWhicheverTickTheMoveComesIn`, `aMovePastWhatAJumpCarriesReadsAgain`.
-- Docs: `docs/design/plans.md` (G-force, "Built so far"); the known-issues line is narrowed to a `/tp` of a ship.
-
-Faults caught: 3 of 4 (the call out of the drive's jump: "the drive's short jump hurt the loose pig, or its meter read it ... pig alive false health 0.0 of 10.0"; out of the debug jump: "the seated pilot's meter read the debug jump"; the three ticks cut to the jump's own: "a 10-block move 2 ticks after the jump read as flight at tick 7 ==> expected: <0.0> but was: <125.0>" in the unit test. Not caught, and left so: `CARRIED_TICKS` 0 passed the GameTest, since there the move reached the pig and the seated pilot by the next tick and the one reset at the jump was enough; the three ticks are a margin for a later carry that only the unit test holds.)
-
-Not seen in a client: a server rule; the GameTest runs the real drive, the real debug jump and a real pig. A real player's body at a Helm was not flown through it: the test's pilot read 125 g before and nothing after, and its body is harmed by the same reading.
-
-Known issues: the line on a moved ship is narrowed, not closed (a `/tp` of a ship).
-
-## shuffled-batch-order: a tool that runs the GameTests in a seeded, shuffled batch order (2026-11-27)
-The owner's answer on row `n1127e-shuffled-batch-order` of the Running Decisions page ("Build it: a seeded shuffle, run by hand"). Vanilla keeps a run's batches in a hash map, so their order depends only on their names; a test that leaves something behind for a later batch shows only when a new batch name happens to reorder the suite, as one did on 2026-11-27 (the turtle test's spilt dust).
-
-- `tools/gametest.sh --shuffle SEED main|aero [filter]` (`--shuffle new` picks a seed; `VR_SHUFFLE`; `-PgametestShuffle=SEED` on both Gradle tasks). The seed is printed with the result and logged (`VR_SHUFFLE seed N: ... first [...]`).
-- `gametest/GameTestShuffle` (pure: sorted by name, then shuffled by the seed, so the same seed gives the same order while the set of batches is the same) and `mixin/GameTestShuffleMixin` (the return of vanilla's `GameTestBatchFactory.fromTestFunction`, checked against the 1.21.1 jar with `javap`). Without the property nothing changes.
-- Run by hand, as the owner chose: no branch check and not the full CI.
-- Tests: `GameTestShuffleTest` (three).
-- Docs: `docs/debug-commands.md`, the `gametest` skill.
-
-Faults caught: 2 of 2 (the sort by name dropped: "the same seed gave another order for the same batches"; the seed ignored: "expected: not equal but was: <[batch_39:0, batch_31:0, ..." in `anotherSeedGivesAnotherOrderAndNeitherIsTheSortedOne`). The mixin itself is held by no test: it was seen run.
-
-Seen run: `tools/gametest.sh --shuffle 7 main Jump` twice logged "VR_SHUFFLE seed 7: 9 batches, first [mag_boots:0, held_jump_nudge:0, held_knock:0, defaultBatch:0, black_hole_pull:0]" both times, and the runner's "Running test batch" lines came in that order; seed 8 gave "first [held_walk:0, jump_check:0, held_knock:0, black_hole_pull:0, held_jump_nudge:0]". All 25 tests passed each time; a run without the option logged no `VR_SHUFFLE` line. The line is logged twice a run (vanilla makes its batches twice), with the same order.
-
-Known issues: none new.
-
-## stalactite-falls-under-gravity: a held stalactite falls when a Gravity Generator lights under it (2026-11-27)
-From the known-issues sweep of 2026-11-27. A stalactite whose roof went in zero gravity stayed hanging (`PointedDripstoneMixin`, 2026-11-19), and stayed even once a Gravity Generator lit under it: `HeldFalling` kept only falling blocks. Now the mixin notes the stalactite it holds, and the sweep after a generator changes gives a roofless stalactite its tick back where the spot is no longer zero-G, as it does sand. One that hangs from something again is forgotten, not ticked (its tick would drop it whatever holds it). In memory only, as before; nothing saved or sent.
-
-- `mixin/PointedDripstoneMixin`: `HeldFalling.hold`. `space/HeldFalling.sweep`: `falls` (a `FallingBlock`, or a tip-down pointed dripstone that cannot survive).
-- Test: `GravityGameTests.aHeldStalactiteFallsWhenAGeneratorLightsUnderIt` (spot 293_800, batch `gravity_holding_off`): three stalactites; the roofless one is held and noted, and falls once the field lights; one hanging from its roof stays; a held one whose roof was put back stays.
-- Docs: `docs/design/world-and-dust.md`; the known-issues line is deleted (fixed).
-
-Faults caught: 3 of 3 (the mixin does not note it: "the held stalactite was not noted"; the sweep takes only supported ones: "did not fall once the field lit"; the sweep ticks any tip-down one: "the held stalactite whose roof was put back fell"; the last was missed by the test's first version, which had no put-back case).
-
-Not seen in a client: a server rule on blocks; the GameTest uses real blocks and a real generator.
-
-Known issues: none.
-
-## stale-config-enum-default: a named-choice option's default is in the stale-config snapshot (2026-11-27)
-From the known-issues sweep of 2026-11-27. `ConfigStale` warned of a number or a yes-or-no an old config file kept from an old default, and `ConfigStaleTest`'s snapshot held those two kinds; an option that is one of a fixed set of names (an enum; `link.shellPrices` is the only one) was on no list. Now `ConfigStale.changedEnums` (empty today) is read at load and reload like the other two, the snapshot holds `link.shellPrices=PARTS`, and the test names the `ChangedEnum` entry to add when such a default changes.
-
-- `ConfigStale`: `ChangedEnum`, `changedEnums`, a `warning` for names.
-- Tests: `ConfigStaleTest.aNamedChoiceIsHeldInTheSnapshotAndAChangedOneAsksForItsEntry`, `aNamedChoiceLeftAtItsOldDefaultIsNamedWithTheNewOne`; the snapshot walk takes enum defaults.
-- Docs: the known-issues line now covers only a string or list option.
-
-Faults caught: 2 of 2 (the warning for a name no longer skips a default changed back: `aNamedChoiceLeftAtItsOldDefaultIsNamedWithTheNewOne`; the snapshot loses its `link.shellPrices` line: "link.shellPrices is not in config_defaults.txt: add the line link.shellPrices=PARTS").
-
-Not seen in a client: a log warning and a unit test; nothing a player sees changes while no enum default has changed.
-
-Known issues: none new.
-
-## statics-nested-fields: the warm-statics scan sees nested classes too (2026-11-27)
-Test code only. From the read-only sweep agent of 2026-11-27 (its candidate 4); no owner decision in it.
-
-- **What was so:** `GameTestStaticsTest` finds a GameTest class's `static` fields that are not `final` (a warm GameTest
-  server keeps them set between runs). Its pattern matched fields four spaces in only, so a nested class's field was never seen.
-- **Now:** the pattern takes any multiple of four spaces. No such field stands today, so the list (`KNOWN`) is unchanged. The
-  fixture has a nested class and one inside it; the javadoc's count of `static final` collections is the real one.
-
-Faults caught: 1 of 1 (the pattern back to four spaces only: "expected: <[before, flag, at, deeper, deepest]> but was: <[before, flag, at]>", two tests).
-
-Not seen in a client: test code only.
-
-## tug-bench-restores: the tug bench puts its settings back after its batch, and a unit test holds every such batch to a hook (2026-11-27)
-From the known-issues sweep of 2026-11-27. Test code only. `AsteroidTugBench.bigRockTowBench` set the tug's cap to 100,000 blocks and the sweep's settings, and put them back only at its own end: a bench that failed half way left them for the rest of the run. Its batch `bench_tug` now has an `@AfterBatch` hook (the cap back to its default, `ShipSpeedLimitGameTests.sweepRestore`). The known-issues line said every batch calling `sweepSetup` or `ShipCrashGameTests.setup` had such a hook, "read by a script over the sources"; that script is now a unit test, which found this one.
-
-- `gametest/AsteroidTugBench`: `afterBench`.
-- Test: `GameTestStaticsTest.everyBatchThatSetsTheSweepsConfigHasAHookAfterIt` (31 batches today) and `theScanFindsTheBatchesThatSetAndTheOnesWithAHook`.
-- Docs: the known-issues line names the test.
-
-Faults caught: 1 of 1 (the bench loses its `@AfterBatch`: "a test that sets the sweep's or the crash tests' config and fails leaves it set for the rest of the run", naming `AsteroidTugBench: bench_tug`).
-
-Not seen in a client: test code only.
-
-Known issues: none.
-
-## turtle-tank-spill-tidy: the turtle test takes its spilt dust with it (2026-11-27)
-One of the two tests that failed in another batch order (`docs/progress/flare-harm-test.md`), found by reading. Test code only.
-
-- **What leaked.** `CCDustCollectorTurtleGameTests.aTurtleWithTheCloudCollectorScoopsTheCloudIntoTheTankItFaces` fills the
-  Dust Tank in front of its turtle to the brim with the cloud's kind and then removes its blocks. A removed Dust Tank lets its
-  dust out as a puff (`DustSpills`), which a body gathers 100 times as fast as a cloud's. The test stands in the cloud nearest
-  the origin, on the line east from its centre, and `DustGameTests` flies its players east from that same centre: in an order
-  where batch `cc_dust_collector_turtle` runs before the default batch, `flyingThroughCloudCollectsItsKind`'s new player came
-  out holding 67.5 Ice more than it had gathered. On `main` the turtle's batch runs after the default one, so it never showed.
-- **The fix.** The test forgets the puffs where its two tanks stood (`DustSpills.forget`) and fails if one is still there.
-- **Seen to hold:** with a batch `weather_flare` added on a scratch branch, to get the failing order back, the whole main suite
-  passed (1846 tests), the turtle's batch 148th and the default batch 284th.
-- **The other test, `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked`, is not a leak and is not fixed.** No batch
-  runs before it only in the failing order. It passed in that order alone, on an old world and on a fresh one, and failed again
-  only with the Aeronautics suite running beside it, as a verify runs them. Diagnostic lines in that run: the
-  tick after the pig is let go it has moved sideways exactly as it should and 0.084 up, and stands; no field pulls it, nothing
-  holds it. So the deck meets it again and it steps up. Why only then is not found (time-boxed). The test's message now says
-  how much of the kick was up and whether the body stands, and the known-issues line has the way to see it again.
-
-Faults caught: 1 of 1 (the two `DustSpills.forget` calls taken out: "the broken tanks' dust was left in the cloud").
-
-Not seen in a client: test code only.
-
-Known issues: the pig test's failure in one order under load is not explained (in `docs/known-issues.md`, reworded).
-
-## worn-station-set-down: test only: a worn block set down with its station keeps its wear (2026-11-27)
-From the known-issues sweep of 2026-11-27. Test only. Wear lives in a block's state, and tests held it from the world into a vessel (`aVesselBuiltFromAWornBlockKeepsItsWear`) and over a restart (`aWornVesselOutlivesARestart`); the way back out of a vessel was not tested. Now it is: a damaged gondola hull built into a station is damaged aboard and still damaged in the world once the station is set down. It passed first time, so there was no bug to fix.
-
-- Test: `StationGameTests.aWornBlockSetDownWithItsStationKeepsItsWear` (aero, spot 284_000).
-- Docs: the known-issues line is deleted (both halves are tested now).
-
-Faults caught: 1 of 1 (the hull set whole, so the test reads the stage it claims to: "aboard, the damaged hull is [0]"). The set-down itself is Simulated's call, so there is no code of ours to fault there.
-
-Not seen in a client: test only.
-
-Known issues: none.
-
-## ki-far-screens-multi: docs only: why the far-screens test fails in shuffled order 6: a placing told as a multi-block event that names a stale block (2026-11-27)
-The leak the shuffle tool found at the close (`close-1127`), looked at once more with a log line in `FarScreenPlaces.onPlaced` (in a scratch checkout, not kept) and `tools/gametest.sh --shuffle 6 main`.
-
-- **Seen:** the failing test's placing of its Fabricator arrived as a multi-block place event: "first Block{minecraft:void_air} at BlockPos{x=20481032, y=2, z=20511752}, all [... void_air was helm_top, ... void_air was helm_top, 178900, 80, 0 fabricator was air]". The first two entries are stale changes at a ship's plot, recorded during an earlier use that did not succeed; NeoForge tells them with the next placing in the level. `FarScreenPlaces.onPlaced` reads the event's first block, which is not a far-screens machine, so no row.
-- **A game bug, not only a test's:** `Replicator.onBlockPlaced` reads the event the same way, and a player placing a machine right after such a use would get no row for it until they open it by hand.
-- **Not fixed** (found 50 minutes before the stretch's end): the line in `docs/known-issues.md` ("Tests and tools") now says the cause, the two fixes (read a multi-block event's snapshots in both listeners; find the use that changes a Helm top without succeeding) and the command that shows it.
-
-Known issues: this one, in `docs/known-issues.md`.
-
-## ki-far-screens-multi-2: docs only: one listener is misled by a stale multi-block placing, not two (2026-11-27)
-A correction to `ki-far-screens-multi` (ee119a3e9), made minutes after it: its note and its line in `docs/known-issues.md` said `Replicator.onBlockPlaced` reads the event's first block as `FarScreenPlaces.onPlaced` does. It does not: it counts one block placed for each placing event and never asks which block, so a stale first block does not mislead it. Only `FarScreenPlaces.onPlaced` needs the fix; the known-issues line says so now.
-
-Known issues: none new.
-
-## ci-reset-8b041b77f: the full CI is green on 8b041b77f, the first run in a shuffled order (2026-11-27)
-- The full CI ran on `main` at 8b041b77f on the Omen, straight after `far-screens-multi-place`: green in 1,197 s, with the main suite in the batch order of seed 574626712 in both lanes (925 and 924 tests) and all 58 restart tests. The script was `ci-shuffled-order`'s, run before it merged, to see it whole once.
-- `tools/ci_reset.py --seed 574626712` wrote the run into `HANDOFF.md` and `docs/testing.md`'s record; the count of game-code merges is 0.
-- Docs only.
-
-Known issues: none.
-
-## ci-shuffled-order: the full CI runs its main suite in a new shuffled batch order each run (2026-11-27)
-The owner's go of 2026-11-27, after the audit and the shuffle tool's first runs (seed 6 found `far-screens-multi-place`): "run the main suite in one shuffled order on every full CI run", in place of the fixed order, so the run is no longer.
-
-- `tools/ci-local.sh` picks a seed each run (`VR_CI_SEED=N` for a given one), prints it as the second line of its output with the command for that order again, passes `-PgametestShuffle` to the main suite (whole, or every lane with the same seed) and writes "batch order seed N" into `build/ci-last.txt`. The Aeronautics suite and a branch's own checks keep the fixed order.
-- A red main suite prints what to do: the same order again, then the fixed order (`tools/gametest.sh --chunk-saves [--lane N/M] [--shuffle SEED] main`).
-- `tools/ci_reset.py --seed N ...` puts the seed into `HANDOFF.md`'s last-run line and the record in `docs/testing.md`.
-- **The rule for a red shuffled run** (the owner's, in `docs/testing.md`, "A red run in a shuffled order", `CLAUDE.md` rule 8 and the `gametest` skill): a real failure, never run again until green; replay with the seed, then the fixed order; failing only shuffled, an order-dependence bug that goes into `docs/known-issues.md` with the seed and the command.
-- Tests: `test_ci_reset.py` (the seed in both records; a seed that is no number refused). `ci-local.sh` itself has no test of its own: it was seen in two real runs. **The red path**, on a throwaway branch with one main-suite test red on purpose (deleted after, with its temporary CI worktree; one lane, `--no-restart`): the second line named seed 44090220, the run was red with `gametests` failed, `build/ci-last.txt` read "batch order seed 44090220; failed: gametests", and both commands were printed; run by hand, the same-order command failed on that test with the same `VR_SHUFFLE` line as the CI's log, and the fixed-order command failed with no such line. The `--lane N/M` form of the two commands was not run. **The green path**, a whole run on `main` at 8b041b77f (the Omen, two lanes): seed 574626712 on the second line and in each lane's log, green in 1,197 s (the last fixed-order run took 1,183 s), `build/ci-last.txt` "green on 8b041b77f in 1197 s, from 2026-11-27 19:08, batch order seed 574626712".
-
-Faults caught: 1 of 1 (the seed left out of what `ci_reset.py` writes: "'on the Omen, 1190 s: batch order seed 481516; the run owed after greenhouse). When it runs' not found in" `HANDOFF.md`).
-
-Known issues: none new. A commit from before `74e215d03` has no `-PgametestShuffle` and runs in the fixed order though the output says shuffled.
-
-## decide-and-log-trial: tools and wording choices are decided alone and logged, for one week (2026-11-27)
-The owner's go of 2026-11-27 on the audit's F2 (84% and 90% of those rows were answered as recommended, and both kinds are easy to undo), as a trial to 2026-12-04 on both machines.
-
-- `HANDOFF.md`, the owner's standing rules: "Decide and log, a one-week trial". Tools, tests and debug aids, and wording, hints and screen layout, are decided alone with a one-line reason and logged with "Keep" and "Undo it" boxes; untouched is kept. Numbers and balance stay questions during the trial, as does every other kind.
-- The `decision-page` skill: how a logged row is written (the section "Decided alone, yours to undo", an id with `-da-`, two options only), and the count owed at the trial's end.
-- Docs only: no code, no test.
-
-Known issues: none.
-
-## far-screens-multi-place: a machine placed straight after a use that failed still joins the far screens list (2026-11-27)
-The bug the shuffle tool's first runs found (`close-1127`, `ki-far-screens-multi`), fixed at the owner's word before the full CI starts running a shuffled order.
-
-- **The bug:** NeoForge records every block change made during an item's use and tells them with the placing only when the use succeeds. Changes recorded in a use that did not succeed stay in the level's list and are told in front of the next placing by anyone, which then comes as one multi-block event whose `getPlacedBlock()` and `getPos()` are the stale first block. `FarScreenPlaces.onPlaced` read only those, so a Fabricator placed straight after such a use got no row, and could not be opened from afar until it was opened once by hand.
-- **The fix:** a multi-block placing is read block by block (`getReplacedBlockSnapshots`), and a block joins when it is in this level and stands there now as a `#void_reclaimer:far_screens` machine. A stale change (void air, stone; or one in another level or at a place not loaded) and a block of the placing that is no machine are passed over. A single placing is read as before.
-- **Test:** `FarScreensGameTests.aMachinePlacedAfterAUseThatLeftAChangeBehindStillJoins` (batch `far_screens_stale_place`, spot 179_300): it leaves a change behind itself, the way a failed use does (a block change made while the level is recording, never told), then places a Fabricator by hand and reads the list: the machine has its row with its kind, the stale place has none. It needs no other test before it, so it holds in the fixed order.
-- **Shuffled runs:** `tools/gametest.sh --shuffle 6 main`, the order that showed the bug, passed three runs in a row, and seeds 11 and 12 once each, all 1,849 tests every time. After those five, one check was added (a snapshot in another level, or at a place that is not loaded, is passed over before its block is read, so a stale change at a far ship's plot loads no chunk), and seed 6 passed a fourth time on that code, with the 12 far-screens tests in the fixed order.
-- Docs: `docs/design/plans.md` (far screens, step 1); the entry in `docs/known-issues.md` is gone, and a shorter line stays for what is still not known: which use leaves the change behind. The owner kept that line and put finding the use on `HANDOFF.md`'s Next list: if it is one of our own items, it is fixed as its own bug.
-- `HANDOFF.md` was 17,475 characters with the Next-list line, over `ContextSizeTest`'s 17,000: the "Built" line of 2026-11-22 and 23 moved word for word to `docs/history/handoff-built-2026-11-22-to-23.md`, as the older ones did. The file's "Built in the last two stretches" now holds one line, of 2026-11-24.
-
-Faults caught: 1 of 1 (the reading of a multi-block event switched off: "a machine placed after a use that left a change behind did not join: FarScreens[rows=[], unread=[]]").
-
-Not seen in a client: the list a player sees is the same list the test reads; the stale change cannot be made by hand on purpose until its source is known.
-
-Known issues: the use that leaves a block change behind without succeeding is not found (the line in `docs/known-issues.md`).
-
-## run-log: every check of a verify and a full CI leaves a line in a shared run log (2026-11-27)
-The owner's go of 2026-11-27 on the audit's proposed patch: the audit had to dig run times, failing tests and flaky suites out of session logs, and the next one should not.
-
-- `tools/run_log.py`: `append` writes one JSON line (time, commit, branch, machine, tool, suite, seed, seconds, result, the tests that failed, read from the check's log) to `void-reclaimer-runs.jsonl` in the common git directory, shared by every worktree and tracked by none; `read` prints runs and failures by suite with median and 90th-percentile seconds, the tests that failed most, and the flaky suites (failed and passed on one commit). Appending never fails a run.
-- `tools/verify.sh` and `tools/ci-local.sh` write a line for each check and one for the whole run.
-- **The seed (the owner's ask):** a full CI's main-suite lines (`gametests`, or each lane's) and its `all` line carry the batch-order seed that `ci-local.sh` picked and saved (`ci-shuffled-order`); its other steps, which are not shuffled, carry none.
-- Tests: `tools/test_run_log.py` (three; `verify.sh` runs it when the tool changes). Docs: `docs/debug-commands.md` (a row), `docs/testing.md` ("The run log").
-- The file starts empty: the full CI of 8b041b77f ran before this and is not in it. Each machine keeps its own file; the T14's lines are not seen here.
-
-Faults caught: 1 of 1 (the seed left out of the line: "AssertionError: Lists differ: ['574626712', None] != [None, None]").
-
-Not seen in a whole full CI: `ci-local.sh`'s own `step` and `run_log` were run against a scratch log (the seed on `gametests` and `gametests-lane1`, none on `aeronautics`, a failed step written as fail); the next full CI is the first whole run, and its lines should be read then (`python3 tools/run_log.py read --tool ci`).
-
-Known issues: none.
+- Entries dated 2026-11-27 to 2026-11-27 (50 sections) moved word for word to `docs/history/progress-2026-11-27.md` on 2026-12-12.
 
 ## away-work-ci: an away-work night runs the full CI if one is due, and its summary opens with the result (2026-11-28)
 The owner's answer of 2026-11-28. Docs only (the `away-work` skill).
@@ -13116,6 +12466,366 @@ From the owner's Build it to idea `n1211w-idea-cp-reach-aboard`: in the orbit sc
 - The owner's answer to `n1211w-q-spawn-spread-config` ("Wider (8)"): config `spawn.spread` defaults to 8 blocks (was 4). A world whose `void_reclaimer-common.toml` was already written keeps the number in it (the dev run folders say 4.0), and the log warns of it (`ConfigStale.changed` gains the old 4.0); a new server gets 8. The config screen's tooltip says `Default: 8.0` (edited in `src/generated` as `runData` writes it).
 - Tests: `SpaceGameTests.twoPlayersArrivingAtTheSpawnStandApart` checks the default is 8 and that two arrivals stand at least the spread apart. Seen to fail: the default put back to 4 is caught (`tools/fault.py`).
 - Not seen in a client: a config default; the arrival places are read by the GameTest.
+
+## Docs: the owner's 23 answers of 2026-12-11, night (2026-12-12, answers-0015)
+- The owner answered 23 of the Running page's 32 open rows, every one as recommended and with no note (the night's play-test tools and recorders, Lever A's ease-off of 0.75 s and its shape, the felt share, the mark key on Backslash, the dock refusal's words and others); they left the page for `docs/history/running-decisions-answered.md`, word for word.
+- Changes asked: none.
+- Known issues: `login-aboard-moved-vessel` updated with the second real check (seated pilot back riding, but its seat not following a later jump; hold-login-load stays parked). Not seen in a client: docs only.
+
+## Docs: the owner's 15 answers of 2026-12-11, late (2026-12-11, answers-2000)
+- The owner answered all 15 rows added late on 12-11 (cp-reach-aboard, the release grace fix, Lever A, the tug-clamp fix's idea); they left the Running page (version 1797039823-ac8f, 0 open rows) for `docs/history/running-decisions-answered.md`, word for word.
+- Changes asked: the grace slack becomes a config value, default 4 (3 to 5 asked); Lever A's share default 1.2; past a field's edge the extra speed eases off, cushioned, instead of in one tick; Build it: the grace check under real lag, the Orbital Computer reading its rock through `Handling.felt`, the shared plot-ticks wait. The branches carrying them (held-release-grace-tight, rock-orbit-lever-a) are being updated; plot-ticks-harness is building.
+- Known issues: none. Not seen in a client: docs only.
+
+## Debug: a second play-test bundle in the same second gets its own name (2026-12-12, bundle-name-free)
+- From the record-auto-bundle builder's idea: bundle zips are named by the second (`<stamp>-<player>.zip`, `<stamp>-server.zip`), so a second bundle in the same second, such as a hand-made `debug record bundle` beside the one an autorecord stop now makes, or two quick `/vrclient record bundle`s, replaced the first. `PlaytestBundle.freeZip` gives the next free name, `-2`, `-3` and so on before `.zip`, counting a zip still being written (its `.part`) as taken; both bundles name their zip through it, so every reply and log line names the file really written.
+- Test: `PlaytestBundleTest.aSecondBundleInTheSameSecondGetsItsOwnName`. Seen to fail (`tools/fault.py`): 2 of 2 caught (the `.part` not counted; no suffix at all).
+- Decisions pending (for the owner):
+  - (n1211w-da-bundle-name-free) a bundle whose name is taken gets "-2", "-3" before ".zip", as the recorder already names a second recording folder in one second (tool; decided alone).
+- Not seen in a client: a file name.
+- Ref: `bundle-name-free`.
+
+## Tool: mp.sh check-held prints the recording's grace and leaves (2026-12-12, check-held-digest)
+- From the record-kicks-grace builder's idea, under the owner's yes to play-test data tools: after its run, `tools/client-test/mp.sh check-held` runs `tools/playtest_report.py` on the server's recording and prints each player's `let-go grace:` line and `left:` line with the indented lines under them (`check_held.report_digest`), so a lag check shows the grace's refusals beside their pull backs, and any kick with its text, with no separate report step. A player with neither line is left out; none at all says so.
+- Tests: `tools/test_check_held.py` `DigestTest` (2 cases). Seen to fail (`tools/fault.py`): 3 of 3 caught (the indented lines dropped, a section heading not ending a player, the player's heading left out).
+- Decisions pending (for the owner):
+  - (n1211w-da-check-held-digest-lines) the digest prints only the grace and leaves lines, not the whole report (the pull backs and the PASS/WARN are already printed above it; the whole report stays one command away) (tool; decided alone).
+- Not seen in a client: a tool's text.
+- Ref: `check-held-digest`.
+
+## Tool: mp.sh check-held can turn the deck (2026-12-12, check-held-spin)
+- From held-release-grace-tight's review (a LATER finding): the let-go grace reads the frame's carry as a straight line, so on a turning vessel under lag a lagging packet could fall off that line by more than the slack and be pulled back. `tools/client-test/mp.sh check-held --spin DEG` also turns the deck at DEG a second about the world's up (`debug shipspin 0 DEG 0`) after setting its speed, so that case can be run before the play test. The parser is now `check_held.build_parser()`. Listed in `docs/debug-commands.md`.
+- Tests: `tools/test_check_held.py` `SpinTest` (the spin sent after the speed; none by default). Seen to fail (`tools/fault.py`): 3 of 3 caught (the spin never sent, sent about the wrong axis, always sent).
+- Not seen in a client: a tool's option (its run is a separate check).
+- Ref: `check-held-spin`.
+
+## Full CI: green on 2e0d91009 recorded (2026-12-12, ci-green-2e0d91009)
+- The full set on GitHub Actions, run 48943869939 on 2e0d91009 (record-vessel-standing, on top of the game-code merges since 3d51d100f: record-riding, server-record-bundle, record-kicks-grace, record-auto-bundle and others), green in 1044 s, seed 772641024, recorded by `python3 tools/ci_gh.py --record`. The two game-code merges after it (bundle-name-free, debug-vessel) count toward the next record; GitHub's runs on them were still going.
+- Tests: none needed (the record of a run).
+- Ref: run 48943869939.
+
+## Full CI: green on 3d51d100f recorded (2026-12-11, ci-green-3d51d100f)
+- The full set on GitHub Actions, run 48933248016 on 3d51d100f (playtest-bundle, on top of the game-code merges since fa2e49ec1: Lever A's rock orbits, the mark key, mp-check-held, the plot-ticks harness and others), green in 1535 s, seed 1028772096, recorded by `python3 tools/ci_gh.py --record`. The two game-code merges after it (record-teleports, ticket-recorder) count toward the next record; GitHub's run on a48ad4ce8 was still queued.
+- Tests: none needed (the record of a run).
+- Ref: run 48933248016.
+
+## Full CI: green on fa2e49ec1 recorded (2026-12-11, ci-green-fa2e49ec1)
+- The full set on GitHub Actions, run 48908555591 on fa2e49ec1 (cp-reach-aboard, on top of the 12 game-code merges since 054bc3624: spawn spread, held move packets, release grace, the rock orbit scene, the felt pull and others), green in 1292 s, seed 4197337580, recorded by `python3 tools/ci_gh.py --record`. The red run on c3dd68c5f before it (`AsteroidTugGameTests.aRockRemovedForGoodIsLostByItsTugAndItsClamp`, seed 3286067397) is a flaky test whose root-cause fix is still open (branch `ci-red-tug-clamp`).
+- Tests: none needed (the record of a run).
+- Ref: run 48908555591.
+
+## Tests: the tug and clamp tests wait for their new ships' plots to tick, and read only their own station's events (2026-12-11, ci-red-tug-clamp)
+- **The red run:** the full CI on c3dd68c5f (GitHub run 48905148117, batch order seed 3286067397) failed `AsteroidTugGameTests.aRockRemovedForGoodIsLostByItsTugAndItsClamp`: "the clamp keeping a rock removed for good: KEPT, still holding", after the whole 100-tick timeout, which went by in 284 ms. Replayed here with that seed and chunk saves (`tools/gametest.sh --chunk-saves --shuffle 3286067397 main`), it passed in 16 ticks.
+- **The cause:** a block entity ticks only while `LevelChunk.isTicking` says so, which needs the chunk's entities loaded (`areEntitiesLoaded`), and a new ship's plot chunk loads its entities on the IO worker, in real time. The GameTest server ticks unthrottled (about 3 ms a tick), so on a busy runner with chunk saves queued the clamp on the station the test had just made did not tick once in its 100 ticks, and never looked for the lost rock. The fix of 2026-11-29 (`tug-tests-wait-for-ticks`) waited for each state, but within ticks, so the wait still lasted only a fraction of a second. The game is right: a clamp whose plot does not tick yet notices the loss when it does (the rock stays on `TowedRocks`' gone list while the clamp keeps it).
+- **The fix:** the test first waits until the tug's and the clamp's plots tick (`plotTicks`: block-ticking status and entities loaded, as `isTicking` asks), and holds the server thread 10 ms a tick while they do not, so the wait is paced in real time, as `CCRealComputerGameTests.pace` paces a computer; only then does it remove the rocks. A failure now says which plot did not tick and why. `aPoweredTugWaitsAfterItsRockIsDockedAndMinedCellsLeaveTheClamp`, which waits on the same new ships, waits the same way first.
+- **A second flake found on the way:** a run of the class failed `aClampSetToKeepRocksHoldsOneAsAShip` with "told of the keeping: kept, let go, kept". The tests found a clamp's events by its block alone, and Sable gives a new ship the plot of one removed before: the broken-clamp test's station, removed after 5 ticks, left its clamp's events on the same block. The tests now read only the events of their own station (`keeps(clamp, station)`, and the broken-clamp test's own filter).
+- Tests: the class (14 tests) passes with chunk saves (the plots ticked 2 ticks in) and with `--chunk-delay 20` (22 ticks in: the wait goes through `LevelChunk.isTicking`, so the delay's hold counts). Seen to fail: the clamp's loss check broken (`TowedRocks.gone` left out of `DockingClampBlockEntity.serverTick`) is still caught, "KEPT, still holding" (`tools/fault.py`). The red seed replayed here passed before the fix too (16 ticks), as a real-time race would.
+- Not seen in a client: test-only change, no player text.
+
+## Docs: CLAUDE.md's "Testing" becomes a pointer (2026-12-11, claude-md-testing-pointer)
+- The owner asked (2026-12-11, after `/fit suggest`) to act on the context savings that fit how the project is built. `CLAUDE.md`'s "Testing" section keeps its heading (cited by `tools/fault.py`) and the GameTest-skill trigger, and points at `docs/testing.md`, where its five lines now sit word for word under "Unit tests". It frees about 500 characters of `CLAUDE.md`, which had 271 left under its 27,000 cap (`ContextSizeTest`).
+- The rest of the `/fit` advice, outside the repo: hookify off for this project (the owner), the old root text dumps kept out of searches through `.git/info/exclude` (not deleted), and the memory index pruned (two wrong entries gone, 16 finished-stretch lines moved to the older index).
+- Known issues: none. Not seen in a client: docs only.
+
+## Debug: the play-test recorder, `debug record` (2026-12-11, debug-record)
+- The owner's yes (2026-12-11, in chat) for the multiplayer play test of 12-12/13, "gather as much data as possible": `/void_reclaimer debug record start|stop|status|mark <text...>` (`debug/PlaytestRecorder`). While it runs the server writes `<server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/samples.csv`, one row per online player every 20 server ticks (`t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt`), and `events.jsonl`, one `{"t","tick","player","type","data"}` object a line: start, stop, join, leave, hold, release (the carried speed, read at the end of the tick of the let-go, since the hold's Leave event comes before the speed is set), pullback (kind, gap, held, ticks since a let-go, running total), death (cause), respawn, dimension, mark (text and who), crash (`BodyCrashEvent`: speed, damage), dock and undock (`BodyDockEvent`), ship_docked and ship_undocked (`ShipDockedEvent`, `ShipUndockedEvent`). Starts by command only, or at server start with the JVM option `-Dvoid_reclaimer.record=true`; stops with the server.
+- **Threading (the owner, 2026-12-11: no lag):** the recorder never touches the disk on the server thread. A tick with a recording running reads the clock twice (`ServerTickEvent.Pre` and `Post`, for TPS and MSPT); once a second it builds each player's row string, and an event builds its line, and both are handed to `PlaytestWriter`'s queue. One daemon thread, `void_reclaimer-record`, makes the folder, opens both files, writes and flushes them (a flush is queued every second, so a crash loses at most about a second); `stop` and the server's stop drain it with a 2 s bounded wait. A write that fails stops the recording at the next second and shows in `status` and `stop`.
+- Read only: no save, no packet, no rule changes; every listener returns at once with no recording running. The pullback column counts in the recorder from the same spot as `debug speedcheck` (`mixin/VanillaPullBackCountMixin` now calls `PlaytestRecorder.pullBack`), so it is a total for the recording, across respawns.
+- Listed in `docs/debug-commands.md` (the `debug record` row); `docs/PLAYTEST.md` §9d tells the owner to start it at the session's start and mark odd moments. `WarmRuns.SESSION_STATE` lists the recorder (its server-stop listener).
+- Tests: unit `PlaytestRecordTest` (the header; a row's fields, an empty speed with no second to measure, CSV quoting; an event line's JSON and escaping, NaN as null; the folder name; a sample due every 20 ticks from the start; TPS by the clock and the mean tick time; speed over the ticks since the last sample, reset by a change of dimension or a leave; lines go through the queue to the `void_reclaimer-record` thread, an offer never waits on a busy writer, nothing is written on the caller's thread, and a close drains them in order). GameTest `PlaytestRecordGameTests.aRecordingKeepsEachSecondOfAMovingPlayerAndItsMarks` (start by command, a test player joins and is moved 5 blocks a second for 70 ticks, a mark with a comma, `status`, the player leaves, stop; both files read back: the header, 15 columns a row, a whole second at 5 blocks a second, start first, stop last, join, leave and the mark line).
+- Seen to fail (`tools/fault.py`): 7 of 7 caught, each for its reason. Unit (`PlaytestRecordTest`): the speed without its ticks-a-second scale (5.0 read 0.25), a sample due one tick late, CSV quoting off, and the writer writing a sample on the caller's thread (the queue held 2, not 4). GameTest: the join line removed ("no join line"), the mark line removed ("no mark line"), and the speed read from a fixed x ("no whole second at 5.0 blocks a second: [, 0.00, 0.00]").
+- Not seen in a client: a debug command's chat and two files; first real use is the owner's play test.
+- Ref: `debug-record`.
+
+## Debug: `debug vessel` says which step of the recorder's vessel lookup found the ship (2026-12-12, debug-vessel)
+- Under the owner's standing yes to read-only debug commands and play-test data tools, for the weekend's multiplayer play test: `/void_reclaimer debug vessel [<player>]` (`debug/VesselReadout`) prints each step of `PlaytestRecorder.vessel` for the caller or the player named, in the recorder's order: 1 held (`Holds.vesselOf`), 2 seat (the Helm seat's ship, "not seated" or "seated, ship gone"), 3 tracked (Sable's tracking or vehicle ship), 4 deck (the probe under the feet: the ship, the block's id and its position in the ship's own coordinates, or "nothing within 1.25 blocks"), then `Recorder writes:` the answer and the step that gave it. Works from the server console with a player named (`/execute in void_reclaimer:deep_space run void_reclaimer debug vessel Tester2`).
+- The recorder's deck probe now returns what it hit (`PlaytestRecorder.deckProbe`, a `DeckHit` of ship, position and block state), shared by the recorder and the command; `deckUnder`, and so the recorder's `vessel` column, are unchanged.
+- Tests: `PlaytestVesselGameTests.debugVesselNamesTheStepThatFoundEachShip` (aero): a seated pilot (step 2, seat), a player standing on the deck (step 4, deck, with the block) and a player four blocks over it (none); `aPilotAndAPlayerOnTheDeckRecordTheirShip` still holds the recorder's answers.
+- Seen to fail (`tools/fault.py`): 3 of 3 caught (the seat step skipped, the steps read from the last, the deck step dropped from the answer).
+- Decisions pending (for the owner):
+  - (n1211w-da-debug-vessel-label) a ship reads `Vessel <name> (<first 8 of id>)`, or the short id alone when unnamed: both name and id, as the task asked, where `ShipSpeed.vessel` gives only one (wording; decided alone).
+  - (n1211w-da-debug-vessel-answer) the answer line prints what `PlaytestRecorder.vessel` itself returns, and names the first step that found a ship; if that step's ship is not the answer it says so, rather than repeating the lookup's logic (tool; decided alone).
+- Not seen in a client: a command's text in chat (a console reply).
+- Ref: `debug-vessel`.
+
+## Bug fix: nobody in deep space is kicked "for floating too long" (2026-12-11, deep-space-no-float-kick)
+- **The bug:** on a dedicated server with `allow-flight=false` (the default), vanilla kicks a player whose moves do not go down the world's y for longer than their gravity allows. In deep space a body has gravity only under a field's pull it can stand under (`ZeroGravity.update`), and that pull goes any way: a body coasting round a big rock off its thrusters, or one held on a vessel's deck (which stands on a sub-level, not on the level's blocks), counted as floating, and was kicked "for floating too long" (seen in the held-release-grace builder's run of the rock orbit scene on the mp.sh dedicated server, 2026-12-11 21:34, Dev kicked 10 s after the scene). `FlyingKickMixin` spared only a body on its thrusters.
+- **The fix:** `FlyingKickMixin` returns no limit for every player in deep space too; the server's checks of a deep-space body are the mod's (`ServerFlightHandler`, `space/hold`). Earth keeps vanilla's limit for a body off its thrusters.
+- **Tests:** `HoverGameTests.aBodyInDeepSpaceIsNeverKickedForFloating` (a creative player, off thrusters, with its zero-G modifier taken off so it has full gravity, in deep space: no limit); `aBodyOnItsThrustersIsNeverKickedForFlying` still holds Earth to vanilla's 80 ticks. Seen to fail (`tools/fault.py`, in the ship's hold): the deep-space clause taken out.
+- `docs/PLAYTEST.md` §9d's "Flying" line says so (it said deep space never kicks, which held only off every field).
+- Not seen in a client: a server rule with no text; the weekend's dedicated server is where it shows.
+- Ref: `deep-space-no-float-kick`.
+
+## Docs: the Gravity Generator's design paragraph split at its labels (2026-12-11, design-gravity-generator-split)
+- `docs/design/world-and-dust.md`'s Gravity Generator bullet was one line of 10,147 characters (the longest in the design docs; the Lever A builder's idea). It is now the bullet and ten sub-bullets, one per label it already had (its own switch, negative strength, box shape, the screen, standing, how the pull reaches things, built, field preview, recipe, Ponder), every word kept: joined back with spaces they are the old line exactly. The longest piece is under 3,000 characters.
+- Tests: none (docs); the join was checked by script before writing.
+- Left: the zero-G bullet before it and the three after it are 2,000 to 4,000 characters each.
+- Ref: `design-gravity-generator-split`.
+
+## Body docking: a refused dock says the number behind it (2026-12-11, dock-refusal-number)
+- The owner's Build it (2026-12-11, `n1211w-idea-dock-refusal-number`): the separation key's or a click's "Can't: ..." on the action bar now says the number behind a refusal by a number: "Can't: match the frame's speed to dock (3.5 of 1.0 b/s)." and "Can't: the frame is too far off to dock into (2.5 of 2.0 blocks)." Other refusals say only the reason, as before.
+- How: `Docks.Gate` keeps what it `measured` and the `most` it allows for those two refusals (NaN for every other gate; a three-field constructor keeps the old shape). `Docks.say(player, result, frame)` asks `Docks.gate` of the frame again (a refused dock changed nothing) and shows its numbers when it gives the same refusal; the key passes the nearest frame (`Docks.nearest`), a click the frame clicked. `link/DockNumbers.shown` formats them: one decimal, two where one would show a refused measure no higher than the most ("1.04 of 1.00", never "1.0 of 1.0"). Two new lang keys, `message.void_reclaimer.separate.dock_refused_speed` and `_far`.
+- Tests: unit `DockNumbersTest`. GameTest `DockingGameTests.aDockIsRefusedUnlessEveryRuleHolds` now reads what the player is told (the overlay system chat packet) for the box-to-box gap of 2.5 ("2.5 of 2.0") and the frame at 1.5 b/s ("1.5 of 1.0"), and checks the gate's measure is over its most, the rule the message states.
+- Seen to fail (`tools/fault.py`): 3 of 3 caught: the speed refusal's numbers dropped (the message falls back to the reason alone), the two numbers swapped, and the two-decimal rule turned round (`DockNumbersTest`).
+- Client look: both lines seen on the action bar in the test client at GUI scale 2 (`/title @s actionbar` with the real lang keys, shots `build/client-shots/dock-refusal-number-speed-crop.png` and `-far-crop.png`): one line each, centred, readable, nothing cut.
+- Closes: n1211w-idea-dock-refusal-number
+- Ref: `dock-refusal-number`.
+
+## Held bodies: the let-go grace is bounded by the frame's own carry, points back along it and is used up (2026-12-11, held-release-grace-tight)
+- What was loose (`docs/known-issues/held-release-grace-loose.md`, the review of `mp-held-release-snap`): the grace from vanilla's "moved too quickly" check after a let-go was bounded by the hold's `worldSpeed`, which holds the client's own claimed walk (up to `MOST_MOVE` 5 a claim), spared a gap in any direction, and spared every tick of its 10. A modified client held in a still station's field could claim a fast walk, step out and move tens of blocks a tick for half a second.
+- Fix: `Holds.place` now also keeps `Hold.frameCarry`, how far the frame alone carried the feet last tick (`ReleaseGrace.frameCarry`: the pose now applied to the feet of the last placing, less where they were placed then; the walk since moves neither point). `Holds.release` marks the let-go with that vector (`ReleaseGrace.Mark(at, carry, last)`; a body held in the world's own frame takes its deck's carry, as `Drift.start` does). `ReleaseGrace.allows` spares a packet only when its gap from vanilla's measuring place is within the slack of the segment from no lag to `TICKS` (10) ticks of the carry back; a let-go from a frame that wasn't moving gets none. `Holds.inReleaseGrace` uses it up: the tick that spared a packet spares the rest of that tick's packets and is the last (`ReleaseGrace.spent`). `HeldMovePacketMixin` passes the gap as a vector. The test hook `Holds.carry` sets the frame's carry too.
+- The slack is a new config value (the owner's answer to `n1211w-q-grace-slack`, "Let's go for 3-5. Can we make it tweakable?"): `gravity.letGoSlack` (`Config.HOLD_LET_GO_SLACK`), default 4 blocks, 0 to 10, read by `Holds.inReleaseGrace`; its line is in `config_defaults.txt` and its name and tooltip in the generated `en_us.json`. New option, so no `ConfigStale` entry.
+- Merged `origin/main` (speedcheck-pullbacks): the reworked GameTest keeps its checks that `debug speedcheck` counts each pull-back as "moved too quickly", not held, within the grace of a let-go.
+- Tests: unit `ReleaseGraceTest` (back along the carry within reach and slack, the window; ahead along the carry, square across it and over the slack are not spared; a spared tick uses the grace up and a later tick doesn't reopen it; no mark, NaN gap or carry, a still frame; the slack is the one given; the frame's carry is measured at the last feet and per tick). GameTest `HeldPlayerGameTests.aPlayerLetGoFromAFastDeckIsNotPulledBackByItsLaggingPacket` reworked: the lagging packet 12 back is taken; in the same tick 16 ahead and 15 + slack + 1 back are pulled back; the next tick 12 back is pulled back (used up); speedcheck counted 3 "too quick", all near a let-go. New GameTest `aPlayerLetGoFromAStillDeckGetsNoGraceForItsWalk` (same batch): a player walking 1.5 blocks a tick on a still deck (its world speed 1.5) is let go and a packet 12 back along the walk is pulled back (the old bound spared it). New GameTest `theLetGoSlackIsTheConfigs` (batch `held_let_go_slack`, config put back after and in its `@AfterBatch`): 6 across and 12 back is taken at a slack of 8 and pulled back at 2, in the same tick. All three pass: `HOLD release grace: the lagging packet 12 back at the let-go: taken, 0.000 off it; 16 ahead in the same tick: pulled back; 20.0 back in the same tick: pulled back, counted VanillaPullBack[tooQuick=true, gap=20.0, held=false, sinceLetGo=0, ...]; 12 back the next tick: pulled back, ... too quick 3, near a let-go 3`, `HOLD release walk: walking at 1.500 in the world; a packet 12 back along the walk: pulled back`, `HOLD release slack: 6 across and 12 back at a slack of 8: taken; at 2: pulled back`.
+- Seen to fail, unit (`tools/fault.py` on `ReleaseGraceTest`, 7 of 7 caught, each read): the use-up check removed ("a packet of a later tick"), the segment run both ways ("ahead along the carry, not back"), the slack widened by 1 ("over the slack across it", "over the reach"; once with the fixed 10, again with the config's slack), the slack fixed at 4 whatever is given ("6 off the line at a slack of 6"), `spent` a no-op ("a packet of a later tick"), the per-tick scale dropped ("two ticks since the last placing": 1.5 for 0.75).
+- Seen to fail, GameTests (`tools/fault.py`, 7 of 7 caught, each read): the segment run both ways ("a packet ahead along the carry was spared"), the use-up removed from `Holds.inReleaseGrace` ("a packet of the tick after the grace was used was spared"), the mark given the world speed again ("a packet back along a claimed walk on a still deck was spared"), the frame's carry measured at the feet now, walk included (the same), the slack widened by 2 ("a packet over the carry's reach was spared", twice: before and after the config), the config ignored for a fixed 4 ("a packet within a slack of 8 was pulled back").
+- Real lag (the owner's Build it to `n1211w-idea-mp-lag-grace-check`): `mp.sh check-held` on this branch (merged with main, 150 ms each way, a 60 b/s deck, 3 let-gos by the thruster switch) still WARNs: a vanilla pull back within 2 s of each let-go (20.4, 18.4 and 19.4 blocks off, 18 to 32 ticks after), 0 by the mod's own speed check. A run with the grace's every decision logged (not kept) showed the grace works as built: at the let-go tick a packet 17 blocks back along the carry (2.83 b/t) is spared; then 18, 29 and 41 ticks later more packets come 20.3, 20.5 and 15.2 blocks back along the same carry and are pulled back, the grace being used up. The client falls back behind the server again and again after the let-go, which is the client's side and stays `docs/known-issues/mp-held-release-late-packet.md`, narrowed with this. A 40-tick window apart from the 10-tick reach was tried and taken out again: the first lagging packet comes at the let-go tick, so the window was never what pulled back. Earlier scripted runs (`scene orbit aboard 30`, `debug shipspeed`, `debug thrusters on`, `debug speedcheck`) at slack 3 and 5 counted no pull back within 40 ticks of a let-go, but did not show that the deck was moving at the let-go, so they prove nothing either way.
+- Found on the way, not fixed here: (1) the lag proxy listens on 127.0.0.1 only and `mp.sh join` connects to `localhost`, which the client resolved to `::1` and was refused ("Connection refused: localhost/[0:0:0:0:0:0:0:1]:25571"); joining by `VR_JOIN=127.0.0.1:25571` worked (check-held itself got through). (2) A player let go by `debug holdbodies off` (so the field still pulls) on a dedicated server with `allow-flight` false was kicked "for floating too long" within about a second of the let-go: a guess, not checked, is that vanilla's floating count runs on while the player is held in zero-G and the field's pull gives it a limit the moment it is let go.
+- Client look: none needed (no player text); the real-lag runs above were in the headless client against `mp.sh`'s dedicated server.
+- Left (review, no must-fix): `frameCarry` has no ceiling; a sub-level teleported or re-posed D blocks just before a let-go could spare one packet up to 10·D plus the slack back along the jump (the old speed bound had the same hole); `DeckRide.most(...)`'s cap would close it.
+- Left (review): no GameTest lets `Holds.place` compute `frameCarry` on a deck that really moves (the tests set it through `Holds.carry`); deleting that line passes every test, and only `mp.sh check-held` shows the wiring.
+- Left (review): the world-frame branch of the carry (`hold.deck != null ? hold.deckCarry : hold.inherited`, `Holds.java` ~587) has no test.
+- Left (review): the carry is the first placing's of each tick, a straight line; on a fast-turning vessel under lag a lagging packet could fall over the slack off that line and be pulled back. Worth one `mp.sh check-held` on a spinning vessel.
+- Known issues: `docs/known-issues/held-release-grace-loose.md` is deleted (fixed). A fresh hold (a body taken into another frame or face) has no frame carry until its second placing, so a let-go in its first tick gets no grace: one possible snap, as before `mp-held-release-snap`, not a looseness.
+- Ref: `held-release-grace-tight`, follows `mp-held-release-snap`.
+
+## Docs: known issue, logging out aboard a vessel that moves on (2026-12-11, login-aboard-known-issue)
+- The fix branch `hold-login-load` (with `join-on-moving-deck` stacked in) passed its GameTests and verify after the review's two must-fixes, and a real two-player `mp.sh` run (2026-12-11): a player held on the deck came back held on it 500 blocks on and followed it on a further jump, but a player seated at the Helm came back floating where they had logged out. By the owner's answer of 2026-12-11 (park it if the real-client check still fails), it is parked; `docs/known-issues/login-aboard-moved-vessel.md` records it, and `docs/PLAYTEST.md` §9d tells players not to log out aboard a vessel someone else flies on without them.
+- Ref: `login-aboard-known-issue`.
+
+## Client looks: the night's owed looks, in one batch (2026-12-12, look-batch-1211c)
+Looks owed by PRs merged without one, seen in the test client on main's builds of 12-11/12:
+- `ship-orbit-rock` and `scene-orbit-rock-aboard` (the VESSEL panel by a rock): Client look: `scene orbit rock aboard`, seated at the Helm with an Orbital Computer fitted, the VESSEL panel read "SPEED 13.4 b/s, CIRCLE 13.4 b/s / PASSES 134-134 B OFF THE ROCK, LAP 130 s / ON A CIRCLE: NO BURN NEEDED" (look-1211c, `build/client-shots/look-1211c-rock-hud-10s.png`); after `orbit-one-felt`, "SPEED 10.3 b/s, CIRCLE 10.3 b/s / PASSES 79 TO 79 B OFF THE ROCK, LAP 100 s" (look-1211e).
+- `cp-reach-aboard` (the vessel you stand on is in reach): Client look: in the same scene, seated, in survival, the terminal key (K) then the Control tab: "VESSEL: ROCK ORBIT TEST 278 3/256 / Helm, 0 blocks: 100% / Artificial Mass, 1 block: 100% / Creative Generator, 2 blocks: 100%", where it had read "Helm, 1 blocks: out of reach" (look-1211f, `build/client-shots/look-1211f-control-tab.png`; the GUI dump named `ControlScreen`).
+- Found on the way: E opens no screen while seated at the Helm; the body screen opens with K, on its Inventory tab, and the Control tab's key is unbound by default (the look clicks the tab where `quick.sh gui` puts it).
+- Decisions pending (for the owner): none.
+- Ref: `look-batch-1211c`.
+
+## Tool: the debug lookup keeps a paragraph's long command whole (2026-12-12, lookup-lead-whole-code)
+- `tools/debug_lookup.py`'s `lead_of` cuts a paragraph with no early colon at 120 characters. When the cut fell inside its first command (a long `mp.sh check-held [...]`), the command was lost: the paragraph named no command, and the task index's row for it failed `test_the_real_list_reads_whole_and_every_index_command_names_a_row` (check-held-spin's first ship, after adding `[--spin DEG]`). A cut inside a command now runs on to the command's end.
+- Test: `ParseTest.test_a_paragraph_whose_command_runs_past_the_cut_keeps_the_command_whole`; seen to fail with the fix taken out (`tools/fault.py`, caught).
+- Decisions pending (for the owner): none (a bug fix in a tool).
+- Not seen in a client: a tool's parsing.
+- Ref: `lookup-lead-whole-code`.
+
+## Debug: the play-test mark key is Backslash by default (2026-12-11, mark-key-backslash)
+- The owner's note on row `n1211w-da-mark-key` (Keep, with "For now make it tilde or similar key"): "Mark This Moment (play-test recording)" (`ModKeyMappings.MARK_MOMENT`) is bound to Backslash rather than unbound, so every player at the play test has it without a trip to Controls. Not the grave key (tilde) itself: it already opens the Module Wheel away from a Helm and the jump list at one, and the mark key acts in game everywhere, so a press would have done both.
+- `docs/PLAYTEST.md` §9d tells players to press Backslash (rebind in Controls); `docs/design/ui.md` and `docs/debug-commands.md` say Backslash.
+- Not seen in a client: a key's default, no new text.
+- Ref: `mark-key-backslash`.
+
+## Tests, CI & debug tools: `mp.sh check-held`, the held-player let-go check under lag (2026-12-11, mp-check-held)
+- The owner's yes of 2026-12-11 to debug tools for the multiplayer play test: `tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--how thrusters|release] [--keep]` (`tools/client-test/check_held.py`) starts `mp.sh lag MS` (150), the dedicated server, Dev (`join`) and Tester2 (`second start`) through the proxy, the server's `debug record start` and Tester2's `/vrclient record start`. Then N times (3): `scene orbit aboard 30` run as Tester2 from the console; wait until `debug held` has Tester2 held on the deck; the deck set going at BPS b/s straight up (`debug shipspeed`, 60; 0 keeps the orbit's own ~16); 3 s riding; `debug speedcheck Tester2`; a recording mark; the let-go (`debug thrusters on`, as X on foot, or `debug hold Tester2 release`); `debug speedcheck` again 2 s later. It prints each let-go's vanilla pull backs (all, held, within 40 ticks of a let-go) and the mod's own speed check's, the last `debug speedcheck`, both recordings' folders, and PASS, or WARN on any pull back of either kind in a let-go's 2 s (or a missing reading). It stops all it started unless `--keep`. Run it as `VR_HEAVY_WHOLE=1 tools/heavy.sh tools/client-test/mp.sh check-held` (two clients and a server).
+- Listed in `docs/debug-commands.md` (an index row and a paragraph under the `mp.sh` one) and in `docs/PLAYTEST.md` §9d.
+- Tests: `tools/test_check_held.py` (the workflow's "Tool tests", `tools/verify.sh` when `check_held.py`, `mp.sh` or the test changes, `tools/light.sh`'s list): `debug speedcheck` read with none and with every count, a singular "1 check", an error reply; a window is the difference of two readings; PASS on clean let-gos, WARN on a vanilla pull back, a held one, the mod's own, a missing reading or none; `debug held`'s frame; the recorder's folder; `mp.sh`'s usage and dispatch.
+- Seen to fail (`tools/fault.py`, tool target): 5 of 5 caught after one fix: the rule reading only the near count, a missing reading not warning, the held and near counts swapped, the singular "check" not read, and the window not subtracting (missed at first, as the first reading was all zeros: the test now takes a window between two nonzero readings, caught).
+- Real run (`VR_HEAVY_WHOLE=1 tools/heavy.sh tools/client-test/mp.sh check-held`, defaults, after merging `main`): server up in 12 s, Dev in 20 s, Tester2 in 33 s; all 3 let-gos held by `Orbit Test 30` at 60 b/s and let go by the thruster switch, the mod's own speed check 217 checks and 0 pull backs, but **`WARN`: one vanilla "moved too quickly" after each let-go**, 18.6 to 19.0 blocks off, 17 ticks after it (the server recording's `release` at 55.6 b/s, then the `pullback` 17 ticks later), past `ReleaseGrace.TICKS` (10) though inside its bound (55.6 b/s is 2.78 b/t, times 10 is 27.8 blocks). So the grace of `mp-held-release-snap` ends before the lagging packet comes under 150 ms of lag at this speed: a finding for the held-player code, not fixed here (a known issue file `docs/known-issues/mp-held-release-late-packet.md`). Dev, teleported beside Tester2 at the first let-go, also had one "moved too quickly" (22.1 blocks, never let go) between let-go 2 and 3. Recordings: `run-server/void_reclaimer/playtest/20261211-214447/` and both clients' `void_reclaimer/playtest/`. The first try failed to join (the proxy on 127.0.0.1, the clients on `localhost`, which Java took as ::1); `playtest-report`, merged meanwhile, had already moved `join` and `second start` to 127.0.0.1. The per-let-go "last vanilla pull back" line was added after the run.
+- Not seen in a client: a tool; no player text.
+- Ref: `mp-check-held`.
+
+## Orbital Computer: its rock is the one the raised top speed reads (2026-12-11, orbit-one-felt)
+- Closes: n1211w-idea-orbit-one-felt (the owner's "Build it", 2026-12-11). The Orbital Computer (`client/hud/ClientOrbit`) read its big rock on its own, the nearest rock times `hoverWeightFactor`; it now reads `Handling.felt(player)`, the rock rock-orbit lever A's raised top speed reads, from the same per-tick, per-place look. One place says how a flying body feels a rock (`Handling.felt(rock, weightFactor)`, moved from `ClientOrbit.felt`), so the circle the computer shows and the top it raises to cannot drift apart, and the client reads the fields once a tick for both, not again each frame.
+- `Handling.felt` no longer returns none at `flight.rockOrbitTopShare` 0: the share now gates only the raise (`Handling.raise` leaves at once), so the computer still reads a rock with the raise turned off. `debug flight`'s rock line drops "(or flight.rockOrbitTopShare is 0)" to match; at 0 it shows the rock and "times rockOrbitTopShare 0.00".
+- Tests: `ClientOrbitFeltTest` reads through `Handling.felt`; new `theShownCircleIsTheOneTheRaisedTopIsSizedBy`: from the same felt rock, at a share of 1 the raised top 165, 247 and 297 blocks out is the circle speed shown, to a billionth.
+- Results: `fastTest` green; `tools/verify.sh` on the branch, stacked on rock-orbit-lever-a (the stack's one check, covering both).
+- Seen to fail (`tools/fault.py`, 2 of 2 caught): `Handling.felt` taking the whole pull ("the circle speed shown 40.0 blocks out: expected 5.54 but was 16.0"); `FlightPhysics.rockTop` sized by another pull than the felt one ("the raised top 165.0 blocks out is the circle shown: expected 11.26 but was 32.50"). The one-line call in `ClientOrbit` is client-only and has no test of its own: a unit test cannot build a client player.
+- Client look: 2026-12-11, `look-1211e` (seated at the Helm of the rock orbit scene, 165 blocks round a giant rock, Orbital Computer fitted): the VESSEL panel read "SPEED 10.3 b/s, CIRCLE 10.3 b/s / PASSES 79 TO 79 B OFF THE ROCK, LAP 100 s / ON A CIRCLE: NO BURN NEEDED" 10 s in, the same numbers the scene launched it at (10.33 b/s, a lap of about 100 s); no player text changes.
+- The look it reads is the one the review of 2026-12-11 fixed on rock-orbit-lever-a: `Handling.Kept` holds its levels weakly and a level's unload forgets its players, so the computer's per-frame reads keep no old client level alive either.
+- Known issues: none new.
+
+## Docs: the play-test checklist names the auto-record flag; 9 answers archived (2026-12-11, playtest-autorecord-docs)
+- `docs/PLAYTEST.md` §9d: `-Dvoid_reclaimer.record=true` (already read by both recorders, `debug-record` and `vrclient-record`) goes in a dedicated server's `user_jvm_args.txt` and each player's launcher profile, so a forgotten start command loses no data at the weekend's play test.
+- `docs/history/running-decisions-answered.md`: the Running page's answers of 12-11 evening (4: the login-load ticket, seat and lapse, the ticket recorder) and late evening (5: the client recorder's rows; the mark key's note, built as `mark-key-backslash`), moved word for word.
+- Ref: `playtest-autorecord-docs`.
+
+## Debug: `/vrclient record bundle`, one zip of a tester's play-test files (2026-12-11, playtest-bundle)
+- Under the owner's "build any similar debug tool" for the multiplayer play test of 12-12/13: gathering each tester's files by hand (two recording files, the log, a crash report, which mods they ran) is where data gets lost. `/vrclient record bundle` writes one zip, `<game dir>/void_reclaimer/playtest-bundles/YYYYMMDD-HHMMSS-<player>.zip`, holding a `system.txt` (player, Minecraft, Java, OS, CPU, GPU and OpenGL, memory, integrated or remote server, every loaded mod and its version), all of `void_reclaimer/playtest/` (the client's recordings, and a LAN host's `debug record` folders, which the integrated server writes there), `logs/latest.log`, the crash reports of the last 3 days and `config/void_reclaimer*` (the grace slack and other values that differ per game).
+- Written on its own thread (`void_reclaimer-bundle`), as `.part` and then moved into place, so the game never waits on the disk and a half-written zip never has the final name; a file it cannot read is listed in `skipped.txt` and the rest still go in. The chat line gives the count, the size and the path, which opens the folder when clicked. Logic in `client/debug/PlaytestBundle` (no Minecraft class); the command and the system text in `PlaytestRecorder`.
+- `docs/PLAYTEST.md` §10 tells each player to run it before leaving the world and send the one file; listed in `docs/debug-commands.md`.
+- Tests: `PlaytestBundleTest` (5: what it picks from a whole game folder, and what it leaves: `debug.log`, a 4-day-old crash, other mods' config, saves, earlier bundles; an empty folder; the zip's entries and bytes with `system.txt` first and no `.part` left; a file gone since the pick listed in `skipped.txt`; the name kept safe). Seen to fail (`tools/fault.py`): 6 of 6 caught (the crash age, the config filter, a gone file failing the whole bundle, an empty `system.txt`, the name not made safe, the playtest folder read one level deep).
+- Client look: (2026-12-11, test client, integrated server) `/vrclient record start`, a mark, `record bundle` while recording ("Making a bundle (still recording: the last few seconds may not be in it)...", then "Bundle: 11 files, 0.1 MB, in void_reclaimer/playtest-bundles/20261211-222502-Dev.zip. Send that file.", the path underlined), then again after `record stop`. The zip held `system.txt` (player, Minecraft, Java, OS, CPU, GPU, memory, integrated, the mod list), the two recording files, `logs/latest.log` and our config files, the config's `.bak` copies among them.
+- Ref: `playtest-bundle`.
+
+## Tool: `tools/playtest_report.py`, a play-test recording summed up (2026-12-11, playtest-report)
+- The owner's yes (2026-12-11, in chat) for the multiplayer play test of 12-12/13: `python3 tools/playtest_report.py DIR [CLIENT_FILES...]` reads a folder `debug record` wrote (debug-record: `samples.csv`, `events.jsonl`) and any client recordings (`<stamp>-client.csv`, `<stamp>-client-events.jsonl`, or a folder holding them; the client recorder is another builder's, read to its spec) and prints Markdown: the server's TPS (min and when, p5, mean, seconds under 18) and MSPT (p95, max); per player the seconds sampled and the span, top and average speed beside the body's top speed, seconds held, pull backs (count, biggest gap, how many held, how many within 500 ms after a release), snaps (a jump of over 8 blocks between two samples that neither the body's top speed nor its last speed explains) and ping (min, p95, max), with deaths and crashes; each mark with every player's speed range, held seconds, vessel, ping, events and client FPS 5 s either side; and per client file the FPS (min, p5, mean), low-FPS stretches (under 30 for 3 s or more), frame spikes (a frame of 100 ms or more), corrections, and each correction (the first 20) beside the server's nearest pull back within 1 s, with G-force peaks. A recording with no stop line says so (a crash, or still running); a last line cut short by a crash is skipped.
+- Every `tools/client-test/mp.sh` run now records (the owner's yes under "build any similar debug tool", 2026-12-11): the server and both clients start with `-Dvoid_reclaimer.record=true`, through a new Gradle property `-PplaytestRecord` on the `client` and `server` runs (`build.gradle`), which `quick.sh start` passes when `VR_RECORD` is set; `VR_MP_RECORD=0` starts them without. `mp.sh join` and `second start` now join `127.0.0.1` rather than `localhost`: with `mp.sh lag` on, the client resolved `localhost` to `::1` and the proxy, which listens on `127.0.0.1`, refused it ("Connection refused: localhost/[0:0:0:0:0:0:0:1]:25571", the first rehearsal).
+- Listed in `docs/debug-commands.md` (Scripts, beside `mp.sh`, whose paragraph says it records), in the "Tool tests" step of `.github/workflows/build.yml`, and in `tools/light.sh`'s light tool tests.
+- Tests: `tools/test_playtest_report.py` (8 tests on made-up files: time, speed, held and ping per player; pull backs with the biggest gap and the one after a release; a 40-block jump is a snap and a still player has none; the TPS dip; a mark's ±5 s; a missing stop line; client low FPS, spikes, corrections lined up with the server's pull backs, a folder of client files read the same; a missing folder refused).
+- Seen to fail (`tools/fault.py`): 5 of 5 caught: the release window widened to 5 s ("1 within 500 ms" missing), the snap rule without its sudden-change half (Kim's 30-block jump not seen), the snap rule setting a jump against the snap's own speed (Kim's counted twice; this fault found that bug in the first version, fixed before landing), ping -1 counted as a ping, and the correction match window cut to 10 ms.
+- A rehearsal (`mp.sh server start`, `join`, `second start`, a console teleport of Tester2 to Dev, a server mark and a client mark, about 80 s, without lag: a first try with `mp.sh lag 120 30` failed on the `::1` join above, and a retry after the fix found another checkout's test client running, so the fix is not yet seen in a run) and the report on its real files: the server's folder (84 rows, 10 events, a clean stop line on `server stop`) and both clients' files read without error. It showed a TPS dip to 14.6 as the second client joined, two frame spikes per client (466 and 676 ms, the joins), and the console teleport as Tester2's one pull back (moved too quickly, gap 11.31) and one snap, with the client's correction 2 ms before it: a `/tp` reads as a snap. The clients' first corrections, as they joined, had no server pull back: the server does not count the join's own placing.
+- Not seen in a client: a tool's text; first real use is the owner's play test.
+- Ref: `playtest-report`.
+
+## Tests: a shared wait for a new ship's plot to tick, used by every test that counts ticks after building one (2026-12-11, plot-ticks-harness)
+- **What changed:** the real-time-paced wait from the tug-clamp fix (`ci-red-tug-clamp`) is now a harness class, `gametest/PlotTicks` (the owner's "Build it" on row n1211w-idea-plot-ticks-harness). `ticks(level, pos)` asks `LevelChunk.isTicking` and holds the server thread 10 ms while the answer is no; `assertTicks(helper, level, what, pos...)` and `assertAboard(helper, ship, what)` are the same for a `thenWaitUntil`, failing with what holds the plot up (the chunk's status, whether its entities are loaded); `whenAboardTicks(helper, ship, ticks, then)` is `AeronauticsGameTests.whenAboardTicks`, moved here and now paced in real time as well (its callers keep calling it through `AeronauticsGameTests`, which delegates), and logs the chunk that holds it up once 60 ticks in.
+- **The tests that now wait first** (each failed every time under `tools/gametest.sh --chunk-delay 20`, which holds plot chunks back 20 ticks, before this):
+  - `AsteroidTugGameTests` (the two tests the tug-clamp fix made wait): now through `PlotTicks.assertTicks`.
+  - `MagClampGameTests`: `aMagClampLocksAnotherShipAndLetsItGo`, `aSecondClampLeavesAShipItsOwnShipHoldsAlone`, `aClampLeavesAShipWhoseOwnClampHoldsItsShipAlone`, and everything built on `twoShips` (`lockedPair`'s two tests, the pull, no-energy, stall and slow-pull tests).
+  - `CCRealComputerGameTests.aRealComputerAboardDocksItsVesselAndSaysWhereWhenItStartsAgain`: the computer starts once the new station's plot ticks.
+  - `FabricatorModesGameTests.aFabricatorOnAShipPushesItsOutputIntoStorageAboard` (which also removes its ship before its asserts now, so a failure no longer leaves it loaded).
+  - Aeronautics suite: `StationGameTests.aHelmShowsTheWayInToAClamp`, `BlockNameShipGameTests.aNamedBlockBuiltIntoAStationAndSetDownKeepsItsName`, `GridGameTests.aPlayerDrivingALinkedShellHasTheShellsShipAsItsGrid`.
+- How the list was found: the main-suite classes that build a ship, and the whole Aeronautics suite, run with `--chunk-delay 20` on the branch before the tests were changed.
+- **Tests:** the main-suite classes touched (31 tests) pass with `--chunk-delay 20` and with chunk saves; the Aeronautics tests touched pass with `--chunk-delay 20` (the three) and with chunk saves (`BlockNameShipGameTests`, `GridGameTests` and the Helm test, 28); `tools/restart-batch.sh main` (24) and `aero` (6) pass. Seen to fail (`tools/fault.py`, under `VR_CHUNK_DELAY=20`): `PlotTicks.aboard` made to say yes at once fails 5 `MagClampGameTests` ("turned on, the clamp did not lock: IDLE"). Not caught: `PlotTicks.ticks` made to say yes at once, with `AsteroidTugGameTests` (twice): those tests wait for each state after it too, so a delay counted in ticks does not show it; what it guards is the real-time race of the red run, which no tick-counted delay makes.
+- **Left alone:** `OrbitLaunchAboardGameTests.theLaunchAboardHoldsThePlayerThroughTheBurn` fails under `--chunk-delay 20` ("not held standing on the deck 57 ticks after the hold began (in the burn): no hold"), and it uses none of the code changed here; the scene arms its burn itself a set time after building the deck, and the hold is lost in the burn, as the deck flies into chunks the delay holds back, not at its plot, so a plot wait does not help it (the weekly slow-chunk workflow, at 40, would show it too).
+- The gametest skill says when to use it ("A new ship's block entities tick only once its plot does").
+- Not seen in a client: test-only change, no player text.
+
+## Debug: autorecord writes the server bundle on its own (2026-12-12, record-auto-bundle)
+- Under the owner's standing yes to play-test data tools for the multiplayer play test of 12-12/13: the server's play-test bundle (`debug record bundle`) was written only by hand, so an operator who forgot the command lost the easiest copy to send. With `-Dvoid_reclaimer.record=true` (`PlaytestRecorder.PROPERTY`), a recording's stop now writes it: `debug record stop` adds a line naming the zip and the server log says when it is written; the server's stop (`onServerStopping`) writes it after the recorder has closed its files and waits for it, at most `PlaytestServerBundle.STOP_WAIT_MS` (60 s), also for a bundle already being written, since its thread dies with the JVM. A failure there is caught and logged and never breaks the stop. No recording running, no bundle: a `stop` and then the server's stop make one. Without the property nothing changes.
+- `PlaytestRecorder.stopAndBundle(server, reason, wait, done)`; `PlaytestServerBundle.begin` (shared by the command and the automatic one, which still refuses a second bundle while one is written), `auto`, `await`, `begun` (a count for tests).
+- `docs/PLAYTEST.md` §10: the operator's line says the zip is made for them with autorecord on. `docs/debug-commands.md`: the `debug record` and `debug record bundle` rows.
+- Tests: `PlaytestAutoBundleGameTests.anAutorecordStopMakesOneServerBundleAndAPlainStopNone` (own batch; sets and restores the JVM property): property off, a stop makes no bundle; property on, `record stop` makes one whose zip exists and is not empty; a second `record stop` and the server stop's path with nothing recording make none.
+- Not seen in a client: a server-side file. Not run on a dedicated server's real stop: the stop path is the same method the test calls, with `wait`.
+- Ref: `record-auto-bundle`.
+
+## Debug: the play-test recorder writes why players left and each let-go grace decision (2026-12-11, record-kicks-grace)
+- Why a player left: `mixin/PlaytestDisconnectMixin` reads the reason at the head of `ServerGamePacketListenerImpl.onDisconnect(DisconnectionDetails)` (1.21.1's signature, checked in the NeoForge sources; NeoForge's logout event carries no reason) and hands it to `PlaytestRecorder.disconnect`, which keeps it until that player's `leave` line, fired a moment later from the same call, takes it: `reason` (the text the player read, such as "Flying is not enabled on this server") and `reason_key` (the translation key, empty for a literal text). Every way out goes through it: a quit, a time out, any kick (vanilla's "kicked for floating too long" is the key `multiplayer.disconnect.flying`, so no log line needs catching), the server's stop. Only reads; with no recording running it returns at once.
+- Each let-go grace decision: `Holds.inReleaseGrace` (as `held-release-grace-tight` left it) now takes its decision first and, when the player was let go since login, hands it to `PlaytestRecorder.grace`, which writes a `grace` line while a recording runs: `gap`, `carry_bpt`, `slack`, `since_let_go_ticks`, `spared` and `why`, from the new pure `ReleaseGrace.why` (spared, no_let_go, out_of_window, used_up, no_carry, over_bound, not_back_along). The mixin calls it only for a packet vanilla would pull back as "moved too quickly" (vanilla asks `isSingleplayerOwner` only then). The decision and the use-up are unchanged; `why` decides nothing, and a unit test holds it to say "spared" exactly when `allows` does.
+- `tools/playtest_report.py`: per player, "let-go grace: asked N, spared M, refused K (why n, ...)" and up to 10 refused ones each beside the player's nearest pull back within 1 s; "left: N (n kick, n quit, ...)" with each kick (bold, first) and error listed with its text. A leave with no reason (an older server build) is "unknown".
+- `TestPlayers.disconnect(player, reason)`: a test player leaves through its connection's `onDisconnect`, as a real one does.
+- `docs/debug-commands.md`: the recorder's row (the leave's reason, the grace line, the tests) and the report's line.
+- Tests: unit `ReleaseGraceWhyTest` (each reason; "spared" exactly when `allows` spares, over a grid of ticks, gaps and marks, a spent one included), `PlaytestRecordTest.aLeavesReasonIsTheTextThePlayerReadAndItsKey`; tool tests in `tools/test_playtest_report.py` (leaves by kind with the kick standing out, a literal text is a kick, no reason is unknown; the grace lines summed with each refused one beside the nearest pull back); GameTest `PlaytestRecordGameTests.eachLetGoGraceDecisionAndAKicksReasonAreRecorded` (batch `playtest_record_grace`: the let-go from a 30 b/s deck of `HeldPlayerGameTests`, four grace lines spared, not_back_along, over_bound, used_up with the grace's decisions unchanged, then a kick for floating whose leave line has the text and key).
+- Seen to fail, unit and tool (`tools/fault.py`, 5 of 6 caught, each read): `why`'s over_bound and not_back_along swapped ("expected over_bound but was not_back_along"), its used-up check dropped ("expected false but was true" on a spent mark, "expected used_up but was spared"), the reason key left empty, a reason with an unknown key read as a quit (both leave tests), a refused grace set beside a pull back only within 10 ms. Not caught: `spared is not True` written `is False`, the same for a line that always has a boolean (an equivalent change). GameTest faults run in the ship's hold (`--faults`): the grace call taken out of `Holds.inReleaseGrace`, the disconnect mixin's call taken out, `spared` always true, `carry_bpt` the gap.
+- Not seen in a client: recorder lines and a tool's text.
+
+## Debug: the play-test recorder says who rides what, and the report leaves carried moves out of the snaps (2026-12-11, record-riding)
+- From the lag rehearsal of 12-11 (`rehearsal-report-2.md`): Dev, seated at a Helm while its ship flew at about 18.6 b/s (his body's top speed 10), showed 16 snaps, and Tester2, held on the deck while it sped up, 3 held ones. The server measures `speed_bps` from where the player was a second before, so a carried body's speed is in the data, but over its own top speed every second.
+- `debug record`'s `samples.csv` has a last column, `riding`: the type of the entity the player rides at the root (`void_reclaimer:helm_seat`), empty for none (`PlaytestRecorder.riding`, `PlaytestFormat`). Read only; last so that older readers read on.
+- `tools/playtest_report.py`: a jump made riding something (the `riding` column at either sample) is listed as "carried, not snaps: N (biggest X blocks; N riding TYPE)", and so is one held at both samples whose gap is within 8 blocks of the last second's speed ("held, matching its last speed"); a held jump the last speed does not explain stays a snap. A file with no `riding` column reads as before. The per-player crash count says "crashes (body impacts)", not "crashs". Listed in `docs/debug-commands.md`.
+- On the rehearsal's own recording (no `riding` column yet): Tester2's 3 held snaps leave for carried (12 to 9); Dev's 16 stay until the next recording. Tester2's other 9 are after the release, standing on the moving deck with `vessel` empty: see the idea in the result.
+- Tests: `PlaytestRecordTest.aRiderNamesWhatItRidesInTheLastColumn` (and the header and row tests updated); `tools/test_playtest_report.py` `test_a_rider_s_jumps_are_carried_not_snaps`, `test_a_held_body_s_jumps_at_its_last_speed_are_carried_but_a_sudden_one_is_a_snap`, `test_a_recording_with_no_riding_column_reads_as_before`, `test_a_crash_is_counted_as_a_body_impact`. Seen to fail (`tools/fault.py`): 6 of 6 caught (riding ignored, riding read only at the later sample (caught once Dev stands up from a moving seat in the test), held carried even when sudden, held never carried, "crashs", the column left out of the row).
+- Not seen in a client: a recorder column and a tool's text.
+- Ref: `record-riding`.
+
+## Debug: the play-test recorder writes teleports, and the report leaves their snaps out (2026-12-11, record-teleports)
+The owner's yes of 2026-12-11 to "any similar debug tool" for the multiplayer play test of 12-12/13. In the `mp.sh` rehearsal a console `/tp` looked in the report exactly like a lag snap plus a "moved too quickly" pull back; ops teleporting people at the play test would have filled the report with false snaps.
+
+- `debug record` (`debug/PlaytestRecorder`) writes a `teleport` line for every deliberate server move of a player: `mixin/PlaytestTeleportMixin` reads at the head of `ServerGamePacketListenerImpl.teleport(DDDFFSet)`, which every server-side move goes through (vanilla's commands, `ServerPlayer.teleportTo`, a dimension change, a respawn, our own moves). The line has `cause` (command, debug_scene, portal, respawn, hold, correction, other), `site` (the innermost caller, such as `TeleportCommand.performTeleport`), `dim`, `from`, `to` and `distance`. The cause is read from the call's stack (`debug/PlaytestTeleports`, pure, by class and method names; NeoForge runs on Mojang's names), only while a recording runs. Vanilla's own pull backs (`handleMovePlayer`, written as `pullback` already), a join and moves that go nowhere (a wake, a mount) are left out. In a respawn the connection still holds the dead body, so `from` is where the player died.
+- `tools/playtest_report.py`: a snap whose sample gap holds a teleport (within 1 s either side) and a pull back within 1 s of one, each with a gap within 8 blocks plus a tenth of the teleport's distance (the snap's last speed allowed for), hang on the nearest such teleport: the player's lines say "N more line up with a teleport", and a new `teleports:` line counts them by cause and lists each with its site, distance, landing and what it explains. A `correction` teleport (our flight check pulling a stuck body out) explains nothing.
+- Read only: no save, packet or gameplay change; the lines go through the existing `PlaytestWriter` queue, never written on the server thread.
+
+Tests:
+- `PlaytestTeleportsTest` (5 unit): a `/tp`, a `/tp` to another dimension, a debug scene run by command, respawn, hold, correction, portal, other, and vanilla's pull back and a join left out.
+- `PlaytestRecordGameTests.aTeleportCommandIsRecordedAsATeleport`: a console `execute in ... run tp` of a test player writes a command teleport line with its site and landing.
+- `tools/test_playtest_report.py`: two new tests, a teleport that explains a snap and a pull back (and a correction that does not), and one too far in distance or time that explains nothing.
+
+Not seen in a client: no player text.
+
+## Debug: the play-test recorder names the vessel of a seated pilot and of a player standing on a deck (2026-12-12, record-vessel-standing)
+- From the lag rehearsal of 12-11: `samples.csv`'s `vessel` column was empty for a pilot at a Helm on a flying ship and for a player standing (not held) on a moving deck after a let-go. It read the held body's vessel, else the ship Sable tracks the player on, and the server's Sable tracks neither: the Helm seat is moved by our code (`noPhysics`), and a standing player's tracking was null on the server even after a client-like move packet onto the deck (checked by the new GameTest, which asserts it as a precondition).
+- `PlaytestRecorder.vessel` now goes: held body's vessel; else the ship of the Helm the player sits at (`HelmSeat.vesselId()`, new, read only: the seat's own ship id, and null once its plot holds another vessel, through `Ships.sameShipAt`); else Sable's tracking; else `PlaytestRecorder.deckUnder`, the ship with a solid block (non-empty collision shape) within `DECK_PROBE` (1.25) blocks under the player's box footprint, looked at in each nearby ship's own coordinates (the probe box's corners through `logicalPose().transformPositionInverse`, ships from Sable's `getAllIntersecting`). Read only; a few block reads per nearby ship once a second per player.
+- `tools/playtest_report.py`: a jump with the same non-empty `vessel` at both samples whose gap is within 8 blocks of the last second's speed is carried too ("on a vessel, matching its last speed"); a sudden one, or one between two vessels, stays a snap. Older recordings (empty `vessel` when not held) read as before. Listed in `docs/debug-commands.md` (the recorder's and the report's rows).
+- Tests: GameTest `PlaytestVesselGameTests.aPilotAndAPlayerOnTheDeckRecordTheirShip` (aero); `tools/test_playtest_report.py` `test_jumps_on_one_vessel_at_its_last_speed_are_carried_but_a_sudden_one_is_a_snap`, `test_jumps_on_no_vessel_stay_snaps`, `test_a_jump_between_two_vessels_is_a_snap`.
+- Seen to fail (`tools/fault.py`): 9 of 9 caught in the end (the seat branch skipped; `HelmSeat.vesselId` null; no deck probe; the probe 5 blocks deep; the probe in world, not ship, coordinates; the report's vessel rule gone, without its speed check, across two vessels, and its label). The seat branch was first missed: the Helm's own block lies under a seated pilot, so the deck probe named the ship too; the test now reads a seated pilot moved eight blocks over the deck for one read.
+- Not seen in a client: a recorder column and a tool's text.
+- Ref: `record-vessel-standing`.
+
+## Play test: lag rehearsal 3, the data path end to end (2026-12-12, rehearsal-1211c-3)
+- How: `mp.sh` with `lag 120 30`, Dev seated flying the `scene ship`, Tester2 held on its deck, let go and left standing, a console kick and rejoin, then each side's bundle (script: the audit folder's `rehearsal3/run.sh`).
+- Bundles: Tester2's and Dev's `/vrclient record bundle`, the server's autorecord bundle on `debug record stop` (01:02:35) and the hand-made `debug record bundle` (01:02:37): 4 zips, names distinct. `playtest_report.py` on the zips alone (as the owner will get them) reported the newest server recording and named the older one left in the folder (from the spin check).
+- Dev seated at the Helm while it flew: 0 snaps, "carried, not snaps: 50 (50 riding void_reclaimer:helm_seat)" (rehearsal 2: 16 false snaps). 0 pull backs.
+- Tester2 held on the deck, let go, left standing: 0 pull backs; carried 15 (3 held matching last speed, 12 on a vessel matching last speed); 3 snaps left, all in the 2 s after the let-go while the deck sped up (11 -> 18 -> 27 b/s): the vessel column was empty for 2 samples (feet 1-1.7 blocks over where it had stood; the probe reads the client's place against the server's deck pose, which differ under lag).
+- The kick: "left: 1 (1 kick) / KICK: \"rehearsal kick\"". Server log: the kick and two plain disconnects; no errors but the known mixin annotation warning.
+- No grace lines (no too-quick packet in this run). TPS min 18.9.
+- Report cosmetic: the Bundles section names a server bundle by its stamp ("20261212-010235-server"); the mod diff lists the clients' Sodium/Fabric API as "none" on the server (decided: list all).
+- Idea row: `n1211w-idea-vessel-after-letgo` (keep the vessel a few seconds after a let-go).
+- Decisions pending (for the owner): none.
+- Ref: `rehearsal-1211c-3`.
+
+## Tool: the play-test report compares the bundles' systems and mod versions (2026-12-11, report-bundle-systems)
+- Under the owner's "build any similar debug tool" for the weekend's play test, on top of `report-bundles`: given bundle zips, `tools/playtest_report.py` adds a "Bundles" section: one line per bundle (player, server kind, Java, memory, GPU, mod count, from its `system.txt`), then every mod whose version is not the same in all the bundles, each bundle's version beside it ("none" where it lacks the mod). A tester on an older jar of ours, or with a different Create, shows at the top of the report instead of as a strange bug. Listed in `docs/debug-commands.md`.
+- Tests: `tools/test_playtest_report.py` `test_bundles_give_the_newest_server_recording_and_each_player_s_client` now checks the section. Seen to fail (`tools/fault.py`): 3 of 3 caught (a missing mod not counted as a difference, the mod list not read, the section left out).
+- Not seen in a client: a tool's text.
+- Ref: `report-bundle-systems`.
+
+## Tool: the play-test report reads the testers' bundle zips (2026-12-11, report-bundles)
+- Under the owner's "build any similar debug tool" for the weekend's play test: `python3 tools/playtest_report.py BUNDLE.zip... [DIR] [CLIENT_FILES...]` takes the zips `/vrclient record bundle` writes, as they come in, rather than each unzipped by hand. Each bundle's `void_reclaimer/playtest/` is unpacked to a temporary folder (only that folder; a name with `..` in it is skipped); every client recording in it is headed with the bundle's player (`## Client 20261212-195950 (Alex)`), so two players whose recordings started in the same second stay apart; with no DIR the newest server recording found is reported (one in two bundles, a LAN host's and a server's, counts once), the others named at the top; a folder given beside the bundles is the one reported. Listed in `docs/debug-commands.md`.
+- Tests: `tools/test_playtest_report.py` `test_bundles_give_the_newest_server_recording_and_each_player_s_client`, `test_bundles_with_no_server_recording_are_refused`. Seen to fail (`tools/fault.py`): 4 of 4 caught (`..` names unpacked, clients keyed by stamp alone, the oldest recording picked, server folders not found).
+- Not seen in a client: a tool's text.
+- Ref: `report-bundles`.
+
+## Tool: the play-test report reads every session in the weekend's bundles (2026-12-12, report-each-recording)
+- Given bundle zips, `tools/playtest_report.py` reported only the newest server recording in them; a weekend of several sessions (a restart, a LAN evening and a dedicated-server one) has several, and the others meant unzipping a bundle by hand. Now `--recording STAMP` reports one of them and `--all` reports each, oldest first, split by `---`, the "Bundles" section heading the first only. Beside each server recording go only the client files whose times overlap it (`clients_of`), so one session's clients no longer show beside another's; a client or a recording with no times keeps them all. An unknown stamp is refused, naming the stamps the bundles hold. Under the owner's yes to play-test data tools.
+- Test: `tools/test_playtest_report.py` `test_all_and_recording_report_each_session_with_its_own_clients`. Seen to fail (`tools/fault.py`): 4 of 4 caught (clients not split by time, `--all` giving the newest only, `--recording` ignored, the Bundles section in every report).
+- Decisions pending (for the owner):
+  - (n1211w-da-report-each-recording-split) one Markdown stream with `---` between sessions, oldest first, rather than a file per session; clients go with the session they overlap in time (tool; decided alone).
+- Not seen in a client: a tool's text.
+- Ref: `report-each-recording`.
+
+## Tool: the play-test report warns when a recording has no teleport lines (2026-12-11, report-no-teleports-warn)
+- The record-teleports builder's idea: `tools/playtest_report.py` now says at the top "No teleport lines, but N pull back, respawn or dimension lines: if the server's build is from before record-teleports (2026-12-11), its /tp, respawns and other deliberate moves read as snaps and pull backs here." when a recording has any of those and no `teleport` line at all (a respawn always teleports, so a new build always writes one). At the weekend's play test a server on an older jar is then seen at once, rather than its `/tp`s read as lag. Listed in `docs/debug-commands.md`.
+- Tests: `tools/test_playtest_report.py` `test_pull_backs_with_no_teleport_lines_warn_of_an_old_server_build` (the fixture's two pull backs warn; one teleport line takes the warning away). Seen to fail (`tools/fault.py`): 2 of 2 caught (the warning never given; given whenever anything moved).
+- Not seen in a client: a tool's text.
+- Ref: `report-no-teleports-warn`.
+
+## Flight: top speed rises in a big rock's gravity, so a Drone can orbit a giant's outer band (2026-12-11, rock-orbit-lever-a)
+- Rock-orbit lever A, the owner's pick on `n1211w-q-rock-orbit-lever-2` (the spike: `~/Projects/reclaimer-audit/solo-1211b/rock-orbit-spike.md`; its lever B, weaker natural gravity, was rejected: walking went floaty). In a big rock's natural gravity, where the speed of a circle round the rock at the body's distance from its middle, under the pull a flying body feels (the field's times `hoverWeightFactor`, 0.12), is faster than the body's own top, the top rises to `flight.rockOrbitTopShare` (new, 1.2 by the owner's answer on `n1211w-q-rock-top-share`) of that circle's speed: `FlightPhysics.rockTop`, wired into `Handling.of`, so it holds on both sides. A Drone (10 b/s) can now go round a giant from about 130 blocks out to its reach (the circle: 11.3 b/s at 165, 13.8 at 247, 15.1 at 297; the top a fifth over that); every large rock's band and a giant's inner band were flyable already. Walking, items and ships are untouched.
+- Past a field's edge the raise eases off, "almost cushioned" (the owner's undo of `n1211w-da-rock-top-edge`: "Not instant, but not slow."): `Handling.ease`, on `PlayerTickEvent.Pre` on both sides (a client only for its own player), carries the raise of the tick before into this one less the same share each tick (`FlightPhysics.easedRaise`), 95% gone after `flight.rockOrbitEaseSeconds` (new, 0.75) and the rest under a fiftieth of a block a second; 0 cuts it at once. For a Drone leaving at 15.7 b/s no tick takes more than about a fifth of the raise (1 b/s), and its own 10 b/s is back within about 1.4 s.
+- The fields are read once for each tick and place: `Handling` keeps each player's last look (level, game tick, the body's middle, the felt rock) beside its ease, so the several `Handling.of` calls of a tick on each side read `NaturalFields.at` and `OrbitPlot.nearestRock` once (the spike's condition for landing).
+- The server's speed check (`ServerFlightHandler.checkSpeed`) allows the highest top the server gave the body over its window: `FlightTracker` now notes the top with each position (`record(position, top, window)`, `mostTop`). That covers a body that leaves a field at its raised top (the kept `n1211w-da-rock-top-window`, whose window-start lookup `Handling.topAt` it replaces) and one easing off past the edge, whatever the ease's length.
+- `debug flight` has a new line: the top in a rock's gravity, its own top, any raise easing off, the distance, the felt pull and the circle's speed (`Handling.rockLine`; `docs/debug-commands.md`). The ease's client tick is timed by `debug framecost` (`FrameCost.HANDLING_EASE_ON_CLIENT`).
+- Tests: unit `RockOrbitTopTest` (the spike's harness made real): `rockTop` keeps the own top where the circle is slower (60 blocks), gives 11.3/15.1 b/s at 165/297, scales by the share and is off at 0; `Handling.top` raises by a rock's felt pull and distance; laps through `FlightPhysics.step` hold at 40/60/120 blocks either way, and at 165/247/297 only with the raised top (share 1 and 1.2); a Drone drifting out at 15 b/s eases off with no tick over a fifth of the raise, most of it still there after the first, 95% gone at the ease's seconds and all gone by 40 ticks; the tracker allows the highest top still in its window; a flown drone's raised top is capped at the drone's speed; `Handling.Kept` holds no level or entity. GameTests `RockOrbitTopGameTests` (natural gravity on for their runs): in a giant's outer band the top is the felt circle's times the share, and a flight at 1.4 times it (past what the check allows the own top) is never pulled back while the same pace past the field, once eased off, is; a body flown out at that pace and on at its easing top is not pulled back, and its top eases as above (batch `natural_gravity_rock_top`); with a 5 s ease and a share of 4 (batch `natural_gravity_rock_top_long_ease`, both put back after), whole windows past the edge go further than the top at their end allows and are still not pulled back; a level unloading forgets what is kept for its players.
+- Results: `fastTest` green; the three GameTests pass cold (`tools/gametest.sh main RockOrbitTop`: a giant whose field reaches 252 blocks, its band at 222 raised to 15.7 b/s), and `tools/verify.sh` on the squashed branch.
+- Seen to fail (`tools/fault.py`, 14 of 14 caught; the first six on the branch before the ease, the next five after it, the last three after the review): `rockTop` giving the own top always (3 unit tests red); `Handling.top` measuring from the rock's radius instead of the body's distance (unit); `Handling.of` not raising (both band GameTests: "the top speed 10.0 b/s ... is not the felt circle's 13.0"); the felt share left out, the field's whole pull ("37.7 b/s ... is not the felt circle's 13.0", the 2.9 times the spike found); the look cached by tick alone, not the place ("past the field the top is 15.0 b/s, not its own 10.0"); the check reading only the window's end, before the ease ("pulled back at tick 32"); no ease, the raise cut at once ("a tick past the edge the top was 10.0 b/s, from 16.7 over its own 10.0: cut, not eased"); the check reading only the top at the window's end, with the ease (both leaving GameTests: "pulled back at tick 20", and at tick 30 at the default ease); the ease frozen (all three GameTests: "at the ease's seconds the top was still 16.7 b/s"); the ease halving the raise each tick (unit: "tick 1 dropped 2.5 b/s of a 5 b/s raise"); the tracker keeping only the latest top (unit); the unload forgetting nothing ("Handling still keeps a look for a player of a level that unloaded"); the drone cap dropped (unit: "a flown drone's raised top: expected 0.35 but was 0.83"); a strong `Level` field added to `Handling.Kept` (unit: "Handling.Kept.unloaded holds a level or an entity").
+und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard`, then its `body fit ...` line) waits for a client look; the heavy queue was full. No new player text but two config tooltips and a debug line.
+- Fixed after the review of 2026-12-11: what `Handling` keeps for a player held its levels strongly, and a client level holds its players, so each dimension change or world left kept the old `ClientLevel` alive for the session (the weak player key never went); `Handling.Kept` now holds its levels by `WeakReference`, a `LevelEvent.Unload` forgets that level's players (`Handling.forgetOnUnload`), and the client registers the map with `ClientResets`, so `/vrclient statics` counts it ("rock raise looks (flight/Handling)") and leaving a world empties it. And the raise was added after a flown drone's cap, so a drone flown at `helper.speed` 7 b/s could reach 16.6 b/s in a giant's band: the raised top is now capped at the drone's speed too (`Handling.raised`), keeping "a flown drone's body goes no faster than the drone itself".
+- Left (the review's, listed not fixed): the easing raise stacks on an Afterburner fired after leaving a field (`Handling.of` adds the carried raise to the burned top); `Tether.recallSpeed`, `ThrusterFlight`'s leash cap, `ShipPush.MOST` and `Holds`' enteredDown read `Handling.of` and so now the raised top; the client branch of `Handling.ease` (only the local player) has no test, a GameTest has no client player.
+- Known issues: none new. Risks for a reviewer: a cloud inside a giant's field caps at its share of the raised top, so more speed gets through there; thrust in any direction reaches the raised top (a free boost to about 18 b/s in a giant's outer field); both new numbers are in the COMMON config, which `ConfigSync` sends to a player on another's server, so the client flies by the server's share and ease.
+
+## Debug: `/void_reclaimer debug record bundle`, the server operator's play-test zip (2026-12-11, server-record-bundle)
+- Under the owner's "build any similar debug tool" for the multiplayer play test of 12-12/13: a dedicated server's operator had no bundle, and `docs/PLAYTEST.md` §10 asked only for its `void_reclaimer/playtest/` folder, leaving out the server's log, crash reports and mod list. `/void_reclaimer debug record bundle` (op only, beside `debug record start|stop|status|mark`) writes one zip, `<server dir>/void_reclaimer/playtest-bundles/YYYYMMDD-HHMMSS-server.zip`, holding `system.txt` (Minecraft, NeoForge, Java, OS, CPU count, memory, dedicated or integrated, TPS and MSPT now, players online, whether a recording runs, every loaded mod and version), everything under the server's `void_reclaimer/playtest/`, `logs/latest.log`, crash reports of the last 3 days, `config/void_reclaimer*` and the world's `serverconfig/void_reclaimer*`, and `skipped.txt` for a file it could not read.
+- The zipping is shared with `/vrclient record bundle`: `PlaytestBundle` had no client class in it, so it moved from `client/debug/` to `debug/` (its test with it) and gained `pick(dir, now, worldDir)`, which adds the world's serverconfig only when the world lies inside the server folder. The command and the server's system text are in `debug/PlaytestServerBundle`; written on its own thread `void_reclaimer-server-bundle`, as `.part` then moved into place, the reply sent back on the server thread. The reply warns while `debug record` still runs, and on a LAN host says the host's `/vrclient record bundle` already holds the server's recordings.
+- `docs/PLAYTEST.md` §10 tells a dedicated server's operator to run it after `debug record stop` and send the zip; listed in `docs/debug-commands.md` (the client row now names `debug/PlaytestBundle`).
+- Tests: `PlaytestBundleTest` (8, 3 new: the world's `serverconfig/void_reclaimer*` goes in and other mods' serverconfig and `level.dat` do not, and a world outside the server folder adds nothing; a crash report a second inside 3 days goes in and one a second outside does not; the start reply warns while recording and only on a LAN host names `/vrclient record bundle`, the done reply gives files, size, unreadable count and path). Seen to fail (`tools/fault.py`): 3 of 3 caught (the world-inside-the-folder check dropped, the crash cut a day late, the LAN line on a dedicated server).
+- Not seen in a client: server command, no client text. Not run on a dedicated server yet: `getAverageTickTimeNanos` and `FMLLoader.versionInfo()` compile against 1.21.1 but their lines in `system.txt` were not read in a running game.
+- Ref: `server-record-bundle`.
+
+## Debug: `debug speedcheck` counts vanilla's own pull backs (2026-12-11, speedcheck-pullbacks)
+- The owner's Build it (2026-12-11): `debug speedcheck` now also counts vanilla's own pull backs of the player, "moved too quickly" and "moved wrongly" (`mixin/VanillaPullBackCountMixin`, an `@Inject` before the second and third `teleport` of `ServerGamePacketListenerImpl.handleMovePlayer`; the first is a sleeper's), with each one's gap in blocks (from where vanilla measures it: the tick's first place for "too quickly", where the server's own move ended for "wrongly"), whether the player was held, and how many server ticks after the server last let it go (`Holds.ticksSinceLetGo`, read from `ReleaseGrace`'s mark). Two new lines: the counts (by kind, held, within 40 ticks of a let-go) and the last one. So an `mp.sh` check (now with `mp.sh lag MS`) shows a number, not a grep of the server log. Read only: what vanilla does is untouched; the counts live with the speed check's own in `flight/SpeedCheckStats` (not saved, since login or respawn).
+- Listed in `docs/debug-commands.md` (the `debug speedcheck` row).
+- Tests: unit `SpeedCheckStatsTest` (the counts by kind and hold, the last one's line held / N ticks after a let-go / never let go, the 40-tick bound; the old lines end with "vanilla pull backs: none"). GameTest `FlightGameTests.theSpeedCheckCountsVanillasOwnPullBacks` (crafted move packets on the real connection: 12 blocks off is counted as too quick with gap 12.0, one into a wall as moved wrongly with a gap between a quarter block and one, never let go; the command's lines). `HeldPlayerGameTests.aPlayerLetGoFromAFastDeckIsNotPulledBackByItsLaggingPacket` also checks both its pull backs are counted as too quick, not held, the first within `ReleaseGrace.TICKS` of the let-go and the second past it. The two speed check command tests now expect four lines.
+- Seen to fail (`tools/fault.py`): 5 of 5 caught: the too-quick count removed and the wrongly count taken as too quick (`theSpeedCheckCountsVanillasOwnPullBacks`), `ticksSinceLetGo` always -1 (`aPlayerLetGoFromAFastDeck...`), and in `SpeedCheckStats` the 40-tick bound made strict and the held count removed (`SpeedCheckStatsTest`).
+- Not seen in a client: a debug command's chat only; not yet read in an `mp.sh` run under lag.
+- Ref: `speedcheck-pullbacks`.
+
+## Tools: `tools/test_ship.sh`'s fixed note gives its idea a short id (2026-12-11, test-ship-idea-id)
+- Since f9ddddbbe the progress check refuses a new idea with no short id, and `tools/test_ship.sh`'s "a ship with the note fixed" still wrote `- An idea.`, so the check failed on main and every `tools/verify.sh all` failed `verified` (found by the Lever A builder). The fixture's idea is now `- (n1211w-fixture-idea) An idea.`.
+- Tests: `bash tools/test_ship.sh` passes ("ok ship.sh"); it failed on main before.
+- Left: nothing.
+- Ref: `test-ship-idea-id`.
+
+## Tests: a recorder of short-lived chunk tickets for GameTests (2026-12-11, ticket-recorder)
+- **What changed:** the owner's "Build it" on row n1211w-idea-ticket-recorder. `gametest/TestTickets.record(level, ticketType)` keeps every chunk ticket of that type the level gains, loses or lets time out, each with its game tick, chunk, ticket level and key, so a test can assert on a ticket that lives a tick or less: the GameTest server finishes chunk loads between ticks, which hid the Helm seat's login ticket in hold-login-load. A renewal (an add of a ticket already there) and the removal of one not there are not changes. It only watches: `mixin/GameTestTicketRecordMixin` hooks `DistanceManager.addTicket`/`removeTicket` (the private two that every ticket goes through) and, for a time-out, which leaves without `removeTicket`, the ticking tracker's removal inside `purgeStaleTickets`; with no recording open each hook reads one empty list.
+- **Tests:** `TestTicketsGameTests.aTicketThatLivesATickIsRecordedComingAndGoing`: a ticket with a lifespan of one is seen added and timed out within three game ticks, and a held one added twice and removed twice in one tick is seen added once and removed once.
+- The gametest skill lists it beside the other harness helpers.
+- `TestHooksOffInANormalGameTest` now hands a hook's game and test objects as none (null), so it can ask `TestTickets.seen`, which must do nothing with no recording open; `TestTickets.Change` is listed under "Fixed sets".
+- Not seen in a client: test-only change, no player text.
+- Closes: n1211w-idea-ticket-recorder
+- Closes: n1211w-idea-plot-ticks-harness (landed in adfe23a05, whose note left this line out)
+
+## Debug: the play-test recorder's client side, `/vrclient record` (2026-12-11, vrclient-record)
+- The owner's yes (2026-12-11, for the multiplayer play test of 12-12/13: "gather as much data as possible"): `/vrclient record start|stop|status`, `/vrclient mark [text]` and an unbound key "Mark This Moment (play-test recording)" (`client/debug/PlaytestRecorder`). While on, `<game dir>/void_reclaimer/playtest/YYYYMMDD-HHMMSS-client.csv` gets a row a second under `t_ms,player,fps,frame_ms_max,x,y,z,speed_bps,held,corrections,ping_ms`, and `...-client-events.jsonl` a JSON line a moment (`start`, `stop`, `mark`, `correction` with its `gap` in blocks, `gforce` as the meter's warning rises, `held`, `dimension`, `long_frame` of 250 ms or more). Corrections are read at the head and tail of `ClientPacketListener.handleMovePlayer` (`mixin/ClientPlaytestCorrectionMixin`, read only). `-Dvoid_reclaimer.record=true` starts it on joining any world. Stopped on leaving the world. `tools/playtest_report.py` (the other builder's) reads these files. No packet, no save, no gameplay change.
+- **Threading (the owner's ask, 2026-12-11: no FPS cost):** the render and client tick threads never touch the disk. A frame only adds its time to the second's numbers (`PlaytestSecond`, plain fields, no allocation); once a second the row string is built and queued; one daemon thread, `void_reclaimer-client-record` (`PlaytestWriter`), makes the folder, opens both files, writes every line, flushes every 5 s and at each mark, and on stop or leaving the world is drained for at most 2 s. A writer that fails (a read-only folder) is logged and the recording stops at the next second. Both handlers are timed under `/vrclient framecost` (`debug/PlaytestRecorder tick`, `debug/PlaytestRecorder frame end`).
+- `GForceHudLine.level()` is public now, and `reading()` new, for the gforce event.
+- Listed in `docs/debug-commands.md` (the `/vrclient record` row), the key in `docs/design/ui.md`, the play-test step in `docs/PLAYTEST.md` §9d.
+- Tests: unit `PlaytestLinesTest` (the header word for word, the file names, a row's cells, CSV quoting, the event JSON and its escaping, a mark with empty text, numbers and NaN, a second's frames and longest frame, its mean speed and corrections starting again) and `PlaytestWriterTest` (lines reach their files in order and are opened on the thread named `void_reclaimer-client-record`, a file that can't open is a failure not a crash, and `theAggregatorAndLinesNeverTouchTheFileApi`: `PlaytestSecond` and `PlaytestLines` name no `java.io` or `java.nio` class in their bytecode).
+- Seen to fail (`tools/fault.py`): 6 of 6 caught, each failing where meant: a row's last column dropped (`aRowHasOneCellPerColumn`), a quote left unescaped (`anEventIsOneJsonObject`), the last frame's time not kept (`aSecondCountsFramesAndItsLongestGap`, 1000 for 20 ms), the corrections not started again and the speed not averaged over ticks (`aSecondsSpeedIs...`, 2 for 0 and 40 for 20), and the writer not writing a line (`linesReachTheirFiles...`).
+- Client look: in the test client (vrtest, Sodium on), `/vrclient record start` (a second start says "Already recording"), a `/tp` 5 blocks, the key bound to F9 and pressed (action bar "Moment marked (19:54:32)"), `/vrclient mark snap "here", near the deck`, `status` ("Recording for 14 s: 13 rows, 2 marks, 1 corrections"), `stop` (19 rows), then F9 while off ("Moment marked (19:54:45); recording started") and the game closed: both CSVs have the exact header and a row a second (fps about 119, frame_ms_max 10 to 16, ping 0 on the integrated server), the /tp's second has corrections 1 and its event `gap` 5; the quoted mark's text is escaped right; the second recording ended with `stop` "left the world". Not seen: speed under thrust (the body did not fly in the look, so speed_bps stayed 0), gforce and held events, and a remote server's ping.
+- Ref: `vrclient-record`.
+
+## Debug: `link status`'s wake line says what the hold rule would decide (2026-12-11, wake-dry-hold)
+- The owner's Build it (2026-12-11, `n1211w-idea-wake-dry-hold`): where a wake now would stand the body on the deck (on its spot, the hull in its upright box, the rule on), the wake line no longer says "held where a field, its Mag Boots or the vessel's spin keeps it, else it is set down ...": it says "stood on the deck and held there by a field" (or "its Mag Boots", "the vessel's spin"), or "stood on the deck, but no field, Mag Boots or spin would keep it there, so it is set down 2.13 blocks clear along the deck's up".
+- How: `Holds.keptOnStand(stand, ship, up, may, booted)`, a read-only dry run of what `Holds.standOn` and the rule's first pass (`decide`) do with the hold it makes: fields at the body's middle as it would stand on that face (a big body only where it parks whole, by `parkLift`), then the Mag Boots of a fresh hold (as far as they draw, never under `BOOTS_KEEP`), then a spinning ship's pull. `pulls` and `spinPulls` got overloads that take the middle (and the held frame) instead of an entity; the old ones call them, so the rule itself is unchanged. `link status` asks it of the body's mirror, with the woken body's checks read as: may be taken when it walks or has its thrusters switched off (not engaged as it wakes), boots on with its thrusters off and legs or a Mag Boots module (`BootModules.of` now takes any living body). Its energy and an addon that refuses `BodyHoldEvent.Enter` are not asked (as `debug held`'s `whyNot`). Nothing is held, moved or told.
+- Tests: unit `UplinkRideReadoutTest` (the held and set-down lines). GameTest: every wake of `UplinkModuleGameTests.wakeOnTurnedShip` (fields, none, boots, walkers, a Titan, drifting decks) now reads `link status`'s wake line in the tick of the wake, before it, and where the line says the body is stood on the deck, checks that "held there by" matches whether the wake held it (refused or throwing hold listeners left out); the line goes to the log as `VR_WAKE_SAID`.
+- Seen to fail (`tools/fault.py`): 3 of 3 caught: the field's check in `keptOnStand` turned round (two wakes said the opposite of what they did), the thruster switch left out of `may` (a Frigate with its thrusters off said set down and was held), and the line's two endings swapped (`UplinkRideReadoutTest`). No wake test meets Mag Boots or a spin with its mirror loaded, so those two branches are untested in a wake.
+- Not seen in a client: a debug command's chat only.
+- Closes: n1211w-idea-wake-dry-hold
+- Listed in `docs/debug-commands.md` (the `link status` row).
+- Ref: `wake-dry-hold`.
+
+## Docs: wrap 12-11b, late (2026-12-11, wrap-1211b-late)
+- Folds the 8 notes merged after the first wrap (felt pull, rejoin wait, cp-reach-aboard, mp-lag, the 16 answers and others) and names in `HANDOFF.md` what is open at the stretch's end.
+- Known issues: none. Not seen in a client: docs only.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
