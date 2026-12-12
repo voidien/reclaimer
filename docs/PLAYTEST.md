@@ -151,6 +151,8 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] A guest standing on the deck of a fast-moving vessel (the Helm at full speed): no "moved too quickly" in the server log, no snapping back.
   Before the test, `tools/client-test/mp.sh check-held` runs this on the dev machine under 150 ms of lag: a second player let go three times from a deck at 60 b/s, then `PASS` or `WARN` from `debug speedcheck`'s pull-back counts.
 
+Don't log out aboard a vessel that someone else will fly on without you: when you come back you are left floating where you logged out, not on it (`docs/known-issues/login-aboard-moved-vessel.md`). Step off first, or log out while it stays put.
+
 Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; a small body (Drone, Mech) of another player never banks as it turns; the station marks show every player's stations.
 
 ## 9e. Sharing the play-test pack
