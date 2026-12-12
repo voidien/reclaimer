@@ -581,6 +581,10 @@ public final class Holds {
             held.remove(entity);
         }
         entity.setDeltaMovement(hold.worldSpeed);
+        // Its client's next move packets were placed by its lagging copy of the pose: a few ticks' grace from "too quick" (ReleaseGrace).
+        if (!entity.level().isClientSide() && entity.getServer() != null) {
+            ((HeldEntity) entity).void_reclaimer$setReleased(new ReleaseGrace.Mark(entity.getServer().getTickCount(), hold.worldSpeed.length()));
+        }
         // A player with its thrusters off drifts on at that speed (its own part capped at a walk) instead of drag stopping it. Not one
         // going over to another frame, parked in another's place or teleported: it isn't leaving a deck.
         if (liftClear) {
@@ -590,6 +594,22 @@ public final class Holds {
         }
         forgetSaved(entity);
         sync(entity, null, true, liftClear);
+    }
+
+    /**
+     * Whether a move packet from {@code player}, {@code gap} blocks from where vanilla measures it, is spared vanilla's "moved too quickly"
+     * check as one its client placed by its lagging pose just before the server let it go ({@link ReleaseGrace}). Server only.
+     */
+    public static boolean inReleaseGrace(net.minecraft.server.level.ServerPlayer player, double gap) {
+        return ReleaseGrace.allows(((HeldEntity) player).void_reclaimer$released(), player.server.getTickCount(), gap);
+    }
+
+    /** Sets the world speed, in blocks a tick, the frame carries a held body at until its next placing: a test's carry. */
+    public static void carry(Entity entity, Vec3 worldSpeed) {
+        Hold hold = of(entity);
+        if (hold != null) {
+            hold.worldSpeed = worldSpeed;
+        }
     }
 
     /** Walks a held body across up at {@code localWalk} blocks a tick, in the ship's coordinates, until set to zero: a test's walk. */
