@@ -6,6 +6,7 @@ import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorRules.Result;
 import com.voidreclaimer.fabricator.OutputTo;
 import com.voidreclaimer.fabricator.PayFrom;
+import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.network.FabricatorActionPayload;
@@ -212,11 +213,12 @@ public class FabricatorModesGameTests {
                 ChestBlockEntity farChest = chest;
                 Container touchingFurnace = furnace;
                 FabricatorBlockEntity onShip = fabricator;
-                helper.runAfterDelay(15, () -> {
-                    helper.assertTrue(held(farChest, Items.STICK) == 4 && onShip.itemsToTake() == 0 && held(touchingFurnace, Items.STICK) == 0,
-                            "the sticks should be in the far chest and not the furnace: chest " + held(farChest, Items.STICK) + ", furnace "
-                                    + held(touchingFurnace, Items.STICK) + ", output " + onShip.itemsToTake());
+                // The Fabricator pushes only once its new ship's plot ticks (PlotTicks); then it has 15 ticks.
+                PlotTicks.whenAboardTicks(helper, () -> ship, 15, () -> {
+                    int inChest = held(farChest, Items.STICK), inFurnace = held(touchingFurnace, Items.STICK), left = onShip.itemsToTake();
                     SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                    helper.assertTrue(inChest == 4 && left == 0 && inFurnace == 0,
+                            "the sticks should be in the far chest and not the furnace: chest " + inChest + ", furnace " + inFurnace + ", output " + left);
                     helper.succeed();
                 });
             });

@@ -583,7 +583,9 @@ public final class Holds {
         entity.setDeltaMovement(hold.worldSpeed);
         // Its client's next move packets were placed by its lagging copy of the pose: a few ticks' grace from "too quick" (ReleaseGrace).
         if (!entity.level().isClientSide() && entity.getServer() != null) {
-            ((HeldEntity) entity).void_reclaimer$setReleased(new ReleaseGrace.Mark(entity.getServer().getTickCount(), hold.worldSpeed.length()));
+            // Only what the frame carried its feet by, never the walk its client claimed in it (a deck's carry for the world's own frame).
+            Vec3 carry = !isWorld(hold.ship) ? hold.frameCarry : hold.deck != null ? hold.deckCarry : hold.inherited;
+            ((HeldEntity) entity).void_reclaimer$setReleased(new ReleaseGrace.Mark(entity.getServer().getTickCount(), carry));
         }
         // A player with its thrusters off drifts on at that speed (its own part capped at a walk) instead of drag stopping it. Not one
         // going over to another frame, parked in another's place or teleported: it isn't leaving a deck.
@@ -597,11 +599,20 @@ public final class Holds {
     }
 
     /**
-     * Whether a move packet from {@code player}, {@code gap} blocks from where vanilla measures it, is spared vanilla's "moved too quickly"
-     * check as one its client placed by its lagging pose just before the server let it go ({@link ReleaseGrace}). Server only.
+     * Whether a move packet from {@code player}, {@code gap} off where vanilla measures it, is spared vanilla's "moved too quickly" check as
+     * one its client placed by its lagging pose just before the server let it go ({@link ReleaseGrace}); sparing one uses the grace up after
+     * this tick. Server only.
      */
-    public static boolean inReleaseGrace(net.minecraft.server.level.ServerPlayer player, double gap) {
-        return ReleaseGrace.allows(((HeldEntity) player).void_reclaimer$released(), player.server.getTickCount(), gap);
+    public static boolean inReleaseGrace(net.minecraft.server.level.ServerPlayer player, Vec3 gap) {
+        HeldEntity held = (HeldEntity) player;
+        ReleaseGrace.Mark mark = held.void_reclaimer$released();
+        long now = player.server.getTickCount();
+        if (!ReleaseGrace.allows(mark, now, gap, com.voidreclaimer.Config.HOLD_LET_GO_SLACK.get())) {
+            return false;
+        }
+        // Used up: the packets of this tick are spared, a later tick's are checked as before.
+        held.void_reclaimer$setReleased(ReleaseGrace.spent(mark, now));
+        return true;
     }
 
     /** Server ticks since the server last let {@code player} go ({@link ReleaseGrace.Mark}), or -1 when it has not since login: a readout's, read only. */
@@ -615,6 +626,7 @@ public final class Holds {
         Hold hold = of(entity);
         if (hold != null) {
             hold.worldSpeed = worldSpeed;
+            hold.frameCarry = worldSpeed;
         }
     }
 
@@ -3190,8 +3202,10 @@ public final class Holds {
         if (tick != hold.placedTick) {
             if (hold.lastWorld != null) {
                 hold.worldSpeed = world.subtract(hold.lastWorld).scale(1.0 / Math.max(1L, tick - hold.placedTick));
+                hold.frameCarry = ReleaseGrace.frameCarry(pose, hold.lastFeet, hold.lastWorld, tick - hold.placedTick);
             }
             hold.lastWorld = world;
+            hold.lastFeet = hold.feet;
             hold.placedTick = tick;
         }
         entity.setPos(world.x, world.y, world.z);

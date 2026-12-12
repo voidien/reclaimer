@@ -339,7 +339,7 @@ class TestHooksOffInANormalGameTest {
         }
     }
 
-    /** Every input tried: both of a flag, ticks 0 to {@value #TICKS} of a number; null for a type this test can't make. */
+    /** Every input tried: both of a flag, ticks 0 to {@value #TICKS} of a number, none (null) for a game or test object; null for a type this test can't make. */
     private static List<Object[]> inputs(Class<?>[] types) {
         List<Object[]> inputs = new ArrayList<>();
         inputs.add(new Object[0]);
@@ -355,6 +355,10 @@ class TestHooksOffInANormalGameTest {
                 for (long tick = 0; tick < TICKS; tick++) {
                     values.add(tick);
                 }
+            } else if (type.getName().startsWith("net.minecraft.") || type.getName().startsWith(TEST_CODE)) {
+                // A game object or a test type (the level's DistanceManager, a Ticket, a TestTickets.Change): none, as a hook that
+                // only reports what it saw is handed, and with nothing asked for it must do nothing (TestTickets.seen).
+                values.add(null);
             } else {
                 return null;
             }

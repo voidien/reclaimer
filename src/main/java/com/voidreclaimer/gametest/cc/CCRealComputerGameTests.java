@@ -12,6 +12,7 @@ import com.voidreclaimer.gametest.blackholes.BlackHoleKnownGameTests;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.control.HoloGameTests;
 import com.voidreclaimer.gametest.ships.StationGameTests;
+import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -610,12 +611,15 @@ public final class CCRealComputerGameTests {
                 failed[0] = "the station did not assemble";
                 return;
             }
-            // On the ship, in front of the Helm: the cell above the hull's second block, which the rig leaves empty.
-            try {
-                folder[0] = startComputer(helper, space, helmAt.north(), DOCK_COMPUTER, "dock");
-            } catch (IOException e) {
-                failed[0] = "setting up the computer: " + e;
-            }
+            // On the ship, in front of the Helm: the cell above the hull's second block, which the rig leaves empty. Started only once the
+            // new station's plot ticks, so its clamp is looking when the vessel comes (PlotTicks).
+            PlotTicks.whenAboardTicks(helper, () -> StationGameTests.shipNamed(space, station), 0, () -> {
+                try {
+                    folder[0] = startComputer(helper, space, helmAt.north(), DOCK_COMPUTER, "dock");
+                } catch (IOException e) {
+                    failed[0] = "setting up the computer: " + e;
+                }
+            });
         }, log -> {
             var clamp = StationGameTests.clampOf(space, station);
             boolean docked = clamp != null && clamp.isDocked();

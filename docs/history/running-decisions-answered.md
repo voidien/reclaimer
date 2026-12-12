@@ -2,6 +2,21 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 5 answers
+
+- `n1211w-da-mark-key` The "Mark This Moment" key: unbound, and it starts recording if off: **Keep, note: "For now make it tilde or similar key"** Changed: the key is Backslash by default (mark-key-backslash); the grave key already opens the Module Wheel and the jump list.
+- `n1211w-da-rec-writer` One writer thread, flushed every 5 s and at each mark: **Keep** Kept as built.
+- `n1211w-da-rec-cells` How some client columns are filled: **Keep** Kept as built.
+- `n1211w-da-rec-events` Extra client events: held, dimension and long frames: **Keep** Kept as built.
+- `n1211w-da-rec-paths` Client recordings go to <code>void_reclaimer/playtest/</code>, stamped with when recording began: **Keep** Kept as built.
+
+## Moved 2026-12-11: 4 answers
+
+- `n1211w-idea-ticket-recorder` A GameTest helper that records every chunk ticket of a type, with its tick: **Build it** Next: building, after plot-ticks-harness (same harness).
+- `n1211w-da-login-load-lapse` The login ticket lapses 2 s after the player is aboard, rather than at once: **Keep** Kept as built.
+- `n1211w-q-login-load-seat` A pilot logging back in at a Helm whose vessel is not loaded stays seated while it loads: **Keep** Kept as built (hold-login-load, in review).
+- `n1211w-q-login-load-ticket` How much is loaded, and for how long, to bring a held player's vessel back at login: **Radius 3, 2 s, in code** Kept as built (hold-login-load, in review).
+
 ## Moved 2026-12-11: 15 answers
 
 - `n1211w-q-rock-top-share` How much a rock's field raises a flying body's top speed: **1.2 (a little margin)** Next: the default becomes 1.2.
