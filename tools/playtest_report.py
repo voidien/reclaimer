@@ -357,6 +357,10 @@ def report(folder, client_paths=()):
     stop = [e for e in events if e.get("type") == "stop"]
     if not stop:
         out.append("No stop line: the server ended without a clean stop (a crash?), or the recording still runs.")
+    moved = [e for e in events if e.get("type") in ("pullback", "respawn", "dimension")]
+    if moved and not any(e.get("type") == "teleport" for e in events):
+        out.append(f"No teleport lines, but {len(moved)} pull back, respawn or dimension lines: if the server's build is from "
+                   "before record-teleports (2026-12-11), its /tp, respawns and other deliberate moves read as snaps and pull backs here.")
     out.append("")
     out += server_section(rows) + [""]
     out.append("## Players")

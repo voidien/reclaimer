@@ -181,6 +181,13 @@ class Report(unittest.TestCase):
         self.assertIn("pull backs: 2 (biggest gap 199.00 blocks", lee)
         self.assertIn("- snaps: 2 (biggest 30.0 blocks", lee)
 
+    def test_pull_backs_with_no_teleport_lines_warn_of_an_old_server_build(self):
+        self.assertIn("No teleport lines, but 2 pull back, respawn or dimension lines", self.run_tool(self.rec))
+        lines = (self.rec / "events.jsonl").read_text().splitlines()
+        lines.insert(2, event(T0 + 200, "Sam", "teleport", cause="command", distance=3.0))
+        (self.rec / "events.jsonl").write_text("\n".join(lines) + "\n")
+        self.assertNotIn("No teleport lines", self.run_tool(self.rec))
+
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
         self.assertEqual(2, result.returncode)
