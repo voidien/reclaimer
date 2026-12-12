@@ -2,7 +2,7 @@
 """Sums up a play-test recording as Markdown (playtest-report, 2026-12-11).
 
     python3 tools/playtest_report.py DIR [CLIENT_FILES...]
-    python3 tools/playtest_report.py BUNDLE.zip... [DIR] [CLIENT_FILES...]
+    python3 tools/playtest_report.py BUNDLE.zip... [--all | --recording STAMP] [DIR] [CLIENT_FILES...]
 
 DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jsonl`; `debug/PlaytestRecorder`). CLIENT_FILES are the
 client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
@@ -16,7 +16,9 @@ stretches, frame spikes and corrections, each correction set beside the server's
 BUNDLE.zip is a zip `/vrclient record bundle` wrote (`<stamp>-<player>.zip`, or a server's `<stamp>-server.zip`): the whole weekend's
 files can be given as they came in. Each bundle's `void_reclaimer/playtest/` is read: its server recordings (a LAN host's, or the
 server's own) and its client files, each client headed with the bundle's player. With no DIR the newest server recording found in the
-bundles is the one reported (the same recording in two bundles counts once); the others are named at the top. A "Bundles" section
+bundles is the one reported (the same recording in two bundles counts once); the others are named at the top. `--recording STAMP`
+reports that one instead, and `--all` reports each in turn, oldest first, split by `---`. Beside a server recording go only the client
+files whose times overlap it, so a weekend's other sessions stay out of it. A "Bundles" section
 gives each bundle's player, server kind, Java, memory and GPU from its `system.txt`, and every mod whose version is not the same in all of
 them (a tester on an older jar of ours shows there; a mod one bundle lacks reads "none", as client-only mods do on a server).
 """
@@ -547,34 +549,86 @@ def report(folder, client_paths=(), clients=None, notes=(), systems=()):
     return "\n".join(out) + "\n"
 
 
+def span(rows, events=()):
+    """The first and last t_ms of a recording's rows and events, or None with neither."""
+    times = [int(r["t_ms"]) for r in rows if str(r.get("t_ms", "")).isdigit()] + [int(e["t"]) for e in events if isinstance(e.get("t"), int)]
+    return (min(times), max(times)) if times else None
+
+
+def clients_of(folder, clients):
+    """The clients whose recording overlaps the server recording in `folder` in time: a weekend's bundles hold every session's
+    client files, and only one session's belong beside one server recording. A client or a server with no times keeps them all."""
+    folder = pathlib.Path(folder)
+    rows = read_csv(folder / "samples.csv") if (folder / "samples.csv").exists() else []
+    events = read_jsonl(folder / "events.jsonl") if (folder / "events.jsonl").exists() else []
+    server = span(rows, events)
+    if server is None:
+        return dict(clients)
+    out = {}
+    for heading, client in clients.items():
+        own = span(client.get("rows", []), client.get("events", []))
+        if own is None or (own[0] <= server[1] and server[0] <= own[1]):
+            out[heading] = client
+    return out
+
+
 def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__.strip())
         return 0 if len(argv) >= 2 else 2
-    bundles = [a for a in argv[1:] if a.endswith(".zip")]
-    rest = [a for a in argv[1:] if not a.endswith(".zip")]
+    args = list(argv[1:])
+    every = "--all" in args
+    args = [a for a in args if a != "--all"]
+    pick = None
+    if "--recording" in args:
+        at = args.index("--recording")
+        if at + 1 >= len(args):
+            print("--recording takes a server recording's stamp, such as 20261212-010001", file=sys.stderr)
+            return 2
+        pick = args[at + 1]
+        del args[at:at + 2]
+    bundles = [a for a in args if a.endswith(".zip")]
+    rest = [a for a in args if not a.endswith(".zip")]
     if not bundles:
-        folder = pathlib.Path(argv[1])
+        if every or pick:
+            print("--all and --recording choose among the server recordings in bundles: give the bundle zips", file=sys.stderr)
+            return 2
+        if not rest:
+            print(__doc__.strip())
+            return 2
+        folder = pathlib.Path(rest[0])
         if not folder.is_dir():
             print(f"no such recording folder: {folder}", file=sys.stderr)
             return 2
-        sys.stdout.write(report(folder, argv[2:]))
+        sys.stdout.write(report(folder, rest[1:]))
         return 0
     with tempfile.TemporaryDirectory() as into:
         systems = []
         servers, clients = unpack(bundles, into, systems)
         notes = []
         if rest and pathlib.Path(rest[0]).is_dir() and is_recording(pathlib.Path(rest[0])):
-            folder = pathlib.Path(rest.pop(0))
-        elif servers:
-            folder = servers[max(servers)]
-            if len(servers) > 1:
-                notes.append(f"Reporting the newest of {len(servers)} server recordings in the bundles; the others: "
-                             f"{', '.join(sorted(s for s in servers if s != folder.name))} (unzip a bundle and pass its folder to report one).")
-        else:
+            folders = [pathlib.Path(rest.pop(0))]
+        elif not servers:
             print("no server recording in the bundles: pass the server's recording folder (or its bundle) too", file=sys.stderr)
             return 2
-        sys.stdout.write(report(folder, rest, clients, notes, systems))
+        elif every:
+            folders = [servers[stamp] for stamp in sorted(servers)]
+        elif pick:
+            if pick not in servers:
+                print(f"no server recording {pick} in the bundles; they hold: {', '.join(sorted(servers))}", file=sys.stderr)
+                return 2
+            folders = [servers[pick]]
+        else:
+            folders = [servers[max(servers)]]
+            if len(servers) > 1:
+                notes.append(f"Reporting the newest of {len(servers)} server recordings in the bundles; the others: "
+                             f"{', '.join(sorted(s for s in servers if s != folders[0].name))} (`--recording STAMP` reports one, `--all` each in turn).")
+        parts = []
+        for index, folder in enumerate(folders):
+            mine = clients_of(folder, clients)
+            # The bundles' systems are the same for every recording: they head the first report only.
+            parts.append(report(folder, rest, mine, notes, systems if index == 0 else ()))
+        sys.stdout.write("\n---\n\n".join(parts))
     return 0
 
 
