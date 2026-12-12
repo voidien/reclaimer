@@ -287,6 +287,7 @@ public final class BlackHoleCatchUpGameTests {
         ServerPlayer guest = TestPlayers.survivalInDeepSpace(helper, at.x + 40.5, at.y, at.z + 0.5);
         CrewAway.write(flight.space.getServer(), guest.getUUID(), CrewAway.Aboard.at(flight.space.dimension(), flight.deck.ship().getUniqueId(), Optional.empty(), 0));
         CrewAway.arm(guest);
+        TestPlayers.acceptTeleports(guest);
         helper.assertTrue(CrewAway.armed(guest.getUUID()), "the guest is not armed");
         return guest;
     }
@@ -413,6 +414,58 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /**
+     * An armed guest whose client has not confirmed where it is yet (one still loading the world after their login) holds their vessel's
+     * catch-up until it does: carried then, their client would take the carry's teleport late, the server would send it again 20 ticks on as
+     * an absolute teleport, and that zeroes the kick taken before it; in solo 12-12b's LAN look the guest, left at rest, fell into the hole
+     * (bh5-kick-resend). Once the client confirms, the catch-up carries them and sends the kick.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aCatchUpWaitsForAnArmedGuestsClientToConfirmWhereItIs(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(1, 0, 2).normalize(), 13);
+        ServerLevel space = flight.space;
+        ServerPlayer[] guest = new ServerPlayer[1];
+        List<?>[] kicks = new List<?>[1];
+        double r = 13 * flight.hole.edge();
+        long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                // The speed withCircle gives it is Sable's only after a step: woken at once, it would be planned from rest, a fall.
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    guest[0] = armedGuest(helper, flight);
+                    // A teleport the client has not confirmed: as the login's is, while the client loads the world.
+                    ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) guest[0].connection)
+                            .void_reclaimer$setAwaitingPosition(guest[0].position());
+                    kicks[0] = TestPlayers.record(guest[0], AddSpeedPayload.TYPE);
+                    wake(helper, flight, halfLap, false, true);
+                })
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    UUID id = flight.deck.ship().getUniqueId();
+                    helper.assertTrue(ShipCatchUp.last(space, id).isEmpty() && ShipCatchUp.isBehind(space, id),
+                            "the deck was caught up while its armed guest's client had not confirmed where it is: " + ShipCatchUp.last(space, id));
+                    helper.assertTrue(kicks[0].isEmpty(), "the guest's client was sent a kick before it confirmed where it is");
+                    TestPlayers.acceptTeleports(guest[0]);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up once its guest's client confirmed"))
+                .thenExecute(() -> {
+                    try {
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                    } finally {
+                        TestPlayers.stopRecording(guest[0]);
+                        TestPlayers.remove(guest[0]);
+                        CrewAway.take(space.getServer(), guest[0].getUUID());
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A guest who logs back in after their vessel has woken, while it waits to be caught up (loaded, still behind), is armed for it, as one
      * armed before the wake stays armed ({@link #aGuestStaysArmedWhileTheirVesselWaitsToCatchUp}). Their login ended their line as soon as
      * the vessel was loaded, so its catch-up a tick or two later left them where they came back: in solo 12-12b's catch-up look a guest who
@@ -447,6 +500,8 @@ public final class BlackHoleCatchUpGameTests {
                         CrewAway.write(server, guest[0].getUUID(), CrewAway.Aboard.at(space.dimension(), id, Optional.empty(), 0));
                         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                                 new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(guest[0]));
+                        // Its client is through loading: the catch-up waits for no confirmation (bh5-kick-resend).
+                        TestPlayers.acceptTeleports(guest[0]);
                         helper.assertTrue(CrewAway.of(server, guest[0].getUUID()).isPresent(),
                                 "the guest's line ended at their login with their vessel loaded but still behind, before its catch-up");
                         helper.assertTrue(CrewAway.armed(guest[0].getUUID()), "the guest was not armed at their login while their vessel waits to catch up");
@@ -511,6 +566,7 @@ public final class BlackHoleCatchUpGameTests {
                 guest[0].teleportTo(at.x, at.y, at.z);
                 guest[0].setDeltaMovement(Vec3.ZERO);
                 CrewAway.arm(guest[0]);
+                TestPlayers.acceptTeleports(guest[0]);
                 before[0] = speed(flight.deck);
                 own[0] = guest[0].getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).motion();
             }
@@ -524,6 +580,7 @@ public final class BlackHoleCatchUpGameTests {
                     guest[0].setDeltaMovement(Vec3.ZERO);
                     CrewAway.write(server, guest[0].getUUID(), CrewAway.Aboard.at(space.dimension(), flight.deck.ship().getUniqueId(), Optional.empty(), 0));
                     CrewAway.arm(guest[0]);
+                    TestPlayers.acceptTeleports(guest[0]);
                     helper.assertTrue(CrewAway.armed(guest[0].getUUID()), "the guest is not armed");
                     kicks[0] = TestPlayers.record(guest[0], AddSpeedPayload.TYPE);
                     sent[0] = TestPlayers.recordPackets(guest[0], ClientboundPlayerPositionPacket.class, ClientboundCustomPayloadPacket.class);
@@ -598,7 +655,9 @@ public final class BlackHoleCatchUpGameTests {
                 guest[0].teleportTo(at.x, at.y, at.z);
                 guest[0].setDeltaMovement(Vec3.ZERO);
                 CrewAway.arm(guest[0]);
+                TestPlayers.acceptTeleports(guest[0]);
                 CrewAway.arm(guest[1]);
+                TestPlayers.acceptTeleports(guest[1]);
             }
         });
         helper.startSequence()
@@ -620,6 +679,7 @@ public final class BlackHoleCatchUpGameTests {
                         one.setDeltaMovement(Vec3.ZERO);
                         CrewAway.write(server, one.getUUID(), CrewAway.Aboard.at(space.dimension(), deck, Optional.empty(), 0));
                         CrewAway.arm(one);
+                        TestPlayers.acceptTeleports(one);
                         helper.assertTrue(CrewAway.armed(one.getUUID()), "a guest is not armed");
                         helper.assertFalse(Jumps.riders(ShipCatchUp.box(flight.deck.ship())).contains(one.position()),
                                 "a guest stands within the carry box, so this test reads a guest in the hull");

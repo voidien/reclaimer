@@ -189,6 +189,12 @@ public final class ShipCatchUp {
             return now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get() ? Step.WAIT
                     : stayed(level, ship, ShipCatchUpRules.Reason.NOT_READY, "its body was never ready", now);
         }
+        if (now - one.woke() < Config.SHIP_CATCH_UP_WAIT_TICKS.get() && crewUnsettled(level, ship.getUniqueId())) {
+            // An armed guest whose client has not yet confirmed where it is, as one still loading the world after their login, would take
+            // the carry's teleport late: the server sends it again 20 ticks on, absolute, which zeroes the kick taken before it, and the guest
+            // is left at rest (bh5-kick-resend). Wait for them, as for the body; past the wait, go on with them as they are.
+            return Step.WAIT;
+        }
         BlackHoles.Hole hole = BlackHolePull.nearest(level, middle.x, middle.z);
         Vector3d v = handle.getLinearVelocity(new Vector3d());
         OrbitMath.Flight start = new OrbitMath.Flight(middle, new Vec3(v.x, v.y, v.z));
@@ -500,6 +506,19 @@ public final class ShipCatchUp {
             ShipG.reset(ship);
         });
         ShipSpeed.set(ship, end.velocity());
+    }
+
+    /**
+     * Whether an armed guest of {@code vessel} in {@code level} has a teleport their client has not confirmed yet: a client loading the world
+     * after its login answers its first teleport only once it is through (bh5-kick-resend).
+     */
+    private static boolean crewUnsettled(ServerLevel level, UUID vessel) {
+        for (ServerPlayer guest : CrewAway.armedFor(level, vessel)) {
+            if (((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) guest.connection).void_reclaimer$awaitingPosition() != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
